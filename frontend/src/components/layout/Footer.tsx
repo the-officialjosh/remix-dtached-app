@@ -1,9 +1,20 @@
 import { Trophy, Instagram, Mail, Calendar, MapPin, Globe } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { cn } from '../../lib/utils';
+import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
 export default function Footer() {
   const { language, setLanguage, t } = useLanguage();
+  const flags = useFeatureFlags();
+
+  const quickLinks = [
+    { key: 'nav.leaderboard', flag: 'leaderboard' as const },
+    { key: 'nav.standings', flag: 'standings' as const },
+    { key: 'nav.schedule', flag: 'schedule' as const },
+    { key: 'nav.livestream', flag: 'livestream' as const },
+    { key: 'nav.register', flag: 'events' as const },
+  ].filter(link => flags[link.flag]);
+
   return (
     <footer className="bg-zinc-950 border-t border-zinc-800 mt-20 pb-24 md:pb-0">
       <div className="max-w-7xl mx-auto px-6 py-12">
@@ -25,13 +36,7 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="text-xs font-black text-white uppercase tracking-widest">{t('footer.quick_links')}</h4>
             <ul className="space-y-2">
-              {[
-                { key: 'nav.leaderboard' },
-                { key: 'nav.standings' },
-                { key: 'nav.schedule' },
-                { key: 'nav.livestream' },
-                { key: 'nav.register' },
-              ].map(link => (
+              {quickLinks.map(link => (
                 <li key={link.key}>
                   <span className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors cursor-pointer">{t(link.key)}</span>
                 </li>

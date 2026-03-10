@@ -18,6 +18,7 @@ import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
 import NotificationBell from '../NotificationBell';
+import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
 interface HeaderProps {
   activeTab: string;
@@ -30,6 +31,7 @@ interface HeaderProps {
 export default function Header({ activeTab, setActiveTab, tournamentType, setTournamentType, isPremium }: HeaderProps) {
   const { t } = useLanguage();
   const { user, isAuthenticated, isAdmin, isCoach, logout } = useAuth();
+  const flags = useFeatureFlags();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -44,14 +46,16 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const navItems = [
-    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy},
-    {id: 'standings', label: t('nav.standings'), icon: Users},
-    {id: 'schedule', label: t('nav.schedule'), icon: Calendar},
-    {id: 'media', label: t('nav.media'), icon: ImageIcon},
-    {id: 'live', label: t('nav.livestream'), icon: Play},
-    {id: 'register', label: 'Events', icon: Plus},
+  const allNavItems = [
+    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy, flag: 'leaderboard' as const},
+    {id: 'standings', label: t('nav.standings'), icon: Users, flag: 'standings' as const},
+    {id: 'schedule', label: t('nav.schedule'), icon: Calendar, flag: 'schedule' as const},
+    {id: 'media', label: t('nav.media'), icon: ImageIcon, flag: 'mediaGallery' as const},
+    {id: 'live', label: t('nav.livestream'), icon: Play, flag: 'livestream' as const},
+    {id: 'register', label: 'Events', icon: Plus, flag: 'events' as const},
   ];
+
+  const navItems = allNavItems.filter(item => flags[item.flag]);
 
   const handleDropdownNav = (tab: string) => {
     setActiveTab(tab);

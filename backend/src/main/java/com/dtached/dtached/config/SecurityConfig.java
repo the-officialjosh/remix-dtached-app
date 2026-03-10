@@ -107,6 +107,7 @@ public class SecurityConfig {
                     // Payments
                     .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/payments/tiers").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/settings/features").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/payments/checkout/**").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/payments/my").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/payments/admin/**").hasRole("ADMIN")

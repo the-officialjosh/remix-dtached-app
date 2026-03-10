@@ -1,0 +1,47 @@
+import { useState, useEffect } from 'react';
+import { API_URL as API } from './api';
+
+export interface FeatureFlags {
+  leaderboard: boolean;
+  standings: boolean;
+  schedule: boolean;
+  mediaGallery: boolean;
+  livestream: boolean;
+  events: boolean;
+}
+
+const DEFAULTS: FeatureFlags = {
+  leaderboard: true,
+  standings: true,
+  schedule: true,
+  mediaGallery: true,
+  livestream: true,
+  events: true,
+};
+
+let cachedFlags: FeatureFlags | null = null;
+
+export function useFeatureFlags(): FeatureFlags {
+  const [flags, setFlags] = useState<FeatureFlags>(cachedFlags || DEFAULTS);
+
+  useEffect(() => {
+    if (cachedFlags) return;
+    fetch(`${API}/settings/features`)
+      .then(r => r.ok ? r.json() : {})
+      .then((data: Record<string, boolean>) => {
+        const merged: FeatureFlags = {
+          leaderboard: data.leaderboard ?? DEFAULTS.leaderboard,
+          standings: data.standings ?? DEFAULTS.standings,
+          schedule: data.schedule ?? DEFAULTS.schedule,
+          mediaGallery: data.mediaGallery ?? DEFAULTS.mediaGallery,
+          livestream: data.livestream ?? DEFAULTS.livestream,
+          events: data.events ?? DEFAULTS.events,
+        };
+        cachedFlags = merged;
+        setFlags(merged);
+      })
+      .catch(() => {});
+  }, []);
+
+  return flags;
+}
