@@ -48,7 +48,10 @@ export async function uploadImage(file: File): Promise<string> {
 
     if (res.ok) {
       const data = await res.json();
-      return data.url;
+      // If the URL is a relative proxy path (e.g. /api/files/...), prepend the backend base
+      const baseUrl = import.meta.env.VITE_API_URL || '';
+      const url = data.url.startsWith('/api/') ? `${baseUrl}${data.url}` : data.url;
+      return url;
     }
 
     // 503 = bucket not configured, fall back to base64

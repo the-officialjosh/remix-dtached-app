@@ -6,14 +6,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.util.Set;
 import java.util.UUID;
@@ -27,9 +31,6 @@ public class StorageService {
 
     @Value("${storage.endpoint:}")
     private String endpoint;
-
-    @Value("${storage.public-url:}")
-    private String publicUrl;
 
     @Value("${storage.access-key:}")
     private String accessKey;
@@ -63,18 +64,7 @@ public class StorageService {
                 ))
                 .build();
         this.enabled = true;
-
-        // Auto-construct public URL from bucket name + endpoint if not explicitly set
-        // Railway virtual-hosted-style: https://<bucket>.<endpoint-host>
-        if (publicUrl == null || publicUrl.isBlank()) {
-            try {
-                URI endpointUri = URI.create(endpoint);
-                publicUrl = endpointUri.getScheme() + "://" + bucketName + "." + endpointUri.getHost();
-            } catch (Exception e) {
-                publicUrl = endpoint;
-            }
-        }
-        log.info("Storage bucket '{}' configured, public URL: {}", bucketName, publicUrl);
+        log.info("Storage bucket '{}' configured at {}", bucketName, endpoint);
     }
 
     public boolean isEnabled() {
@@ -83,7 +73,7 @@ public class StorageService {
 
     /**
      * Upload a file to the bucket.
-     * @return Public URL of the uploaded file
+     * @return The S3 object key (e.g. "photos/uuid.jpg")
      */
     public String uploadFile(MultipartFile file, String folder) throws IOException {
         if (!enabled) {
@@ -109,18 +99,40 @@ public class StorageService {
         };
         String key = folder + "/" + UUID.randomUUID() + ext;
 
-        // Upload with public-read access
+        // Upload
         PutObjectRequest putRequest = PutObjectRequest.builder()
                 .bucket(bucketName)
                 .key(key)
                 .contentType(contentType)
-                .acl("public-read")
                 .build();
 
         s3.putObject(putRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
 
-        // Return public URL (virtual-hosted-style)
-        return publicUrl + "/" + key;
+        // Return just the key — the controller builds the proxy URL
+        return key;
+    }
+
+    /**
+     * Get a file from the bucket as a stream.
+     */
+    public FileDownload getFile(String key) {
+        if (!enabled) {
+            throw new IllegalStateException("Storage bucket is not configured");
+        }
+
+        ResponseInputStream<GetObjectResponse> response = s3.getObject(
+                GetObjectRequest.builder()
+                        .bucket(bucketName)
+                        .key(key)
+                        .build()
+        );
+
+        GetObjectResponse metadata = response.response();
+        return new FileDownload(
+                response,
+                metadata.contentType(),
+                metadata.contentLength()
+        );
     }
 
     /**
@@ -138,4 +150,6 @@ public class StorageService {
             log.warn("Failed to delete file '{}': {}", key, e.getMessage());
         }
     }
+
+    public record FileDownload(InputStream stream, String contentType, long contentLength) {}
 }

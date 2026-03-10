@@ -2,14 +2,18 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.service.StorageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @RestController
-@RequestMapping("/api/uploads")
+@RequestMapping("/api")
 @RequiredArgsConstructor
 public class UploadController {
 
@@ -17,9 +21,9 @@ public class UploadController {
 
     /**
      * Upload an image file to Railway Bucket storage.
-     * Returns the public URL of the uploaded image.
+     * Returns a proxy URL that serves the file through the backend.
      */
-    @PostMapping("/image")
+    @PostMapping("/uploads/image")
     public ResponseEntity<Map<String, String>> uploadImage(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "folder", defaultValue = "photos") String folder
@@ -31,14 +35,43 @@ public class UploadController {
                 ));
             }
 
-            String url = storageService.uploadFile(file, folder);
-            return ResponseEntity.ok(Map.of("url", url));
+            String key = storageService.uploadFile(file, folder);
+            // Return a backend proxy URL instead of direct bucket URL
+            String proxyUrl = "/api/files/" + key;
+            return ResponseEntity.ok(Map.of("url", proxyUrl));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of(
                     "error", "Upload failed: " + e.getMessage()
             ));
+        }
+    }
+
+    /**
+     * Serve a file from the bucket (proxy).
+     * This is a public endpoint — images need to be loadable by browsers.
+     */
+    @GetMapping("/files/**")
+    public ResponseEntity<byte[]> serveFile(jakarta.servlet.http.HttpServletRequest request) {
+        try {
+            // Extract the key from the URL path (everything after /api/files/)
+            String fullPath = request.getRequestURI();
+            String key = fullPath.substring(fullPath.indexOf("/api/files/") + "/api/files/".length());
+
+            if (key.isBlank()) {
+                return ResponseEntity.badRequest().build();
+            }
+
+            StorageService.FileDownload download = storageService.getFile(key);
+            byte[] data = download.stream().readAllBytes();
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_TYPE, download.contentType())
+                    .cacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic())
+                    .body(data);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
         }
     }
 }
