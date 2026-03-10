@@ -210,21 +210,27 @@ function NotificationBell({ token }: { token: string | null }) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
 
-  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const headers = React.useMemo(() => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }), [token]);
 
-  const loadUnread = () => {
+  const loadUnread = React.useCallback(() => {
     if (!token) return;
     fetch(`${API}/notifications/unread-count`, { headers }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnread(d.count ?? 0)).catch(() => {});
-  };
+  }, [token, headers]);
 
-  const loadAll = () => {
+  const loadAll = React.useCallback(() => {
     if (!token) return;
-    fetch(`${API}/notifications`, { headers }).then(r => r.ok ? r.json() : []).then(setNotifications).catch(() => {});
-  };
+    setLoading(true);
+    fetch(`${API}/notifications`, { headers })
+      .then(r => r.ok ? r.json() : [])
+      .then(setNotifications)
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [token, headers]);
 
-  useEffect(() => { loadUnread(); const iv = setInterval(loadUnread, 30000); return () => clearInterval(iv); }, [token]);
+  useEffect(() => { loadUnread(); const iv = setInterval(loadUnread, 30000); return () => clearInterval(iv); }, [loadUnread]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
@@ -236,13 +242,13 @@ function NotificationBell({ token }: { token: string | null }) {
 
   const markRead = async (id: number) => {
     await fetch(`${API}/notifications/${id}/read`, { method: 'PUT', headers }).catch(() => {});
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true, is_read: true } : n));
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
     loadUnread();
   };
 
   const markAllRead = async () => {
     await fetch(`${API}/notifications/read-all`, { method: 'PUT', headers }).catch(() => {});
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true, is_read: true })));
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     setUnread(0);
   };
 
@@ -250,6 +256,7 @@ function NotificationBell({ token }: { token: string | null }) {
     if (!d) return '';
     const diff = Date.now() - new Date(d).getTime();
     const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'now';
     if (mins < 60) return `${mins}m`;
     const hrs = Math.floor(mins / 60);
     if (hrs < 24) return `${hrs}h`;
@@ -265,7 +272,7 @@ function NotificationBell({ token }: { token: string | null }) {
   return (
     <div ref={ref} className="relative">
       <button onClick={toggle} className="relative w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700">
-        <Bell className="w-5 h-5 text-zinc-400" />
+        <Bell className={`w-5 h-5 ${unread > 0 ? 'text-yellow-500' : 'text-zinc-400'}`} />
         {unread > 0 && (
           <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold flex items-center justify-center rounded-full border-2 border-zinc-900">
             {unread > 9 ? '9+' : unread}
@@ -282,16 +289,20 @@ function NotificationBell({ token }: { token: string | null }) {
             )}
           </div>
           <div className="overflow-y-auto max-h-72">
-            {notifications.length === 0 ? (
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <div className="w-5 h-5 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
+              </div>
+            ) : notifications.length === 0 ? (
               <p className="text-center text-zinc-600 text-xs py-8">No notifications yet.</p>
             ) : (
               notifications.slice(0, 20).map((n: any) => {
-                const read = n.isRead || n.is_read;
+                const read = n.isRead;
                 return (
                   <div
                     key={n.id}
                     onClick={() => !read && markRead(n.id)}
-                    className={`px-4 py-3 border-b border-zinc-800/50 cursor-pointer hover:bg-zinc-800/50 transition-colors ${!read ? 'bg-zinc-800/20' : ''}`}
+                    className={`relative px-4 py-3 border-b border-zinc-800/50 transition-colors ${!read ? 'bg-zinc-800/20 cursor-pointer hover:bg-zinc-800/50' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -300,7 +311,7 @@ function NotificationBell({ token }: { token: string | null }) {
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <span className={`text-[8px] font-black uppercase ${typeColor[n.type] || 'text-zinc-400'}`}>{(n.type || '').replace(/_/g, ' ')}</span>
-                        <span className="text-[9px] text-zinc-600">{timeAgo(n.createdAt || n.created_at)}</span>
+                        <span className="text-[9px] text-zinc-600">{timeAgo(n.createdAt)}</span>
                       </div>
                     </div>
                     {!read && <div className="w-1.5 h-1.5 bg-yellow-500 rounded-full absolute right-3 top-1/2 -translate-y-1/2" />}
