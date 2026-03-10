@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Camera, Save } from 'lucide-react';
+import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Camera, Save, Users } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
 import { formatRole } from '../../../lib/utils';
@@ -328,6 +328,78 @@ export default function SettingsTab({ team }: { team: any }) {
           </div>
         </section>
       )}
+
+      <JoinAnotherTeamSection token={token} />
     </div>
+  );
+}
+
+function JoinAnotherTeamSection({ token }: { token: string | null }) {
+  const [tagInput, setTagInput] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const handleJoin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !tagInput.trim()) return;
+    setJoining(true);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await fetch(`${API}/teams/join-by-tag`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ teamTag: tagInput.trim().toUpperCase() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Failed to join team');
+      setSuccess(data.message || 'Joined team! Reload to see it in your team switcher.');
+      setTagInput('');
+    } catch (err: any) {
+      setError(err.message || 'Failed to join team');
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  return (
+    <section className="space-y-6 pt-6 border-t border-zinc-800/50">
+      <div className="flex items-center gap-3 pb-4 border-b border-zinc-800">
+        <Users className="w-6 h-6 text-zinc-500" />
+        <div>
+          <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Join Another Team</h3>
+          <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Enter a team tag to join an additional team</p>
+        </div>
+      </div>
+
+      <form onSubmit={handleJoin} className="flex gap-3">
+        <input
+          value={tagInput}
+          onChange={e => setTagInput(e.target.value)}
+          placeholder="e.g. DTX-A3K9YZ"
+          className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm font-mono font-bold text-white uppercase tracking-widest focus:border-yellow-500/50 focus:outline-none"
+          required
+        />
+        <button
+          type="submit"
+          disabled={joining}
+          className="px-5 py-3 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all"
+        >
+          {joining ? 'Joining...' : 'Join'}
+        </button>
+      </form>
+
+      {error && (
+        <div className="flex items-start gap-3 p-4 bg-red-500/10 rounded-xl border border-red-500/20 text-xs text-red-400">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /><p>{error}</p>
+        </div>
+      )}
+      {success && (
+        <div className="flex items-start gap-3 p-4 bg-green-500/10 rounded-xl border border-green-500/20 text-xs text-green-400">
+          <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" /><p>{success}</p>
+        </div>
+      )}
+    </section>
   );
 }
