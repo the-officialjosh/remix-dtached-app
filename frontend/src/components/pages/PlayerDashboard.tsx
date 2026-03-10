@@ -632,7 +632,7 @@ function PaymentsTab({ player, token, payments, pricingTiers, onRefresh }: any) 
 
       <div className="flex items-start gap-3 p-4 bg-zinc-800/20 rounded-xl border border-zinc-800 text-xs text-zinc-400">
         <Info className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
-        <p>All payments made via Dtached are strictly non-refundable as per the organizational policy. Team-covered fees are not billed directly to the player account.</p>
+        <p>You are responsible for your own Player Card fee. In some cases, your team may choose to cover it on your behalf. All payments are non-refundable per organizational policy.</p>
       </div>
     </div>
   );

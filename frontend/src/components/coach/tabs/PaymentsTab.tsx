@@ -162,7 +162,7 @@ export default function PaymentsTab({ team }: { team: any }) {
 
               <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
                 <AlertCircle className="w-4 h-4 shrink-0 text-zinc-500" />
-                Player Card purchases are currently tied to player accounts. This view reflects the real roster verification state from the database.
+                Players pay for their own Player Card by default. You can optionally cover the fee for any unverified player below.
               </div>
 
               <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
