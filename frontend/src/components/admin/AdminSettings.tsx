@@ -1,12 +1,314 @@
-import React, { useState, useEffect } from 'react';
-import { Settings, Shield, UserPlus, ToggleLeft, ToggleRight, Eye, EyeOff, CheckCircle, AlertTriangle, Lock, Users } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, CreditCard, ToggleLeft, ToggleRight, Save, AlertCircle, CheckCircle } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
 export default function AdminSettings() {
   const token = localStorage.getItem('dtached_token');
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const [toast, setToast] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null);
+  const [allSettings, setAllSettings] = useState<Record<string, string>>({});
 
+  // ─── Admin Invite State ───
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState('STAFF');
+  const [inviting, setInviting] = useState(false);
+
+  // ─── Feature Toggles ───
+  const [toggles, setToggles] = useState({
+    leaderboard: true, standings: true, schedule: true,
+    mediaGallery: false, livestream: false, events: true,
+  });
+
+  // ─── Platform Config ───
+  const [platformConfig, setPlatformConfig] = useState({
+    name: 'Dtached Football',
+    contactEmail: '',
+    timezone: 'America/Toronto',
+    currency: 'CAD',
+  });
+
+  // ─── Registration Controls ───
+  const [regControls, setRegControls] = useState({
+    open: true,
+    playerSelfSignup: true,
+    coachApprovalRequired: true,
+  });
+
+  // ─── Stripe Status ───
+  const [stripeStatus, setStripeStatus] = useState<'loading' | 'configured' | 'not_configured'>('loading');
+
+  // ─── Saving States ───
+  const [savingPlatform, setSavingPlatform] = useState(false);
+  const [savingReg, setSavingReg] = useState(false);
+
+  const showToast = useCallback((msg: string, type: 'ok' | 'err' = 'ok') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  // ─── Load all settings on mount ───
+  useEffect(() => {
+    // Settings
+    fetch(`${API}/admin/settings`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : {})
+      .then((data: Record<string, string>) => {
+        setAllSettings(data);
+        // Feature toggles
+        setToggles(prev => ({
+          leaderboard: 'feature.leaderboard' in data ? data['feature.leaderboard'] === 'true' : prev.leaderboard,
+          standings: 'feature.standings' in data ? data['feature.standings'] === 'true' : prev.standings,
+          schedule: 'feature.schedule' in data ? data['feature.schedule'] === 'true' : prev.schedule,
+          mediaGallery: 'feature.mediaGallery' in data ? data['feature.mediaGallery'] === 'true' : prev.mediaGallery,
+          livestream: 'feature.livestream' in data ? data['feature.livestream'] === 'true' : prev.livestream,
+          events: 'feature.events' in data ? data['feature.events'] === 'true' : prev.events,
+        }));
+        // Platform config
+        setPlatformConfig(prev => ({
+          name: data['platform.name'] || prev.name,
+          contactEmail: data['platform.contactEmail'] || prev.contactEmail,
+          timezone: data['platform.timezone'] || prev.timezone,
+          currency: data['platform.currency'] || prev.currency,
+        }));
+        // Registration controls
+        setRegControls(prev => ({
+          open: 'registration.open' in data ? data['registration.open'] === 'true' : prev.open,
+          playerSelfSignup: 'registration.playerSelfSignup' in data ? data['registration.playerSelfSignup'] === 'true' : prev.playerSelfSignup,
+          coachApprovalRequired: 'registration.coachApprovalRequired' in data ? data['registration.coachApprovalRequired'] === 'true' : prev.coachApprovalRequired,
+        }));
+      }).catch(() => {});
+
+    // Stripe status
+    fetch(`${API}/payments/tiers`)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => setStripeStatus(data && Array.isArray(data) && data.length > 0 ? 'configured' : 'not_configured'))
+      .catch(() => setStripeStatus('not_configured'));
+  }, [token]);
+
+  // ─── Helpers ───
+  const saveSettings = async (updates: Record<string, string>) => {
+    const res = await fetch(`${API}/admin/settings`, {
+      method: 'PUT', headers: authHeaders, body: JSON.stringify(updates),
+    });
+    return res.ok;
+  };
+
+  const toggleFeature = async (key: keyof typeof toggles) => {
+    const newVal = !toggles[key];
+    setToggles(prev => ({ ...prev, [key]: newVal }));
+    const ok = await saveSettings({ [`feature.${key}`]: String(newVal) });
+    if (ok) showToast(`${key} ${newVal ? 'shown' : 'hidden'}`);
+    else showToast('Failed to save', 'err');
+  };
+
+  const savePlatformConfig = async () => {
+    setSavingPlatform(true);
+    const ok = await saveSettings({
+      'platform.name': platformConfig.name,
+      'platform.contactEmail': platformConfig.contactEmail,
+      'platform.timezone': platformConfig.timezone,
+      'platform.currency': platformConfig.currency,
+    });
+    if (ok) showToast('Platform settings saved');
+    else showToast('Failed to save', 'err');
+    setSavingPlatform(false);
+  };
+
+  const toggleRegControl = async (key: keyof typeof regControls) => {
+    const newVal = !regControls[key];
+    setRegControls(prev => ({ ...prev, [key]: newVal }));
+    const ok = await saveSettings({ [`registration.${key}`]: String(newVal) });
+    if (ok) showToast(`${key} ${newVal ? 'enabled' : 'disabled'}`);
+    else showToast('Failed to save', 'err');
+  };
+
+  const inviteAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteEmail.trim()) return;
+    setInviting(true);
+    try {
+      const searchRes = await fetch(`${API}/admin/users?search=${encodeURIComponent(inviteEmail)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!searchRes.ok) throw new Error('Search failed');
+      const users = await searchRes.json();
+      const match = users.find((u: any) => u.email?.toLowerCase() === inviteEmail.toLowerCase().trim());
+      if (!match) { showToast('User not found — they must register first', 'err'); setInviting(false); return; }
+      const roleRes = await fetch(`${API}/admin/users/${match.id}/role`, {
+        method: 'PUT', headers: authHeaders, body: JSON.stringify({ role: inviteRole }),
+      });
+      if (roleRes.ok) { showToast(`${inviteEmail} promoted to ${inviteRole}`); setInviteEmail(''); }
+      else showToast('Failed to change role', 'err');
+    } catch { showToast('Network error', 'err'); }
+    setInviting(false);
+  };
+
+  // ─── Reusable Components ───
+  const ToggleRow = ({ label, desc, value, onToggle }: { label: string; desc?: string; value: boolean; onToggle: () => void }) => (
+    <div className="flex items-center justify-between py-3 border-b border-zinc-800/50 last:border-b-0">
+      <div>
+        <span className="text-sm text-zinc-300 font-medium">{label}</span>
+        {desc && <p className="text-[10px] text-zinc-600 mt-0.5">{desc}</p>}
+      </div>
+      <button onClick={onToggle} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${value ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+        {value ? <><Eye className="w-3 h-3" /> Enabled</> : <><EyeOff className="w-3 h-3" /> Disabled</>}
+      </button>
+    </div>
+  );
+
+  const SectionHeader = ({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) => (
+    <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
+      <Icon className="w-5 h-5 text-yellow-500" />
+      <div>
+        <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
+        <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+      </div>
+    </div>
+  );
+
+  const InputField = ({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) => (
+    <div className="space-y-1">
+      <label className="text-[10px] text-zinc-500 uppercase font-bold">{label}</label>
+      <input
+        type={type}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500 transition-colors"
+      />
+    </div>
+  );
+
+  return (
+    <div className="space-y-8">
+      {toast && (
+        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ${toast.type === 'ok' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}>
+          {toast.msg}
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <Settings className="w-5 h-5 text-yellow-500" />
+        <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Platform Settings</h3>
+      </div>
+
+      {/* ─── Section 1: Platform Configuration ─── */}
+      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+        <SectionHeader icon={Globe} title="Platform Configuration" desc="Core platform identity and preferences" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <InputField label="Platform Name" value={platformConfig.name} onChange={v => setPlatformConfig(p => ({ ...p, name: v }))} placeholder="Dtached Football" />
+          <InputField label="Contact Email" value={platformConfig.contactEmail} onChange={v => setPlatformConfig(p => ({ ...p, contactEmail: v }))} type="email" placeholder="admin@dtached.com" />
+          <div className="space-y-1">
+            <label className="text-[10px] text-zinc-500 uppercase font-bold">Timezone</label>
+            <select value={platformConfig.timezone} onChange={e => setPlatformConfig(p => ({ ...p, timezone: e.target.value }))} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white">
+              <option value="America/Toronto">Eastern (America/Toronto)</option>
+              <option value="America/New_York">Eastern (America/New_York)</option>
+              <option value="America/Chicago">Central (America/Chicago)</option>
+              <option value="America/Denver">Mountain (America/Denver)</option>
+              <option value="America/Los_Angeles">Pacific (America/Los_Angeles)</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[10px] text-zinc-500 uppercase font-bold">Currency</label>
+            <select value={platformConfig.currency} onChange={e => setPlatformConfig(p => ({ ...p, currency: e.target.value }))} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white">
+              <option value="CAD">CAD — Canadian Dollar</option>
+              <option value="USD">USD — US Dollar</option>
+            </select>
+          </div>
+        </div>
+        <button onClick={savePlatformConfig} disabled={savingPlatform} className="px-6 py-2.5 bg-yellow-500 text-black font-bold text-xs uppercase rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all flex items-center gap-2">
+          <Save className="w-3.5 h-3.5" /> {savingPlatform ? 'Saving...' : 'Save Platform Settings'}
+        </button>
+      </section>
+
+      {/* ─── Section 2: Registration Controls ─── */}
+      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+        <SectionHeader icon={Shield} title="Registration & Access" desc="Control who can register and how" />
+        <div className="space-y-0">
+          <ToggleRow label="Registration Open" desc="Master switch — disables all new signups when off" value={regControls.open} onToggle={() => toggleRegControl('open')} />
+          <ToggleRow label="Player Self-Signup" desc="Allow players to register accounts without an invitation" value={regControls.playerSelfSignup} onToggle={() => toggleRegControl('playerSelfSignup')} />
+          <ToggleRow label="Coach Approval Required" desc="New coach applications require admin approval before activation" value={regControls.coachApprovalRequired} onToggle={() => toggleRegControl('coachApprovalRequired')} />
+        </div>
+      </section>
+
+      {/* ─── Section 3: Feature Visibility ─── */}
+      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+        <SectionHeader icon={Eye} title="Feature Visibility" desc="Control which sections are publicly visible" />
+        <div className="space-y-0">
+          <ToggleRow label="Leaderboard" value={toggles.leaderboard} onToggle={() => toggleFeature('leaderboard')} />
+          <ToggleRow label="Standings" value={toggles.standings} onToggle={() => toggleFeature('standings')} />
+          <ToggleRow label="Schedule" value={toggles.schedule} onToggle={() => toggleFeature('schedule')} />
+          <ToggleRow label="Media Gallery" value={toggles.mediaGallery} onToggle={() => toggleFeature('mediaGallery')} />
+          <ToggleRow label="Livestream" value={toggles.livestream} onToggle={() => toggleFeature('livestream')} />
+          <ToggleRow label="Events" value={toggles.events} onToggle={() => toggleFeature('events')} />
+        </div>
+      </section>
+
+      {/* ─── Section 4: Admin / Staff Invites ─── */}
+      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+        <SectionHeader icon={UserPlus} title="Invite Admin / Staff" desc="Promote existing users to admin or staff roles" />
+        <form onSubmit={inviteAdmin} className="flex items-end gap-3">
+          <div className="flex-1 space-y-1">
+            <label className="text-[10px] text-zinc-500 uppercase font-bold">Email</label>
+            <input type="email" required value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="user@example.com" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[10px] text-zinc-500 uppercase font-bold">Role</label>
+            <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white">
+              <option value="ADMIN">Admin</option>
+              <option value="STAFF">Staff</option>
+            </select>
+          </div>
+          <button type="submit" disabled={inviting} className="px-6 py-3 bg-yellow-500 text-black font-bold text-xs uppercase rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all">
+            {inviting ? 'Promoting...' : 'Promote'}
+          </button>
+        </form>
+        <p className="text-[10px] text-zinc-600 italic">The user must already have an account. Use the Users tab to find and inspect them first.</p>
+      </section>
+
+      {/* ─── Section 5: Pricing Tiers ─── */}
+      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+        <SectionHeader icon={Lock} title="Pricing Tiers" desc="Set prices for Player Cards (event entry fees are set per-event)" />
+        <div className="flex items-center gap-2 bg-blue-500/5 border border-blue-500/20 px-4 py-2.5 rounded-xl text-xs text-blue-400">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          Team entry fees are now set per-event in the Events tab. The TEAM_ENTRY tier here only affects legacy payments.
+        </div>
+        <PricingTiersEditor token={token} showToast={showToast} />
+      </section>
+
+      {/* ─── Section 6: System Status ─── */}
+      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+        <SectionHeader icon={Server} title="System Status" desc="Platform health and integration status" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
+            <p className="text-[9px] text-zinc-500 uppercase font-bold">Stripe Payments</p>
+            <div className="flex items-center gap-2">
+              <div className={`w-2 h-2 rounded-full ${stripeStatus === 'configured' ? 'bg-green-500' : stripeStatus === 'not_configured' ? 'bg-red-500' : 'bg-yellow-500 animate-pulse'}`} />
+              <p className={`text-sm font-bold ${stripeStatus === 'configured' ? 'text-green-400' : stripeStatus === 'not_configured' ? 'text-red-400' : 'text-yellow-500'}`}>
+                {stripeStatus === 'configured' ? 'Connected' : stripeStatus === 'not_configured' ? 'Not Configured' : 'Checking...'}
+              </p>
+            </div>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
+            <p className="text-[9px] text-zinc-500 uppercase font-bold">Environment</p>
+            <p className="text-sm font-bold text-green-400">Production</p>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
+            <p className="text-[9px] text-zinc-500 uppercase font-bold">Roles</p>
+            <div className="flex flex-wrap gap-1">
+              {['ADMIN', 'STAFF', 'COACH', 'TEAM_MANAGER', 'PLAYER'].map(r => (
+                <span key={r} className="px-2 py-0.5 bg-zinc-800 border border-zinc-700 rounded-full text-[9px] text-zinc-400 font-bold">{r}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// ─── Pricing Tiers Editor (extracted component) ───
 function PricingTiersEditor({ token, showToast }: { token: string | null; showToast: (msg: string, type?: 'ok' | 'err') => void }) {
   const [tiers, setTiers] = useState<any[]>([]);
   const [editing, setEditing] = useState<Record<number, string>>({});
@@ -47,28 +349,18 @@ function PricingTiersEditor({ token, showToast }: { token: string | null; showTo
       {tiers.map(tier => {
         const isEditing = tier.id in editing;
         const displayPrice = isEditing ? editing[tier.id] : (tier.priceCents / 100).toFixed(2);
+        const isTeamEntry = (tier.name || '').toUpperCase() === 'TEAM_ENTRY';
         return (
-          <div key={tier.id} className="flex items-center justify-between gap-4 py-3 border-b border-zinc-800/50 last:border-b-0">
+          <div key={tier.id} className={`flex items-center justify-between gap-4 py-3 border-b border-zinc-800/50 last:border-b-0 ${isTeamEntry ? 'opacity-50' : ''}`}>
             <div className="flex-1">
               <p className="text-sm text-white font-bold">{tier.name.replace('_', ' ')}</p>
-              <p className="text-[10px] text-zinc-500">{tier.description}</p>
+              <p className="text-[10px] text-zinc-500">{tier.description}{isTeamEntry ? ' (per-event pricing now)' : ''}</p>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-zinc-500 text-sm">$</span>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={displayPrice}
-                onChange={e => setEditing(prev => ({ ...prev, [tier.id]: e.target.value }))}
-                className="w-24 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white text-right focus:border-yellow-500 transition-colors"
-              />
+              <input type="number" step="0.01" min="0" value={displayPrice} onChange={e => setEditing(prev => ({ ...prev, [tier.id]: e.target.value }))} className="w-24 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white text-right focus:border-yellow-500 transition-colors" />
               {isEditing && (
-                <button
-                  onClick={() => saveTier(tier)}
-                  disabled={saving === tier.id}
-                  className="px-3 py-2 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all"
-                >
+                <button onClick={() => saveTier(tier)} disabled={saving === tier.id} className="px-3 py-2 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all">
                   {saving === tier.id ? '...' : 'Save'}
                 </button>
               )}
@@ -76,232 +368,6 @@ function PricingTiersEditor({ token, showToast }: { token: string | null; showTo
           </div>
         );
       })}
-    </div>
-  );
-}
-
-  // ─── New Admin Invite ───
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState('STAFF');
-  const [inviting, setInviting] = useState(false);
-
-  // ─── Feature Toggles (backed by platform_settings DB table) ───
-  const [toggles, setToggles] = useState({
-    leaderboard: true,
-    standings: true,
-    schedule: true,
-    mediaGallery: false,
-    livestream: false,
-    events: true,
-  });
-
-  // Load settings from backend on mount
-  useEffect(() => {
-    fetch(`${API}/admin/settings`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (!data) return;
-        setToggles(prev => ({
-          leaderboard: 'feature.leaderboard' in data ? data['feature.leaderboard'] === 'true' : prev.leaderboard,
-          standings: 'feature.standings' in data ? data['feature.standings'] === 'true' : prev.standings,
-          schedule: 'feature.schedule' in data ? data['feature.schedule'] === 'true' : prev.schedule,
-          mediaGallery: 'feature.mediaGallery' in data ? data['feature.mediaGallery'] === 'true' : prev.mediaGallery,
-          livestream: 'feature.livestream' in data ? data['feature.livestream'] === 'true' : prev.livestream,
-          events: 'feature.events' in data ? data['feature.events'] === 'true' : prev.events,
-        }));
-      }).catch(() => {});
-  }, [token]);
-
-  const showToast = (msg: string, type: 'ok' | 'err' = 'ok') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
-  };
-
-  const toggle = (key: keyof typeof toggles) => {
-    const newVal = !toggles[key];
-    setToggles(prev => ({ ...prev, [key]: newVal }));
-    // Persist to backend
-    fetch(`${API}/admin/settings`, {
-      method: 'PUT', headers: authHeaders,
-      body: JSON.stringify({ [`feature.${key}`]: String(newVal) }),
-    }).then(r => {
-      if (r.ok) showToast(`${key} ${newVal ? 'shown' : 'hidden'}`);
-      else showToast('Failed to save setting', 'err');
-    }).catch(() => showToast('Network error', 'err'));
-  };
-
-  const inviteAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inviteEmail.trim()) return;
-    setInviting(true);
-    try {
-      // First check if user exists, then change their role
-      const searchRes = await fetch(`${API}/admin/users?search=${encodeURIComponent(inviteEmail)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!searchRes.ok) throw new Error('Search failed');
-      const users = await searchRes.json();
-      const match = users.find((u: any) => u.email?.toLowerCase() === inviteEmail.toLowerCase().trim());
-
-      if (!match) {
-        showToast('User not found — they must register first', 'err');
-        setInviting(false);
-        return;
-      }
-
-      const roleRes = await fetch(`${API}/admin/users/${match.id}/role`, {
-        method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ role: inviteRole }),
-      });
-      if (roleRes.ok) {
-        showToast(`${inviteEmail} promoted to ${inviteRole}`);
-        setInviteEmail('');
-      } else showToast('Failed to change role', 'err');
-    } catch { showToast('Network error', 'err'); }
-    setInviting(false);
-  };
-
-  const ToggleRow = ({ label, value, onToggle }: { label: string; value: boolean; onToggle: () => void }) => (
-    <div className="flex items-center justify-between py-3 border-b border-zinc-800/50 last:border-b-0">
-      <span className="text-sm text-zinc-300 font-medium">{label}</span>
-      <button onClick={onToggle} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${value ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-        {value ? <><Eye className="w-3 h-3" /> Visible</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
-      </button>
-    </div>
-  );
-
-  return (
-    <div className="space-y-10">
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ${toast.type === 'ok' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}>
-          {toast.msg}
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Settings className="w-5 h-5 text-yellow-500" />
-        <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Admin Settings</h3>
-      </div>
-
-      {/* ─── Section 1: Invite Admin / Staff ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
-          <UserPlus className="w-5 h-5 text-yellow-500" />
-          <div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-widest">Invite Admin / Staff</h4>
-            <p className="text-[10px] text-zinc-500 mt-0.5">Promote existing users to admin or staff roles</p>
-          </div>
-        </div>
-
-        <form onSubmit={inviteAdmin} className="flex items-end gap-3">
-          <div className="flex-1 space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold">Email</label>
-            <input
-              type="email"
-              required
-              value={inviteEmail}
-              onChange={e => setInviteEmail(e.target.value)}
-              placeholder="user@example.com"
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold">Role</label>
-            <select
-              value={inviteRole}
-              onChange={e => setInviteRole(e.target.value)}
-              className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white"
-            >
-              <option value="ADMIN">Admin</option>
-              <option value="STAFF">Staff</option>
-            </select>
-          </div>
-          <button
-            type="submit"
-            disabled={inviting}
-            className="px-6 py-3 bg-yellow-500 text-black font-bold text-xs uppercase rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all"
-          >
-            {inviting ? 'Promoting...' : 'Promote'}
-          </button>
-        </form>
-
-        <p className="text-[10px] text-zinc-600 italic">
-          The user must already have an account. Use the Users tab to find and inspect them first.
-        </p>
-      </section>
-
-      {/* ─── Section 2: Feature Visibility Toggles ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
-          <Eye className="w-5 h-5 text-yellow-500" />
-          <div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-widest">Feature Visibility</h4>
-            <p className="text-[10px] text-zinc-500 mt-0.5">Control which sections are publicly visible</p>
-          </div>
-        </div>
-
-        <div className="space-y-0">
-          <ToggleRow label="Leaderboard" value={toggles.leaderboard} onToggle={() => toggle('leaderboard')} />
-          <ToggleRow label="Standings" value={toggles.standings} onToggle={() => toggle('standings')} />
-          <ToggleRow label="Schedule" value={toggles.schedule} onToggle={() => toggle('schedule')} />
-          <ToggleRow label="Media Gallery" value={toggles.mediaGallery} onToggle={() => toggle('mediaGallery')} />
-          <ToggleRow label="Livestream" value={toggles.livestream} onToggle={() => toggle('livestream')} />
-          <ToggleRow label="Events" value={toggles.events} onToggle={() => toggle('events')} />
-        </div>
-
-      </section>
-
-      {/* ─── Section 3: Pricing Tiers ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
-          <Lock className="w-5 h-5 text-yellow-500" />
-          <div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-widest">Pricing Tiers</h4>
-            <p className="text-[10px] text-zinc-500 mt-0.5">Set prices for Player Cards and event entries</p>
-          </div>
-        </div>
-
-        <PricingTiersEditor token={token} showToast={showToast} />
-      </section>
-
-      {/* ─── Section 4: Platform Info ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
-          <Shield className="w-5 h-5 text-yellow-500" />
-          <div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-widest">Platform Configuration</h4>
-            <p className="text-[10px] text-zinc-500 mt-0.5">System-level settings and information</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 text-xs">
-          <div className="space-y-1">
-            <p className="text-[9px] text-zinc-500 uppercase font-bold">Platform</p>
-            <p className="text-white font-bold">Dtached Football</p>
-          </div>
-          <div className="space-y-1">
-            <p className="text-[9px] text-zinc-500 uppercase font-bold">Environment</p>
-            <p className="text-green-400 font-bold">Production</p>
-          </div>
-          <div className="space-y-1">
-            <p className="text-[9px] text-zinc-500 uppercase font-bold">Roles</p>
-            <div className="flex flex-wrap gap-1 mt-1">
-              {['ADMIN', 'STAFF', 'COACH', 'TEAM_MANAGER', 'PLAYER'].map(r => (
-                <span key={r} className="px-2 py-0.5 bg-zinc-900 border border-zinc-700 rounded-full text-[9px] text-zinc-400 font-bold">{r}</span>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1">
-            <p className="text-[9px] text-zinc-500 uppercase font-bold">Team Roles</p>
-            <div className="flex flex-wrap gap-1 mt-1">
-              {['HEAD_COACH', 'ASSISTANT_COACH', 'TEAM_MANAGER'].map(r => (
-                <span key={r} className="px-2 py-0.5 bg-zinc-900 border border-zinc-700 rounded-full text-[9px] text-zinc-400 font-bold">{r}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
