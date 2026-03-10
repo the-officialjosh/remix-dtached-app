@@ -92,8 +92,8 @@ export default function AdminSettings() {
   const toggleFeature = async (key: keyof typeof toggles) => {
     const newVal = !toggles[key];
     setToggles(prev => ({ ...prev, [key]: newVal }));
-    const ok = await saveSettings({ [`feature.${key}`]: String(newVal) });
-    if (ok) showToast(`${key} ${newVal ? 'shown' : 'hidden'}`);
+    const ok = await saveSettings({ [`feature.${String(key)}`]: String(newVal) });
+    if (ok) showToast(`${String(key)} ${newVal ? 'shown' : 'hidden'}`);
     else showToast('Failed to save', 'err');
   };
 
@@ -113,8 +113,8 @@ export default function AdminSettings() {
   const toggleRegControl = async (key: keyof typeof regControls) => {
     const newVal = !regControls[key];
     setRegControls(prev => ({ ...prev, [key]: newVal }));
-    const ok = await saveSettings({ [`registration.${key}`]: String(newVal) });
-    if (ok) showToast(`${key} ${newVal ? 'enabled' : 'disabled'}`);
+    const ok = await saveSettings({ [`registration.${String(key)}`]: String(newVal) });
+    if (ok) showToast(`${String(key)} ${newVal ? 'enabled' : 'disabled'}`);
     else showToast('Failed to save', 'err');
   };
 
