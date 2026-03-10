@@ -30,6 +30,7 @@ public class PaymentService {
     private final PlayerRepository playerRepository;
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
+    private final EventRegistrationRepository registrationRepository;
 
     @Value("${stripe.secret-key:sk_test_placeholder}")
     private String stripeSecretKey;
@@ -187,9 +188,10 @@ public class PaymentService {
 
     /**
      * Create a Stripe Checkout Session for a Team Tournament Entry.
+     * Now slot-aware: charges only for unpaid slots.
      */
     @Transactional
-    public Map<String, String> createTeamEntryCheckout(String email, Long teamId) throws StripeException {
+    public Map<String, String> createTeamEntryCheckout(String email, Long teamId, Long eventRegistrationId, Integer requestedSlots) throws StripeException {
         if (!isStripeConfigured()) {
             throw new IllegalStateException("Payments are not yet available. Please try again later.");
         }
@@ -202,25 +204,44 @@ public class PaymentService {
         PricingTier tier = pricingTierRepository.findByName("TEAM_ENTRY")
                 .orElseThrow(() -> new RuntimeException("TEAM_ENTRY tier not found"));
 
+        // Calculate how many slots to charge for
+        int slotsToPay = 1;
+        EventRegistration registration = null;
+
+        if (eventRegistrationId != null) {
+            registration = registrationRepository.findById(eventRegistrationId)
+                    .orElseThrow(() -> new RuntimeException("Registration not found"));
+
+            int unpaid = registration.getPurchasedSlots() - registration.getPaidSlots();
+            if (unpaid <= 0) {
+                throw new IllegalStateException("All slots are already paid for this registration.");
+            }
+            slotsToPay = requestedSlots != null ? Math.min(requestedSlots, unpaid) : unpaid;
+        }
+
+        long totalCents = (long) tier.getPriceCents() * slotsToPay;
+
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(email)
                 .addLineItem(SessionCreateParams.LineItem.builder()
-                        .setQuantity(1L)
+                        .setQuantity((long) slotsToPay)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
                                 .setCurrency(tier.getCurrency().toLowerCase())
                                 .setUnitAmount((long) tier.getPriceCents())
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
                                         .setName("Dtached Team Tournament Entry")
-                                        .setDescription("Tournament entry for " + team.getName() + " — all members verified")
+                                        .setDescription(slotsToPay + " slot(s) for " + team.getName())
                                         .build())
                                 .build())
                         .build())
                 .putMetadata("payment_type", "TEAM_ENTRY")
                 .putMetadata("user_id", user.getId().toString())
                 .putMetadata("team_id", team.getId().toString())
+                .putMetadata("slots_paid", String.valueOf(slotsToPay))
+                .putMetadata("event_registration_id", eventRegistrationId != null ? eventRegistrationId.toString() : "")
                 .build();
 
         Session session = Session.create(params);
@@ -230,11 +251,12 @@ public class PaymentService {
                 .teamId(teamId)
                 .pricingTier(tier)
                 .stripeSessionId(session.getId())
-                .amountCents(tier.getPriceCents())
+                .amountCents((int) totalCents)
                 .currency(tier.getCurrency())
                 .status("PENDING")
                 .paymentType("TEAM_ENTRY")
-                .description("Team Entry — " + team.getName())
+                .description(slotsToPay + " slot(s) — " + team.getName())
+                .eventRegistrationId(eventRegistrationId)
                 .build();
         paymentRepository.save(payment);
 
@@ -300,6 +322,29 @@ public class PaymentService {
 
     private void fulfillTeamEntry(Payment payment) {
         if (payment.getTeamId() != null) {
+            // Increment paidSlots on the linked registration
+            if (payment.getEventRegistrationId() != null) {
+                registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
+                    // Parse slots paid from stripe metadata stored on the payment description
+                    int slotsPaid = 1;
+                    try {
+                        // Description format: "X slot(s) — TeamName"
+                        String desc = payment.getDescription();
+                        if (desc != null && desc.contains(" slot")) {
+                            slotsPaid = Integer.parseInt(desc.split(" ")[0]);
+                        }
+                    } catch (Exception ignored) {}
+
+                    reg.setPaidSlots(reg.getPaidSlots() + slotsPaid);
+                    if (reg.getPaidSlots() >= reg.getPurchasedSlots()) {
+                        reg.setStatus("CONFIRMED");
+                    }
+                    registrationRepository.save(reg);
+                    log.info("Registration {} — paid {} slots, total paid: {}/{}",
+                            reg.getId(), slotsPaid, reg.getPaidSlots(), reg.getPurchasedSlots());
+                });
+            }
+
             List<Player> teamPlayers = playerRepository.findByTeamId(payment.getTeamId());
             for (Player player : teamPlayers) {
                 player.setIsVerified(true);

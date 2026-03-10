@@ -209,29 +209,69 @@ export default function EventsTab({ team }: { team: any }) {
             </div>
           </div>
 
-          {isRegistered(activeEvent.id) && !isEditMode ? (
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 bg-green-500/5 border border-green-500/20 p-4 rounded-xl">
-                <ShieldCheck className="w-6 h-6 text-green-400" />
-                <div>
-                  <p className="text-sm font-bold text-green-400 uppercase tracking-widest">Team is Registered</p>
-                  <p className="text-xs text-green-500/70 mt-0.5">Your team is confirmed for this event.</p>
+          {isRegistered(activeEvent.id) && !isEditMode ? (() => {
+            const reg = getRegistration(activeEvent.id);
+            const purchased = reg?.purchasedSlots || 0;
+            const paid = reg?.paidSlots || 0;
+            const unpaid = purchased - paid;
+            const fullyPaid = unpaid <= 0;
+
+            return (
+              <div className="space-y-6">
+                <div className={`flex items-center gap-3 p-4 rounded-xl ${fullyPaid ? 'bg-green-500/5 border border-green-500/20' : 'bg-yellow-500/5 border border-yellow-500/20'}`}>
+                  <ShieldCheck className={`w-6 h-6 ${fullyPaid ? 'text-green-400' : 'text-yellow-500'}`} />
+                  <div>
+                    <p className={`text-sm font-bold uppercase tracking-widest ${fullyPaid ? 'text-green-400' : 'text-yellow-500'}`}>
+                      {fullyPaid ? 'Registered & Paid' : 'Registered — Payment Required'}
+                    </p>
+                    <p className={`text-xs mt-0.5 ${fullyPaid ? 'text-green-500/70' : 'text-yellow-500/70'}`}>
+                      {fullyPaid
+                        ? `All ${purchased} slot(s) paid. Your team is confirmed.`
+                        : `${paid}/${purchased} slot(s) paid. ${unpaid} slot(s) need payment.`
+                      }
+                    </p>
+                  </div>
                 </div>
+
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
+                  <h4 className="text-sm font-bold text-white mb-2 uppercase tracking-widest">Registration Summary</h4>
+                  <InfoRow label="Entry Fee" value={`$${activeEvent.entryFee?.toFixed(2) || 'N/A'}`} />
+                  <InfoRow label="Slots Purchased" value={`${purchased}`} />
+                  <InfoRow label="Slots Paid" value={`${paid} / ${purchased}`} />
+                  <InfoRow label="Format" value={activeEvent.format || 'N/A'} />
+                  <InfoRow label="Status" value={reg?.status || 'PENDING'} />
+                </div>
+
+                {unpaid > 0 && (
+                  <button
+                    onClick={async () => {
+                      if (!token || !team?.id || !reg?.id) return;
+                      try {
+                        const res = await fetch(`${API}/payments/checkout/team-entry`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                          body: JSON.stringify({ teamId: team.id, eventRegistrationId: reg.id, slotsToPay: unpaid }),
+                        });
+                        const data = await res.json();
+                        if (data.url) window.location.href = data.url;
+                        else alert(data.error || 'Checkout unavailable');
+                      } catch { alert('Failed to start checkout'); }
+                    }}
+                    className="w-full py-3 rounded-xl text-xs font-black uppercase tracking-widest bg-yellow-500 text-black hover:bg-yellow-400 flex items-center justify-center gap-2 transition-all"
+                  >
+                    <DollarSign className="w-4 h-4" /> Pay for {unpaid} Slot{unpaid > 1 ? 's' : ''} {activeEvent.entryFee ? `($${(unpaid * activeEvent.entryFee).toFixed(2)})` : ''}
+                  </button>
+                )}
+
+                <button
+                  onClick={() => openEditRegistration(activeEvent)}
+                  className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-zinc-800 text-white hover:bg-zinc-700 border border-zinc-700 flex items-center justify-center gap-2 transition-all"
+                >
+                  Edit Event Roster <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
-              <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
-                <h4 className="text-sm font-bold text-white mb-2 uppercase tracking-widest">Event Info</h4>
-                <InfoRow label="Entry Fee" value={`$${activeEvent.entryFee?.toFixed(2) || 'N/A'}`} />
-                <InfoRow label="Format" value={activeEvent.format || 'N/A'} />
-                <InfoRow label="Registration Deadline" value={activeEvent.registrationDeadline || 'N/A'} />
-              </div>
-              <button 
-                onClick={() => openEditRegistration(activeEvent)}
-                className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-zinc-800 text-white hover:bg-zinc-700 border border-zinc-700 flex items-center justify-center gap-2 transition-all mt-4"
-              >
-                Edit Event Roster <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
+            );
+          })() : (
             <div className="space-y-6">
               {/* Step indicator */}
               <div className="flex border border-zinc-700 rounded-lg overflow-hidden w-full">

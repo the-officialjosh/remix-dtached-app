@@ -49,6 +49,9 @@ public class Payment {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "event_registration_id")
+    private Long eventRegistrationId;
+
     @Column(name = "created_at", nullable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

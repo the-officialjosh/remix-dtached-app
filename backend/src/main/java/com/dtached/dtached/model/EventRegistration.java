@@ -45,6 +45,10 @@ public class EventRegistration {
     @Builder.Default
     private Integer purchasedSlots = 0;
 
+    @Column(name = "paid_slots")
+    @Builder.Default
+    private Integer paidSlots = 0;
+
     private String notes;
 
     @Column(name = "registered_at", nullable = false)

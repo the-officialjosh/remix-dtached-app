@@ -73,24 +73,33 @@ public class PaymentController {
 
     /**
      * Create checkout session for Team Tournament Entry.
+     * Now slot-aware: accepts eventRegistrationId and optional slotsToPay.
      */
     @PostMapping("/checkout/team-entry")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<Map<String, String>> checkoutTeamEntry(
             Authentication auth,
-            @RequestBody Map<String, Long> body
+            @RequestBody Map<String, Object> body
     ) {
-        Long teamId = body.get("teamId");
+        Long teamId = body.get("teamId") != null ? ((Number) body.get("teamId")).longValue() : null;
         if (teamId == null) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "teamId is required"));
         }
+        Long eventRegistrationId = body.get("eventRegistrationId") != null
+                ? ((Number) body.get("eventRegistrationId")).longValue() : null;
+        Integer slotsToPay = body.get("slotsToPay") != null
+                ? ((Number) body.get("slotsToPay")).intValue() : null;
         try {
-            Map<String, String> result = paymentService.createTeamEntryCheckout(auth.getName(), teamId);
+            Map<String, String> result = paymentService.createTeamEntryCheckout(
+                    auth.getName(), teamId, eventRegistrationId, slotsToPay);
             return ResponseEntity.ok(result);
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .body(Map.of("error", "Payment service error: " + e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
         }
     }
 
