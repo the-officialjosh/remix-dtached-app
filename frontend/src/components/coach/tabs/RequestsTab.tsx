@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 import { UserPlus, Check, X, Clock, ArrowRight } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 
-export default function RequestsTab({ team, pendingJoins, onUpdate }: { team: any, pendingJoins: any[], onUpdate: () => void }) {
+export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }: { team: any, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void }) {
   const [subTab, setSubTab] = useState<'incoming' | 'outgoing'>('incoming');
   const token = localStorage.getItem('dtached_token');
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+  const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
 
   const handleRequest = async (requestId: number, action: 'approve' | 'reject') => {
-    if (!confirm(`Are you sure you want to ${action} this request?`)) return;
     await fetch(`${API}/my/team/requests/${requestId}/${action}`, { method: 'PUT', headers: authJson });
+    setConfirmAction(null);
     onUpdate();
   };
 
@@ -72,20 +73,30 @@ export default function RequestsTab({ team, pendingJoins, onUpdate }: { team: an
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleRequest(req.id, 'reject')}
-                    className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-zinc-400 rounded-xl hover:bg-red-500/10 hover:text-red-400 transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleRequest(req.id, 'approve')}
-                    disabled={isLocked}
-                    className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-zinc-400 rounded-xl hover:bg-green-500/10 hover:text-green-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title={isLocked ? "Unlock roster to approve" : "Approve and add to roster"}
-                  >
-                    <Check className="w-4 h-4" />
-                  </button>
+                  {confirmAction?.id === req.id ? (
+                    <>
+                      <span className="text-[10px] text-zinc-400">{confirmAction.action === 'approve' ? 'Add to roster?' : 'Decline?'}</span>
+                      <button onClick={() => handleRequest(req.id, confirmAction.action)} className="px-3 py-1.5 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg">Yes</button>
+                      <button onClick={() => setConfirmAction(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => setConfirmAction({ id: req.id, action: 'reject' })}
+                        className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-zinc-400 rounded-xl hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setConfirmAction({ id: req.id, action: 'approve' })}
+                        disabled={isLocked}
+                        className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-zinc-400 rounded-xl hover:bg-green-500/10 hover:text-green-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        title={isLocked ? "Unlock roster to approve" : "Approve and add to roster"}
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))
@@ -98,7 +109,9 @@ export default function RequestsTab({ team, pendingJoins, onUpdate }: { team: an
           <div className="text-center py-12 border border-dashed border-zinc-800 rounded-2xl">
               <Clock className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
               <p className="text-zinc-500 text-sm">No outgoing interest sent to free agents yet.</p>
-              <button className="mt-4 px-4 py-2 bg-zinc-800 text-white text-xs font-bold uppercase rounded-lg border border-zinc-700 hover:bg-zinc-700 flex items-center gap-2 mx-auto">
+              <button
+                onClick={() => onNavigate?.('freeagents')}
+                className="mt-4 px-4 py-2 bg-zinc-800 text-white text-xs font-bold uppercase rounded-lg border border-zinc-700 hover:bg-zinc-700 flex items-center gap-2 mx-auto">
                 Find Free Agents <ArrowRight className="w-3 h-3" />
               </button>
             </div>

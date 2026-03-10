@@ -195,7 +195,7 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
         {tab === 'overview' && <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />}
         {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
         {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
-        {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} />}
+        {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
         {tab === 'freeagents' && <FreeAgentsTab team={team} />}
         {tab === 'events' && <EventsTab team={team} />}
         {tab === 'payments' && <PaymentsTab team={team} />}
