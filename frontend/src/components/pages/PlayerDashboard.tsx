@@ -325,7 +325,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
     return (
       <div className="space-y-6">
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Join a Team</h3>
-        <p className="text-sm text-zinc-400">You are not currently assigned to a team. Enter an invite code from your coach to join.</p>
+        <p className="text-sm text-zinc-400">You are not currently assigned to a team. Enter an invite code from your coach or team manager to join.</p>
 
         <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-6 space-y-4">
           <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Team Invite Code</p>

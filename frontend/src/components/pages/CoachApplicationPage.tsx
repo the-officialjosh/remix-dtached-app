@@ -108,7 +108,7 @@ export default function CoachApplicationPage({ onBack }: Props) {
               <>
                 <CheckCircle className="w-16 h-16 text-green-400 mx-auto" />
                 <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">Approved!</h2>
-                <p className="text-sm text-zinc-400">Your coach access has been activated. Please log in again to access your dashboard.</p>
+                <p className="text-sm text-zinc-400">Your access has been activated. Please log in again to access your dashboard.</p>
               </>
             )}
             {appStatus.status === 'REJECTED' && (

@@ -108,7 +108,7 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
         <Shield className="w-16 h-16 text-zinc-700 mx-auto" />
         <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">No Team Assigned</h2>
         <p className="text-zinc-400">
-          Your coach connection has been approved, but no team has been provisioned for you yet.
+          Your account has been approved, but no team has been provisioned for you yet.
         </p>
       </div>
     );
