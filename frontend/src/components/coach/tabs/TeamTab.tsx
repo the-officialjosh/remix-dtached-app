@@ -30,35 +30,46 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
   // ── Role management actions (HEAD_COACH only) ──
+  const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [actionError, setActionError] = useState('');
+  const [confirmRemove, setConfirmRemove] = useState<number | null>(null);
+  const [confirmTransfer, setConfirmTransfer] = useState<number | null>(null);
+
   const changeRole = async (staffId: number, newRole: string) => {
     if (!token) return;
+    setActionLoading(staffId); setActionError('');
     try {
       const res = await fetch(`${API}/my/team/staff/${staffId}/role`, {
         method: 'PUT', headers: authHeaders, body: JSON.stringify({ role: newRole }),
       });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.message || 'Failed to change role'); return; }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionError(d.message || 'Failed to change role'); return; }
       onUpdate();
-    } catch { alert('Failed to change role'); }
+    } catch { setActionError('Failed to change role'); }
+    finally { setActionLoading(null); }
   };
 
   const removeStaffMember = async (staffId: number) => {
-    if (!confirm('Remove this staff member from the team?')) return;
     if (!token) return;
+    setActionLoading(staffId); setActionError('');
     try {
       const res = await fetch(`${API}/my/team/staff/${staffId}`, { method: 'DELETE', headers: authHeaders });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.message || 'Failed to remove staff'); return; }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionError(d.message || 'Failed to remove staff'); return; }
+      setConfirmRemove(null);
       onUpdate();
-    } catch { alert('Failed to remove staff'); }
+    } catch { setActionError('Failed to remove staff'); }
+    finally { setActionLoading(null); }
   };
 
   const transferLeadership = async (staffId: number) => {
-    if (!confirm('Transfer Head Coach role to this person? You will become Assistant Coach.')) return;
     if (!token) return;
+    setActionLoading(staffId); setActionError('');
     try {
       const res = await fetch(`${API}/my/team/staff/${staffId}/promote-head-coach`, { method: 'PUT', headers: authHeaders });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.message || 'Failed to transfer leadership'); return; }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionError(d.message || 'Failed to transfer leadership'); return; }
+      setConfirmTransfer(null);
       onUpdate();
-    } catch { alert('Failed to transfer leadership'); }
+    } catch { setActionError('Failed to transfer leadership'); }
+    finally { setActionLoading(null); }
   };
 
   useEffect(() => {
@@ -244,15 +255,22 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
           </div>
         ) : (
           <div className="space-y-3">
+            {actionError && (
+              <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-lg">
+                <AlertTriangle className="w-3 h-3 text-red-400" />
+                <span className="text-xs text-red-400">{actionError}</span>
+              </div>
+            )}
             {staffMembers.map((staff: any) => {
               const isCurrentUser = staff.email === currentUserEmail;
               const roleLabel = formatStaffRole(staff.role);
               const roleColor = staff.role === 'HEAD_COACH' ? 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20'
                 : staff.role === 'ASSISTANT_COACH' ? 'text-blue-400 bg-blue-500/10 border-blue-500/20'
                 : 'text-zinc-400 bg-zinc-700/50 border-zinc-600/50';
+              const isLoading = actionLoading === staff.id;
 
               return (
-                <div key={staff.id} className="bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
+                <div key={staff.id} className={`bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center">
@@ -277,30 +295,62 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
 
                   {/* Role management controls — visible only to Head Coach, not for themselves */}
                   {isHeadCoach && !isCurrentUser && (
-                    <div className="flex items-center gap-2 mt-3 pt-3 border-t border-zinc-700/50">
-                      <select
-                        value={staff.role}
-                        onChange={(e) => changeRole(staff.id, e.target.value)}
-                        className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-[10px] text-white font-bold uppercase outline-none cursor-pointer"
-                      >
-                        <option value="HEAD_COACH">Head Coach</option>
-                        <option value="ASSISTANT_COACH">Assistant Coach</option>
-                        <option value="TEAM_MANAGER">Team Manager</option>
-                      </select>
-                      <button
-                        onClick={() => transferLeadership(staff.id)}
-                        className="px-2 py-1.5 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20 transition-all border border-yellow-500/20"
-                        title="Transfer Head Coach role to this person"
-                      >
-                        Transfer Leadership
-                      </button>
-                      <button
-                        onClick={() => removeStaffMember(staff.id)}
-                        className="px-2 py-1.5 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all border border-red-500/20 ml-auto"
-                        title="Remove from team staff"
-                      >
-                        Remove
-                      </button>
+                    <div className="mt-3 pt-3 border-t border-zinc-700/50 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={staff.role}
+                          onChange={(e) => changeRole(staff.id, e.target.value)}
+                          disabled={isLoading}
+                          className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-[10px] text-white font-bold uppercase outline-none cursor-pointer disabled:opacity-50"
+                        >
+                          <option value="ASSISTANT_COACH">Assistant Coach</option>
+                          <option value="TEAM_MANAGER">Team Manager</option>
+                        </select>
+
+                        {/* Transfer Leadership — with inline confirm */}
+                        {confirmTransfer === staff.id ? (
+                          <div className="flex items-center gap-1">
+                            <span className="text-[9px] text-yellow-500">Are you sure?</span>
+                            <button onClick={() => transferLeadership(staff.id)} disabled={isLoading} className="px-2 py-1 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg">
+                              Yes
+                            </button>
+                            <button onClick={() => setConfirmTransfer(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">
+                              No
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setConfirmTransfer(staff.id)}
+                            disabled={isLoading}
+                            className="px-2 py-1.5 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20 transition-all border border-yellow-500/20 disabled:opacity-50"
+                            title="Transfer Head Coach role to this person"
+                          >
+                            Transfer Leadership
+                          </button>
+                        )}
+
+                        {/* Remove — with inline confirm */}
+                        {confirmRemove === staff.id ? (
+                          <div className="flex items-center gap-1 ml-auto">
+                            <span className="text-[9px] text-red-400">Remove?</span>
+                            <button onClick={() => removeStaffMember(staff.id)} disabled={isLoading} className="px-2 py-1 bg-red-500 text-white text-[9px] font-bold uppercase rounded-lg">
+                              Yes
+                            </button>
+                            <button onClick={() => setConfirmRemove(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">
+                              No
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setConfirmRemove(staff.id)}
+                            disabled={isLoading}
+                            className="px-2 py-1.5 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all border border-red-500/20 ml-auto disabled:opacity-50"
+                            title="Remove from team staff"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
