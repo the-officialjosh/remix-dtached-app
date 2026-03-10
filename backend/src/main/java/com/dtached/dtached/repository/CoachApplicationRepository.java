@@ -12,4 +12,5 @@ public interface CoachApplicationRepository extends JpaRepository<CoachApplicati
     Optional<CoachApplication> findByUserIdOrderByCreatedAtDesc(Long userId);
     List<CoachApplication> findByStatusOrderByCreatedAtDesc(String status);
     List<CoachApplication> findAllByOrderByCreatedAtDesc();
+    long countByStatus(String status);
 }

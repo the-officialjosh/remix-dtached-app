@@ -15,4 +15,5 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
     Optional<Team> findByTeamTag(String teamTag);
     boolean existsByInviteCode(String inviteCode);
     boolean existsByNameIgnoreCase(String name);
+    long countByStatus(String status);
 }

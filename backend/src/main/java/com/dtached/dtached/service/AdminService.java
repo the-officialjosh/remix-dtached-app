@@ -42,12 +42,11 @@ public class AdminService {
                 .totalUsers(userRepository.count())
                 .totalTeams(teamRepository.count())
                 .totalPlayers(playerRepository.count())
-                .pendingTeams(teamRepository.findByStatus("PENDING").size())
-                .freeAgents(playerRepository.findByStatus("FREE_AGENT").size())
+                .pendingTeams(teamRepository.countByStatus("PENDING"))
+                .freeAgents(playerRepository.countByStatus("FREE_AGENT"))
                 .activeGames(gameRepository.findByStatus("live").size())
-                .pendingCoachApps(coachApplicationRepository.findByStatusOrderByCreatedAtDesc("APPLIED").size())
-                .unverifiedPlayers(playerRepository.findAll().stream()
-                        .filter(p -> !Boolean.TRUE.equals(p.getIsVerified())).count())
+                .pendingCoachApps(coachApplicationRepository.countByStatus("APPLIED"))
+                .unverifiedPlayers(playerRepository.countByIsVerifiedFalse())
                 .totalEvents(eventRepository.count())
                 .build();
     }

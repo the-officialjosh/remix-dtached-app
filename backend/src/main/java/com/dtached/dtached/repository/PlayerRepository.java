@@ -31,4 +31,8 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
     Optional<Player> findByPlayerTag(String playerTag);
     Optional<Player> findByUser(com.dtached.dtached.model.User user);
+
+    // Efficient count queries for dashboard stats
+    long countByIsVerifiedFalse();
+    long countByStatus(String status);
 }
