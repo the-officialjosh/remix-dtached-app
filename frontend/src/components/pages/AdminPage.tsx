@@ -319,7 +319,7 @@ export default function AdminPage({
     { key: 'events', label: 'Events', icon: Calendar },
     { key: 'games', label: 'Games', icon: Gamepad2 },
     { key: 'requests', label: 'Requests', icon: ClipboardList },
-    { key: 'matches', label: 'Matches', icon: Heart },
+    { key: 'matches', label: 'Interest Log', icon: Heart },
     { key: 'revenue', label: 'Revenue', icon: DollarSign },
     { key: 'settings', label: 'Settings', icon: Settings },
   ];

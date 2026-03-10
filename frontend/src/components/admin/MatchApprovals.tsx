@@ -54,11 +54,11 @@ export default function MatchApprovals() {
       )}
 
       <div className="flex items-center justify-between">
-        <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Free Agent Matches</h3>
+        <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Interest & Match Log</h3>
         <button onClick={load} className="text-zinc-500 hover:text-white"><RefreshCw className="w-4 h-4" /></button>
       </div>
 
-      <p className="text-xs text-zinc-500">Only mutual matches appear here — both the team and the player expressed interest in each other.</p>
+      <p className="text-xs text-zinc-500">Log of mutual interest records. When both a team and player express interest in each other, the record appears here for admin review.</p>
 
       {matches.length > 0 ? (
         <div className="space-y-3">
@@ -106,7 +106,7 @@ export default function MatchApprovals() {
       ) : (
         <div className="p-12 text-center border border-zinc-800 border-dashed rounded-2xl">
           <Heart className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
-          <p className="text-zinc-500 font-medium italic">No mutual matches awaiting approval.</p>
+          <p className="text-zinc-500 font-medium italic">No mutual interest records pending review.</p>
         </div>
       )}
     </div>

@@ -266,7 +266,7 @@ export default function SettingsTab({ team }: { team: any }) {
           <Bell className="w-6 h-6 text-zinc-500" />
           <div>
             <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Notification Preferences</h3>
-            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Email alerts for requests and matches</p>
+            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Email alerts for requests and recruiting</p>
           </div>
         </div>
 
@@ -287,7 +287,7 @@ export default function SettingsTab({ team }: { team: any }) {
               onChange={(e) => updateNotification('notifyMatchUpdates', e.target.checked)}
               className="accent-yellow-500 w-4 h-4 rounded border-zinc-700 bg-zinc-800"
             />
-            Match approvals and recruiting updates
+            Interest responses and recruiting updates
           </label>
         </div>
 
