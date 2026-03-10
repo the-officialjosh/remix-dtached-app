@@ -169,6 +169,7 @@ export default function PlayerDashboard() {
             teamRequests={teamRequests}
             registrations={registrations}
             pricingTiers={pricingTiers}
+            onNavigate={setActiveTab}
           />
         )}
         {activeTab === 'team' && <TeamTab player={player} teamDetails={teamDetails} teamRequests={teamRequests} />}
@@ -200,7 +201,7 @@ export default function PlayerDashboard() {
 // TABS
 // ----------------------------------------------------------------------------
 
-function HomeTab({ player, teamRequests, registrations, pricingTiers }: any) {
+function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate }: any) {
   const isVerified = player.is_verified || player.isVerified;
   const teamName = player.team_name || player.teamName;
   const playerCardTier = pricingTiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
@@ -243,9 +244,12 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers }: any) {
               </p>
             </div>
             {!isVerified && (
-              <span className="px-3 py-1.5 bg-amber-500 text-black text-[10px] font-bold uppercase rounded-lg">
-                {playerCardTier ? `Due ${((playerCardTier.priceCents || playerCardTier.price_cents || 0) / 100).toFixed(2)}` : 'Payment Required'}
-              </span>
+              <button
+                onClick={() => onNavigate?.('payments')}
+                className="px-3 py-1.5 bg-amber-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-amber-400 transition-colors cursor-pointer"
+              >
+                {playerCardTier ? `Pay $${((playerCardTier.priceCents || playerCardTier.price_cents || 0) / 100).toFixed(2)}` : 'Pay Now'}
+              </button>
             )}
           </div>
         </div>
@@ -275,10 +279,10 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers }: any) {
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center gap-3 text-sm text-amber-400">
-              <AlertTriangle className="w-4 h-4" />
-              <span>Player Card payment is still required before you are fully eligible.</span>
-            </div>
+            <button onClick={() => onNavigate?.('payments')} className="flex items-center gap-3 text-sm text-amber-400 hover:text-amber-300 transition-colors text-left cursor-pointer">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>Player Card payment is still required before you are fully eligible. <span className="underline">Go to Payments →</span></span>
+            </button>
             {pendingRequests.length > 0 && (
               <div className="flex items-center gap-3 text-sm text-blue-400">
                 <Bell className="w-4 h-4" />
