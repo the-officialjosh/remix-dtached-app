@@ -5,6 +5,7 @@ import { API_URL as API } from '../../lib/api';
 export default function RevenuePanel() {
   const [summary, setSummary] = useState<any>(null);
   const [payments, setPayments] = useState<any[]>([]);
+  const [unpaidPlayers, setUnpaidPlayers] = useState<any[]>([]);
   const [typeFilter, setTypeFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const token = localStorage.getItem('dtached_token');
@@ -15,9 +16,12 @@ export default function RevenuePanel() {
         .then(r => r.ok ? r.json() : null),
       fetch(`${API}/payments/admin/all`, { headers: { Authorization: `Bearer ${token}` } })
         .then(r => r.ok ? r.json() : []),
-    ]).then(([rev, pays]) => {
+      fetch(`${API}/admin/players`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.ok ? r.json() : []),
+    ]).then(([rev, pays, allPlayers]) => {
       setSummary(rev);
       setPayments(pays);
+      setUnpaidPlayers((allPlayers || []).filter((p: any) => !p.isVerified && !p.is_verified));
       setLoading(false);
     }).catch(() => setLoading(false));
   }, [token]);
@@ -64,6 +68,52 @@ export default function RevenuePanel() {
           </div>
         </div>
       )}
+
+      {/* Unpaid Player Cards */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold text-white italic uppercase tracking-tighter">
+            Unpaid Player Cards
+            {unpaidPlayers.length > 0 && (
+              <span className="ml-2 px-2 py-0.5 bg-red-500/20 text-red-400 text-[10px] font-black rounded-full align-middle">
+                {unpaidPlayers.length}
+              </span>
+            )}
+          </h3>
+        </div>
+        {unpaidPlayers.length > 0 ? (
+          <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-zinc-800">
+                  <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Player</th>
+                  <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Position</th>
+                  <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Team</th>
+                  <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unpaidPlayers.map((p: any) => (
+                  <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
+                    <td className="py-3 px-4 text-sm font-bold text-white">
+                      {p.firstName || ''} {p.lastName || ''}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-zinc-400">{p.position || '—'}</td>
+                    <td className="py-3 px-4 text-xs text-zinc-400">{p.team?.name || p.teamName || 'No Team'}</td>
+                    <td className="py-3 px-4">
+                      <span className="text-[10px] font-bold uppercase text-red-400 bg-red-500/10 px-2 py-0.5 rounded">Unpaid</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="bg-green-500/5 border border-green-500/20 rounded-xl px-4 py-3 text-sm text-green-400 font-medium">
+            ✓ All players have paid their Player Card fee.
+          </div>
+        )}
+      </div>
 
       {/* Payment List */}
       <div className="space-y-4">
