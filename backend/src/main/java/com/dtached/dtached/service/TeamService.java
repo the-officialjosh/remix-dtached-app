@@ -31,6 +31,12 @@ public class TeamService {
         return teamMapper.toDTOList(teamRepository.findByType(type));
     }
 
+    /**
+     * @deprecated Legacy self-registration path — teams are now provisioned by admin only
+     * via {@link TeamOnboardingService#provisionTeam}. No controller calls this method.
+     * Kept temporarily to avoid breaking compilation if referenced elsewhere.
+     */
+    @Deprecated
     @Transactional
     public TeamDTO registerTeam(String email, TeamRegistrationRequest request) {
         User user = userRepository.findByEmail(email)
