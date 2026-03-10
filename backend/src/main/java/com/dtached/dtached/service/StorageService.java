@@ -61,10 +61,20 @@ public class StorageService {
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(accessKey, secretKey)
                 ))
-                .serviceConfiguration(b -> b.pathStyleAccessEnabled(true))
                 .build();
         this.enabled = true;
-        log.info("Storage bucket '{}' configured at {}", bucketName, endpoint);
+
+        // Auto-construct public URL from bucket name + endpoint if not explicitly set
+        // Railway virtual-hosted-style: https://<bucket>.<endpoint-host>
+        if (publicUrl == null || publicUrl.isBlank()) {
+            try {
+                URI endpointUri = URI.create(endpoint);
+                publicUrl = endpointUri.getScheme() + "://" + bucketName + "." + endpointUri.getHost();
+            } catch (Exception e) {
+                publicUrl = endpoint;
+            }
+        }
+        log.info("Storage bucket '{}' configured, public URL: {}", bucketName, publicUrl);
     }
 
     public boolean isEnabled() {
@@ -108,9 +118,8 @@ public class StorageService {
 
         s3.putObject(putRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
 
-        // Return public URL
-        String base = publicUrl != null && !publicUrl.isBlank() ? publicUrl : endpoint;
-        return base + "/" + key;
+        // Return public URL (virtual-hosted-style)
+        return publicUrl + "/" + key;
     }
 
     /**
