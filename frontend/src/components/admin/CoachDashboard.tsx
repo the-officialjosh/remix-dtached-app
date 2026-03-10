@@ -436,11 +436,11 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
               )}
 
               {/* Unverified players alert */}
-              {rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length > 0 && (
+              {(team?.roster || []).filter((p: any) => !(p.isVerified || p.is_verified)).length > 0 && (
                 <div className="flex items-center justify-between bg-amber-500/5 border border-amber-500/20 px-4 py-3 rounded-xl">
                   <span className="text-sm text-amber-400 font-bold">
                     <AlertTriangle className="w-4 h-4 inline mr-2" />
-                    {rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length} player{rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length !== 1 ? 's' : ''} awaiting verification
+                    {(team?.roster || []).filter((p: any) => !(p.isVerified || p.is_verified)).length} player{(team?.roster || []).filter((p: any) => !(p.isVerified || p.is_verified)).length !== 1 ? 's' : ''} awaiting verification
                   </span>
                 </div>
               )}
@@ -486,7 +486,7 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                 ) : (
                   <div className="space-y-1">
                     {Object.entries(
-                      rosterPlayers.reduce((acc: any, p: any) => {
+                      (team?.roster || []).reduce((acc: any, p: any) => {
                         const pos = p.position || 'Unassigned';
                         acc[pos] = (acc[pos] || 0) + 1;
                         return acc;
