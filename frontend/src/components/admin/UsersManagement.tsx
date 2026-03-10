@@ -32,7 +32,7 @@ export default function UsersManagement() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { loadUsers(); }, [token]);
+  useEffect(() => { loadUsers(); }, [token, roleFilter]);
 
   const toggleActive = async (userId: number, isActive: boolean) => {
     await fetch(`${API}/admin/users/${userId}/${isActive ? 'deactivate' : 'activate'}`, {
