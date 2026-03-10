@@ -17,6 +17,7 @@ public class ProfileService {
 
     private final UserRepository userRepository;
     private final PlayerRepository playerRepository;
+    private final StorageService storageService;
 
     public UserProfileDTO getProfile(String email) {
         User user = userRepository.findByEmail(email)
@@ -65,7 +66,11 @@ public class ProfileService {
         // Update user fields
         if (request.getFirstName() != null) user.setFirstName(request.getFirstName().trim());
         if (request.getLastName() != null) user.setLastName(request.getLastName().trim());
-        if (request.getPhotoUrl() != null) user.setPhotoUrl(request.getPhotoUrl());
+        if (request.getPhotoUrl() != null) {
+            // Delete old photo from bucket if it was a bucket file
+            deleteOldBucketFile(user.getPhotoUrl());
+            user.setPhotoUrl(request.getPhotoUrl());
+        }
         if (request.getNotifyTeamRequests() != null) user.setNotifyTeamRequests(request.getNotifyTeamRequests());
         if (request.getNotifyMatchUpdates() != null) user.setNotifyMatchUpdates(request.getNotifyMatchUpdates());
         if (request.getNotifyEventEligibility() != null) user.setNotifyEventEligibility(request.getNotifyEventEligibility());
@@ -90,7 +95,10 @@ public class ProfileService {
             if (request.getPosition() != null) player.setPosition(request.getPosition());
             if (request.getHeight() != null) player.setHeight(request.getHeight());
             if (request.getWeight() != null) player.setWeight(request.getWeight());
-            if (request.getPhotoUrl() != null) player.setPhotoUrl(request.getPhotoUrl());
+            if (request.getPhotoUrl() != null) {
+                deleteOldBucketFile(player.getPhotoUrl());
+                player.setPhotoUrl(request.getPhotoUrl());
+            }
             if (request.getCity() != null) player.setCity(request.getCity());
             if (request.getProvince() != null) player.setProvinceState(request.getProvince());
             if (request.getJerseyNumber() != null) player.setNumber(request.getJerseyNumber());
@@ -101,5 +109,16 @@ public class ProfileService {
         }
 
         return getProfile(email);
+    }
+
+    /**
+     * Delete an old bucket file when it's being replaced.
+     * Extracts the S3 key from URLs like /api/files/photos/uuid.jpg
+     */
+    private void deleteOldBucketFile(String url) {
+        if (url != null && url.contains("/api/files/")) {
+            String key = url.substring(url.indexOf("/api/files/") + "/api/files/".length());
+            storageService.deleteFile(key);
+        }
     }
 }

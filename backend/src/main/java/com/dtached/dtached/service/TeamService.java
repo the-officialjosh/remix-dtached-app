@@ -25,6 +25,7 @@ public class TeamService {
     private final UserRepository userRepository;
     private final TeamMapper teamMapper;
     private final PaymentService paymentService;
+    private final StorageService storageService;
 
     public List<TeamDTO> getTeamsByType(String type) {
         return teamMapper.toDTOList(teamRepository.findByType(type));
@@ -84,6 +85,12 @@ public class TeamService {
             team.setDivision(division.trim());
         }
         if (body.containsKey("logoUrl")) {
+            // Delete old logo from bucket if it was a bucket file
+            String oldLogo = team.getLogoUrl();
+            if (oldLogo != null && oldLogo.contains("/api/files/")) {
+                String key = oldLogo.substring(oldLogo.indexOf("/api/files/") + "/api/files/".length());
+                storageService.deleteFile(key);
+            }
             team.setLogoUrl(body.get("logoUrl") instanceof String logo && !logo.isBlank() ? logo : null);
         }
 
