@@ -77,6 +77,20 @@ function QuickAction({ label, description, icon: Icon, color, onClick }: {
 
 // ─── Overview Dashboard ───
 function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNavigate: (tab: SubTab) => void }) {
+  const token = localStorage.getItem('dtached_token');
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [pendingApps, setPendingApps] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API}/admin/recent-activity`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : []).then(setRecentActivity).catch(() => {});
+    fetch(`${API}/admin/coach-applications`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : [])
+      .then(apps => setPendingApps((apps || []).filter((a: any) => a.status === 'APPLIED').slice(0, 5)))
+      .catch(() => {});
+  }, [token]);
+
   if (!dashStats) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -84,6 +98,17 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
       </div>
     );
   }
+
+  const timeAgo = (dateStr: string) => {
+    if (!dateStr) return '';
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ago`;
+  };
 
   const primaryStats = [
     { label: 'Total Users', value: dashStats.total_users ?? dashStats.totalUsers, icon: Users, color: 'text-blue-400', tab: 'users' as SubTab },
@@ -99,6 +124,15 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
     { label: 'Free Agents', value: dashStats.free_agents ?? dashStats.freeAgents ?? 0, icon: Users, color: 'text-purple-400', tab: 'players' as SubTab },
     { label: 'Live Games', value: dashStats.active_games ?? dashStats.activeGames ?? 0, icon: Zap, color: 'text-red-400', tab: 'games' as SubTab },
   ];
+
+  const roleColor = (role: string) => {
+    switch (role) {
+      case 'ADMIN': return 'text-red-400 bg-red-500/10';
+      case 'COACH': return 'text-yellow-500 bg-yellow-500/10';
+      case 'PLAYER': return 'text-green-400 bg-green-500/10';
+      default: return 'text-zinc-400 bg-zinc-500/10';
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -125,6 +159,67 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
           {alertStats.map(s => (
             <StatCard key={s.label} {...s} onClick={s.value > 0 ? () => onNavigate(s.tab) : undefined} />
           ))}
+        </div>
+      </div>
+
+      {/* Two-column: Recent Activity + Pending Coach Apps */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Registrations Feed */}
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
+              <UserCheck className="w-3.5 h-3.5 text-green-400" /> Recent Registrations
+            </h4>
+            <button onClick={() => onNavigate('users')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">View All →</button>
+          </div>
+          {recentActivity.length === 0 ? (
+            <p className="text-zinc-600 text-xs text-center py-6">No recent activity.</p>
+          ) : (
+            <div className="space-y-2">
+              {recentActivity.map((item: any, i: number) => (
+                <div key={i} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
+                      <UserCheck className="w-3.5 h-3.5 text-zinc-500" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-white font-bold truncate">{item.name}</p>
+                      <p className="text-[9px] text-zinc-500 truncate">{item.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${roleColor(item.role)}`}>{item.role}</span>
+                    <span className="text-[9px] text-zinc-600">{timeAgo(item.createdAt)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Pending Coach Applications */}
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
+              <Shield className="w-3.5 h-3.5 text-cyan-400" /> Pending Coach Apps
+            </h4>
+            <button onClick={() => onNavigate('teams')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">Review →</button>
+          </div>
+          {pendingApps.length === 0 ? (
+            <p className="text-zinc-600 text-xs text-center py-6">No pending applications.</p>
+          ) : (
+            <div className="space-y-2">
+              {pendingApps.map((app: any) => (
+                <div key={app.id} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
+                  <div className="min-w-0">
+                    <p className="text-xs text-white font-bold truncate">{app.firstName} {app.lastName}</p>
+                    <p className="text-[9px] text-zinc-500 truncate">{app.email}{app.teamName ? ` • ${app.teamName}` : ''}</p>
+                  </div>
+                  <span className="text-[9px] text-zinc-600 shrink-0">{timeAgo(app.createdAt)}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

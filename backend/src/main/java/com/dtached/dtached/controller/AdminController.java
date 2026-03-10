@@ -42,6 +42,22 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getDashboardStats());
     }
 
+    /** Recent user registrations for dashboard feed */
+    @GetMapping("/recent-activity")
+    public ResponseEntity<?> getRecentActivity() {
+        var recentUsers = userRepository.findTop10ByOrderByCreatedAtDesc();
+        var feed = recentUsers.stream().map(u -> {
+            var item = new java.util.LinkedHashMap<String, Object>();
+            item.put("type", "registration");
+            item.put("name", (u.getFirstName() != null ? u.getFirstName() : "") + " " + (u.getLastName() != null ? u.getLastName() : ""));
+            item.put("email", u.getEmail());
+            item.put("role", u.getRole() != null ? u.getRole().name() : "UNSET");
+            item.put("createdAt", u.getCreatedAt());
+            return item;
+        }).toList();
+        return ResponseEntity.ok(feed);
+    }
+
     // ─── Team Management ───
     @GetMapping("/teams")
     public ResponseEntity<List<TeamDTO>> getAllTeams() {
