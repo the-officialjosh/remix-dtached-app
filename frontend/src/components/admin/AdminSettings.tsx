@@ -7,6 +7,79 @@ export default function AdminSettings() {
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const [toast, setToast] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null);
 
+function PricingTiersEditor({ token, showToast }: { token: string | null; showToast: (msg: string, type?: 'ok' | 'err') => void }) {
+  const [tiers, setTiers] = useState<any[]>([]);
+  const [editing, setEditing] = useState<Record<number, string>>({});
+  const [saving, setSaving] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch(`${API}/payments/tiers`)
+      .then(r => r.ok ? r.json() : [])
+      .then(setTiers)
+      .catch(() => {});
+  }, []);
+
+  const saveTier = async (tier: any) => {
+    const dollars = parseFloat(editing[tier.id] ?? (tier.priceCents / 100).toFixed(2));
+    if (isNaN(dollars) || dollars < 0) { showToast('Invalid price', 'err'); return; }
+    const priceCents = Math.round(dollars * 100);
+    setSaving(tier.id);
+    try {
+      const res = await fetch(`${API}/admin/pricing-tiers/${tier.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ priceCents }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setTiers(prev => prev.map(t => t.id === updated.id ? updated : t));
+        setEditing(prev => { const n = { ...prev }; delete n[tier.id]; return n; });
+        showToast(`${tier.name} updated to $${(priceCents / 100).toFixed(2)}`);
+      } else showToast('Failed to save', 'err');
+    } catch { showToast('Network error', 'err'); }
+    setSaving(null);
+  };
+
+  if (tiers.length === 0) return <p className="text-sm text-zinc-500 italic">No pricing tiers found.</p>;
+
+  return (
+    <div className="space-y-3">
+      {tiers.map(tier => {
+        const isEditing = tier.id in editing;
+        const displayPrice = isEditing ? editing[tier.id] : (tier.priceCents / 100).toFixed(2);
+        return (
+          <div key={tier.id} className="flex items-center justify-between gap-4 py-3 border-b border-zinc-800/50 last:border-b-0">
+            <div className="flex-1">
+              <p className="text-sm text-white font-bold">{tier.name.replace('_', ' ')}</p>
+              <p className="text-[10px] text-zinc-500">{tier.description}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-zinc-500 text-sm">$</span>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={displayPrice}
+                onChange={e => setEditing(prev => ({ ...prev, [tier.id]: e.target.value }))}
+                className="w-24 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white text-right focus:border-yellow-500 transition-colors"
+              />
+              {isEditing && (
+                <button
+                  onClick={() => saveTier(tier)}
+                  disabled={saving === tier.id}
+                  className="px-3 py-2 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all"
+                >
+                  {saving === tier.id ? '...' : 'Save'}
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
   // ─── New Admin Invite ───
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('STAFF');
@@ -179,7 +252,20 @@ export default function AdminSettings() {
 
       </section>
 
-      {/* ─── Section 3: Platform Info ─── */}
+      {/* ─── Section 3: Pricing Tiers ─── */}
+      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+        <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
+          <Lock className="w-5 h-5 text-yellow-500" />
+          <div>
+            <h4 className="text-sm font-bold text-white uppercase tracking-widest">Pricing Tiers</h4>
+            <p className="text-[10px] text-zinc-500 mt-0.5">Set prices for Player Cards and event entries</p>
+          </div>
+        </div>
+
+        <PricingTiersEditor token={token} showToast={showToast} />
+      </section>
+
+      {/* ─── Section 4: Platform Info ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
         <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
           <Shield className="w-5 h-5 text-yellow-500" />

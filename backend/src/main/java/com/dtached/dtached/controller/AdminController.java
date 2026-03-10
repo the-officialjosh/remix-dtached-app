@@ -37,6 +37,7 @@ public class AdminController {
     private final com.dtached.dtached.repository.TeamStaffRepository teamStaffRepository;
     private final com.dtached.dtached.repository.PlatformSettingRepository platformSettingRepository;
     private final com.dtached.dtached.repository.RosterMovementRepository rosterMovementRepository;
+    private final com.dtached.dtached.repository.PricingTierRepository pricingTierRepository;
 
     // ─── Dashboard ───
     @GetMapping("/dashboard")
@@ -101,6 +102,37 @@ public class AdminController {
             @RequestBody AdminPlayerUpsertRequest data
     ) {
         return ResponseEntity.ok(adminService.updatePlayer(id, data));
+    }
+
+    /** Grace verification — admin manually verifies a player without payment */
+    @PostMapping("/players/{id}/verify")
+    public ResponseEntity<?> graceVerifyPlayer(@PathVariable Long id) {
+        var player = playerRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setIsVerified(true);
+        playerRepository.save(player);
+        return ResponseEntity.ok(Map.of("message", "Player verified (grace)", "playerId", id));
+    }
+
+    /** Update a pricing tier (price, description) */
+    @PutMapping("/pricing-tiers/{id}")
+    public ResponseEntity<?> updatePricingTier(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body
+    ) {
+        var tier = pricingTierRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Pricing tier not found"));
+        if (body.containsKey("priceCents")) {
+            tier.setPriceCents(((Number) body.get("priceCents")).intValue());
+        }
+        if (body.containsKey("description")) {
+            tier.setDescription((String) body.get("description"));
+        }
+        if (body.containsKey("isActive")) {
+            tier.setIsActive((Boolean) body.get("isActive"));
+        }
+        pricingTierRepository.save(tier);
+        return ResponseEntity.ok(tier);
     }
 
     /** All players with optional filters */

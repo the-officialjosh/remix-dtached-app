@@ -297,10 +297,28 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                       dob: p.dob || '',
                     })}
                     className="p-1.5 text-zinc-500 hover:text-yellow-500 transition-colors"
+                    title="Edit"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => deletePlayer(p.id)} className="p-1.5 text-zinc-500 hover:text-red-400 transition-colors">
+                  {!p.isVerified && (
+                    <button
+                      onClick={async () => {
+                        try {
+                          const res = await fetch(`${API}/admin/players/${p.id}/verify`, {
+                            method: 'POST', headers: authHeaders,
+                          });
+                          if (res.ok) { showToast('Player verified (grace)'); loadPlayers(); }
+                          else showToast('Failed to verify', 'error');
+                        } catch { showToast('Network error', 'error'); }
+                      }}
+                      className="p-1.5 text-zinc-500 hover:text-green-400 transition-colors"
+                      title="Grace Verify"
+                    >
+                      <CheckCircle className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <button onClick={() => deletePlayer(p.id)} className="p-1.5 text-zinc-500 hover:text-red-400 transition-colors" title="Delete">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
