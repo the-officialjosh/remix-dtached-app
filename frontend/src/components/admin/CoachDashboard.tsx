@@ -2,11 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   LayoutDashboard, Users, Ticket, UserPlus, CalendarCheck, Settings,
   Copy, RefreshCw, Lock, Unlock, Check, X, Shield, Edit3, Save,
-  MapPin, Trophy, AlertTriangle, ChevronRight, Hash, Clock, Search, Heart, Camera
+  MapPin, Trophy, AlertTriangle, ChevronRight, Hash, Clock, Search, Heart, Camera,
+  UserCog, ChevronDown, ArrowRightLeft
 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
-type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'settings';
+type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
 
 const TABS: { key: Tab; label: string; icon: any }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -16,6 +17,7 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
   { key: 'requests', label: 'Join Requests', icon: UserPlus },
   { key: 'freeagents', label: 'Free Agents', icon: Search },
   { key: 'events', label: 'Events', icon: CalendarCheck },
+  { key: 'staff', label: 'Staff', icon: UserCog },
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -32,6 +34,18 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
   const [events, setEvents] = useState<any[]>([]);
   const [myRegistrations, setMyRegistrations] = useState<any[]>([]);
   const [copied, setCopied] = useState(false);
+
+  // Team-tag join state
+  const [tagInput, setTagInput] = useState('');
+  const [tagJoining, setTagJoining] = useState(false);
+  const [tagError, setTagError] = useState('');
+  const [tagSuccess, setTagSuccess] = useState('');
+
+  // Multi-team + staff state
+  const [myTeams, setMyTeams] = useState<any[]>([]);
+  const [showTeamSwitcher, setShowTeamSwitcher] = useState(false);
+  const [staffList, setStaffList] = useState<any[]>([]);
+  const [staffLoading, setStaffLoading] = useState(false);
 
   // Team profile edit state
   const [editing, setEditing] = useState(false);
@@ -79,11 +93,78 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
     } catch { /* ignore */ }
   }, [token]);
 
+  const loadMyTeams = useCallback(async () => {
+    try {
+      const res = await fetch(`${API}/my/teams`, { headers: auth });
+      if (res.ok) setMyTeams(await res.json());
+    } catch { /* ignore */ }
+  }, [token]);
+
+  const loadStaff = useCallback(async () => {
+    setStaffLoading(true);
+    try {
+      const res = await fetch(`${API}/my/team/staff`, { headers: auth });
+      if (res.ok) setStaffList(await res.json());
+    } catch { /* ignore */ }
+    setStaffLoading(false);
+  }, [token]);
+
   useEffect(() => {
     loadTeam();
     loadPendingJoins();
     loadEvents();
-  }, [loadTeam, loadPendingJoins, loadEvents]);
+    loadMyTeams();
+  }, [loadTeam, loadPendingJoins, loadEvents, loadMyTeams]);
+
+  useEffect(() => {
+    if (tab === 'staff' && team) loadStaff();
+  }, [tab, team, loadStaff]);
+
+  // Team-tag join action
+  const joinByTag = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTagJoining(true); setTagError(''); setTagSuccess('');
+    try {
+      const res = await fetch(`${API}/teams/join-by-tag`, {
+        method: 'POST', headers: authJson,
+        body: JSON.stringify({ teamTag: tagInput.trim().toUpperCase() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setTagSuccess(data.message || 'Joined team!');
+        setTagInput('');
+        loadTeam(); loadMyTeams();
+      } else {
+        setTagError(data.message || 'Failed to join team');
+      }
+    } catch { setTagError('Network error'); }
+    setTagJoining(false);
+  };
+
+  // Staff management actions
+  const changeStaffRole = async (staffId: number, newRole: string) => {
+    try {
+      await fetch(`${API}/my/team/staff/${staffId}/role`, { method: 'PUT', headers: authJson, body: JSON.stringify({ role: newRole }) });
+      loadStaff();
+    } catch { /* ignore */ }
+  };
+
+  const removeStaffMember = async (staffId: number) => {
+    if (!confirm('Remove this staff member?')) return;
+    try {
+      await fetch(`${API}/my/team/staff/${staffId}`, { method: 'DELETE', headers: authJson });
+      loadStaff();
+    } catch { /* ignore */ }
+  };
+
+  const transferLeadership = async (staffId: number) => {
+    if (!confirm('Transfer Head Coach role? You will become Assistant Coach.')) return;
+    try {
+      await fetch(`${API}/my/team/staff/${staffId}/promote-head-coach`, { method: 'PUT', headers: authJson });
+      loadStaff();
+      loadTeam();
+    } catch { /* ignore */ }
+  };
 
   // --- Actions ---
   const copyCode = () => {
@@ -187,30 +268,35 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
   }
 
   if (!team) {
-    if (user?.role === 'TEAM_MANAGER') {
-      return (
-        <div className="max-w-xl mx-auto py-16 text-center space-y-4">
-          <Shield className="w-16 h-16 text-zinc-700 mx-auto" />
-          <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">No Team Assigned</h2>
-          <p className="text-zinc-400">
-            As a Team Manager, you cannot register a new team yourself. You must be added to a team's staff by a Head Coach or Administrator.
-          </p>
-          <p className="text-sm text-zinc-500">
-            Once you are added to a team, your dashboard will appear here automatically.
-          </p>
-        </div>
-      );
-    }
-    
     return (
-      <div className="max-w-xl mx-auto py-16 text-center space-y-4">
+      <div className="max-w-xl mx-auto py-16 text-center space-y-6">
         <Shield className="w-16 h-16 text-zinc-700 mx-auto" />
-        <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">No Team Assigned</h2>
+        <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">Join a Team</h2>
         <p className="text-zinc-400">
-          Your coach application has been approved, but no team has been provisioned for you yet. An administrator will create your team and assign you shortly.
+          Enter your team tag to join as a coach or manager. The team's Head Coach shared this code with you.
         </p>
-        <p className="text-sm text-zinc-500">
-          Once your team is set up, your full coaching dashboard will appear here.
+
+        <form onSubmit={joinByTag} className="max-w-sm mx-auto space-y-3">
+          <input
+            value={tagInput}
+            onChange={e => setTagInput(e.target.value)}
+            placeholder="e.g. DTX-A3K9YZ"
+            className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-6 py-4 text-center text-lg font-mono font-bold text-white uppercase tracking-widest focus:border-yellow-500 transition-colors"
+            required
+          />
+          <button
+            type="submit"
+            disabled={tagJoining}
+            className="w-full bg-yellow-500 text-black font-black uppercase tracking-widest py-3 rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all"
+          >
+            {tagJoining ? 'Joining...' : 'Join Team'}
+          </button>
+          {tagError && <p className="text-red-400 text-sm">{tagError}</p>}
+          {tagSuccess && <p className="text-green-400 text-sm">{tagSuccess}</p>}
+        </form>
+
+        <p className="text-[11px] text-zinc-600">
+          Don't have a team tag? Contact your platform administrator to provision a new team.
         </p>
       </div>
     );
@@ -221,16 +307,46 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-black text-white tracking-tighter italic uppercase">{team.name}</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-3xl font-black text-white tracking-tighter italic uppercase">{team.name}</h2>
+            {/* Team switcher */}
+            {myTeams.length > 1 && (
+              <div className="relative">
+                <button
+                  onClick={() => setShowTeamSwitcher(!showTeamSwitcher)}
+                  className="flex items-center gap-1 px-2 py-1 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors"
+                >
+                  <ArrowRightLeft className="w-3 h-3 text-yellow-500" />
+                  <ChevronDown className="w-3 h-3 text-zinc-400" />
+                </button>
+                {showTeamSwitcher && (
+                  <div className="absolute top-full left-0 mt-1 bg-zinc-800 border border-zinc-700 rounded-xl shadow-xl z-50 min-w-[200px]">
+                    <p className="px-3 py-2 text-[9px] text-zinc-500 uppercase font-bold border-b border-zinc-700">Switch Team</p>
+                    {myTeams.map(t => (
+                      <button
+                        key={t.teamId}
+                        onClick={() => {
+                          // To switch teams, we'd need to set active team context.
+                          // For now, reload the page with a different team context.
+                          setShowTeamSwitcher(false);
+                        }}
+                        className={`w-full px-3 py-2 text-left text-sm hover:bg-zinc-700 transition-colors flex items-center justify-between ${
+                          t.teamId === team.id ? 'text-yellow-500 font-bold' : 'text-white'
+                        }`}
+                      >
+                        <span>{t.teamName}</span>
+                        <span className="text-[9px] text-zinc-500 uppercase">{(t.role || '').replace('_', ' ')}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
           <div className="flex items-center gap-3 mt-2">
-            
-            {/* Team Tag Click-to-Copy */}
             {teamTag && (
-              <button 
-                onClick={() => {
-                  navigator.clipboard.writeText(teamTag);
-                  alert('Team Tag copied to clipboard: ' + teamTag);
-                }}
+              <button
+                onClick={() => { navigator.clipboard.writeText(teamTag); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
                 title="Click to copy Team Tag"
                 className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
               >
@@ -238,22 +354,6 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider">{teamTag}</span>
               </button>
             )}
-
-            {/* Coach Tag (userTag) Click-to-Copy */}
-            {user?.userTag && (
-              <button 
-                onClick={() => {
-                  navigator.clipboard.writeText(user.userTag!);
-                  alert('Coach Tag copied to clipboard: ' + user.userTag);
-                }}
-                title="Click to copy Coach Tag"
-                className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
-              >
-                <Hash className="w-3 h-3 text-yellow-500" />
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider">{user.userTag}</span>
-              </button>
-            )}
-
             <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${
               teamStatus === 'APPROVED' ? 'bg-green-500/10 text-green-400 border border-green-500/20'
               : 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
@@ -660,6 +760,82 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                 ))
               )}
             </div>
+          </div>
+        )}
+
+        {/* ═══════════ STAFF MANAGEMENT ═══════════ */}
+        {tab === 'staff' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Staff</h3>
+              <button onClick={loadStaff} className="flex items-center gap-1 px-3 py-1.5 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded-lg hover:bg-zinc-700">
+                <RefreshCw className="w-3 h-3" /> Refresh
+              </button>
+            </div>
+
+            {/* Team Tag info */}
+            {teamTag && (
+              <div className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-5">
+                <p className="text-[10px] text-zinc-500 uppercase font-bold mb-2">Team Admin Tag</p>
+                <div className="flex items-center gap-4">
+                  <p className="text-2xl font-black font-mono text-yellow-500 tracking-widest">{teamTag}</p>
+                  <button
+                    onClick={() => { navigator.clipboard.writeText(teamTag); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+                    className="px-3 py-1.5 bg-zinc-700 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-zinc-600 flex items-center gap-1"
+                  >
+                    <Copy className="w-3 h-3" /> {copied ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
+                <p className="text-[10px] text-zinc-600 mt-2">Share this tag with assistant coaches and managers to join your team.</p>
+              </div>
+            )}
+
+            {staffLoading ? (
+              <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
+            ) : staffList.length === 0 ? (
+              <div className="text-center py-12"><UserCog className="w-12 h-12 text-zinc-700 mx-auto mb-3" /><p className="text-zinc-500 text-sm">No staff members yet.</p></div>
+            ) : (
+              <div className="space-y-3">
+                {staffList.map((s: any) => {
+                  const isMe = s.userId === user?.id;
+                  const roleLabel = (s.role || '').replace(/_/g, ' ');
+                  const roleColor = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
+                  return (
+                    <div key={s.id} className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-zinc-700 flex items-center justify-center text-sm font-bold text-white uppercase">
+                          {(s.firstName?.[0] || '') + (s.lastName?.[0] || '')}
+                        </div>
+                        <div>
+                          <p className="text-white font-bold text-sm">{s.firstName} {s.lastName} {isMe && <span className="text-[9px] text-zinc-500">(you)</span>}</p>
+                          <p className="text-[10px] text-zinc-500">{s.email}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className={`px-2 py-0.5 text-[9px] font-black uppercase rounded-full border border-zinc-700 ${roleColor}`}>{roleLabel}</span>
+                        {!isMe && (
+                          <div className="flex gap-1">
+                            <select
+                              value={s.role}
+                              onChange={e => changeStaffRole(s.id, e.target.value)}
+                              className="bg-zinc-900 border border-zinc-700 rounded-lg text-[10px] text-white px-2 py-1"
+                            >
+                              <option value="HEAD_COACH">Head Coach</option>
+                              <option value="ASSISTANT_COACH">Assistant Coach</option>
+                              <option value="TEAM_MANAGER">Team Manager</option>
+                            </select>
+                            <button onClick={() => removeStaffMember(s.id)} className="px-2 py-1 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20">Remove</button>
+                            <button onClick={() => transferLeadership(s.id)} className="px-2 py-1 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20" title="Transfer Head Coach role">
+                              <ArrowRightLeft className="w-3 h-3" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

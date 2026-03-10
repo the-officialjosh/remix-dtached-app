@@ -6,6 +6,7 @@ import com.dtached.dtached.model.*;
 import com.dtached.dtached.model.enums.TeamStaffRole;
 import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
+import com.dtached.dtached.util.TagGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,10 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -30,118 +28,217 @@ public class TeamOnboardingService {
     private final TeamOnboardingRequestRepository onboardingRequestRepository;
     private final PasswordEncoder passwordEncoder;
 
-    private static final int MAX_MANAGERS = 5;
     private static final String TEMP_PASSWORD_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    // ─── Admin: Provision a team + coach + managers ───
+    // ─── Admin: Provision a new team ───
+    // Only requires: team name, city, coach email.
+    // Creates team + coach user account + HEAD_COACH staff link.
 
     @Transactional
     public OnboardingResultDTO provisionTeam(TeamOnboardingDTO dto) {
-        // Validate
         if (dto.getTeamName() == null || dto.getTeamName().isBlank()) {
             throw new IllegalArgumentException("Team name is required");
         }
         if (dto.getCoachEmail() == null || dto.getCoachEmail().isBlank()) {
             throw new IllegalArgumentException("Coach email is required");
         }
-        if (userRepository.existsByEmail(dto.getCoachEmail().toLowerCase().trim())) {
-            throw new IllegalArgumentException("Coach email already registered: " + dto.getCoachEmail());
+
+        String coachEmail = dto.getCoachEmail().toLowerCase().trim();
+
+        // Check if coach already has an account
+        User coachUser;
+        String coachTempPassword = null;
+        boolean existingUser = userRepository.existsByEmail(coachEmail);
+
+        if (existingUser) {
+            // Existing user — link them to the new team without creating a new account
+            coachUser = userRepository.findByEmail(coachEmail)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+            // Upgrade role to COACH if they're only a PLAYER
+            if (coachUser.getRole() == UserRole.PLAYER) {
+                coachUser.setRole(UserRole.COACH);
+                userRepository.save(coachUser);
+            }
+        } else {
+            // New user — create account with temp password
+            coachTempPassword = generateTempPassword();
+            coachUser = userRepository.save(User.builder()
+                    .email(coachEmail)
+                    .passwordHash(passwordEncoder.encode(coachTempPassword))
+                    .firstName("Coach")
+                    .lastName("")
+                    .role(UserRole.COACH)
+                    .emailConfirmed(true)
+                    .mustResetPassword(true)
+                    .build());
         }
 
-        int managerCount = Math.min(dto.getManagerCount(), MAX_MANAGERS);
-
-        // 1. Create team record
-        String teamTag = "DTX-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
+        // Generate team tag and player invite code
+        String teamTag = "DTX-" + TagGenerator.generate().substring(0, 6);
         String inviteCode = dto.getTeamName().substring(0, Math.min(4, dto.getTeamName().length())).toUpperCase()
-                + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+                + "-" + TagGenerator.generate().substring(0, 4);
 
         Team team = teamRepository.save(Team.builder()
                 .name(dto.getTeamName().trim())
-                .type(dto.getType() != null ? dto.getType() : "7v7")
-                .division(dto.getDivision() != null ? dto.getDivision() : "Elite")
-                .city(dto.getCity())
-                .provinceState(dto.getProvinceState())
-                .bio(dto.getBio())
-                .teamTag(com.dtached.dtached.util.TagGenerator.generate())
+                .type("7v7")
+                .division("Elite")
+                .city(dto.getCity() != null ? dto.getCity().trim() : null)
+                .provinceState(dto.getProvinceState() != null ? dto.getProvinceState().trim() : null)
+                .teamTag(teamTag)
                 .inviteCode(inviteCode)
                 .status("APPROVED")
                 .build());
 
-        // 2. Create coach user + staff link
-        String coachTempPassword = generateTempPassword();
-        User coachUser = userRepository.save(User.builder()
-                .email(dto.getCoachEmail().toLowerCase().trim())
-                .passwordHash(passwordEncoder.encode(coachTempPassword))
-                .firstName(dto.getCoachFirstName() != null ? dto.getCoachFirstName().trim() : "Coach")
-                .lastName(dto.getCoachLastName() != null ? dto.getCoachLastName().trim() : "")
-                .role(UserRole.COACH)
-                .emailConfirmed(true)
-                .mustResetPassword(true)
-                .build());
-
+        // Link coach as HEAD_COACH
         teamStaffRepository.save(TeamStaff.builder()
                 .user(coachUser)
                 .team(team)
                 .role(TeamStaffRole.HEAD_COACH)
                 .build());
 
-        log.info("✅ TEAM PROVISIONED: {} | Coach: {} | Invite: {}", team.getName(), coachUser.getEmail(), inviteCode);
+        log.info("✅ TEAM PROVISIONED: {} | Tag: {} | Invite: {} | Coach: {}",
+                team.getName(), teamTag, inviteCode, coachEmail);
 
-        // 3. Create team manager accounts
-        List<OnboardingResultDTO.ManagerCredential> managerCredentials = new ArrayList<>();
-
-        if (dto.getManagers() != null) {
-            for (int i = 0; i < Math.min(dto.getManagers().size(), managerCount); i++) {
-                TeamOnboardingDTO.ManagerDetail mgr = dto.getManagers().get(i);
-
-                if (mgr.getEmail() == null || mgr.getEmail().isBlank()) continue;
-
-                String mgrEmail = mgr.getEmail().toLowerCase().trim();
-                if (userRepository.existsByEmail(mgrEmail)) {
-                    log.warn("⚠️ Manager email already registered, skipping: {}", mgrEmail);
-                    continue;
-                }
-
-                String mgrTempPassword = generateTempPassword();
-                User mgrUser = userRepository.save(User.builder()
-                        .email(mgrEmail)
-                        .passwordHash(passwordEncoder.encode(mgrTempPassword))
-                        .firstName(mgr.getFirstName() != null ? mgr.getFirstName().trim() : "Manager")
-                        .lastName(mgr.getLastName() != null ? mgr.getLastName().trim() : "")
-                        .role(UserRole.TEAM_MANAGER)
-                        .emailConfirmed(true)
-                        .mustResetPassword(true)
-                        .build());
-
-                teamStaffRepository.save(TeamStaff.builder()
-                        .user(mgrUser)
-                        .team(team)
-                        .role(TeamStaffRole.TEAM_MANAGER)
-                        .build());
-
-                managerCredentials.add(OnboardingResultDTO.ManagerCredential.builder()
-                        .email(mgrEmail)
-                        .firstName(mgr.getFirstName())
-                        .lastName(mgr.getLastName())
-                        .tempPassword(mgrTempPassword)
-                        .build());
-
-                log.info("✅ TEAM MANAGER PROVISIONED: {} for team {}", mgrEmail, team.getName());
-            }
-        }
+        // TODO: Send email to coach with team tag + credentials
 
         return OnboardingResultDTO.builder()
                 .teamId(team.getId())
                 .teamName(team.getName())
+                .teamTag(teamTag)
                 .inviteCode(inviteCode)
-                .coachEmail(coachUser.getEmail())
-                .coachTempPassword(coachTempPassword)
-                .managerCredentials(managerCredentials)
+                .coachEmail(coachEmail)
+                .coachTempPassword(coachTempPassword) // null if existing user
                 .build();
     }
 
-    // ─── Public: Submit a team onboarding request ───
+    // ─── Team Tag Join Flow ───
+    // Authenticated user joins a team via team tag.
+    // First joiner (if no staff exists) → HEAD_COACH.
+    // Subsequent joiners → ASSISTANT_COACH (head coach can change role).
+
+    @Transactional
+    public TeamStaff joinByTeamTag(String teamTag, User user) {
+        Team team = teamRepository.findByTeamTag(teamTag.toUpperCase().trim())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid team tag"));
+
+        if (!"APPROVED".equals(team.getStatus())) {
+            throw new IllegalArgumentException("This team is not active");
+        }
+
+        // Check if user already belongs to this team
+        Optional<TeamStaff> existing = teamStaffRepository.findByUserIdAndTeamId(user.getId(), team.getId());
+        if (existing.isPresent()) {
+            throw new IllegalArgumentException("You are already a member of this team");
+        }
+
+        // Determine role: if team has no staff → HEAD_COACH, otherwise → ASSISTANT_COACH
+        List<TeamStaff> currentStaff = teamStaffRepository.findByTeamId(team.getId());
+        TeamStaffRole assignedRole = currentStaff.isEmpty()
+                ? TeamStaffRole.HEAD_COACH
+                : TeamStaffRole.ASSISTANT_COACH;
+
+        // Ensure user's platform role is at least COACH
+        if (user.getRole() == UserRole.PLAYER || user.getRole() == null) {
+            user.setRole(UserRole.COACH);
+            userRepository.save(user);
+        }
+
+        TeamStaff staff = teamStaffRepository.save(TeamStaff.builder()
+                .user(user)
+                .team(team)
+                .role(assignedRole)
+                .build());
+
+        log.info("✅ USER JOINED TEAM: {} → {} as {}", user.getEmail(), team.getName(), assignedRole);
+        return staff;
+    }
+
+    // ─── Staff Management (HEAD_COACH actions) ───
+
+    public List<Map<String, Object>> getTeamStaff(Long teamId) {
+        List<TeamStaff> staff = teamStaffRepository.findByTeamId(teamId);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (TeamStaff s : staff) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", s.getId());
+            m.put("userId", s.getUser().getId());
+            m.put("email", s.getUser().getEmail());
+            m.put("firstName", s.getUser().getFirstName());
+            m.put("lastName", s.getUser().getLastName());
+            m.put("photoUrl", s.getUser().getPhotoUrl());
+            m.put("role", s.getRole().name());
+            result.add(m);
+        }
+        return result;
+    }
+
+    @Transactional
+    public void changeStaffRole(Long staffId, TeamStaffRole newRole, User requester, Long teamId) {
+        TeamStaff requesterStaff = teamStaffRepository.findByUserIdAndTeamId(requester.getId(), teamId)
+                .orElseThrow(() -> new RuntimeException("You are not on this team"));
+        if (requesterStaff.getRole() != TeamStaffRole.HEAD_COACH) {
+            throw new RuntimeException("Only the Head Coach can change roles");
+        }
+
+        TeamStaff target = teamStaffRepository.findById(staffId)
+                .orElseThrow(() -> new RuntimeException("Staff member not found"));
+        if (!target.getTeam().getId().equals(teamId)) {
+            throw new RuntimeException("Staff member not on this team");
+        }
+        if (target.getId().equals(requesterStaff.getId())) {
+            throw new RuntimeException("Cannot change your own role — use transfer leadership");
+        }
+
+        target.setRole(newRole);
+        teamStaffRepository.save(target);
+        log.info("✅ ROLE CHANGED: {} → {} on team {}", target.getUser().getEmail(), newRole, teamId);
+    }
+
+    @Transactional
+    public void removeStaff(Long staffId, User requester, Long teamId) {
+        TeamStaff requesterStaff = teamStaffRepository.findByUserIdAndTeamId(requester.getId(), teamId)
+                .orElseThrow(() -> new RuntimeException("You are not on this team"));
+        if (requesterStaff.getRole() != TeamStaffRole.HEAD_COACH) {
+            throw new RuntimeException("Only the Head Coach can remove staff");
+        }
+
+        TeamStaff target = teamStaffRepository.findById(staffId)
+                .orElseThrow(() -> new RuntimeException("Staff member not found"));
+        if (!target.getTeam().getId().equals(teamId)) {
+            throw new RuntimeException("Staff member not on this team");
+        }
+        if (target.getId().equals(requesterStaff.getId())) {
+            throw new RuntimeException("Cannot remove yourself");
+        }
+
+        teamStaffRepository.delete(target);
+        log.info("✅ STAFF REMOVED: {} from team {}", target.getUser().getEmail(), teamId);
+    }
+
+    @Transactional
+    public void transferHeadCoach(Long staffId, User requester, Long teamId) {
+        TeamStaff requesterStaff = teamStaffRepository.findByUserIdAndTeamId(requester.getId(), teamId)
+                .orElseThrow(() -> new RuntimeException("You are not on this team"));
+        if (requesterStaff.getRole() != TeamStaffRole.HEAD_COACH) {
+            throw new RuntimeException("Only the Head Coach can transfer leadership");
+        }
+
+        TeamStaff target = teamStaffRepository.findById(staffId)
+                .orElseThrow(() -> new RuntimeException("Staff member not found"));
+        if (!target.getTeam().getId().equals(teamId)) {
+            throw new RuntimeException("Staff member not on this team");
+        }
+
+        // Swap roles
+        requesterStaff.setRole(TeamStaffRole.ASSISTANT_COACH);
+        target.setRole(TeamStaffRole.HEAD_COACH);
+        teamStaffRepository.save(requesterStaff);
+        teamStaffRepository.save(target);
+        log.info("✅ HEAD COACH TRANSFERRED: {} → {} on team {}", requester.getEmail(), target.getUser().getEmail(), teamId);
+    }
+
+    // ─── Onboarding Requests (legacy — for public form submissions) ───
 
     @Transactional
     public TeamOnboardingRequest submitRequest(Map<String, String> data) {
@@ -167,8 +264,6 @@ public class TeamOnboardingService {
         return request;
     }
 
-    // ─── Admin: List / manage requests ───
-
     public List<TeamOnboardingRequest> getAllRequests() {
         return onboardingRequestRepository.findAllByOrderByCreatedAtDesc();
     }
@@ -181,20 +276,17 @@ public class TeamOnboardingService {
     public void rejectRequest(Long requestId, String adminNotes) {
         TeamOnboardingRequest request = onboardingRequestRepository.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
-
         request.setStatus("REJECTED");
         request.setAdminNotes(adminNotes);
         request.setReviewedAt(LocalDateTime.now());
         onboardingRequestRepository.save(request);
-
-        log.info("❌ TEAM ONBOARDING REQUEST REJECTED: {}", request.getTeamName());
+        log.info("❌ ONBOARDING REQUEST REJECTED: {}", request.getTeamName());
     }
 
     @Transactional
     public void markRequestApproved(Long requestId, Team team) {
         TeamOnboardingRequest request = onboardingRequestRepository.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
-
         request.setStatus("APPROVED");
         request.setProvisionedTeam(team);
         request.setReviewedAt(LocalDateTime.now());

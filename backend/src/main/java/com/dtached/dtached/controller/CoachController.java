@@ -3,7 +3,13 @@ package com.dtached.dtached.controller;
 import com.dtached.dtached.dto.PlayerSummaryDTO;
 import com.dtached.dtached.dto.TeamDTO;
 import com.dtached.dtached.model.TeamRequest;
+import com.dtached.dtached.model.TeamStaff;
+import com.dtached.dtached.model.User;
+import com.dtached.dtached.model.enums.TeamStaffRole;
+import com.dtached.dtached.repository.TeamStaffRepository;
+import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.service.PlayerService;
+import com.dtached.dtached.service.TeamOnboardingService;
 import com.dtached.dtached.service.TeamRequestService;
 import com.dtached.dtached.service.TeamService;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +29,9 @@ public class CoachController {
     private final TeamService teamService;
     private final PlayerService playerService;
     private final TeamRequestService teamRequestService;
+    private final TeamOnboardingService teamOnboardingService;
+    private final UserRepository userRepository;
+    private final TeamStaffRepository teamStaffRepository;
 
     // ---- Team management ----
     // Teams are now provisioned by admin, not self-registered by coaches
@@ -175,5 +184,102 @@ public class CoachController {
     ) {
         playerService.updateFootballProfile(auth.getName(), playerId, body);
         return ResponseEntity.ok(Map.of("message", "Player football profile updated"));
+    }
+
+    // ---- Team Tag Join ----
+
+    @PostMapping("/api/teams/join-by-tag")
+    public ResponseEntity<?> joinByTeamTag(
+            Authentication auth,
+            @RequestBody Map<String, String> body
+    ) {
+        String teamTag = body.get("teamTag");
+        if (teamTag == null || teamTag.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Team tag is required"));
+        }
+        try {
+            User user = userRepository.findByEmail(auth.getName())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+            var staff = teamOnboardingService.joinByTeamTag(teamTag, user);
+            return ResponseEntity.ok(Map.of(
+                    "message", "Joined team as " + staff.getRole().name().replace("_", " "),
+                    "teamId", staff.getTeam().getId().toString(),
+                    "role", staff.getRole().name()
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    // ---- Staff Management (HEAD_COACH only) ----
+
+    @GetMapping("/api/my/team/staff")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<?> getMyTeamStaff(Authentication auth) {
+        TeamDTO team = teamService.getMyTeam(auth.getName());
+        return ResponseEntity.ok(teamOnboardingService.getTeamStaff(team.getId()));
+    }
+
+    @PutMapping("/api/my/team/staff/{staffId}/role")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Map<String, String>> changeStaffRole(
+            Authentication auth,
+            @PathVariable Long staffId,
+            @RequestBody Map<String, String> body
+    ) {
+        User requester = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        TeamDTO team = teamService.getMyTeam(auth.getName());
+        String roleStr = body.get("role");
+        TeamStaffRole newRole = TeamStaffRole.valueOf(roleStr);
+        teamOnboardingService.changeStaffRole(staffId, newRole, requester, team.getId());
+        return ResponseEntity.ok(Map.of("message", "Role updated"));
+    }
+
+    @DeleteMapping("/api/my/team/staff/{staffId}")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Map<String, String>> removeStaff(
+            Authentication auth,
+            @PathVariable Long staffId
+    ) {
+        User requester = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        TeamDTO team = teamService.getMyTeam(auth.getName());
+        teamOnboardingService.removeStaff(staffId, requester, team.getId());
+        return ResponseEntity.ok(Map.of("message", "Staff member removed"));
+    }
+
+    @PutMapping("/api/my/team/staff/{staffId}/promote-head-coach")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Map<String, String>> transferHeadCoach(
+            Authentication auth,
+            @PathVariable Long staffId
+    ) {
+        User requester = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        TeamDTO team = teamService.getMyTeam(auth.getName());
+        teamOnboardingService.transferHeadCoach(staffId, requester, team.getId());
+        return ResponseEntity.ok(Map.of("message", "Head Coach role transferred"));
+    }
+
+    // ---- My Teams (multi-team support) ----
+
+    @GetMapping("/api/my/teams")
+    public ResponseEntity<List<Map<String, Object>>> getMyTeams(Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        List<TeamStaff> staffEntries = teamStaffRepository.findByUserId(user.getId());
+        List<Map<String, Object>> teams = new java.util.ArrayList<>();
+        for (TeamStaff s : staffEntries) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("teamId", s.getTeam().getId());
+            m.put("teamName", s.getTeam().getName());
+            m.put("teamTag", s.getTeam().getTeamTag());
+            m.put("city", s.getTeam().getCity());
+            m.put("logoUrl", s.getTeam().getLogoUrl());
+            m.put("role", s.getRole().name());
+            teams.add(m);
+        }
+        return ResponseEntity.ok(teams);
     }
 }
