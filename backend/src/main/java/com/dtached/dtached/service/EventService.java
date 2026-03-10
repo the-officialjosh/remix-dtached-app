@@ -415,6 +415,7 @@ public class EventService {
         m.put("rosterLocked", r.getRosterLocked());
         m.put("purchasedSlots", r.getPurchasedSlots());
     m.put("paidSlots", r.getPaidSlots());
+    m.put("entryFee", r.getEvent().getEntryFee());
         m.put("notes", r.getNotes());
         m.put("registeredAt", r.getRegisteredAt() != null ? r.getRegisteredAt().toString() : null);
 

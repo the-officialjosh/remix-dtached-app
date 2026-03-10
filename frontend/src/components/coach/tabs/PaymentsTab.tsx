@@ -10,6 +10,7 @@ export default function PaymentsTab({ team }: { team: any }) {
   const [subTab, setSubTab] = useState<PaymentTab>('cards');
   const [summary, setSummary] = useState<any>(null);
   const [tiers, setTiers] = useState<any[]>([]);
+  const [registrations, setRegistrations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -28,11 +29,15 @@ export default function PaymentsTab({ team }: { team: any }) {
         headers: { Authorization: `Bearer ${token}` },
       }).then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed to load payment summary')))),
       fetch(`${API}/payments/tiers`).then((res) => (res.ok ? res.json() : [])),
+      fetch(`${API}/events/team/${team.id}/registrations`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then((res) => (res.ok ? res.json() : [])),
     ])
-      .then(([summaryData, tiersData]) => {
+      .then(([summaryData, tiersData, regsData]) => {
         if (cancelled) return;
         setSummary(summaryData);
         setTiers(Array.isArray(tiersData) ? tiersData : []);
+        setRegistrations(Array.isArray(regsData) ? regsData : []);
       })
       .catch((err: any) => {
         if (cancelled) return;
@@ -49,10 +54,6 @@ export default function PaymentsTab({ team }: { team: any }) {
 
   const playerCardTier = useMemo(
     () => tiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD'),
-    [tiers]
-  );
-  const teamEntryTier = useMemo(
-    () => tiers.find((tier: any) => (tier.name || '').toUpperCase() === 'TEAM_ENTRY'),
     [tiers]
   );
 
@@ -225,54 +226,82 @@ export default function PaymentsTab({ team }: { team: any }) {
 
           {subTab === 'events' && (() => {
             const teamEntryPayments = sortedPayments.filter((p: any) => (p.paymentType || p.payment_type) === 'TEAM_ENTRY');
-            const paidEntries = teamEntryPayments.filter((p: any) => (p.status || '').toUpperCase() === 'COMPLETED');
-            const pendingEntries = teamEntryPayments.filter((p: any) => (p.status || '').toUpperCase() !== 'COMPLETED');
-            const entryPriceCents = teamEntryTier?.priceCents || teamEntryTier?.price_cents || 0;
-            const hasPaidEntry = paidEntries.length > 0;
 
             return (
               <div className="space-y-4">
-                {/* Stats — team entry specific */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <SummaryCard label="Paid Entries" value={paidEntries.length} accent="text-green-400" />
-                  <SummaryCard label="Pending" value={pendingEntries.length} accent={pendingEntries.length > 0 ? 'text-orange-400' : 'text-zinc-500'} />
-                  <SummaryCard label="Entry Fee" value={entryPriceCents > 0 ? formatCurrency(entryPriceCents) : 'N/A'} />
-                </div>
-
                 {/* Explainer */}
                 <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
                   <AlertCircle className="w-4 h-4 shrink-0 text-zinc-500" />
-                  Team Entry is a one-time fee per event to register <span className="text-white font-bold">{team.name}</span> as a competing team. This is separate from individual player card fees.
+                  Team entry fees are set per event. Register in the <span className="text-white font-bold">Events</span> tab, then pay here.
                 </div>
 
-                {/* Pay Section — only if tier exists and no completed payment */}
-                {entryPriceCents > 0 && (
-                  <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5 space-y-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-bold text-white">
-                          {hasPaidEntry ? 'Register for Another Event' : 'Pay Team Entry Fee'}
-                        </p>
-                        <p className="text-xs text-zinc-400 mt-1">
-                          {hasPaidEntry
-                            ? 'Your team has an active entry. Pay again to register for a new event.'
-                            : `Pay ${formatCurrency(entryPriceCents)} + tax to register ${team.name} for competition.`
-                          }
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setPayModal({ type: 'team-entry' })}
-                        disabled={checkoutLoading}
-                        className="px-4 py-2 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400 disabled:opacity-60 shrink-0"
-                      >
-                        {checkoutLoading ? 'Starting...' : `Pay ${formatCurrency(entryPriceCents)}`}
-                      </button>
-                    </div>
+                {/* Per-Registration Cards */}
+                {registrations.length > 0 ? (
+                  <div className="space-y-3">
+                    {registrations.map((reg: any) => {
+                      const purchased = reg.purchasedSlots || 0;
+                      const paid = reg.paidSlots || 0;
+                      const unpaid = purchased - paid;
+                      const fullyPaid = unpaid <= 0;
+                      // entryFee comes from the event, not a global tier
+                      const eventEntryFee = reg.entryFee || 0;
+
+                      return (
+                        <div key={reg.id} className={`border rounded-2xl p-5 space-y-3 ${fullyPaid ? 'bg-green-500/5 border-green-500/20' : 'bg-zinc-800/30 border-zinc-800'}`}>
+                          <div className="flex items-start justify-between gap-4">
+                            <div>
+                              <p className="text-sm font-bold text-white">{reg.eventName || 'Event'}</p>
+                              <p className="text-xs text-zinc-400 mt-0.5">
+                                {purchased} slot{purchased !== 1 ? 's' : ''} purchased · {paid} paid
+                                {fullyPaid ? ' · All paid ✓' : ` · ${unpaid} unpaid`}
+                              </p>
+                            </div>
+                            <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${fullyPaid ? 'text-green-400 bg-green-500/10' : 'text-orange-400 bg-orange-500/10'}`}>
+                              {reg.status || 'PENDING'}
+                            </span>
+                          </div>
+
+                          {unpaid > 0 && (
+                            <button
+                              onClick={async () => {
+                                if (!token || !team?.id) return;
+                                setCheckoutLoading(true);
+                                setError('');
+                                try {
+                                  const res = await fetch(`${API}/payments/checkout/team-entry`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                    body: JSON.stringify({ teamId: team.id, eventRegistrationId: reg.id, slotsToPay: unpaid }),
+                                  });
+                                  const data = await res.json().catch(() => ({}));
+                                  if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
+                                  if (data.url) window.location.href = data.url;
+                                } catch (err: any) {
+                                  setError(err.message || 'Unable to start checkout');
+                                } finally {
+                                  setCheckoutLoading(false);
+                                }
+                              }}
+                              disabled={checkoutLoading}
+                              className="w-full py-2.5 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400 disabled:opacity-60"
+                            >
+                              {checkoutLoading ? 'Starting...' : `Pay for ${unpaid} Slot${unpaid > 1 ? 's' : ''}${eventEntryFee > 0 ? ` ($${(unpaid * eventEntryFee).toFixed(2)})` : ''}`}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl px-4 py-8 text-center">
+                    <CreditCard className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
+                    <p className="text-sm text-zinc-500">No event registrations yet.</p>
+                    <p className="text-xs text-zinc-600 mt-1">Go to the Events tab to register your team for an event.</p>
                   </div>
                 )}
 
-                {/* Entry Payment History */}
-                {teamEntryPayments.length > 0 ? (
+                {/* Payment History */}
+                {teamEntryPayments.length > 0 && (
                   <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
                     <table className="w-full text-left">
                       <thead>
@@ -302,12 +331,6 @@ export default function PaymentsTab({ team }: { team: any }) {
                         ))}
                       </tbody>
                     </table>
-                  </div>
-                ) : (
-                  <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl px-4 py-8 text-center">
-                    <CreditCard className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
-                    <p className="text-sm text-zinc-500">No team entry payments yet.</p>
-                    <p className="text-xs text-zinc-600 mt-1">Pay the team entry fee above to register for an event.</p>
                   </div>
                 )}
               </div>
