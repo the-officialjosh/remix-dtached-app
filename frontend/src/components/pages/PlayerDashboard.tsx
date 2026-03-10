@@ -739,11 +739,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       try {
         const url = await uploadImage(file);
         setPhotoPreview(url);
-      } catch {
-        // Fallback: read as data URL
-        const reader = new FileReader();
-        reader.onloadend = () => setPhotoPreview(reader.result as string);
-        reader.readAsDataURL(file);
+      } catch (err: any) {
+        setError(err.message || 'Failed to upload photo');
       }
     }
   };

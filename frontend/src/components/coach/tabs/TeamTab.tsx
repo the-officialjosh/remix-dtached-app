@@ -49,14 +49,8 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
       const url = await uploadImage(file);
       setProfileForm((prev) => ({ ...prev, logoUrl: url }));
       setSaveMessage('');
-    } catch {
-      // Fallback: read as data URL
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileForm((prev) => ({ ...prev, logoUrl: reader.result as string }));
-        setSaveMessage('');
-      };
-      reader.readAsDataURL(file);
+    } catch (err: any) {
+      setSaveMessage(err.message || 'Failed to upload logo');
     }
   };
 

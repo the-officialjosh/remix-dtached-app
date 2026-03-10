@@ -35,6 +35,15 @@ export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
 export async function uploadImage(file: File): Promise<string> {
   const token = localStorage.getItem('dtached_token');
 
+  // Client-side validation
+  const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  if (!ALLOWED_TYPES.includes(file.type)) {
+    throw new Error('Only JPEG, PNG, WEBP, and GIF images are allowed.');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Image must be under 5MB.');
+  }
+
   // Try bucket upload first
   try {
     const formData = new FormData();
