@@ -1,5 +1,5 @@
-import React from 'react';
-import { Users, Lock, Unlock, AlertTriangle, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 
 export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () => void }) {
@@ -7,30 +7,82 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
 
   const rosterCount = team.roster?.length || 0;
   const isLocked = team.rosterLocked || false;
-
   const token = localStorage.getItem('dtached_token');
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
-  const toggleRosterLock = async () => {
-    let confirmMsg = isLocked 
-      ? 'Unlock the roster? Players will be able to join via invite code again.'
-      : 'Lock the roster? This will block all new joins via invite code and free agent acceptances until unlocked.';
-    
-    if (!confirm(confirmMsg)) return;
+  // Inline edit state
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editPosition, setEditPosition] = useState('');
+  const [editNumber, setEditNumber] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null);
 
+  const showToast = (msg: string, type: 'ok' | 'err' = 'ok') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const toggleRosterLock = async () => {
+    const confirmMsg = isLocked
+      ? 'Unlock the roster? Players will be able to join again.'
+      : 'Lock the roster? This blocks all new joins until unlocked.';
+    if (!confirm(confirmMsg)) return;
     const endpoint = isLocked ? 'unlock' : 'lock';
     await fetch(`${API}/my/team/roster/${endpoint}`, { method: 'PUT', headers: authJson });
     onUpdate();
   };
 
   const releasePlayer = async (playerId: number) => {
-    if (!confirm('Remove this player from the roster? They will immediately lose access to team features.')) return;
-    await fetch(`${API}/my/team/players/${playerId}`, { method: 'DELETE', headers: authJson });
-    onUpdate();
+    if (!confirm('Remove this player from the roster? They will become a free agent.')) return;
+    const res = await fetch(`${API}/my/team/players/${playerId}`, { method: 'DELETE', headers: authJson });
+    if (res.ok) {
+      showToast('Player released to free agency');
+      onUpdate();
+    } else showToast('Failed to release player', 'err');
   };
+
+  const startEdit = (p: any) => {
+    setEditingId(p.id);
+    setEditPosition(p.position || '');
+    setEditNumber(p.number?.toString() || '');
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditPosition('');
+    setEditNumber('');
+  };
+
+  const saveEdit = async (playerId: number) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`${API}/my/team/players/${playerId}/football-profile`, {
+        method: 'PUT',
+        headers: authJson,
+        body: JSON.stringify({ position: editPosition, number: editNumber }),
+      });
+      if (res.ok) {
+        showToast('Player updated');
+        setEditingId(null);
+        onUpdate();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.message || 'Failed to update', 'err');
+      }
+    } catch { showToast('Network error', 'err'); }
+    setSaving(false);
+  };
+
+  const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'ATH'];
 
   return (
     <div className="space-y-6">
+      {toast && (
+        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ${toast.type === 'ok' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}>
+          {toast.msg}
+        </div>
+      )}
+
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
           Team Roster <span className="text-zinc-500 text-sm ml-2">({rosterCount})</span>
@@ -50,7 +102,7 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
       {isLocked && (
         <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl">
           <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-          <p className="text-sm text-red-400">Roster is locked. No new joins or modifications allowed. Only removals are permitted.</p>
+          <p className="text-sm text-red-400">Roster is locked. No new joins allowed. Editing and removals are still permitted.</p>
         </div>
       )}
 
@@ -66,7 +118,8 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
               <thead>
                 <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
                   <th className="px-4 py-3">Player</th>
-                  <th className="px-4 py-3">Pos & Jersey</th>
+                  <th className="px-4 py-3">Position</th>
+                  <th className="px-4 py-3">Jersey #</th>
                   <th className="px-4 py-3">Player Card</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -75,35 +128,97 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
                 {(team.roster || []).map((p: any) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="text-sm font-bold text-white">{p.name || `${p.firstName} ${p.lastName}`}</p>
-                      <span className="text-[10px] font-mono text-zinc-500">{p.playerTag}</span>
+                      <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.first_name || ''} ${p.lastName || p.last_name || ''}`}</p>
+                      <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || p.player_tag || ''}</span>
                     </td>
+
+                    {/* Position */}
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-zinc-300">{p.position || 'N/A'}</span>
-                        <span className="w-6 h-6 rounded bg-zinc-700 flex items-center justify-center text-[10px] font-bold text-zinc-300">
-                          {p.number || '#'}
+                      {editingId === p.id ? (
+                        <select
+                          value={editPosition}
+                          onChange={e => setEditPosition(e.target.value)}
+                          className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-20"
+                        >
+                          <option value="">—</option>
+                          {POSITIONS.map(pos => <option key={pos} value={pos}>{pos}</option>)}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-zinc-300">{p.position || '—'}</span>
+                      )}
+                    </td>
+
+                    {/* Jersey # */}
+                    <td className="px-4 py-3">
+                      {editingId === p.id ? (
+                        <input
+                          type="number"
+                          min={0}
+                          max={99}
+                          value={editNumber}
+                          onChange={e => setEditNumber(e.target.value)}
+                          className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-16 text-center"
+                          placeholder="#"
+                        />
+                      ) : (
+                        <span className="w-7 h-7 rounded bg-zinc-700 flex items-center justify-center text-[11px] font-bold text-zinc-300">
+                          {p.number ?? '#'}
                         </span>
-                      </div>
+                      )}
                     </td>
+
+                    {/* Player Card Status */}
                     <td className="px-4 py-3">
-                      {p.is_verified ? (
+                      {(p.is_verified || p.isVerified) ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20">
                           <ShieldCheck className="w-3 h-3" /> Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-800 px-2 py-1 rounded">
-                          Not Active
-                        </span>
+                        <button
+                          className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2 py-1 rounded border border-amber-500/20 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                          onClick={() => showToast('Payment flow will be connected when Stripe is configured')}
+                          title="Player card not active — click to initiate payment"
+                        >
+                          <CreditCard className="w-3 h-3" /> Pay for Card
+                        </button>
                       )}
                     </td>
+
+                    {/* Actions */}
                     <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => releasePlayer(p.id)}
-                        className="px-3 py-1 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded hover:bg-red-500/20 transition-all border border-red-500/20"
-                      >
-                        Remove
-                      </button>
+                      <div className="flex items-center justify-end gap-2">
+                        {editingId === p.id ? (
+                          <>
+                            <button
+                              onClick={() => saveEdit(p.id)}
+                              disabled={saving}
+                              className="px-2 py-1 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded hover:bg-green-500/20 transition-all border border-green-500/20 disabled:opacity-50"
+                            >
+                              <Save className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={cancelEdit}
+                              className="px-2 py-1 bg-zinc-700 text-zinc-400 text-[10px] rounded hover:bg-zinc-600 transition-all"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            onClick={() => startEdit(p)}
+                            className="px-2 py-1 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded hover:bg-zinc-700 hover:text-white transition-all border border-zinc-700"
+                            title="Edit position & jersey"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => releasePlayer(p.id)}
+                          className="px-3 py-1 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded hover:bg-red-500/20 transition-all border border-red-500/20"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
