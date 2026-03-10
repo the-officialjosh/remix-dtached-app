@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Edit3, Save, Shield, Check, Copy, AlertTriangle, Users } from 'lucide-react';
+import { Edit3, Save, Shield, Check, Copy, AlertTriangle, Users, Trash2, ArrowRightLeft } from 'lucide-react';
 import { API_URL as API, uploadImage } from '../../../lib/api';
+import { formatStaffRole } from '../../../lib/utils';
+import { useAuth } from '../../../lib/AuthContext';
 
 export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () => void }) {
   const [editing, setEditing] = useState(false);
@@ -21,6 +23,43 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
   const isLocked = team?.rosterLocked || false;
   const staffMembers = team?.staffMembers || [];
   const token = localStorage.getItem('dtached_token');
+  const { user } = useAuth();
+  const currentUserEmail = user?.email;
+  const myStaff = staffMembers.find((s: any) => s.email === currentUserEmail);
+  const isHeadCoach = myStaff?.role === 'HEAD_COACH';
+  const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+
+  // ── Role management actions (HEAD_COACH only) ──
+  const changeRole = async (staffId: number, newRole: string) => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API}/my/team/staff/${staffId}/role`, {
+        method: 'PUT', headers: authHeaders, body: JSON.stringify({ role: newRole }),
+      });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.message || 'Failed to change role'); return; }
+      onUpdate();
+    } catch { alert('Failed to change role'); }
+  };
+
+  const removeStaffMember = async (staffId: number) => {
+    if (!confirm('Remove this staff member from the team?')) return;
+    if (!token) return;
+    try {
+      const res = await fetch(`${API}/my/team/staff/${staffId}`, { method: 'DELETE', headers: authHeaders });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.message || 'Failed to remove staff'); return; }
+      onUpdate();
+    } catch { alert('Failed to remove staff'); }
+  };
+
+  const transferLeadership = async (staffId: number) => {
+    if (!confirm('Transfer Head Coach role to this person? You will become Assistant Coach.')) return;
+    if (!token) return;
+    try {
+      const res = await fetch(`${API}/my/team/staff/${staffId}/promote-head-coach`, { method: 'PUT', headers: authHeaders });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.message || 'Failed to transfer leadership'); return; }
+      onUpdate();
+    } catch { alert('Failed to transfer leadership'); }
+  };
 
   useEffect(() => {
     setProfileForm({
@@ -193,10 +232,10 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
         )}
       </section>
 
-      {/* Team Managers Section */}
+      {/* Team Staff & Role Management */}
       <section className="space-y-6 pt-6 border-t border-zinc-800">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Managers</h3>
+          <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Staff</h3>
           <span className="text-xs font-bold text-zinc-500">{staffMembers.length} staff member{staffMembers.length === 1 ? '' : 's'}</span>
         </div>
         {staffMembers.length === 0 ? (
@@ -205,28 +244,68 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
           </div>
         ) : (
           <div className="space-y-3">
-            {staffMembers.map((staff: any) => (
-              <div key={staff.id} className="bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center">
-                    {staff.photoUrl ? (
-                      <img src={staff.photoUrl} alt={`${staff.firstName} ${staff.lastName}`} className="w-full h-full object-cover" />
-                    ) : (
-                      <Users className="w-4 h-4 text-zinc-500" />
-                    )}
+            {staffMembers.map((staff: any) => {
+              const isCurrentUser = staff.email === currentUserEmail;
+              const roleLabel = formatStaffRole(staff.role);
+              const roleColor = staff.role === 'HEAD_COACH' ? 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20'
+                : staff.role === 'ASSISTANT_COACH' ? 'text-blue-400 bg-blue-500/10 border-blue-500/20'
+                : 'text-zinc-400 bg-zinc-700/50 border-zinc-600/50';
+
+              return (
+                <div key={staff.id} className="bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center">
+                        {staff.photoUrl ? (
+                          <img src={staff.photoUrl} alt={`${staff.firstName} ${staff.lastName}`} className="w-full h-full object-cover" />
+                        ) : (
+                          <Users className="w-4 h-4 text-zinc-500" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-white truncate">
+                          {[staff.firstName, staff.lastName].filter(Boolean).join(' ') || staff.email}
+                          {isCurrentUser && <span className="text-zinc-500 text-[9px] ml-1">(you)</span>}
+                        </p>
+                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">{staff.email}</p>
+                      </div>
+                    </div>
+                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg border ${roleColor}`}>
+                      {roleLabel}
+                    </span>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-white truncate">
-                      {[staff.firstName, staff.lastName].filter(Boolean).join(' ') || staff.email}
-                    </p>
-                    <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">{staff.email}</p>
-                  </div>
+
+                  {/* Role management controls — visible only to Head Coach, not for themselves */}
+                  {isHeadCoach && !isCurrentUser && (
+                    <div className="flex items-center gap-2 mt-3 pt-3 border-t border-zinc-700/50">
+                      <select
+                        value={staff.role}
+                        onChange={(e) => changeRole(staff.id, e.target.value)}
+                        className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-[10px] text-white font-bold uppercase outline-none cursor-pointer"
+                      >
+                        <option value="HEAD_COACH">Head Coach</option>
+                        <option value="ASSISTANT_COACH">Assistant Coach</option>
+                        <option value="TEAM_MANAGER">Team Manager</option>
+                      </select>
+                      <button
+                        onClick={() => transferLeadership(staff.id)}
+                        className="px-2 py-1.5 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20 transition-all border border-yellow-500/20"
+                        title="Transfer Head Coach role to this person"
+                      >
+                        Transfer Leadership
+                      </button>
+                      <button
+                        onClick={() => removeStaffMember(staff.id)}
+                        className="px-2 py-1.5 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all border border-red-500/20 ml-auto"
+                        title="Remove from team staff"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-yellow-500 bg-yellow-500/10 px-2 py-1 rounded-lg border border-yellow-500/20">
-                  {(staff.role || 'STAFF').replace(/_/g, ' ')}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
