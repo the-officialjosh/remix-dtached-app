@@ -456,64 +456,118 @@ export default function EventsPage() {
         <p className="text-zinc-400 text-lg max-w-2xl mx-auto">Browse upcoming camps, tournaments, and showcases. Register your team or sign up as a player.</p>
       </div>
 
-      {events.length === 0 ? (
-        <div className="text-center py-20 bg-zinc-900/50 border border-zinc-800 rounded-3xl">
-          <Calendar className="w-16 h-16 text-zinc-700 mx-auto mb-4" />
-          <h3 className="text-xl font-black text-white uppercase tracking-tighter">No Upcoming Events</h3>
-          <p className="text-zinc-500 text-sm mt-2">Check back soon for new tournaments and camps.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {events.map(event => {
-            const Icon = getEventIcon(event.name, event.eventType);
-            const isPast = new Date(event.endDate) < new Date();
-            return (
-              <div key={event.id} onClick={() => selectEvent(event)}
-                className={cn("group cursor-pointer bg-zinc-900/80 border rounded-3xl overflow-hidden hover:border-yellow-500/30 transition-all duration-300 hover:-translate-y-1",
-                  isPast ? "border-zinc-800/50 opacity-60" : "border-zinc-800")}>
-                <div className="relative h-40 bg-gradient-to-br from-yellow-500/10 via-amber-500/5 to-zinc-900 flex items-center justify-center overflow-hidden">
-                  {event.bannerUrl ? (
-                    <>
-                      <img src={event.bannerUrl} alt={event.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                      <div className="absolute inset-0 bg-black/30" />
-                    </>
-                  ) : (
-                    <div className="w-20 h-20 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Icon className="w-10 h-10 text-yellow-500" />
-                    </div>
-                  )}
-                  <div className="absolute top-4 right-4">
-                    <span className={cn('px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
-                      event.eventType === 'CAMP' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                    )}>{event.eventType || 'EVENT'}</span>
-                  </div>
-                  {event.entryFee && event.entryFee > 0 && (
-                    <div className="absolute top-4 left-4 px-3 py-1 bg-black/60 backdrop-blur-md rounded-full text-yellow-500 text-xs font-black flex items-center gap-1">
-                      <DollarSign className="w-3 h-3" />{event.entryFee}
-                    </div>
-                  )}
+      {(() => {
+        const now = new Date();
+        const upcoming = events.filter(e => new Date(e.endDate) >= now).sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+        const featured = upcoming[0];
+        const rest = upcoming.slice(1);
+
+        if (upcoming.length === 0) return (
+          <div className="text-center py-20 bg-zinc-900/50 border border-zinc-800 rounded-3xl">
+            <Calendar className="w-16 h-16 text-zinc-700 mx-auto mb-4" />
+            <h3 className="text-xl font-black text-white uppercase tracking-tighter">No Upcoming Events</h3>
+            <p className="text-zinc-500 text-sm mt-2">Check back soon for new tournaments and camps.</p>
+          </div>
+        );
+
+        const FeaturedIcon = getEventIcon(featured.name, featured.eventType);
+        return (
+          <div className="space-y-10">
+            {/* ── FEATURED EVENT ── */}
+            <div onClick={() => selectEvent(featured)}
+              className="group cursor-pointer bg-zinc-900/80 border border-zinc-800 rounded-3xl overflow-hidden hover:border-yellow-500/30 transition-all duration-300">
+              <div className="relative h-64 md:h-80 bg-gradient-to-br from-yellow-500/10 via-amber-500/5 to-zinc-900 flex items-center justify-center overflow-hidden">
+                {featured.bannerUrl ? (
+                  <>
+                    <img src={featured.bannerUrl} alt={featured.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  </>
+                ) : (
+                  <FeaturedIcon className="w-24 h-24 text-yellow-500/20" />
+                )}
+                <div className="absolute top-5 left-5 flex items-center gap-2">
+                  <span className="px-3 py-1 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-full">Featured Event</span>
+                  <span className={cn('px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+                    featured.eventType === 'CAMP' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                  )}>{featured.eventType || 'EVENT'}</span>
                 </div>
-                <div className="p-5 space-y-4">
-                  <div>
-                    <h3 className="text-xl font-black text-white uppercase tracking-tight leading-tight">{event.name}</h3>
-                    {event.description && <p className="text-zinc-500 text-sm mt-1 line-clamp-2">{event.description}</p>}
+                {featured.entryFee && featured.entryFee > 0 && (
+                  <div className="absolute top-5 right-5 px-4 py-1.5 bg-black/60 backdrop-blur-md rounded-full text-yellow-500 text-sm font-black flex items-center gap-1">
+                    <DollarSign className="w-4 h-4" />{featured.entryFee}
                   </div>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2 text-zinc-400"><Calendar className="w-4 h-4 text-yellow-500/60" /><span>{formatDate(event.startDate)} — {formatDate(event.endDate)}</span></div>
-                    {event.city && <div className="flex items-center gap-2 text-zinc-400"><MapPin className="w-4 h-4 text-yellow-500/60" /><span>{event.city}{event.provinceState ? `, ${event.provinceState}` : ''}</span></div>}
-                    <div className="flex items-center gap-2 text-zinc-400"><Users className="w-4 h-4 text-yellow-500/60" /><span>{event.format}</span></div>
-                  </div>
-                  {!isPast && (
-                    <div className="w-full py-3 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl flex items-center justify-center gap-2">
-                      View Details <ChevronRight className="w-4 h-4" />
-                    </div>
-                  )}
+                )}
+                <div className="absolute bottom-0 left-0 right-0 p-8">
+                  <h2 className="text-3xl md:text-5xl font-black text-white uppercase tracking-tight leading-tight">{featured.name}</h2>
+                  {featured.description && <p className="text-zinc-300 text-sm mt-2 max-w-2xl line-clamp-2">{featured.description}</p>}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <div className="p-6 flex items-center justify-between">
+                <div className="flex flex-wrap gap-6 text-sm text-zinc-400">
+                  <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-yellow-500/60" /><span>{formatDate(featured.startDate)} — {formatDate(featured.endDate)}</span></div>
+                  {featured.city && <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-yellow-500/60" /><span>{featured.city}{featured.provinceState ? `, ${featured.provinceState}` : ''}</span></div>}
+                  <div className="flex items-center gap-2"><Users className="w-4 h-4 text-yellow-500/60" /><span>{featured.format}</span></div>
+                </div>
+                <div className="px-6 py-3 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl flex items-center gap-2 shrink-0">
+                  View Details <ChevronRight className="w-4 h-4" />
+                </div>
+              </div>
+            </div>
+
+            {/* ── OTHER UPCOMING EVENTS ── */}
+            {rest.length > 0 && (
+              <div>
+                <h3 className="text-xs font-black text-zinc-500 uppercase tracking-widest mb-4">More Events</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {rest.map(event => {
+                    const Icon = getEventIcon(event.name, event.eventType);
+                    return (
+                      <div key={event.id} onClick={() => selectEvent(event)}
+                        className="group cursor-pointer bg-zinc-900/80 border border-zinc-800 rounded-3xl overflow-hidden hover:border-yellow-500/30 transition-all duration-300 hover:-translate-y-1">
+                        <div className="relative h-40 bg-gradient-to-br from-yellow-500/10 via-amber-500/5 to-zinc-900 flex items-center justify-center overflow-hidden">
+                          {event.bannerUrl ? (
+                            <>
+                              <img src={event.bannerUrl} alt={event.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                              <div className="absolute inset-0 bg-black/30" />
+                            </>
+                          ) : (
+                            <div className="w-20 h-20 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                              <Icon className="w-10 h-10 text-yellow-500" />
+                            </div>
+                          )}
+                          <div className="absolute top-4 right-4">
+                            <span className={cn('px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+                              event.eventType === 'CAMP' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                            )}>{event.eventType || 'EVENT'}</span>
+                          </div>
+                          {event.entryFee && event.entryFee > 0 && (
+                            <div className="absolute top-4 left-4 px-3 py-1 bg-black/60 backdrop-blur-md rounded-full text-yellow-500 text-xs font-black flex items-center gap-1">
+                              <DollarSign className="w-3 h-3" />{event.entryFee}
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-5 space-y-4">
+                          <div>
+                            <h3 className="text-xl font-black text-white uppercase tracking-tight leading-tight">{event.name}</h3>
+                            {event.description && <p className="text-zinc-500 text-sm mt-1 line-clamp-2">{event.description}</p>}
+                          </div>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex items-center gap-2 text-zinc-400"><Calendar className="w-4 h-4 text-yellow-500/60" /><span>{formatDate(event.startDate)} — {formatDate(event.endDate)}</span></div>
+                            {event.city && <div className="flex items-center gap-2 text-zinc-400"><MapPin className="w-4 h-4 text-yellow-500/60" /><span>{event.city}{event.provinceState ? `, ${event.provinceState}` : ''}</span></div>}
+                            <div className="flex items-center gap-2 text-zinc-400"><Users className="w-4 h-4 text-yellow-500/60" /><span>{event.format}</span></div>
+                          </div>
+                          <div className="w-full py-3 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl flex items-center justify-center gap-2">
+                            View Details <ChevronRight className="w-4 h-4" />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }
