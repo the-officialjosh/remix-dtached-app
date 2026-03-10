@@ -18,6 +18,10 @@ spring:
   h2:
     console:
       enabled: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
 
 stripe:
   secret-key: ${STRIPE_SECRET_KEY:sk_test_placeholder}
@@ -35,9 +39,3 @@ storage:
   access-key: ${AWS_ACCESS_KEY_ID:}
   secret-key: ${AWS_SECRET_ACCESS_KEY:}
   region: ${AWS_DEFAULT_REGION:us-east-1}
-
-spring:
-  servlet:
-    multipart:
-      max-file-size: 5MB
-      max-request-size: 5MB
