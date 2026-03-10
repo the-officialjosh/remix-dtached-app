@@ -45,11 +45,20 @@ public class PaymentService {
         Stripe.apiKey = stripeSecretKey;
     }
 
+    public boolean isStripeConfigured() {
+        return stripeSecretKey != null
+                && !stripeSecretKey.isBlank()
+                && !stripeSecretKey.contains("placeholder");
+    }
+
     /**
      * Create a Stripe Checkout Session for a Player Card purchase.
      */
     @Transactional
     public Map<String, String> createPlayerCardCheckout(String email) throws StripeException {
+        if (!isStripeConfigured()) {
+            throw new IllegalStateException("Payments are not yet available. Please try again later.");
+        }
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -108,6 +117,9 @@ public class PaymentService {
      */
     @Transactional
     public Map<String, String> createPlayerCardCheckoutByCoach(String coachEmail, Long playerId) throws StripeException {
+        if (!isStripeConfigured()) {
+            throw new IllegalStateException("Payments are not yet available. Please try again later.");
+        }
         User coach = userRepository.findByEmail(coachEmail)
                 .orElseThrow(() -> new RuntimeException("Coach not found"));
 
@@ -178,6 +190,9 @@ public class PaymentService {
      */
     @Transactional
     public Map<String, String> createTeamEntryCheckout(String email, Long teamId) throws StripeException {
+        if (!isStripeConfigured()) {
+            throw new IllegalStateException("Payments are not yet available. Please try again later.");
+        }
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
