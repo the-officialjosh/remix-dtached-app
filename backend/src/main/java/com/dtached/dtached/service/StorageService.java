@@ -11,7 +11,9 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
@@ -20,6 +22,8 @@ import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -157,5 +161,29 @@ public class StorageService {
         } catch (Exception e) {
             log.warn("Failed to delete file '{}': {}", key, e.getMessage());
         }
+    }
+
+    /**
+     * List all object keys in the bucket.
+     */
+    public List<String> listAllKeys() {
+        if (!enabled) return List.of();
+
+        List<String> keys = new ArrayList<>();
+        String continuationToken = null;
+
+        do {
+            var reqBuilder = ListObjectsV2Request.builder().bucket(bucketName);
+            if (continuationToken != null) {
+                reqBuilder.continuationToken(continuationToken);
+            }
+            var response = s3.listObjectsV2(reqBuilder.build());
+            for (S3Object obj : response.contents()) {
+                keys.add(obj.key());
+            }
+            continuationToken = response.isTruncated() ? response.nextContinuationToken() : null;
+        } while (continuationToken != null);
+
+        return keys;
     }
 }
