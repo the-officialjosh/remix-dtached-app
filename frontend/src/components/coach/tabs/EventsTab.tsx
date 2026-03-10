@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CalendarCheck, ArrowRight, ShieldCheck, AlertTriangle, MapPin, DollarSign, Users, Check, ChevronLeft } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 
-const STEPS = ['Roster', 'Coverage', 'Assign', 'Review'];
+const STEPS = ['Roster', 'Coverage', 'Slots', 'Assign', 'Review'];
 
 export default function EventsTab({ team }: { team: any }) {
   const [events, setEvents] = useState<any[]>([]);
@@ -15,6 +15,7 @@ export default function EventsTab({ team }: { team: any }) {
 
   // Coverage selections
   const [coveredPlayers, setCoveredPlayers] = useState<number[]>([]);
+  const [slotCount, setSlotCount] = useState(0);
   const [assignedPlayers, setAssignedPlayers] = useState<number[]>([]);
 
   const token = localStorage.getItem('dtached_token');
@@ -57,6 +58,7 @@ export default function EventsTab({ team }: { team: any }) {
     setIsEditMode(false);
     setRegStep(0);
     setCoveredPlayers([]);
+    setSlotCount(roster.length);
     setAssignedPlayers([]);
   };
 
@@ -67,6 +69,7 @@ export default function EventsTab({ team }: { team: any }) {
     setIsEditMode(true);
     setRegStep(0);
     setCoveredPlayers(reg.coveredPlayers || []);
+    setSlotCount(reg.purchasedSlots || roster.length);
     setAssignedPlayers(reg.assignedPlayers || []);
   };
 
@@ -77,6 +80,7 @@ export default function EventsTab({ team }: { team: any }) {
   const toggleAssignedPlayer = (id: number) => {
     setAssignedPlayers(prev => {
       if (prev.includes(id)) return prev.filter(p => p !== id);
+      if (prev.length >= slotCount) return prev;
       return [...prev, id];
     });
   };
@@ -90,7 +94,7 @@ export default function EventsTab({ team }: { team: any }) {
     try {
       const payload = {
         teamId: team.id,
-        slotCount: assignedPlayers.length,
+        slotCount,
         coveredPlayers,
         assignedPlayers,
         notes: ''
@@ -106,7 +110,7 @@ export default function EventsTab({ team }: { team: any }) {
         body: JSON.stringify(payload)
       });
       if (res.ok) {
-        setRegStep(4); // Show success step
+        setRegStep(5); // Show success step
         const newReg = await res.json();
         setRegistrations(prev => {
           const filtered = prev.filter(r => r.eventId !== newReg.eventId);
@@ -299,12 +303,32 @@ export default function EventsTab({ team }: { team: any }) {
                 </div>
               )}
 
-              {/* Step 2: Assign Players */}
+              {/* Step 2: Slot Purchase */}
               {regStep === 2 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 3: Assign Players to Event</h4>
+                  <h4 className="font-bold text-white text-center">Step 3: Event Slots</h4>
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
-                    Select which players will participate in this event ({assignedPlayers.length} selected).
+                    Choose how many event slots to reserve. You can buy more than your current roster if you expect new players to join.
+                  </p>
+                  {activeEvent.entryFee != null && (
+                    <p className="text-xs text-zinc-500 text-center">Entry fee: <span className="text-white font-bold">${activeEvent.entryFee.toFixed(2)}</span> per slot</p>
+                  )}
+                  <div className="flex items-center justify-center gap-4 py-4">
+                    <button onClick={() => setSlotCount(Math.max(1, slotCount - 1))} className="w-10 h-10 bg-zinc-800 rounded-xl text-white font-bold text-lg hover:bg-zinc-700 border border-zinc-700">−</button>
+                    <span className="text-3xl font-black text-white w-16 text-center">{slotCount}</span>
+                    <button onClick={() => setSlotCount(slotCount + 1)} className="w-10 h-10 bg-zinc-800 rounded-xl text-white font-bold text-lg hover:bg-zinc-700 border border-zinc-700">+</button>
+                  </div>
+                  <p className="text-xs text-zinc-500 text-center">Current roster: {roster.length} players</p>
+                  <StepNav onBack={() => setRegStep(1)} onNext={() => setRegStep(3)} />
+                </div>
+              )}
+
+              {/* Step 3: Assign Players */}
+              {regStep === 3 && (
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
+                  <h4 className="font-bold text-white text-center">Step 4: Assign Players to Event</h4>
+                  <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
+                    Select which players from your roster will participate ({assignedPlayers.length}/{slotCount} slots assigned). Remaining slots can be filled later.
                   </p>
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3 max-h-64 overflow-y-auto">
                     {roster.map((p: any) => (
@@ -314,6 +338,7 @@ export default function EventsTab({ team }: { team: any }) {
                             type="checkbox"
                             checked={assignedPlayers.includes(p.id)}
                             onChange={() => toggleAssignedPlayer(p.id)}
+                            disabled={!assignedPlayers.includes(p.id) && assignedPlayers.length >= slotCount}
                             className="w-4 h-4 accent-yellow-500"
                           />
                           <span className="text-sm text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
@@ -324,19 +349,23 @@ export default function EventsTab({ team }: { team: any }) {
                       </label>
                     ))}
                   </div>
-                  <StepNav onBack={() => setRegStep(1)} onNext={() => setRegStep(3)} />
+                  {assignedPlayers.length < slotCount && (
+                    <p className="text-xs text-zinc-500 text-center">{slotCount - assignedPlayers.length} slot(s) will remain open for future players.</p>
+                  )}
+                  <StepNav onBack={() => setRegStep(2)} onNext={() => setRegStep(4)} />
                 </div>
               )}
 
-              {/* Step 3: Review & Confirm */}
-              {regStep === 3 && (
+              {/* Step 4: Review & Confirm */}
+              {regStep === 4 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 4: Review & Confirm</h4>
+                  <h4 className="font-bold text-white text-center">Step 5: Review & Confirm</h4>
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-4">
-                    <InfoRow label="Players Assigned" value={`${assignedPlayers.length} players`} />
+                    <InfoRow label="Slots Purchased" value={`${slotCount}`} />
+                    <InfoRow label="Players Assigned" value={`${assignedPlayers.length} / ${slotCount}`} />
                     <InfoRow label="Card Coverage" value={`${coveredPlayers.length} players`} />
                     {activeEvent.entryFee != null && (
-                      <InfoRow label="Event Entry Fee" value={`$${activeEvent.entryFee.toFixed(2)}`} />
+                      <InfoRow label="Entry Fee" value={`$${activeEvent.entryFee.toFixed(2)} / slot`} />
                     )}
                   </div>
                   <div className="bg-blue-500/5 border border-blue-500/20 p-3 rounded-xl">
@@ -344,12 +373,12 @@ export default function EventsTab({ team }: { team: any }) {
                       💳 <span className="font-bold">Payment is handled separately</span> in the <span className="font-bold text-white">Payments → Team Entry</span> tab after registration.
                     </p>
                   </div>
-                  <StepNav onBack={() => setRegStep(2)} onNext={handleRegister} nextLabel="Confirm Registration" />
+                  <StepNav onBack={() => setRegStep(3)} onNext={handleRegister} nextLabel="Confirm Registration" />
                 </div>
               )}
 
-              {/* Step 4: Confirmation */}
-              {regStep === 4 && (
+              {/* Step 5: Confirmation */}
+              {regStep === 5 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center space-y-4">
                   <ShieldCheck className="w-12 h-12 text-green-400 mx-auto" />
                   <h4 className="text-xl font-black text-white uppercase tracking-tighter">Registration Complete</h4>
@@ -357,9 +386,10 @@ export default function EventsTab({ team }: { team: any }) {
                     Your team has been registered for <span className="text-white font-bold">{activeEvent.name}</span>.
                   </p>
                   <div className="space-y-1 bg-zinc-800/50 rounded-lg p-4 text-left max-w-sm mx-auto">
+                    <p className="text-xs text-zinc-400">Slots purchased: <span className="text-white font-bold">{slotCount}</span></p>
                     <p className="text-xs text-zinc-400">Players assigned: <span className="text-green-400 font-bold">{assignedPlayers.length}</span></p>
+                    <p className="text-xs text-zinc-400">Open slots (for future players): <span className="text-yellow-500 font-bold">{slotCount - assignedPlayers.length}</span></p>
                     <p className="text-xs text-zinc-400">Card coverage selected: <span className="text-white font-bold">{coveredPlayers.length}</span></p>
-                    <p className="text-xs text-zinc-400">Not covered (must self-pay): <span className="text-orange-400 font-bold">{roster.length - assignedPlayers.length}</span></p>
                   </div>
                   <div className="bg-yellow-500/5 border border-yellow-500/20 p-3 rounded-xl max-w-sm mx-auto">
                     <p className="text-xs text-yellow-500 font-bold text-center">
