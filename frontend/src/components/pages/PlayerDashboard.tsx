@@ -180,6 +180,7 @@ export default function PlayerDashboard() {
             token={token}
             payments={payments}
             pricingTiers={pricingTiers}
+            registrations={registrations}
             onRefresh={refreshDashboard}
           />
         )}
@@ -495,7 +496,7 @@ function EventsTab({ registrations }: { registrations: any[] }) {
   );
 }
 
-function PaymentsTab({ player, token, payments, pricingTiers, onRefresh }: any) {
+function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: any) {
   const isVerified = player.is_verified || player.isVerified;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
@@ -553,6 +554,17 @@ function PaymentsTab({ player, token, payments, pricingTiers, onRefresh }: any) 
                 <span className="text-red-400 font-bold max-w-24 text-right">${(totalDueCents / 100).toFixed(2)} Owed</span>
               )}
             </div>
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-zinc-400">Event Registrations</span>
+              {registrations.length > 0 ? (
+                <span className="text-blue-400 font-bold max-w-24 text-right">{registrations.length} active</span>
+              ) : (
+                <span className="text-zinc-600 font-bold max-w-24 text-right">None</span>
+              )}
+            </div>
+            {totalDueCents > 0 && (
+              <p className="text-[9px] text-amber-500/80">Player Card must be paid before event participation.</p>
+            )}
             <div className="flex justify-between items-center text-sm">
               <span className="text-zinc-400">Recorded Payments</span>
               <span className="text-blue-400 font-bold max-w-24 text-right">{sortedPayments.length}</span>
