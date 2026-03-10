@@ -205,9 +205,9 @@ public class PlayerService {
      * Creates an audit record and resets player state.
      */
     @Transactional
-    public void releasePlayer(String coachEmail, Long playerId) {
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("Coach user not found"));
+    public void releasePlayer(String staffEmail, Long playerId) {
+        User staff = userRepository.findByEmail(staffEmail)
+                .orElseThrow(() -> new RuntimeException("Staff user not found"));
 
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
@@ -216,23 +216,32 @@ public class PlayerService {
             throw new IllegalStateException("Player is not on any team");
         }
 
+        // Verify the releasing staff member is on the SAME team
+        boolean isStaffOnTeam = player.getTeam().getStaff().stream()
+                .anyMatch(ts -> ts.getUser().getId().equals(staff.getId()));
+        if (!isStaffOnTeam) {
+            throw new IllegalStateException("You are not authorized to release players from this team");
+        }
+
         // Create audit record
         ReleaseRecord record = ReleaseRecord.builder()
                 .playerId(player.getId())
                 .playerName(player.getFirstName() + " " + player.getLastName())
                 .teamId(player.getTeam().getId())
                 .teamName(player.getTeam().getName())
-                .releasedByUserId(coach.getId())
-                .releasedByName(coach.getFirstName() + " " + coach.getLastName())
+                .releasedByUserId(staff.getId())
+                .releasedByName(staff.getFirstName() + " " + staff.getLastName())
                 .reason("COACH_RELEASE")
                 .build();
         releaseRecordRepository.save(record);
 
-        // Reset player state
+        // Reset player state — clear team-specific data
         String teamName = player.getTeam().getName();
         Long playerUserId = player.getUser() != null ? player.getUser().getId() : null;
         player.setTeam(null);
-        player.setStatus("RELEASED");
+        player.setStatus("FREE_AGENT");
+        player.setTeamPosition(null);
+        player.setNumber(null);
         player.setOpenToOffers(false);
         playerRepository.save(player);
 
@@ -241,7 +250,7 @@ public class PlayerService {
             notificationService.send(
                     playerUserId, "TEAM_LEAVE",
                     "You have been released from " + teamName,
-                    "Coach " + coach.getFirstName() + " released you from " + teamName + ". You are now a free agent.",
+                    staff.getFirstName() + " " + staff.getLastName() + " released you from " + teamName + ". You are now a free agent.",
                     null);
         }
     }
