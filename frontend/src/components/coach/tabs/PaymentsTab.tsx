@@ -125,6 +125,7 @@ export default function PaymentsTab({ team }: { team: any }) {
   if (!team) return null;
 
   return (
+    <>
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Payments</h3>
@@ -377,6 +378,7 @@ export default function PaymentsTab({ team }: { team: any }) {
         />
       )}
     </div>
+    </>
   );
 }
 

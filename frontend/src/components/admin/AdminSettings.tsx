@@ -102,12 +102,12 @@ function PricingTiersEditor({ token, showToast }: { token: string | null; showTo
       .then(data => {
         if (!data) return;
         setToggles(prev => ({
-          leaderboard: data['feature.leaderboard'] === 'true' ?? prev.leaderboard,
-          standings: data['feature.standings'] === 'true' ?? prev.standings,
-          schedule: data['feature.schedule'] === 'true' ?? prev.schedule,
-          mediaGallery: data['feature.mediaGallery'] === 'true' ?? prev.mediaGallery,
-          livestream: data['feature.livestream'] === 'true' ?? prev.livestream,
-          events: data['feature.events'] === 'true' ?? prev.events,
+          leaderboard: 'feature.leaderboard' in data ? data['feature.leaderboard'] === 'true' : prev.leaderboard,
+          standings: 'feature.standings' in data ? data['feature.standings'] === 'true' : prev.standings,
+          schedule: 'feature.schedule' in data ? data['feature.schedule'] === 'true' : prev.schedule,
+          mediaGallery: 'feature.mediaGallery' in data ? data['feature.mediaGallery'] === 'true' : prev.mediaGallery,
+          livestream: 'feature.livestream' in data ? data['feature.livestream'] === 'true' : prev.livestream,
+          events: 'feature.events' in data ? data['feature.events'] === 'true' : prev.events,
         }));
       }).catch(() => {});
   }, [token]);
