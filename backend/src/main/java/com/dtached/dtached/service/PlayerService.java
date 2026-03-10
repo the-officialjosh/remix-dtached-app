@@ -274,10 +274,15 @@ public class PlayerService {
         if (data.containsKey("bio")) player.setBio(data.get("bio"));
         if (data.containsKey("position")) player.setTeamPosition(data.get("position"));
         if (data.containsKey("number")) {
-            try {
-                player.setNumber(Integer.parseInt(data.get("number")));
-            } catch (NumberFormatException e) {
-                // ignore invalid number formatting
+            String numStr = data.get("number");
+            if (numStr == null || numStr.isBlank()) {
+                player.setNumber(null);
+            } else {
+                try {
+                    player.setNumber(Integer.parseInt(numStr));
+                } catch (NumberFormatException e) {
+                    // ignore invalid number formatting
+                }
             }
         }
         

@@ -16,6 +16,8 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
   const [editNumber, setEditNumber] = useState('');
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null);
+  const [confirmLock, setConfirmLock] = useState(false);
+  const [confirmReleaseId, setConfirmReleaseId] = useState<number | null>(null);
 
   const showToast = (msg: string, type: 'ok' | 'err' = 'ok') => {
     setToast({ msg, type });
@@ -23,20 +25,17 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
   };
 
   const toggleRosterLock = async () => {
-    const confirmMsg = isLocked
-      ? 'Unlock the roster? Players will be able to join again.'
-      : 'Lock the roster? This blocks all new joins until unlocked.';
-    if (!confirm(confirmMsg)) return;
     const endpoint = isLocked ? 'unlock' : 'lock';
     await fetch(`${API}/my/team/roster/${endpoint}`, { method: 'PUT', headers: authJson });
+    setConfirmLock(false);
     onUpdate();
   };
 
   const releasePlayer = async (playerId: number) => {
-    if (!confirm('Remove this player from the roster? They will become a free agent.')) return;
     const res = await fetch(`${API}/my/team/players/${playerId}`, { method: 'DELETE', headers: authJson });
     if (res.ok) {
       showToast('Player released to free agency');
+      setConfirmReleaseId(null);
       onUpdate();
     } else showToast('Failed to release player', 'err');
   };
@@ -54,12 +53,25 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
   };
 
   const saveEdit = async (playerId: number) => {
+    // Duplicate jersey number check
+    if (editNumber) {
+      const num = parseInt(editNumber);
+      const dup = (team.roster || []).find((p: any) => p.id !== playerId && p.number === num);
+      if (dup) {
+        const dupName = dup.name || `${dup.firstName || dup.first_name || ''} ${dup.lastName || dup.last_name || ''}`.trim();
+        showToast(`#${num} is already assigned to ${dupName}`, 'err');
+        return;
+      }
+    }
     setSaving(true);
     try {
       const res = await fetch(`${API}/my/team/players/${playerId}/football-profile`, {
         method: 'PUT',
         headers: authJson,
-        body: JSON.stringify({ position: editPosition, number: editNumber }),
+        body: JSON.stringify({
+          position: editPosition,
+          number: editNumber === '' ? null : editNumber
+        }),
       });
       if (res.ok) {
         showToast('Player updated');
@@ -87,16 +99,26 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
           Team Roster <span className="text-zinc-500 text-sm ml-2">({rosterCount})</span>
         </h3>
-        <button
-          onClick={toggleRosterLock}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase transition-all ${
-            isLocked
-              ? 'bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20'
-              : 'bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20'
-          }`}
-        >
-          {isLocked ? <><Unlock className="w-3.5 h-3.5" /> Unlock Roster</> : <><Lock className="w-3.5 h-3.5" /> Lock Roster</>}
-        </button>
+        <div className="flex items-center gap-2">
+          {confirmLock ? (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-zinc-400">{isLocked ? 'Unlock roster?' : 'Lock roster?'}</span>
+              <button onClick={toggleRosterLock} className="px-3 py-1.5 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg">Yes</button>
+              <button onClick={() => setConfirmLock(false)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[10px] font-bold uppercase rounded-lg">No</button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setConfirmLock(true)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase transition-all ${
+                isLocked
+                  ? 'bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20'
+                  : 'bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20'
+              }`}
+            >
+              {isLocked ? <><Unlock className="w-3.5 h-3.5" /> Unlock Roster</> : <><Lock className="w-3.5 h-3.5" /> Lock Roster</>}
+            </button>
+          )}
+        </div>
       </div>
 
       {isLocked && (
@@ -167,7 +189,7 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
                         />
                       ) : (
                         <span className="w-7 h-7 rounded bg-zinc-700 flex items-center justify-center text-[11px] font-bold text-zinc-300">
-                          {p.number ?? '#'}
+                          {p.number ?? '—'}
                         </span>
                       )}
                     </td>
@@ -217,12 +239,20 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
                             <Edit3 className="w-3 h-3" />
                           </button>
                         )}
-                        <button
-                          onClick={() => releasePlayer(p.id)}
-                          className="px-3 py-1 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded hover:bg-red-500/20 transition-all border border-red-500/20"
-                        >
-                          Remove
-                        </button>
+                        {confirmReleaseId === p.id ? (
+                          <div className="flex items-center gap-1">
+                            <span className="text-[9px] text-red-400">Release?</span>
+                            <button onClick={() => releasePlayer(p.id)} className="px-2 py-1 bg-red-500 text-white text-[9px] font-bold uppercase rounded">Yes</button>
+                            <button onClick={() => setConfirmReleaseId(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded">No</button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setConfirmReleaseId(p.id)}
+                            className="px-3 py-1 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded hover:bg-red-500/20 transition-all border border-red-500/20"
+                          >
+                            Remove
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
