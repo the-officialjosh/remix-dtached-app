@@ -11,10 +11,11 @@ import MatchApprovals from '../admin/MatchApprovals';
 import UsersManagement from '../admin/UsersManagement';
 import RevenuePanel from '../admin/RevenuePanel';
 import EventManagement from '../admin/EventManagement';
-import { Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, Heart, ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle } from 'lucide-react';
+import AdminSettings from '../admin/AdminSettings';
+import { Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, Heart, ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
-type SubTab = 'teams' | 'requests' | 'matches' | 'players' | 'users' | 'events' | 'revenue' | 'games';
+type SubTab = 'teams' | 'requests' | 'matches' | 'players' | 'users' | 'events' | 'revenue' | 'games' | 'settings';
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -78,6 +79,7 @@ export default function AdminPage({
     { key: 'users', label: 'Users', icon: Users },
     { key: 'events', label: 'Events', icon: Calendar },
     { key: 'revenue', label: 'Revenue', icon: DollarSign },
+    { key: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
@@ -131,6 +133,7 @@ export default function AdminPage({
         {currentTab === 'users' && <UsersManagement />}
         {currentTab === 'events' && <EventManagement />}
         {currentTab === 'revenue' && <RevenuePanel />}
+        {currentTab === 'settings' && <AdminSettings />}
       </div>
     </>
   );
