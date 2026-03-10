@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, UserPlus, UserCog, Lock, Unlock, Check, Clock, ChevronRight, Copy, Calendar, CalendarCheck, AlertTriangle, Search, Edit3, Ticket } from 'lucide-react';
+import { Users, UserPlus, UserCog, Lock, Unlock, Check, Clock, ChevronRight, Copy, Calendar, CalendarCheck, AlertTriangle, Search, Edit3, Ticket, Bell, CreditCard, CheckCircle } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { formatStaffRole } from '../../../lib/utils';
 
@@ -19,16 +19,20 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   const [events, setEvents] = useState<any[]>([]);
   const [myRegistrations, setMyRegistrations] = useState<any[]>([]);
   const [paymentSummary, setPaymentSummary] = useState<any>(null);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [staffLoaded, setStaffLoaded] = useState(false);
 
   useEffect(() => {
     if (!token) return;
     // Load staff
-    fetch(`${API}/my/team/staff`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setStaffList).catch(() => {});
+    fetch(`${API}/my/team/staff`, { headers: auth }).then(r => r.ok ? r.json() : []).then(d => { setStaffList(d); setStaffLoaded(true); }).catch(() => setStaffLoaded(true));
     // Load events
     fetch(`${API}/events/published`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setEvents).catch(() => {});
     fetch(`${API}/events/my-registrations`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setMyRegistrations).catch(() => {});
     // Load payment summary
     fetch(`${API}/my/team/payment-summary`, { headers: auth }).then(r => r.ok ? r.json() : null).then(setPaymentSummary).catch(() => {});
+    // Load unread notification count
+    fetch(`${API}/notifications/unread-count`, { headers: auth }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnreadNotifications(d.count ?? 0)).catch(() => {});
   }, [token]);
 
   const copyCode = (code: string) => { if (code) navigator.clipboard.writeText(code); };
@@ -48,7 +52,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
         <StatCard label="Pending" value={pendingJoins.length} icon={UserPlus} color="text-yellow-500" />
         <StatCard label="Staff" value={staffList.length} icon={UserCog} color="text-purple-400" />
         <StatCard
-          label="Roster"
+          label="Lock Status"
           value={isLocked ? 'Locked' : 'Open'}
           icon={isLocked ? Lock : Unlock}
           color={isLocked ? 'text-red-400' : 'text-green-400'}
@@ -133,6 +137,23 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
             <ChevronRight className="w-4 h-4 text-red-400" />
           </button>
         )}
+
+        {unreadNotifications > 0 && (
+          <div className="flex items-center justify-between bg-cyan-500/5 border border-cyan-500/20 px-4 py-3 rounded-xl">
+            <span className="text-sm text-cyan-400 font-bold">
+              <Bell className="w-4 h-4 inline mr-2" />
+              {unreadNotifications} unread notification{unreadNotifications !== 1 ? 's' : ''}
+            </span>
+          </div>
+        )}
+
+        {/* Green all-clear when nothing needs attention */}
+        {pendingJoins.length === 0 && unverifiedCount === 0 && unconfirmedJerseys === 0 && outstandingBalance <= 0 && unreadNotifications === 0 && (
+          <div className="flex items-center gap-2 bg-green-500/5 border border-green-500/20 px-4 py-3 rounded-xl">
+            <CheckCircle className="w-4 h-4 text-green-400" />
+            <span className="text-sm text-green-400 font-bold">All clear — no items need attention</span>
+          </div>
+        )}
       </div>
 
       {/* Two-Column: Staff + Roster */}
@@ -144,7 +165,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
             <button onClick={() => onNavigate('team')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">Manage →</button>
           </div>
           {staffList.length === 0 ? (
-            <p className="text-xs text-zinc-600 italic">Loading staff...</p>
+            <p className="text-xs text-zinc-600 italic">{staffLoaded ? 'No staff assigned yet' : 'Loading staff...'}</p>
           ) : (
             <div className="space-y-2">
               {staffList.map((s: any) => (
@@ -237,6 +258,9 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
         </button>
         <button onClick={() => onNavigate('events')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
           <Calendar className="w-3 h-3" /> Events
+        </button>
+        <button onClick={() => onNavigate('payments')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
+          <CreditCard className="w-3 h-3" /> Payments
         </button>
         <button onClick={() => onNavigate('team')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
           <Edit3 className="w-3 h-3" /> Team Profile
