@@ -22,3 +22,18 @@ management:
     web:
       exposure:
         include: health,info
+
+# Mail — disabled by default (logs only)
+# To enable with SendGrid:
+#   spring.mail.host=smtp.sendgrid.net
+#   spring.mail.port=587
+#   spring.mail.username=apikey
+#   spring.mail.password=${SENDGRID_API_KEY}
+#   spring.mail.properties.mail.smtp.auth=true
+#   spring.mail.properties.mail.smtp.starttls.enable=true
+#   app.mail.enabled=true
+app:
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:noreply@dtached.com}
+    from-name: ${MAIL_FROM_NAME:Dtached Platform}

@@ -1,5 +1,13 @@
 # Docker profile — PostgreSQL
 spring:
+  mail:
+    host: ${MAIL_HOST:smtp.sendgrid.net}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:apikey}
+    password: ${SENDGRID_API_KEY:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://db:5432/dtacheddb}
     username: ${SPRING_DATASOURCE_USERNAME:dtached}

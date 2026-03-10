@@ -117,6 +117,12 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Email (team provisioning notifications) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- AWS S3 SDK (Railway Bucket storage) -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>

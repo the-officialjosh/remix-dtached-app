@@ -28,6 +28,7 @@ public class TeamOnboardingService {
     private final TeamOnboardingRequestRepository onboardingRequestRepository;
     private final PasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
+    private final EmailService emailService;
 
     private static final String TEMP_PASSWORD_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -43,6 +44,12 @@ public class TeamOnboardingService {
         }
         if (dto.getCoachEmail() == null || dto.getCoachEmail().isBlank()) {
             throw new IllegalArgumentException("Coach email is required");
+        }
+
+        // Guard against duplicate team names
+        String trimmedName = dto.getTeamName().trim();
+        if (teamRepository.existsByNameIgnoreCase(trimmedName)) {
+            throw new IllegalArgumentException("A team with the name '" + trimmedName + "' already exists");
         }
 
         String coachEmail = dto.getCoachEmail().toLowerCase().trim();
@@ -75,13 +82,13 @@ public class TeamOnboardingService {
                     .build());
         }
 
-        // Generate team tag and player invite code
-        String teamTag = "DTX-" + TagGenerator.generate().substring(0, 6);
-        String inviteCode = dto.getTeamName().substring(0, Math.min(4, dto.getTeamName().length())).toUpperCase()
-                + "-" + TagGenerator.generate().substring(0, 4);
+        // Generate team tag (uppercase) and player invite code
+        String teamTag = ("DTX-" + TagGenerator.generate().substring(0, 6)).toUpperCase();
+        String inviteCode = (trimmedName.substring(0, Math.min(4, trimmedName.length())).toUpperCase()
+                + "-" + TagGenerator.generate().substring(0, 4)).toUpperCase();
 
         Team team = teamRepository.save(Team.builder()
-                .name(dto.getTeamName().trim())
+                .name(trimmedName)
                 .type("7v7")
                 .division("Elite")
                 .city(dto.getCity() != null ? dto.getCity().trim() : null)
@@ -101,7 +108,14 @@ public class TeamOnboardingService {
         log.info("✅ TEAM PROVISIONED: {} | Tag: {} | Invite: {} | Coach: {}",
                 team.getName(), teamTag, inviteCode, coachEmail);
 
-        // TODO: Send email to coach with team tag + credentials
+        // Send email to coach with credentials (logs if mail disabled)
+        emailService.sendTeamProvisioningEmail(coachEmail, team.getName(), teamTag, inviteCode, coachTempPassword);
+
+        // Also send in-app notification
+        notificationService.send(coachUser.getId(), "TEAM_PROVISIONED",
+                "You are the Head Coach of " + team.getName(),
+                "Team Tag: " + teamTag + " | Player Invite Code: " + inviteCode,
+                null);
 
         return OnboardingResultDTO.builder()
                 .teamId(team.getId())
