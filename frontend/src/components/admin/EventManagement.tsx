@@ -387,15 +387,30 @@ export default function EventManagement() {
         </div>
       )}
 
-      {/* Event List */}
+      {/* Event List — grouped by status */}
       {events.length === 0 ? (
         <div className="text-center py-16">
           <Calendar className="w-16 h-16 text-zinc-700 mx-auto mb-4" />
           <p className="text-zinc-500 text-sm">No events yet. Create your first tournament!</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {events.map(event => {
+        <div className="space-y-8">
+          {[
+            { label: 'Live & Active', statuses: ['PUBLISHED', 'IN_PROGRESS', 'REGISTRATION_CLOSED'], color: 'text-green-400', dot: 'bg-green-500' },
+            { label: 'Drafts & Upcoming', statuses: ['DRAFT'], color: 'text-zinc-400', dot: 'bg-zinc-500' },
+            { label: 'Past & Archived', statuses: ['COMPLETED', 'CANCELLED'], color: 'text-zinc-600', dot: 'bg-zinc-700' },
+          ].map(group => {
+            const groupEvents = events.filter(e => group.statuses.includes(e.status));
+            if (groupEvents.length === 0) return null;
+            return (
+              <div key={group.label}>
+                <div className="flex items-center gap-2 mb-3">
+                  <div className={`w-2 h-2 rounded-full ${group.dot}`} />
+                  <h4 className={`text-xs font-black uppercase tracking-widest ${group.color}`}>{group.label}</h4>
+                  <span className="text-[10px] text-zinc-600 font-bold">{groupEvents.length}</span>
+                </div>
+                <div className="space-y-3">
+          {groupEvents.map(event => {
             const Icon = typeIcons[event.eventType || 'TOURNAMENT'] || Trophy;
             return (
             <div key={event.id} className="bg-zinc-800/30 border border-zinc-700/50 rounded-2xl overflow-hidden">
@@ -637,9 +652,12 @@ export default function EventManagement() {
                     )}
                   </div>
                 </div>
-              )}
             </div>
           )})}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
