@@ -39,8 +39,11 @@ public class SecurityConfig {
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
             .authorizeHttpRequests(auth -> {
+                // Allow CORS preflight requests through (OPTIONS must pass before CORS filter responds)
+                auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                 // Public endpoints
-                auth.requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/auth/force-reset-password").authenticated()
                     .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/leaderboard/**").permitAll()
