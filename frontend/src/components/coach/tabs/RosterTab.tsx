@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 
-export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () => void }) {
+export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
   if (!team) return null;
 
   const rosterCount = team.roster?.length || 0;
@@ -203,8 +203,8 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
                       ) : (
                         <button
                           className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2 py-1 rounded border border-amber-500/20 hover:bg-amber-500/20 transition-colors cursor-pointer"
-                          onClick={() => showToast('Payment flow will be connected when Stripe is configured')}
-                          title="Player card not active — click to initiate payment"
+                          onClick={() => onNavigate ? onNavigate('payments') : showToast('Payment flow will be connected when Stripe is configured')}
+                          title="Player card not active — go to Payments to initiate checkout"
                         >
                           <CreditCard className="w-3 h-3" /> Pay for Card
                         </button>
