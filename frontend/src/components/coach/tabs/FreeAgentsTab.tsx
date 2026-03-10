@@ -61,9 +61,10 @@ export default function FreeAgentsTab({ team }: { team: any }) {
   const searchAgents = async () => {
     setLoading(true);
     try {
-      const query = searchParams.position
-        ? `?position=${encodeURIComponent(searchParams.position.trim().toUpperCase())}`
-        : '';
+      const params = new URLSearchParams();
+      if (searchParams.position) params.set('position', searchParams.position.trim().toUpperCase());
+      if (!searchParams.verifiedOnly) params.set('includeUnverified', 'true');
+      const query = params.toString() ? `?${params.toString()}` : '';
       const res = await fetch(`${API}/players/free-agents${query}`);
       if (!res.ok) {
         setAgents([]);
@@ -72,11 +73,11 @@ export default function FreeAgentsTab({ team }: { team: any }) {
 
       const allAgents = await res.json();
       const filteredAgents = allAgents.filter((agent: any) => {
-        const matchesCity = searchParams.city
-          ? (agent.city || '').toLowerCase().includes(searchParams.city.toLowerCase())
-          : true;
-        const matchesVerified = searchParams.verifiedOnly ? true : true;
-        return matchesCity && matchesVerified;
+        if (searchParams.city) {
+          const agentCity = (agent.city || '').toLowerCase();
+          if (!agentCity.includes(searchParams.city.toLowerCase())) return false;
+        }
+        return true;
       });
 
       setAgents(filteredAgents);

@@ -56,12 +56,14 @@ public class PlayerController {
 
     /**
      * Browse free agents. Optionally filter by position.
+     * Pass includeUnverified=true to include unverified free agents.
      */
     @GetMapping("/free-agents")
     public ResponseEntity<List<PlayerSummaryDTO>> getFreeAgents(
-            @RequestParam(required = false) String position
+            @RequestParam(required = false) String position,
+            @RequestParam(required = false, defaultValue = "false") boolean includeUnverified
     ) {
-        return ResponseEntity.ok(playerService.getFreeAgents(position));
+        return ResponseEntity.ok(playerService.getFreeAgents(position, includeUnverified));
     }
 
     /**

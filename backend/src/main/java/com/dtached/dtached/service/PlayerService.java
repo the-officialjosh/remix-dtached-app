@@ -115,14 +115,24 @@ public class PlayerService {
         return playerMapper.toDTO(player);
     }
 
-    public List<PlayerSummaryDTO> getFreeAgents(String position) {
+    public List<PlayerSummaryDTO> getFreeAgents(String position, boolean includeUnverified) {
         List<Player> agents;
-        if (position != null && !position.isBlank()) {
-            agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndPosition(
-                    "FREE_AGENT", true, true, position.toUpperCase());
+        if (includeUnverified) {
+            // Include ALL free agents regardless of verification status
+            if (position != null && !position.isBlank()) {
+                agents = playerRepository.findByStatusAndPosition("FREE_AGENT", position.toUpperCase());
+            } else {
+                agents = playerRepository.findByStatus("FREE_AGENT");
+            }
         } else {
-            agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffers(
-                    "FREE_AGENT", true, true);
+            // Only verified + open to offers (default behavior)
+            if (position != null && !position.isBlank()) {
+                agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndPosition(
+                        "FREE_AGENT", true, true, position.toUpperCase());
+            } else {
+                agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffers(
+                        "FREE_AGENT", true, true);
+            }
         }
 
         return agents.stream()
