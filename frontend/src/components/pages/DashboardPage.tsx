@@ -26,7 +26,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const { user, resendConfirmation, isAdmin, isCoach } = useAuth();
   const [resending, setResending] = React.useState(false);
   const [resent, setResent] = React.useState(false);
-  const [adminSubTab, setAdminSubTab] = useState<any>('teams');
+  const [adminSubTab, setAdminSubTab] = useState<any>('overview');
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<TeamStandings[]>([]);
   const [games, setGames] = useState<Game[]>([]);
