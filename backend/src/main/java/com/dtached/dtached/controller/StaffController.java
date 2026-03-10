@@ -24,6 +24,7 @@ public class StaffController {
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
     private final GameRepository gameRepository;
+    private final CoachApplicationRepository coachApplicationRepository;
 
     // ─── Existing Endpoints ───
 
@@ -68,13 +69,12 @@ public class StaffController {
             m.put("id", p.getId());
             m.put("firstName", p.getFirstName());
             m.put("lastName", p.getLastName());
-            m.put("email", p.getEmail());
+            m.put("email", p.getUser() != null ? p.getUser().getEmail() : null);
             m.put("position", p.getPosition());
             m.put("number", p.getNumber());
-            m.put("isVerified", p.isVerified());
+            m.put("isVerified", p.getIsVerified());
             m.put("team", p.getTeam() != null ? p.getTeam().getName() : null);
             m.put("photoUrl", p.getPhotoUrl());
-            m.put("createdAt", p.getCreatedAt());
             return m;
         }).collect(Collectors.toList());
         return ResponseEntity.ok(list);
@@ -88,7 +88,7 @@ public class StaffController {
             var m = new LinkedHashMap<String, Object>();
             m.put("id", t.getId());
             m.put("name", t.getName());
-            m.put("abbreviation", t.getAbbreviation());
+            m.put("abbreviation", t.getTeamTag());
             m.put("division", t.getDivision());
             m.put("status", t.getStatus());
             m.put("playerCount", t.getPlayers() != null ? t.getPlayers().size() : 0);
@@ -110,7 +110,51 @@ public class StaffController {
             m.put("homeScore", g.getHomeScore());
             m.put("awayScore", g.getAwayScore());
             m.put("status", g.getStatus());
-            m.put("gameDate", g.getGameDate());
+            m.put("gameDate", g.getStartTime());
+            return m;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(list);
+    }
+
+    // ─── Staff Actions (limited write access) ───
+
+    /** Verify a player — staff can confirm player identity. */
+    @PutMapping("/players/{id}/verify")
+    public ResponseEntity<?> verifyPlayer(@PathVariable Long id) {
+        var player = playerRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setIsVerified(true);
+        playerRepository.save(player);
+        return ResponseEntity.ok(Map.of("message", "Player verified"));
+    }
+
+    /** View pending coach applications (read-only). */
+    @GetMapping("/coach-applications")
+    public ResponseEntity<?> getCoachApplications() {
+        var apps = coachApplicationRepository.findAll();
+        var list = apps.stream().map(a -> {
+            var m = new LinkedHashMap<String, Object>();
+            m.put("id", a.getId());
+            m.put("fullName", a.getFullName());
+            m.put("email", a.getEmail());
+            m.put("teamName", a.getTeamName());
+            m.put("status", a.getStatus());
+            m.put("createdAt", a.getCreatedAt());
+            return m;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(list);
+    }
+
+    /** Recent user registrations (latest 10). */
+    @GetMapping("/recent-activity")
+    public ResponseEntity<?> getRecentActivity() {
+        var users = userRepository.findTop10ByOrderByCreatedAtDesc();
+        var list = users.stream().map(u -> {
+            var m = new LinkedHashMap<String, Object>();
+            m.put("name", (u.getFirstName() != null ? u.getFirstName() : "") + " " + (u.getLastName() != null ? u.getLastName() : ""));
+            m.put("email", u.getEmail());
+            m.put("role", u.getRole() != null ? u.getRole().name() : null);
+            m.put("createdAt", u.getCreatedAt());
             return m;
         }).collect(Collectors.toList());
         return ResponseEntity.ok(list);

@@ -3,8 +3,9 @@ import { useAuth } from '../../lib/AuthContext';
 import { API_URL as API } from '../../lib/api';
 import { formatRole } from '../../lib/utils';
 import {
-  LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield,
-  AlertTriangle, Search, Eye, TrendingUp, Activity
+  LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield, ShieldCheck,
+  AlertTriangle, Search, Eye, TrendingUp, Activity, CheckCircle, XCircle,
+  Clock, Clipboard, Lock
 } from 'lucide-react';
 
 type StaffTab = 'overview' | 'players' | 'teams' | 'games';
@@ -19,7 +20,7 @@ function StatCard({ label, value, icon: Icon, color, onClick }: {
       className={`bg-zinc-900 border border-zinc-800 rounded-2xl p-5 text-left transition-all ${onClick ? 'hover:border-zinc-700 cursor-pointer' : 'cursor-default'}`}
     >
       <div className="flex items-center justify-between mb-3">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center bg-zinc-800/80`}>
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-zinc-800/80">
           <Icon className={`w-5 h-5 ${color}`} />
         </div>
       </div>
@@ -36,13 +37,18 @@ export default function StaffDashboard() {
   const [players, setPlayers] = useState<any[]>([]);
   const [teams, setTeams] = useState<any[]>([]);
   const [games, setGames] = useState<any[]>([]);
+  const [coachApps, setCoachApps] = useState<any[]>([]);
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [toast, setToast] = useState('');
 
   const headers = { Authorization: `Bearer ${token}` };
 
   useEffect(() => {
     if (!token) return;
     fetch(`${API}/staff/dashboard`, { headers }).then(r => r.ok ? r.json() : null).then(setStats).catch(() => {});
+    fetch(`${API}/staff/coach-applications`, { headers }).then(r => r.ok ? r.json() : []).then(setCoachApps).catch(() => {});
+    fetch(`${API}/staff/recent-activity`, { headers }).then(r => r.ok ? r.json() : []).then(setRecentActivity).catch(() => {});
   }, [token]);
 
   useEffect(() => {
@@ -58,6 +64,16 @@ export default function StaffDashboard() {
     }
   }, [tab, token]);
 
+  const verifyPlayer = async (id: number) => {
+    const res = await fetch(`${API}/staff/players/${id}/verify`, { method: 'PUT', headers });
+    if (res.ok) {
+      setPlayers(prev => prev.map(p => p.id === id ? { ...p, isVerified: true } : p));
+      setToast('Player verified successfully');
+      if (stats) setStats({ ...stats, unverifiedPlayers: Math.max(0, (stats.unverifiedPlayers ?? 1) - 1) });
+      setTimeout(() => setToast(''), 3000);
+    }
+  };
+
   const tabs: { key: StaffTab; label: string; icon: any }[] = [
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
     { key: 'players', label: 'Players', icon: UserCheck },
@@ -72,8 +88,55 @@ export default function StaffDashboard() {
     !search || `${t.name} ${t.abbreviation || ''} ${t.division || ''}`.toLowerCase().includes(search.toLowerCase())
   );
 
+  const pendingApps = coachApps.filter(a => a.status === 'APPLIED');
+
+  const timeAgo = (dateStr: string) => {
+    if (!dateStr) return '';
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  };
+
+  const roleColor = (role: string) => {
+    switch (role) {
+      case 'ADMIN': return 'text-red-400 bg-red-500/10';
+      case 'COACH': return 'text-yellow-500 bg-yellow-500/10';
+      case 'PLAYER': return 'text-green-400 bg-green-500/10';
+      case 'STAFF': return 'text-cyan-400 bg-cyan-500/10';
+      default: return 'text-zinc-400 bg-zinc-500/10';
+    }
+  };
+
+  // ─── Permission Matrix Data ───
+  const permissions = [
+    { action: 'View platform statistics', allowed: true },
+    { action: 'View all players, teams, games', allowed: true },
+    { action: 'Verify player identity', allowed: true },
+    { action: 'View coach applications', allowed: true },
+    { action: 'View recent registrations', allowed: true },
+    { action: 'Update livestream URLs & scores', allowed: true },
+    { action: 'Upload media (photos/videos)', allowed: true },
+    { action: 'Create or delete teams', allowed: false },
+    { action: 'Approve/reject coach applications', allowed: false },
+    { action: 'Edit or delete players', allowed: false },
+    { action: 'Manage user roles', allowed: false },
+    { action: 'Access platform settings', allowed: false },
+    { action: 'Manage events or payments', allowed: false },
+    { action: 'Delete any resource', allowed: false },
+  ];
+
   return (
     <div className="space-y-6">
+      {/* Toast */}
+      {toast && (
+        <div className="fixed top-6 right-6 z-50 px-4 py-3 bg-green-500/10 border border-green-500/30 rounded-xl text-sm text-green-400 font-bold flex items-center gap-2 animate-pulse">
+          <CheckCircle className="w-4 h-4" /> {toast}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-4">
@@ -82,7 +145,7 @@ export default function StaffDashboard() {
             <Shield className="w-3 h-3" /> {formatRole(user?.role)}
           </span>
         </div>
-        <p className="text-xs text-zinc-500">Read-only operational view</p>
+        <p className="text-xs text-zinc-500">Operational view • Limited write access</p>
       </div>
 
       {/* Tab bar */}
@@ -98,11 +161,12 @@ export default function StaffDashboard() {
         ))}
       </div>
 
-      {/* Content */}
+      {/* ═══ OVERVIEW ═══ */}
       {tab === 'overview' && (
         <div className="space-y-8">
           {stats ? (
             <>
+              {/* Stats */}
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <TrendingUp className="w-4 h-4 text-cyan-400" />
@@ -115,6 +179,8 @@ export default function StaffDashboard() {
                   <StatCard label="Games" value={stats.totalGames} icon={Gamepad2} color="text-pink-400" onClick={() => setTab('games')} />
                 </div>
               </div>
+
+              {/* Attention */}
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <Activity className="w-4 h-4 text-orange-400" />
@@ -122,6 +188,7 @@ export default function StaffDashboard() {
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                   <StatCard label="Unverified Players" value={stats.unverifiedPlayers ?? 0} icon={AlertTriangle} color="text-amber-400" onClick={() => setTab('players')} />
+                  <StatCard label="Pending Coach Apps" value={pendingApps.length} icon={Clock} color="text-cyan-400" />
                 </div>
               </div>
             </>
@@ -131,19 +198,85 @@ export default function StaffDashboard() {
             </div>
           )}
 
-          {/* Staff Permissions Note */}
-          <div className="bg-cyan-500/5 border border-cyan-500/20 rounded-2xl p-5 space-y-2">
-            <h4 className="text-xs font-black text-cyan-400 uppercase tracking-widest">Your Permissions</h4>
-            <ul className="text-xs text-zinc-400 space-y-1">
-              <li className="flex items-center gap-2"><Eye className="w-3 h-3 text-green-400" /> View players, teams, games, and events</li>
-              <li className="flex items-center gap-2"><Eye className="w-3 h-3 text-green-400" /> View platform statistics</li>
-              <li className="flex items-center gap-2"><AlertTriangle className="w-3 h-3 text-zinc-600" /> Cannot create, edit, or delete resources</li>
-              <li className="flex items-center gap-2"><AlertTriangle className="w-3 h-3 text-zinc-600" /> Cannot manage user roles or settings</li>
-            </ul>
+          {/* Two-column: Recent Activity + Coach Apps */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Recent Activity */}
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+              <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2 mb-4">
+                <UserCheck className="w-3.5 h-3.5 text-green-400" /> Recent Registrations
+              </h4>
+              {recentActivity.length === 0 ? (
+                <p className="text-zinc-600 text-xs text-center py-6">No recent activity.</p>
+              ) : (
+                <div className="space-y-2">
+                  {recentActivity.slice(0, 8).map((item: any, i: number) => (
+                    <div key={i} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
+                      <div className="min-w-0">
+                        <p className="text-xs text-white font-bold truncate">{item.name}</p>
+                        <p className="text-[9px] text-zinc-500 truncate">{item.email}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${roleColor(item.role)}`}>{item.role}</span>
+                        <span className="text-[9px] text-zinc-600">{timeAgo(item.createdAt)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Coach Applications */}
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+              <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2 mb-4">
+                <Clipboard className="w-3.5 h-3.5 text-cyan-400" /> Coach Applications
+              </h4>
+              {coachApps.length === 0 ? (
+                <p className="text-zinc-600 text-xs text-center py-6">No applications.</p>
+              ) : (
+                <div className="space-y-2">
+                  {coachApps.slice(0, 8).map((app: any) => (
+                    <div key={app.id} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
+                      <div className="min-w-0">
+                        <p className="text-xs text-white font-bold truncate">{app.fullName}</p>
+                        <p className="text-[9px] text-zinc-500 truncate">{app.email}{app.teamName ? ` • ${app.teamName}` : ''}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${app.status === 'APPLIED' ? 'bg-amber-500/10 text-amber-400' : app.status === 'APPROVED' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                          {app.status}
+                        </span>
+                        <span className="text-[9px] text-zinc-600">{timeAgo(app.createdAt)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="text-[9px] text-zinc-600 mt-3">View only — approval requires Admin access</p>
+            </div>
+          </div>
+
+          {/* Permission Matrix */}
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <ShieldCheck className="w-4 h-4 text-cyan-400" />
+              <h4 className="text-xs font-black text-white uppercase tracking-widest">Staff Permission Model</h4>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {permissions.map((p, i) => (
+                <div key={i} className="flex items-center gap-2.5 py-1.5 px-3 rounded-lg hover:bg-zinc-800/30 transition-colors">
+                  {p.allowed ? (
+                    <CheckCircle className="w-3.5 h-3.5 text-green-400 shrink-0" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
+                  )}
+                  <span className={`text-xs ${p.allowed ? 'text-zinc-300' : 'text-zinc-600'}`}>{p.action}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
 
+      {/* ═══ PLAYERS ═══ */}
       {tab === 'players' && (
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-5">
           <div className="flex items-center justify-between flex-wrap gap-3">
@@ -166,6 +299,7 @@ export default function StaffDashboard() {
                   <th className="text-left py-3 px-2 font-bold">Position</th>
                   <th className="text-left py-3 px-2 font-bold">#</th>
                   <th className="text-left py-3 px-2 font-bold">Verified</th>
+                  <th className="text-right py-3 px-2 font-bold">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,10 +314,20 @@ export default function StaffDashboard() {
                         {p.isVerified ? 'Yes' : 'No'}
                       </span>
                     </td>
+                    <td className="py-3 px-2 text-right">
+                      {!p.isVerified && (
+                        <button
+                          onClick={() => verifyPlayer(p.id)}
+                          className="px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-[9px] font-bold uppercase hover:bg-cyan-500/20 transition-all"
+                        >
+                          Verify
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
                 {filteredPlayers.length === 0 && (
-                  <tr><td colSpan={5} className="py-8 text-center text-zinc-600">No players found.</td></tr>
+                  <tr><td colSpan={6} className="py-8 text-center text-zinc-600">No players found.</td></tr>
                 )}
               </tbody>
             </table>
@@ -192,6 +336,7 @@ export default function StaffDashboard() {
         </div>
       )}
 
+      {/* ═══ TEAMS ═══ */}
       {tab === 'teams' && (
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-5">
           <div className="flex items-center justify-between flex-wrap gap-3">
@@ -239,6 +384,7 @@ export default function StaffDashboard() {
         </div>
       )}
 
+      {/* ═══ GAMES ═══ */}
       {tab === 'games' && (
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-5">
           <h3 className="text-sm font-black text-white uppercase tracking-widest">All Games</h3>
