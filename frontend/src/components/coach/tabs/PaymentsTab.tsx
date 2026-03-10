@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CreditCard, Download, Receipt } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { calculateTax } from '../../../lib/tax';
 
 type PaymentTab = 'cards' | 'events' | 'history';
 
@@ -244,27 +245,24 @@ export default function PaymentsTab({ team }: { team: any }) {
                   </button>
                 </div>
 
-                {/* Tax Breakdown (QC) */}
+                {/* Tax Breakdown (location-based) */}
                 {teamEntryTier && (() => {
                   const subtotal = (teamEntryTier.priceCents || teamEntryTier.price_cents || 0);
-                  const GST_RATE = 0.05;
-                  const QST_RATE = 0.09975;
-                  const gst = Math.round(subtotal * GST_RATE);
-                  const qst = Math.round(subtotal * QST_RATE);
-                  const total = subtotal + gst + qst;
+                  const tax = calculateTax(subtotal, team?.provinceState || team?.province_state);
                   return (
                     <div className="bg-zinc-900 rounded-xl p-4 space-y-2 text-sm">
-                      <div className="flex justify-between text-zinc-400"><span>Subtotal</span><span className="text-white font-bold">{formatCurrency(subtotal)}</span></div>
-                      <div className="flex justify-between text-zinc-500"><span>GST (5%)</span><span>{formatCurrency(gst)}</span></div>
-                      <div className="flex justify-between text-zinc-500"><span>QST (9.975%)</span><span>{formatCurrency(qst)}</span></div>
-                      <div className="border-t border-zinc-800 pt-2 flex justify-between text-white font-black"><span>Total</span><span className="text-yellow-500">{formatCurrency(total)}</span></div>
+                      <div className="flex justify-between text-zinc-400"><span>Subtotal</span><span className="text-white font-bold">{formatCurrency(tax.subtotalCents)}</span></div>
+                      {tax.lines.map((l, i) => (
+                        <div key={i} className="flex justify-between text-zinc-500"><span>{l.name}</span><span>{formatCurrency(l.amountCents)}</span></div>
+                      ))}
+                      <div className="border-t border-zinc-800 pt-2 flex justify-between text-white font-black"><span>Total</span><span className="text-yellow-500">{formatCurrency(tax.totalCents)}</span></div>
                     </div>
                   );
                 })()}
 
                 <div className="flex items-center gap-2 text-xs text-zinc-500">
                   <CreditCard className="w-4 h-4" />
-                  Taxes are calculated for Quebec (GST + QST). Stripe will handle final tax calculation at checkout.
+                  Taxes are based on your team location ({team?.provinceState || team?.province_state || 'N/A'}). Final tax calculated at checkout.
                 </div>
               </div>
 

@@ -3,6 +3,7 @@ import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangl
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { API_URL as API, uploadImage } from '../../lib/api';
+import { calculateTax } from '../../lib/tax';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
@@ -572,24 +573,30 @@ function PaymentsTab({ player, token, payments, pricingTiers, onRefresh }: any) 
         </div>
       </div>
       
-      {totalDueCents > 0 && (
-        <div className="space-y-3">
-          <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2 text-sm">
-            <div className="flex justify-between text-zinc-400"><span>Subtotal</span><span className="text-white font-bold">${(totalDueCents / 100).toFixed(2)}</span></div>
-            <div className="flex justify-between text-zinc-500"><span>GST (5%)</span><span>${(Math.round(totalDueCents * 0.05) / 100).toFixed(2)}</span></div>
-            <div className="flex justify-between text-zinc-500"><span>QST (9.975%)</span><span>${(Math.round(totalDueCents * 0.09975) / 100).toFixed(2)}</span></div>
-            <div className="border-t border-zinc-800 pt-2 flex justify-between text-white font-black"><span>Total</span><span className="text-yellow-500">${((totalDueCents + Math.round(totalDueCents * 0.05) + Math.round(totalDueCents * 0.09975)) / 100).toFixed(2)}</span></div>
+      {totalDueCents > 0 && (() => {
+        const province = player.team?.provinceState || player.team?.province_state || player.provinceState || player.province_state;
+        const tax = calculateTax(totalDueCents, province);
+        return (
+          <div className="space-y-3">
+            <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2 text-sm">
+              <div className="flex justify-between text-zinc-400"><span>Subtotal</span><span className="text-white font-bold">${(tax.subtotalCents / 100).toFixed(2)}</span></div>
+              {tax.lines.map((l, i) => (
+                <div key={i} className="flex justify-between text-zinc-500"><span>{l.name}</span><span>${(l.amountCents / 100).toFixed(2)}</span></div>
+              ))}
+              <div className="border-t border-zinc-800 pt-2 flex justify-between text-white font-black"><span>Total</span><span className="text-yellow-500">${(tax.totalCents / 100).toFixed(2)}</span></div>
+              <p className="text-[9px] text-zinc-600 pt-1">Tax based on {tax.province || 'your location'}. Final amount at checkout.</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCheckout}
+              disabled={processing}
+              className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+            >
+              {processing ? 'Starting Checkout...' : 'Pay Player Card'}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleCheckout}
-            disabled={processing}
-            className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
-          >
-            {processing ? 'Starting Checkout...' : 'Pay Player Card'}
-          </button>
-        </div>
-      )}
+        );
+      })()}
 
       {error && (
         <div className="flex items-start gap-3 p-4 bg-red-500/10 rounded-xl border border-red-500/20 text-xs text-red-400">
