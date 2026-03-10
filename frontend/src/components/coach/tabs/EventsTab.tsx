@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CalendarCheck, ArrowRight, ShieldCheck, AlertTriangle, MapPin, DollarSign, Users, Check, ChevronLeft } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 
-const STEPS = ['Roster', 'Coverage', 'Slots', 'Assign', 'Pay', 'Confirm'];
+const STEPS = ['Roster', 'Coverage', 'Assign', 'Review'];
 
 export default function EventsTab({ team }: { team: any }) {
   const [events, setEvents] = useState<any[]>([]);
@@ -11,10 +11,10 @@ export default function EventsTab({ team }: { team: any }) {
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [regStep, setRegStep] = useState(0);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [tiers, setTiers] = useState<any[]>([]);
 
   // Coverage selections
   const [coveredPlayers, setCoveredPlayers] = useState<number[]>([]);
-  const [slotCount, setSlotCount] = useState(0);
   const [assignedPlayers, setAssignedPlayers] = useState<number[]>([]);
 
   const token = localStorage.getItem('dtached_token');
@@ -22,8 +22,12 @@ export default function EventsTab({ team }: { team: any }) {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch(`${API}/events/published`);
-        if (res.ok) setEvents(await res.json());
+        const [evRes, tiersRes] = await Promise.all([
+          fetch(`${API}/events/published`),
+          fetch(`${API}/payments/tiers`),
+        ]);
+        if (evRes.ok) setEvents(await evRes.json());
+        if (tiersRes.ok) setTiers(await tiersRes.json().then(d => Array.isArray(d) ? d : []));
 
         if (token && team?.id) {
           const regRes = await fetch(`${API}/events/team/${team.id}/registrations`, {
@@ -53,7 +57,6 @@ export default function EventsTab({ team }: { team: any }) {
     setIsEditMode(false);
     setRegStep(0);
     setCoveredPlayers([]);
-    setSlotCount(roster.length);
     setAssignedPlayers([]);
   };
 
@@ -64,7 +67,6 @@ export default function EventsTab({ team }: { team: any }) {
     setIsEditMode(true);
     setRegStep(0);
     setCoveredPlayers(reg.coveredPlayers || []);
-    setSlotCount(reg.purchasedSlots || roster.length);
     setAssignedPlayers(reg.assignedPlayers || []);
   };
 
@@ -75,21 +77,20 @@ export default function EventsTab({ team }: { team: any }) {
   const toggleAssignedPlayer = (id: number) => {
     setAssignedPlayers(prev => {
       if (prev.includes(id)) return prev.filter(p => p !== id);
-      if (prev.length >= slotCount) return prev;
       return [...prev, id];
     });
   };
 
-  const cardCost = coveredPlayers.length * 10;
-  const eventCost = slotCount * (activeEvent?.entryFee || 0);
-  const grandTotal = cardCost + eventCost;
+  const playerCardTier = tiers.find((t: any) => (t.name || '').toUpperCase() === 'PLAYER_CARD');
+  const cardPriceCents = playerCardTier?.priceCents || playerCardTier?.price_cents || 0;
+  const cardPriceDollars = cardPriceCents / 100;
 
   const handleRegister = async () => {
     if (!token || !team?.id || !activeEvent?.id) return;
     try {
       const payload = {
         teamId: team.id,
-        slotCount,
+        slotCount: assignedPlayers.length,
         coveredPlayers,
         assignedPlayers,
         notes: ''
@@ -105,7 +106,7 @@ export default function EventsTab({ team }: { team: any }) {
         body: JSON.stringify(payload)
       });
       if (res.ok) {
-        setRegStep(5); // Show success step
+        setRegStep(4); // Show success step
         const newReg = await res.json();
         setRegistrations(prev => {
           const filtered = prev.filter(r => r.eventId !== newReg.eventId);
@@ -267,7 +268,7 @@ export default function EventsTab({ team }: { team: any }) {
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
                   <h4 className="font-bold text-white text-center">Step 2: Player Card Coverage</h4>
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
-                    Select unverified players the team will pay player card for ($10 each).
+                    Select unverified players whose card fee the team will cover{cardPriceDollars > 0 ? ` ($${cardPriceDollars.toFixed(2)} each)` : ''}.
                   </p>
                   {unverified.length === 0 ? (
                     <div className="bg-green-500/5 border border-green-500/20 p-4 rounded-xl text-center">
@@ -286,41 +287,24 @@ export default function EventsTab({ team }: { team: any }) {
                             />
                             <span className="text-sm text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
                           </div>
-                          <span className="text-xs text-zinc-400">$10.00</span>
+                          <span className="text-xs text-zinc-400">{cardPriceDollars > 0 ? `$${cardPriceDollars.toFixed(2)}` : '—'}</span>
                         </label>
                       ))}
                     </div>
                   )}
-                  {coveredPlayers.length > 0 && (
-                    <p className="text-sm text-yellow-500 font-bold text-center">Card coverage total: ${(coveredPlayers.length * 10).toFixed(2)}</p>
+                  {coveredPlayers.length > 0 && cardPriceDollars > 0 && (
+                    <p className="text-sm text-yellow-500 font-bold text-center">Card coverage total: ${(coveredPlayers.length * cardPriceDollars).toFixed(2)}</p>
                   )}
                   <StepNav onBack={() => setRegStep(0)} onNext={() => setRegStep(2)} />
                 </div>
               )}
 
-              {/* Step 2: Slot Purchase */}
+              {/* Step 2: Assign Players */}
               {regStep === 2 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 3: Event Slot Purchase</h4>
+                  <h4 className="font-bold text-white text-center">Step 3: Assign Players to Event</h4>
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
-                    Choose how many event slots to purchase at ${activeEvent.entryFee?.toFixed(2)} each.
-                  </p>
-                  <div className="flex items-center justify-center gap-4 py-4">
-                    <button onClick={() => setSlotCount(Math.max(1, slotCount - 1))} className="w-10 h-10 bg-zinc-800 rounded-xl text-white font-bold text-lg hover:bg-zinc-700 border border-zinc-700">−</button>
-                    <span className="text-3xl font-black text-white w-16 text-center">{slotCount}</span>
-                    <button onClick={() => setSlotCount(slotCount + 1)} className="w-10 h-10 bg-zinc-800 rounded-xl text-white font-bold text-lg hover:bg-zinc-700 border border-zinc-700">+</button>
-                  </div>
-                  <p className="text-sm text-zinc-400 text-center">Slot total: <span className="text-white font-bold">${(slotCount * (activeEvent.entryFee || 0)).toFixed(2)}</span></p>
-                  <StepNav onBack={() => setRegStep(1)} onNext={() => setRegStep(3)} />
-                </div>
-              )}
-
-              {/* Step 3: Assign Slots */}
-              {regStep === 3 && (
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 4: Assign Event Slots</h4>
-                  <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
-                    Select which players are covered by the team for this event ({assignedPlayers.length}/{slotCount} slots assigned).
+                    Select which players will participate in this event ({assignedPlayers.length} selected).
                   </p>
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3 max-h-64 overflow-y-auto">
                     {roster.map((p: any) => (
@@ -330,41 +314,42 @@ export default function EventsTab({ team }: { team: any }) {
                             type="checkbox"
                             checked={assignedPlayers.includes(p.id)}
                             onChange={() => toggleAssignedPlayer(p.id)}
-                            disabled={!assignedPlayers.includes(p.id) && assignedPlayers.length >= slotCount}
                             className="w-4 h-4 accent-yellow-500"
                           />
                           <span className="text-sm text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
                         </div>
-                        <span className={`text-[10px] font-bold uppercase ${(p.is_verified || p.isVerified) ? 'text-green-400' : 'text-orange-400'}`}>
+                        <span className={`text-[10px] font-bold uppercase ${(p.is_verified || p.isVerified) ? 'text-green-400' : coveredPlayers.includes(p.id) ? 'text-yellow-500' : 'text-orange-400'}`}>
                           {(p.is_verified || p.isVerified) ? 'Verified' : coveredPlayers.includes(p.id) ? 'Team Covered' : 'Needs Card'}
                         </span>
                       </label>
                     ))}
                   </div>
-                  <StepNav onBack={() => setRegStep(2)} onNext={() => setRegStep(4)} />
+                  <StepNav onBack={() => setRegStep(1)} onNext={() => setRegStep(3)} />
                 </div>
               )}
 
-              {/* Step 4: Review & Pay */}
-              {regStep === 4 && (
+              {/* Step 3: Review & Confirm */}
+              {regStep === 3 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 5: Review & Pay</h4>
+                  <h4 className="font-bold text-white text-center">Step 4: Review & Confirm</h4>
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-4">
-                    <InfoRow label="Player Card Coverage" value={`${coveredPlayers.length} players · $${cardCost.toFixed(2)}`} />
-                    <InfoRow label="Event Slots" value={`${slotCount} slots · $${eventCost.toFixed(2)}`} />
-                    <div className="border-t border-zinc-700 pt-2 mt-2">
-                      <InfoRow label="Grand Total" value={`$${grandTotal.toFixed(2)}`} bold />
-                    </div>
+                    <InfoRow label="Players Assigned" value={`${assignedPlayers.length} players`} />
+                    <InfoRow label="Card Coverage" value={`${coveredPlayers.length} players`} />
+                    {activeEvent.entryFee != null && (
+                      <InfoRow label="Event Entry Fee" value={`$${activeEvent.entryFee.toFixed(2)}`} />
+                    )}
                   </div>
-                  <div className="bg-red-500/5 border border-red-500/20 p-3 rounded-xl">
-                    <p className="text-xs text-red-400 text-center font-bold">⚠ All payments are non-refundable per platform policy.</p>
+                  <div className="bg-blue-500/5 border border-blue-500/20 p-3 rounded-xl">
+                    <p className="text-xs text-blue-400 text-center">
+                      💳 <span className="font-bold">Payment is handled separately</span> in the <span className="font-bold text-white">Payments → Team Entry</span> tab after registration.
+                    </p>
                   </div>
-                  <StepNav onBack={() => setRegStep(3)} onNext={handleRegister} nextLabel="Confirm & Pay" />
+                  <StepNav onBack={() => setRegStep(2)} onNext={handleRegister} nextLabel="Confirm Registration" />
                 </div>
               )}
 
-              {/* Step 5: Confirmation */}
-              {regStep === 5 && (
+              {/* Step 4: Confirmation */}
+              {regStep === 4 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center space-y-4">
                   <ShieldCheck className="w-12 h-12 text-green-400 mx-auto" />
                   <h4 className="text-xl font-black text-white uppercase tracking-tighter">Registration Complete</h4>
@@ -372,9 +357,14 @@ export default function EventsTab({ team }: { team: any }) {
                     Your team has been registered for <span className="text-white font-bold">{activeEvent.name}</span>.
                   </p>
                   <div className="space-y-1 bg-zinc-800/50 rounded-lg p-4 text-left max-w-sm mx-auto">
-                    <p className="text-xs text-zinc-400">Covered & cleared: <span className="text-green-400 font-bold">{assignedPlayers.length}</span></p>
-                    <p className="text-xs text-zinc-400">Card coverage paid: <span className="text-white font-bold">{coveredPlayers.length}</span></p>
+                    <p className="text-xs text-zinc-400">Players assigned: <span className="text-green-400 font-bold">{assignedPlayers.length}</span></p>
+                    <p className="text-xs text-zinc-400">Card coverage selected: <span className="text-white font-bold">{coveredPlayers.length}</span></p>
                     <p className="text-xs text-zinc-400">Not covered (must self-pay): <span className="text-orange-400 font-bold">{roster.length - assignedPlayers.length}</span></p>
+                  </div>
+                  <div className="bg-yellow-500/5 border border-yellow-500/20 p-3 rounded-xl max-w-sm mx-auto">
+                    <p className="text-xs text-yellow-500 font-bold text-center">
+                      To complete payment, go to Payments → Team Entry tab.
+                    </p>
                   </div>
                   <button
                     onClick={() => { setActiveEvent(null); setRegStep(0); }}
