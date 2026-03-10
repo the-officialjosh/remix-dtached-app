@@ -206,7 +206,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
               </div>
               {Object.entries(
                 rosterPlayers.reduce((acc: any, p: any) => {
-                  const pos = p.position || 'Unassigned';
+                  const pos = p.teamPosition || p.team_position || p.position || 'Unassigned';
                   acc[pos] = (acc[pos] || 0) + 1;
                   return acc;
                 }, {} as Record<string, number>)

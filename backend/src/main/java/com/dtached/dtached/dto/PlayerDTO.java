@@ -11,6 +11,7 @@ public class PlayerDTO {
     private String teamName;
     private Integer number;
     private String position;
+    private String teamPosition;
     private String photo;
     private String height;
     private String weight;

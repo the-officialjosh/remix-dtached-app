@@ -38,6 +38,9 @@ public class Player {
     private String dob;
     private String gender;
     private String position;
+
+    @Column(name = "team_position")
+    private String teamPosition;
     private String height;
     private String weight;
     private String city;

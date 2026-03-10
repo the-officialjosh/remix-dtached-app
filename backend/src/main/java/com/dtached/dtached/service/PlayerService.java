@@ -272,7 +272,7 @@ public class PlayerService {
 
         // Apply changes
         if (data.containsKey("bio")) player.setBio(data.get("bio"));
-        if (data.containsKey("position")) player.setPosition(data.get("position"));
+        if (data.containsKey("position")) player.setTeamPosition(data.get("position"));
         if (data.containsKey("number")) {
             try {
                 player.setNumber(Integer.parseInt(data.get("number")));

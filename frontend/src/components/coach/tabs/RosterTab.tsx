@@ -43,7 +43,7 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
 
   const startEdit = (p: any) => {
     setEditingId(p.id);
-    setEditPosition(p.position || '');
+    setEditPosition(p.teamPosition || p.team_position || p.position || '');
     setEditNumber(p.number?.toString() || '');
   };
 
@@ -132,7 +132,7 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
                       <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || p.player_tag || ''}</span>
                     </td>
 
-                    {/* Position */}
+                    {/* Position — shows teamPosition (coach-assigned) with fallback to self-declared */}
                     <td className="px-4 py-3">
                       {editingId === p.id ? (
                         <select
@@ -144,7 +144,12 @@ export default function RosterTab({ team, onUpdate }: { team: any, onUpdate: () 
                           {POSITIONS.map(pos => <option key={pos} value={pos}>{pos}</option>)}
                         </select>
                       ) : (
-                        <span className="text-xs text-zinc-300">{p.position || '—'}</span>
+                        <div>
+                          <span className="text-xs text-zinc-300">{p.teamPosition || p.team_position || p.position || '—'}</span>
+                          {(p.teamPosition || p.team_position) && p.position && (p.teamPosition || p.team_position) !== p.position && (
+                            <span className="block text-[9px] text-zinc-600" title="Player's self-declared position">Self: {p.position}</span>
+                          )}
+                        </div>
                       )}
                     </td>
 
