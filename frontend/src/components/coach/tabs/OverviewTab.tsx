@@ -18,6 +18,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   const [staffList, setStaffList] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [myRegistrations, setMyRegistrations] = useState<any[]>([]);
+  const [paymentSummary, setPaymentSummary] = useState<any>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -26,9 +27,16 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
     // Load events
     fetch(`${API}/events/published`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setEvents).catch(() => {});
     fetch(`${API}/events/my-registrations`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setMyRegistrations).catch(() => {});
+    // Load payment summary
+    fetch(`${API}/my/team/payment-summary`, { headers: auth }).then(r => r.ok ? r.json() : null).then(setPaymentSummary).catch(() => {});
   }, [token]);
 
   const copyCode = (code: string) => { if (code) navigator.clipboard.writeText(code); };
+
+  // Derived operational metrics
+  const unverifiedCount = rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length;
+  const unconfirmedJerseys = rosterPlayers.filter((p: any) => !(p.jerseyConfirmed || p.jersey_confirmed)).length;
+  const outstandingBalance = paymentSummary?.outstandingBalance ?? paymentSummary?.outstanding_balance ?? 0;
 
   return (
     <div className="space-y-8">
@@ -72,7 +80,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
         <InfoRow label="Location" value={[team.city, team.provinceState || team.province_state].filter(Boolean).join(', ') || 'N/A'} />
       </div>
 
-      {/* Alerts */}
+      {/* Operational Alerts — all clickable */}
       <div className="space-y-3">
         {pendingJoins.length > 0 && (
           <button
@@ -87,13 +95,43 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
           </button>
         )}
 
-        {rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length > 0 && (
-          <div className="flex items-center justify-between bg-amber-500/5 border border-amber-500/20 px-4 py-3 rounded-xl">
+        {unverifiedCount > 0 && (
+          <button
+            onClick={() => onNavigate('roster')}
+            className="w-full flex items-center justify-between bg-amber-500/5 border border-amber-500/20 px-4 py-3 rounded-xl hover:bg-amber-500/10 transition-all"
+          >
             <span className="text-sm text-amber-400 font-bold">
               <AlertTriangle className="w-4 h-4 inline mr-2" />
-              {rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length} player{rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length !== 1 ? 's' : ''} awaiting verification
+              {unverifiedCount} player{unverifiedCount !== 1 ? 's' : ''} awaiting verification
             </span>
-          </div>
+            <ChevronRight className="w-4 h-4 text-amber-400" />
+          </button>
+        )}
+
+        {unconfirmedJerseys > 0 && (
+          <button
+            onClick={() => onNavigate('roster')}
+            className="w-full flex items-center justify-between bg-purple-500/5 border border-purple-500/20 px-4 py-3 rounded-xl hover:bg-purple-500/10 transition-all"
+          >
+            <span className="text-sm text-purple-400 font-bold">
+              <Ticket className="w-4 h-4 inline mr-2" />
+              {unconfirmedJerseys} jersey{unconfirmedJerseys !== 1 ? 's' : ''} not confirmed
+            </span>
+            <ChevronRight className="w-4 h-4 text-purple-400" />
+          </button>
+        )}
+
+        {outstandingBalance > 0 && (
+          <button
+            onClick={() => onNavigate('payments')}
+            className="w-full flex items-center justify-between bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl hover:bg-red-500/10 transition-all"
+          >
+            <span className="text-sm text-red-400 font-bold">
+              <AlertTriangle className="w-4 h-4 inline mr-2" />
+              ${outstandingBalance.toFixed(2)} outstanding balance
+            </span>
+            <ChevronRight className="w-4 h-4 text-red-400" />
+          </button>
         )}
       </div>
 
