@@ -188,7 +188,7 @@ public class PaymentService {
 
     /**
      * Create a Stripe Checkout Session for a Team Tournament Entry.
-     * Now slot-aware: charges only for unpaid slots.
+     * Uses the event's own entryFee (per-event pricing, not global tier).
      */
     @Transactional
     public Map<String, String> createTeamEntryCheckout(String email, Long teamId, Long eventRegistrationId, Integer requestedSlots) throws StripeException {
@@ -201,25 +201,28 @@ public class PaymentService {
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new RuntimeException("Team not found"));
 
-        PricingTier tier = pricingTierRepository.findByName("TEAM_ENTRY")
-                .orElseThrow(() -> new RuntimeException("TEAM_ENTRY tier not found"));
-
-        // Calculate how many slots to charge for
-        int slotsToPay = 1;
-        EventRegistration registration = null;
-
-        if (eventRegistrationId != null) {
-            registration = registrationRepository.findById(eventRegistrationId)
-                    .orElseThrow(() -> new RuntimeException("Registration not found"));
-
-            int unpaid = registration.getPurchasedSlots() - registration.getPaidSlots();
-            if (unpaid <= 0) {
-                throw new IllegalStateException("All slots are already paid for this registration.");
-            }
-            slotsToPay = requestedSlots != null ? Math.min(requestedSlots, unpaid) : unpaid;
+        if (eventRegistrationId == null) {
+            throw new IllegalArgumentException("eventRegistrationId is required for team entry checkout.");
         }
 
-        long totalCents = (long) tier.getPriceCents() * slotsToPay;
+        EventRegistration registration = registrationRepository.findById(eventRegistrationId)
+                .orElseThrow(() -> new RuntimeException("Registration not found"));
+
+        TournamentEvent event = registration.getEvent();
+        if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new IllegalStateException("This event has no entry fee configured.");
+        }
+
+        // entryFee is in dollars (BigDecimal), convert to cents
+        long unitPriceCents = event.getEntryFee().multiply(java.math.BigDecimal.valueOf(100)).longValue();
+
+        int unpaid = registration.getPurchasedSlots() - registration.getPaidSlots();
+        if (unpaid <= 0) {
+            throw new IllegalStateException("All slots are already paid for this registration.");
+        }
+        int slotsToPay = requestedSlots != null ? Math.min(requestedSlots, unpaid) : unpaid;
+
+        long totalCents = unitPriceCents * slotsToPay;
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
@@ -229,10 +232,10 @@ public class PaymentService {
                 .addLineItem(SessionCreateParams.LineItem.builder()
                         .setQuantity((long) slotsToPay)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                                .setCurrency(tier.getCurrency().toLowerCase())
-                                .setUnitAmount((long) tier.getPriceCents())
+                                .setCurrency("cad")
+                                .setUnitAmount(unitPriceCents)
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                        .setName("Dtached Team Tournament Entry")
+                                        .setName(event.getName() + " — Team Entry")
                                         .setDescription(slotsToPay + " slot(s) for " + team.getName())
                                         .build())
                                 .build())
@@ -241,7 +244,7 @@ public class PaymentService {
                 .putMetadata("user_id", user.getId().toString())
                 .putMetadata("team_id", team.getId().toString())
                 .putMetadata("slots_paid", String.valueOf(slotsToPay))
-                .putMetadata("event_registration_id", eventRegistrationId != null ? eventRegistrationId.toString() : "")
+                .putMetadata("event_registration_id", eventRegistrationId.toString())
                 .build();
 
         Session session = Session.create(params);
@@ -249,13 +252,12 @@ public class PaymentService {
         Payment payment = Payment.builder()
                 .userId(user.getId())
                 .teamId(teamId)
-                .pricingTier(tier)
                 .stripeSessionId(session.getId())
                 .amountCents((int) totalCents)
-                .currency(tier.getCurrency())
+                .currency("CAD")
                 .status("PENDING")
                 .paymentType("TEAM_ENTRY")
-                .description(slotsToPay + " slot(s) — " + team.getName())
+                .description(slotsToPay + " slot(s) — " + event.getName() + " — " + team.getName())
                 .eventRegistrationId(eventRegistrationId)
                 .build();
         paymentRepository.save(payment);
