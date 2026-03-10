@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { UserPlus, Check, X, Clock, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 
 export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }: { team: any, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void }) {
@@ -7,12 +7,55 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }
   const token = localStorage.getItem('dtached_token');
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
+  const [toast, setToast] = useState('');
+  const [processing, setProcessing] = useState(false);
+
+  // Outgoing interests state
+  const [interests, setInterests] = useState<any[]>([]);
+  const [interestsLoading, setInterestsLoading] = useState(false);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3000);
+  };
 
   const handleRequest = async (requestId: number, action: 'approve' | 'reject') => {
-    await fetch(`${API}/my/team/requests/${requestId}/${action}`, { method: 'PUT', headers: authJson });
-    setConfirmAction(null);
-    onUpdate();
+    setProcessing(true);
+    try {
+      const res = await fetch(`${API}/my/team/requests/${requestId}/${action}`, { method: 'PUT', headers: authJson });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || `Failed to ${action}`);
+      }
+      setConfirmAction(null);
+      showToast(action === 'approve' ? 'Player approved and added to roster' : 'Request declined');
+      onUpdate();
+    } catch (err: any) {
+      showToast(err.message || `Failed to ${action}`);
+    }
+    setProcessing(false);
   };
+
+  // Fetch outgoing interests when switching to outgoing tab
+  const loadInterests = async () => {
+    if (!team?.id || !token) return;
+    setInterestsLoading(true);
+    try {
+      const res = await fetch(`${API}/interests/team/${team.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setInterests(await res.json());
+      }
+    } catch {
+      // silently fail
+    }
+    setInterestsLoading(false);
+  };
+
+  useEffect(() => {
+    if (subTab === 'outgoing') loadInterests();
+  }, [subTab, team?.id]);
 
   if (!team) return null;
   const isLocked = team.rosterLocked || false;
@@ -22,6 +65,12 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Join Requests</h3>
       </div>
+
+      {toast && (
+        <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-3 rounded-xl text-sm text-green-400 animate-[fadeIn_0.2s]">
+          <Check className="w-4 h-4 shrink-0" /> {toast}
+        </div>
+      )}
 
       <div className="flex gap-2 border-b border-zinc-800 pb-2">
         <button
@@ -43,7 +92,12 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }
             subTab === 'outgoing' ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white hover:bg-zinc-800'
           }`}
         >
-          Outgoing Interested
+          Outgoing Interest
+          {interests.length > 0 && subTab !== 'outgoing' && (
+            <span className="ml-2 px-1.5 py-0.5 text-[9px] rounded-full bg-zinc-700 text-white">
+              {interests.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -76,7 +130,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }
                   {confirmAction?.id === req.id ? (
                     <>
                       <span className="text-[10px] text-zinc-400">{confirmAction.action === 'approve' ? 'Add to roster?' : 'Decline?'}</span>
-                      <button onClick={() => handleRequest(req.id, confirmAction.action)} className="px-3 py-1.5 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg">Yes</button>
+                      <button onClick={() => handleRequest(req.id, confirmAction.action)} disabled={processing} className="px-3 py-1.5 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg disabled:opacity-50">{processing ? '...' : 'Yes'}</button>
                       <button onClick={() => setConfirmAction(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
                     </>
                   ) : (
@@ -106,15 +160,61 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }
 
       {subTab === 'outgoing' && (
         <div className="space-y-3">
-          <div className="text-center py-12 border border-dashed border-zinc-800 rounded-2xl">
+          {interestsLoading ? (
+            <div className="flex justify-center py-12">
+              <div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
+            </div>
+          ) : interests.length === 0 ? (
+            <div className="text-center py-12 border border-dashed border-zinc-800 rounded-2xl">
               <Clock className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
               <p className="text-zinc-500 text-sm">No outgoing interest sent to free agents yet.</p>
+              <p className="text-[10px] text-zinc-600 mt-1">Use the Free Agent Market to scout and express interest in players.</p>
               <button
                 onClick={() => onNavigate?.('freeagents')}
                 className="mt-4 px-4 py-2 bg-zinc-800 text-white text-xs font-bold uppercase rounded-lg border border-zinc-700 hover:bg-zinc-700 flex items-center gap-2 mx-auto">
                 Find Free Agents <ArrowRight className="w-3 h-3" />
               </button>
             </div>
+          ) : (
+            <>
+              <p className="text-xs text-zinc-500">{interests.length} interest{interests.length !== 1 ? 's' : ''} sent</p>
+              {interests.map((interest: any) => {
+                const player = interest.player;
+                const statusColor = interest.status === 'MATCHED' ? 'text-green-400 bg-green-500/10' :
+                                    interest.status === 'PENDING' ? 'text-amber-400 bg-amber-500/10' :
+                                    interest.status === 'REJECTED' ? 'text-red-400 bg-red-500/10' :
+                                    'text-zinc-400 bg-zinc-800';
+                return (
+                  <div key={interest.id} className="bg-zinc-800/50 border border-zinc-800 p-4 rounded-xl flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-zinc-700 rounded-xl overflow-hidden flex items-center justify-center shrink-0">
+                        {player?.photoUrl ? (
+                          <img src={player.photoUrl} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-sm font-bold text-zinc-500">{player?.firstName?.[0]}{player?.lastName?.[0]}</span>
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-bold text-white">{player?.firstName} {player?.lastName}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[10px] font-bold text-yellow-500 uppercase">{player?.position || '—'}</span>
+                          {player?.city && <span className="text-[10px] text-zinc-500">{player.city}</span>}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded ${statusColor}`}>
+                        {interest.status}
+                      </span>
+                      {interest.createdAt && (
+                        <span className="text-[10px] text-zinc-600">{new Date(interest.createdAt).toLocaleDateString()}</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
         </div>
       )}
     </div>

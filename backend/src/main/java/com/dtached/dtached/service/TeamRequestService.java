@@ -20,6 +20,7 @@ public class TeamRequestService {
     private final TeamStaffRepository teamStaffRepository;
     private final PlayerRepository playerRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     /**
      * Coach sends a request to a free-agent player (secondary channel).
@@ -183,6 +184,15 @@ public class TeamRequestService {
                     r.setStatus("REJECTED");
                     teamRequestRepository.save(r);
                 });
+
+        // Notify the player they've been approved
+        if (player.getUser() != null) {
+            notificationService.send(
+                    player.getUser().getId(), "TEAM_JOIN",
+                    "Welcome to " + request.getTeam().getName() + "!",
+                    "Your join request has been approved. You are now on the roster of " + request.getTeam().getName() + ".",
+                    null);
+        }
     }
 
     /**
@@ -206,6 +216,15 @@ public class TeamRequestService {
 
         request.setStatus("REJECTED");
         teamRequestRepository.save(request);
+
+        // Notify the player their request was declined
+        if (request.getPlayer() != null && request.getPlayer().getUser() != null) {
+            notificationService.send(
+                    request.getPlayer().getUser().getId(), "TEAM_REQUEST",
+                    "Join request declined",
+                    "Your request to join " + request.getTeam().getName() + " has been declined.",
+                    null);
+        }
     }
 }
 
