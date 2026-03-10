@@ -1,6 +1,7 @@
 package com.dtached.dtached.model;
 
 import com.dtached.dtached.model.enums.UserRole;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -20,6 +21,7 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @JsonIgnore
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -44,15 +46,19 @@ public class User {
     @Builder.Default
     private Boolean emailConfirmed = false;
 
+    @JsonIgnore
     @Column(name = "confirmation_token")
     private String confirmationToken;
 
+    @JsonIgnore
     @Column(name = "confirmation_expires_at")
     private LocalDateTime confirmationExpiresAt;
 
+    @JsonIgnore
     @Column(name = "password_reset_token")
     private String passwordResetToken;
 
+    @JsonIgnore
     @Column(name = "password_reset_expires_at")
     private LocalDateTime passwordResetExpiresAt;
 

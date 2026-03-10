@@ -18,10 +18,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByPasswordResetToken(String passwordResetToken);
     List<User> findByRole(UserRole role);
 
-    @Query("SELECT u FROM User u WHERE " +
-           "(:role IS NULL OR u.role = :role) AND " +
-           "(:search IS NULL OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')))")
-    List<User> searchUsers(@Param("role") UserRole role, @Param("search") String search);
+    @Query(value = "SELECT * FROM users u WHERE " +
+           "(CAST(:role AS VARCHAR) IS NULL OR u.role = CAST(:role AS VARCHAR)) AND " +
+           "(CAST(:search AS VARCHAR) IS NULL OR LOWER(u.first_name) LIKE LOWER(CONCAT('%', CAST(:search AS VARCHAR), '%')) " +
+           "OR LOWER(u.last_name) LIKE LOWER(CONCAT('%', CAST(:search AS VARCHAR), '%')) " +
+           "OR LOWER(u.email) LIKE LOWER(CONCAT('%', CAST(:search AS VARCHAR), '%'))) " +
+           "ORDER BY u.created_at DESC",
+           nativeQuery = true)
+    List<User> searchUsers(@Param("role") String role, @Param("search") String search);
 }

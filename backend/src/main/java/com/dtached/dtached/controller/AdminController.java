@@ -223,14 +223,9 @@ public class AdminController {
             @RequestParam(required = false) String role,
             @RequestParam(required = false) String search
     ) {
-        com.dtached.dtached.model.enums.UserRole roleEnum = null;
-        if (role != null && !role.isBlank()) {
-            try {
-                roleEnum = com.dtached.dtached.model.enums.UserRole.valueOf(role);
-            } catch (IllegalArgumentException ignored) {}
-        }
+        String roleStr = (role != null && !role.isBlank()) ? role : null;
         String searchTerm = (search != null && !search.isBlank()) ? search : null;
-        var users = userRepository.searchUsers(roleEnum, searchTerm);
+        var users = userRepository.searchUsers(roleStr, searchTerm);
         return ResponseEntity.ok(users);
     }
 
