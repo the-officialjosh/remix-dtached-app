@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Settings, Shield, UserPlus, ToggleLeft, ToggleRight, Eye, EyeOff, CheckCircle, AlertTriangle, Lock, Users } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
@@ -12,7 +12,7 @@ export default function AdminSettings() {
   const [inviteRole, setInviteRole] = useState('STAFF');
   const [inviting, setInviting] = useState(false);
 
-  // ─── Feature Toggles (local state – backend not yet wired) ───
+  // ─── Feature Toggles (backed by platform_settings DB table) ───
   const [toggles, setToggles] = useState({
     leaderboard: true,
     standings: true,
@@ -22,14 +22,39 @@ export default function AdminSettings() {
     events: true,
   });
 
+  // Load settings from backend on mount
+  useEffect(() => {
+    fetch(`${API}/admin/settings`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data) return;
+        setToggles(prev => ({
+          leaderboard: data['feature.leaderboard'] === 'true' ?? prev.leaderboard,
+          standings: data['feature.standings'] === 'true' ?? prev.standings,
+          schedule: data['feature.schedule'] === 'true' ?? prev.schedule,
+          mediaGallery: data['feature.mediaGallery'] === 'true' ?? prev.mediaGallery,
+          livestream: data['feature.livestream'] === 'true' ?? prev.livestream,
+          events: data['feature.events'] === 'true' ?? prev.events,
+        }));
+      }).catch(() => {});
+  }, [token]);
+
   const showToast = (msg: string, type: 'ok' | 'err' = 'ok') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
   };
 
   const toggle = (key: keyof typeof toggles) => {
-    setToggles(prev => ({ ...prev, [key]: !prev[key] }));
-    showToast(`${key} ${toggles[key] ? 'hidden' : 'shown'}`);
+    const newVal = !toggles[key];
+    setToggles(prev => ({ ...prev, [key]: newVal }));
+    // Persist to backend
+    fetch(`${API}/admin/settings`, {
+      method: 'PUT', headers: authHeaders,
+      body: JSON.stringify({ [`feature.${key}`]: String(newVal) }),
+    }).then(r => {
+      if (r.ok) showToast(`${key} ${newVal ? 'shown' : 'hidden'}`);
+      else showToast('Failed to save setting', 'err');
+    }).catch(() => showToast('Network error', 'err'));
   };
 
   const inviteAdmin = async (e: React.FormEvent) => {
@@ -152,11 +177,6 @@ export default function AdminSettings() {
           <ToggleRow label="Events" value={toggles.events} onToggle={() => toggle('events')} />
         </div>
 
-        <div className="bg-blue-500/5 border border-blue-500/20 px-4 py-3 rounded-xl">
-          <p className="text-[10px] text-blue-400">
-            <strong>Note:</strong> These toggles are currently local. Platform-wide persistence will be wired to the backend in a future update.
-          </p>
-        </div>
       </section>
 
       {/* ─── Section 3: Platform Info ─── */}

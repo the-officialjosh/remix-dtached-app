@@ -34,6 +34,7 @@ public class AdminController {
     private final TeamOnboardingService teamOnboardingService;
     private final PaymentService paymentService;
     private final com.dtached.dtached.repository.TeamStaffRepository teamStaffRepository;
+    private final com.dtached.dtached.repository.PlatformSettingRepository platformSettingRepository;
 
     // ─── Dashboard ───
     @GetMapping("/dashboard")
@@ -318,5 +319,29 @@ public class AdminController {
     public ResponseEntity<?> deletePlayer(@PathVariable Long playerId) {
         adminService.deletePlayer(playerId);
         return ResponseEntity.ok(Map.of("message", "Player deleted"));
+    }
+
+    // ─── Platform Settings ───
+    /** Get all platform settings as key→value map */
+    @GetMapping("/settings")
+    public ResponseEntity<?> getSettings() {
+        var settings = platformSettingRepository.findAll();
+        var map = new java.util.LinkedHashMap<String, String>();
+        for (var s : settings) map.put(s.getSettingKey(), s.getSettingValue());
+        return ResponseEntity.ok(map);
+    }
+
+    /** Upsert platform settings */
+    @PutMapping("/settings")
+    public ResponseEntity<?> updateSettings(@RequestBody Map<String, String> updates) {
+        for (var entry : updates.entrySet()) {
+            var setting = platformSettingRepository.findById(entry.getKey())
+                    .orElse(com.dtached.dtached.model.PlatformSetting.builder()
+                            .settingKey(entry.getKey()).build());
+            setting.setSettingValue(entry.getValue());
+            setting.setUpdatedAt(java.time.LocalDateTime.now());
+            platformSettingRepository.save(setting);
+        }
+        return ResponseEntity.ok(Map.of("message", "Settings updated"));
     }
 }
