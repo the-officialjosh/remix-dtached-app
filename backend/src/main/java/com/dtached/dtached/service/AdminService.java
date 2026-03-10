@@ -7,24 +7,32 @@ import com.dtached.dtached.mapper.TeamMapper;
 import com.dtached.dtached.model.Game;
 import com.dtached.dtached.model.Player;
 import com.dtached.dtached.model.Team;
+import com.dtached.dtached.model.User;
+import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
 import com.dtached.dtached.util.TagGenerator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AdminService {
 
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
     private final GameRepository gameRepository;
+    private final TeamStaffRepository teamStaffRepository;
+    private final CoachApplicationRepository coachApplicationRepository;
+    private final EventRepository eventRepository;
     private final GameMapper gameMapper;
     private final TeamMapper teamMapper;
     private final PlayerMapper playerMapper;
@@ -37,6 +45,10 @@ public class AdminService {
                 .pendingTeams(teamRepository.findByStatus("PENDING").size())
                 .freeAgents(playerRepository.findByStatus("FREE_AGENT").size())
                 .activeGames(gameRepository.findByStatus("live").size())
+                .pendingCoachApps(coachApplicationRepository.findByStatusOrderByCreatedAtDesc("APPLIED").size())
+                .unverifiedPlayers(playerRepository.findAll().stream()
+                        .filter(p -> !Boolean.TRUE.equals(p.getIsVerified())).count())
+                .totalEvents(eventRepository.count())
                 .build();
     }
 
@@ -234,5 +246,98 @@ public class AdminService {
             code = TagGenerator.generate();
         } while (teamRepository.existsByInviteCode(code));
         return code;
+    }
+
+    // ─── Delete Operations ───
+
+    @Transactional
+    public void deleteUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        // Remove staff relationships
+        teamStaffRepository.findByUserId(userId).forEach(teamStaffRepository::delete);
+        // Remove player profile if linked
+        playerRepository.findByUser(user).ifPresent(playerRepository::delete);
+        userRepository.delete(user);
+        log.info("🗑️ USER DELETED: {} (id={})", user.getEmail(), userId);
+    }
+
+    @Transactional
+    public void deleteTeam(Long teamId) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+        // Remove staff links
+        teamStaffRepository.findByTeamId(teamId).forEach(teamStaffRepository::delete);
+        // Unlink players from team
+        playerRepository.findByTeamId(teamId).forEach(p -> {
+            p.setTeam(null);
+            p.setStatus("FREE_AGENT");
+            playerRepository.save(p);
+        });
+        teamRepository.delete(team);
+        log.info("🗑️ TEAM DELETED: {} (id={})", team.getName(), teamId);
+    }
+
+    @Transactional
+    public void deletePlayer(Long playerId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        playerRepository.delete(player);
+        log.info("🗑️ PLAYER DELETED: {} {} (id={})", player.getFirstName(), player.getLastName(), playerId);
+    }
+
+    // ─── User Detail ───
+
+    public Map<String, Object> getUserDetail(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("id", user.getId());
+        detail.put("email", user.getEmail());
+        detail.put("firstName", user.getFirstName());
+        detail.put("lastName", user.getLastName());
+        detail.put("role", user.getRole() != null ? user.getRole().name() : null);
+        detail.put("isActive", user.getIsActive());
+        detail.put("emailConfirmed", user.getEmailConfirmed());
+        detail.put("mustResetPassword", user.getMustResetPassword());
+        detail.put("userTag", user.getUserTag());
+        detail.put("photoUrl", user.getPhotoUrl());
+        detail.put("createdAt", user.getCreatedAt());
+
+        // Team memberships
+        var staffEntries = teamStaffRepository.findByUserId(userId);
+        List<Map<String, Object>> teams = new ArrayList<>();
+        for (var s : staffEntries) {
+            Map<String, Object> t = new LinkedHashMap<>();
+            t.put("teamId", s.getTeam().getId());
+            t.put("teamName", s.getTeam().getName());
+            t.put("role", s.getRole().name());
+            teams.add(t);
+        }
+        detail.put("teamMemberships", teams);
+
+        // Player profile if any
+        playerRepository.findByUser(user).ifPresent(p -> {
+            Map<String, Object> pp = new LinkedHashMap<>();
+            pp.put("playerId", p.getId());
+            pp.put("position", p.getPosition());
+            pp.put("status", p.getStatus());
+            pp.put("isVerified", p.getIsVerified());
+            pp.put("teamName", p.getTeam() != null ? p.getTeam().getName() : null);
+            detail.put("playerProfile", pp);
+        });
+
+        return detail;
+    }
+
+    // ─── Admin Role Management ───
+
+    @Transactional
+    public void changeUserRole(Long userId, UserRole newRole) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setRole(newRole);
+        userRepository.save(user);
+        log.info("✅ USER ROLE CHANGED: {} → {}", user.getEmail(), newRole);
     }
 }

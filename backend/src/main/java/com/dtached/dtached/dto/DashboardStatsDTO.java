@@ -12,4 +12,7 @@ public class DashboardStatsDTO {
     private long pendingTeams;
     private long freeAgents;
     private long activeGames;
+    private long pendingCoachApps;
+    private long unverifiedPlayers;
+    private long totalEvents;
 }

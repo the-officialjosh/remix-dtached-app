@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Save, Edit2, Search, Users, RefreshCw } from 'lucide-react';
+import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
@@ -42,6 +42,15 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   };
 
   useEffect(() => { loadPlayers(); }, [statusFilter, positionFilter]);
+
+  const deletePlayer = async (playerId: number) => {
+    if (!confirm('Permanently delete this player?')) return;
+    try {
+      const res = await fetch(`${API}/admin/players/${playerId}`, { method: 'DELETE', headers: authHeaders });
+      if (res.ok) { showToast('Player deleted'); loadPlayers(); onUpdate(); }
+      else showToast('Failed to delete player', 'error');
+    } catch { showToast('Network error', 'error'); }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,19 +254,24 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                     </div>
                   </div>
                 </div>
-                <button
-                  onClick={() => setEditingPlayer({
-                    ...p,
-                    firstName: p.firstName || p.name?.split(' ')[0] || '',
-                    lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
-                    team_id: p.team?.id || p.teamId || p.team_id || null,
-                    gender: p.gender || 'Boy',
-                    dob: p.dob || '',
-                  })}
-                  className="p-2 text-zinc-500 hover:text-yellow-500 transition-colors opacity-0 group-hover:opacity-100"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={() => setEditingPlayer({
+                      ...p,
+                      firstName: p.firstName || p.name?.split(' ')[0] || '',
+                      lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
+                      team_id: p.team?.id || p.teamId || p.team_id || null,
+                      gender: p.gender || 'Boy',
+                      dob: p.dob || '',
+                    })}
+                    className="p-1.5 text-zinc-500 hover:text-yellow-500 transition-colors"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button onClick={() => deletePlayer(p.id)} className="p-1.5 text-zinc-500 hover:text-red-400 transition-colors">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
               <div className="mt-2 text-[9px] text-zinc-500 space-y-0.5">
                 {(p.team?.name || p.team_name) && <p><Users className="w-3 h-3 inline mr-1" />{p.team?.name || p.team_name}</p>}

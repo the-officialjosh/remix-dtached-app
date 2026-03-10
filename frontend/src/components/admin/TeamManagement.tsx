@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail } from 'lucide-react';
+import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
@@ -58,6 +58,15 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
       if (!res.ok) throw new Error('Failed');
       showToast('Team rejected'); onUpdate(); refreshTeams();
     } catch { showToast('Failed to reject team', 'error'); }
+  };
+
+  const deleteTeam = async (teamId: number) => {
+    if (!confirm('Permanently delete this team? Players will be released as free agents.')) return;
+    try {
+      const res = await fetch(`${API}/admin/teams/${teamId}`, { method: 'DELETE', headers: authHeaders });
+      if (res.ok) { showToast('Team deleted'); refreshTeams(); onUpdate(); }
+      else showToast('Failed to delete team', 'error');
+    } catch { showToast('Network error', 'error'); }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -298,7 +307,10 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
                       <button onClick={() => handleReject(team.id)} className="flex-1 py-1.5 bg-red-500/10 text-red-500 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20">Reject</button>
                     </div>
                   )}
-                  <button onClick={() => setEditingTeam(team)} className="mt-2 p-2 text-zinc-500 hover:text-yellow-500 w-full flex items-center justify-center gap-1 text-[10px] uppercase font-bold"><Edit2 className="w-3 h-3" /> Edit</button>
+                  <div className="flex gap-1 mt-2">
+                    <button onClick={() => setEditingTeam(team)} className="flex-1 p-2 text-zinc-500 hover:text-yellow-500 flex items-center justify-center gap-1 text-[10px] uppercase font-bold"><Edit2 className="w-3 h-3" /> Edit</button>
+                    <button onClick={() => deleteTeam(team.id)} className="p-2 text-zinc-500 hover:text-red-400 flex items-center justify-center text-[10px] uppercase font-bold"><Trash2 className="w-3 h-3" /></button>
+                  </div>
                 </div>
               ))}
             </div>

@@ -33,6 +33,7 @@ public class AdminController {
     private final TransferService transferService;
     private final TeamOnboardingService teamOnboardingService;
     private final PaymentService paymentService;
+    private final com.dtached.dtached.repository.TeamStaffRepository teamStaffRepository;
 
     // ─── Dashboard ───
     @GetMapping("/dashboard")
@@ -251,5 +252,76 @@ public class AdminController {
         user.setIsActive(true);
         userRepository.save(user);
         return ResponseEntity.ok(Map.of("message", "User activated"));
+    }
+
+    /** Delete a user */
+    @DeleteMapping("/users/{userId}")
+    public ResponseEntity<?> deleteUser(@PathVariable Long userId) {
+        adminService.deleteUser(userId);
+        return ResponseEntity.ok(Map.of("message", "User deleted"));
+    }
+
+    /** Get user detail with team memberships and player profile */
+    @GetMapping("/users/{userId}")
+    public ResponseEntity<?> getUserDetail(@PathVariable Long userId) {
+        return ResponseEntity.ok(adminService.getUserDetail(userId));
+    }
+
+    /** Change a user's platform role */
+    @PutMapping("/users/{userId}/role")
+    public ResponseEntity<?> changeUserRole(
+            @PathVariable Long userId,
+            @RequestBody Map<String, String> body
+    ) {
+        String roleStr = body.get("role");
+        if (roleStr == null || roleStr.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Role is required"));
+        }
+        try {
+            var newRole = com.dtached.dtached.model.enums.UserRole.valueOf(roleStr);
+            adminService.changeUserRole(userId, newRole);
+            return ResponseEntity.ok(Map.of("message", "Role updated to " + newRole));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Invalid role: " + roleStr));
+        }
+    }
+
+    // ========== TEAM DELETE ==========
+
+    /** Delete a team */
+    @DeleteMapping("/teams/{teamId}")
+    public ResponseEntity<?> deleteTeam(@PathVariable Long teamId) {
+        adminService.deleteTeam(teamId);
+        return ResponseEntity.ok(Map.of("message", "Team deleted"));
+    }
+
+    /** Get team staff list */
+    @GetMapping("/teams/{teamId}/staff")
+    public ResponseEntity<?> getTeamStaff(@PathVariable Long teamId) {
+        return ResponseEntity.ok(teamOnboardingService.getTeamStaff(teamId));
+    }
+
+    /** Remove a staff member from team (admin override) */
+    @DeleteMapping("/teams/{teamId}/staff/{staffId}")
+    public ResponseEntity<?> removeTeamStaff(
+            @PathVariable Long teamId,
+            @PathVariable Long staffId
+    ) {
+        var target = teamStaffRepository.findById(staffId)
+                .orElseThrow(() -> new RuntimeException("Staff not found"));
+        if (!target.getTeam().getId().equals(teamId)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Staff not on this team"));
+        }
+        teamStaffRepository.delete(target);
+        return ResponseEntity.ok(Map.of("message", "Staff removed from team"));
+    }
+
+    // ========== PLAYER DELETE ==========
+
+    /** Delete a player */
+    @DeleteMapping("/players/{playerId}")
+    public ResponseEntity<?> deletePlayer(@PathVariable Long playerId) {
+        adminService.deletePlayer(playerId);
+        return ResponseEntity.ok(Map.of("message", "Player deleted"));
     }
 }

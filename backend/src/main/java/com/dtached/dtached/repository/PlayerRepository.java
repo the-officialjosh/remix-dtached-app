@@ -30,4 +30,5 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     List<Player> findByTeamType(@Param("type") String type);
 
     Optional<Player> findByPlayerTag(String playerTag);
+    Optional<Player> findByUser(com.dtached.dtached.model.User user);
 }

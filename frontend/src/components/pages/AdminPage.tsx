@@ -11,7 +11,7 @@ import MatchApprovals from '../admin/MatchApprovals';
 import UsersManagement from '../admin/UsersManagement';
 import RevenuePanel from '../admin/RevenuePanel';
 import EventManagement from '../admin/EventManagement';
-import { Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, Heart, ClipboardList, DollarSign, Calendar, Gamepad2 } from 'lucide-react';
+import { Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, Heart, ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
 type SubTab = 'teams' | 'requests' | 'matches' | 'players' | 'users' | 'events' | 'revenue' | 'games';
@@ -61,9 +61,12 @@ export default function AdminPage({
     { label: 'Users', value: dashStats.total_users ?? dashStats.totalUsers, icon: Users, color: 'text-blue-400' },
     { label: 'Teams', value: dashStats.total_teams ?? dashStats.totalTeams, icon: Trophy, color: 'text-yellow-500' },
     { label: 'Players', value: dashStats.total_players ?? dashStats.totalPlayers, icon: UserCheck, color: 'text-green-400' },
-    { label: 'Pending', value: dashStats.pending_teams ?? dashStats.pendingTeams, icon: Clock, color: 'text-orange-400' },
+    { label: 'Pending Teams', value: dashStats.pending_teams ?? dashStats.pendingTeams, icon: Clock, color: 'text-orange-400' },
     { label: 'Free Agents', value: dashStats.free_agents ?? dashStats.freeAgents, icon: Users, color: 'text-purple-400' },
     { label: 'Live Games', value: dashStats.active_games ?? dashStats.activeGames, icon: Zap, color: 'text-red-400' },
+    { label: 'Coach Apps', value: dashStats.pending_coach_apps ?? dashStats.pendingCoachApps, icon: Shield, color: 'text-cyan-400' },
+    { label: 'Unverified', value: dashStats.unverified_players ?? dashStats.unverifiedPlayers, icon: AlertTriangle, color: 'text-amber-400' },
+    { label: 'Events', value: dashStats.total_events ?? dashStats.totalEvents, icon: Calendar, color: 'text-pink-400' },
   ] : [];
 
   const tabs: { key: SubTab; label: string; icon: any }[] = [
@@ -108,7 +111,7 @@ export default function AdminPage({
 
       {/* Admin Dashboard Stats */}
       {dashStats && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-9 gap-3">
           {statCards.map(({ label, value, icon: Icon, color }) => (
             <div key={label} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-center">
               <Icon className={cn("w-5 h-5 mx-auto mb-1", color)} />

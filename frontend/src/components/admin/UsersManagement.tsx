@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, Shield, Ban, CheckCircle, UserCircle } from 'lucide-react';
+import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
 export default function UsersManagement() {
@@ -7,7 +7,16 @@ export default function UsersManagement() {
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [inspectLoading, setInspectLoading] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const token = localStorage.getItem('dtached_token');
+  const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+
+  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message: msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
 
   const loadUsers = () => {
     let url = `${API}/admin/users`;
@@ -27,10 +36,42 @@ export default function UsersManagement() {
 
   const toggleActive = async (userId: number, isActive: boolean) => {
     await fetch(`${API}/admin/users/${userId}/${isActive ? 'deactivate' : 'activate'}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      method: 'PUT', headers: authHeaders,
     });
     loadUsers();
+    showToast(isActive ? 'User suspended' : 'User activated');
+  };
+
+  const deleteUser = async (userId: number) => {
+    if (!confirm('Permanently delete this user? This cannot be undone.')) return;
+    try {
+      const res = await fetch(`${API}/admin/users/${userId}`, { method: 'DELETE', headers: authHeaders });
+      if (res.ok) { showToast('User deleted'); loadUsers(); setSelectedUser(null); }
+      else showToast('Failed to delete user', 'error');
+    } catch { showToast('Network error', 'error'); }
+  };
+
+  const inspectUser = async (userId: number) => {
+    setInspectLoading(true);
+    try {
+      const res = await fetch(`${API}/admin/users/${userId}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) setSelectedUser(await res.json());
+    } catch { showToast('Failed to load user', 'error'); }
+    setInspectLoading(false);
+  };
+
+  const changeRole = async (userId: number, newRole: string) => {
+    try {
+      const res = await fetch(`${API}/admin/users/${userId}/role`, {
+        method: 'PUT', headers: authHeaders,
+        body: JSON.stringify({ role: newRole }),
+      });
+      if (res.ok) {
+        showToast(`Role updated to ${newRole}`);
+        loadUsers();
+        if (selectedUser?.id === userId) inspectUser(userId);
+      } else showToast('Failed to change role', 'error');
+    } catch { showToast('Network error', 'error'); }
   };
 
   const roleColor = (role: string) => {
@@ -54,6 +95,12 @@ export default function UsersManagement() {
 
   return (
     <div className="space-y-6">
+      {toast && (
+        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ${toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}>
+          {toast.message}
+        </div>
+      )}
+
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h3 className="text-lg font-bold text-white italic uppercase tracking-tighter flex items-center gap-2">
           <Users className="w-4 h-4 text-yellow-500" /> User Management
@@ -70,6 +117,7 @@ export default function UsersManagement() {
             placeholder="Search by name or email..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && loadUsers()}
             className="w-full pl-10 pr-4 py-2 bg-zinc-800 border border-zinc-700 rounded-xl text-sm text-white placeholder:text-zinc-600"
           />
         </div>
@@ -92,6 +140,93 @@ export default function UsersManagement() {
           <Search className="w-3 h-3" /> Search
         </button>
       </div>
+
+      {/* User Inspect Drawer */}
+      {selectedUser && (
+        <div className="bg-zinc-800/80 border border-zinc-700 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
+              <Eye className="w-4 h-4 text-yellow-500" /> User Detail
+            </h4>
+            <button onClick={() => setSelectedUser(null)} className="p-1 text-zinc-500 hover:text-white"><X className="w-4 h-4" /></button>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+            <div className="space-y-1">
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">Name</p>
+              <p className="text-white font-bold">{selectedUser.firstName} {selectedUser.lastName}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">Email</p>
+              <p className="text-zinc-300">{selectedUser.email}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">Role</p>
+              <select
+                value={selectedUser.role || ''}
+                onChange={e => changeRole(selectedUser.id, e.target.value)}
+                className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white"
+              >
+                <option value="ADMIN">ADMIN</option>
+                <option value="STAFF">STAFF</option>
+                <option value="COACH">COACH</option>
+                <option value="TEAM_MANAGER">TEAM_MANAGER</option>
+                <option value="PLAYER">PLAYER</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">Status</p>
+              <div className="flex items-center gap-2">
+                <span className={`text-[10px] font-bold uppercase ${selectedUser.isActive !== false ? 'text-green-400' : 'text-red-400'}`}>
+                  {selectedUser.isActive !== false ? 'Active' : 'Suspended'}
+                </span>
+                {selectedUser.emailConfirmed && <span className="text-[9px] text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded">✓ Email</span>}
+                {selectedUser.mustResetPassword && <span className="text-[9px] text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded">Reset PW</span>}
+              </div>
+            </div>
+          </div>
+
+          {selectedUser.userTag && (
+            <p className="text-[10px] text-yellow-500 font-mono">Tag: {selectedUser.userTag}</p>
+          )}
+
+          {/* Team memberships */}
+          {selectedUser.teamMemberships?.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">Team Memberships</p>
+              <div className="flex flex-wrap gap-2">
+                {selectedUser.teamMemberships.map((t: any) => (
+                  <span key={t.teamId} className="px-2 py-1 bg-zinc-900 border border-zinc-700 rounded-lg text-[10px] text-white">
+                    {t.teamName} <span className="text-zinc-500">({(t.role || '').replace(/_/g, ' ')})</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Player profile */}
+          {selectedUser.playerProfile && (
+            <div className="space-y-1">
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">Player Profile</p>
+              <div className="flex gap-3 text-[10px]">
+                <span className="text-zinc-300">Position: <span className="text-white font-bold">{selectedUser.playerProfile.position || 'N/A'}</span></span>
+                <span className="text-zinc-300">Status: <span className="text-white font-bold">{selectedUser.playerProfile.status}</span></span>
+                <span className="text-zinc-300">Verified: <span className={selectedUser.playerProfile.isVerified ? 'text-green-400' : 'text-red-400'}>{selectedUser.playerProfile.isVerified ? 'Yes' : 'No'}</span></span>
+                {selectedUser.playerProfile.teamName && <span className="text-zinc-300">Team: <span className="text-yellow-500">{selectedUser.playerProfile.teamName}</span></span>}
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-2 pt-2 border-t border-zinc-700">
+            <button onClick={() => toggleActive(selectedUser.id, selectedUser.isActive !== false)} className={`flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg ${selectedUser.isActive !== false ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'}`}>
+              {selectedUser.isActive !== false ? <><Ban className="w-3 h-3" /> Suspend</> : <><CheckCircle className="w-3 h-3" /> Activate</>}
+            </button>
+            <button onClick={() => deleteUser(selectedUser.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20">
+              <Trash2 className="w-3 h-3" /> Delete User
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Users Table */}
       <div className="overflow-x-auto">
@@ -139,20 +274,34 @@ export default function UsersManagement() {
                   </span>
                 </td>
                 <td className="py-3 px-4 text-right">
-                  <button
-                    onClick={() => toggleActive(u.id, u.is_active !== false && u.isActive !== false)}
-                    className={`px-3 py-1 text-[9px] font-bold uppercase rounded-lg transition-all ${
-                      (u.is_active !== false && u.isActive !== false)
-                        ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                        : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
-                    }`}
-                  >
-                    {(u.is_active !== false && u.isActive !== false) ? (
-                      <><Ban className="w-3 h-3 inline mr-1" />Suspend</>
-                    ) : (
-                      <><CheckCircle className="w-3 h-3 inline mr-1" />Activate</>
-                    )}
-                  </button>
+                  <div className="flex gap-1 justify-end">
+                    <button
+                      onClick={() => inspectUser(u.id)}
+                      className="px-2 py-1 text-[9px] font-bold uppercase rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition-all"
+                    >
+                      <Eye className="w-3 h-3 inline mr-0.5" /> Inspect
+                    </button>
+                    <button
+                      onClick={() => toggleActive(u.id, u.is_active !== false && u.isActive !== false)}
+                      className={`px-2 py-1 text-[9px] font-bold uppercase rounded-lg transition-all ${
+                        (u.is_active !== false && u.isActive !== false)
+                          ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                          : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
+                      }`}
+                    >
+                      {(u.is_active !== false && u.isActive !== false) ? (
+                        <><Ban className="w-3 h-3 inline mr-0.5" />Suspend</>
+                      ) : (
+                        <><CheckCircle className="w-3 h-3 inline mr-0.5" />Activate</>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => deleteUser(u.id)}
+                      className="px-2 py-1 text-[9px] font-bold uppercase rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-all"
+                    >
+                      <Trash2 className="w-3 h-3 inline" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
