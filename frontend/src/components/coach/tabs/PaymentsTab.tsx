@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CreditCard, Download, Receipt } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { calculateTax } from '../../../lib/tax';
+import PaymentConfirmModal from '../../shared/PaymentConfirmModal';
 
 type PaymentTab = 'cards' | 'events' | 'history';
 
@@ -12,6 +13,7 @@ export default function PaymentsTab({ team }: { team: any }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [payModal, setPayModal] = useState<{ type: 'player-card' | 'team-entry'; playerId?: number } | null>(null);
   const token = localStorage.getItem('dtached_token');
 
   useEffect(() => {
@@ -198,7 +200,7 @@ export default function PaymentsTab({ team }: { team: any }) {
                           <td className="px-4 py-3 text-right text-[10px] uppercase tracking-widest text-zinc-500">
                             {verified ? 'Covered' : (
                               <button
-                                onClick={() => payForPlayer(playerId)}
+                                onClick={() => setPayModal({ type: 'player-card', playerId })}
                                 disabled={checkoutLoading}
                                 className="px-3 py-1 bg-yellow-500 text-black font-black text-[10px] uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all"
                               >
@@ -348,6 +350,31 @@ export default function PaymentsTab({ team }: { team: any }) {
             </div>
           )}
         </>
+      )}
+    </div>
+
+      {/* Payment Confirmation Modal */}
+      {payModal && (
+        <PaymentConfirmModal
+          open={!!payModal}
+          onClose={() => setPayModal(null)}
+          onConfirm={async () => {
+            if (payModal.type === 'player-card' && payModal.playerId) {
+              await payForPlayer(payModal.playerId);
+            } else if (payModal.type === 'team-entry') {
+              await startTeamEntryCheckout();
+            }
+            setPayModal(null);
+          }}
+          title={payModal.type === 'player-card' ? 'Player Card Payment' : 'Team Entry Payment'}
+          description={payModal.type === 'player-card' ? 'Covering player card fee for a roster player' : 'Team entry fee for event registration'}
+          priceCents={
+            payModal.type === 'player-card'
+              ? (playerCardTier?.priceCents || playerCardTier?.price_cents || 0)
+              : (teamEntryTier?.priceCents || teamEntryTier?.price_cents || 0)
+          }
+          province={team?.provinceState || team?.province_state || 'QC'}
+        />
       )}
     </div>
   );
