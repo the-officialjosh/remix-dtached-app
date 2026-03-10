@@ -22,3 +22,10 @@ frontend/.env.*
 
 # OS
 .DS_Store
+
+# Root node_modules (if any)
+node_modules/
+
+# Internal planning markdown (local only)
+*.md
+!README.md
