@@ -90,7 +90,7 @@ public class CoachController {
     public ResponseEntity<List<PlayerSummaryDTO>> getFreeAgents(
             @RequestParam(required = false) String position
     ) {
-        return ResponseEntity.ok(playerService.getFreeAgents(position));
+        return ResponseEntity.ok(playerService.getFreeAgents(position, false));
     }
 
     // ---- Team requests ----
