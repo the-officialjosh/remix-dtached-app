@@ -76,10 +76,14 @@ export default function PlayerDirectory() {
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-zinc-700 overflow-hidden">
                   <img
-                    src={p.photoUrl || p.photo_url || `https://picsum.photos/seed/${p.id}/100/100`}
+                    src={p.photoUrl || p.photo_url || ''}
                     className="w-full h-full object-cover"
                     alt={p.firstName}
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                   />
+                  {!p.photoUrl && !p.photo_url && (
+                    <svg className="w-5 h-5 text-zinc-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-white truncate">{p.firstName} {p.lastName}</p>

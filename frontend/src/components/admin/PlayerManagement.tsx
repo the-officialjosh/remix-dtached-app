@@ -130,7 +130,10 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
           <div key={player.id} className="bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800 flex justify-between items-center group">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-zinc-800 overflow-hidden">
-                <img src={player.photo || `https://picsum.photos/seed/${player.id}/100/100`} className="w-full h-full object-cover" />
+                <img src={player.photo || ''} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                {!player.photo && (
+                  <svg className="w-5 h-5 text-zinc-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                )}
               </div>
               <div>
                 <p className="text-white font-bold text-xs">{player.name}</p>
@@ -145,8 +148,8 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
             <button
               onClick={() => setEditingPlayer({
                 ...player,
-                firstName: player.name?.split(' ')[0] || '',
-                lastName: player.name?.split(' ').slice(1).join(' ') || '',
+                firstName: player.firstName || player.name?.split(' ')[0] || '',
+                lastName: player.lastName || player.name?.split(' ').slice(1).join(' ') || '',
                 team_id: teams.find(t => t.name === player.team_name)?.id || null,
                 gender: player.gender || 'Boy',
                 dob: player.dob || '',

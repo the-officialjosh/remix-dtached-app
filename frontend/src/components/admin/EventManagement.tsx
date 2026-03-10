@@ -79,24 +79,36 @@ export default function EventManagement() {
     if (template) setForm(prev => ({ ...prev, ...template }));
   };
 
-  const handleBannerUpload = (file: File | undefined, isEdit?: boolean, eventId?: number) => {
+  const handleBannerUpload = async (file: File | undefined, isEdit?: boolean, eventId?: number) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
+    // Upload to bucket via the upload API
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const uploadRes = await fetch(`${API}/uploads/photos`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      if (!uploadRes.ok) throw new Error('Upload failed');
+      const { url } = await uploadRes.json();
+      // Prepend backend base for presigned/proxy URLs
+      const baseUrl = API?.replace('/api', '') || '';
+      const bannerUrl = url.startsWith('/api/') ? `${baseUrl}${url}` : url;
+
       if (isEdit && eventId) {
-        // Update existing event banner
         await fetch(`${API}/events/${eventId}`, {
           method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ bannerUrl: dataUrl })
+          body: JSON.stringify({ bannerUrl })
         });
         fetchEventDetail(eventId);
         fetchEvents();
       } else {
-        setForm(prev => ({ ...prev, bannerUrl: dataUrl }));
+        setForm(prev => ({ ...prev, bannerUrl }));
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (e) {
+      alert('Failed to upload banner image');
+    }
   };
 
   const handleCreate = async () => {

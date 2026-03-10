@@ -1,11 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowRightLeft, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { ArrowRightLeft, CheckCircle, XCircle } from 'lucide-react';
+import { cn } from '../../lib/utils';
 import { API_URL as API } from '../../lib/api';
 
 export default function TransferQueue() {
   const [transfers, setTransfers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const token = localStorage.getItem('dtached_token');
+
+  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
 
   useEffect(() => {
     fetch(`${API}/admin/requests`, { headers: { Authorization: `Bearer ${token}` } })
@@ -16,11 +24,19 @@ export default function TransferQueue() {
   }, [token]);
 
   const handleTransfer = async (id: number, action: 'approve' | 'reject') => {
-    await fetch(`${API}/admin/requests/${id}/${action}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    });
-    setTransfers(transfers.filter(t => t.id !== id));
+    setActionLoading(id);
+    try {
+      const res = await fetch(`${API}/admin/requests/${id}/${action}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`Failed to ${action} transfer`);
+      showToast(`Transfer ${action}d successfully`);
+      setTransfers(transfers.filter(t => t.id !== id));
+    } catch (e: any) {
+      showToast(e.message || `Failed to ${action} transfer`, 'error');
+    }
+    setActionLoading(null);
   };
 
   if (loading) {
@@ -33,6 +49,15 @@ export default function TransferQueue() {
 
   return (
     <div className="space-y-6">
+      {toast && (
+        <div className={cn(
+          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl",
+          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
+        )}>
+          {toast.message}
+        </div>
+      )}
+
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold text-white italic uppercase tracking-tighter flex items-center gap-2">
           <ArrowRightLeft className="w-4 h-4 text-yellow-500" /> Transfer Queue
@@ -63,13 +88,15 @@ export default function TransferQueue() {
               <div className="flex gap-2">
                 <button
                   onClick={() => handleTransfer(t.id, 'approve')}
-                  className="flex items-center gap-1 px-4 py-2 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 transition-all"
+                  disabled={actionLoading === t.id}
+                  className="flex items-center gap-1 px-4 py-2 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 transition-all disabled:opacity-50"
                 >
                   <CheckCircle className="w-3 h-3" /> Approve
                 </button>
                 <button
                   onClick={() => handleTransfer(t.id, 'reject')}
-                  className="flex items-center gap-1 px-4 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all"
+                  disabled={actionLoading === t.id}
+                  className="flex items-center gap-1 px-4 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all disabled:opacity-50"
                 >
                   <XCircle className="w-3 h-3" /> Reject
                 </button>

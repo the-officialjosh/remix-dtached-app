@@ -7,6 +7,7 @@ import { API_URL as API } from '../../lib/api';
 const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
   const [editingTeam, setEditingTeam] = useState<any | null>(null);
   const [adminTeams, setAdminTeams] = useState<any[]>([]);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const token = localStorage.getItem('dtached_token');
 
   const authHeaders = {
@@ -14,7 +15,17 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
     Authorization: `Bearer ${token}`,
   };
 
-  // Load all teams from admin endpoint (includes status)
+  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const refreshTeams = () => {
+    fetch(`${API}/admin/teams`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(res => res.ok ? res.json() : [])
+      .then(setAdminTeams);
+  };
+
   useEffect(() => {
     fetch(`${API}/admin/teams`, { headers: { Authorization: `Bearer ${token}` } })
       .then(res => res.ok ? res.json() : [])
@@ -23,26 +34,31 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
   }, [teams, token]);
 
   const handleApprove = async (teamId: number) => {
-    await fetch(`${API}/admin/teams/${teamId}/approve`, {
-      method: 'PUT',
-      headers: authHeaders,
-    });
-    onUpdate();
-    // Refresh admin teams
-    fetch(`${API}/admin/teams`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(res => res.ok ? res.json() : [])
-      .then(setAdminTeams);
+    try {
+      const res = await fetch(`${API}/admin/teams/${teamId}/approve`, {
+        method: 'PUT', headers: authHeaders,
+      });
+      if (!res.ok) throw new Error('Failed to approve team');
+      showToast('Team approved successfully');
+      onUpdate();
+      refreshTeams();
+    } catch (e: any) {
+      showToast(e.message || 'Failed to approve team', 'error');
+    }
   };
 
   const handleReject = async (teamId: number) => {
-    await fetch(`${API}/admin/teams/${teamId}/reject`, {
-      method: 'PUT',
-      headers: authHeaders,
-    });
-    onUpdate();
-    fetch(`${API}/admin/teams`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(res => res.ok ? res.json() : [])
-      .then(setAdminTeams);
+    try {
+      const res = await fetch(`${API}/admin/teams/${teamId}/reject`, {
+        method: 'PUT', headers: authHeaders,
+      });
+      if (!res.ok) throw new Error('Failed to reject team');
+      showToast('Team rejected');
+      onUpdate();
+      refreshTeams();
+    } catch (e: any) {
+      showToast(e.message || 'Failed to reject team', 'error');
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -58,17 +74,20 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
       bio: editingTeam.bio || '',
     };
 
-    await fetch(editingTeam?.id ? `${API}/admin/teams/${editingTeam.id}` : `${API}/admin/teams`, {
-      method: editingTeam?.id ? 'PUT' : 'POST',
-      headers: authHeaders,
-      body: JSON.stringify(payload)
-    });
-    setEditingTeam(null);
-    onUpdate();
-    // Refresh admin teams
-    fetch(`${API}/admin/teams`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(res => res.ok ? res.json() : [])
-      .then(setAdminTeams);
+    try {
+      const res = await fetch(editingTeam?.id ? `${API}/admin/teams/${editingTeam.id}` : `${API}/admin/teams`, {
+        method: editingTeam?.id ? 'PUT' : 'POST',
+        headers: authHeaders,
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Failed to save team');
+      showToast(editingTeam.id ? 'Team updated' : 'Team created');
+      setEditingTeam(null);
+      onUpdate();
+      refreshTeams();
+    } catch (e: any) {
+      showToast(e.message || 'Failed to save team', 'error');
+    }
   };
 
   const statusIcon = (status: string) => {
@@ -83,6 +102,16 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
 
   return (
     <div className="space-y-6">
+      {/* Toast */}
+      {toast && (
+        <div className={cn(
+          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl transition-all animate-in slide-in-from-right",
+          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
+        )}>
+          {toast.message}
+        </div>
+      )}
+
       <div className="flex justify-between items-center">
         <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Team Management</h3>
         <button 
@@ -164,11 +193,8 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
                 )}>{team.status || 'PENDING'}</span>
               </div>
             </div>
-            {team.invite_code && (
-              <p className="text-[10px] text-zinc-600 font-mono mb-2">Code: {team.invite_code || team.inviteCode}</p>
-            )}
-            {!team.invite_code && team.inviteCode && (
-              <p className="text-[10px] text-zinc-600 font-mono mb-2">Code: {team.inviteCode}</p>
+            {(team.invite_code || team.inviteCode) && (
+              <p className="text-[10px] text-zinc-600 font-mono mb-2">Code: {team.inviteCode || team.invite_code}</p>
             )}
             {(team.coachName || team.coach_name) && (
               <p className="text-[10px] text-zinc-500 mb-2">Coach: {team.coachName || team.coach_name}</p>
