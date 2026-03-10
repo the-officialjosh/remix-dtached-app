@@ -148,4 +148,21 @@ public class TeamService {
 
         return staff.getTeam();
     }
+
+    /**
+     * Get a specific team the user manages (multi-team aware).
+     */
+    public Team getManagedTeam(String email, Long teamId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        TeamStaff staff = teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
+                .orElseThrow(() -> new RuntimeException("You are not staff on this team"));
+
+        return staff.getTeam();
+    }
+
+    public TeamDTO getTeamById(String email, Long teamId) {
+        return teamMapper.toDTO(getManagedTeam(email, teamId));
+    }
 }

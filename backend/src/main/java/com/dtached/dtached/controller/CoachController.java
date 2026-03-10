@@ -42,6 +42,13 @@ public class CoachController {
         return ResponseEntity.ok(teamService.getMyTeam(auth.getName()));
     }
 
+    /** Multi-team aware: get a specific team by ID (must be staff on it). */
+    @GetMapping("/api/my/team/{teamId}")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<TeamDTO> getTeamById(Authentication auth, @PathVariable Long teamId) {
+        return ResponseEntity.ok(teamService.getTeamById(auth.getName(), teamId));
+    }
+
     @PutMapping("/api/my/team")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<TeamDTO> updateMyTeam(
@@ -272,7 +279,9 @@ public class CoachController {
         List<Map<String, Object>> teams = new java.util.ArrayList<>();
         for (TeamStaff s : staffEntries) {
             Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", s.getTeam().getId());
             m.put("teamId", s.getTeam().getId());
+            m.put("name", s.getTeam().getName());
             m.put("teamName", s.getTeam().getName());
             m.put("teamTag", s.getTeam().getTeamTag());
             m.put("city", s.getTeam().getCity());

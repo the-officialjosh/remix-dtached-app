@@ -81,7 +81,8 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
   const loadSelectedTeamData = useCallback(async () => {
     if (!selectedTeamId || !token) return;
     try {
-      const res = await fetch(`${API}/my/team`, { headers: authHeaders });
+      // Use team-scoped endpoint so switching teams actually loads the right data
+      const res = await fetch(`${API}/my/team/${selectedTeamId}`, { headers: authHeaders });
       if (res.ok) setTeam(await res.json());
 
       const reqRes = await fetch(`${API}/my/team/requests`, { headers: authHeaders });
