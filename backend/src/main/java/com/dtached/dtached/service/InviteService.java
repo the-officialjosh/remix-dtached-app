@@ -84,10 +84,8 @@ public class InviteService {
             invite.setStatus("USED");
             teamInviteRepository.save(invite);
         } else {
-            // 2. Try static team code
-            targetTeam = teamRepository.findAll().stream()
-                    .filter(t -> code.equalsIgnoreCase(t.getInviteCode()))
-                    .findFirst()
+            // 2. Try static player invite code (on team record)
+            targetTeam = teamRepository.findByInviteCode(code.toUpperCase().trim())
                     .orElseThrow(() -> new RuntimeException("Invalid invite code"));
         }
 
