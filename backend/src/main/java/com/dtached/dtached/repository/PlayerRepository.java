@@ -28,4 +28,6 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     // Leaderboard: players on teams of a given tournament type
     @Query("SELECT p FROM Player p JOIN p.team t WHERE t.type = :type")
     List<Player> findByTeamType(@Param("type") String type);
+
+    Optional<Player> findByPlayerTag(String playerTag);
 }

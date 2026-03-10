@@ -108,6 +108,12 @@ public class PlayerService {
         return playerMapper.toDTO(player);
     }
 
+    public PlayerDTO getPlayerByTag(String tag) {
+        Player player = playerRepository.findByPlayerTag(tag.trim().toUpperCase())
+                .orElseThrow(() -> new RuntimeException("No player found with tag: " + tag));
+        return playerMapper.toDTO(player);
+    }
+
     public List<PlayerSummaryDTO> getFreeAgents(String position) {
         List<Player> agents;
         if (position != null && !position.isBlank()) {

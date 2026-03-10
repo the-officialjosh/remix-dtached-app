@@ -46,6 +46,15 @@ public class PlayerController {
     }
 
     /**
+     * Look up a player by their unique player tag.
+     * Coaches use this to add players to their team.
+     */
+    @GetMapping("/by-tag/{tag}")
+    public ResponseEntity<PlayerDTO> getPlayerByTag(@PathVariable String tag) {
+        return ResponseEntity.ok(playerService.getPlayerByTag(tag));
+    }
+
+    /**
      * Browse free agents. Optionally filter by position.
      */
     @GetMapping("/free-agents")

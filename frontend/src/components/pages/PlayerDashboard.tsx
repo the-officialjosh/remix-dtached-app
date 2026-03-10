@@ -293,14 +293,73 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers }: any) {
 
 function TeamTab({ player, teamDetails, teamRequests }: any) {
   const teamName = player.team_name || player.teamName;
-  
+  const token = localStorage.getItem('dtached_token');
+  const [inviteCode, setInviteCode] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [joinMsg, setJoinMsg] = useState('');
+  const [joinError, setJoinError] = useState('');
+
+  const handleJoin = async () => {
+    if (!inviteCode.trim() || !token) return;
+    setJoining(true);
+    setJoinError('');
+    setJoinMsg('');
+    try {
+      const res = await fetch(`${API}/invites/${encodeURIComponent(inviteCode.trim().toUpperCase())}/accept`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || data.error || 'Invalid invite code');
+      }
+      const data = await res.json();
+      setJoinMsg(data.message || 'Joined team!');
+    } catch (err: any) {
+      setJoinError(err.message || 'Failed to join team');
+    }
+    setJoining(false);
+  };
+
   if (!teamName) {
     return (
-      <div className="space-y-4">
-        <p className="text-zinc-400 text-sm">You are not currently assigned to a team.</p>
+      <div className="space-y-6">
+        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Join a Team</h3>
+        <p className="text-sm text-zinc-400">You are not currently assigned to a team. Enter an invite code from your coach to join.</p>
+
+        <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-6 space-y-4">
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Team Invite Code</p>
+          <div className="flex gap-3">
+            <input
+              placeholder="Enter invite code"
+              value={inviteCode}
+              onChange={e => setInviteCode(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleJoin()}
+              className="flex-1 bg-zinc-900 border border-zinc-700 px-4 py-3 rounded-xl text-sm text-white font-mono uppercase tracking-widest placeholder:text-zinc-600 focus:outline-none focus:border-yellow-500/50"
+            />
+            <button
+              onClick={handleJoin}
+              disabled={joining || !inviteCode.trim()}
+              className="px-6 py-3 bg-yellow-500 text-black font-black text-xs uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50"
+            >
+              {joining ? 'Joining...' : 'Join Team'}
+            </button>
+          </div>
+
+          {joinMsg && (
+            <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-xl text-sm text-green-400 font-bold">
+              {joinMsg}
+            </div>
+          )}
+          {joinError && (
+            <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400">
+              <AlertTriangle className="w-4 h-4 shrink-0" /> {joinError}
+            </div>
+          )}
+        </div>
+
         {teamRequests.length > 0 && (
           <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-500/5 text-sm text-blue-400">
-            You have {teamRequests.length} pending team request{teamRequests.length === 1 ? '' : 's'} in the Notifications tab.
+            You have {teamRequests.length} pending team request{teamRequests.length === 1 ? '' : 's'} — check the Notifications tab.
           </div>
         )}
       </div>
