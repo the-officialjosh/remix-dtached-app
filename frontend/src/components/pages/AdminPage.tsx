@@ -12,14 +12,15 @@ import UsersManagement from '../admin/UsersManagement';
 import RevenuePanel from '../admin/RevenuePanel';
 import EventManagement from '../admin/EventManagement';
 import AdminSettings from '../admin/AdminSettings';
+import RosterMovementLog from '../admin/RosterMovementLog';
 import {
   Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, Heart,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
-  LayoutDashboard, TrendingUp, ArrowRight, Activity
+  LayoutDashboard, TrendingUp, ArrowRight, ArrowRightLeft, Activity
 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
-type SubTab = 'overview' | 'teams' | 'requests' | 'matches' | 'players' | 'users' | 'events' | 'revenue' | 'games' | 'settings';
+type SubTab = 'overview' | 'teams' | 'requests' | 'matches' | 'movements' | 'players' | 'users' | 'events' | 'revenue' | 'games' | 'settings';
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -320,6 +321,7 @@ export default function AdminPage({
     { key: 'games', label: 'Games', icon: Gamepad2 },
     { key: 'requests', label: 'Requests', icon: ClipboardList },
     { key: 'matches', label: 'Interest Log', icon: Heart },
+    { key: 'movements', label: 'Movements', icon: ArrowRightLeft },
     { key: 'revenue', label: 'Revenue', icon: DollarSign },
     { key: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -361,6 +363,7 @@ export default function AdminPage({
           {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} />}
           {currentTab === 'requests' && <RequestApprovals />}
           {currentTab === 'matches' && <MatchApprovals />}
+          {currentTab === 'movements' && <RosterMovementLog />}
           {currentTab === 'players' && <PlayerManagement teams={teams} onUpdate={onUpdate} />}
           {currentTab === 'games' && <GameManagement teams={teams} games={games} players={players} onUpdate={onUpdate} />}
           {currentTab === 'users' && <UsersManagement />}

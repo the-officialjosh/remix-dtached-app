@@ -15,6 +15,7 @@ public class MatchingService {
     private final PlayerInterestRepository interestRepo;
     private final PlayerRepository playerRepo;
     private final TeamRepository teamRepo;
+    private final RosterMovementRepository rosterMovementRepo;
 
     /**
      * Coach expresses interest in a free agent.
@@ -146,6 +147,17 @@ public class MatchingService {
             o.setStatus("APPROVED");
             interestRepo.save(o);
         });
+
+        // Audit trail
+        rosterMovementRepo.save(RosterMovement.builder()
+                .playerId(player.getId())
+                .playerName(player.getFirstName() + " " + player.getLastName())
+                .teamId(team.getId())
+                .teamName(team.getName())
+                .movementType("JOIN")
+                .source("MATCH_APPROVAL")
+                .notes("Admin approved mutual interest match")
+                .build());
     }
 
     /**

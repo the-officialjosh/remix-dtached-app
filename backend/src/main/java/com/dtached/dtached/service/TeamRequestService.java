@@ -5,6 +5,7 @@ import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.TeamRequest;
 import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.model.User;
+import com.dtached.dtached.model.RosterMovement;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ public class TeamRequestService {
     private final PlayerRepository playerRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final RosterMovementRepository rosterMovementRepository;
 
     /**
      * Coach sends a request to a free-agent player (secondary channel).
@@ -108,6 +110,17 @@ public class TeamRequestService {
                     r.setStatus("REJECTED");
                     teamRequestRepository.save(r);
                 });
+
+        // Audit trail
+        rosterMovementRepository.save(RosterMovement.builder()
+                .playerId(player.getId())
+                .playerName(player.getFirstName() + " " + player.getLastName())
+                .teamId(request.getTeam().getId())
+                .teamName(request.getTeam().getName())
+                .movementType("JOIN")
+                .source("COACH_REQUEST")
+                .notes("Player accepted coach-initiated team request")
+                .build());
     }
 
     /**
@@ -193,6 +206,19 @@ public class TeamRequestService {
                     "Your join request has been approved. You are now on the roster of " + request.getTeam().getName() + ".",
                     null);
         }
+
+        // Audit trail
+        rosterMovementRepository.save(RosterMovement.builder()
+                .playerId(player.getId())
+                .playerName(player.getFirstName() + " " + player.getLastName())
+                .teamId(request.getTeam().getId())
+                .teamName(request.getTeam().getName())
+                .movementType("JOIN")
+                .source("INVITE_CODE")
+                .performedByUserId(coach.getId())
+                .performedByName(coach.getFirstName() + " " + coach.getLastName())
+                .notes("Coach approved player join request via invite code")
+                .build());
     }
 
     /**

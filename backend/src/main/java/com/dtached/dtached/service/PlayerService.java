@@ -9,7 +9,9 @@ import com.dtached.dtached.model.ReleaseRecord;
 import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.User;
 import com.dtached.dtached.repository.PlayerRepository;
+import com.dtached.dtached.model.RosterMovement;
 import com.dtached.dtached.repository.ReleaseRecordRepository;
+import com.dtached.dtached.repository.RosterMovementRepository;
 import com.dtached.dtached.repository.TeamRepository;
 import com.dtached.dtached.repository.TeamRequestRepository;
 import com.dtached.dtached.repository.UserRepository;
@@ -28,6 +30,7 @@ public class PlayerService {
 
     private final PlayerRepository playerRepository;
     private final ReleaseRecordRepository releaseRecordRepository;
+    private final RosterMovementRepository rosterMovementRepository;
     private final NotificationService notificationService;
     private final PlayerMapper playerMapper;
     private final UserRepository userRepository;
@@ -253,6 +256,19 @@ public class PlayerService {
                     staff.getFirstName() + " " + staff.getLastName() + " released you from " + teamName + ". You are now a free agent.",
                     null);
         }
+
+        // Unified audit trail
+        rosterMovementRepository.save(RosterMovement.builder()
+                .playerId(player.getId())
+                .playerName(player.getFirstName() + " " + player.getLastName())
+                .teamId(record.getTeamId())
+                .teamName(teamName)
+                .movementType("RELEASE")
+                .source("COACH_RELEASE")
+                .performedByUserId(staff.getId())
+                .performedByName(staff.getFirstName() + " " + staff.getLastName())
+                .notes("Player released by staff member")
+                .build());
     }
 
     /**

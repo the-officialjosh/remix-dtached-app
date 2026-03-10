@@ -2,6 +2,7 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.dto.*;
 import com.dtached.dtached.model.PlayerInterest;
+import com.dtached.dtached.model.RosterMovement;
 import com.dtached.dtached.model.TeamOnboardingRequest;
 import com.dtached.dtached.model.TeamRequest;
 import com.dtached.dtached.repository.PlayerRepository;
@@ -35,6 +36,7 @@ public class AdminController {
     private final PaymentService paymentService;
     private final com.dtached.dtached.repository.TeamStaffRepository teamStaffRepository;
     private final com.dtached.dtached.repository.PlatformSettingRepository platformSettingRepository;
+    private final com.dtached.dtached.repository.RosterMovementRepository rosterMovementRepository;
 
     // ─── Dashboard ───
     @GetMapping("/dashboard")
@@ -359,5 +361,11 @@ public class AdminController {
             platformSettingRepository.save(setting);
         }
         return ResponseEntity.ok(Map.of("message", "Settings updated"));
+    }
+
+    // ─── Roster Movement Audit Trail ───
+    @GetMapping("/roster-movements")
+    public ResponseEntity<List<RosterMovement>> getRosterMovements() {
+        return ResponseEntity.ok(rosterMovementRepository.findAllByOrderByCreatedAtDesc());
     }
 }
