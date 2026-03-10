@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
-import { API_URL as API } from '../../lib/api';
+import { API_URL as API, uploadImage } from '../../lib/api';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
@@ -733,12 +733,18 @@ function SettingsTab({ player, token, onRefresh }: any) {
     setSaved(false);
   };
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setPhotoPreview(reader.result as string);
-      reader.readAsDataURL(file);
+      try {
+        const url = await uploadImage(file);
+        setPhotoPreview(url);
+      } catch {
+        // Fallback: read as data URL
+        const reader = new FileReader();
+        reader.onloadend = () => setPhotoPreview(reader.result as string);
+        reader.readAsDataURL(file);
+      }
     }
   };
 

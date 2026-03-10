@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Edit3, Save, Shield, Check, Copy, AlertTriangle, Users } from 'lucide-react';
-import { API_URL as API } from '../../../lib/api';
+import { API_URL as API, uploadImage } from '../../../lib/api';
 
 export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () => void }) {
   const [editing, setEditing] = useState(false);
@@ -41,16 +41,23 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
     }
   };
 
-  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setProfileForm((prev) => ({ ...prev, logoUrl: reader.result as string }));
+    try {
+      const url = await uploadImage(file);
+      setProfileForm((prev) => ({ ...prev, logoUrl: url }));
       setSaveMessage('');
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      // Fallback: read as data URL
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfileForm((prev) => ({ ...prev, logoUrl: reader.result as string }));
+        setSaveMessage('');
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const saveProfile = async () => {

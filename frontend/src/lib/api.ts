@@ -27,3 +27,49 @@ export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
 }
 
 
+/**
+ * Upload an image file to Railway Bucket storage.
+ * Falls back to base64 data URL if bucket is not configured (local dev).
+ * Returns the public URL or data URL of the image.
+ */
+export async function uploadImage(file: File): Promise<string> {
+  const token = localStorage.getItem('dtached_token');
+
+  // Try bucket upload first
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch(`${API_URL}/uploads/image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      return data.url;
+    }
+
+    // 503 = bucket not configured, fall back to base64
+    if (res.status === 503) {
+      return fileToBase64(file);
+    }
+
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Upload failed');
+  } catch (e: any) {
+    // Network error — fall back to base64
+    if (e.message === 'Upload failed') throw e;
+    return fileToBase64(file);
+  }
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}

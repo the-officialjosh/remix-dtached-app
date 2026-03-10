@@ -92,6 +92,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/interests/my").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/interests/team/*").hasAnyRole("COACH", "TEAM_MANAGER")
 
+                    // Uploads
+                    .requestMatchers(HttpMethod.POST, "/api/uploads/**").authenticated()
+
                     // Payments
                     .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/payments/tiers").permitAll()
