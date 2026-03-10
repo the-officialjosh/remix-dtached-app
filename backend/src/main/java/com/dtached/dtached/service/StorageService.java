@@ -6,19 +6,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
+import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,12 +43,14 @@ public class StorageService {
     private String region;
 
     private S3Client s3;
+    private S3Presigner presigner;
     private boolean enabled = false;
 
     private static final Set<String> ALLOWED_TYPES = Set.of(
             "image/jpeg", "image/png", "image/webp", "image/gif"
     );
     private static final long MAX_SIZE = 5 * 1024 * 1024; // 5MB
+    private static final Duration PRESIGN_DURATION = Duration.ofDays(7);
 
     @PostConstruct
     public void init() {
@@ -56,13 +59,24 @@ public class StorageService {
             return;
         }
 
+        var creds = StaticCredentialsProvider.create(
+                AwsBasicCredentials.create(accessKey, secretKey)
+        );
+        URI endpointUri = URI.create(endpoint);
+        Region awsRegion = Region.of(region);
+
         this.s3 = S3Client.builder()
-                .endpointOverride(URI.create(endpoint))
-                .region(Region.of(region))
-                .credentialsProvider(StaticCredentialsProvider.create(
-                        AwsBasicCredentials.create(accessKey, secretKey)
-                ))
+                .endpointOverride(endpointUri)
+                .region(awsRegion)
+                .credentialsProvider(creds)
                 .build();
+
+        this.presigner = S3Presigner.builder()
+                .endpointOverride(endpointUri)
+                .region(awsRegion)
+                .credentialsProvider(creds)
+                .build();
+
         this.enabled = true;
         log.info("Storage bucket '{}' configured at {}", bucketName, endpoint);
     }
@@ -80,7 +94,6 @@ public class StorageService {
             throw new IllegalStateException("Storage bucket is not configured");
         }
 
-        // Validate
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_TYPES.contains(contentType)) {
             throw new IllegalArgumentException("File type not allowed. Only JPEG, PNG, WEBP, GIF accepted.");
@@ -89,7 +102,6 @@ public class StorageService {
             throw new IllegalArgumentException("File too large. Maximum 5MB allowed.");
         }
 
-        // Generate unique key
         String ext = switch (contentType) {
             case "image/jpeg" -> ".jpg";
             case "image/png" -> ".png";
@@ -99,7 +111,6 @@ public class StorageService {
         };
         String key = folder + "/" + UUID.randomUUID() + ext;
 
-        // Upload
         PutObjectRequest putRequest = PutObjectRequest.builder()
                 .bucket(bucketName)
                 .key(key)
@@ -107,32 +118,29 @@ public class StorageService {
                 .build();
 
         s3.putObject(putRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
-
-        // Return just the key — the controller builds the proxy URL
         return key;
     }
 
     /**
-     * Get a file from the bucket as a stream.
+     * Generate a presigned URL for reading a file from the bucket.
+     * Valid for 7 days. Free egress — served directly from bucket.
      */
-    public FileDownload getFile(String key) {
+    public String getPresignedUrl(String key) {
         if (!enabled) {
             throw new IllegalStateException("Storage bucket is not configured");
         }
 
-        ResponseInputStream<GetObjectResponse> response = s3.getObject(
-                GetObjectRequest.builder()
-                        .bucket(bucketName)
-                        .key(key)
+        PresignedGetObjectRequest presigned = presigner.presignGetObject(
+                GetObjectPresignRequest.builder()
+                        .signatureDuration(PRESIGN_DURATION)
+                        .getObjectRequest(GetObjectRequest.builder()
+                                .bucket(bucketName)
+                                .key(key)
+                                .build())
                         .build()
         );
 
-        GetObjectResponse metadata = response.response();
-        return new FileDownload(
-                response,
-                metadata.contentType(),
-                metadata.contentLength()
-        );
+        return presigned.url().toString();
     }
 
     /**
@@ -150,6 +158,4 @@ public class StorageService {
             log.warn("Failed to delete file '{}': {}", key, e.getMessage());
         }
     }
-
-    public record FileDownload(InputStream stream, String contentType, long contentLength) {}
 }

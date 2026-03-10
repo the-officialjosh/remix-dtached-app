@@ -2,15 +2,14 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.service.StorageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URI;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api")
@@ -21,7 +20,7 @@ public class UploadController {
 
     /**
      * Upload an image file to Railway Bucket storage.
-     * Returns a proxy URL that serves the file through the backend.
+     * Returns a proxy URL that, when accessed, redirects to a presigned bucket URL.
      */
     @PostMapping("/uploads/image")
     public ResponseEntity<Map<String, String>> uploadImage(
@@ -36,7 +35,7 @@ public class UploadController {
             }
 
             String key = storageService.uploadFile(file, folder);
-            // Return a backend proxy URL instead of direct bucket URL
+            // Return a backend URL that will redirect to a presigned URL
             String proxyUrl = "/api/files/" + key;
             return ResponseEntity.ok(Map.of("url", proxyUrl));
         } catch (IllegalArgumentException e) {
@@ -49,13 +48,12 @@ public class UploadController {
     }
 
     /**
-     * Serve a file from the bucket (proxy).
-     * This is a public endpoint — images need to be loadable by browsers.
+     * Redirect to a presigned URL for the requested file.
+     * Free bucket egress — file is served directly from Railway bucket.
      */
     @GetMapping("/files/**")
-    public ResponseEntity<byte[]> serveFile(jakarta.servlet.http.HttpServletRequest request) {
+    public ResponseEntity<Void> serveFile(jakarta.servlet.http.HttpServletRequest request) {
         try {
-            // Extract the key from the URL path (everything after /api/files/)
             String fullPath = request.getRequestURI();
             String key = fullPath.substring(fullPath.indexOf("/api/files/") + "/api/files/".length());
 
@@ -63,13 +61,11 @@ public class UploadController {
                 return ResponseEntity.badRequest().build();
             }
 
-            StorageService.FileDownload download = storageService.getFile(key);
-            byte[] data = download.stream().readAllBytes();
+            String presignedUrl = storageService.getPresignedUrl(key);
 
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_TYPE, download.contentType())
-                    .cacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic())
-                    .body(data);
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create(presignedUrl))
+                    .build();
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
