@@ -12,9 +12,9 @@ ALTER TABLE players ADD COLUMN player_tag VARCHAR(10) UNIQUE;
 ALTER TABLE teams ADD COLUMN team_tag VARCHAR(20) UNIQUE;
 
 -- Generate player tags for existing players
-UPDATE players SET player_tag = 'PLR-' || UPPER(SUBSTRING(MD5(CAST(id AS TEXT)) FROM 1 FOR 5))
+UPDATE players SET player_tag = 'PLR-' || LPAD(CAST(id AS VARCHAR), 5, '0')
 WHERE player_tag IS NULL;
 
 -- Generate team tags for existing teams
-UPDATE teams SET team_tag = 'DTX-' || UPPER(SUBSTRING(MD5(CAST(id AS TEXT)) FROM 1 FOR 5))
+UPDATE teams SET team_tag = 'DTX-' || LPAD(CAST(id AS VARCHAR), 5, '0')
 WHERE team_tag IS NULL;

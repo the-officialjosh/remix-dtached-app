@@ -4,7 +4,7 @@ import type { Player, TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
 
 const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; teams: TeamStandings[]; onUpdate: () => void }) => {
-  const [editingPlayer, setEditingPlayer] = useState<Partial<Player> | null>(null);
+  const [editingPlayer, setEditingPlayer] = useState<any | null>(null);
   const token = localStorage.getItem('dtached_token');
 
   const authHeaders = {
@@ -16,19 +16,22 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
     e.preventDefault();
     if (!editingPlayer) return;
 
-    if (editingPlayer.id) {
-      // Update existing player via admin endpoint
-      await fetch(`${API}/admin/players/${editingPlayer.id}`, {
-        method: 'PUT',
-        headers: authHeaders,
-        body: JSON.stringify({
-          firstName: editingPlayer.name?.split(' ')[0],
-          lastName: editingPlayer.name?.split(' ').slice(1).join(' '),
-          position: editingPlayer.position,
-          jerseyNumber: editingPlayer.number,
-        })
-      });
-    }
+    const payload = {
+      firstName: editingPlayer.firstName || '',
+      lastName: editingPlayer.lastName || '',
+      position: editingPlayer.position || '',
+      jerseyNumber: editingPlayer.number ?? null,
+      teamId: editingPlayer.team_id || null,
+      dob: editingPlayer.dob || '',
+      gender: editingPlayer.gender || '',
+    };
+
+    await fetch(editingPlayer.id ? `${API}/admin/players/${editingPlayer.id}` : `${API}/admin/players`, {
+      method: editingPlayer.id ? 'PUT' : 'POST',
+      headers: authHeaders,
+      body: JSON.stringify(payload)
+    });
+
     setEditingPlayer(null);
     onUpdate();
   };
@@ -38,7 +41,7 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
       <div className="flex justify-between items-center">
         <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Player Profiles</h3>
         <button 
-          onClick={() => setEditingPlayer({ name: '', number: 0, position: 'WR', team_name: teams[0]?.name })}
+          onClick={() => setEditingPlayer({ firstName: '', lastName: '', number: 0, position: 'WR', team_name: '', team_id: null, dob: '', gender: 'Boy' })}
           className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 transition-all"
         >
           <Plus className="w-4 h-4" /> Create Profile
@@ -49,10 +52,17 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
         <form onSubmit={handleSave} className="bg-zinc-800/50 p-6 rounded-3xl border border-zinc-700 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <input 
-              placeholder="Player Name" 
+              placeholder="First Name" 
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
-              value={editingPlayer.name || ''}
-              onChange={e => setEditingPlayer({...editingPlayer, name: e.target.value})}
+              value={editingPlayer.firstName || ''}
+              onChange={e => setEditingPlayer({...editingPlayer, firstName: e.target.value})}
+              required
+            />
+            <input 
+              placeholder="Last Name" 
+              className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
+              value={editingPlayer.lastName || ''}
+              onChange={e => setEditingPlayer({...editingPlayer, lastName: e.target.value})}
               required
             />
             <input 
@@ -80,13 +90,14 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
             </select>
             <select 
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
-              value={teams.find(t => t.name === editingPlayer.team_name)?.id || ''}
+              value={editingPlayer.team_id || teams.find(t => t.name === editingPlayer.team_name)?.id || ''}
               onChange={e => {
-                const team = teams.find(t => t.id === parseInt(e.target.value));
+                const selectedId = parseInt(e.target.value);
+                const team = teams.find(t => t.id === selectedId);
                 setEditingPlayer({...editingPlayer, team_name: team?.name, team_id: team?.id} as any);
               }}
             >
-              <option value="">Select Team</option>
+              <option value="">No Team</option>
               {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
             <input 
@@ -131,7 +142,17 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
                 </div>
               </div>
             </div>
-            <button onClick={() => setEditingPlayer(player)} className="p-2 text-zinc-500 hover:text-yellow-500 transition-colors">
+            <button
+              onClick={() => setEditingPlayer({
+                ...player,
+                firstName: player.name?.split(' ')[0] || '',
+                lastName: player.name?.split(' ').slice(1).join(' ') || '',
+                team_id: teams.find(t => t.name === player.team_name)?.id || null,
+                gender: player.gender || 'Boy',
+                dob: player.dob || '',
+              })}
+              className="p-2 text-zinc-500 hover:text-yellow-500 transition-colors"
+            >
               <Edit2 className="w-3 h-3" />
             </button>
           </div>

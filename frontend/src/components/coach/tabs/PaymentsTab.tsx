@@ -1,8 +1,103 @@
-import React, { useState } from 'react';
-import { CreditCard, Receipt, Download, AlertCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, CreditCard, Download, Receipt } from 'lucide-react';
+import { API_URL as API } from '../../../lib/api';
+
+type PaymentTab = 'cards' | 'events' | 'history';
 
 export default function PaymentsTab({ team }: { team: any }) {
-  const [subTab, setSubTab] = useState<'cards' | 'events' | 'history'>('cards');
+  const [subTab, setSubTab] = useState<PaymentTab>('cards');
+  const [summary, setSummary] = useState<any>(null);
+  const [tiers, setTiers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const token = localStorage.getItem('dtached_token');
+
+  useEffect(() => {
+    if (!team?.id || !token) return;
+
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+
+    Promise.all([
+      fetch(`${API}/my/team/payment-summary`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed to load payment summary')))),
+      fetch(`${API}/payments/tiers`).then((res) => (res.ok ? res.json() : [])),
+    ])
+      .then(([summaryData, tiersData]) => {
+        if (cancelled) return;
+        setSummary(summaryData);
+        setTiers(Array.isArray(tiersData) ? tiersData : []);
+      })
+      .catch((err: any) => {
+        if (cancelled) return;
+        setError(err.message || 'Failed to load payment data');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [team?.id, token]);
+
+  const playerCardTier = useMemo(
+    () => tiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD'),
+    [tiers]
+  );
+  const teamEntryTier = useMemo(
+    () => tiers.find((tier: any) => (tier.name || '').toUpperCase() === 'TEAM_ENTRY'),
+    [tiers]
+  );
+
+  const roster = team?.roster || [];
+  const verifiedPlayerIds = new Set<number>((summary?.verifiedPlayerIds || []).map((id: any) => Number(id)));
+  const unverifiedPlayers = roster.filter((player: any) => {
+    const playerId = Number(player.id);
+    return !verifiedPlayerIds.has(playerId) && !(player.isVerified === 1 || player.is_verified === 1 || player.isVerified === true || player.is_verified === true);
+  });
+  const sortedPayments = [...(summary?.payments || [])].sort((a: any, b: any) =>
+    new Date(b.createdAt || b.created_at || 0).getTime() - new Date(a.createdAt || a.created_at || 0).getTime()
+  );
+
+  const formatCurrency = (cents: number) => `$${((cents || 0) / 100).toFixed(2)}`;
+  const formatDate = (value: string | null | undefined) => {
+    if (!value) return 'N/A';
+    return new Date(value).toLocaleDateString();
+  };
+
+  const startTeamEntryCheckout = async () => {
+    if (!token || !team?.id) return;
+
+    setCheckoutLoading(true);
+    setError('');
+    try {
+      const res = await fetch(`${API}/payments/checkout/team-entry`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ teamId: team.id }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Unable to start team entry checkout');
+      }
+
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err: any) {
+      setError(err.message || 'Unable to start team entry checkout');
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
 
   if (!team) return null;
 
@@ -13,118 +108,211 @@ export default function PaymentsTab({ team }: { team: any }) {
       </div>
 
       <div className="flex gap-2 border-b border-zinc-800 pb-2">
-        <button
-          onClick={() => setSubTab('cards')}
-          className={`px-4 py-2 text-xs font-bold uppercase rounded-xl transition-all ${
-            subTab === 'cards' ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white hover:bg-zinc-800'
-          }`}
-        >
-          Player Cards
-        </button>
-        <button
-          onClick={() => setSubTab('events')}
-          className={`px-4 py-2 text-xs font-bold uppercase rounded-xl transition-all ${
-            subTab === 'events' ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white hover:bg-zinc-800'
-          }`}
-        >
-          Event Registrations
-        </button>
-        <button
-          onClick={() => setSubTab('history')}
-          className={`px-4 py-2 text-xs font-bold uppercase rounded-xl transition-all ${
-            subTab === 'history' ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white hover:bg-zinc-800'
-          }`}
-        >
-          Billing History
-        </button>
+        {[
+          ['cards', 'Player Cards'],
+          ['events', 'Team Entry'],
+          ['history', 'Billing History'],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setSubTab(key as PaymentTab)}
+            className={`px-4 py-2 text-xs font-bold uppercase rounded-xl transition-all ${
+              subTab === key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white hover:bg-zinc-800'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {subTab === 'cards' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between bg-zinc-800/50 p-4 rounded-xl border border-zinc-800">
-            <div>
-               <p className="text-white font-bold text-sm">Bulk Pay for Unverified Players</p>
-               <p className="text-zinc-400 text-xs mt-0.5">Pay for multiple player cards at once from the team balance.</p>
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
+        </div>
+      ) : (
+        <>
+          {subTab === 'cards' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <SummaryCard label="Roster" value={summary?.rosterCount ?? roster.length} />
+                <SummaryCard label="Verified" value={summary?.verifiedRosterCount ?? verifiedPlayerIds.size} accent="text-green-400" />
+                <SummaryCard label="Needs Card" value={summary?.unverifiedRosterCount ?? unverifiedPlayers.length} accent="text-red-400" />
+              </div>
+
+              <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
+                <AlertCircle className="w-4 h-4 shrink-0 text-zinc-500" />
+                Player Card purchases are currently tied to player accounts. This view reflects the real roster verification state from the database.
+              </div>
+
+              <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                      <th className="px-4 py-3">Player</th>
+                      <th className="px-4 py-3">Card Status</th>
+                      <th className="px-4 py-3 text-right">Reference</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roster.map((player: any) => {
+                      const playerId = Number(player.id);
+                      const verified = verifiedPlayerIds.has(playerId)
+                        || player.isVerified === 1
+                        || player.is_verified === 1
+                        || player.isVerified === true
+                        || player.is_verified === true;
+
+                      return (
+                        <tr key={player.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                          <td className="px-4 py-3 text-sm font-bold text-white">
+                            {player.name || [player.firstName, player.lastName].filter(Boolean).join(' ')}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${
+                              verified ? 'text-green-400 bg-green-500/10' : 'text-red-400 bg-red-500/10'
+                            }`}>
+                              {verified ? 'Verified' : 'Needs Player Card'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right text-[10px] uppercase tracking-widest text-zinc-500">
+                            {verified ? 'Covered' : playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : 'Pending'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {roster.length === 0 && (
+                      <tr>
+                        <td colSpan={3} className="px-4 py-8 text-center text-sm text-zinc-500">No players on roster</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <button className="px-4 py-2 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400">
-               Pay for All (Stub)
-            </button>
-          </div>
-          <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
-                  <th className="px-4 py-3">Player</th>
-                  <th className="px-4 py-3">Card Status</th>
-                  <th className="px-4 py-3 text-right">Payment</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(team.roster || []).map((p: any) => (
-                  <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
-                    <td className="px-4 py-3 text-sm font-bold text-white">{p.name || `${p.firstName} ${p.lastName}`}</td>
-                    <td className="px-4 py-3">
-                      {p.is_verified ? (
-                         <span className="text-[10px] text-green-400 font-bold uppercase tracking-widest bg-green-500/10 px-2 py-0.5 rounded">Active</span>
-                      ) : (
-                         <span className="text-[10px] text-red-400 font-bold uppercase tracking-widest bg-red-500/10 px-2 py-0.5 rounded">Unpaid</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                       {!p.is_verified && (
-                         <button className="text-[10px] text-yellow-500 uppercase tracking-widest font-bold hover:text-white transition-colors">Pay Now</button>
-                       )}
-                       {p.is_verified && <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Team Paid</span>}
-                    </td>
-                  </tr>
-                ))}
-                {(team.roster || []).length === 0 && (
-                  <tr><td colSpan={3} className="px-4 py-8 text-center text-sm text-zinc-500">No players on roster</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+          )}
 
-      {subTab === 'events' && (
-        <div className="space-y-4 text-center py-12 border border-dashed border-zinc-800 rounded-2xl">
-          <CreditCard className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-          <p className="text-zinc-500 text-sm">No active event payments.</p>
-        </div>
-      )}
+          {subTab === 'events' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <SummaryCard label="Paid" value={formatCurrency(summary?.totalPaidCents || 0)} accent="text-green-400" />
+                <SummaryCard label="Outstanding" value={formatCurrency(summary?.totalOutstandingCents || 0)} accent="text-orange-400" />
+                <SummaryCard label="Team Entry" value={teamEntryTier ? formatCurrency(teamEntryTier.priceCents || teamEntryTier.price_cents || 0) : 'N/A'} />
+              </div>
 
-      {subTab === 'history' && (
-        <div className="space-y-4">
-           <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl mb-4 text-zinc-400 text-xs">
-              <AlertCircle className="w-4 h-4 text-zinc-500 shrink-0" />
-              <p>Player card payments and team registration fees are strictly non-refundable according to the rulebook.</p>
-           </div>
-           
-           <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
-             <table className="w-full text-left">
-               <thead>
-                 <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
-                   <th className="px-4 py-3">Date</th>
-                   <th className="px-4 py-3">Description</th>
-                   <th className="px-4 py-3">Amount</th>
-                   <th className="px-4 py-3 text-right">Receipt</th>
-                 </tr>
-               </thead>
-               <tbody>
-                  <tr className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
-                    <td className="px-4 py-3 text-sm text-zinc-400">Apr 1, 2026</td>
-                    <td className="px-4 py-3 text-sm font-bold text-white">Event: Spring Flag Classic</td>
-                    <td className="px-4 py-3 text-sm text-zinc-300">$45.00</td>
-                    <td className="px-4 py-3 text-right">
-                      <button className="text-zinc-500 hover:text-white transition-colors"><Download className="w-4 h-4 ml-auto" /></button>
-                    </td>
-                  </tr>
-               </tbody>
-             </table>
-           </div>
-        </div>
+              <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5 space-y-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-bold text-white">Team Entry Checkout</p>
+                    <p className="text-xs text-zinc-400 mt-1">
+                      Start the real team entry payment flow for <span className="text-white">{team.name}</span>.
+                    </p>
+                  </div>
+                  <button
+                    onClick={startTeamEntryCheckout}
+                    disabled={checkoutLoading}
+                    className="px-4 py-2 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400 disabled:opacity-60"
+                  >
+                    {checkoutLoading ? 'Starting...' : 'Start Checkout'}
+                  </button>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-zinc-500">
+                  <CreditCard className="w-4 h-4" />
+                  Current backend support covers team entry payments and stores them in the team payment history below.
+                </div>
+              </div>
+
+              <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                      <th className="px-4 py-3">Payment</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Amount</th>
+                      <th className="px-4 py-3">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedPayments
+                      .filter((payment: any) => (payment.paymentType || payment.payment_type) === 'TEAM_ENTRY')
+                      .map((payment: any) => (
+                        <tr key={payment.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                          <td className="px-4 py-3 text-sm font-bold text-white">{payment.description || 'Team Entry'}</td>
+                          <td className="px-4 py-3 text-[10px] uppercase font-bold text-zinc-300">{payment.status}</td>
+                          <td className="px-4 py-3 text-sm text-white">{formatCurrency(payment.amountCents || payment.amount_cents || 0)}</td>
+                          <td className="px-4 py-3 text-sm text-zinc-400">{formatDate(payment.createdAt || payment.created_at)}</td>
+                        </tr>
+                      ))}
+                    {sortedPayments.filter((payment: any) => (payment.paymentType || payment.payment_type) === 'TEAM_ENTRY').length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-zinc-500">No team entry payments recorded yet.</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {subTab === 'history' && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
+                <AlertCircle className="w-4 h-4 text-zinc-500 shrink-0" />
+                Completed and pending payments are read directly from the payments table for this team.
+              </div>
+
+              <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Description</th>
+                      <th className="px-4 py-3">Amount</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedPayments.map((payment: any) => (
+                      <tr key={payment.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                        <td className="px-4 py-3 text-sm text-zinc-400">{formatDate(payment.createdAt || payment.created_at)}</td>
+                        <td className="px-4 py-3 text-sm font-bold text-white">{payment.description || payment.paymentType || payment.payment_type}</td>
+                        <td className="px-4 py-3 text-sm text-zinc-300">{formatCurrency(payment.amountCents || payment.amount_cents || 0)}</td>
+                        <td className="px-4 py-3 text-[10px] uppercase font-bold text-zinc-400">{payment.status}</td>
+                        <td className="px-4 py-3 text-right">
+                          <button type="button" disabled className="text-zinc-600">
+                            <Download className="w-4 h-4 ml-auto" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {sortedPayments.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-8 text-center text-sm text-zinc-500">No team billing history yet.</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-xl text-sm text-red-400">
+              <Receipt className="w-4 h-4 shrink-0" />
+              {error}
+            </div>
+          )}
+        </>
       )}
+    </div>
+  );
+}
+
+function SummaryCard({ label, value, accent = 'text-white' }: { label: string; value: string | number; accent?: string }) {
+  return (
+    <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4">
+      <p className={`text-2xl font-black ${accent}`}>{value}</p>
+      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{label}</p>
     </div>
   );
 }

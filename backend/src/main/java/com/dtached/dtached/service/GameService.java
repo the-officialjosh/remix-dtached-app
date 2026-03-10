@@ -18,4 +18,8 @@ public class GameService {
     public List<GameDTO> getGamesByType(String type) {
         return gameMapper.toDTOList(gameRepository.findByType(type));
     }
+
+    public List<GameDTO> getAllGames() {
+        return gameMapper.toDTOList(gameRepository.findAll());
+    }
 }

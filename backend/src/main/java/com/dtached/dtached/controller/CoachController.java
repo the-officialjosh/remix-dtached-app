@@ -33,6 +33,21 @@ public class CoachController {
         return ResponseEntity.ok(teamService.getMyTeam(auth.getName()));
     }
 
+    @PutMapping("/api/my/team")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<TeamDTO> updateMyTeam(
+            Authentication auth,
+            @RequestBody Map<String, Object> body
+    ) {
+        return ResponseEntity.ok(teamService.updateMyTeam(auth.getName(), body));
+    }
+
+    @GetMapping("/api/my/team/payment-summary")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, Object>> getMyTeamPaymentSummary(Authentication auth) {
+        return ResponseEntity.ok(teamService.getMyTeamPaymentSummary(auth.getName()));
+    }
+
     @PutMapping("/api/my/team/roster/lock")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<Map<String, String>> lockRoster(Authentication auth) {
@@ -162,4 +177,3 @@ public class CoachController {
         return ResponseEntity.ok(Map.of("message", "Player football profile updated"));
     }
 }
-

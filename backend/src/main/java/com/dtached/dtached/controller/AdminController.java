@@ -46,9 +46,22 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getAllTeams());
     }
 
+    @PostMapping("/teams")
+    public ResponseEntity<TeamDTO> createTeam(@RequestBody AdminTeamUpsertRequest data) {
+        return ResponseEntity.ok(adminService.createTeam(data));
+    }
+
     @PutMapping("/teams/{id}/approve")
     public ResponseEntity<TeamDTO> approveTeam(@PathVariable Long id) {
         return ResponseEntity.ok(adminService.approveTeam(id));
+    }
+
+    @PutMapping("/teams/{id}")
+    public ResponseEntity<TeamDTO> updateTeam(
+            @PathVariable Long id,
+            @RequestBody AdminTeamUpsertRequest data
+    ) {
+        return ResponseEntity.ok(adminService.updateTeam(id, data));
     }
 
     @PutMapping("/teams/{id}/reject")
@@ -57,10 +70,15 @@ public class AdminController {
     }
 
     // ─── Player Management ───
+    @PostMapping("/players")
+    public ResponseEntity<PlayerDTO> createPlayer(@RequestBody AdminPlayerUpsertRequest data) {
+        return ResponseEntity.ok(adminService.createPlayer(data));
+    }
+
     @PutMapping("/players/{id}")
     public ResponseEntity<PlayerDTO> editPlayer(
             @PathVariable Long id,
-            @RequestBody UpdateProfileRequest data
+            @RequestBody AdminPlayerUpsertRequest data
     ) {
         return ResponseEntity.ok(adminService.updatePlayer(id, data));
     }
@@ -86,6 +104,11 @@ public class AdminController {
     @PostMapping("/games")
     public ResponseEntity<GameDTO> createGame(@RequestBody GameDTO data) {
         return ResponseEntity.ok(adminService.createOrUpdateGame(data));
+    }
+
+    @GetMapping("/games")
+    public ResponseEntity<List<GameDTO>> getAllGames() {
+        return ResponseEntity.ok(adminService.getAllGames());
     }
 
     @PostMapping("/stats/update")

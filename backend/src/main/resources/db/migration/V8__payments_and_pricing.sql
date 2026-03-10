@@ -28,8 +28,20 @@ CREATE TABLE IF NOT EXISTS payments (
 );
 
 -- Seed pricing tiers
-INSERT INTO pricing_tiers (name, description, price_cents, currency) VALUES
-    ('FREE',        'Free tier — basic access',                     0,    'CAD'),
-    ('PLAYER_CARD', 'Player Card — verified status + digital card', 999,  'CAD'),
-    ('TEAM_ENTRY',  'Team Tournament Entry — all members verified', 4500, 'CAD')
-ON CONFLICT (name) DO NOTHING;
+INSERT INTO pricing_tiers (name, description, price_cents, currency)
+SELECT 'FREE', 'Free tier — basic access', 0, 'CAD'
+WHERE NOT EXISTS (
+    SELECT 1 FROM pricing_tiers WHERE name = 'FREE'
+);
+
+INSERT INTO pricing_tiers (name, description, price_cents, currency)
+SELECT 'PLAYER_CARD', 'Player Card — verified status + digital card', 999, 'CAD'
+WHERE NOT EXISTS (
+    SELECT 1 FROM pricing_tiers WHERE name = 'PLAYER_CARD'
+);
+
+INSERT INTO pricing_tiers (name, description, price_cents, currency)
+SELECT 'TEAM_ENTRY', 'Team Tournament Entry — all members verified', 4500, 'CAD'
+WHERE NOT EXISTS (
+    SELECT 1 FROM pricing_tiers WHERE name = 'TEAM_ENTRY'
+);

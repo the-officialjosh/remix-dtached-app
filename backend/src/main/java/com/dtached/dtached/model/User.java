@@ -60,6 +60,22 @@ public class User {
     @Builder.Default
     private Boolean mustResetPassword = false;
 
+    @Column(name = "notify_team_requests", nullable = false)
+    @Builder.Default
+    private Boolean notifyTeamRequests = true;
+
+    @Column(name = "notify_match_updates", nullable = false)
+    @Builder.Default
+    private Boolean notifyMatchUpdates = true;
+
+    @Column(name = "notify_event_eligibility", nullable = false)
+    @Builder.Default
+    private Boolean notifyEventEligibility = true;
+
+    @Column(name = "notify_roster_locks", nullable = false)
+    @Builder.Default
+    private Boolean notifyRosterLocks = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

@@ -10,6 +10,7 @@ export default function EventsTab({ team }: { team: any }) {
   const [activeEvent, setActiveEvent] = useState<any>(null);
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [regStep, setRegStep] = useState(0);
+  const [isEditMode, setIsEditMode] = useState(false);
 
   // Coverage selections
   const [coveredPlayers, setCoveredPlayers] = useState<number[]>([]);
@@ -24,8 +25,8 @@ export default function EventsTab({ team }: { team: any }) {
         const res = await fetch(`${API}/events/published`);
         if (res.ok) setEvents(await res.json());
 
-        if (token) {
-          const regRes = await fetch(`${API}/events/my-registrations`, {
+        if (token && team?.id) {
+          const regRes = await fetch(`${API}/events/team/${team.id}/registrations`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (regRes.ok) setRegistrations(await regRes.json());
@@ -34,7 +35,7 @@ export default function EventsTab({ team }: { team: any }) {
       setLoading(false);
     };
     load();
-  }, [token]);
+  }, [token, team?.id]);
 
   if (!team) return null;
 
@@ -42,15 +43,29 @@ export default function EventsTab({ team }: { team: any }) {
   const unverified = roster.filter((p: any) => !p.is_verified && !p.isVerified);
   const verified = roster.filter((p: any) => p.is_verified || p.isVerified);
 
-  const isRegistered = (eventId: number) =>
-    registrations.some((r: any) => r.eventId === eventId || r.event_id === eventId);
+  const getRegistration = (eventId: number) =>
+    registrations.find((r: any) => r.eventId === eventId || r.event_id === eventId);
+
+  const isRegistered = (eventId: number) => !!getRegistration(eventId);
 
   const openRegistration = (ev: any) => {
     setActiveEvent(ev);
+    setIsEditMode(false);
     setRegStep(0);
     setCoveredPlayers([]);
     setSlotCount(roster.length);
     setAssignedPlayers([]);
+  };
+
+  const openEditRegistration = (ev: any) => {
+    const reg = getRegistration(ev.id);
+    if (!reg) return;
+    setActiveEvent(ev);
+    setIsEditMode(true);
+    setRegStep(0);
+    setCoveredPlayers(reg.coveredPlayers || []);
+    setSlotCount(reg.purchasedSlots || roster.length);
+    setAssignedPlayers(reg.assignedPlayers || []);
   };
 
   const toggleCoveredPlayer = (id: number) => {
@@ -68,6 +83,42 @@ export default function EventsTab({ team }: { team: any }) {
   const cardCost = coveredPlayers.length * 10;
   const eventCost = slotCount * (activeEvent?.entryFee || 0);
   const grandTotal = cardCost + eventCost;
+
+  const handleRegister = async () => {
+    if (!token || !team?.id || !activeEvent?.id) return;
+    try {
+      const payload = {
+        teamId: team.id,
+        slotCount,
+        coveredPlayers,
+        assignedPlayers,
+        notes: ''
+      };
+      
+      const method = isEditMode ? 'PUT' : 'POST';
+      const res = await fetch(`${API}/events/${activeEvent.id}/register`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        setRegStep(5); // Show success step
+        const newReg = await res.json();
+        setRegistrations(prev => {
+          const filtered = prev.filter(r => r.eventId !== newReg.eventId);
+          return [...filtered, newReg];
+        });
+      } else {
+        alert('Failed to register/update team.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error while registering team.');
+    }
+  };
 
   if (loading) {
     return (
@@ -153,7 +204,7 @@ export default function EventsTab({ team }: { team: any }) {
             </div>
           </div>
 
-          {isRegistered(activeEvent.id) ? (
+          {isRegistered(activeEvent.id) && !isEditMode ? (
             <div className="space-y-6">
               <div className="flex items-center gap-3 bg-green-500/5 border border-green-500/20 p-4 rounded-xl">
                 <ShieldCheck className="w-6 h-6 text-green-400" />
@@ -168,6 +219,12 @@ export default function EventsTab({ team }: { team: any }) {
                 <InfoRow label="Format" value={activeEvent.format || 'N/A'} />
                 <InfoRow label="Registration Deadline" value={activeEvent.registrationDeadline || 'N/A'} />
               </div>
+              <button 
+                onClick={() => openEditRegistration(activeEvent)}
+                className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-zinc-800 text-white hover:bg-zinc-700 border border-zinc-700 flex items-center justify-center gap-2 transition-all mt-4"
+              >
+                Edit Event Roster <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
           ) : (
             <div className="space-y-6">
@@ -302,7 +359,7 @@ export default function EventsTab({ team }: { team: any }) {
                   <div className="bg-red-500/5 border border-red-500/20 p-3 rounded-xl">
                     <p className="text-xs text-red-400 text-center font-bold">⚠ All payments are non-refundable per platform policy.</p>
                   </div>
-                  <StepNav onBack={() => setRegStep(3)} onNext={() => setRegStep(5)} nextLabel="Confirm & Pay" />
+                  <StepNav onBack={() => setRegStep(3)} onNext={handleRegister} nextLabel="Confirm & Pay" />
                 </div>
               )}
 

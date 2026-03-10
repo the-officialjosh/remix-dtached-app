@@ -3,12 +3,13 @@ import { Play, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import type { TeamStandings, Player, Media } from '../../types';
+import { API_URL } from '../../lib/api';
 
 const TeamModal = ({ team, onClose, onPlayerClick }: { team: TeamStandings; onClose: () => void; onPlayerClick: (p: Player) => void }) => {
   const [media, setMedia] = useState<Media[]>([]);
 
   useEffect(() => {
-    fetch(`/api/media?team_id=${team.id}`)
+    fetch(`${API_URL}/media?team_id=${team.id}`)
       .then(res => res.json())
       .then(data => setMedia(data));
   }, [team.id]);

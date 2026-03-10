@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "event_registrations")
@@ -40,9 +41,16 @@ public class EventRegistration {
     @Builder.Default
     private Boolean rosterLocked = false;
 
+    @Column(name = "purchased_slots")
+    @Builder.Default
+    private Integer purchasedSlots = 0;
+
     private String notes;
 
     @Column(name = "registered_at", nullable = false)
     @Builder.Default
     private LocalDateTime registeredAt = LocalDateTime.now();
+
+    @OneToMany(mappedBy = "eventRegistration", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EventRegistrationPlayer> registrationPlayers;
 }

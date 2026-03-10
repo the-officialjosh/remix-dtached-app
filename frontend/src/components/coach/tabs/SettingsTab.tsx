@@ -1,67 +1,250 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
-import { User, Shield, Bell } from 'lucide-react';
+import { API_URL as API } from '../../../lib/api';
 
 export default function SettingsTab({ team }: { team: any }) {
-  const { user } = useAuth();
+  const { user, token, refreshUser, changePassword } = useAuth();
+  const [notifications, setNotifications] = useState({
+    notifyTeamRequests: user?.notifyTeamRequests ?? true,
+    notifyMatchUpdates: user?.notifyMatchUpdates ?? true,
+  });
+  const [notificationSaving, setNotificationSaving] = useState(false);
+  const [notificationSaved, setNotificationSaved] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordSaved, setPasswordSaved] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+
+  useEffect(() => {
+    setNotifications({
+      notifyTeamRequests: user?.notifyTeamRequests ?? true,
+      notifyMatchUpdates: user?.notifyMatchUpdates ?? true,
+    });
+  }, [user]);
+
   if (!user) return null;
+
+  const updateNotification = (field: 'notifyTeamRequests' | 'notifyMatchUpdates', value: boolean) => {
+    setNotifications((prev) => ({ ...prev, [field]: value }));
+    setNotificationSaved(false);
+  };
+
+  const saveNotifications = async () => {
+    if (!token) return;
+
+    setNotificationSaving(true);
+    setNotificationSaved(false);
+    setNotificationError('');
+    try {
+      const res = await fetch(`${API}/my/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(notifications),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || 'Failed to save notification settings');
+      }
+
+      await refreshUser();
+      setNotificationSaved(true);
+    } catch (err: any) {
+      setNotificationError(err.message || 'Failed to save notification settings');
+    } finally {
+      setNotificationSaving(false);
+    }
+  };
+
+  const savePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordSaving(true);
+    setPasswordSaved(false);
+    setPasswordError('');
+
+    if (passwordForm.newPassword.length < 6) {
+      setPasswordSaving(false);
+      setPasswordError('New password must be at least 6 characters.');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordSaving(false);
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    try {
+      await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPasswordSaved(true);
+    } catch (err: any) {
+      setPasswordError(err.message || 'Failed to update password');
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-12">
-      {/* Account Settings */}
       <section className="space-y-6">
         <div className="flex items-center gap-3 pb-4 border-b border-zinc-800">
-           <User className="w-6 h-6 text-zinc-500" />
-           <div>
-             <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Coach Account</h3>
-             <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Global settings for your identity</p>
-           </div>
+          <User className="w-6 h-6 text-zinc-500" />
+          <div>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Coach Account</h3>
+            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Global settings for your identity</p>
+          </div>
         </div>
-        
+
         <div className="space-y-4">
-           <div>
-             <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Full Name</label>
-             <input type="text" disabled value={`${user.firstName} ${user.lastName}`} className="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-zinc-400 cursor-not-allowed" />
-             <p className="text-[10px] text-zinc-600 mt-1 italic">Contact admin to change legal name.</p>
-           </div>
-           <div>
-             <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Email Address</label>
-             <input type="email" disabled value={user.email} className="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-zinc-400 cursor-not-allowed" />
-           </div>
-           
-           <div className="pt-4 border-t border-zinc-800">
-             <button className="flex items-center justify-between w-full p-4 bg-zinc-800/30 border border-zinc-800 rounded-xl hover:bg-zinc-800/50 transition-colors">
-               <div className="text-left">
-                  <span className="block text-sm font-bold text-white uppercase tracking-widest">Change Password</span>
-                  <span className="block text-[10px] text-zinc-500 mt-0.5">Update your security credentials</span>
-               </div>
-               <Shield className="w-4 h-4 text-zinc-500" />
-             </button>
-           </div>
-           <div>
-             <button className="flex items-center justify-between w-full p-4 bg-zinc-800/30 border border-zinc-800 rounded-xl hover:bg-zinc-800/50 transition-colors">
-               <div className="text-left">
-                  <span className="block text-sm font-bold text-white uppercase tracking-widest">Notification Preferences</span>
-                  <span className="block text-[10px] text-zinc-500 mt-0.5">Email alerts for requests and matches</span>
-               </div>
-               <Bell className="w-4 h-4 text-zinc-500" />
-             </button>
-           </div>
+          <div>
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Full Name</label>
+            <input type="text" disabled value={`${user.firstName} ${user.lastName}`} className="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-zinc-400 cursor-not-allowed" />
+            <p className="text-[10px] text-zinc-600 mt-1 italic">Contact admin to change legal name.</p>
+          </div>
+          <div>
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Email Address</label>
+            <input type="email" disabled value={user.email} className="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-zinc-400 cursor-not-allowed" />
+          </div>
         </div>
       </section>
 
-      {/* Team Settings Link */}
+      <section className="space-y-6">
+        <div className="flex items-center gap-3 pb-4 border-b border-zinc-800">
+          <Lock className="w-6 h-6 text-zinc-500" />
+          <div>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Password</h3>
+            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Update your security credentials</p>
+          </div>
+        </div>
+
+        <form onSubmit={savePassword} className="space-y-4">
+          <input
+            type="password"
+            value={passwordForm.currentPassword}
+            onChange={(e) => {
+              setPasswordForm((prev) => ({ ...prev, currentPassword: e.target.value }));
+              setPasswordSaved(false);
+            }}
+            placeholder="Current password"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none"
+          />
+          <input
+            type="password"
+            value={passwordForm.newPassword}
+            onChange={(e) => {
+              setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }));
+              setPasswordSaved(false);
+            }}
+            placeholder="New password"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none"
+          />
+          <input
+            type="password"
+            value={passwordForm.confirmPassword}
+            onChange={(e) => {
+              setPasswordForm((prev) => ({ ...prev, confirmPassword: e.target.value }));
+              setPasswordSaved(false);
+            }}
+            placeholder="Confirm new password"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none"
+          />
+
+          {passwordError && (
+            <div className="flex items-start gap-3 p-4 bg-red-500/10 rounded-xl border border-red-500/20 text-xs text-red-400">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p>{passwordError}</p>
+            </div>
+          )}
+          {passwordSaved && (
+            <div className="flex items-start gap-3 p-4 bg-green-500/10 rounded-xl border border-green-500/20 text-xs text-green-400">
+              <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p>Password updated successfully.</p>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={passwordSaving}
+            className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+          >
+            {passwordSaving ? 'Saving...' : 'Update Password'}
+          </button>
+        </form>
+      </section>
+
+      <section className="space-y-6">
+        <div className="flex items-center gap-3 pb-4 border-b border-zinc-800">
+          <Bell className="w-6 h-6 text-zinc-500" />
+          <div>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Notification Preferences</h3>
+            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Email alerts for requests and matches</p>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <label className="flex items-center gap-3 text-sm text-zinc-300 bg-zinc-900 border border-zinc-800 p-4 rounded-xl cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifications.notifyTeamRequests}
+              onChange={(e) => updateNotification('notifyTeamRequests', e.target.checked)}
+              className="accent-yellow-500 w-4 h-4 rounded border-zinc-700 bg-zinc-800"
+            />
+            Team join and roster requests
+          </label>
+          <label className="flex items-center gap-3 text-sm text-zinc-300 bg-zinc-900 border border-zinc-800 p-4 rounded-xl cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifications.notifyMatchUpdates}
+              onChange={(e) => updateNotification('notifyMatchUpdates', e.target.checked)}
+              className="accent-yellow-500 w-4 h-4 rounded border-zinc-700 bg-zinc-800"
+            />
+            Match approvals and recruiting updates
+          </label>
+        </div>
+
+        {notificationError && (
+          <div className="flex items-start gap-3 p-4 bg-red-500/10 rounded-xl border border-red-500/20 text-xs text-red-400">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <p>{notificationError}</p>
+          </div>
+        )}
+        {notificationSaved && (
+          <div className="flex items-start gap-3 p-4 bg-green-500/10 rounded-xl border border-green-500/20 text-xs text-green-400">
+            <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <p>Notification preferences saved.</p>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={saveNotifications}
+          disabled={notificationSaving}
+          className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+        >
+          {notificationSaving ? 'Saving...' : 'Save Notifications'}
+        </button>
+      </section>
+
       {team && (
         <section className="space-y-6 pt-6 border-t border-zinc-800/50">
           <div className="flex items-center gap-3 pb-4 border-b border-zinc-800">
-             <Shield className="w-6 h-6 text-zinc-500" />
-             <div>
-               <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{team.name} Settings</h3>
-               <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Team-scoped configurations</p>
-             </div>
+            <Shield className="w-6 h-6 text-zinc-500" />
+            <div>
+              <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{team.name} Settings</h3>
+              <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Team-scoped configurations</p>
+            </div>
           </div>
           <div className="bg-blue-500/5 border border-blue-500/20 px-4 py-3 rounded-xl">
-             <p className="text-sm text-blue-400">Team settings like the team name, logo, division, invite code, and managers are now located in the <span className="font-bold">Team Profile</span> tab.</p>
+            <p className="text-sm text-blue-400">Team settings like the team name, logo, division, invite code, and managers are now located in the <span className="font-bold">Team Profile</span> tab.</p>
           </div>
         </section>
       )}

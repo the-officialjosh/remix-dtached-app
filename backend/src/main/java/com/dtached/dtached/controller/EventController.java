@@ -105,8 +105,23 @@ public class EventController {
         try {
             return ResponseEntity.ok(eventService.registerTeam(eventId, auth.getName(), body));
         } catch (RuntimeException e) {
+            e.printStackTrace();
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
+    }
+
+    @PutMapping("/{eventId}/register")
+    public ResponseEntity<?> updateTeamRegistration(@PathVariable Long eventId, Authentication auth, @RequestBody Map<String, Object> body) {
+        try {
+            return ResponseEntity.ok(eventService.updateTeamRegistration(eventId, auth.getName(), body));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/team/{teamId}/registrations")
+    public ResponseEntity<?> getTeamRegistrations(@PathVariable Long teamId, Authentication auth) {
+        return ResponseEntity.ok(eventService.getTeamRegistrations(teamId, auth.getName()));
     }
 
     @PutMapping("/registrations/{registrationId}/status")

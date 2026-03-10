@@ -1,13 +1,15 @@
 import type { Player, TeamStandings, Game } from '../types';
 
-export const API_URL = '/api';
+// Railway: set VITE_API_URL to your backend URL (e.g. https://backend-xxxx.up.railway.app)
+// Local: defaults to '' so relative /api/ paths work with Nginx proxy
+export const API_URL = `${import.meta.env.VITE_API_URL || ''}/api`;
 
 export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
   try {
     const [pRes, gRes, tRes] = await Promise.all([
-      fetch(`/api/leaderboard?type=${tournamentType}`),
-      fetch(`/api/games?type=${tournamentType}`),
-      fetch(`/api/teams?type=${tournamentType}`)
+      fetch(`${API_URL}/leaderboard?type=${tournamentType}`),
+      fetch(`${API_URL}/games?type=${tournamentType}`),
+      fetch(`${API_URL}/teams?type=${tournamentType}`)
     ]);
 
     if (!pRes.ok || !gRes.ok || !tRes.ok) {
@@ -23,4 +25,5 @@ export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
     return { players: [] as Player[], games: [] as Game[], teams: [] as TeamStandings[] };
   }
 }
+
 

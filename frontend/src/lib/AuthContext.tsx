@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { API_URL } from './api';
 
 interface User {
   userId: number;
@@ -10,6 +11,11 @@ interface User {
   userTag?: string | null;
   emailConfirmed: boolean;
   needsRole: boolean;
+  mustResetPassword: boolean;
+  notifyTeamRequests: boolean;
+  notifyMatchUpdates: boolean;
+  notifyEventEligibility: boolean;
+  notifyRosterLocks: boolean;
 }
 
 interface AuthContextType {
@@ -21,6 +27,8 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   selectRole: (role: string) => Promise<void>;
+  forceResetPassword: (newPassword: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   resendConfirmation: () => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => void;
@@ -47,6 +55,11 @@ function parseUser(data: any): User {
     userTag: data.user_tag ?? data.userTag ?? null,
     emailConfirmed: data.email_confirmed ?? data.emailConfirmed ?? false,
     needsRole: data.needs_role ?? data.needsRole ?? false,
+    mustResetPassword: data.must_reset_password ?? data.mustResetPassword ?? false,
+    notifyTeamRequests: data.notify_team_requests ?? data.notifyTeamRequests ?? true,
+    notifyMatchUpdates: data.notify_match_updates ?? data.notifyMatchUpdates ?? true,
+    notifyEventEligibility: data.notify_event_eligibility ?? data.notifyEventEligibility ?? true,
+    notifyRosterLocks: data.notify_roster_locks ?? data.notifyRosterLocks ?? true,
   };
 }
 
@@ -64,7 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
       if (res.status === 401 || res.status === 403) {
         logout();
         throw new Error('Token expired');
@@ -87,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token, refreshUser]);
 
   const login = async (email: string, password: string) => {
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email.toLowerCase().trim(), password }),
@@ -105,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const register = async (regData: RegisterData) => {
-    const res = await fetch('/api/auth/register', {
+    const res = await fetch(`${API_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -130,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const selectRole = async (role: string) => {
     if (!token) throw new Error('Not authenticated');
 
-    const res = await fetch('/api/auth/select-role', {
+    const res = await fetch(`${API_URL}/auth/select-role`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -153,10 +166,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(parseUser(data));
   };
 
+  const forceResetPassword = async (newPassword: string) => {
+    if (!token) throw new Error('Not authenticated');
+
+    const res = await fetch(`${API_URL}/auth/force-reset-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ newPassword }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Password reset failed' }));
+      throw new Error(err.message || 'Password reset failed');
+    }
+
+    const data = await res.json();
+    if (data.token) {
+      localStorage.setItem('dtached_token', data.token);
+      setToken(data.token);
+    }
+    setUser(parseUser(data));
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    if (!token) throw new Error('Not authenticated');
+
+    const res = await fetch(`${API_URL}/auth/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Password change failed' }));
+      throw new Error(err.message || 'Password change failed');
+    }
+
+    const data = await res.json();
+    if (data.token) {
+      localStorage.setItem('dtached_token', data.token);
+      setToken(data.token);
+    }
+    setUser(parseUser(data));
+  };
+
   const resendConfirmation = async () => {
     if (!token) throw new Error('Not authenticated');
 
-    const res = await fetch('/api/auth/resend-confirmation', {
+    const res = await fetch(`${API_URL}/auth/resend-confirmation`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -178,6 +241,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         register,
         selectRole,
+        forceResetPassword,
+        changePassword,
         resendConfirmation,
         refreshUser,
         logout,

@@ -1,26 +1,85 @@
-import React, { useState } from 'react';
-import { Edit3, Save, Camera, Shield, Check, Copy, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Edit3, Save, Shield, Check, Copy, AlertTriangle, Users } from 'lucide-react';
+import { API_URL as API } from '../../../lib/api';
 
-export default function TeamTab({ team }: { team: any, onUpdate: () => void }) {
+export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () => void }) {
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
   const [profileForm, setProfileForm] = useState({
     name: team?.name || '',
     bio: team?.bio || '',
     city: team?.city || '',
     provinceState: team?.provinceState || team?.province_state || '',
-    division: team?.division || 'Elite'
+    division: team?.division || 'Elite',
+    logoUrl: team?.logo || team?.logoUrl || '',
   });
 
   const teamTag = team?.teamTag || team?.team_tag || '';
   const inviteCode = team?.inviteCode || team?.invite_code || '';
   const isLocked = team?.rosterLocked || false;
+  const staffMembers = team?.staffMembers || [];
+  const token = localStorage.getItem('dtached_token');
+
+  useEffect(() => {
+    setProfileForm({
+      name: team?.name || '',
+      bio: team?.bio || '',
+      city: team?.city || '',
+      provinceState: team?.provinceState || team?.province_state || '',
+      division: team?.division || 'Elite',
+      logoUrl: team?.logo || team?.logoUrl || '',
+    });
+  }, [team]);
 
   const copyCode = () => {
     if (inviteCode) {
       navigator.clipboard.writeText(inviteCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setProfileForm((prev) => ({ ...prev, logoUrl: reader.result as string }));
+      setSaveMessage('');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const saveProfile = async () => {
+    if (!token) return;
+
+    setSaving(true);
+    setSaveMessage('');
+    try {
+      const res = await fetch(`${API}/my/team`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(profileForm),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || 'Failed to update team profile');
+      }
+
+      setEditing(false);
+      setSaveMessage('Team profile updated.');
+      onUpdate();
+    } catch (err: any) {
+      setSaveMessage(err.message || 'Failed to update team profile');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -33,14 +92,14 @@ export default function TeamTab({ team }: { team: any, onUpdate: () => void }) {
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Profile</h3>
           {!editing ? (
-            <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700 transition-all">
+            <button onClick={() => { setEditing(true); setSaveMessage(''); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700 transition-all">
               <Edit3 className="w-3 h-3" /> Edit Profile
             </button>
           ) : (
             <div className="flex gap-2">
               <button onClick={() => setEditing(false)} className="px-3 py-1.5 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700">Cancel</button>
-              <button onClick={() => setEditing(false)} className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-full hover:bg-yellow-400">
-                <Save className="w-3 h-3" /> Save Settings
+              <button onClick={saveProfile} disabled={saving} className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-full hover:bg-yellow-400 disabled:opacity-60">
+                <Save className="w-3 h-3" /> {saving ? 'Saving...' : 'Save Settings'}
               </button>
             </div>
           )}
@@ -49,16 +108,26 @@ export default function TeamTab({ team }: { team: any, onUpdate: () => void }) {
         <div className="flex items-center gap-6 mb-6">
           <div className="relative group">
             <div className="w-24 h-24 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden">
-              {team.logoUrl ? (
-                <img src={team.logoUrl} alt="Team Logo" className="w-full h-full object-cover" />
+              {profileForm.logoUrl ? (
+                <img src={profileForm.logoUrl} alt="Team Logo" className="w-full h-full object-cover" />
               ) : (
                 <Shield className="w-8 h-8 text-yellow-500/40" />
               )}
             </div>
+            {editing && (
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleLogoChange}
+                className="absolute inset-0 opacity-0 cursor-pointer"
+              />
+            )}
           </div>
           <div>
             <p className="text-sm font-bold text-white uppercase tracking-widest">Team Logo</p>
-            <p className="text-xs text-zinc-500 mt-1">Upload an image to represent your team.</p>
+            <p className="text-xs text-zinc-500 mt-1">
+              {editing ? 'Upload a new image to represent your team.' : 'Current team logo from the database.'}
+            </p>
           </div>
         </div>
 
@@ -83,6 +152,16 @@ export default function TeamTab({ team }: { team: any, onUpdate: () => void }) {
             </div>
           </div>
         </div>
+
+        {saveMessage && (
+          <div className={`px-4 py-3 rounded-xl border text-sm ${
+            saveMessage === 'Team profile updated.'
+              ? 'bg-green-500/10 border-green-500/20 text-green-400'
+              : 'bg-red-500/10 border-red-500/20 text-red-400'
+          }`}>
+            {saveMessage}
+          </div>
+        )}
       </section>
 
       {/* Invite Code Section */}
@@ -117,17 +196,38 @@ export default function TeamTab({ team }: { team: any, onUpdate: () => void }) {
       <section className="space-y-6 pt-6 border-t border-zinc-800">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Managers</h3>
-          <span className="text-xs font-bold text-zinc-500">1 of 5 managers assigned</span>
+          <span className="text-xs font-bold text-zinc-500">{staffMembers.length} staff member{staffMembers.length === 1 ? '' : 's'}</span>
         </div>
-        <div className="bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl flex items-center justify-between">
-           <div>
-             <p className="text-sm font-bold text-white">Current Coach (You)</p>
-             <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">Head Coach</p>
-           </div>
-        </div>
-        <p className="text-xs text-zinc-500 pt-2 italic">
-          Manager features are coming soon. Managers will be able to edit player details (jersey #, bio) but cannot remove players or lock the roster.
-        </p>
+        {staffMembers.length === 0 ? (
+          <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl px-4 py-6 text-center text-sm text-zinc-500">
+            No staff records are attached to this team yet.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {staffMembers.map((staff: any) => (
+              <div key={staff.id} className="bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center">
+                    {staff.photoUrl ? (
+                      <img src={staff.photoUrl} alt={`${staff.firstName} ${staff.lastName}`} className="w-full h-full object-cover" />
+                    ) : (
+                      <Users className="w-4 h-4 text-zinc-500" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">
+                      {[staff.firstName, staff.lastName].filter(Boolean).join(' ') || staff.email}
+                    </p>
+                    <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">{staff.email}</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-yellow-500 bg-yellow-500/10 px-2 py-1 rounded-lg border border-yellow-500/20">
+                  {(staff.role || 'STAFF').replace(/_/g, ' ')}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

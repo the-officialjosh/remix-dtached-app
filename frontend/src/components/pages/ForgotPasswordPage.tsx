@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
+import { API_URL } from '../../lib/api';
 
 interface ForgotPasswordPageProps {
   onBack: () => void;
@@ -17,7 +18,7 @@ export default function ForgotPasswordPage({ onBack }: ForgotPasswordPageProps) 
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/forgot-password', {
+      const res = await fetch(`${API_URL}/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),

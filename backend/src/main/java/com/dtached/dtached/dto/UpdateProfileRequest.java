@@ -19,4 +19,8 @@ public class UpdateProfileRequest {
     private String bio;
     private String dob;
     private String gender;
+    private Boolean notifyTeamRequests;
+    private Boolean notifyMatchUpdates;
+    private Boolean notifyEventEligibility;
+    private Boolean notifyRosterLocks;
 }

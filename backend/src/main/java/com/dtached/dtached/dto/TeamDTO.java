@@ -33,4 +33,5 @@ public class TeamDTO {
     private String status;
     private String bannerUrl;
     private List<PlayerDTO> roster;
+    private List<TeamStaffMemberDTO> staffMembers;
 }

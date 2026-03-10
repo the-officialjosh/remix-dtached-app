@@ -5,7 +5,7 @@ import type { TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
 
 const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
-  const [editingTeam, setEditingTeam] = useState<Partial<TeamStandings> | null>(null);
+  const [editingTeam, setEditingTeam] = useState<any | null>(null);
   const [adminTeams, setAdminTeams] = useState<any[]>([]);
   const token = localStorage.getItem('dtached_token');
 
@@ -47,14 +47,22 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingTeam?.id) {
-      // Update existing team
-      await fetch(`${API}/admin/teams/${editingTeam.id}`, {
-        method: 'PUT',
-        headers: authHeaders,
-        body: JSON.stringify(editingTeam)
-      });
-    }
+    if (!editingTeam) return;
+
+    const payload = {
+      name: editingTeam.name,
+      type: editingTeam.type || '7v7',
+      division: editingTeam.division || 'Elite',
+      city: editingTeam.city || '',
+      provinceState: editingTeam.provinceState || editingTeam.province_state || '',
+      bio: editingTeam.bio || '',
+    };
+
+    await fetch(editingTeam?.id ? `${API}/admin/teams/${editingTeam.id}` : `${API}/admin/teams`, {
+      method: editingTeam?.id ? 'PUT' : 'POST',
+      headers: authHeaders,
+      body: JSON.stringify(payload)
+    });
     setEditingTeam(null);
     onUpdate();
     // Refresh admin teams
@@ -78,7 +86,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
       <div className="flex justify-between items-center">
         <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Team Management</h3>
         <button 
-          onClick={() => setEditingTeam({ name: '', type: '7v7', division: 'Elite' })}
+          onClick={() => setEditingTeam({ name: '', type: '7v7', division: 'Elite', city: '', provinceState: '', bio: '' })}
           className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 transition-all"
         >
           <Plus className="w-4 h-4" /> Add Team
@@ -97,6 +105,14 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
             />
             <select 
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
+              value={editingTeam.type || '7v7'}
+              onChange={e => setEditingTeam({...editingTeam, type: e.target.value})}
+            >
+              <option value="7v7">7v7</option>
+              <option value="Flag">Flag</option>
+            </select>
+            <select 
+              className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
               value={editingTeam.division || 'Elite'}
               onChange={e => setEditingTeam({...editingTeam, division: e.target.value as any})}
             >
@@ -111,10 +127,10 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
               onChange={e => setEditingTeam({...editingTeam, city: e.target.value})}
             />
             <input 
-              placeholder="Coach Name" 
+              placeholder="Province / State" 
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
-              value={editingTeam.coach_name || ''}
-              onChange={e => setEditingTeam({...editingTeam, coach_name: e.target.value})}
+              value={editingTeam.provinceState || editingTeam.province_state || ''}
+              onChange={e => setEditingTeam({...editingTeam, provinceState: e.target.value})}
             />
           </div>
           <textarea 
@@ -138,7 +154,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
             <div className="flex justify-between items-start mb-3">
               <div>
                 <p className="text-white font-bold">{team.name}</p>
-                <p className="text-[10px] text-zinc-500 uppercase font-bold">{team.division} • {team.city || 'No City'}</p>
+                <p className="text-[10px] text-zinc-500 uppercase font-bold">{team.type || '7V7'} • {team.division} • {team.city || 'No City'}</p>
               </div>
               <div className="flex items-center gap-1">
                 {statusIcon(team.status)}
@@ -150,6 +166,12 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
             </div>
             {team.invite_code && (
               <p className="text-[10px] text-zinc-600 font-mono mb-2">Code: {team.invite_code || team.inviteCode}</p>
+            )}
+            {!team.invite_code && team.inviteCode && (
+              <p className="text-[10px] text-zinc-600 font-mono mb-2">Code: {team.inviteCode}</p>
+            )}
+            {(team.coachName || team.coach_name) && (
+              <p className="text-[10px] text-zinc-500 mb-2">Coach: {team.coachName || team.coach_name}</p>
             )}
             {(!team.status || team.status === 'PENDING') && (
               <div className="flex gap-2 mt-2">

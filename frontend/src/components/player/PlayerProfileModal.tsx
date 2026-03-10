@@ -3,6 +3,7 @@ import { Play, Image as ImageIcon, Lock, Zap, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import type { Player, Media } from '../../types';
+import { API_URL } from '../../lib/api';
 
 const PlayerProfileModal = ({ player, onClose, isPremium, onUnlock }: { player: Player; onClose: () => void; isPremium: boolean; onUnlock: () => void }) => {
   const [media, setMedia] = useState<Media[]>([]);
@@ -10,7 +11,7 @@ const PlayerProfileModal = ({ player, onClose, isPremium, onUnlock }: { player: 
   const isLinked = player.linked_user_id === currentUserId;
 
   useEffect(() => {
-    fetch(`/api/media?player_id=${player.id}`)
+    fetch(`${API_URL}/media?player_id=${player.id}`)
       .then(res => res.json())
       .then(data => setMedia(data));
   }, [player.id]);

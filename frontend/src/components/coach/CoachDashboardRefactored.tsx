@@ -118,8 +118,8 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center border border-zinc-700">
-            {team?.logoUrl ? (
-              <img src={team.logoUrl} alt="Team Logo" className="w-full h-full rounded-2xl object-cover" />
+            {team?.logo || team?.logoUrl ? (
+              <img src={team.logo || team.logoUrl} alt="Team Logo" className="w-full h-full rounded-2xl object-cover" />
             ) : (
               <Shield className="w-6 h-6 text-yellow-500/50" />
             )}

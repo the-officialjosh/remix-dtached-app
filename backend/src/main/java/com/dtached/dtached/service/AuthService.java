@@ -9,6 +9,7 @@ import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.lang.Nullable;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -44,18 +45,19 @@ public class AuthService {
                 .firstName(request.getFirstName().trim())
                 .lastName(request.getLastName().trim())
                 .role(null)  // Role selected post-login
-                .emailConfirmed(false)
-                .confirmationToken(confirmToken)
-                .confirmationExpiresAt(LocalDateTime.now().plusHours(24))
+                .emailConfirmed(true)  // Auto-confirm for alpha (no email service yet)
+                .confirmationToken(null)
+                .confirmationExpiresAt(null)
                 .userTag(com.dtached.dtached.util.TagGenerator.generate())
                 .build();
 
         user = userRepository.save(user);
 
-        // Log confirmation link (replace with real email service later)
-        log.info("📧 EMAIL CONFIRMATION for {}: /api/auth/confirm?token={}", email, confirmToken);
+        // TODO: When email service is implemented, revert to emailConfirmed(false)
+        // and send confirmation email instead of auto-confirming
+        log.info("📧 AUTO-CONFIRMED registration for {} (alpha mode — no email service)", email);
 
-        String token = jwtService.generateToken(user.getEmail(), "UNCONFIRMED");
+        String token = jwtService.generateToken(user.getEmail(), user.getRole() != null ? user.getRole().name() : "UNCONFIRMED");
 
         return buildResponse(user, token);
     }
@@ -101,6 +103,30 @@ public class AuthService {
         userRepository.save(user);
 
         log.info("🔑 FORCE PASSWORD RESET completed for {}", email);
+
+        String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
+        String token = jwtService.generateToken(user.getEmail(), roleName);
+
+        return buildResponse(user, token);
+    }
+
+    @Transactional
+    public AuthResponse changePassword(String email, String currentPassword, String newPassword) {
+        User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new IllegalArgumentException("Current password is required");
+        }
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new BadCredentialsException("Current password is incorrect");
+        }
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new IllegalArgumentException("New password must be at least 6 characters");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
 
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
         String token = jwtService.generateToken(user.getEmail(), roleName);
@@ -189,8 +215,11 @@ public class AuthService {
      */
     @Transactional
     public void requestPasswordReset(String email) {
-        User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim())
-                .orElseThrow(() -> new IllegalArgumentException("No account found with that email"));
+        User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim()).orElse(null);
+        if (user == null) {
+            log.info("🔑 PASSWORD RESET requested for non-existent account: {}", email);
+            return;
+        }
 
         String resetToken = UUID.randomUUID().toString().replace("-", "");
         user.setPasswordResetToken(resetToken);
@@ -198,7 +227,7 @@ public class AuthService {
         userRepository.save(user);
 
         // Log reset link (replace with SendGrid later)
-        log.info("🔑 PASSWORD RESET for {}: /reset-password?token={}", email, resetToken);
+        log.info("🔑 PASSWORD RESET for {}: /?reset_token={}", email, resetToken);
     }
 
     /**
@@ -232,6 +261,10 @@ public class AuthService {
                 .emailConfirmed(Boolean.TRUE.equals(user.getEmailConfirmed()))
                 .needsRole(user.getRole() == null)
                 .mustResetPassword(Boolean.TRUE.equals(user.getMustResetPassword()))
+                .notifyTeamRequests(Boolean.TRUE.equals(user.getNotifyTeamRequests()))
+                .notifyMatchUpdates(Boolean.TRUE.equals(user.getNotifyMatchUpdates()))
+                .notifyEventEligibility(Boolean.TRUE.equals(user.getNotifyEventEligibility()))
+                .notifyRosterLocks(Boolean.TRUE.equals(user.getNotifyRosterLocks()))
                 .build();
     }
 }

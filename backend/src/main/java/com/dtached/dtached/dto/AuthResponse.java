@@ -17,4 +17,8 @@ public class AuthResponse {
     private boolean needsRole;    // true if role hasn't been selected yet
     private boolean mustResetPassword; // true for admin-provisioned accounts on first login
     private String userTag;
+    private boolean notifyTeamRequests;
+    private boolean notifyMatchUpdates;
+    private boolean notifyEventEligibility;
+    private boolean notifyRosterLocks;
 }

@@ -40,7 +40,9 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> {
                 // Public endpoints
-                auth.requestMatchers("/api/auth/**").permitAll()
+                auth.requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/auth/force-reset-password").authenticated()
+                    .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/leaderboard/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/teams/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll()
@@ -57,6 +59,9 @@ public class SecurityConfig {
 
                     // Coach/Team Manager endpoints
                     .requestMatchers("/api/free-agents/**").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.GET, "/api/my/team").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.GET, "/api/my/team/**").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.PUT, "/api/my/team").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/team-requests/**").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.PUT, "/api/my/team/**").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/players/confirm-jersey").hasAnyRole("COACH", "TEAM_MANAGER")
@@ -97,6 +102,7 @@ public class SecurityConfig {
                     // Events — public + admin/coach
                     .requestMatchers(HttpMethod.GET, "/api/events/published").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/events/my-registrations").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/events/team/*/registrations").hasAnyRole("ADMIN", "COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.GET, "/api/events/*/packages").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/events/*").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/events").hasRole("ADMIN")
@@ -108,6 +114,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/events/*/packages").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.DELETE, "/api/events/packages/*").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.POST, "/api/events/*/register").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.PUT, "/api/events/*/register").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/events/*/register/player").authenticated()
                     .requestMatchers(HttpMethod.PUT, "/api/events/registrations/*/status").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.PUT, "/api/events/player-registrations/*/status").hasRole("ADMIN")

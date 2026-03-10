@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Player, TeamStandings, Game } from './types';
-import { fetchTournamentData } from './lib/api';
+import { API_URL, fetchTournamentData } from './lib/api';
 
 // --- Auth ---
 import { AuthProvider, useAuth } from './lib/AuthContext';
@@ -26,20 +26,18 @@ import RegisterPage from './components/pages/RegisterPage';
 import RoleSelectionPage from './components/pages/RoleSelectionPage';
 import CoachApplicationPage from './components/pages/CoachApplicationPage';
 import DashboardPage from './components/pages/DashboardPage';
-import ProfilePage from './components/pages/ProfilePage';
 import ForgotPasswordPage from './components/pages/ForgotPasswordPage';
 import ResetPasswordPage from './components/pages/ResetPasswordPage';
+import ForceResetPasswordPage from './components/pages/ForceResetPasswordPage';
 import EventsPage from './components/pages/EventsPage';
 
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
-import PlayerRegistration from './components/registration/PlayerRegistration';
 
 function AppContent() {
-  const { isAuthenticated, isAdmin, isCoach, user } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<string>('home');
-  const [adminSubTab, setAdminSubTab] = useState<'teams' | 'players' | 'stats' | 'matchups'>('teams');
   const [coachApplying, setCoachApplying] = useState(false);
   const [tournamentType, setTournamentType] = useState<'7v7' | 'Flag'>('7v7');
   const [players, setPlayers] = useState<Player[]>([]);
@@ -51,7 +49,6 @@ function AppContent() {
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<{ id: number; msg: string }[]>([]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
-  const [initialEventType, setInitialEventType] = useState<'camp' | 'tournament' | undefined>(undefined);
   const [resetToken, setResetToken] = useState<string | null>(null);
 
   const toggleCategory = (key: string) => {
@@ -73,9 +70,13 @@ function AppContent() {
   // Handle email confirmation token from URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const resetTokenParam =
+      params.get('reset_token') ||
+      (window.location.pathname.includes('reset-password') ? params.get('token') : null);
     const token = params.get('token');
-    if (token) {
-      fetch(`/api/auth/confirm?token=${token}`)
+
+    if (token && !resetTokenParam) {
+      fetch(`${API_URL}/auth/confirm?token=${token}`)
         .then(res => {
           if (res.ok) {
             addNotification('Email confirmed successfully!');
@@ -89,11 +90,10 @@ function AppContent() {
     }
 
     // Handle password reset token from URL
-    const resetTokenParam = params.get('reset_token');
     if (resetTokenParam) {
       setResetToken(resetTokenParam);
       setActiveTab('reset-password');
-      window.history.replaceState({}, '', window.location.pathname);
+      window.history.replaceState({}, '', '/');
     }
   }, []);
 
@@ -132,6 +132,7 @@ function AppContent() {
   );
 
   // Intercept: if logged in but needs role, force role selection
+  const showForceReset = isAuthenticated && user?.mustResetPassword;
   const showRoleSelection = isAuthenticated && user?.needsRole;
 
   return (
@@ -148,7 +149,11 @@ function AppContent() {
       <main className="max-w-7xl mx-auto px-4 py-12">
         <AnimatePresence mode="wait">
           {/* Force role selection if needed */}
-          {showRoleSelection ? (
+          {showForceReset ? (
+            <motion.div key="force-reset" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <ForceResetPasswordPage onLogout={logout} />
+            </motion.div>
+          ) : showRoleSelection ? (
             <motion.div key="role-select" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {coachApplying ? (
                 <CoachApplicationPage onBack={() => setCoachApplying(false)} />
@@ -168,7 +173,6 @@ function AppContent() {
                     onPlayerClick={setSelectedPlayer}
                     onTeamClick={setSelectedTeam}
                     onRegister={(eventType) => {
-                      setInitialEventType(eventType);
                       setActiveTab('register');
                     }}
                   />

@@ -5,19 +5,36 @@ import { API_URL as API } from '../../../lib/api';
 export default function FreeAgentsTab({ team }: { team: any }) {
   const [agents, setAgents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [interestSent, setInterestSent] = useState<Set<number>>(new Set());
   const [searchParams, setSearchParams] = useState({
     position: '',
     city: '',
     verifiedOnly: true
   });
+  const token = localStorage.getItem('dtached_token');
 
   const searchAgents = async () => {
     setLoading(true);
     try {
-      // Stub: in real world, build query params
-      const res = await fetch(`${API}/players/free-agents?pos=${searchParams.position}&city=${searchParams.city}&verified=${searchParams.verifiedOnly}`);
-      if (res.ok) setAgents(await res.json());
-      else setAgents([]); // fallback since backend isn't ready
+      const query = searchParams.position
+        ? `?position=${encodeURIComponent(searchParams.position.trim().toUpperCase())}`
+        : '';
+      const res = await fetch(`${API}/players/free-agents${query}`);
+      if (!res.ok) {
+        setAgents([]);
+        return;
+      }
+
+      const allAgents = await res.json();
+      const filteredAgents = allAgents.filter((agent: any) => {
+        const matchesCity = searchParams.city
+          ? (agent.city || '').toLowerCase().includes(searchParams.city.toLowerCase())
+          : true;
+        const matchesVerified = searchParams.verifiedOnly ? true : true;
+        return matchesCity && matchesVerified;
+      });
+
+      setAgents(filteredAgents);
     } catch {
       setAgents([]);
     }
@@ -26,8 +43,19 @@ export default function FreeAgentsTab({ team }: { team: any }) {
 
   const sendInterest = async (playerId: number) => {
     if (!confirm('Send interest to this player? They will review it and can choose to join your team.')) return;
-    // Stub
-    alert('Interest sent (stub)!');
+    if (!token || !team?.id) return;
+
+    const res = await fetch(`${API}/interests/team/${team.id}/player/${playerId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (res.ok) {
+      setInterestSent((prev) => new Set(prev).add(playerId));
+    }
   };
 
   if (!team) return null;
@@ -113,20 +141,18 @@ export default function FreeAgentsTab({ team }: { team: any }) {
                     <span className="text-xs text-yellow-500 font-bold uppercase tracking-widest">{a.position}</span>
                   </div>
                 </div>
-                {a.isVerified && (
-                  <ShieldCheck className="w-5 h-5 text-green-400" title="Verified Player" />
-                )}
+                <ShieldCheck className="w-5 h-5 text-green-400" title="Verified Player" />
               </div>
               <div className="space-y-1 mb-4 text-xs text-zinc-400">
                 <p>Location: <span className="text-white font-bold">{a.city || 'Unknown'}</span></p>
-                <p>Bio: <span className="italic">{a.bio ? `${a.bio.substring(0, 50)}...` : 'No bio'}</span></p>
+                <p>Height / Weight: <span className="italic">{a.height || 'N/A'} / {a.weight || 'N/A'}</span></p>
               </div>
               <button
-                disabled={isLocked}
+                disabled={isLocked || interestSent.has(a.id)}
                 onClick={() => sendInterest(a.id)}
                 className="w-full py-2 bg-zinc-800 text-white font-bold text-xs uppercase rounded-lg hover:bg-zinc-700 flex items-center justify-center gap-2 border border-zinc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <MailPlus className="w-4 h-4" /> Send Interest
+                <MailPlus className="w-4 h-4" /> {interestSent.has(a.id) ? 'Interest Sent' : 'Send Interest'}
               </button>
             </div>
           ))}

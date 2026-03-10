@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Lock, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
+import { API_URL } from '../../lib/api';
 
 interface ResetPasswordPageProps {
   token: string;
@@ -30,7 +31,7 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/reset-password', {
+      const res = await fetch(`${API_URL}/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, password }),

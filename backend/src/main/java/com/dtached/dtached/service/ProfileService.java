@@ -30,6 +30,10 @@ public class ProfileService {
                 .lastName(user.getLastName())
                 .photoUrl(user.getPhotoUrl())
                 .emailConfirmed(user.getEmailConfirmed())
+                .notifyTeamRequests(Boolean.TRUE.equals(user.getNotifyTeamRequests()))
+                .notifyMatchUpdates(Boolean.TRUE.equals(user.getNotifyMatchUpdates()))
+                .notifyEventEligibility(Boolean.TRUE.equals(user.getNotifyEventEligibility()))
+                .notifyRosterLocks(Boolean.TRUE.equals(user.getNotifyRosterLocks()))
                 .hasPlayerProfile(false);
 
         // Attach player data if linked
@@ -62,6 +66,10 @@ public class ProfileService {
         if (request.getFirstName() != null) user.setFirstName(request.getFirstName().trim());
         if (request.getLastName() != null) user.setLastName(request.getLastName().trim());
         if (request.getPhotoUrl() != null) user.setPhotoUrl(request.getPhotoUrl());
+        if (request.getNotifyTeamRequests() != null) user.setNotifyTeamRequests(request.getNotifyTeamRequests());
+        if (request.getNotifyMatchUpdates() != null) user.setNotifyMatchUpdates(request.getNotifyMatchUpdates());
+        if (request.getNotifyEventEligibility() != null) user.setNotifyEventEligibility(request.getNotifyEventEligibility());
+        if (request.getNotifyRosterLocks() != null) user.setNotifyRosterLocks(request.getNotifyRosterLocks());
         userRepository.save(user);
 
         // Find or create player record (auto-create for PLAYER role)
@@ -95,4 +103,3 @@ public class ProfileService {
         return getProfile(email);
     }
 }
-

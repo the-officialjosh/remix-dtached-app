@@ -24,6 +24,7 @@ public class TeamService {
     private final PlayerRepository playerRepository;
     private final UserRepository userRepository;
     private final TeamMapper teamMapper;
+    private final PaymentService paymentService;
 
     public List<TeamDTO> getTeamsByType(String type) {
         return teamMapper.toDTOList(teamRepository.findByType(type));
@@ -60,46 +61,71 @@ public class TeamService {
     }
 
     public TeamDTO getMyTeam(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return teamMapper.toDTO(getManagedTeam(email));
+    }
 
-        TeamStaff staff = teamStaffRepository.findByUserId(user.getId())
-                .stream().findFirst()
-                .orElseThrow(() -> new RuntimeException("You are not on any team's staff"));
+    @Transactional
+    public TeamDTO updateMyTeam(String email, java.util.Map<String, Object> body) {
+        Team team = getManagedTeam(email);
 
-        return teamMapper.toDTO(staff.getTeam());
+        if (body.containsKey("name") && body.get("name") instanceof String name && !name.isBlank()) {
+            team.setName(name.trim());
+        }
+        if (body.containsKey("bio")) {
+            team.setBio(body.get("bio") instanceof String bio && !bio.isBlank() ? bio.trim() : null);
+        }
+        if (body.containsKey("city")) {
+            team.setCity(body.get("city") instanceof String city && !city.isBlank() ? city.trim() : null);
+        }
+        if (body.containsKey("provinceState")) {
+            team.setProvinceState(body.get("provinceState") instanceof String province && !province.isBlank() ? province.trim() : null);
+        }
+        if (body.containsKey("division") && body.get("division") instanceof String division && !division.isBlank()) {
+            team.setDivision(division.trim());
+        }
+        if (body.containsKey("logoUrl")) {
+            team.setLogoUrl(body.get("logoUrl") instanceof String logo && !logo.isBlank() ? logo : null);
+        }
+
+        return teamMapper.toDTO(teamRepository.save(team));
+    }
+
+    public java.util.Map<String, Object> getMyTeamPaymentSummary(String email) {
+        Team team = getManagedTeam(email);
+        return paymentService.getTeamPaymentSummary(team.getId());
     }
 
     @Transactional
     public void lockRoster(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        TeamStaff staff = teamStaffRepository.findByUserId(user.getId())
-                .stream().findFirst()
-                .orElseThrow(() -> new RuntimeException("You are not on any team's staff"));
-
-        Team team = staff.getTeam();
+        Team team = getManagedTeam(email);
         team.setRosterLocked(true);
         teamRepository.save(team);
     }
 
     @Transactional
     public void unlockRoster(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        TeamStaff staff = teamStaffRepository.findByUserId(user.getId())
-                .stream().findFirst()
-                .orElseThrow(() -> new RuntimeException("You are not on any team's staff"));
-
-        Team team = staff.getTeam();
+        Team team = getManagedTeam(email);
         team.setRosterLocked(false);
         teamRepository.save(team);
     }
 
     @Transactional
     public void confirmJersey(String email, Long playerId) {
+        Team team = getManagedTeam(email);
+
+        com.dtached.dtached.model.Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+
+        // Only confirm jersey for your own team's player
+        if (player.getTeam() == null || !player.getTeam().getId().equals(team.getId())) {
+            throw new IllegalStateException("Player is not on your team");
+        }
+
+        player.setJerseyConfirmed(true);
+        playerRepository.save(player);
+    }
+
+    private Team getManagedTeam(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -107,15 +133,6 @@ public class TeamService {
                 .stream().findFirst()
                 .orElseThrow(() -> new RuntimeException("You are not on any team's staff"));
 
-        com.dtached.dtached.model.Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new RuntimeException("Player not found"));
-
-        // Only confirm jersey for your own team's player
-        if (player.getTeam() == null || !player.getTeam().getId().equals(staff.getTeam().getId())) {
-            throw new IllegalStateException("Player is not on your team");
-        }
-
-        player.setJerseyConfirmed(true);
-        playerRepository.save(player);
+        return staff.getTeam();
     }
 }

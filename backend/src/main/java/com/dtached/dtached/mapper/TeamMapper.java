@@ -1,7 +1,9 @@
 package com.dtached.dtached.mapper;
 
 import com.dtached.dtached.dto.TeamDTO;
+import com.dtached.dtached.dto.TeamStaffMemberDTO;
 import com.dtached.dtached.model.Team;
+import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.model.enums.TeamStaffRole;
 import org.mapstruct.*;
 
@@ -14,6 +16,7 @@ public interface TeamMapper {
     @Mapping(target = "coachName", expression = "java(getHeadCoachName(team))")
     @Mapping(target = "coachPhoto", ignore = true)
     @Mapping(source = "players", target = "roster")
+    @Mapping(target = "staffMembers", expression = "java(mapStaffMembers(team))")
     TeamDTO toDTO(Team team);
 
     List<TeamDTO> toDTOList(List<Team> teams);
@@ -28,5 +31,27 @@ public interface TeamMapper {
                     return s.getUser().getFirstName() + " " + s.getUser().getLastName();
                 })
                 .orElse(null);
+    }
+
+    default List<TeamStaffMemberDTO> mapStaffMembers(Team team) {
+        if (team == null || team.getStaff() == null) return List.of();
+        return team.getStaff().stream()
+                .map(this::toStaffMemberDTO)
+                .toList();
+    }
+
+    default TeamStaffMemberDTO toStaffMemberDTO(TeamStaff staff) {
+        if (staff == null || staff.getUser() == null) {
+            return null;
+        }
+        return TeamStaffMemberDTO.builder()
+                .id(staff.getId())
+                .userId(staff.getUser().getId())
+                .firstName(staff.getUser().getFirstName())
+                .lastName(staff.getUser().getLastName())
+                .email(staff.getUser().getEmail())
+                .role(staff.getRole() != null ? staff.getRole().name() : null)
+                .photoUrl(staff.getUser().getPhotoUrl())
+                .build();
     }
 }

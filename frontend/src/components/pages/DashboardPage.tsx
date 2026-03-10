@@ -16,7 +16,7 @@ import PlayerDashboard from './PlayerDashboard';
 import AdminPage from './AdminPage';
 import CoachDashboardRefactored from '../coach/CoachDashboardRefactored';
 import type { Player, TeamStandings, Game } from '../../types';
-import { fetchTournamentData } from '../../lib/api';
+import { API_URL as API, fetchTournamentData } from '../../lib/api';
 
 interface DashboardPageProps {
   onNavigate: (tab: string) => void;
@@ -34,11 +34,58 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const isPlayer = user?.role === 'PLAYER';
 
   const loadData = useCallback(async () => {
+    const token = localStorage.getItem('dtached_token');
+
+    if (isAdmin && token) {
+      try {
+        const [adminPlayersRes, adminTeamsRes, adminGamesRes] = await Promise.all([
+          fetch(`${API}/admin/players`, { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${API}/admin/teams`, { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${API}/admin/games`, { headers: { Authorization: `Bearer ${token}` } }),
+        ]);
+
+        const adminPlayers = adminPlayersRes.ok ? await adminPlayersRes.json() : [];
+        const adminTeams = adminTeamsRes.ok ? await adminTeamsRes.json() : [];
+        const adminGames = adminGamesRes.ok ? await adminGamesRes.json() : [];
+
+        setPlayers(adminPlayers.map((player: any) => ({
+          id: player.id,
+          name: [player.firstName, player.lastName].filter(Boolean).join(' '),
+          team_name: player.team?.name || '',
+          number: player.number || 0,
+          position: player.position || '',
+          photo: player.photoUrl || player.photo_url,
+          height: player.height,
+          weight: player.weight,
+          city: player.city,
+          province_state: player.provinceState || player.province_state,
+          total_yards: player.totalYards || player.total_yards || 0,
+          total_catches: player.totalCatches || player.total_catches || 0,
+          total_interceptions: player.totalInterceptions || player.total_interceptions || 0,
+          total_touchdowns: player.totalTouchdowns || player.total_touchdowns || 0,
+          total_pass_yards: player.totalPassYards || player.total_pass_yards || 0,
+          total_pass_attempts: player.totalPassAttempts || player.total_pass_attempts || 0,
+          total_pass_completions: player.totalPassCompletions || player.total_pass_completions || 0,
+          total_sacks: player.totalSacks || player.total_sacks || 0,
+          dob: player.dob,
+          gender: player.gender,
+          status: player.status,
+          is_verified: player.isVerified ? 1 : player.is_verified ? 1 : 0,
+          jersey_confirmed: player.jerseyConfirmed ? 1 : player.jersey_confirmed ? 1 : 0,
+        })));
+        setTeams(adminTeams);
+        setGames(adminGames);
+        return;
+      } catch {
+        // Fall back to public feeds below.
+      }
+    }
+
     const data = await fetchTournamentData('7v7');
     setPlayers(data.players);
     setTeams(data.teams);
     setGames(data.games);
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (isAdmin) loadData();
@@ -132,4 +179,3 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     </motion.div>
   );
 }
-

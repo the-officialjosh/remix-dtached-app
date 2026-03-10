@@ -1,19 +1,21 @@
 package com.dtached.dtached.service;
 
 import com.dtached.dtached.dto.*;
+import com.dtached.dtached.mapper.GameMapper;
 import com.dtached.dtached.mapper.PlayerMapper;
 import com.dtached.dtached.mapper.TeamMapper;
 import com.dtached.dtached.model.Game;
 import com.dtached.dtached.model.Player;
 import com.dtached.dtached.model.Team;
 import com.dtached.dtached.repository.*;
+import com.dtached.dtached.util.TagGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +25,7 @@ public class AdminService {
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
     private final GameRepository gameRepository;
+    private final GameMapper gameMapper;
     private final TeamMapper teamMapper;
     private final PlayerMapper playerMapper;
 
@@ -41,6 +44,27 @@ public class AdminService {
         return teamMapper.toDTOList(teamRepository.findAll());
     }
 
+    public List<GameDTO> getAllGames() {
+        return gameMapper.toDTOList(gameRepository.findAll());
+    }
+
+    @Transactional
+    public TeamDTO createTeam(AdminTeamUpsertRequest data) {
+        Team team = Team.builder()
+                .name(requireText(data.getName(), "Team name"))
+                .type(defaultText(data.getType(), "7v7"))
+                .division(defaultText(data.getDivision(), "Elite"))
+                .city(blankToNull(data.getCity()))
+                .provinceState(blankToNull(data.getProvinceState()))
+                .bio(blankToNull(data.getBio()))
+                .status("APPROVED")
+                .teamTag(TagGenerator.generate())
+                .inviteCode(generateUniqueInviteCode())
+                .build();
+
+        return teamMapper.toDTO(teamRepository.save(team));
+    }
+
     @Transactional
     public TeamDTO approveTeam(Long teamId) {
         Team team = teamRepository.findById(teamId)
@@ -50,13 +74,29 @@ public class AdminService {
 
         // Generate invite code if not set
         if (team.getInviteCode() == null || team.getInviteCode().isBlank()) {
-            String code = team.getName().substring(0, Math.min(4, team.getName().length())).toUpperCase()
-                    + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
-            team.setInviteCode(code);
+            team.setInviteCode(generateUniqueInviteCode());
+        }
+        if (team.getTeamTag() == null || team.getTeamTag().isBlank()) {
+            team.setTeamTag(TagGenerator.generate());
         }
 
         teamRepository.save(team);
         return teamMapper.toDTO(team);
+    }
+
+    @Transactional
+    public TeamDTO updateTeam(Long teamId, AdminTeamUpsertRequest data) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        if (data.getName() != null && !data.getName().isBlank()) team.setName(data.getName().trim());
+        if (data.getType() != null && !data.getType().isBlank()) team.setType(data.getType().trim());
+        if (data.getDivision() != null && !data.getDivision().isBlank()) team.setDivision(data.getDivision().trim());
+        if (data.getCity() != null) team.setCity(blankToNull(data.getCity()));
+        if (data.getProvinceState() != null) team.setProvinceState(blankToNull(data.getProvinceState()));
+        if (data.getBio() != null) team.setBio(blankToNull(data.getBio()));
+
+        return teamMapper.toDTO(teamRepository.save(team));
     }
 
     @Transactional
@@ -70,18 +110,42 @@ public class AdminService {
     }
 
     @Transactional
-    public PlayerDTO updatePlayer(Long playerId, UpdateProfileRequest data) {
+    public PlayerDTO createPlayer(AdminPlayerUpsertRequest data) {
+        Team team = resolveTeam(data.getTeamId());
+        Player player = Player.builder()
+                .firstName(requireText(data.getFirstName(), "First name"))
+                .lastName(requireText(data.getLastName(), "Last name"))
+                .position(blankToNull(data.getPosition()))
+                .number(data.getJerseyNumber())
+                .team(team)
+                .dob(blankToNull(data.getDob()))
+                .gender(blankToNull(data.getGender()))
+                .status(team != null ? "ON_TEAM" : "FREE_AGENT")
+                .playerTag(TagGenerator.generate())
+                .isVerified(false)
+                .jerseyConfirmed(false)
+                .openToOffers(false)
+                .build();
+
+        return playerMapper.toDTO(playerRepository.save(player));
+    }
+
+    @Transactional
+    public PlayerDTO updatePlayer(Long playerId, AdminPlayerUpsertRequest data) {
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
 
-        if (data.getFirstName() != null) player.setFirstName(data.getFirstName().trim());
-        if (data.getLastName() != null) player.setLastName(data.getLastName().trim());
-        if (data.getPosition() != null) player.setPosition(data.getPosition());
-        if (data.getHeight() != null) player.setHeight(data.getHeight());
-        if (data.getWeight() != null) player.setWeight(data.getWeight());
-        if (data.getCity() != null) player.setCity(data.getCity());
-        if (data.getProvince() != null) player.setProvinceState(data.getProvince());
+        if (data.getFirstName() != null && !data.getFirstName().isBlank()) player.setFirstName(data.getFirstName().trim());
+        if (data.getLastName() != null && !data.getLastName().isBlank()) player.setLastName(data.getLastName().trim());
+        if (data.getPosition() != null) player.setPosition(blankToNull(data.getPosition()));
         if (data.getJerseyNumber() != null) player.setNumber(data.getJerseyNumber());
+        if (data.getDob() != null) player.setDob(blankToNull(data.getDob()));
+        if (data.getGender() != null) player.setGender(blankToNull(data.getGender()));
+        if (data.getTeamId() != null || player.getTeam() != null) {
+            Team team = resolveTeam(data.getTeamId());
+            player.setTeam(team);
+            player.setStatus(team != null ? "ON_TEAM" : "FREE_AGENT");
+        }
 
         playerRepository.save(player);
         return playerMapper.toDTO(player);
@@ -110,10 +174,16 @@ public class AdminService {
         if (data.getStatus() != null) game.setStatus(data.getStatus());
         if (data.getHomeScore() != null) game.setHomeScore(data.getHomeScore());
         if (data.getAwayScore() != null) game.setAwayScore(data.getAwayScore());
+        if (data.getStartTime() != null && !data.getStartTime().isBlank()) {
+            try {
+                game.setStartTime(LocalDateTime.parse(data.getStartTime().trim()));
+            } catch (DateTimeParseException ex) {
+                throw new IllegalArgumentException("Invalid game start time");
+            }
+        }
         if (game.getStartTime() == null) game.setStartTime(LocalDateTime.now());
 
-        gameRepository.save(game);
-        return data; // Return as-is (mapper could be used for richer response)
+        return gameMapper.toDTO(gameRepository.save(game));
     }
 
     @Transactional
@@ -135,5 +205,34 @@ public class AdminService {
         });
 
         playerRepository.save(player);
+    }
+
+    private Team resolveTeam(Long teamId) {
+        if (teamId == null) return null;
+        return teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+    }
+
+    private String requireText(String value, String label) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(label + " is required");
+        }
+        return value.trim();
+    }
+
+    private String defaultText(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value.trim();
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private String generateUniqueInviteCode() {
+        String code;
+        do {
+            code = TagGenerator.generate();
+        } while (teamRepository.existsByInviteCode(code));
+        return code;
     }
 }

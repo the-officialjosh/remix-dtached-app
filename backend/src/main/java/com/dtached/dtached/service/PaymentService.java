@@ -280,6 +280,8 @@ public class PaymentService {
         teamRepository.findById(teamId)
                 .orElseThrow(() -> new RuntimeException("Team not found"));
 
+        List<Player> teamPlayers = playerRepository.findByTeamId(teamId);
+
         List<Payment> teamPayments = paymentRepository.findByTeamId(teamId);
         
         long totalPaid = teamPayments.stream()
@@ -290,14 +292,9 @@ public class PaymentService {
                 .filter(p -> "PENDING".equals(p.getStatus()))
                 .mapToLong(Payment::getAmountCents).sum();
 
-        // Find which players have completed player cards
-        List<Payment> playerPayments = paymentRepository.findAll().stream()
-                .filter(p -> "PLAYER_CARD".equals(p.getPaymentType()) && "COMPLETED".equals(p.getStatus()))
-                .toList();
-                
-        List<Long> verifiedPlayerIds = playerPayments.stream()
-                .map(Payment::getPlayerId)
-                .filter(id -> id != null)
+        List<Long> verifiedPlayerIds = teamPlayers.stream()
+                .filter(player -> Boolean.TRUE.equals(player.getIsVerified()))
+                .map(Player::getId)
                 .toList();
 
         return Map.of(
@@ -305,6 +302,9 @@ public class PaymentService {
                 "totalPaidCents", totalPaid,
                 "totalOutstandingCents", totalOutstanding,
                 "verifiedPlayerIds", verifiedPlayerIds,
+                "rosterCount", teamPlayers.size(),
+                "verifiedRosterCount", verifiedPlayerIds.size(),
+                "unverifiedRosterCount", teamPlayers.size() - verifiedPlayerIds.size(),
                 "payments", teamPayments
         );
     }

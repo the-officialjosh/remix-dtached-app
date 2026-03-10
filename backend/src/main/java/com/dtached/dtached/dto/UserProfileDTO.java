@@ -29,4 +29,8 @@ public class UserProfileDTO {
     private String gender;
     private Boolean isVerified;
     private Boolean hasPlayerProfile;
+    private Boolean notifyTeamRequests;
+    private Boolean notifyMatchUpdates;
+    private Boolean notifyEventEligibility;
+    private Boolean notifyRosterLocks;
 }

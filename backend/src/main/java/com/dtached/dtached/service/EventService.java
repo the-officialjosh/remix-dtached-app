@@ -1,9 +1,11 @@
 package com.dtached.dtached.service;
 
 import com.dtached.dtached.model.*;
+import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
@@ -23,6 +25,7 @@ public class EventService {
     private final EventPackageRepository packageRepository;
     private final PlayerEventRegistrationRepository playerRegRepository;
     private final PlayerRepository playerRepository;
+    private final TeamStaffRepository teamStaffRepository;
 
     // ========== EVENTS ==========
 
@@ -146,12 +149,8 @@ public class EventService {
             throw new RuntimeException("Event is not open for registration");
         }
 
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
         Long teamId = ((Number) body.get("teamId")).longValue();
-        Team team = teamRepository.findById(teamId)
-                .orElseThrow(() -> new RuntimeException("Team not found"));
+        Team team = requireManagedTeam(coachEmail, teamId);
 
         registrationRepository.findByEventIdAndTeamId(eventId, teamId).ifPresent(r -> {
             throw new RuntimeException("Team is already registered for this event");
@@ -167,13 +166,75 @@ public class EventService {
         Long divisionId = body.get("divisionId") != null ? ((Number) body.get("divisionId")).longValue() : null;
         EventDivision division = divisionId != null ? divisionRepository.findById(divisionId).orElse(null) : null;
 
+        Integer slotCount = body.get("slotCount") != null ? ((Number) body.get("slotCount")).intValue() : 0;
+        
+        List<?> coveredRaw = (List<?>) body.get("coveredPlayers");
+        List<Long> coveredPlayers = coveredRaw != null ? coveredRaw.stream().map(n -> ((Number) n).longValue()).collect(Collectors.toList()) : List.of();
+        
+        List<?> assignedRaw = (List<?>) body.get("assignedPlayers");
+        List<Long> assignedPlayers = assignedRaw != null ? assignedRaw.stream().map(n -> ((Number) n).longValue()).collect(Collectors.toList()) : List.of();
+
         EventRegistration reg = EventRegistration.builder()
                 .event(event)
                 .division(division)
                 .team(team)
                 .status("PENDING")
+                .purchasedSlots(slotCount)
                 .notes((String) body.get("notes"))
                 .build();
+
+        List<EventRegistrationPlayer> players = new ArrayList<>();
+        for (Long pid : assignedPlayers) {
+            Player p = playerRepository.findById(pid).orElse(null);
+            if (p != null) {
+                players.add(EventRegistrationPlayer.builder()
+                        .eventRegistration(reg)
+                        .player(p)
+                        .cardCoveragePurchased(coveredPlayers.contains(pid))
+                        .build());
+            }
+        }
+        reg.setRegistrationPlayers(players);
+
+        return toRegistrationMap(registrationRepository.save(reg));
+    }
+
+    @Transactional
+    public Map<String, Object> updateTeamRegistration(Long eventId, String coachEmail, Map<String, Object> body) {
+        TournamentEvent event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+
+        Long teamId = ((Number) body.get("teamId")).longValue();
+        Team team = requireManagedTeam(coachEmail, teamId);
+
+        EventRegistration reg = registrationRepository.findByEventIdAndTeamId(eventId, teamId)
+                .orElseThrow(() -> new RuntimeException("Registration not found for this event and team"));
+
+        Integer slotCount = body.get("slotCount") != null ? ((Number) body.get("slotCount")).intValue() : reg.getPurchasedSlots();
+        reg.setPurchasedSlots(slotCount);
+        
+        if (body.containsKey("notes")) {
+            reg.setNotes((String) body.get("notes"));
+        }
+
+        List<?> coveredRaw = (List<?>) body.get("coveredPlayers");
+        List<Long> coveredPlayers = coveredRaw != null ? coveredRaw.stream().map(n -> ((Number) n).longValue()).collect(Collectors.toList()) : List.of();
+        
+        List<?> assignedRaw = (List<?>) body.get("assignedPlayers");
+        List<Long> assignedPlayers = assignedRaw != null ? assignedRaw.stream().map(n -> ((Number) n).longValue()).collect(Collectors.toList()) : List.of();
+
+        reg.getRegistrationPlayers().clear();
+
+        for (Long pid : assignedPlayers) {
+            Player p = playerRepository.findById(pid).orElse(null);
+            if (p != null) {
+                reg.getRegistrationPlayers().add(EventRegistrationPlayer.builder()
+                        .eventRegistration(reg)
+                        .player(p)
+                        .cardCoveragePurchased(coveredPlayers.contains(pid))
+                        .build());
+            }
+        }
 
         return toRegistrationMap(registrationRepository.save(reg));
     }
@@ -238,6 +299,13 @@ public class EventService {
                 .orElseThrow(() -> new RuntimeException("Registration not found"));
         reg.setStatus(status);
         return toPlayerRegMap(playerRegRepository.save(reg));
+    }
+
+    public List<Map<String, Object>> getTeamRegistrations(Long teamId, String email) {
+        requireManagedTeam(email, teamId);
+        return registrationRepository.findByTeamId(teamId).stream()
+                .map(this::toRegistrationMap)
+                .collect(Collectors.toList());
     }
 
     public List<Map<String, Object>> getMyRegistrations(String email) {
@@ -345,8 +413,26 @@ public class EventService {
         m.put("teamName", r.getTeam().getName());
         m.put("status", r.getStatus());
         m.put("rosterLocked", r.getRosterLocked());
+        m.put("purchasedSlots", r.getPurchasedSlots());
         m.put("notes", r.getNotes());
         m.put("registeredAt", r.getRegisteredAt() != null ? r.getRegisteredAt().toString() : null);
+
+        if (r.getRegistrationPlayers() != null) {
+            List<Long> assigned = new ArrayList<>();
+            List<Long> covered = new ArrayList<>();
+            for (EventRegistrationPlayer p : r.getRegistrationPlayers()) {
+                assigned.add(p.getPlayer().getId());
+                if (Boolean.TRUE.equals(p.getCardCoveragePurchased())) {
+                    covered.add(p.getPlayer().getId());
+                }
+            }
+            m.put("assignedPlayers", assigned);
+            m.put("coveredPlayers", covered);
+        } else {
+            m.put("assignedPlayers", List.of());
+            m.put("coveredPlayers", List.of());
+        }
+        
         return m;
     }
 
@@ -397,5 +483,21 @@ public class EventService {
         m.put("surfaceType", f.getSurfaceType());
         m.put("status", f.getStatus());
         return m;
+    }
+
+    private Team requireManagedTeam(String email, Long teamId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        if (user.getRole() == UserRole.ADMIN) {
+            return team;
+        }
+
+        return teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
+                .map(staff -> staff.getTeam())
+                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
     }
 }

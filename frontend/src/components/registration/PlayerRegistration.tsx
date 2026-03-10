@@ -49,7 +49,7 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
   }, [isAuthenticated, token]);
 
   const handleRegister = async () => {
-    const res = await fetch('/api/players/register', {
+    const res = await fetch(`${API}/players/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...formData, name: `${formData.first_name} ${formData.middle_name} ${formData.last_name}`.replace(/  +/g, ' ').trim(), linked_user_id: 'current-user-id' })
@@ -60,7 +60,7 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
       // Simulate Face Rec + ID Scan
       setVerifying(true);
       setTimeout(async () => {
-        await fetch('/api/players/verify', {
+        await fetch(`${API}/players/verify`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ player_id: data.playerId })

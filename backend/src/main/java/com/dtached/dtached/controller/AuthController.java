@@ -1,6 +1,7 @@
 package com.dtached.dtached.controller;
 
 import com.dtached.dtached.dto.AuthResponse;
+import com.dtached.dtached.dto.ChangePasswordRequest;
 import com.dtached.dtached.dto.LoginRequest;
 import com.dtached.dtached.dto.RegisterRequest;
 import com.dtached.dtached.service.AuthService;
@@ -88,5 +89,20 @@ public class AuthController {
             throw new IllegalArgumentException("Password must be at least 6 characters");
         }
         return ResponseEntity.ok(authService.forceResetPassword(authentication.getName(), newPassword));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<AuthResponse> changePassword(
+            Authentication authentication,
+            @RequestBody ChangePasswordRequest body
+    ) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(authService.changePassword(
+                authentication.getName(),
+                body.getCurrentPassword(),
+                body.getNewPassword()
+        ));
     }
 }

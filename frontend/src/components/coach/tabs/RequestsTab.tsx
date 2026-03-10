@@ -9,14 +9,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate }: { team: an
 
   const handleRequest = async (requestId: number, action: 'approve' | 'reject') => {
     if (!confirm(`Are you sure you want to ${action} this request?`)) return;
-    await fetch(`${API}/my/team/requests/${requestId}/${action}`, { method: 'POST', headers: authJson });
-    onUpdate();
-  };
-
-  const cancelOutgoing = async (requestId: number) => {
-    if (!confirm('Cancel this outgoing invite?')) return;
-    // Stub endpoint
-    await fetch(`${API}/my/team/outgoing-requests/${requestId}/cancel`, { method: 'POST', headers: authJson });
+    await fetch(`${API}/my/team/requests/${requestId}/${action}`, { method: 'PUT', headers: authJson });
     onUpdate();
   };
 
