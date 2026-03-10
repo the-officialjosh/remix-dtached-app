@@ -48,6 +48,30 @@ public class PaymentController {
     }
 
     /**
+     * Create checkout session for Player Card — paid by coach/manager on behalf of player.
+     */
+    @PostMapping("/checkout/player-card-by-coach")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> checkoutPlayerCardByCoach(
+            Authentication auth,
+            @RequestBody Map<String, Long> body
+    ) {
+        Long playerId = body.get("playerId");
+        if (playerId == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "playerId is required"));
+        }
+        try {
+            Map<String, String> result = paymentService.createPlayerCardCheckoutByCoach(auth.getName(), playerId);
+            return ResponseEntity.ok(result);
+        } catch (StripeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
      * Create checkout session for Team Tournament Entry.
      */
     @PostMapping("/checkout/team-entry")

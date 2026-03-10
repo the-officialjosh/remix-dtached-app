@@ -104,6 +104,76 @@ public class PaymentService {
     }
 
     /**
+     * Create a Stripe Checkout Session for a Player Card, paid by team coach/manager.
+     */
+    @Transactional
+    public Map<String, String> createPlayerCardCheckoutByCoach(String coachEmail, Long playerId) throws StripeException {
+        User coach = userRepository.findByEmail(coachEmail)
+                .orElseThrow(() -> new RuntimeException("Coach not found"));
+
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+
+        if (Boolean.TRUE.equals(player.getIsVerified())) {
+            throw new IllegalStateException("Player is already verified");
+        }
+
+        if (player.getTeam() == null) {
+            throw new IllegalStateException("Player is not on a team");
+        }
+
+        // Verify coach is on the same team
+        boolean isStaffOnTeam = player.getTeam().getStaff().stream()
+                .anyMatch(ts -> ts.getUser().getId().equals(coach.getId()));
+        if (!isStaffOnTeam) {
+            throw new IllegalStateException("You are not authorized to pay for this player");
+        }
+
+        PricingTier tier = pricingTierRepository.findByName("PLAYER_CARD")
+                .orElseThrow(() -> new RuntimeException("PLAYER_CARD tier not found"));
+
+        SessionCreateParams params = SessionCreateParams.builder()
+                .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setSuccessUrl(frontendUrl + "?payment=success")
+                .setCancelUrl(frontendUrl + "?payment=cancelled")
+                .setCustomerEmail(coachEmail)
+                .addLineItem(SessionCreateParams.LineItem.builder()
+                        .setQuantity(1L)
+                        .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                                .setCurrency(tier.getCurrency().toLowerCase())
+                                .setUnitAmount((long) tier.getPriceCents())
+                                .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                        .setName("Dtached Player Card — " + player.getFirstName() + " " + player.getLastName())
+                                        .setDescription("Verified player status paid by team")
+                                        .build())
+                                .build())
+                        .build())
+                .putMetadata("payment_type", "PLAYER_CARD")
+                .putMetadata("user_id", coach.getId().toString())
+                .putMetadata("player_id", player.getId().toString())
+                .putMetadata("paid_by", "TEAM")
+                .build();
+
+        Session session = Session.create(params);
+
+        Payment payment = Payment.builder()
+                .userId(coach.getId())
+                .playerId(player.getId())
+                .teamId(player.getTeam().getId())
+                .pricingTier(tier)
+                .stripeSessionId(session.getId())
+                .amountCents(tier.getPriceCents())
+                .currency(tier.getCurrency())
+                .status("PENDING")
+                .paymentType("PLAYER_CARD")
+                .description("Player Card — " + player.getFirstName() + " " + player.getLastName() + " (Paid by team)")
+                .build();
+        paymentRepository.save(payment);
+
+        return Map.of("sessionId", session.getId(), "url", session.getUrl());
+    }
+
+    /**
      * Create a Stripe Checkout Session for a Team Tournament Entry.
      */
     @Transactional

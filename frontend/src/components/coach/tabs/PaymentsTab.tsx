@@ -69,6 +69,26 @@ export default function PaymentsTab({ team }: { team: any }) {
     return new Date(value).toLocaleDateString();
   };
 
+  const payForPlayer = async (playerId: number) => {
+    if (!token || !team?.id) return;
+    setCheckoutLoading(true);
+    setError('');
+    try {
+      const res = await fetch(`${API}/payments/checkout/player-card-by-coach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ playerId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
+      if (data.url) { window.location.href = data.url; return; }
+    } catch (err: any) {
+      setError(err.message || 'Unable to start checkout');
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
   const startTeamEntryCheckout = async () => {
     if (!token || !team?.id) return;
 
@@ -175,7 +195,15 @@ export default function PaymentsTab({ team }: { team: any }) {
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right text-[10px] uppercase tracking-widest text-zinc-500">
-                            {verified ? 'Covered' : playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : 'Pending'}
+                            {verified ? 'Covered' : (
+                              <button
+                                onClick={() => payForPlayer(playerId)}
+                                disabled={checkoutLoading}
+                                className="px-3 py-1 bg-yellow-500 text-black font-black text-[10px] uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all"
+                              >
+                                {checkoutLoading ? '...' : `Pay ${playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : ''}`}
+                              </button>
+                            )}
                           </td>
                         </tr>
                       );
