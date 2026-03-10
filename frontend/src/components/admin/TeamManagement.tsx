@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users } from 'lucide-react';
+import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { formatStaffRole } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import type { TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
@@ -28,6 +29,11 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
   const [appFilter, setAppFilter] = useState('ALL');
   const [rejectNotes, setRejectNotes] = useState('');
   const [rejectingId, setRejectingId] = useState<number | null>(null);
+
+  // Staff inspection state
+  const [expandedTeamId, setExpandedTeamId] = useState<number | null>(null);
+  const [teamStaff, setTeamStaff] = useState<any[]>([]);
+  const [staffLoading, setStaffLoading] = useState(false);
 
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
@@ -66,6 +72,28 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
       const res = await fetch(`${API}/admin/teams/${teamId}`, { method: 'DELETE', headers: authHeaders });
       if (res.ok) { showToast('Team deleted'); refreshTeams(); onUpdate(); }
       else showToast('Failed to delete team', 'error');
+    } catch { showToast('Network error', 'error'); }
+  };
+
+  // ── STAFF INSPECTION ──
+  const toggleStaff = async (teamId: number) => {
+    if (expandedTeamId === teamId) { setExpandedTeamId(null); return; }
+    setExpandedTeamId(teamId);
+    setStaffLoading(true);
+    try {
+      const res = await fetch(`${API}/admin/teams/${teamId}/staff`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) setTeamStaff(await res.json());
+      else setTeamStaff([]);
+    } catch { setTeamStaff([]); }
+    setStaffLoading(false);
+  };
+
+  const removeStaff = async (teamId: number, staffId: number) => {
+    if (!confirm('Remove this staff member from the team? This is an admin override.')) return;
+    try {
+      const res = await fetch(`${API}/admin/teams/${teamId}/staff/${staffId}`, { method: 'DELETE', headers: authHeaders });
+      if (res.ok) { showToast('Staff removed'); toggleStaff(teamId); }
+      else showToast('Failed to remove staff', 'error');
     } catch { showToast('Network error', 'error'); }
   };
 
@@ -313,8 +341,37 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
                   )}
                   <div className="flex gap-1 mt-2">
                     <button onClick={() => setEditingTeam(team)} className="flex-1 p-2 text-zinc-500 hover:text-yellow-500 flex items-center justify-center gap-1 text-[10px] uppercase font-bold"><Edit2 className="w-3 h-3" /> Edit</button>
+                    <button onClick={() => toggleStaff(team.id)} className="flex-1 p-2 text-zinc-500 hover:text-blue-400 flex items-center justify-center gap-1 text-[10px] uppercase font-bold">
+                      <Users className="w-3 h-3" /> Staff {expandedTeamId === team.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    </button>
                     <button onClick={() => deleteTeam(team.id)} className="p-2 text-zinc-500 hover:text-red-400 flex items-center justify-center text-[10px] uppercase font-bold"><Trash2 className="w-3 h-3" /></button>
                   </div>
+
+                  {/* Staff inspection panel */}
+                  {expandedTeamId === team.id && (
+                    <div className="mt-3 pt-3 border-t border-zinc-800 space-y-2">
+                      {staffLoading ? (
+                        <div className="flex justify-center py-3"><div className="w-4 h-4 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
+                      ) : teamStaff.length === 0 ? (
+                        <p className="text-[10px] text-zinc-600 text-center py-2">No staff on this team.</p>
+                      ) : (
+                        teamStaff.map((s: any) => {
+                          const rc = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
+                          return (
+                            <div key={s.id} className="flex items-center justify-between bg-zinc-900/50 px-3 py-2 rounded-xl">
+                              <div>
+                                <p className="text-xs text-white font-bold">{s.firstName || s.first_name} {s.lastName || s.last_name}</p>
+                                <p className="text-[9px] text-zinc-500">{s.email} • <span className={`font-bold uppercase ${rc}`}>{formatStaffRole(s.role)}</span></p>
+                              </div>
+                              <button onClick={() => removeStaff(team.id, s.id)} className="px-2 py-1 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20" title="Remove staff (admin override)">
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
