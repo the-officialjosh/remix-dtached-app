@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Camera, Save } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
+import { formatRole } from '../../../lib/utils';
 
 /** Inline editor for coach profile fields (name, photo). */
 function CoachProfileEditor({ user, token, onSaved }: { user: any; token: string | null; onSaved: () => void }) {
@@ -188,7 +189,7 @@ export default function SettingsTab({ team }: { team: any }) {
         <div className="flex items-center gap-3 pb-4 border-b border-zinc-800">
           <User className="w-6 h-6 text-zinc-500" />
           <div>
-            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Coach Profile</h3>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{formatRole(user?.role)} Profile</h3>
             <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Your identity on the platform</p>
           </div>
         </div>

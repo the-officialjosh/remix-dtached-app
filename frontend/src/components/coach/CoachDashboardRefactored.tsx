@@ -168,14 +168,7 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
               Roster: {team?.rosterLocked ? 'LOCKED' : 'OPEN'}
             </span>
           </div>
-          <button className="relative w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700">
-            <Bell className="w-5 h-5 text-zinc-400" />
-            {pendingJoins.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold flex items-center justify-center rounded-full border-2 border-zinc-900">
-                {pendingJoins.length}
-              </span>
-            )}
-          </button>
+          <NotificationBell token={token} />
         </div>
       </div>
 
@@ -208,6 +201,116 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
         {tab === 'payments' && <PaymentsTab team={team} />}
         {tab === 'settings' && <SettingsTab team={team} />}
       </div>
+    </div>
+  );
+}
+
+/** Self-contained notification bell with dropdown */
+function NotificationBell({ token }: { token: string | null }) {
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unread, setUnread] = useState(0);
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+  const loadUnread = () => {
+    if (!token) return;
+    fetch(`${API}/notifications/unread-count`, { headers }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnread(d.count ?? 0)).catch(() => {});
+  };
+
+  const loadAll = () => {
+    if (!token) return;
+    fetch(`${API}/notifications`, { headers }).then(r => r.ok ? r.json() : []).then(setNotifications).catch(() => {});
+  };
+
+  useEffect(() => { loadUnread(); const iv = setInterval(loadUnread, 30000); return () => clearInterval(iv); }, [token]);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const toggle = () => { if (!open) loadAll(); setOpen(!open); };
+
+  const markRead = async (id: number) => {
+    await fetch(`${API}/notifications/${id}/read`, { method: 'PUT', headers }).catch(() => {});
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true, is_read: true } : n));
+    loadUnread();
+  };
+
+  const markAllRead = async () => {
+    await fetch(`${API}/notifications/read-all`, { method: 'PUT', headers }).catch(() => {});
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true, is_read: true })));
+    setUnread(0);
+  };
+
+  const timeAgo = (d: string) => {
+    if (!d) return '';
+    const diff = Date.now() - new Date(d).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h`;
+    return `${Math.floor(hrs / 24)}d`;
+  };
+
+  const typeColor: Record<string, string> = {
+    TEAM_PROVISIONED: 'text-green-400', TEAM_JOIN: 'text-blue-400', PLAYER_JOIN: 'text-cyan-400',
+    PAYMENT_REMINDER: 'text-red-400', EVENT_REMINDER: 'text-pink-400', ROLE_CHANGE: 'text-yellow-500',
+    SYSTEM: 'text-zinc-400',
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={toggle} className="relative w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700">
+        <Bell className="w-5 h-5 text-zinc-400" />
+        {unread > 0 && (
+          <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold flex items-center justify-center rounded-full border-2 border-zinc-900">
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-12 w-80 max-h-96 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+            <span className="text-xs font-black text-white uppercase tracking-widest">Notifications</span>
+            {unread > 0 && (
+              <button onClick={markAllRead} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">Mark all read</button>
+            )}
+          </div>
+          <div className="overflow-y-auto max-h-72">
+            {notifications.length === 0 ? (
+              <p className="text-center text-zinc-600 text-xs py-8">No notifications yet.</p>
+            ) : (
+              notifications.slice(0, 20).map((n: any) => {
+                const read = n.isRead || n.is_read;
+                return (
+                  <div
+                    key={n.id}
+                    onClick={() => !read && markRead(n.id)}
+                    className={`px-4 py-3 border-b border-zinc-800/50 cursor-pointer hover:bg-zinc-800/50 transition-colors ${!read ? 'bg-zinc-800/20' : ''}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className={`text-xs font-bold truncate ${read ? 'text-zinc-500' : 'text-white'}`}>{n.title}</p>
+                        {n.message && <p className="text-[10px] text-zinc-500 mt-0.5 line-clamp-2">{n.message}</p>}
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className={`text-[8px] font-black uppercase ${typeColor[n.type] || 'text-zinc-400'}`}>{(n.type || '').replace(/_/g, ' ')}</span>
+                        <span className="text-[9px] text-zinc-600">{timeAgo(n.createdAt || n.created_at)}</span>
+                      </div>
+                    </div>
+                    {!read && <div className="w-1.5 h-1.5 bg-yellow-500 rounded-full absolute right-3 top-1/2 -translate-y-1/2" />}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
