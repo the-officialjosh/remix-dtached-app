@@ -1,8 +1,97 @@
 import React, { useEffect, useState } from 'react';
-import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock } from 'lucide-react';
+import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Camera, Save } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
 
+/** Inline editor for coach profile fields (name, photo). */
+function CoachProfileEditor({ user, token, onSaved }: { user: any; token: string | null; onSaved: () => void }) {
+  const [form, setForm] = useState({ firstName: user?.firstName || '', lastName: user?.lastName || '' });
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setForm({ firstName: user?.firstName || '', lastName: user?.lastName || '' });
+  }, [user]);
+
+  const dirty = form.firstName !== (user?.firstName || '') || form.lastName !== (user?.lastName || '');
+
+  const saveProfile = async () => {
+    if (!token) return;
+    setSaving(true); setSaved(false); setError('');
+    try {
+      const res = await fetch(`${API}/my/profile`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ firstName: form.firstName.trim(), lastName: form.lastName.trim() }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || 'Failed to save profile');
+      }
+      await onSaved();
+      setSaved(true);
+    } catch (err: any) {
+      setError(err.message || 'Failed to save profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">First Name</label>
+          <input
+            type="text"
+            value={form.firstName}
+            onChange={e => { setForm(f => ({ ...f, firstName: e.target.value })); setSaved(false); }}
+            placeholder="First name"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Last Name</label>
+          <input
+            type="text"
+            value={form.lastName}
+            onChange={e => { setForm(f => ({ ...f, lastName: e.target.value })); setSaved(false); }}
+            placeholder="Last name"
+            className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none"
+          />
+        </div>
+      </div>
+      <div>
+        <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Email Address</label>
+        <input type="email" disabled value={user?.email || ''} className="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-zinc-400 cursor-not-allowed" />
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-3 p-4 bg-red-500/10 rounded-xl border border-red-500/20 text-xs text-red-400">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /><p>{error}</p>
+        </div>
+      )}
+      {saved && (
+        <div className="flex items-start gap-3 p-4 bg-green-500/10 rounded-xl border border-green-500/20 text-xs text-green-400">
+          <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" /><p>Profile updated.</p>
+        </div>
+      )}
+
+      {dirty && (
+        <button
+          type="button"
+          onClick={saveProfile}
+          disabled={saving}
+          className="flex items-center gap-2 px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+        >
+          <Save className="w-4 h-4" />
+          {saving ? 'Saving...' : 'Save Profile'}
+        </button>
+      )}
+    </div>
+  );
+}
 export default function SettingsTab({ team }: { team: any }) {
   const { user, token, refreshUser, changePassword } = useAuth();
   const [notifications, setNotifications] = useState({
@@ -99,22 +188,12 @@ export default function SettingsTab({ team }: { team: any }) {
         <div className="flex items-center gap-3 pb-4 border-b border-zinc-800">
           <User className="w-6 h-6 text-zinc-500" />
           <div>
-            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Coach Account</h3>
-            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Global settings for your identity</p>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Coach Profile</h3>
+            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-0.5">Your identity on the platform</p>
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div>
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Full Name</label>
-            <input type="text" disabled value={`${user.firstName} ${user.lastName}`} className="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-zinc-400 cursor-not-allowed" />
-            <p className="text-[10px] text-zinc-600 mt-1 italic">Contact admin to change legal name.</p>
-          </div>
-          <div>
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Email Address</label>
-            <input type="email" disabled value={user.email} className="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-zinc-400 cursor-not-allowed" />
-          </div>
-        </div>
+        <CoachProfileEditor user={user} token={token} onSaved={refreshUser} />
       </section>
 
       <section className="space-y-6">
