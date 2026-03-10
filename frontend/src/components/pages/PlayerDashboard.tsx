@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash } from 'lucide-react';
+import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { API_URL as API, uploadImage } from '../../lib/api';
@@ -270,11 +270,16 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate
                 <span>{pendingRequests.length} team request{pendingRequests.length === 1 ? '' : 's'} waiting for your response.</span>
               </div>
             )}
-            {hasRegistrations && (
+            {hasRegistrations ? (
               <div className="flex items-center gap-3 text-sm text-zinc-300">
                 <Calendar className="w-4 h-4 text-yellow-500" />
                 <span>{registrations.length} event registration{registrations.length === 1 ? '' : 's'} linked to your account.</span>
               </div>
+            ) : (
+              <button onClick={() => onNavigate?.('events')} className="flex items-center gap-3 text-sm text-yellow-400 hover:text-yellow-300 transition-colors text-left cursor-pointer">
+                <Calendar className="w-4 h-4" />
+                <span>No event registrations yet. <span className="underline">Browse upcoming events →</span></span>
+              </button>
             )}
           </div>
         ) : (
@@ -434,8 +439,12 @@ function EventsTab({ registrations }: { registrations: any[] }) {
       <p className="text-sm text-zinc-400 mb-6">This table is now populated from your real event registration records.</p>
 
       {registrations.length === 0 ? (
-        <div className="p-8 rounded-2xl border border-dashed border-zinc-800 text-center text-sm text-zinc-500">
-          You do not have any event registrations yet.
+        <div className="p-8 rounded-2xl border border-dashed border-zinc-800 text-center space-y-4">
+          <Calendar className="w-12 h-12 text-zinc-700 mx-auto" />
+          <p className="text-sm text-zinc-500">You do not have any event registrations yet.</p>
+          <a href="/events" className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all">
+            <Plus className="w-4 h-4" /> Browse Available Events
+          </a>
         </div>
       ) : (
         <div className="border border-zinc-800 rounded-2xl overflow-hidden">
