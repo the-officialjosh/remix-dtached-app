@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2 } from 'lucide-react';
+import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
@@ -14,6 +14,8 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   const [statusFilter, setStatusFilter] = useState('');
   const [positionFilter, setPositionFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [teamFilter, setTeamFilter] = useState('');
+  const [verifiedFilter, setVerifiedFilter] = useState('');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const token = localStorage.getItem('dtached_token');
 
@@ -82,12 +84,20 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     }
   };
 
-  // Search filter on client side
+  // Client-side filters (search, team, verified)
   const displayPlayers = allPlayers.filter(p => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    const name = (p.firstName || '') + ' ' + (p.lastName || '') + ' ' + (p.name || '');
-    return name.toLowerCase().includes(q) || (p.position || '').toLowerCase().includes(q);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const name = (p.firstName || '') + ' ' + (p.lastName || '') + ' ' + (p.name || '');
+      if (!name.toLowerCase().includes(q) && !(p.position || '').toLowerCase().includes(q)) return false;
+    }
+    if (teamFilter) {
+      const playerTeamId = String(p.team?.id || p.teamId || p.team_id || '');
+      if (playerTeamId !== teamFilter) return false;
+    }
+    if (verifiedFilter === 'VERIFIED' && !p.isVerified) return false;
+    if (verifiedFilter === 'UNVERIFIED' && p.isVerified) return false;
+    return true;
   });
 
   const statusBadge = (status: string) => {
@@ -152,6 +162,23 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
         >
           <option value="">All Positions</option>
           {POSITIONS.filter(Boolean).map(p => <option key={p} value={p}>{p}</option>)}
+        </select>
+        <select
+          value={teamFilter}
+          onChange={e => setTeamFilter(e.target.value)}
+          className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-xs text-white"
+        >
+          <option value="">All Teams</option>
+          {teams.map(t => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
+        </select>
+        <select
+          value={verifiedFilter}
+          onChange={e => setVerifiedFilter(e.target.value)}
+          className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-xs text-white"
+        >
+          <option value="">All Verification</option>
+          <option value="VERIFIED">Verified</option>
+          <option value="UNVERIFIED">Unverified</option>
         </select>
         <button onClick={loadPlayers} className="text-zinc-500 hover:text-white p-1"><RefreshCw className="w-4 h-4" /></button>
       </div>
@@ -251,6 +278,11 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                       </span>
                       {p.position && <span className="text-[9px] text-yellow-500 font-bold">{p.position}</span>}
                       {p.number != null && <span className="text-[9px] text-zinc-500">#{p.number}</span>}
+                      {p.isVerified ? (
+                        <span className="flex items-center gap-0.5 text-[8px] text-green-400 font-bold"><CheckCircle className="w-2.5 h-2.5" /> Verified</span>
+                      ) : (
+                        <span className="flex items-center gap-0.5 text-[8px] text-red-400 font-bold"><XCircle className="w-2.5 h-2.5" /> Unverified</span>
+                      )}
                     </div>
                   </div>
                 </div>
