@@ -377,7 +377,6 @@ export default function PaymentsTab({ team }: { team: any }) {
           province={team?.provinceState || team?.province_state || 'QC'}
         />
       )}
-    </div>
     </>
   );
 }
