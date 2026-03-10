@@ -792,9 +792,9 @@ function SettingsTab({ player, token, onRefresh }: any) {
     setPasswordSaved(false);
     setPasswordError('');
 
-    if (passwordForm.newPassword.length < 6) {
+    if (passwordForm.newPassword.length < 8) {
       setPasswordSaving(false);
-      setPasswordError('New password must be at least 6 characters.');
+      setPasswordError('New password must be at least 8 characters.');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {

@@ -128,8 +128,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/events/*/fields").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.DELETE, "/api/events/fields/*").hasRole("ADMIN")
 
-                    // Swagger / OpenAPI
-                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                    // Swagger / OpenAPI — admin only in production
+                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").hasRole("ADMIN")
 
                     // Actuator — only health endpoint is public
                     .requestMatchers("/actuator/health").permitAll()

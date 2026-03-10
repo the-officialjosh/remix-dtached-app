@@ -72,8 +72,8 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> resetPassword(@RequestBody Map<String, String> body) {
         String token = body.get("token");
         String password = body.get("password");
-        if (token == null || password == null || password.length() < 6) {
-            throw new IllegalArgumentException("Valid token and password (min 6 chars) required");
+        if (token == null || password == null || password.length() < 8) {
+            throw new IllegalArgumentException("Valid token and password (min 8 chars) required");
         }
         authService.resetPassword(token, password);
         return ResponseEntity.ok(Map.of("message", "Password reset successfully"));
@@ -85,8 +85,8 @@ public class AuthController {
             @RequestBody Map<String, String> body
     ) {
         String newPassword = body.get("newPassword");
-        if (newPassword == null || newPassword.length() < 6) {
-            throw new IllegalArgumentException("Password must be at least 6 characters");
+        if (newPassword == null || newPassword.length() < 8) {
+            throw new IllegalArgumentException("Password must be at least 8 characters");
         }
         return ResponseEntity.ok(authService.forceResetPassword(authentication.getName(), newPassword));
     }

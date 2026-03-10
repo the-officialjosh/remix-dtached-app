@@ -14,8 +14,8 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
     e.preventDefault();
     setError('');
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
 
@@ -71,7 +71,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
                 className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
                 placeholder="Min 6 characters"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
           </div>
@@ -87,7 +87,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
                 className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
                 placeholder="Re-enter password"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
           </div>

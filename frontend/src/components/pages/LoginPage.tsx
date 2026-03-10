@@ -77,7 +77,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
                 className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
                 placeholder="••••••"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
           </div>

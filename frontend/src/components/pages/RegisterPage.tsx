@@ -10,7 +10,7 @@ interface RegisterPageProps {
 function getPasswordStrength(pw: string): number {
   if (!pw) return 0;
   let score = 0;
-  if (pw.length >= 6) score++;
+  if (pw.length >= 8) score++;
   if (pw.length >= 10) score++;
   if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
   if (/[0-9]/.test(pw)) score++;
@@ -135,7 +135,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                 className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
                 placeholder="Min 6 characters"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
             {/* Strength bar */}
@@ -170,14 +170,14 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                 }`}
                 placeholder="Re-enter password"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
           </div>
 
           <button
             type="submit"
-            disabled={loading || !passwordsMatch || form.password.length < 6}
+            disabled={loading || !passwordsMatch || form.password.length < 8}
             className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'Creating Account...' : 'Create Account'}
