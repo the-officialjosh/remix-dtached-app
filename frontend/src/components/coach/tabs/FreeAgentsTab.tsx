@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 
@@ -11,6 +11,8 @@ export default function FreeAgentsTab({ team }: { team: any }) {
     city: '',
     verifiedOnly: true
   });
+  const [hasSearched, setHasSearched] = useState(false);
+  const [confirmInterestId, setConfirmInterestId] = useState<number | null>(null);
   const token = localStorage.getItem('dtached_token');
 
   // --- Add by Player Tag ---
@@ -81,14 +83,18 @@ export default function FreeAgentsTab({ team }: { team: any }) {
       });
 
       setAgents(filteredAgents);
+      setHasSearched(true);
     } catch {
       setAgents([]);
+      setHasSearched(true);
     }
     setLoading(false);
   };
 
+  // Auto-search on mount
+  useEffect(() => { searchAgents(); }, []);
+
   const sendInterest = async (playerId: number) => {
-    if (!confirm('Send interest to this player? They will review it and can choose to join your team.')) return;
     if (!token || !team?.id) return;
 
     const res = await fetch(`${API}/interests/team/${team.id}/player/${playerId}`, {
@@ -101,6 +107,7 @@ export default function FreeAgentsTab({ team }: { team: any }) {
 
     if (res.ok) {
       setInterestSent((prev) => new Set(prev).add(playerId));
+      setConfirmInterestId(null);
     }
   };
 
@@ -185,13 +192,16 @@ export default function FreeAgentsTab({ team }: { team: any }) {
       <div className="bg-zinc-800/50 border border-zinc-800 p-4 rounded-xl flex flex-col md:flex-row gap-4 items-end">
         <div className="flex-1 w-full space-y-1">
           <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Position</label>
-          <input
-            type="text"
-            placeholder="e.g. QB, WR"
+          <select
             className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 rounded-lg text-sm text-white focus:outline-none focus:border-yellow-500/50"
             value={searchParams.position}
             onChange={(e) => setSearchParams({ ...searchParams, position: e.target.value })}
-          />
+          >
+            <option value="">All Positions</option>
+            {['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'ATH'].map(pos => (
+              <option key={pos} value={pos}>{pos}</option>
+            ))}
+          </select>
         </div>
         <div className="flex-1 w-full space-y-1">
           <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">City</label>
@@ -232,15 +242,19 @@ export default function FreeAgentsTab({ team }: { team: any }) {
       )}
 
       {loading ? (
-        <div className="py-12 text-center text-zinc-500">Searching...</div>
+        <div className="flex justify-center py-12">
+          <div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
+        </div>
       ) : agents.length === 0 ? (
         <div className="py-12 text-center border border-dashed border-zinc-800 rounded-2xl">
           <UserCheck className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-          <p className="text-sm text-zinc-400">Use the filters above to discover players.</p>
+          <p className="text-sm text-zinc-400">{hasSearched ? 'No free agents matched your filters.' : 'Use the filters above to discover players.'}</p>
           <p className="text-[10px] text-zinc-600 uppercase tracking-widest mt-2">Only unattached, visible players are shown.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-4">
+          <p className="text-xs text-zinc-500">{agents.length} player{agents.length !== 1 ? 's' : ''} found</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {agents.map(a => (
             <div key={a.id} className="bg-zinc-800/30 border border-zinc-800 p-5 rounded-2xl hover:border-zinc-700 transition-colors">
               <div className="flex items-start justify-between mb-4">
@@ -259,15 +273,26 @@ export default function FreeAgentsTab({ team }: { team: any }) {
                 <p>Location: <span className="text-white font-bold">{a.city || 'Unknown'}</span></p>
                 <p>Height / Weight: <span className="italic">{a.height || 'N/A'} / {a.weight || 'N/A'}</span></p>
               </div>
-              <button
-                disabled={isLocked || interestSent.has(a.id)}
-                onClick={() => sendInterest(a.id)}
-                className="w-full py-2 bg-zinc-800 text-white font-bold text-xs uppercase rounded-lg hover:bg-zinc-700 flex items-center justify-center gap-2 border border-zinc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <MailPlus className="w-4 h-4" /> {interestSent.has(a.id) ? 'Interest Sent' : 'Send Interest'}
-              </button>
+              {interestSent.has(a.id) ? (
+                <span className="w-full py-2 bg-green-500/10 text-green-400 font-bold text-xs uppercase rounded-lg flex items-center justify-center gap-2 border border-green-500/20">Interest Sent ✓</span>
+              ) : confirmInterestId === a.id ? (
+                <div className="flex items-center gap-2 justify-center">
+                  <span className="text-[10px] text-zinc-400">Send interest?</span>
+                  <button onClick={() => sendInterest(a.id)} className="px-3 py-1.5 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg">Yes</button>
+                  <button onClick={() => setConfirmInterestId(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
+                </div>
+              ) : (
+                <button
+                  disabled={isLocked}
+                  onClick={() => setConfirmInterestId(a.id)}
+                  className="w-full py-2 bg-zinc-800 text-white font-bold text-xs uppercase rounded-lg hover:bg-zinc-700 flex items-center justify-center gap-2 border border-zinc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <MailPlus className="w-4 h-4" /> Send Interest
+                </button>
+              )}
             </div>
           ))}
+          </div>
         </div>
       )}
     </div>
