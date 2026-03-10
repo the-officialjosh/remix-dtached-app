@@ -74,6 +74,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/teams/join-by-tag").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/my/teams").authenticated()
 
+                    // Notifications (any authenticated user)
+                    .requestMatchers("/api/notifications/**").authenticated()
+
                     // Staff endpoints
                     .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "COACH", "TEAM_MANAGER")
 

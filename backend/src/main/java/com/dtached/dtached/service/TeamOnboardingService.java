@@ -27,6 +27,7 @@ public class TeamOnboardingService {
     private final TeamStaffRepository teamStaffRepository;
     private final TeamOnboardingRequestRepository onboardingRequestRepository;
     private final PasswordEncoder passwordEncoder;
+    private final NotificationService notificationService;
 
     private static final String TEMP_PASSWORD_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -151,6 +152,19 @@ public class TeamOnboardingService {
                 .build());
 
         log.info("✅ USER JOINED TEAM: {} → {} as {}", user.getEmail(), team.getName(), assignedRole);
+
+        // Notify head coach that someone joined
+        if (assignedRole != TeamStaffRole.HEAD_COACH) {
+            currentStaff.stream()
+                    .filter(s -> s.getRole() == TeamStaffRole.HEAD_COACH)
+                    .findFirst()
+                    .ifPresent(hc -> notificationService.send(
+                            hc.getUser().getId(), "TEAM_JOIN",
+                            user.getFirstName() + " joined your team",
+                            user.getEmail() + " joined " + team.getName() + " as " + assignedRole.name().replace('_', ' '),
+                            null));
+        }
+
         return staff;
     }
 

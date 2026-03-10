@@ -17,7 +17,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
   const [showProvForm, setShowProvForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [provisionResult, setProvisionResult] = useState<any>(null);
-  const [provForm, setProvForm] = useState({ teamName: '', city: '', coachEmail: '' });
+  const [provForm, setProvForm] = useState({ teamName: '', city: '', provinceState: '', coachEmail: '' });
 
   // Onboarding requests (legacy)
   const [onboardRequests, setOnboardRequests] = useState<any[]>([]);
@@ -89,13 +89,13 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
     try {
       const res = await fetch(`${API}/admin/teams/onboard`, {
         method: 'POST', headers: authHeaders,
-        body: JSON.stringify({ teamName: provForm.teamName, city: provForm.city, coachEmail: provForm.coachEmail })
+        body: JSON.stringify({ teamName: provForm.teamName, city: provForm.city, provinceState: provForm.provinceState, coachEmail: provForm.coachEmail })
       });
       if (res.ok) {
         const result = await res.json();
         setProvisionResult(result);
         setShowProvForm(false);
-        setProvForm({ teamName: '', city: '', coachEmail: '' });
+        setProvForm({ teamName: '', city: '', provinceState: '', coachEmail: '' });
         refreshTeams(); onUpdate();
       } else {
         const err = await res.json();
@@ -247,14 +247,18 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
               <div>
                 <h4 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-4 flex items-center gap-2"><Trophy className="w-3.5 h-3.5" /> Provision New Team</h4>
                 <p className="text-zinc-500 text-xs mb-4">Enter team name, city, and head coach email. The coach will receive the team tag to complete setup.</p>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-1">
                     <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><Trophy className="w-3 h-3" /> Team Name</label>
                     <input required placeholder="e.g. Montreal Dragons" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.teamName} onChange={e => setProvForm({...provForm, teamName: e.target.value})} />
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><MapPin className="w-3 h-3" /> City</label>
-                    <input placeholder="e.g. Montreal, QC" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.city} onChange={e => setProvForm({...provForm, city: e.target.value})} />
+                    <input placeholder="e.g. Montreal" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.city} onChange={e => setProvForm({...provForm, city: e.target.value})} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><MapPin className="w-3 h-3" /> Province / State</label>
+                    <input placeholder="e.g. QC" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.provinceState} onChange={e => setProvForm({...provForm, provinceState: e.target.value})} />
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><Mail className="w-3 h-3" /> Head Coach Email</label>
@@ -291,7 +295,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <p className="text-white font-bold">{team.name}</p>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold">{team.type || '7V7'} • {team.division} • {team.city || 'No City'}</p>
+                      <p className="text-[10px] text-zinc-500 uppercase font-bold">{team.type || '7V7'} • {team.division} • {team.city || 'No City'}{(team.provinceState || team.province_state) ? `, ${team.provinceState || team.province_state}` : ''}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       {statusIcon(team.status)}

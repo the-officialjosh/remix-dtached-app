@@ -17,6 +17,7 @@ import {
 import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
+import NotificationBell from '../NotificationBell';
 
 interface HeaderProps {
   activeTab: string;
@@ -105,6 +106,8 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
             </button>
           </div>
 
+          {/* Notification Bell */}
+          {isAuthenticated && <NotificationBell />}
 
           {isAuthenticated ? (
             <div className="relative" ref={dropdownRef}>
