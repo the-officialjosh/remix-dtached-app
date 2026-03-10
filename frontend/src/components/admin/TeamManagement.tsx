@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils';
 import type { TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
 
-type Section = 'teams' | 'onboarding' | 'applications';
+type Section = 'teams' | 'requests' | 'applications';
 
 const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
   const [section, setSection] = useState<Section>('teams');
@@ -19,7 +19,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
   const [provisionResult, setProvisionResult] = useState<any>(null);
   const [provForm, setProvForm] = useState({ teamName: '', city: '', provinceState: '', coachEmail: '' });
 
-  // Onboarding requests (legacy)
+  // Team onboarding requests (pre-provisioning era — kept for history)
   const [onboardRequests, setOnboardRequests] = useState<any[]>([]);
   const [onboardFilter, setOnboardFilter] = useState('APPLIED');
 
@@ -117,7 +117,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
     navigator.clipboard.writeText(text); showToast('Credentials copied to clipboard');
   };
 
-  // ── ONBOARDING REQUESTS (legacy) ──
+  // ── TEAM REQUESTS (historical onboarding requests) ──
   const loadOnboarding = () => {
     fetch(`${API}/admin/onboarding-requests`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.ok ? r.json() : []).then(setOnboardRequests).catch(() => {});
@@ -182,7 +182,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
         <div className="flex gap-1 bg-zinc-800 p-1 rounded-xl">
           {[
             { key: 'teams' as Section, label: 'Manage', icon: Trophy },
-            { key: 'onboarding' as Section, label: `Requests${pendingOnboard ? ` (${pendingOnboard})` : ''}`, icon: ClipboardCheck },
+            { key: 'requests' as Section, label: `Team Requests${pendingOnboard ? ` (${pendingOnboard})` : ''}`, icon: ClipboardCheck },
             { key: 'applications' as Section, label: `Coach Apps${pendingApps ? ` (${pendingApps})` : ''}`, icon: Shield },
           ].map(s => (
             <button key={s.key} onClick={() => setSection(s.key)} className={cn("flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all", section === s.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>
@@ -322,8 +322,8 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
         </div>
       )}
 
-      {/* ═══════ ONBOARDING REQUESTS (legacy) ═══════ */}
-      {section === 'onboarding' && (
+      {/* ═══════ TEAM REQUESTS (historical) ═══════ */}
+      {section === 'requests' && (
         <div className="space-y-6">
           <div className="flex gap-1 bg-zinc-900 border border-zinc-800 rounded-full p-1">
             {['ALL', 'APPLIED', 'APPROVED', 'REJECTED'].map(f => (
@@ -332,7 +332,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
           </div>
 
           {filteredOnboard.length === 0 ? (
-            <div className="text-center py-12"><ClipboardCheck className="w-12 h-12 text-zinc-700 mx-auto mb-3" /><p className="text-zinc-500 text-sm">No onboarding requests{onboardFilter !== 'ALL' ? ` with status "${onboardFilter}"` : ''}.</p></div>
+            <div className="text-center py-12"><ClipboardCheck className="w-12 h-12 text-zinc-700 mx-auto mb-3" /><p className="text-zinc-500 text-sm">No team requests{onboardFilter !== 'ALL' ? ` with status "${onboardFilter}"` : ''}.</p></div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {filteredOnboard.map((req: any) => (
