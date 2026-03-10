@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, UserPlus, UserCog, Lock, Unlock, Check, Clock, ChevronRight, Copy, Calendar, CalendarCheck, AlertTriangle, Search, Edit3, Ticket } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { formatStaffRole } from '../../../lib/utils';
 
 export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: any, pendingJoins: any[], onNavigate: (tab: any) => void }) {
   if (!team) return null;
@@ -118,7 +119,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
                     </div>
                     <span className="text-xs text-white font-bold">{s.firstName || s.first_name} {s.lastName || s.last_name}</span>
                   </div>
-                  <span className="text-[9px] text-zinc-500 font-bold uppercase">{(s.role || '').replace(/_/g, ' ')}</span>
+                  <span className="text-[9px] text-zinc-500 font-bold uppercase">{formatStaffRole(s.role)}</span>
                 </div>
               ))}
             </div>

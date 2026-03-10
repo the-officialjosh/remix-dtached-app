@@ -167,11 +167,11 @@ export default function UsersManagement() {
                 onChange={e => changeRole(selectedUser.id, e.target.value)}
                 className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white"
               >
-                <option value="ADMIN">ADMIN</option>
-                <option value="STAFF">STAFF</option>
-                <option value="COACH">COACH</option>
-                <option value="TEAM_MANAGER">TEAM_MANAGER</option>
-                <option value="PLAYER">PLAYER</option>
+                <option value="ADMIN">Admin</option>
+                <option value="STAFF">Staff</option>
+                <option value="COACH">Coach</option>
+                <option value="TEAM_MANAGER">Team Manager</option>
+                <option value="PLAYER">Player</option>
               </select>
             </div>
             <div className="space-y-1">
