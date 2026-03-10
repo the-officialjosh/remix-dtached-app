@@ -249,7 +249,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate
                 onClick={() => onNavigate?.('payments')}
                 className="px-3 py-1.5 bg-amber-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-amber-400 transition-colors cursor-pointer"
               >
-                {playerCardTier ? `Pay $${((playerCardTier.priceCents || playerCardTier.price_cents || 0) / 100).toFixed(2)}` : 'Pay Now'}
+                {playerCardTier ? `Pay $${((playerCardTier.priceCents || playerCardTier.price_cents || 0) / 100).toFixed(2)} + tax` : 'Pay Now'}
               </button>
             )}
           </div>

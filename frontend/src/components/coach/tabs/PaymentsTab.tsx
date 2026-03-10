@@ -202,7 +202,7 @@ export default function PaymentsTab({ team }: { team: any }) {
                                 disabled={checkoutLoading}
                                 className="px-3 py-1 bg-yellow-500 text-black font-black text-[10px] uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all"
                               >
-                                {checkoutLoading ? '...' : `Pay ${playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : ''}`}
+                                {checkoutLoading ? '...' : `Pay ${playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : ''} + tax`}
                               </button>
                             )}
                           </td>
