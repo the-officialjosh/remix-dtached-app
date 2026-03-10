@@ -1,13 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, CreditCard, ToggleLeft, ToggleRight, Save, AlertCircle, CheckCircle } from 'lucide-react';
+import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
 export default function AdminSettings() {
   const token = localStorage.getItem('dtached_token');
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const [toast, setToast] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null);
-  const [allSettings, setAllSettings] = useState<Record<string, string>>({});
-
   // ─── Admin Invite State ───
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('STAFF');
@@ -52,7 +50,6 @@ export default function AdminSettings() {
     fetch(`${API}/admin/settings`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.ok ? r.json() : {})
       .then((data: Record<string, string>) => {
-        setAllSettings(data);
         // Feature toggles
         setToggles(prev => ({
           leaderboard: 'feature.leaderboard' in data ? data['feature.leaderboard'] === 'true' : prev.leaderboard,
