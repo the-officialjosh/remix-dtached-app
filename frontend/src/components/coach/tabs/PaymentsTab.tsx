@@ -215,9 +215,28 @@ export default function PaymentsTab({ team }: { team: any }) {
                     {checkoutLoading ? 'Starting...' : 'Start Checkout'}
                   </button>
                 </div>
+
+                {/* Tax Breakdown (QC) */}
+                {teamEntryTier && (() => {
+                  const subtotal = (teamEntryTier.priceCents || teamEntryTier.price_cents || 0);
+                  const GST_RATE = 0.05;
+                  const QST_RATE = 0.09975;
+                  const gst = Math.round(subtotal * GST_RATE);
+                  const qst = Math.round(subtotal * QST_RATE);
+                  const total = subtotal + gst + qst;
+                  return (
+                    <div className="bg-zinc-900 rounded-xl p-4 space-y-2 text-sm">
+                      <div className="flex justify-between text-zinc-400"><span>Subtotal</span><span className="text-white font-bold">{formatCurrency(subtotal)}</span></div>
+                      <div className="flex justify-between text-zinc-500"><span>GST (5%)</span><span>{formatCurrency(gst)}</span></div>
+                      <div className="flex justify-between text-zinc-500"><span>QST (9.975%)</span><span>{formatCurrency(qst)}</span></div>
+                      <div className="border-t border-zinc-800 pt-2 flex justify-between text-white font-black"><span>Total</span><span className="text-yellow-500">{formatCurrency(total)}</span></div>
+                    </div>
+                  );
+                })()}
+
                 <div className="flex items-center gap-2 text-xs text-zinc-500">
                   <CreditCard className="w-4 h-4" />
-                  Current backend support covers team entry payments and stores them in the team payment history below.
+                  Taxes are calculated for Quebec (GST + QST). Stripe will handle final tax calculation at checkout.
                 </div>
               </div>
 

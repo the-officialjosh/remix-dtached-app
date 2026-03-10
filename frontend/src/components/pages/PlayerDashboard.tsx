@@ -573,14 +573,22 @@ function PaymentsTab({ player, token, payments, pricingTiers, onRefresh }: any) 
       </div>
       
       {totalDueCents > 0 && (
-        <button
-          type="button"
-          onClick={handleCheckout}
-          disabled={processing}
-          className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
-        >
-          {processing ? 'Starting Checkout...' : 'Pay Player Card'}
-        </button>
+        <div className="space-y-3">
+          <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2 text-sm">
+            <div className="flex justify-between text-zinc-400"><span>Subtotal</span><span className="text-white font-bold">${(totalDueCents / 100).toFixed(2)}</span></div>
+            <div className="flex justify-between text-zinc-500"><span>GST (5%)</span><span>${(Math.round(totalDueCents * 0.05) / 100).toFixed(2)}</span></div>
+            <div className="flex justify-between text-zinc-500"><span>QST (9.975%)</span><span>${(Math.round(totalDueCents * 0.09975) / 100).toFixed(2)}</span></div>
+            <div className="border-t border-zinc-800 pt-2 flex justify-between text-white font-black"><span>Total</span><span className="text-yellow-500">${((totalDueCents + Math.round(totalDueCents * 0.05) + Math.round(totalDueCents * 0.09975)) / 100).toFixed(2)}</span></div>
+          </div>
+          <button
+            type="button"
+            onClick={handleCheckout}
+            disabled={processing}
+            className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+          >
+            {processing ? 'Starting Checkout...' : 'Pay Player Card'}
+          </button>
+        </div>
       )}
 
       {error && (
