@@ -23,6 +23,7 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isStaff: boolean;
   isCoach: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
@@ -237,6 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token,
         isAuthenticated: !!user,
         isAdmin: user?.role === 'ADMIN',
+        isStaff: user?.role === 'STAFF',
         isCoach: user?.role === 'COACH' || user?.role === 'TEAM_MANAGER',
         login,
         register,

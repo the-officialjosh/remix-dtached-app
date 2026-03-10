@@ -1,6 +1,7 @@
 package com.dtached.dtached.controller;
 
 import com.dtached.dtached.dto.MediaDTO;
+import com.dtached.dtached.repository.*;
 import com.dtached.dtached.service.StaffService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -9,19 +10,23 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/staff")
-@PreAuthorize("hasAnyRole('ADMIN', 'COACH', 'TEAM_MANAGER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'STAFF', 'COACH', 'TEAM_MANAGER')")
 @RequiredArgsConstructor
 public class StaffController {
 
     private final StaffService staffService;
+    private final UserRepository userRepository;
+    private final TeamRepository teamRepository;
+    private final PlayerRepository playerRepository;
+    private final GameRepository gameRepository;
 
-    /**
-     * Update livestream URL and live scores for a game.
-     */
+    // ─── Existing Endpoints ───
+
     @PutMapping("/games/{id}/livestream")
     public ResponseEntity<Map<String, String>> updateLivestream(
             @PathVariable Long id,
@@ -31,9 +36,6 @@ public class StaffController {
         return ResponseEntity.ok(Map.of("message", "Livestream updated"));
     }
 
-    /**
-     * Upload media (photo/video URL) for a player or team.
-     */
     @PostMapping("/media")
     public ResponseEntity<MediaDTO> uploadMedia(
             Authentication auth,
@@ -41,5 +43,76 @@ public class StaffController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(staffService.uploadMedia(auth.getName(), data));
+    }
+
+    // ─── Staff Dashboard Read-Only Endpoints ───
+
+    /** Overview stats for the staff dashboard. */
+    @GetMapping("/dashboard")
+    public ResponseEntity<?> getDashboard() {
+        var map = new LinkedHashMap<String, Object>();
+        map.put("totalUsers", userRepository.count());
+        map.put("totalTeams", teamRepository.count());
+        map.put("totalPlayers", playerRepository.count());
+        map.put("totalGames", gameRepository.count());
+        map.put("unverifiedPlayers", playerRepository.countByIsVerifiedFalse());
+        return ResponseEntity.ok(map);
+    }
+
+    /** Read-only player list. */
+    @GetMapping("/players")
+    public ResponseEntity<?> getPlayers() {
+        var players = playerRepository.findAll();
+        var list = players.stream().map(p -> {
+            var m = new LinkedHashMap<String, Object>();
+            m.put("id", p.getId());
+            m.put("firstName", p.getFirstName());
+            m.put("lastName", p.getLastName());
+            m.put("email", p.getEmail());
+            m.put("position", p.getPosition());
+            m.put("number", p.getNumber());
+            m.put("isVerified", p.isVerified());
+            m.put("team", p.getTeam() != null ? p.getTeam().getName() : null);
+            m.put("photoUrl", p.getPhotoUrl());
+            m.put("createdAt", p.getCreatedAt());
+            return m;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(list);
+    }
+
+    /** Read-only team list. */
+    @GetMapping("/teams")
+    public ResponseEntity<?> getTeams() {
+        var teams = teamRepository.findAll();
+        var list = teams.stream().map(t -> {
+            var m = new LinkedHashMap<String, Object>();
+            m.put("id", t.getId());
+            m.put("name", t.getName());
+            m.put("abbreviation", t.getAbbreviation());
+            m.put("division", t.getDivision());
+            m.put("status", t.getStatus());
+            m.put("playerCount", t.getPlayers() != null ? t.getPlayers().size() : 0);
+            m.put("logoUrl", t.getLogoUrl());
+            return m;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(list);
+    }
+
+    /** Read-only game list. */
+    @GetMapping("/games")
+    public ResponseEntity<?> getGames() {
+        var games = gameRepository.findAll();
+        var list = games.stream().map(g -> {
+            var m = new LinkedHashMap<String, Object>();
+            m.put("id", g.getId());
+            m.put("homeTeam", g.getHomeTeam() != null ? g.getHomeTeam().getName() : null);
+            m.put("awayTeam", g.getAwayTeam() != null ? g.getAwayTeam().getName() : null);
+            m.put("homeScore", g.getHomeScore());
+            m.put("awayScore", g.getAwayScore());
+            m.put("status", g.getStatus());
+            m.put("gameDate", g.getGameDate());
+            return m;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(list);
     }
 }

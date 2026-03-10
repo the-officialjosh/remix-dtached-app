@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import PlayerDashboard from './PlayerDashboard';
 import AdminPage from './AdminPage';
+import StaffDashboard from './StaffDashboard';
 import CoachDashboardRefactored from '../coach/CoachDashboardRefactored';
 import type { Player, TeamStandings, Game } from '../../types';
 import { API_URL as API, fetchTournamentData } from '../../lib/api';
@@ -23,7 +24,7 @@ interface DashboardPageProps {
 }
 
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const { user, resendConfirmation, isAdmin, isCoach } = useAuth();
+  const { user, resendConfirmation, isAdmin, isCoach, isStaff } = useAuth();
   const [resending, setResending] = React.useState(false);
   const [resent, setResent] = React.useState(false);
   const [adminSubTab, setAdminSubTab] = useState<any>('overview');
@@ -156,8 +157,15 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
         </div>
       )}
 
+      {/* Staff gets read-only ops console */}
+      {isStaff && (
+        <div className="mt-4">
+          <StaffDashboard />
+        </div>
+      )}
+
       {/* Coach gets focused team dashboard */}
-      {isCoach && !isAdmin && (
+      {isCoach && !isAdmin && !isStaff && (
         <div className="mt-4">
           <CoachDashboardRefactored onUpdate={loadData} />
         </div>
