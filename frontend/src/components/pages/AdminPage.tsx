@@ -4,26 +4,20 @@ import { useAuth } from '../../lib/AuthContext';
 import type { Player, TeamStandings, Game } from '../../types';
 import TeamManagement from '../admin/TeamManagement';
 import PlayerManagement from '../admin/PlayerManagement';
-import StatsManagement from '../admin/StatsManagement';
 import GameManagement from '../admin/GameManagement';
 import CoachDashboard from '../admin/CoachDashboard';
-import StaffPanel from '../admin/StaffPanel';
 import RequestApprovals from '../admin/RequestApprovals';
 import MatchApprovals from '../admin/MatchApprovals';
-import PlayerDirectory from '../admin/PlayerDirectory';
-import TransferQueue from '../admin/TransferQueue';
 import UsersManagement from '../admin/UsersManagement';
 import RevenuePanel from '../admin/RevenuePanel';
 import EventManagement from '../admin/EventManagement';
-import TeamOnboardingPanel from '../admin/TeamOnboardingPanel';
-import CoachApplicationsPanel from '../admin/CoachApplicationsPanel';
-import { Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, Heart, ClipboardList, BookUser, Video, Briefcase, DollarSign, Calendar, ClipboardCheck } from 'lucide-react';
+import { Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, Heart, ClipboardList, DollarSign, Calendar, Gamepad2 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
-type SubTab = 'teams' | 'players' | 'stats' | 'matchups' | 'requests' | 'matches' | 'directory' | 'needs' | 'staff' | 'transfers' | 'users' | 'revenue' | 'events' | 'onboarding' | 'applications';
+type SubTab = 'teams' | 'requests' | 'matches' | 'players' | 'users' | 'events' | 'revenue' | 'games';
 
 interface AdminPageProps {
-  adminSubTab: 'teams' | 'players' | 'stats' | 'matchups';
+  adminSubTab: string;
   setAdminSubTab: (tab: any) => void;
   players: Player[];
   teams: TeamStandings[];
@@ -48,7 +42,12 @@ export default function AdminPage({
     }
   }, [isAdmin, token]);
 
-  if (!isAdmin && !isCoach) {
+  // Coach-only view — just show CoachDashboard
+  if (isCoach && !isAdmin) {
+    return <CoachDashboard onUpdate={onUpdate} players={players} />;
+  }
+
+  if (!isAdmin) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <ShieldAlert className="w-16 h-16 text-red-500/50 mb-4" />
@@ -67,24 +66,16 @@ export default function AdminPage({
     { label: 'Live Games', value: dashStats.active_games ?? dashStats.activeGames, icon: Zap, color: 'text-red-400' },
   ] : [];
 
-  const tabs: { key: SubTab; label: string; icon: any; adminOnly?: boolean }[] = [
+  const tabs: { key: SubTab; label: string; icon: any }[] = [
     { key: 'teams', label: 'Teams', icon: Trophy },
-    { key: 'requests', label: 'Requests', icon: ClipboardList, adminOnly: true },
-    { key: 'transfers', label: 'Transfers', icon: Briefcase, adminOnly: true },
-    { key: 'matches', label: 'Matches', icon: Heart, adminOnly: true },
-    { key: 'directory', label: 'Directory', icon: BookUser, adminOnly: true },
-    { key: 'users', label: 'Users', icon: Users, adminOnly: true },
-    { key: 'revenue', label: 'Revenue', icon: DollarSign, adminOnly: true },
-    { key: 'events', label: 'Events', icon: Calendar, adminOnly: true },
-    { key: 'onboarding', label: 'Onboarding', icon: ClipboardCheck, adminOnly: true },
-    { key: 'applications', label: 'Applications', icon: ClipboardList, adminOnly: true },
-    { key: 'players', label: 'Roster', icon: UserCheck },
-    { key: 'stats', label: 'Stats', icon: Zap },
-    { key: 'matchups', label: 'Games', icon: Shield },
-    { key: 'staff', label: 'Staff', icon: Video },
+    { key: 'requests', label: 'Requests', icon: ClipboardList },
+    { key: 'matches', label: 'Matches', icon: Heart },
+    { key: 'players', label: 'Players', icon: UserCheck },
+    { key: 'games', label: 'Games', icon: Gamepad2 },
+    { key: 'users', label: 'Users', icon: Users },
+    { key: 'events', label: 'Events', icon: Calendar },
+    { key: 'revenue', label: 'Revenue', icon: DollarSign },
   ];
-
-  const visibleTabs = tabs.filter(t => !t.adminOnly || isAdmin);
 
   return (
     <>
@@ -100,7 +91,7 @@ export default function AdminPage({
 
       {/* Tab bar */}
       <div className="flex gap-1 bg-zinc-900 p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
-        {visibleTabs.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setAdminSubTab(tab.key)}
@@ -116,7 +107,7 @@ export default function AdminPage({
       </div>
 
       {/* Admin Dashboard Stats */}
-      {isAdmin && dashStats && (
+      {dashStats && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           {statCards.map(({ label, value, icon: Icon, color }) => (
             <div key={label} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-center">
@@ -130,25 +121,13 @@ export default function AdminPage({
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
         {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} />}
-        {currentTab === 'players' && <PlayerManagement players={players} teams={teams} onUpdate={onUpdate} />}
-        {currentTab === 'stats' && <StatsManagement players={players} onUpdate={onUpdate} />}
-        {currentTab === 'matchups' && <GameManagement teams={teams} games={games} onUpdate={onUpdate} />}
-        {currentTab === 'requests' && isAdmin && <RequestApprovals />}
-        {currentTab === 'matches' && isAdmin && <MatchApprovals />}
-        {currentTab === 'directory' && isAdmin && <PlayerDirectory />}
-        {currentTab === 'transfers' && isAdmin && <TransferQueue />}
-        { currentTab === 'users' && isAdmin && <UsersManagement /> }
-        { currentTab === 'revenue' && isAdmin && <RevenuePanel /> }
-        { currentTab === 'events' && isAdmin && <EventManagement /> }
-        { currentTab === 'onboarding' && isAdmin && <TeamOnboardingPanel /> }
-        { currentTab === 'applications' && isAdmin && <CoachApplicationsPanel /> }
-        { currentTab === 'staff' && <StaffPanel games={games} onUpdate={onUpdate} /> }
-
-        {isCoach && !isAdmin && (currentTab === 'teams' || currentTab === 'players' || currentTab === 'matchups') && (
-          <div className="mt-12 border-t border-zinc-800 pt-12">
-            <CoachDashboard onUpdate={onUpdate} players={players} />
-          </div>
-        )}
+        {currentTab === 'requests' && <RequestApprovals />}
+        {currentTab === 'matches' && <MatchApprovals />}
+        {currentTab === 'players' && <PlayerManagement teams={teams} onUpdate={onUpdate} />}
+        {currentTab === 'games' && <GameManagement teams={teams} games={games} players={players} onUpdate={onUpdate} />}
+        {currentTab === 'users' && <UsersManagement />}
+        {currentTab === 'events' && <EventManagement />}
+        {currentTab === 'revenue' && <RevenuePanel />}
       </div>
     </>
   );

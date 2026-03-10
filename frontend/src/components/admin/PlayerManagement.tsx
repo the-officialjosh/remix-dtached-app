@@ -1,16 +1,47 @@
-import React, { useState } from 'react';
-import { Plus, Save, Shield, Edit2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Plus, Save, Edit2, Search, Users, RefreshCw } from 'lucide-react';
+import { cn } from '../../lib/utils';
 import type { Player, TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
 
-const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; teams: TeamStandings[]; onUpdate: () => void }) => {
+const STATUSES = ['', 'ON_TEAM', 'FREE_AGENT', 'PENDING_TRANSFER', 'PENDING_MATCH', 'INACTIVE'];
+const POSITIONS = ['', 'QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH'];
+
+const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
   const [editingPlayer, setEditingPlayer] = useState<any | null>(null);
+  const [allPlayers, setAllPlayers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [positionFilter, setPositionFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const token = localStorage.getItem('dtached_token');
 
   const authHeaders = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`,
   };
+
+  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const loadPlayers = () => {
+    setLoading(true);
+    let url = `${API}/admin/players`;
+    const params = new URLSearchParams();
+    if (statusFilter) params.set('status', statusFilter);
+    if (positionFilter) params.set('position', positionFilter);
+    if (params.toString()) url += '?' + params.toString();
+
+    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : [])
+      .then(data => { setAllPlayers(data); setLoading(false); })
+      .catch(() => { setAllPlayers([]); setLoading(false); });
+  };
+
+  useEffect(() => { loadPlayers(); }, [statusFilter, positionFilter]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,93 +52,153 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
       lastName: editingPlayer.lastName || '',
       position: editingPlayer.position || '',
       jerseyNumber: editingPlayer.number ?? null,
-      teamId: editingPlayer.team_id || null,
+      teamId: editingPlayer.team_id || editingPlayer.teamId || null,
       dob: editingPlayer.dob || '',
       gender: editingPlayer.gender || '',
     };
 
-    await fetch(editingPlayer.id ? `${API}/admin/players/${editingPlayer.id}` : `${API}/admin/players`, {
-      method: editingPlayer.id ? 'PUT' : 'POST',
-      headers: authHeaders,
-      body: JSON.stringify(payload)
-    });
+    try {
+      const res = await fetch(editingPlayer.id ? `${API}/admin/players/${editingPlayer.id}` : `${API}/admin/players`, {
+        method: editingPlayer.id ? 'PUT' : 'POST',
+        headers: authHeaders,
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Failed to save player');
+      showToast(editingPlayer.id ? 'Player updated' : 'Player created');
+      setEditingPlayer(null);
+      onUpdate();
+      loadPlayers();
+    } catch (e: any) {
+      showToast(e.message || 'Failed to save player', 'error');
+    }
+  };
 
-    setEditingPlayer(null);
-    onUpdate();
+  // Search filter on client side
+  const displayPlayers = allPlayers.filter(p => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    const name = (p.firstName || '') + ' ' + (p.lastName || '') + ' ' + (p.name || '');
+    return name.toLowerCase().includes(q) || (p.position || '').toLowerCase().includes(q);
+  });
+
+  const statusBadge = (status: string) => {
+    const colors: Record<string, string> = {
+      ON_TEAM: 'bg-green-500/10 text-green-400',
+      FREE_AGENT: 'bg-blue-500/10 text-blue-400',
+      PENDING_TRANSFER: 'bg-orange-500/10 text-orange-400',
+      PENDING_MATCH: 'bg-pink-500/10 text-pink-400',
+      INACTIVE: 'bg-zinc-500/10 text-zinc-400',
+    };
+    return colors[status] || 'bg-zinc-500/10 text-zinc-400';
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Player Profiles</h3>
-        <button 
-          onClick={() => setEditingPlayer({ firstName: '', lastName: '', number: 0, position: 'WR', team_name: '', team_id: null, dob: '', gender: 'Boy' })}
-          className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 transition-all"
-        >
-          <Plus className="w-4 h-4" /> Create Profile
-        </button>
+      {toast && (
+        <div className={cn(
+          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl",
+          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
+        )}>
+          {toast.message}
+        </div>
+      )}
+
+      <div className="flex justify-between items-center flex-wrap gap-3">
+        <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Player Management</h3>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{displayPlayers.length} players</span>
+          <button
+            onClick={() => setEditingPlayer({ firstName: '', lastName: '', number: 0, position: 'WR', team_id: null, dob: '', gender: 'Boy' })}
+            className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 transition-all"
+          >
+            <Plus className="w-4 h-4" /> Create Profile
+          </button>
+        </div>
       </div>
 
+      {/* Filters */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+          <input
+            type="text"
+            placeholder="Search by name or position..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 bg-zinc-800 border border-zinc-700 rounded-xl text-sm text-white placeholder:text-zinc-600"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value)}
+          className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-xs text-white"
+        >
+          <option value="">All Statuses</option>
+          {STATUSES.filter(Boolean).map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+        </select>
+        <select
+          value={positionFilter}
+          onChange={e => setPositionFilter(e.target.value)}
+          className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-xs text-white"
+        >
+          <option value="">All Positions</option>
+          {POSITIONS.filter(Boolean).map(p => <option key={p} value={p}>{p}</option>)}
+        </select>
+        <button onClick={loadPlayers} className="text-zinc-500 hover:text-white p-1"><RefreshCw className="w-4 h-4" /></button>
+      </div>
+
+      {/* Edit/Create Form */}
       {editingPlayer && (
         <form onSubmit={handleSave} className="bg-zinc-800/50 p-6 rounded-3xl border border-zinc-700 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <input 
-              placeholder="First Name" 
+            <input
+              placeholder="First Name"
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
               value={editingPlayer.firstName || ''}
               onChange={e => setEditingPlayer({...editingPlayer, firstName: e.target.value})}
               required
             />
-            <input 
-              placeholder="Last Name" 
+            <input
+              placeholder="Last Name"
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
               value={editingPlayer.lastName || ''}
               onChange={e => setEditingPlayer({...editingPlayer, lastName: e.target.value})}
               required
             />
-            <input 
+            <input
               type="number"
-              placeholder="Number" 
+              placeholder="Number"
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
               value={editingPlayer.number ?? ''}
               onChange={e => setEditingPlayer({...editingPlayer, number: parseInt(e.target.value)})}
             />
-            <select 
+            <select
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
               value={editingPlayer.position || 'WR'}
               onChange={e => setEditingPlayer({...editingPlayer, position: e.target.value})}
             >
-              <option value="QB">QB</option>
-              <option value="WR">WR</option>
-              <option value="RB">RB</option>
-              <option value="DB">DB</option>
-              <option value="LB">LB</option>
-              <option value="TE">TE</option>
-              <option value="DL">DL</option>
-              <option value="OL">OL</option>
-              <option value="K">K</option>
-              <option value="ATH">ATH</option>
+              {POSITIONS.filter(Boolean).map(p => <option key={p} value={p}>{p}</option>)}
             </select>
-            <select 
+            <select
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
-              value={editingPlayer.team_id || teams.find(t => t.name === editingPlayer.team_name)?.id || ''}
+              value={editingPlayer.team_id || editingPlayer.teamId || ''}
               onChange={e => {
                 const selectedId = parseInt(e.target.value);
                 const team = teams.find(t => t.id === selectedId);
-                setEditingPlayer({...editingPlayer, team_name: team?.name, team_id: team?.id} as any);
+                setEditingPlayer({...editingPlayer, team_id: team?.id || null, teamId: team?.id || null});
               }}
             >
               <option value="">No Team</option>
               {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
-            <input 
+            <input
               type="date"
-              placeholder="DOB" 
+              placeholder="DOB"
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
               value={editingPlayer.dob || ''}
               onChange={e => setEditingPlayer({...editingPlayer, dob: e.target.value})}
             />
-            <select 
+            <select
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
               value={editingPlayer.gender || 'Boy'}
               onChange={e => setEditingPlayer({...editingPlayer, gender: e.target.value})}
@@ -125,42 +216,62 @@ const PlayerManagement = ({ players, teams, onUpdate }: { players: Player[]; tea
         </form>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {players.map(player => (
-          <div key={player.id} className="bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800 flex justify-between items-center group">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-zinc-800 overflow-hidden">
-                <img src={player.photo || ''} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                {!player.photo && (
-                  <svg className="w-5 h-5 text-zinc-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
-                )}
-              </div>
-              <div>
-                <p className="text-white font-bold text-xs">{player.name}</p>
-                <div className="flex items-center gap-2">
-                  <p className="text-[9px] text-zinc-500 uppercase font-bold">{player.team_name} • #{player.number}</p>
-                  {player.jersey_confirmed === 1 && (
-                    <Shield className="w-2 h-2 text-yellow-500" />
-                  )}
+      {/* Player List */}
+      {loading ? (
+        <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
+      ) : displayPlayers.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {displayPlayers.map((p: any) => (
+            <div key={p.id} className="bg-zinc-800/40 border border-zinc-700/50 rounded-2xl p-4 group">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-zinc-700 overflow-hidden flex items-center justify-center">
+                    {(p.photoUrl || p.photo_url || p.photo) ? (
+                      <img src={p.photoUrl || p.photo_url || p.photo} className="w-full h-full object-cover" alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    ) : (
+                      <svg className="w-5 h-5 text-zinc-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-white truncate">
+                      {p.firstName || p.name?.split(' ')[0] || ''} {p.lastName || p.name?.split(' ').slice(1).join(' ') || ''}
+                    </p>
+                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                      <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase ${statusBadge(p.status)}`}>
+                        {(p.status || 'N/A').replace(/_/g, ' ')}
+                      </span>
+                      {p.position && <span className="text-[9px] text-yellow-500 font-bold">{p.position}</span>}
+                      {p.number != null && <span className="text-[9px] text-zinc-500">#{p.number}</span>}
+                    </div>
+                  </div>
                 </div>
+                <button
+                  onClick={() => setEditingPlayer({
+                    ...p,
+                    firstName: p.firstName || p.name?.split(' ')[0] || '',
+                    lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
+                    team_id: p.team?.id || p.teamId || p.team_id || null,
+                    gender: p.gender || 'Boy',
+                    dob: p.dob || '',
+                  })}
+                  className="p-2 text-zinc-500 hover:text-yellow-500 transition-colors opacity-0 group-hover:opacity-100"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="mt-2 text-[9px] text-zinc-500 space-y-0.5">
+                {(p.team?.name || p.team_name) && <p><Users className="w-3 h-3 inline mr-1" />{p.team?.name || p.team_name}</p>}
+                {p.city && <p>{p.city}{p.provinceState ? `, ${p.provinceState}` : ''}</p>}
               </div>
             </div>
-            <button
-              onClick={() => setEditingPlayer({
-                ...player,
-                firstName: player.firstName || player.name?.split(' ')[0] || '',
-                lastName: player.lastName || player.name?.split(' ').slice(1).join(' ') || '',
-                team_id: teams.find(t => t.name === player.team_name)?.id || null,
-                gender: player.gender || 'Boy',
-                dob: player.dob || '',
-              })}
-              className="p-2 text-zinc-500 hover:text-yellow-500 transition-colors"
-            >
-              <Edit2 className="w-3 h-3" />
-            </button>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="p-12 text-center border border-zinc-800 border-dashed rounded-2xl">
+          <Search className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
+          <p className="text-zinc-500 font-medium italic">No players match your filters.</p>
+        </div>
+      )}
     </div>
   );
 };

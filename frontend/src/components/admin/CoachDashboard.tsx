@@ -121,24 +121,53 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
     onUpdate();
   };
 
-  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setSaveMsg('Error: Image must be less than 5MB');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => setProfileForm(prev => ({ ...prev, logoUrl: reader.result as string }));
-      reader.readAsDataURL(file);
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setSaveMsg('Error: Image must be less than 5MB');
+      return;
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const uploadRes = await fetch(`${API}/uploads/photos`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      if (!uploadRes.ok) throw new Error('Upload failed');
+      const { url } = await uploadRes.json();
+      setProfileForm(prev => ({ ...prev, logoUrl: url }));
+      setSaveMsg('Logo uploaded — click Save to apply.');
+    } catch {
+      setSaveMsg('Error: Failed to upload logo');
     }
   };
 
   const saveProfile = async () => {
     setSaveMsg('');
-    // Currently the backend doesn't have a team update endpoint, so just show feedback
-    setSaveMsg('Profile changes saved (pending backend support for team updates)');
-    setEditing(false);
+    try {
+      const res = await fetch(`${API}/my/team`, {
+        method: 'PUT',
+        headers: authJson,
+        body: JSON.stringify({
+          name: profileForm.name,
+          bio: profileForm.bio,
+          city: profileForm.city,
+          provinceState: profileForm.provinceState,
+          division: profileForm.division,
+          ...(profileForm.logoUrl ? { logoUrl: profileForm.logoUrl } : {}),
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to update profile');
+      setSaveMsg('Profile updated successfully!');
+      setEditing(false);
+      loadTeam();
+      onUpdate();
+    } catch {
+      setSaveMsg('Error: Failed to save profile');
+    }
   };
 
   // --- Helpers ---
