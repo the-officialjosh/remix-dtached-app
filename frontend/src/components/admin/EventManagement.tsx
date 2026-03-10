@@ -44,6 +44,8 @@ export default function EventManagement() {
   const [fieldForm, setFieldForm] = useState({ name: '', location: '', capacity: '', surfaceType: 'GRASS' });
   const [pkgForm, setPkgForm] = useState({ name: '', price: '', description: '' });
   const [saving, setSaving] = useState(false);
+  const [editingEventId, setEditingEventId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', description: '', location: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '' });
   const bannerRef = useRef<HTMLInputElement>(null);
   const editBannerRef = useRef<HTMLInputElement>(null);
 
@@ -133,6 +135,35 @@ export default function EventManagement() {
       body: JSON.stringify({ status })
     });
     fetchEvents();
+  };
+
+  const startEditEvent = (event: TournamentEvent) => {
+    setEditingEventId(event.id);
+    setEditForm({
+      name: event.name || '', description: event.description || '', location: event.location || '',
+      city: event.city || '', provinceState: event.provinceState || '', startDate: event.startDate || '',
+      endDate: event.endDate || '', registrationDeadline: event.registrationDeadline || '',
+      format: event.format || '7v7', eventType: event.eventType || 'TOURNAMENT',
+      maxTeams: event.maxTeams?.toString() || '', entryFee: event.entryFee?.toString() || '',
+    });
+  };
+
+  const saveEventEdit = async (id: number) => {
+    setSaving(true);
+    const payload: any = { ...editForm };
+    if (payload.maxTeams) payload.maxTeams = parseInt(payload.maxTeams);
+    else delete payload.maxTeams;
+    if (payload.entryFee) payload.entryFee = parseFloat(payload.entryFee);
+    else delete payload.entryFee;
+    await fetch(`${API}/events/${id}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload)
+    });
+    setEditingEventId(null);
+    fetchEvents();
+    const expanded = id;
+    setTimeout(() => { setExpandedId(expanded); fetchEventDetail(expanded); }, 300);
+    setSaving(false);
   };
 
   const deleteEvent = async (id: number) => {
@@ -403,8 +434,23 @@ export default function EventManagement() {
                     )}
                   </div>
 
-                  {/* Status Actions + Duplicate */}
-                  <div className="flex flex-wrap gap-2">
+                  {/* Publish/Unpublish toggle + Edit + Status */}
+                  <div className="flex flex-wrap gap-2 items-center">
+                    {event.status === 'PUBLISHED' ? (
+                      <button onClick={() => updateStatus(event.id, 'DRAFT')}
+                        className="px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition-all">
+                        Unpublish
+                      </button>
+                    ) : (
+                      <button onClick={() => updateStatus(event.id, 'PUBLISHED')}
+                        className="px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 transition-all">
+                        Publish
+                      </button>
+                    )}
+                    <button onClick={() => editingEventId === event.id ? setEditingEventId(null) : startEditEvent(event)}
+                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 hover:bg-yellow-500/20 transition-all flex items-center gap-1">
+                      <Edit3 className="w-3 h-3" /> {editingEventId === event.id ? 'Cancel Edit' : 'Edit Details'}
+                    </button>
                     {['DRAFT', 'PUBLISHED', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map(s => (
                       <button key={s} onClick={() => updateStatus(event.id, s)} disabled={event.status === s}
                         className={cn('px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all', event.status === s ? 'bg-yellow-500 text-black' : 'bg-zinc-800 text-zinc-500 hover:text-white')}
@@ -418,6 +464,38 @@ export default function EventManagement() {
                       <Trash2 className="w-3 h-3" /> Delete
                     </button>
                   </div>
+
+                  {/* Inline Edit Form */}
+                  {editingEventId === event.id && (
+                    <div className="bg-zinc-900 border border-yellow-500/20 rounded-xl p-5 space-y-4">
+                      <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">Editing Event Details</p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <input placeholder="Event Name" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
+                        <input placeholder="Location" value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
+                        <input placeholder="City" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
+                        <input placeholder="Province/State" value={editForm.provinceState} onChange={e => setEditForm({ ...editForm, provinceState: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
+                        <div><label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Start Date</label><input type="date" value={editForm.startDate} onChange={e => setEditForm({ ...editForm, startDate: e.target.value })} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" /></div>
+                        <div><label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">End Date</label><input type="date" value={editForm.endDate} onChange={e => setEditForm({ ...editForm, endDate: e.target.value })} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" /></div>
+                        <div><label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Reg. Deadline</label><input type="date" value={editForm.registrationDeadline} onChange={e => setEditForm({ ...editForm, registrationDeadline: e.target.value })} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" /></div>
+                        <select value={editForm.eventType} onChange={e => setEditForm({ ...editForm, eventType: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none">
+                          <option value="TOURNAMENT">Tournament</option><option value="CAMP">Camp</option><option value="SHOWCASE">Showcase</option><option value="COMBINE">Combine</option>
+                        </select>
+                        <select value={editForm.format} onChange={e => setEditForm({ ...editForm, format: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none">
+                          <option value="7v7">7v7</option><option value="5v5">5v5</option><option value="11v11">11v11</option>
+                        </select>
+                        <input type="number" placeholder="Max Teams" value={editForm.maxTeams} onChange={e => setEditForm({ ...editForm, maxTeams: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
+                        <input type="number" step="0.01" placeholder="Entry Fee ($)" value={editForm.entryFee} onChange={e => setEditForm({ ...editForm, entryFee: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
+                      </div>
+                      <textarea placeholder="Description" value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} rows={2} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none resize-none" />
+                      <div className="flex gap-3">
+                        <button onClick={() => saveEventEdit(event.id)} disabled={saving || !editForm.name}
+                          className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-lg hover:bg-yellow-400 transition-all disabled:opacity-40">
+                          {saving ? 'Saving...' : 'Save Changes'}
+                        </button>
+                        <button onClick={() => setEditingEventId(null)} className="px-5 py-2 bg-zinc-800 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-lg hover:text-white transition-all">Cancel</button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Info */}
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm">

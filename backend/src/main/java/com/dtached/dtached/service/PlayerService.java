@@ -28,6 +28,7 @@ public class PlayerService {
 
     private final PlayerRepository playerRepository;
     private final ReleaseRecordRepository releaseRecordRepository;
+    private final NotificationService notificationService;
     private final PlayerMapper playerMapper;
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
@@ -218,10 +219,21 @@ public class PlayerService {
         releaseRecordRepository.save(record);
 
         // Reset player state
+        String teamName = player.getTeam().getName();
+        Long playerUserId = player.getUser() != null ? player.getUser().getId() : null;
         player.setTeam(null);
         player.setStatus("RELEASED");
         player.setOpenToOffers(false);
         playerRepository.save(player);
+
+        // Notify the player
+        if (playerUserId != null) {
+            notificationService.send(
+                    playerUserId, "TEAM_LEAVE",
+                    "You have been released from " + teamName,
+                    "Coach " + coach.getFirstName() + " released you from " + teamName + ". You are now a free agent.",
+                    null);
+        }
     }
 
     /**
