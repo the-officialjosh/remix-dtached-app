@@ -986,6 +986,30 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                   </div>
                 </div>
               </div>
+
+              {/* Join Another Team */}
+              <div className="bg-zinc-800/50 border border-zinc-800 rounded-xl p-5 space-y-3">
+                <p className="text-sm font-bold text-white">Join Another Team</p>
+                <p className="text-xs text-zinc-500">Enter a team tag to join an additional team as assistant coach.</p>
+                <form onSubmit={joinByTag} className="flex gap-2">
+                  <input
+                    value={tagInput}
+                    onChange={e => setTagInput(e.target.value)}
+                    placeholder="e.g. DTX-A3K9YZ"
+                    className="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-white uppercase tracking-widest focus:border-yellow-500 transition-colors outline-none"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    disabled={tagJoining}
+                    className="px-5 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all"
+                  >
+                    {tagJoining ? '...' : 'Join'}
+                  </button>
+                </form>
+                {tagError && <p className="text-red-400 text-xs">{tagError}</p>}
+                {tagSuccess && <p className="text-green-400 text-xs">{tagSuccess}</p>}
+              </div>
             </div>
           </div>
         )}
