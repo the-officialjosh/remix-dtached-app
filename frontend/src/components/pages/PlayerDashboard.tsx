@@ -559,9 +559,18 @@ function PaymentsTab({ player, token, payments, pricingTiers, onRefresh }: any) 
             </div>
             <div className="pt-3 border-t border-zinc-800 flex justify-between items-center">
               <span className="font-bold text-white">Total Due</span>
-              <span className={`font-black tracking-tighter text-xl ${totalDueCents === 0 ? 'text-white' : 'text-red-400'}`}>
-                ${(totalDueCents / 100).toFixed(2)}
-              </span>
+              {totalDueCents === 0 ? (
+                <span className="font-black tracking-tighter text-xl text-white">$0.00</span>
+              ) : (() => {
+                const province = player.team?.provinceState || player.team?.province_state || player.provinceState || player.province_state;
+                const tax = calculateTax(totalDueCents, province);
+                return (
+                  <div className="text-right">
+                    <span className="font-black tracking-tighter text-xl text-red-400">${(tax.totalCents / 100).toFixed(2)}</span>
+                    <p className="text-[9px] text-zinc-600">incl. tax</p>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -575,9 +584,12 @@ function PaymentsTab({ player, token, payments, pricingTiers, onRefresh }: any) 
                   <p className="text-white font-bold">{payment.description || payment.paymentType || payment.payment_type}</p>
                   <p className="text-[10px] text-zinc-500">{payment.createdAt || payment.created_at ? new Date(payment.createdAt || payment.created_at).toLocaleDateString() : 'No date'}</p>
                 </div>
-                <span className={`font-bold ${(payment.status || '').toUpperCase() === 'COMPLETED' ? 'text-green-400' : 'text-amber-400'}`}>
-                  {payment.status || 'PENDING'}
-                </span>
+                <div className="text-right">
+                  <p className="text-white font-bold text-sm">${((payment.amountCents || payment.amount_cents || 0) / 100).toFixed(2)}</p>
+                  <span className={`text-[10px] font-bold uppercase ${(payment.status || '').toUpperCase() === 'COMPLETED' ? 'text-green-400' : 'text-amber-400'}`}>
+                    {payment.status || 'PENDING'}
+                  </span>
+                </div>
               </div>
             ))
           ) : (
