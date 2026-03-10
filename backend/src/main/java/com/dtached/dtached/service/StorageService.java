@@ -109,11 +109,12 @@ public class StorageService {
         };
         String key = folder + "/" + UUID.randomUUID() + ext;
 
-        // Upload
+        // Upload with public-read access
         PutObjectRequest putRequest = PutObjectRequest.builder()
                 .bucket(bucketName)
                 .key(key)
                 .contentType(contentType)
+                .acl("public-read")
                 .build();
 
         s3.putObject(putRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
