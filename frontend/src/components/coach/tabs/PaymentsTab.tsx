@@ -223,83 +223,96 @@ export default function PaymentsTab({ team }: { team: any }) {
             </div>
           )}
 
-          {subTab === 'events' && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <SummaryCard label="Paid" value={formatCurrency(summary?.totalPaidCents || 0)} accent="text-green-400" />
-                <SummaryCard label="Outstanding" value={formatCurrency(summary?.totalOutstandingCents || 0)} accent="text-orange-400" />
-                <SummaryCard label="Team Entry" value={teamEntryTier ? formatCurrency(teamEntryTier.priceCents || teamEntryTier.price_cents || 0) : 'N/A'} />
-              </div>
+          {subTab === 'events' && (() => {
+            const teamEntryPayments = sortedPayments.filter((p: any) => (p.paymentType || p.payment_type) === 'TEAM_ENTRY');
+            const paidEntries = teamEntryPayments.filter((p: any) => (p.status || '').toUpperCase() === 'COMPLETED');
+            const pendingEntries = teamEntryPayments.filter((p: any) => (p.status || '').toUpperCase() !== 'COMPLETED');
+            const entryPriceCents = teamEntryTier?.priceCents || teamEntryTier?.price_cents || 0;
+            const hasPaidEntry = paidEntries.length > 0;
 
-              <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5 space-y-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-bold text-white">Team Entry Checkout</p>
-                    <p className="text-xs text-zinc-400 mt-1">
-                      Start the real team entry payment flow for <span className="text-white">{team.name}</span>.
-                    </p>
-                  </div>
-                  <button
-                    onClick={startTeamEntryCheckout}
-                    disabled={checkoutLoading}
-                    className="px-4 py-2 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400 disabled:opacity-60"
-                  >
-                    {checkoutLoading ? 'Starting...' : 'Start Checkout'}
-                  </button>
+            return (
+              <div className="space-y-4">
+                {/* Stats — team entry specific */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <SummaryCard label="Paid Entries" value={paidEntries.length} accent="text-green-400" />
+                  <SummaryCard label="Pending" value={pendingEntries.length} accent={pendingEntries.length > 0 ? 'text-orange-400' : 'text-zinc-500'} />
+                  <SummaryCard label="Entry Fee" value={entryPriceCents > 0 ? formatCurrency(entryPriceCents) : 'N/A'} />
                 </div>
 
-                {/* Tax Breakdown (location-based) */}
-                {teamEntryTier && (() => {
-                  const subtotal = (teamEntryTier.priceCents || teamEntryTier.price_cents || 0);
-                  const tax = calculateTax(subtotal, team?.provinceState || team?.province_state);
-                  return (
-                    <div className="bg-zinc-900 rounded-xl p-4 space-y-2 text-sm">
-                      <div className="flex justify-between text-zinc-400"><span>Subtotal</span><span className="text-white font-bold">{formatCurrency(tax.subtotalCents)}</span></div>
-                      {tax.lines.map((l, i) => (
-                        <div key={i} className="flex justify-between text-zinc-500"><span>{l.name}</span><span>{formatCurrency(l.amountCents)}</span></div>
-                      ))}
-                      <div className="border-t border-zinc-800 pt-2 flex justify-between text-white font-black"><span>Total</span><span className="text-yellow-500">{formatCurrency(tax.totalCents)}</span></div>
+                {/* Explainer */}
+                <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-zinc-500" />
+                  Team Entry is a one-time fee per event to register <span className="text-white font-bold">{team.name}</span> as a competing team. This is separate from individual player card fees.
+                </div>
+
+                {/* Pay Section — only if tier exists and no completed payment */}
+                {entryPriceCents > 0 && (
+                  <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5 space-y-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-bold text-white">
+                          {hasPaidEntry ? 'Register for Another Event' : 'Pay Team Entry Fee'}
+                        </p>
+                        <p className="text-xs text-zinc-400 mt-1">
+                          {hasPaidEntry
+                            ? 'Your team has an active entry. Pay again to register for a new event.'
+                            : `Pay ${formatCurrency(entryPriceCents)} + tax to register ${team.name} for competition.`
+                          }
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setPayModal({ type: 'team-entry' })}
+                        disabled={checkoutLoading}
+                        className="px-4 py-2 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400 disabled:opacity-60 shrink-0"
+                      >
+                        {checkoutLoading ? 'Starting...' : `Pay ${formatCurrency(entryPriceCents)}`}
+                      </button>
                     </div>
-                  );
-                })()}
+                  </div>
+                )}
 
-                <div className="flex items-center gap-2 text-xs text-zinc-500">
-                  <CreditCard className="w-4 h-4" />
-                  Taxes are based on your team location ({team?.provinceState || team?.province_state || 'N/A'}). Final tax calculated at checkout.
-                </div>
-              </div>
-
-              <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
-                      <th className="px-4 py-3">Payment</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Amount</th>
-                      <th className="px-4 py-3">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedPayments
-                      .filter((payment: any) => (payment.paymentType || payment.payment_type) === 'TEAM_ENTRY')
-                      .map((payment: any) => (
-                        <tr key={payment.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
-                          <td className="px-4 py-3 text-sm font-bold text-white">{payment.description || 'Team Entry'}</td>
-                          <td className="px-4 py-3 text-[10px] uppercase font-bold text-zinc-300">{payment.status}</td>
-                          <td className="px-4 py-3 text-sm text-white">{formatCurrency(payment.amountCents || payment.amount_cents || 0)}</td>
-                          <td className="px-4 py-3 text-sm text-zinc-400">{formatDate(payment.createdAt || payment.created_at)}</td>
+                {/* Entry Payment History */}
+                {teamEntryPayments.length > 0 ? (
+                  <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                          <th className="px-4 py-3">Event</th>
+                          <th className="px-4 py-3">Amount</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3">Date</th>
                         </tr>
-                      ))}
-                    {sortedPayments.filter((payment: any) => (payment.paymentType || payment.payment_type) === 'TEAM_ENTRY').length === 0 && (
-                      <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-zinc-500">No team entry payments recorded yet.</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+                      </thead>
+                      <tbody>
+                        {teamEntryPayments.map((payment: any) => (
+                          <tr key={payment.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                            <td className="px-4 py-3 text-sm font-bold text-white">{payment.description || 'Team Entry'}</td>
+                            <td className="px-4 py-3 text-sm text-white">{formatCurrency(payment.amountCents || payment.amount_cents || 0)}</td>
+                            <td className="px-4 py-3">
+                              <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${
+                                (payment.status || '').toUpperCase() === 'COMPLETED'
+                                  ? 'text-green-400 bg-green-500/10'
+                                  : 'text-orange-400 bg-orange-500/10'
+                              }`}>
+                                {payment.status || 'PENDING'}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-sm text-zinc-400">{formatDate(payment.createdAt || payment.created_at)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl px-4 py-8 text-center">
+                    <CreditCard className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
+                    <p className="text-sm text-zinc-500">No team entry payments yet.</p>
+                    <p className="text-xs text-zinc-600 mt-1">Pay the team entry fee above to register for an event.</p>
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {subTab === 'history' && (
             <div className="space-y-4">
