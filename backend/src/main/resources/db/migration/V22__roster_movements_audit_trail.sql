@@ -1,6 +1,6 @@
 -- Unified audit trail for all roster movements (joins, releases, transfers)
 CREATE TABLE IF NOT EXISTS roster_movements (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     player_id BIGINT NOT NULL,
     player_name VARCHAR(255),
     team_id BIGINT NOT NULL,
@@ -12,8 +12,9 @@ CREATE TABLE IF NOT EXISTS roster_movements (
     previous_team_id BIGINT,
     previous_team_name VARCHAR(255),
     notes TEXT,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_roster_movements_player (player_id),
-    INDEX idx_roster_movements_team (team_id),
-    INDEX idx_roster_movements_type (movement_type)
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE INDEX IF NOT EXISTS idx_roster_movements_player ON roster_movements (player_id);
+CREATE INDEX IF NOT EXISTS idx_roster_movements_team ON roster_movements (team_id);
+CREATE INDEX IF NOT EXISTS idx_roster_movements_type ON roster_movements (movement_type);
