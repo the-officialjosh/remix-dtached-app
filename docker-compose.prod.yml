@@ -56,7 +56,7 @@ services:
     image: dtached-frontend
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.local
       args:
         NGINX_CONF: nginx.prod.conf
     restart: unless-stopped

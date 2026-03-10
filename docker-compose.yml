@@ -32,7 +32,9 @@ services:
 
   frontend:
     image: dtached-frontend
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.local
     depends_on:
       - backend
     ports:
