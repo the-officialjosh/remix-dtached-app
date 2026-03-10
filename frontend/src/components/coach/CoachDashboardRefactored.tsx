@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
+import { formatRole } from '../../lib/utils';
 
 // Import split tabs
 import OverviewTab from './tabs/OverviewTab';
@@ -128,7 +129,7 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
             <div className="flex items-center gap-2">
               <h2 className="text-2xl font-black text-white uppercase tracking-tighter">{user?.firstName} {user?.lastName}</h2>
               <span className="bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest">
-                COACH
+                {formatRole(user?.role)}
               </span>
             </div>
             {teams.length > 1 ? (
