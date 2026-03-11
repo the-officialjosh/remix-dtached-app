@@ -49,7 +49,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
   ];
 
   return (
-    <footer className="bg-zinc-950 border-t border-zinc-800 mt-20 pb-24 md:pb-0">
+    <footer className="bg-zinc-950 border-t border-zinc-800 mt-20">
       <div className="max-w-7xl mx-auto px-6 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8">
 

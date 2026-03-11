@@ -8,7 +8,6 @@ import { AuthProvider, useAuth } from './lib/AuthContext';
 
 // --- Layout ---
 import Header from './components/layout/Header';
-import MobileNav from './components/layout/MobileNav';
 import Footer from './components/layout/Footer';
 import LanguagePicker from './components/layout/LanguagePicker';
 import { LanguageProvider } from './lib/LanguageContext';
@@ -264,8 +263,6 @@ function AppContent() {
         </AnimatePresence>
       </main>
       <Footer publishedEvents={publishedEvents} />
-
-      <MobileNav activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {/* Team Modal */}
       <AnimatePresence>
