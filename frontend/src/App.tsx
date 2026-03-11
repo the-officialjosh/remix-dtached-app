@@ -34,9 +34,11 @@ import EventsPage from './components/pages/EventsPage';
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
+import { useFeatureFlags } from './lib/useFeatureFlags';
 
 function AppContent() {
   const { isAuthenticated, user, logout } = useAuth();
+  const flags = useFeatureFlags();
   const [activeTab, setActiveTab] = useState<string>('home');
   const [coachApplying, setCoachApplying] = useState(false);
   const [tournamentType, setTournamentType] = useState<'7v7' | 'Flag'>('7v7');
@@ -191,7 +193,7 @@ function AppContent() {
                 </motion.div>
               )}
 
-              {activeTab === 'stats' && (
+              {activeTab === 'stats' && flags.leaderboard && (
                 <motion.div key="stats" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
                   <LeaderboardPage
                     players={players}
@@ -204,7 +206,7 @@ function AppContent() {
                 </motion.div>
               )}
 
-              {activeTab === 'standings' && (
+              {activeTab === 'standings' && flags.standings && (
                 <motion.div key="standings" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                   <StandingsPage teams={teams} onTeamClick={setSelectedTeam} />
                 </motion.div>
@@ -218,19 +220,19 @@ function AppContent() {
                 </motion.div>
               )}
 
-              {activeTab === 'schedule' && (
+              {activeTab === 'schedule' && flags.schedule && (
                 <motion.div key="schedule" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                   <SchedulePage games={games} tournamentType={tournamentType} />
                 </motion.div>
               )}
 
-              {activeTab === 'media' && (
+              {activeTab === 'media' && flags.mediaGallery && (
                 <motion.div key="media" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <MediaPage isPremium={isPremium} onUnlock={() => setIsPremium(true)} />
                 </motion.div>
               )}
 
-              {activeTab === 'live' && (
+              {activeTab === 'live' && flags.livestream && (
                 <motion.div key="live" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.05 }}>
                   <LivePage games={games} tournamentType={tournamentType} />
                 </motion.div>

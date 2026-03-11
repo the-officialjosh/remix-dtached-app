@@ -11,11 +11,11 @@ export interface FeatureFlags {
 }
 
 const DEFAULTS: FeatureFlags = {
-  leaderboard: true,
-  standings: true,
-  schedule: true,
-  mediaGallery: true,
-  livestream: true,
+  leaderboard: false,
+  standings: false,
+  schedule: false,
+  mediaGallery: false,
+  livestream: false,
   events: true,
 };
 
