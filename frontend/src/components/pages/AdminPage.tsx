@@ -121,7 +121,7 @@ function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: any; onNav
 
   const alertStats = [
     { label: t('admin.pending_teams'), value: dashStats.pending_teams ?? dashStats.pendingTeams ?? 0, icon: Clock, color: 'text-orange-400', tab: 'teams' as SubTab },
-    { label: t('admin.coach_apps'), value: dashStats.pending_coach_apps ?? dashStats.pendingCoachApps ?? 0, icon: Shield, color: 'text-cyan-400', tab: 'teams' as SubTab },
+    { label: t('admin.coach_apps'), value: dashStats.pending_coach_apps ?? dashStats.pendingCoachApps ?? 0, icon: Shield, color: 'text-cyan-400', tab: 'teams' as SubTab, subSection: 'applications' },
     { label: t('common.unverified'), value: dashStats.unverified_players ?? dashStats.unverifiedPlayers ?? 0, icon: AlertTriangle, color: 'text-amber-400', tab: 'players' as SubTab },
     { label: t('admin.free_agents'), value: dashStats.free_agents ?? dashStats.freeAgents ?? 0, icon: Users, color: 'text-purple-400', tab: 'players' as SubTab },
     { label: t('admin.live_games'), value: dashStats.active_games ?? dashStats.activeGames ?? 0, icon: Zap, color: 'text-red-400', tab: 'games' as SubTab },
@@ -159,7 +159,7 @@ function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: any; onNav
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {alertStats.map(s => (
-            <StatCard key={s.label} {...s} onClick={s.value > 0 ? () => onNavigate(s.tab) : undefined} />
+            <StatCard key={s.label} {...s} onClick={s.value > 0 ? () => { onNavigate(s.tab); if ((s as any).subSection) setTimeout(() => document.querySelector<HTMLButtonElement>(`[data-section="${(s as any).subSection}"]`)?.click(), 100); } : undefined} />
           ))}
         </div>
       </div>
@@ -205,7 +205,7 @@ function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: any; onNav
             <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
               <Shield className="w-3.5 h-3.5 text-cyan-400" /> {t('admin.pending_coach_apps')}
             </h4>
-            <button onClick={() => onNavigate('teams')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.review')}</button>
+            <button onClick={() => { onNavigate('teams'); setTimeout(() => document.querySelector<HTMLButtonElement>('[data-section="applications"]')?.click(), 100); }} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.review')}</button>
           </div>
           {pendingApps.length === 0 ? (
             <p className="text-zinc-600 text-xs text-center py-6">{t('admin.no_pending')}</p>
@@ -214,8 +214,8 @@ function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: any; onNav
               {pendingApps.map((app: any) => (
                 <div key={app.id} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
                   <div className="min-w-0">
-                    <p className="text-xs text-white font-bold truncate">{app.firstName} {app.lastName}</p>
-                    <p className="text-[9px] text-zinc-500 truncate">{app.email}{app.teamName ? ` • ${app.teamName}` : ''}</p>
+                    <p className="text-xs text-white font-bold truncate">{app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || app.email}</p>
+                    <p className="text-[9px] text-zinc-500 truncate">{app.email}{app.teamName ? ` • ${app.teamName}` : ''}{app.city ? ` • ${app.city}` : ''}</p>
                   </div>
                   <span className="text-[9px] text-zinc-600 shrink-0">{timeAgo(app.createdAt)}</span>
                 </div>

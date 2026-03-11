@@ -213,7 +213,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
             { key: 'requests' as Section, label: `Team Requests${pendingOnboard ? ` (${pendingOnboard})` : ''}`, icon: ClipboardCheck },
             { key: 'applications' as Section, label: `Coach Apps${pendingApps ? ` (${pendingApps})` : ''}`, icon: Shield },
           ].map(s => (
-            <button key={s.key} onClick={() => setSection(s.key)} className={cn("flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all", section === s.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>
+            <button key={s.key} onClick={() => setSection(s.key)} data-section={s.key} className={cn("flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all", section === s.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>
               <s.icon className="w-3 h-3" /> {s.label}
             </button>
           ))}
@@ -438,12 +438,21 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
                 <div key={app.id} className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-white font-bold">{app.firstName} {app.lastName}</p>
+                      <p className="text-white font-bold">{app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || 'Unknown'}</p>
                       <p className="text-[10px] text-zinc-500">{app.email} • {app.phone || 'No phone'}</p>
                       {app.teamName && <p className="text-[10px] text-yellow-500 mt-0.5">Team: {app.teamName}</p>}
-                      {app.experience && <p className="text-[10px] text-zinc-600 mt-1">{app.experience}</p>}
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
+                        {app.city && <p className="text-[10px] text-zinc-600"><MapPin className="w-2.5 h-2.5 inline mr-0.5" />{app.city}</p>}
+                        {app.leagueOrOrg && <p className="text-[10px] text-zinc-600">Org: {app.leagueOrOrg}</p>}
+                        {app.socialOrWebsite && <p className="text-[10px] text-cyan-600">{app.socialOrWebsite}</p>}
+                      </div>
+                      {app.notes && <p className="text-[10px] text-zinc-600 mt-1 bg-zinc-900/50 px-2 py-1 rounded-lg">{app.notes}</p>}
+                      {app.adminNotes && app.status === 'REJECTED' && <p className="text-[10px] text-red-400/60 mt-1">Admin: {app.adminNotes}</p>}
                     </div>
-                    <span className={cn("px-2 py-0.5 text-[9px] font-black uppercase rounded-full border", app.status === 'APPROVED' ? 'bg-green-500/10 text-green-400 border-green-500/20' : app.status === 'REJECTED' ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20')}>{app.status}</span>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className={cn("px-2 py-0.5 text-[9px] font-black uppercase rounded-full border", app.status === 'APPROVED' ? 'bg-green-500/10 text-green-400 border-green-500/20' : app.status === 'REJECTED' ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20')}>{app.status}</span>
+                      {app.createdAt && <span className="text-[9px] text-zinc-600">{new Date(app.createdAt).toLocaleDateString()}</span>}
+                    </div>
                   </div>
                   {app.status === 'APPLIED' && (
                     <div className="flex gap-2 mt-4 pt-3 border-t border-zinc-800">
