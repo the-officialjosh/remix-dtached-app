@@ -109,6 +109,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({ message: 'Login failed' }));
+      if (res.status === 429) {
+        throw new Error(err.message || 'Too many attempts. Please wait and try again.');
+      }
       throw new Error(err.message || 'Invalid email or password');
     }
 
@@ -132,6 +135,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({ message: 'Registration failed' }));
+      if (res.status === 429) {
+        throw new Error(err.message || 'Too many attempts. Please wait and try again.');
+      }
       throw new Error(err.message || 'Registration failed');
     }
 
