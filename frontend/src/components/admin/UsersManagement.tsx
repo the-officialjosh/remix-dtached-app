@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { formatStaffRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 
 export default function UsersManagement() {
@@ -199,7 +200,7 @@ export default function UsersManagement() {
               <div className="flex flex-wrap gap-2">
                 {selectedUser.teamMemberships.map((t: any) => (
                   <span key={t.teamId} className="px-2 py-1 bg-zinc-900 border border-zinc-700 rounded-lg text-[10px] text-white">
-                    {t.teamName} <span className="text-zinc-500">({(t.role || '').replace(/_/g, ' ')})</span>
+                    {t.teamName} <span className="text-zinc-500">({formatStaffRole(t.role)})</span>
                   </span>
                 ))}
               </div>

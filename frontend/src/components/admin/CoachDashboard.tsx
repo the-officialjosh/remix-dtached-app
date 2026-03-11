@@ -6,6 +6,7 @@ import {
   UserCog, ChevronDown, ArrowRightLeft
 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { formatStaffRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 
 type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
@@ -337,7 +338,7 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                         }`}
                       >
                         <span>{t.teamName}</span>
-                        <span className="text-[9px] text-zinc-500 uppercase">{(t.role || '').replace('_', ' ')}</span>
+                        <span className="text-[9px] text-zinc-500 uppercase">{formatStaffRole(t.role)}</span>
                       </button>
                     ))}
                   </div>
@@ -470,7 +471,7 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                           </div>
                           <span className="text-xs text-white font-bold">{s.firstName || s.first_name} {s.lastName || s.last_name}</span>
                         </div>
-                        <span className="text-[9px] text-zinc-500 font-bold uppercase">{(s.role || '').replace(/_/g, ' ')}</span>
+                        <span className="text-[9px] text-zinc-500 font-bold uppercase">{formatStaffRole(s.role)}</span>
                       </div>
                     ))}
                   </div>
@@ -903,7 +904,7 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
               <div className="space-y-3">
                 {staffList.map((s: any) => {
                   const isMe = s.userId === user?.id;
-                  const roleLabel = (s.role || '').replace(/_/g, ' ');
+                  const roleLabel = formatStaffRole(s.role);
                   const roleColor = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
                   return (
                     <div key={s.id} className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
