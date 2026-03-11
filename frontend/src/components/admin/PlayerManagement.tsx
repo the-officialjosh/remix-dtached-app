@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle } from 'lucide-react';
+import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
@@ -19,6 +19,8 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   const [teamFilter, setTeamFilter] = useState('');
   const [verifiedFilter, setVerifiedFilter] = useState('');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [statsForm, setStatsForm] = useState<Record<string, number>>({}); 
+  const [savingStats, setSavingStats] = useState(false);
   const token = localStorage.getItem('dtached_token');
 
   const authHeaders = {
@@ -84,6 +86,31 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     } catch (e: any) {
       showToast(e.message || 'Failed to save player', 'error');
     }
+  };
+
+  const STAT_FIELDS = [
+    { key: 'totalYards', label: 'Total Yards' },
+    { key: 'totalCatches', label: 'Catches' },
+    { key: 'totalTouchdowns', label: 'Touchdowns' },
+    { key: 'totalInterceptions', label: 'Interceptions' },
+    { key: 'totalPassYards', label: 'Pass Yards' },
+    { key: 'totalPassAttempts', label: 'Pass Att' },
+    { key: 'totalPassCompletions', label: 'Pass Comp' },
+    { key: 'totalSacks', label: 'Sacks' },
+  ];
+
+  const saveStats = async () => {
+    if (!editingPlayer?.id) return;
+    setSavingStats(true);
+    try {
+      const res = await fetch(`${API}/admin/stats/update`, {
+        method: 'POST', headers: authHeaders,
+        body: JSON.stringify({ playerId: editingPlayer.id, stats: statsForm }),
+      });
+      if (res.ok) showToast('Stats updated');
+      else showToast('Failed to save stats', 'error');
+    } catch { showToast('Network error', 'error'); }
+    setSavingStats(false);
   };
 
   // Client-side filters (search, team, verified)
@@ -245,6 +272,32 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
               <option value="Girl">{t('form.girl')}</option>
             </select>
           </div>
+
+          {/* Stats Section — only for existing players */}
+          {editingPlayer.id && (
+            <div className="border-t border-zinc-700 pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h5 className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5"><BarChart3 className="w-3 h-3" /> Player Stats</h5>
+                <button type="button" onClick={saveStats} disabled={savingStats} className="px-4 py-1.5 bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase rounded-lg hover:bg-blue-500/20 disabled:opacity-50 flex items-center gap-1">
+                  <Save className="w-3 h-3" /> {savingStats ? 'Saving...' : 'Save Stats'}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {STAT_FIELDS.map(({ key, label }) => (
+                  <div key={key} className="space-y-0.5">
+                    <label className="text-[8px] text-zinc-600 uppercase font-bold">{label}</label>
+                    <input
+                      type="number" min="0"
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white"
+                      value={statsForm[key] ?? ''}
+                      onChange={e => setStatsForm({ ...statsForm, [key]: parseInt(e.target.value) || 0 })}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => setEditingPlayer(null)} className="px-6 py-2 text-zinc-500 font-bold text-xs uppercase">Cancel</button>
             <button type="submit" className="px-6 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs uppercase flex items-center gap-2">
@@ -290,14 +343,27 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                 </div>
                 <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
-                    onClick={() => setEditingPlayer({
-                      ...p,
-                      firstName: p.firstName || p.name?.split(' ')[0] || '',
-                      lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
-                      team_id: p.team?.id || p.teamId || p.team_id || null,
-                      gender: p.gender || 'Boy',
-                      dob: p.dob || '',
-                    })}
+                    onClick={() => {
+                      const player = {
+                        ...p,
+                        firstName: p.firstName || p.name?.split(' ')[0] || '',
+                        lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
+                        team_id: p.team?.id || p.teamId || p.team_id || null,
+                        gender: p.gender || 'Boy',
+                        dob: p.dob || '',
+                      };
+                      setEditingPlayer(player);
+                      setStatsForm({
+                        totalYards: p.totalYards || p.total_yards || 0,
+                        totalCatches: p.totalCatches || p.total_catches || 0,
+                        totalTouchdowns: p.totalTouchdowns || p.total_touchdowns || 0,
+                        totalInterceptions: p.totalInterceptions || p.total_interceptions || 0,
+                        totalPassYards: p.totalPassYards || p.total_pass_yards || 0,
+                        totalPassAttempts: p.totalPassAttempts || p.total_pass_attempts || 0,
+                        totalPassCompletions: p.totalPassCompletions || p.total_pass_completions || 0,
+                        totalSacks: p.totalSacks || p.total_sacks || 0,
+                      });
+                    }}
                     className="p-1.5 text-zinc-500 hover:text-yellow-500 transition-colors"
                     title="Edit"
                   >

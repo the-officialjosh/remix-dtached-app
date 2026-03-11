@@ -103,7 +103,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
     try {
       const res = await fetch(`${API}/admin/teams/${editingTeam.id}`, {
         method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ name: editingTeam.name, city: editingTeam.city || '', provinceState: editingTeam.provinceState || editingTeam.province_state || '', bio: editingTeam.bio || '' })
+        body: JSON.stringify({ name: editingTeam.name, type: editingTeam.type || '7v7', division: editingTeam.division || '', city: editingTeam.city || '', provinceState: editingTeam.provinceState || editingTeam.province_state || '', bio: editingTeam.bio || '' })
       });
       if (!res.ok) throw new Error('Failed');
       showToast('Team updated');
@@ -304,6 +304,13 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
               <h4 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">Edit Team</h4>
               <div className="grid grid-cols-2 gap-4">
                 <input placeholder="Team Name" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.name || ''} onChange={e => setEditingTeam({...editingTeam, name: e.target.value})} required />
+                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.type || '7v7'} onChange={e => setEditingTeam({...editingTeam, type: e.target.value})}>
+                  <option value="7v7">7v7</option>
+                  <option value="Flag">Flag</option>
+                  <option value="11v11">11v11</option>
+                  <option value="5v5">5v5</option>
+                </select>
+                <input placeholder="Division" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.division || ''} onChange={e => setEditingTeam({...editingTeam, division: e.target.value})} />
                 <input placeholder="City" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.city || ''} onChange={e => setEditingTeam({...editingTeam, city: e.target.value})} />
                 <input placeholder="Province / State" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.provinceState || editingTeam.province_state || ''} onChange={e => setEditingTeam({...editingTeam, provinceState: e.target.value})} />
               </div>

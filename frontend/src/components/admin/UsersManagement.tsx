@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown } from 'lucide-react';
+import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { formatStaffRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -13,6 +13,8 @@ export default function UsersManagement() {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [nameForm, setNameForm] = useState({ firstName: '', lastName: '' });
   const token = localStorage.getItem('dtached_token');
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
@@ -61,6 +63,23 @@ export default function UsersManagement() {
       if (res.ok) setSelectedUser(await res.json());
     } catch { showToast('Failed to load user', 'error'); }
     setInspectLoading(false);
+  };
+
+  const saveUserName = async () => {
+    if (!selectedUser) return;
+    try {
+      const res = await fetch(`${API}/admin/users/${selectedUser.id}`, {
+        method: 'PUT', headers: authHeaders,
+        body: JSON.stringify({ firstName: nameForm.firstName, lastName: nameForm.lastName }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setSelectedUser(updated);
+        setEditingName(false);
+        showToast('Name updated');
+        loadUsers();
+      } else showToast('Failed to update name', 'error');
+    } catch { showToast('Network error', 'error'); }
   };
 
   const changeRole = async (userId: number, newRole: string) => {
@@ -156,8 +175,21 @@ export default function UsersManagement() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div className="space-y-1">
-              <p className="text-[9px] text-zinc-500 uppercase font-bold">Name</p>
-              <p className="text-white font-bold">{selectedUser.firstName} {selectedUser.lastName}</p>
+              <div className="flex items-center gap-2">
+                <p className="text-[9px] text-zinc-500 uppercase font-bold">Name</p>
+                <button onClick={() => { if (!editingName) { setNameForm({ firstName: selectedUser.firstName || '', lastName: selectedUser.lastName || '' }); } setEditingName(!editingName); }} className="p-0.5 text-zinc-600 hover:text-yellow-500">
+                  {editingName ? <X className="w-3 h-3" /> : <Edit3 className="w-3 h-3" />}
+                </button>
+              </div>
+              {editingName ? (
+                <div className="flex items-center gap-2">
+                  <input className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24" value={nameForm.firstName} onChange={e => setNameForm({...nameForm, firstName: e.target.value})} placeholder="First" />
+                  <input className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24" value={nameForm.lastName} onChange={e => setNameForm({...nameForm, lastName: e.target.value})} placeholder="Last" />
+                  <button onClick={saveUserName} className="p-1 text-yellow-500 hover:text-yellow-400"><Save className="w-3.5 h-3.5" /></button>
+                </div>
+              ) : (
+                <p className="text-white font-bold">{selectedUser.firstName} {selectedUser.lastName}</p>
+              )}
             </div>
             <div className="space-y-1">
               <p className="text-[9px] text-zinc-500 uppercase font-bold">Email</p>

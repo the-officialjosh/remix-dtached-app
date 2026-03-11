@@ -315,6 +315,24 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("message", "User deleted"));
     }
 
+    /** Update user basic info (name) */
+    @PutMapping("/users/{userId}")
+    public ResponseEntity<?> updateUser(
+            @PathVariable Long userId,
+            @RequestBody Map<String, String> body
+    ) {
+        var user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (body.containsKey("firstName") && body.get("firstName") != null && !body.get("firstName").isBlank()) {
+            user.setFirstName(body.get("firstName").trim());
+        }
+        if (body.containsKey("lastName") && body.get("lastName") != null && !body.get("lastName").isBlank()) {
+            user.setLastName(body.get("lastName").trim());
+        }
+        userRepository.save(user);
+        return ResponseEntity.ok(adminService.getUserDetail(userId));
+    }
+
     /** Get user detail with team memberships and player profile */
     @GetMapping("/users/{userId}")
     public ResponseEntity<?> getUserDetail(@PathVariable Long userId) {
