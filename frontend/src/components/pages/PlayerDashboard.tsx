@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API, uploadImage } from '../../lib/api';
 import { calculateTax } from '../../lib/tax';
+import DigitalPlayerCard from '../player/DigitalPlayerCard';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
@@ -220,6 +221,7 @@ export default function PlayerDashboard() {
             teamRequests={teamRequests}
             registrations={registrations}
             pricingTiers={pricingTiers}
+            teamDetails={teamDetails}
             onNavigate={setActiveTab}
           />
         )}
@@ -253,7 +255,7 @@ export default function PlayerDashboard() {
 // TABS
 // ----------------------------------------------------------------------------
 
-function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate }: any) {
+function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate }: any) {
   const { t } = useLanguage();
   const isVerified = player.is_verified || player.isVerified;
   const teamName = player.team_name || player.teamName;
@@ -307,6 +309,17 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate
           </div>
         </div>
       </div>
+
+      {/* Digital Player Card */}
+      {isVerified && (
+        <div className="py-2">
+          <h3 className="text-lg font-black text-white uppercase italic tracking-tighter mb-5">{t('player.player_card')}</h3>
+          <DigitalPlayerCard
+            player={player}
+            teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
+          />
+        </div>
+      )}
 
       {/* Alerts / Next Event */}
       <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30 space-y-3">
