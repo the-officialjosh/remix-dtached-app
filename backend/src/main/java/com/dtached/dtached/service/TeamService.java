@@ -31,41 +31,7 @@ public class TeamService {
         return teamMapper.toDTOList(teamRepository.findByType(type));
     }
 
-    /**
-     * @deprecated Legacy self-registration path — teams are now provisioned by admin only
-     * via {@link TeamOnboardingService#provisionTeam}. No controller calls this method.
-     * Kept temporarily to avoid breaking compilation if referenced elsewhere.
-     */
-    @Deprecated
-    @Transactional
-    public TeamDTO registerTeam(String email, TeamRegistrationRequest request) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        String teamTag = "DTX-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
-        String inviteCode = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-
-        Team team = teamRepository.save(Team.builder()
-                .name(request.getName().trim())
-                .type(request.getType())
-                .division(request.getDivision() != null ? request.getDivision() : "Elite")
-                .city(request.getCity())
-                .provinceState(request.getProvince())
-                .bio(request.getBio())
-                .teamTag(com.dtached.dtached.util.TagGenerator.generate())
-                .inviteCode(inviteCode)
-                .status("PENDING") // Needs admin approval
-                .build());
-
-        // Link the coach as HEAD_COACH
-        teamStaffRepository.save(TeamStaff.builder()
-                .user(user)
-                .team(team)
-                .role(TeamStaffRole.HEAD_COACH)
-                .build());
-
-        return teamMapper.toDTO(team);
-    }
+    // Teams are now provisioned by admin via TeamOnboardingService.provisionTeam()
 
     public TeamDTO getMyTeam(String email) {
         return teamMapper.toDTO(getManagedTeam(email));

@@ -833,7 +833,9 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                       <p className="text-[10px] text-zinc-500">{ev.eventType || ev.event_type || ''} • {ev.location || ''}</p>
                     </div>
                     <button
-                      onClick={async () => {
+                      onClick={async (e) => {
+                        const btn = e.currentTarget;
+                        const original = btn.textContent;
                         try {
                           const res = await fetch(`${API}/events/${ev.id}/register`, {
                             method: 'POST',
@@ -842,12 +844,18 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                           });
                           if (res.ok) {
                             loadEvents();
-                            alert('Registration submitted!');
+                            btn.textContent = '✓ Registered';
+                            btn.className = btn.className.replace('yellow', 'green');
+                            setTimeout(() => { btn.textContent = original; }, 2000);
                           } else {
                             const d = await res.json();
-                            alert(d.message || d.error || 'Registration failed');
+                            btn.textContent = d.message || 'Failed';
+                            setTimeout(() => { btn.textContent = original; }, 3000);
                           }
-                        } catch { alert('Failed to register'); }
+                        } catch {
+                          btn.textContent = 'Error';
+                          setTimeout(() => { btn.textContent = original; }, 3000);
+                        }
                       }}
                       className="px-3 py-1.5 bg-yellow-500/10 text-yellow-500 text-[10px] font-bold uppercase rounded-full hover:bg-yellow-500/20 transition-all border border-yellow-500/20"
                     >

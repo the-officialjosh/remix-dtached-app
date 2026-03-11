@@ -125,10 +125,12 @@ export default function PlayerDashboard() {
           </h2>
           <div className="flex items-center gap-2 mt-2">
             <button 
-              onClick={() => {
+              onClick={(e) => {
                 const tag = player.player_tag || player.playerTag || 'NO-TAG';
                 navigator.clipboard.writeText(tag);
-                alert('Player Tag copied to clipboard: ' + tag);
+                const btn = e.currentTarget;
+                btn.classList.add('ring-2', 'ring-green-500');
+                setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
               }}
               title="Click to copy Player Tag"
               className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"

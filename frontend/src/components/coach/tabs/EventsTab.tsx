@@ -12,6 +12,7 @@ export default function EventsTab({ team }: { team: any }) {
   const [regStep, setRegStep] = useState(0);
   const [isEditMode, setIsEditMode] = useState(false);
   const [tiers, setTiers] = useState<any[]>([]);
+  const [regError, setRegError] = useState('');
 
   // Coverage selections
   const [coveredPlayers, setCoveredPlayers] = useState<number[]>([]);
@@ -111,17 +112,18 @@ export default function EventsTab({ team }: { team: any }) {
       });
       if (res.ok) {
         setRegStep(5); // Show success step
+        setRegError('');
         const newReg = await res.json();
         setRegistrations(prev => {
           const filtered = prev.filter(r => r.eventId !== newReg.eventId);
           return [...filtered, newReg];
         });
       } else {
-        alert('Failed to register/update team.');
+        const d = await res.json().catch(() => ({}));
+        setRegError(d.message || d.error || 'Failed to register/update team.');
       }
     } catch (err) {
-      console.error(err);
-      alert('Network error while registering team.');
+      setRegError('Network error while registering team.');
     }
   };
 
@@ -254,8 +256,8 @@ export default function EventsTab({ team }: { team: any }) {
                         });
                         const data = await res.json();
                         if (data.url) window.location.href = data.url;
-                        else alert(data.error || 'Checkout unavailable');
-                      } catch { alert('Failed to start checkout'); }
+                        else setRegError(data.error || 'Checkout unavailable');
+                      } catch { setRegError('Failed to start checkout'); }
                     }}
                     className="w-full py-3 rounded-xl text-xs font-black uppercase tracking-widest bg-yellow-500 text-black hover:bg-yellow-400 flex items-center justify-center gap-2 transition-all"
                   >
@@ -414,6 +416,11 @@ export default function EventsTab({ team }: { team: any }) {
                     </p>
                   </div>
                   <StepNav onBack={() => setRegStep(3)} onNext={handleRegister} nextLabel="Confirm Registration" />
+                  {regError && (
+                    <div className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl mt-3">
+                      <p className="text-xs text-red-400 font-bold text-center">{regError}</p>
+                    </div>
+                  )}
                 </div>
               )}
 

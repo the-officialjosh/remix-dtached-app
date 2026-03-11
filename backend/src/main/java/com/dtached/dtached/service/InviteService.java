@@ -10,8 +10,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import lombok.extern.slf4j.Slf4j;
+
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class InviteService {
 
     private final TeamInviteRepository teamInviteRepository;
@@ -50,8 +53,7 @@ public class InviteService {
                 .expiresAt(LocalDateTime.now().plusDays(7))
                 .build());
 
-        System.out.println("[INVITE] Code: " + code + " | Team: " + team.getName()
-                + " | Email: " + playerEmail);
+        log.info("[INVITE] Code: {} | Team: {} | Email: {}", code, team.getName(), playerEmail);
 
         return invite;
     }
