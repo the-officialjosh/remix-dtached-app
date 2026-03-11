@@ -25,13 +25,14 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
   const profilePhotoRef = useRef<HTMLInputElement>(null);
   const playerPhotoRef = useRef<HTMLInputElement>(null);
 
-  // Autofill from profile if logged in
+  // Autofill from profile if logged in — and auto-skip completed steps
+  const [profileLoaded, setProfileLoaded] = useState(false);
   useEffect(() => {
-    if (!isAuthenticated || !token) return;
+    if (!isAuthenticated || !token) { setProfileLoaded(true); return; }
     fetch(`${API}/my/profile`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (!data) return;
+        if (!data) { setProfileLoaded(true); return; }
         setFormData(prev => ({
           ...prev,
           first_name: prev.first_name || data.firstName || '',
@@ -40,12 +41,17 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
           height: prev.height || data.height || '',
           weight: prev.weight || data.weight || '',
           city: prev.city || data.city || '',
-          province_state: prev.province_state || data.province || '',
+          province_state: prev.province_state || data.province || data.provinceState || '',
           dob: prev.dob || data.dob || '',
           gender: prev.gender || data.gender || '',
+          number: prev.number || data.jerseyNumber?.toString() || '',
+          video_url: prev.video_url || data.videoUrl || '',
+          photo: prev.photo || data.photoUrl || '',
+          player_photo: prev.player_photo || data.playerPhotoUrl || '',
         }));
+        setProfileLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => { setProfileLoaded(true); });
   }, [isAuthenticated, token]);
 
   const handleRegister = async () => {
@@ -128,6 +134,17 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
               <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('reg.photos_title')}</h2>
               <p className="text-zinc-500">{t('reg.photos_subtitle')}</p>
             </div>
+
+            {/* Photos pre-filled banner */}
+            {isAuthenticated && formData.photo && formData.player_photo && (
+              <div className="flex items-center gap-3 bg-green-500/10 border border-green-500/20 rounded-2xl p-4">
+                <Shield className="w-5 h-5 text-green-400 shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-green-400">Photos loaded from your profile</p>
+                  <p className="text-[10px] text-zinc-400 mt-0.5">You can update them here or continue.</p>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Profile Photo (1:1) */}
@@ -222,6 +239,17 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
                 {formData.event_type === 'camp' ? t('reg.camp_subtitle') : t('reg.tournament_subtitle')}
               </p>
             </div>
+
+            {/* Pre-filled banner for returning players */}
+            {isAuthenticated && profileLoaded && formData.first_name && formData.last_name && formData.dob && (
+              <div className="flex items-center gap-3 bg-green-500/10 border border-green-500/20 rounded-2xl p-4">
+                <Shield className="w-5 h-5 text-green-400 shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-green-400">Pre-filled from your profile</p>
+                  <p className="text-[10px] text-zinc-400 mt-0.5">Review your info below and continue. You can edit any field if needed.</p>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input placeholder={t('reg.first_name')} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" value={formData.first_name || ''} onChange={e => setFormData({...formData, first_name: e.target.value})} />
               <input placeholder={t('reg.middle_name')} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" value={formData.middle_name || ''} onChange={e => setFormData({...formData, middle_name: e.target.value})} />
