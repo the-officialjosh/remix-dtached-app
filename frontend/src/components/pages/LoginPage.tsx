@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import { LogIn, UserPlus, Mail, Lock, AlertCircle } from 'lucide-react';
 
 interface LoginPageProps {
@@ -10,6 +11,7 @@ interface LoginPageProps {
 
 export default function LoginPage({ onSwitchToRegister, onForgotPassword }: LoginPageProps) {
   const { login } = useAuth();
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,7 +24,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     try {
       await login(email, password);
     } catch (err: any) {
-      setError(err.message || 'Login failed');
+      setError(err.message || t('auth.login_failed'));
     } finally {
       setLoading(false);
     }
@@ -39,8 +41,8 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 mb-4">
             <LogIn className="w-8 h-8 text-yellow-500" />
           </div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Welcome Back</h1>
-          <p className="text-zinc-500 mt-2">Sign in to your Dtached account</p>
+          <h1 className="text-3xl font-black text-white tracking-tight">{t('auth.welcome_back')}</h1>
+          <p className="text-zinc-500 mt-2">{t('auth.sign_in_subtitle')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 space-y-5">
@@ -52,7 +54,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
           )}
 
           <div>
-            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Email</label>
+            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.email_label')}</label>
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
@@ -67,7 +69,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Password</label>
+            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.password_label')}</label>
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
@@ -87,7 +89,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
             disabled={loading}
             className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? t('auth.signing_in') : t('auth.sign_in')}
           </button>
 
           <div className="text-center pt-2 space-y-2">
@@ -97,7 +99,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
                 onClick={onForgotPassword}
                 className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors block mx-auto"
               >
-                Forgot your password?
+                {t('auth.forgot_password')}
               </button>
             )}
             <button
@@ -106,7 +108,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
               className="text-sm text-zinc-400 hover:text-yellow-500 transition-colors inline-flex items-center gap-1"
             >
               <UserPlus className="w-3 h-3" />
-              Don't have an account? Register
+              {t('auth.no_account')}
             </button>
           </div>
         </form>

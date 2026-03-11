@@ -2,6 +2,7 @@ import React from 'react';
 import { Shield, Camera } from 'lucide-react';
 import { motion } from 'motion/react';
 import PremiumPaywall from '../team/PremiumPaywall';
+import { useLanguage } from '../../lib/LanguageContext';
 
 interface MediaPageProps {
   isPremium: boolean;
@@ -9,17 +10,19 @@ interface MediaPageProps {
 }
 
 export default function MediaPage({ isPremium, onUnlock }: MediaPageProps) {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-12">
       <div className="flex items-end justify-between">
         <div>
-          <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">Media Gallery</h2>
-          <p className="text-zinc-500 font-medium">Capture the intensity of the tournament.</p>
+          <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">{t('media.title')}</h2>
+          <p className="text-zinc-500 font-medium">{t('media.subtitle')}</p>
         </div>
         {isPremium && (
           <div className="flex items-center gap-2 px-4 py-2 bg-yellow-500/10 border border-yellow-500/20 rounded-full text-xs font-bold text-yellow-500">
             <Shield className="w-4 h-4" />
-            Premium Active
+            {t('media.premium_active')}
           </div>
         )}
       </div>

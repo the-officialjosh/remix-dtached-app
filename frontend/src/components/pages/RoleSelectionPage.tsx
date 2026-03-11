@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import { Shield, AlertCircle, Dribbble, ClipboardCheck } from 'lucide-react';
 
 export default function RoleSelectionPage({ onApplyAsCoach }: { onApplyAsCoach?: () => void }) {
   const { selectRole, user } = useAuth();
+  const { t } = useLanguage();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -14,7 +16,7 @@ export default function RoleSelectionPage({ onApplyAsCoach }: { onApplyAsCoach?:
     try {
       await selectRole('PLAYER');
     } catch (err: any) {
-      setError(err.message || 'Failed to select role');
+      setError(err.message || t('role.failed'));
     } finally {
       setLoading(false);
     }
@@ -32,9 +34,9 @@ export default function RoleSelectionPage({ onApplyAsCoach }: { onApplyAsCoach?:
             <Shield className="w-8 h-8 text-yellow-500" />
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight">
-            Welcome, {user?.firstName}!
+            {t('role.welcome')} {user?.firstName}!
           </h1>
-          <p className="text-zinc-500 mt-2">Get started on the Dtached platform</p>
+          <p className="text-zinc-500 mt-2">{t('role.get_started')}</p>
         </div>
 
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 space-y-5">
@@ -56,8 +58,8 @@ export default function RoleSelectionPage({ onApplyAsCoach }: { onApplyAsCoach?:
               <Dribbble className="w-6 h-6" />
             </div>
             <div className="flex-1">
-              <div className="font-bold text-sm text-yellow-500">Join as Player</div>
-              <div className="text-xs text-zinc-500 mt-0.5">Create your player profile and join teams</div>
+              <div className="font-bold text-sm text-yellow-500">{t('role.join_player')}</div>
+              <div className="text-xs text-zinc-500 mt-0.5">{t('role.join_player_desc')}</div>
             </div>
           </button>
 
@@ -66,7 +68,7 @@ export default function RoleSelectionPage({ onApplyAsCoach }: { onApplyAsCoach?:
               <div className="w-full border-t border-zinc-800" />
             </div>
             <div className="relative flex justify-center text-[10px]">
-              <span className="px-3 bg-zinc-900 text-zinc-600 uppercase tracking-widest font-bold">or</span>
+              <span className="px-3 bg-zinc-900 text-zinc-600 uppercase tracking-widest font-bold">{t('common.or')}</span>
             </div>
           </div>
 
@@ -80,8 +82,8 @@ export default function RoleSelectionPage({ onApplyAsCoach }: { onApplyAsCoach?:
               <ClipboardCheck className="w-6 h-6" />
             </div>
             <div className="flex-1">
-              <div className="font-bold text-sm text-white">Apply as Coach / Team Manager</div>
-              <div className="text-xs text-zinc-500 mt-0.5">Submit an application for review — requires admin approval</div>
+              <div className="font-bold text-sm text-white">{t('role.apply_coach')}</div>
+              <div className="text-xs text-zinc-500 mt-0.5">{t('role.apply_coach_desc')}</div>
             </div>
           </button>
         </div>

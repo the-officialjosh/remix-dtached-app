@@ -2,6 +2,7 @@ import React from 'react';
 import { Play } from 'lucide-react';
 import type { Game } from '../../types';
 import FieldMap from '../game/FieldMap';
+import { useLanguage } from '../../lib/LanguageContext';
 
 interface LivePageProps {
   games: Game[];
@@ -9,6 +10,8 @@ interface LivePageProps {
 }
 
 export default function LivePage({ games, tournamentType }: LivePageProps) {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-12">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -24,7 +27,7 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
                     </button>
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-white tracking-tight">{game.field} Livestream</h3>
+                    <h3 className="text-xl font-bold text-white tracking-tight">{game.field} {t('live.livestream')}</h3>
                     <p className="text-zinc-500 text-sm">{game.home_team} vs {game.away_team}</p>
                   </div>
                 </div>
@@ -36,7 +39,7 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
                   Live
                 </div>
                 <div className="px-3 py-1 bg-black/50 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-widest rounded border border-white/10">
-                  {Math.floor(Math.random() * 500) + 500} Watching
+                  {Math.floor(Math.random() * 500) + 500} {t('live.watching')}
                 </div>
               </div>
             </div>
@@ -63,7 +66,7 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 bg-zinc-900/50 rounded-3xl border border-zinc-800 p-8">
-          <h3 className="text-xl font-bold text-white mb-6 italic uppercase tracking-tight">Live Game Feed</h3>
+          <h3 className="text-xl font-bold text-white mb-6 italic uppercase tracking-tight">{t('live.feed')}</h3>
           <div className="space-y-6">
             {games.filter(g => g.status === 'live').map(game => (
               <div key={game.id} className="space-y-4">
@@ -83,11 +86,11 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
           </div>
         </div>
         <div className="bg-zinc-900/50 rounded-3xl border border-zinc-800 p-8">
-          <h3 className="text-xl font-bold text-white mb-6 italic uppercase tracking-tight">Field Map</h3>
+          <h3 className="text-xl font-bold text-white mb-6 italic uppercase tracking-tight">{t('live.field_map')}</h3>
           <div className="space-y-6">
             <FieldMap tournamentType={tournamentType} activeField={games.find(g => g.status === 'live')?.field} />
             <div className="p-4 bg-zinc-800 rounded-2xl border border-zinc-700">
-              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Active Possession</p>
+              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">{t('live.active_possession')}</p>
               {games.filter(g => g.status === 'live').map(g => (
                 <div key={g.id} className="flex items-center justify-between text-xs">
                   <span className="text-zinc-400">{g.field}</span>

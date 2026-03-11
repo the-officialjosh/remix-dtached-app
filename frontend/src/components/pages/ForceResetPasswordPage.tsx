@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Lock, AlertCircle, LogOut } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 
 export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => void }) {
   const { forceResetPassword, user } = useAuth();
+  const { t } = useLanguage();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,12 +17,12 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
     setError('');
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(t('auth.password_min_8'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('auth.passwords_no_match'));
       return;
     }
 
@@ -28,7 +30,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
     try {
       await forceResetPassword(password);
     } catch (err: any) {
-      setError(err.message || 'Password reset failed');
+      setError(err.message || t('auth.password_reset_failed'));
     } finally {
       setLoading(false);
     }
@@ -45,10 +47,10 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 mb-4">
             <Lock className="w-8 h-8 text-yellow-500" />
           </div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Set Your Password</h1>
+          <h1 className="text-3xl font-black text-white tracking-tight">{t('auth.set_password')}</h1>
           <p className="text-zinc-500 mt-2">
             {user?.firstName ? `${user.firstName}, ` : ''}
-            reset your temporary password before continuing.
+            {t('auth.reset_temp_password')}
           </p>
         </div>
 
@@ -61,7 +63,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
           )}
 
           <div>
-            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">New Password</label>
+            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.new_password')}</label>
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
@@ -69,7 +71,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                placeholder="Min 6 characters"
+                placeholder={t('auth.min_chars')}
                 required
                 minLength={8}
               />
@@ -77,7 +79,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Confirm Password</label>
+            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.confirm_password')}</label>
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
@@ -85,7 +87,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                placeholder="Re-enter password"
+                placeholder={t('auth.confirm_password')}
                 required
                 minLength={8}
               />
@@ -97,7 +99,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
             disabled={loading}
             className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Saving...' : 'Update Password'}
+            {loading ? t('auth.saving') : t('auth.update_password')}
           </button>
 
           <button
@@ -106,7 +108,7 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
             className="w-full py-3 bg-zinc-800 text-white font-bold uppercase tracking-widest rounded-xl hover:bg-zinc-700 transition-all inline-flex items-center justify-center gap-2"
           >
             <LogOut className="w-4 h-4" />
-            Sign Out
+            {t('auth.sign_out')}
           </button>
         </form>
       </div>

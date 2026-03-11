@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import { UserPlus, LogIn, Mail, Lock, User, AlertCircle } from 'lucide-react';
 
 interface RegisterPageProps {
@@ -25,6 +26,7 @@ const strengthColors = ['', 'bg-red-500', 'bg-yellow-500', 'bg-green-500'];
 
 export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
   const { register } = useAuth();
+  const { t } = useLanguage();
   const [form, setForm] = useState({
     email: '',
     password: '',
@@ -42,14 +44,14 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
     e.preventDefault();
     setError('');
     if (!passwordsMatch) {
-      setError('Passwords do not match');
+      setError(t('auth.passwords_no_match'));
       return;
     }
     setLoading(true);
     try {
       await register(form);
     } catch (err: any) {
-      setError(err.message || 'Registration failed');
+      setError(err.message || t('auth.registration_failed'));
     } finally {
       setLoading(false);
     }
@@ -69,8 +71,8 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 mb-4">
             <UserPlus className="w-8 h-8 text-yellow-500" />
           </div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Create Account</h1>
-          <p className="text-zinc-500 mt-2">Join the Dtached platform</p>
+          <h1 className="text-3xl font-black text-white tracking-tight">{t('auth.create_account')}</h1>
+          <p className="text-zinc-500 mt-2">{t('auth.join_platform')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 space-y-5">
@@ -83,7 +85,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">First Name</label>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.first_name')}</label>
               <div className="relative">
                 <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
@@ -91,26 +93,26 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                   value={form.firstName}
                   onChange={(e) => update('firstName', e.target.value)}
                   className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                  placeholder="First"
+                  placeholder={t('auth.first_name')}
                   required
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Last Name</label>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.last_name')}</label>
               <input
                 type="text"
                 value={form.lastName}
                 onChange={(e) => update('lastName', e.target.value)}
                 className="w-full px-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                placeholder="Last"
+                placeholder={t('auth.last_name')}
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Email</label>
+            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.email_label')}</label>
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
@@ -125,7 +127,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Password</label>
+            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.password_label')}</label>
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
@@ -133,7 +135,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                 value={form.password}
                 onChange={(e) => update('password', e.target.value)}
                 className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                placeholder="Min 6 characters"
+                placeholder={t('auth.min_chars')}
                 required
                 minLength={8}
               />
@@ -154,7 +156,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Confirm Password</label>
+            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.confirm_password')}</label>
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input
@@ -168,7 +170,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                       : 'border-red-500/50'
                     : 'border-zinc-700 focus:border-yellow-500/50'
                 }`}
-                placeholder="Re-enter password"
+                placeholder={t('auth.confirm_password')}
                 required
                 minLength={8}
               />
@@ -180,7 +182,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
             disabled={loading || !passwordsMatch || form.password.length < 8}
             className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Creating Account...' : 'Create Account'}
+            {loading ? t('auth.creating_account') : t('auth.create_account')}
           </button>
 
           <div className="text-center pt-2">
@@ -190,7 +192,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
               className="text-sm text-zinc-400 hover:text-yellow-500 transition-colors inline-flex items-center gap-1"
             >
               <LogIn className="w-3 h-3" />
-              Already have an account? Sign in
+              {t('auth.have_account')}
             </button>
           </div>
         </form>

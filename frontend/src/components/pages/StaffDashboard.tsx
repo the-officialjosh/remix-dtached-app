@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API } from '../../lib/api';
 import { formatRole } from '../../lib/utils';
 import {
@@ -32,6 +33,7 @@ function StatCard({ label, value, icon: Icon, color, onClick }: {
 
 export default function StaffDashboard() {
   const { user, token } = useAuth();
+  const { t } = useLanguage();
   const [tab, setTab] = useState<StaffTab>('overview');
   const [stats, setStats] = useState<any>(null);
   const [players, setPlayers] = useState<any[]>([]);
@@ -68,24 +70,24 @@ export default function StaffDashboard() {
     const res = await fetch(`${API}/staff/players/${id}/verify`, { method: 'PUT', headers });
     if (res.ok) {
       setPlayers(prev => prev.map(p => p.id === id ? { ...p, isVerified: true } : p));
-      setToast('Player verified successfully');
+      setToast(t('staff.player_verified'));
       if (stats) setStats({ ...stats, unverifiedPlayers: Math.max(0, (stats.unverifiedPlayers ?? 1) - 1) });
       setTimeout(() => setToast(''), 3000);
     }
   };
 
   const tabs: { key: StaffTab; label: string; icon: any }[] = [
-    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { key: 'players', label: 'Players', icon: UserCheck },
-    { key: 'teams', label: 'Teams', icon: Trophy },
-    { key: 'games', label: 'Games', icon: Gamepad2 },
+    { key: 'overview', label: t('staff.overview'), icon: LayoutDashboard },
+    { key: 'players', label: t('staff.players'), icon: UserCheck },
+    { key: 'teams', label: t('staff.teams'), icon: Trophy },
+    { key: 'games', label: t('staff.games'), icon: Gamepad2 },
   ];
 
   const filteredPlayers = players.filter(p =>
     !search || `${p.firstName} ${p.lastName} ${p.email} ${p.team || ''}`.toLowerCase().includes(search.toLowerCase())
   );
-  const filteredTeams = teams.filter(t =>
-    !search || `${t.name} ${t.abbreviation || ''} ${t.division || ''}`.toLowerCase().includes(search.toLowerCase())
+  const filteredTeams = teams.filter(tm =>
+    !search || `${tm.name} ${tm.abbreviation || ''} ${tm.division || ''}`.toLowerCase().includes(search.toLowerCase())
   );
 
   const pendingApps = coachApps.filter(a => a.status === 'APPLIED');
@@ -140,23 +142,23 @@ export default function StaffDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-4">
-          <h2 className="text-4xl font-black text-white tracking-tighter italic uppercase">Staff Console</h2>
+          <h2 className="text-4xl font-black text-white tracking-tighter italic uppercase">{t('staff.console')}</h2>
           <span className="px-3 py-1 bg-cyan-500/10 text-cyan-400 rounded-full text-[10px] font-black uppercase tracking-widest border border-cyan-500/20 inline-flex items-center gap-1">
             <Shield className="w-3 h-3" /> {formatRole(user?.role)}
           </span>
         </div>
-        <p className="text-xs text-zinc-500">Operational view • Limited write access</p>
+        <p className="text-xs text-zinc-500">{t('staff.limited_access')}</p>
       </div>
 
       {/* Tab bar */}
       <div className="flex gap-1 bg-zinc-900 p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
-        {tabs.map((t) => (
+        {tabs.map((tb) => (
           <button
-            key={t.key}
-            onClick={() => { setTab(t.key); setSearch(''); }}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${tab === t.key ? 'bg-cyan-500 text-black' : 'text-zinc-500 hover:text-white'}`}
+            key={tb.key}
+            onClick={() => { setTab(tb.key); setSearch(''); }}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${tab === tb.key ? 'bg-cyan-500 text-black' : 'text-zinc-500 hover:text-white'}`}
           >
-            <t.icon className="w-3 h-3" /> {t.label}
+            <tb.icon className="w-3 h-3" /> {tb.label}
           </button>
         ))}
       </div>
@@ -170,13 +172,13 @@ export default function StaffDashboard() {
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <TrendingUp className="w-4 h-4 text-cyan-400" />
-                  <h3 className="text-sm font-black text-white uppercase tracking-widest">Platform Overview</h3>
+                  <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.platform_overview')}</h3>
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <StatCard label="Total Users" value={stats.totalUsers} icon={Users} color="text-blue-400" onClick={() => setTab('players')} />
-                  <StatCard label="Teams" value={stats.totalTeams} icon={Trophy} color="text-yellow-500" onClick={() => setTab('teams')} />
-                  <StatCard label="Players" value={stats.totalPlayers} icon={UserCheck} color="text-green-400" onClick={() => setTab('players')} />
-                  <StatCard label="Games" value={stats.totalGames} icon={Gamepad2} color="text-pink-400" onClick={() => setTab('games')} />
+                  <StatCard label={t('admin.total_users')} value={stats.totalUsers} icon={Users} color="text-blue-400" onClick={() => setTab('players')} />
+                  <StatCard label={t('admin.total_teams')} value={stats.totalTeams} icon={Trophy} color="text-yellow-500" onClick={() => setTab('teams')} />
+                  <StatCard label={t('admin.total_players')} value={stats.totalPlayers} icon={UserCheck} color="text-green-400" onClick={() => setTab('players')} />
+                  <StatCard label={t('admin.games')} value={stats.totalGames} icon={Gamepad2} color="text-pink-400" onClick={() => setTab('games')} />
                 </div>
               </div>
 
@@ -184,11 +186,11 @@ export default function StaffDashboard() {
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <Activity className="w-4 h-4 text-orange-400" />
-                  <h3 className="text-sm font-black text-white uppercase tracking-widest">Needs Attention</h3>
+                  <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.needs_attention')}</h3>
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                  <StatCard label="Unverified Players" value={stats.unverifiedPlayers ?? 0} icon={AlertTriangle} color="text-amber-400" onClick={() => setTab('players')} />
-                  <StatCard label="Pending Coach Apps" value={pendingApps.length} icon={Clock} color="text-cyan-400" />
+                  <StatCard label={t('staff.unverified_players')} value={stats.unverifiedPlayers ?? 0} icon={AlertTriangle} color="text-amber-400" onClick={() => setTab('players')} />
+                  <StatCard label={t('staff.pending_coach_apps')} value={pendingApps.length} icon={Clock} color="text-cyan-400" />
                 </div>
               </div>
             </>
@@ -203,10 +205,10 @@ export default function StaffDashboard() {
             {/* Recent Activity */}
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
               <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2 mb-4">
-                <UserCheck className="w-3.5 h-3.5 text-green-400" /> Recent Registrations
+                <UserCheck className="w-3.5 h-3.5 text-green-400" /> {t('staff.recent_registrations')}
               </h4>
               {recentActivity.length === 0 ? (
-                <p className="text-zinc-600 text-xs text-center py-6">No recent activity.</p>
+                <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_recent')}</p>
               ) : (
                 <div className="space-y-2">
                   {recentActivity.slice(0, 8).map((item: any, i: number) => (
@@ -228,10 +230,10 @@ export default function StaffDashboard() {
             {/* Coach Applications */}
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
               <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2 mb-4">
-                <Clipboard className="w-3.5 h-3.5 text-cyan-400" /> Coach Applications
+                <Clipboard className="w-3.5 h-3.5 text-cyan-400" /> {t('staff.coach_applications')}
               </h4>
               {coachApps.length === 0 ? (
-                <p className="text-zinc-600 text-xs text-center py-6">No applications.</p>
+                <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_applications')}</p>
               ) : (
                 <div className="space-y-2">
                   {coachApps.slice(0, 8).map((app: any) => (
@@ -250,7 +252,7 @@ export default function StaffDashboard() {
                   ))}
                 </div>
               )}
-              <p className="text-[9px] text-zinc-600 mt-3">View only — approval requires Admin access</p>
+              <p className="text-[9px] text-zinc-600 mt-3">{t('staff.approval_admin')}</p>
             </div>
           </div>
 
@@ -258,7 +260,7 @@ export default function StaffDashboard() {
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
             <div className="flex items-center gap-2 mb-4">
               <ShieldCheck className="w-4 h-4 text-cyan-400" />
-              <h4 className="text-xs font-black text-white uppercase tracking-widest">Staff Permission Model</h4>
+              <h4 className="text-xs font-black text-white uppercase tracking-widest">{t('staff.permission_model')}</h4>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {permissions.map((p, i) => (
@@ -280,12 +282,12 @@ export default function StaffDashboard() {
       {tab === 'players' && (
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-5">
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <h3 className="text-sm font-black text-white uppercase tracking-widest">All Players</h3>
+            <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('staff.all_players')}</h3>
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 value={search} onChange={e => setSearch(e.target.value)}
-                placeholder="Search players..."
+                placeholder={t('staff.search_players')}
                 className="bg-zinc-800 border border-zinc-700 rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:border-cyan-500/50 focus:outline-none w-60"
               />
             </div>
@@ -294,12 +296,12 @@ export default function StaffDashboard() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-zinc-800 text-zinc-500 uppercase tracking-widest">
-                  <th className="text-left py-3 px-2 font-bold">Name</th>
-                  <th className="text-left py-3 px-2 font-bold">Team</th>
-                  <th className="text-left py-3 px-2 font-bold">Position</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('common.name')}</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('staff.team')}</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('player.position')}</th>
                   <th className="text-left py-3 px-2 font-bold">#</th>
-                  <th className="text-left py-3 px-2 font-bold">Verified</th>
-                  <th className="text-right py-3 px-2 font-bold">Action</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('common.verified')}</th>
+                  <th className="text-right py-3 px-2 font-bold">{t('staff.action')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -311,7 +313,7 @@ export default function StaffDashboard() {
                     <td className="py-3 px-2 text-zinc-400">{p.number || '—'}</td>
                     <td className="py-3 px-2">
                       <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${p.isVerified ? 'bg-green-500/10 text-green-400' : 'bg-amber-500/10 text-amber-400'}`}>
-                        {p.isVerified ? 'Yes' : 'No'}
+                        {p.isVerified ? t('common.yes') : t('common.no')}
                       </span>
                     </td>
                     <td className="py-3 px-2 text-right">
@@ -320,14 +322,14 @@ export default function StaffDashboard() {
                           onClick={() => verifyPlayer(p.id)}
                           className="px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-[9px] font-bold uppercase hover:bg-cyan-500/20 transition-all"
                         >
-                          Verify
+                          {t('common.verify')}
                         </button>
                       )}
                     </td>
                   </tr>
                 ))}
                 {filteredPlayers.length === 0 && (
-                  <tr><td colSpan={6} className="py-8 text-center text-zinc-600">No players found.</td></tr>
+                  <tr><td colSpan={6} className="py-8 text-center text-zinc-600">{t('staff.no_players')}</td></tr>
                 )}
               </tbody>
             </table>
@@ -340,45 +342,45 @@ export default function StaffDashboard() {
       {tab === 'teams' && (
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-5">
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <h3 className="text-sm font-black text-white uppercase tracking-widest">All Teams</h3>
+            <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('staff.all_teams')}</h3>
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 value={search} onChange={e => setSearch(e.target.value)}
-                placeholder="Search teams..."
+                placeholder={t('staff.search_teams')}
                 className="bg-zinc-800 border border-zinc-700 rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:border-cyan-500/50 focus:outline-none w-60"
               />
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredTeams.map((t: any) => (
-              <div key={t.id} className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-4 space-y-3">
+            {filteredTeams.map((tm: any) => (
+              <div key={tm.id} className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-4 space-y-3">
                 <div className="flex items-center gap-3">
-                  {t.logoUrl ? (
-                    <img src={t.logoUrl} alt={t.name} className="w-10 h-10 rounded-xl object-cover" />
+                  {tm.logoUrl ? (
+                    <img src={tm.logoUrl} alt={tm.name} className="w-10 h-10 rounded-xl object-cover" />
                   ) : (
                     <div className="w-10 h-10 rounded-xl bg-zinc-700 flex items-center justify-center">
                       <Trophy className="w-5 h-5 text-zinc-500" />
                     </div>
                   )}
                   <div>
-                    <p className="text-sm font-bold text-white">{t.name}</p>
-                    {t.abbreviation && <p className="text-[10px] text-zinc-500 font-mono">{t.abbreviation}</p>}
+                    <p className="text-sm font-bold text-white">{tm.name}</p>
+                    {tm.abbreviation && <p className="text-[10px] text-zinc-500 font-mono">{tm.abbreviation}</p>}
                   </div>
                 </div>
                 <div className="flex items-center gap-3 text-[10px] text-zinc-500">
-                  <span>{t.division || 'No Division'}</span>
+                  <span>{tm.division || t('staff.no_division')}</span>
                   <span className="text-zinc-700">•</span>
-                  <span>{t.playerCount} players</span>
+                  <span>{tm.playerCount} {t('staff.players').toLowerCase()}</span>
                   <span className="text-zinc-700">•</span>
-                  <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${t.status === 'APPROVED' ? 'bg-green-500/10 text-green-400' : t.status === 'PENDING' ? 'bg-amber-500/10 text-amber-400' : 'bg-zinc-700 text-zinc-400'}`}>
-                    {t.status || 'Active'}
+                  <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${tm.status === 'APPROVED' ? 'bg-green-500/10 text-green-400' : tm.status === 'PENDING' ? 'bg-amber-500/10 text-amber-400' : 'bg-zinc-700 text-zinc-400'}`}>
+                    {tm.status || t('common.active')}
                   </span>
                 </div>
               </div>
             ))}
             {filteredTeams.length === 0 && (
-              <p className="text-zinc-600 text-xs col-span-full text-center py-8">No teams found.</p>
+              <p className="text-zinc-600 text-xs col-span-full text-center py-8">{t('staff.no_teams')}</p>
             )}
           </div>
         </div>
@@ -387,16 +389,16 @@ export default function StaffDashboard() {
       {/* ═══ GAMES ═══ */}
       {tab === 'games' && (
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-5">
-          <h3 className="text-sm font-black text-white uppercase tracking-widest">All Games</h3>
+          <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('staff.all_games')}</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-zinc-800 text-zinc-500 uppercase tracking-widest">
-                  <th className="text-left py-3 px-2 font-bold">Home</th>
-                  <th className="text-center py-3 px-2 font-bold">Score</th>
-                  <th className="text-left py-3 px-2 font-bold">Away</th>
-                  <th className="text-left py-3 px-2 font-bold">Status</th>
-                  <th className="text-left py-3 px-2 font-bold">Date</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('staff.home')}</th>
+                  <th className="text-center py-3 px-2 font-bold">{t('staff.score')}</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('staff.away')}</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('common.status')}</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('staff.date')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -414,7 +416,7 @@ export default function StaffDashboard() {
                   </tr>
                 ))}
                 {games.length === 0 && (
-                  <tr><td colSpan={5} className="py-8 text-center text-zinc-600">No games found.</td></tr>
+                  <tr><td colSpan={5} className="py-8 text-center text-zinc-600">{t('staff.no_games')}</td></tr>
                 )}
               </tbody>
             </table>

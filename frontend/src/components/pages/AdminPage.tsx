@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import type { Player, TeamStandings, Game } from '../../types';
 import TeamManagement from '../admin/TeamManagement';
 import PlayerManagement from '../admin/PlayerManagement';
@@ -77,7 +78,7 @@ function QuickAction({ label, description, icon: Icon, color, onClick }: {
 }
 
 // ─── Overview Dashboard ───
-function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNavigate: (tab: SubTab) => void }) {
+function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: any; onNavigate: (tab: SubTab) => void; t: (key: string) => string }) {
   const token = localStorage.getItem('dtached_token');
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [pendingApps, setPendingApps] = useState<any[]>([]);
@@ -95,7 +96,7 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
   if (!dashStats) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="animate-pulse text-zinc-600 text-sm">Loading dashboard…</div>
+        <div className="animate-pulse text-zinc-600 text-sm">{t('admin.loading_dashboard')}</div>
       </div>
     );
   }
@@ -112,18 +113,18 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
   };
 
   const primaryStats = [
-    { label: 'Total Users', value: dashStats.total_users ?? dashStats.totalUsers, icon: Users, color: 'text-blue-400', tab: 'users' as SubTab },
-    { label: 'Teams', value: dashStats.total_teams ?? dashStats.totalTeams, icon: Trophy, color: 'text-yellow-500', tab: 'teams' as SubTab },
-    { label: 'Players', value: dashStats.total_players ?? dashStats.totalPlayers, icon: UserCheck, color: 'text-green-400', tab: 'players' as SubTab },
-    { label: 'Events', value: dashStats.total_events ?? dashStats.totalEvents, icon: Calendar, color: 'text-pink-400', tab: 'events' as SubTab },
+    { label: t('admin.total_users'), value: dashStats.total_users ?? dashStats.totalUsers, icon: Users, color: 'text-blue-400', tab: 'users' as SubTab },
+    { label: t('admin.total_teams'), value: dashStats.total_teams ?? dashStats.totalTeams, icon: Trophy, color: 'text-yellow-500', tab: 'teams' as SubTab },
+    { label: t('admin.total_players'), value: dashStats.total_players ?? dashStats.totalPlayers, icon: UserCheck, color: 'text-green-400', tab: 'players' as SubTab },
+    { label: t('admin.total_events'), value: dashStats.total_events ?? dashStats.totalEvents, icon: Calendar, color: 'text-pink-400', tab: 'events' as SubTab },
   ];
 
   const alertStats = [
-    { label: 'Pending Teams', value: dashStats.pending_teams ?? dashStats.pendingTeams ?? 0, icon: Clock, color: 'text-orange-400', tab: 'teams' as SubTab },
-    { label: 'Coach Apps', value: dashStats.pending_coach_apps ?? dashStats.pendingCoachApps ?? 0, icon: Shield, color: 'text-cyan-400', tab: 'teams' as SubTab },
-    { label: 'Unverified', value: dashStats.unverified_players ?? dashStats.unverifiedPlayers ?? 0, icon: AlertTriangle, color: 'text-amber-400', tab: 'players' as SubTab },
-    { label: 'Free Agents', value: dashStats.free_agents ?? dashStats.freeAgents ?? 0, icon: Users, color: 'text-purple-400', tab: 'players' as SubTab },
-    { label: 'Live Games', value: dashStats.active_games ?? dashStats.activeGames ?? 0, icon: Zap, color: 'text-red-400', tab: 'games' as SubTab },
+    { label: t('admin.pending_teams'), value: dashStats.pending_teams ?? dashStats.pendingTeams ?? 0, icon: Clock, color: 'text-orange-400', tab: 'teams' as SubTab },
+    { label: t('admin.coach_apps'), value: dashStats.pending_coach_apps ?? dashStats.pendingCoachApps ?? 0, icon: Shield, color: 'text-cyan-400', tab: 'teams' as SubTab },
+    { label: t('common.unverified'), value: dashStats.unverified_players ?? dashStats.unverifiedPlayers ?? 0, icon: AlertTriangle, color: 'text-amber-400', tab: 'players' as SubTab },
+    { label: t('admin.free_agents'), value: dashStats.free_agents ?? dashStats.freeAgents ?? 0, icon: Users, color: 'text-purple-400', tab: 'players' as SubTab },
+    { label: t('admin.live_games'), value: dashStats.active_games ?? dashStats.activeGames ?? 0, icon: Zap, color: 'text-red-400', tab: 'games' as SubTab },
   ];
 
   const roleColor = (role: string) => {
@@ -141,7 +142,7 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
       <div>
         <div className="flex items-center gap-2 mb-4">
           <TrendingUp className="w-4 h-4 text-yellow-500" />
-          <h3 className="text-sm font-black text-white uppercase tracking-widest">Platform Overview</h3>
+          <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.platform_overview')}</h3>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {primaryStats.map(s => (
@@ -154,7 +155,7 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
       <div>
         <div className="flex items-center gap-2 mb-4">
           <Activity className="w-4 h-4 text-orange-400" />
-          <h3 className="text-sm font-black text-white uppercase tracking-widest">Needs Attention</h3>
+          <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.needs_attention')}</h3>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {alertStats.map(s => (
@@ -169,12 +170,12 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
-              <UserCheck className="w-3.5 h-3.5 text-green-400" /> Recent Registrations
+              <UserCheck className="w-3.5 h-3.5 text-green-400" /> {t('admin.recent_registrations')}
             </h4>
-            <button onClick={() => onNavigate('users')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">View All →</button>
+            <button onClick={() => onNavigate('users')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('common.view_all')} →</button>
           </div>
           {recentActivity.length === 0 ? (
-            <p className="text-zinc-600 text-xs text-center py-6">No recent activity.</p>
+            <p className="text-zinc-600 text-xs text-center py-6">{t('admin.no_recent')}</p>
           ) : (
             <div className="space-y-2">
               {recentActivity.map((item: any, i: number) => (
@@ -202,12 +203,12 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
-              <Shield className="w-3.5 h-3.5 text-cyan-400" /> Pending Coach Apps
+              <Shield className="w-3.5 h-3.5 text-cyan-400" /> {t('admin.pending_coach_apps')}
             </h4>
-            <button onClick={() => onNavigate('teams')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">Review →</button>
+            <button onClick={() => onNavigate('teams')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.review')}</button>
           </div>
           {pendingApps.length === 0 ? (
-            <p className="text-zinc-600 text-xs text-center py-6">No pending applications.</p>
+            <p className="text-zinc-600 text-xs text-center py-6">{t('admin.no_pending')}</p>
           ) : (
             <div className="space-y-2">
               {pendingApps.map((app: any) => (
@@ -228,47 +229,47 @@ function OverviewDashboard({ dashStats, onNavigate }: { dashStats: any; onNaviga
       <div>
         <div className="flex items-center gap-2 mb-4">
           <Zap className="w-4 h-4 text-yellow-500" />
-          <h3 className="text-sm font-black text-white uppercase tracking-widest">Quick Actions</h3>
+          <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.quick_actions')}</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <QuickAction
-            label="Provision Team"
-            description="Create a new team with head coach"
+            label={t('admin.provision_team')}
+            description={t('admin.provision_desc')}
             icon={Trophy}
             color="text-yellow-500"
             onClick={() => onNavigate('teams')}
           />
           <QuickAction
-            label="Manage Events"
-            description="Create, edit, or publish events"
+            label={t('admin.manage_events')}
+            description={t('admin.manage_events_desc')}
             icon={Calendar}
             color="text-pink-400"
             onClick={() => onNavigate('events')}
           />
           <QuickAction
-            label="Review Requests"
-            description="Pending join and transfer requests"
+            label={t('admin.review_requests')}
+            description={t('admin.review_requests_desc')}
             icon={ClipboardList}
             color="text-blue-400"
             onClick={() => onNavigate('requests')}
           />
           <QuickAction
-            label="View Revenue"
-            description="Payment tracking and summaries"
+            label={t('admin.view_revenue')}
+            description={t('admin.view_revenue_desc')}
             icon={DollarSign}
             color="text-green-400"
             onClick={() => onNavigate('revenue')}
           />
           <QuickAction
-            label="Player Management"
-            description="View, edit, verify players"
+            label={t('admin.player_mgmt')}
+            description={t('admin.player_mgmt_desc')}
             icon={UserCheck}
             color="text-emerald-400"
             onClick={() => onNavigate('players')}
           />
           <QuickAction
-            label="Platform Settings"
-            description="Admin config and staff roles"
+            label={t('admin.platform_settings')}
+            description={t('admin.platform_settings_desc')}
             icon={Settings}
             color="text-zinc-400"
             onClick={() => onNavigate('settings')}
@@ -284,6 +285,7 @@ export default function AdminPage({
   adminSubTab, setAdminSubTab, players, teams, games, onUpdate
 }: AdminPageProps) {
   const { isAdmin, isCoach, user } = useAuth();
+  const { t } = useLanguage();
   const [dashStats, setDashStats] = useState<any>(null);
   const token = localStorage.getItem('dtached_token');
   const currentTab = (adminSubTab || 'overview') as SubTab;
@@ -306,31 +308,31 @@ export default function AdminPage({
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <ShieldAlert className="w-16 h-16 text-red-500/50 mb-4" />
-        <h2 className="text-2xl font-black text-white mb-2">Access Denied</h2>
-        <p className="text-zinc-500">You need Admin or Coach permissions to access this page.</p>
+        <h2 className="text-2xl font-black text-white mb-2">{t('admin.access_denied')}</h2>
+        <p className="text-zinc-500">{t('admin.access_denied_desc')}</p>
       </div>
     );
   }
 
   const tabs: { key: SubTab; label: string; icon: any }[] = [
-    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { key: 'teams', label: 'Teams', icon: Trophy },
-    { key: 'players', label: 'Players', icon: UserCheck },
-    { key: 'users', label: 'Users', icon: Users },
-    { key: 'events', label: 'Events', icon: Calendar },
-    { key: 'games', label: 'Games', icon: Gamepad2 },
-    { key: 'requests', label: 'Requests', icon: ClipboardList },
-    { key: 'matches', label: 'Interest Log', icon: Heart },
-    { key: 'movements', label: 'Movements', icon: ArrowRightLeft },
-    { key: 'revenue', label: 'Revenue', icon: DollarSign },
-    { key: 'settings', label: 'Settings', icon: Settings },
+    { key: 'overview', label: t('admin.overview'), icon: LayoutDashboard },
+    { key: 'teams', label: t('admin.teams'), icon: Trophy },
+    { key: 'players', label: t('admin.players'), icon: UserCheck },
+    { key: 'users', label: t('admin.users'), icon: Users },
+    { key: 'events', label: t('admin.events'), icon: Calendar },
+    { key: 'games', label: t('admin.games'), icon: Gamepad2 },
+    { key: 'requests', label: t('admin.requests'), icon: ClipboardList },
+    { key: 'matches', label: t('admin.interest_log'), icon: Heart },
+    { key: 'movements', label: t('admin.movements'), icon: ArrowRightLeft },
+    { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
+    { key: 'settings', label: t('admin.settings'), icon: Settings },
   ];
 
   return (
     <>
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-4">
-          <h2 className="text-4xl font-black text-white tracking-tighter italic uppercase">Management Console</h2>
+          <h2 className="text-4xl font-black text-white tracking-tighter italic uppercase">{t('admin.console')}</h2>
           <span className="px-3 py-1 bg-yellow-500/10 text-yellow-500 rounded-full text-[10px] font-black uppercase tracking-widest border border-yellow-500/20 inline-flex items-center gap-1">
             <Shield className="w-3 h-3" />
             {formatRole(user?.role)}
@@ -357,7 +359,7 @@ export default function AdminPage({
 
       {/* Tab content — NO stats outside overview */}
       {currentTab === 'overview' ? (
-        <OverviewDashboard dashStats={dashStats} onNavigate={setAdminSubTab} />
+        <OverviewDashboard dashStats={dashStats} onNavigate={setAdminSubTab} t={t} />
       ) : (
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
           {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} />}

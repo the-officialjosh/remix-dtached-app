@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Lock, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
 import { API_URL } from '../../lib/api';
+import { useLanguage } from '../../lib/LanguageContext';
 
 interface ResetPasswordPageProps {
   token: string;
@@ -9,6 +10,7 @@ interface ResetPasswordPageProps {
 }
 
 export default function ResetPasswordPage({ token, onBack }: ResetPasswordPageProps) {
+  const { t } = useLanguage();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -20,12 +22,12 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
     setError('');
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(t('auth.password_min_8'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('auth.passwords_no_match'));
       return;
     }
 
@@ -59,22 +61,22 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 mb-4">
             <Lock className="w-8 h-8 text-yellow-500" />
           </div>
-          <h1 className="text-3xl font-black text-white tracking-tight">New Password</h1>
-          <p className="text-zinc-500 mt-2">Choose a new password for your account</p>
+          <h1 className="text-3xl font-black text-white tracking-tight">{t('auth.new_password')}</h1>
+          <p className="text-zinc-500 mt-2">{t('auth.choose_new_password')}</p>
         </div>
 
         {success ? (
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 space-y-5">
             <div className="flex items-center gap-2 px-4 py-3 bg-green-500/10 border border-green-500/20 rounded-xl text-green-400 text-sm">
               <CheckCircle className="w-4 h-4 flex-shrink-0" />
-              Password reset successfully! You can now log in.
+              {t('auth.password_reset_success')}
             </div>
             <button
               type="button"
               onClick={onBack}
               className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all"
             >
-              Go to Login
+              {t('auth.go_to_login')}
             </button>
           </div>
         ) : (
@@ -87,7 +89,7 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
             )}
 
             <div>
-              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">New Password</label>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.new_password')}</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
@@ -103,7 +105,7 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Confirm Password</label>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{t('auth.confirm_password')}</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
@@ -123,7 +125,7 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
               disabled={loading}
               className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Resetting...' : 'Reset Password'}
+              {loading ? t('auth.resetting') : t('auth.reset_password')}
             </button>
 
             <div className="text-center pt-2">
@@ -133,7 +135,7 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
                 className="text-sm text-zinc-400 hover:text-yellow-500 transition-colors inline-flex items-center gap-1"
               >
                 <ArrowLeft className="w-3 h-3" />
-                Back to Login
+                {t('auth.back_to_login')}
               </button>
             </div>
           </form>

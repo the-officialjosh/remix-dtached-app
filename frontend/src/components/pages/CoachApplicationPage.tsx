@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import {
   ClipboardCheck, Send, CheckCircle, XCircle, Clock,
   User, Mail, Phone, MapPin, Globe, FileText, Trophy, ArrowLeft
@@ -13,6 +14,7 @@ interface Props {
 
 export default function CoachApplicationPage({ onBack }: Props) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const token = localStorage.getItem('dtached_token');
   const [appStatus, setAppStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -64,7 +66,7 @@ export default function CoachApplicationPage({ onBack }: Props) {
         setError(data.message || data.error || 'Failed to submit application');
       }
     } catch {
-      setError('Network error. Please try again.');
+      setError(t('coach_app.network_error'));
     } finally {
       setSubmitting(false);
     }
@@ -90,32 +92,32 @@ export default function CoachApplicationPage({ onBack }: Props) {
             {appStatus.status === 'APPLIED' && (
               <>
                 <Clock className="w-16 h-16 text-yellow-500 mx-auto" />
-                <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">Application Submitted</h2>
-                <p className="text-sm text-zinc-400">Your application is being reviewed. We'll contact you to verify your team details.</p>
+                <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">{t('coach_app.submitted')}</h2>
+                <p className="text-sm text-zinc-400">{t('coach_app.submitted_desc')}</p>
                 {appStatus.teamName && (
-                  <p className="text-xs text-zinc-500">Team: <strong className="text-white">{appStatus.teamName}</strong></p>
+                  <p className="text-xs text-zinc-500">{t('coach_app.team_name')}: <strong className="text-white">{appStatus.teamName}</strong></p>
                 )}
               </>
             )}
             {appStatus.status === 'UNDER_REVIEW' && (
               <>
                 <Clock className="w-16 h-16 text-blue-400 mx-auto" />
-                <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">Under Review</h2>
-                <p className="text-sm text-zinc-400">We're verifying your information. You'll be notified once approved.</p>
+                <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">{t('coach_app.under_review')}</h2>
+                <p className="text-sm text-zinc-400">{t('coach_app.under_review_desc')}</p>
               </>
             )}
             {appStatus.status === 'APPROVED' && (
               <>
                 <CheckCircle className="w-16 h-16 text-green-400 mx-auto" />
-                <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">Approved!</h2>
-                <p className="text-sm text-zinc-400">Your access has been activated. Please log in again to access your dashboard.</p>
+                <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">{t('coach_app.approved')}</h2>
+                <p className="text-sm text-zinc-400">{t('coach_app.approved_desc')}</p>
               </>
             )}
             {appStatus.status === 'REJECTED' && (
               <>
                 <XCircle className="w-16 h-16 text-red-400 mx-auto" />
-                <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">Application Declined</h2>
-                <p className="text-sm text-zinc-400">Unfortunately, your application was not approved at this time.</p>
+                <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">{t('coach_app.declined')}</h2>
+                <p className="text-sm text-zinc-400">{t('coach_app.declined_desc')}</p>
                 {appStatus.adminNotes && (
                   <p className="text-xs text-zinc-500 bg-zinc-800 p-3 rounded-xl">{appStatus.adminNotes}</p>
                 )}
@@ -126,7 +128,7 @@ export default function CoachApplicationPage({ onBack }: Props) {
               onClick={onBack}
               className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-yellow-500 transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to role selection
+              <ArrowLeft className="w-3.5 h-3.5" /> {t('coach_app.back_role')}
             </button>
           </div>
         </div>
@@ -142,8 +144,8 @@ export default function CoachApplicationPage({ onBack }: Props) {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 mb-3">
             <ClipboardCheck className="w-7 h-7 text-yellow-500" />
           </div>
-          <h1 className="text-2xl font-black text-white tracking-tight">Apply as Coach / Team Manager</h1>
-          <p className="text-zinc-500 mt-1 text-sm">We'll review your application and contact you to verify your team</p>
+          <h1 className="text-2xl font-black text-white tracking-tight">{t('coach_app.title')}</h1>
+          <p className="text-zinc-500 mt-1 text-sm">{t('coach_app.subtitle')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-4">
@@ -153,24 +155,23 @@ export default function CoachApplicationPage({ onBack }: Props) {
             </div>
           )}
 
-          <FormInput icon={User} label="Full Name" value={form.fullName} onChange={v => update('fullName', v)} required />
-          <FormInput icon={Mail} label="Email" type="email" value={form.email} onChange={v => update('email', v)} required />
-          <FormInput icon={Phone} label="Phone Number" value={form.phone} onChange={v => update('phone', v)} />
-          <FormInput icon={Trophy} label="Team Name" value={form.teamName} onChange={v => update('teamName', v)} required placeholder="The team you represent" />
-          <FormInput icon={FileText} label="League / Organization" value={form.leagueOrOrg} onChange={v => update('leagueOrOrg', v)} placeholder="e.g. Quebec 7v7 League" />
-          <FormInput icon={MapPin} label="City" value={form.city} onChange={v => update('city', v)} />
-          <FormInput icon={Globe} label="Social Media / Website" value={form.socialOrWebsite} onChange={v => update('socialOrWebsite', v)} placeholder="Instagram, website, etc." />
+          <FormInput icon={User} label={t('coach_app.full_name')} value={form.fullName} onChange={v => update('fullName', v)} required />
+          <FormInput icon={Mail} label={t('common.email')} type="email" value={form.email} onChange={v => update('email', v)} required />
+          <FormInput icon={Phone} label={t('coach_app.phone')} value={form.phone} onChange={v => update('phone', v)} />
+          <FormInput icon={Trophy} label={t('coach_app.team_name')} value={form.teamName} onChange={v => update('teamName', v)} required />
+          <FormInput icon={FileText} label={t('coach_app.league')} value={form.leagueOrOrg} onChange={v => update('leagueOrOrg', v)} />
+          <FormInput icon={MapPin} label={t('coach_app.city')} value={form.city} onChange={v => update('city', v)} />
+          <FormInput icon={Globe} label={t('coach_app.social')} value={form.socialOrWebsite} onChange={v => update('socialOrWebsite', v)} />
 
           <div>
             <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">
-              What do you want to use Dtached for?
+              {t('coach_app.purpose')}
             </label>
             <textarea
               value={form.notes}
               onChange={e => update('notes', e.target.value)}
               rows={3}
               className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 resize-none focus:border-yellow-500/50 focus:outline-none transition-colors"
-              placeholder="Brief description of how you plan to use the platform..."
             />
           </div>
 
@@ -180,7 +181,7 @@ export default function CoachApplicationPage({ onBack }: Props) {
             className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Send className="w-4 h-4" />
-            {submitting ? 'Submitting...' : 'Submit Application'}
+            {submitting ? t('coach_app.submitting') : t('coach_app.submit')}
           </button>
 
           <button
@@ -188,7 +189,7 @@ export default function CoachApplicationPage({ onBack }: Props) {
             onClick={onBack}
             className="w-full text-center text-sm text-zinc-500 hover:text-yellow-500 transition-colors"
           >
-            ← Back to role selection
+            {t('coach_app.back_role')}
           </button>
         </form>
       </div>

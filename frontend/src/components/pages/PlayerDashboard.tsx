@@ -2,24 +2,26 @@ import React, { useState, useEffect } from 'react';
 import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API, uploadImage } from '../../lib/api';
 import { calculateTax } from '../../lib/tax';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
-const TABS = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'team', label: 'Team', icon: Users },
-  { id: 'events', label: 'Events', icon: Calendar },
-  { id: 'payments', label: 'Payments', icon: CreditCard },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'settings', label: 'Settings', icon: Settings },
-];
-
 export default function PlayerDashboard() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const token = localStorage.getItem('dtached_token');
   const [activeTab, setActiveTab] = useState<Tab>('home');
+
+  const TABS = [
+    { id: 'home', label: t('player.tab.home'), icon: Home },
+    { id: 'team', label: t('player.tab.team'), icon: Users },
+    { id: 'events', label: t('player.tab.events'), icon: Calendar },
+    { id: 'payments', label: t('player.tab.payments'), icon: CreditCard },
+    { id: 'notifications', label: t('player.tab.notifications'), icon: Bell },
+    { id: 'settings', label: t('player.tab.settings'), icon: Settings },
+  ];
   const [player, setPlayer] = useState<any>(null);
   const [teamDetails, setTeamDetails] = useState<any>(null);
   const [teamRequests, setTeamRequests] = useState<any[]>([]);
@@ -139,7 +141,7 @@ export default function PlayerDashboard() {
             <span className={`text-[10px] px-3 py-1 rounded-lg font-black uppercase tracking-wider ${
               player.team_name || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             }`}>
-              {player.team_name || player.teamName ? 'On Team' : 'Free Agent'}
+              {player.team_name || player.teamName ? t('player.on_team') : t('player.free_agent')}
             </span>
           </div>
         </div>
@@ -147,16 +149,16 @@ export default function PlayerDashboard() {
 
       {/* Tab bar */}
       <div className="flex gap-1 bg-zinc-900 p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
-        {TABS.map(t => (
+        {TABS.map(tb => (
           <button
-            key={t.id}
-            onClick={() => setActiveTab(t.id as Tab)}
+            key={tb.id}
+            onClick={() => setActiveTab(tb.id as Tab)}
             className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-              activeTab === t.id ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white'
+              activeTab === tb.id ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white'
             }`}
           >
-            <t.icon className="w-3.5 h-3.5" />
-            {t.label}
+            <tb.icon className="w-3.5 h-3.5" />
+            {tb.label}
           </button>
         ))}
       </div>
@@ -203,6 +205,7 @@ export default function PlayerDashboard() {
 // ----------------------------------------------------------------------------
 
 function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate }: any) {
+  const { t } = useLanguage();
   const isVerified = player.is_verified || player.isVerified;
   const teamName = player.team_name || player.teamName;
   const playerCardTier = pricingTiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
@@ -211,37 +214,37 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate
 
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Overview</h3>
+      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.overview')}</h3>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Team Status Card */}
         <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">Current Team</p>
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">{t('player.current_team')}</p>
           {teamName ? (
             <div>
               <p className="text-xl font-black text-white">{teamName}</p>
               <p className="text-xs text-blue-400 mt-1 flex items-center gap-1">
-                <CheckCircle className="w-3 h-3" /> Active Member
+                <CheckCircle className="w-3 h-3" /> {t('player.active_member')}
               </p>
             </div>
           ) : (
             <div>
-              <p className="text-xl font-black text-zinc-500">None</p>
-              <p className="text-xs text-orange-400 mt-1">Free Agent Market</p>
+              <p className="text-xl font-black text-zinc-500">{t('common.none')}</p>
+              <p className="text-xs text-orange-400 mt-1">{t('player.free_agent_market')}</p>
             </div>
           )}
         </div>
 
         {/* Player Card Status */}
         <div className={`p-5 rounded-2xl border ${isVerified ? 'bg-green-500/5 border-green-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">Player Card</p>
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">{t('player.player_card')}</p>
           <div className="flex items-start justify-between">
             <div>
               <p className={`text-xl font-black ${isVerified ? 'text-green-400' : 'text-amber-400'}`}>
-                {isVerified ? 'Active ✓' : 'Required'}
+                {isVerified ? t('player.card_active') : t('player.card_required')}
               </p>
               <p className="text-xs text-zinc-400 mt-1">
-                {isVerified ? 'Covered (Self-Paid)' : 'Unpaid — Payment required for events'}
+                {isVerified ? t('player.card_covered') : t('player.card_unpaid')}
               </p>
             </div>
             {!isVerified && (
@@ -249,7 +252,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate
                 onClick={() => onNavigate?.('payments')}
                 className="px-3 py-1.5 bg-amber-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-amber-400 transition-colors cursor-pointer"
               >
-                {playerCardTier ? `Pay $${((playerCardTier.priceCents || playerCardTier.price_cents || 0) / 100).toFixed(2)} + tax` : 'Pay Now'}
+                {playerCardTier ? `Pay $${((playerCardTier.priceCents || playerCardTier.price_cents || 0) / 100).toFixed(2)} + tax` : t('player.pay_now')}
               </button>
             )}
           </div>
@@ -258,28 +261,28 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate
 
       {/* Alerts / Next Event */}
       <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30 space-y-3">
-        <h4 className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Action Items & Alerts</h4>
+        <h4 className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.action_items')}</h4>
         {isVerified ? (
           <div className="space-y-3">
             <div className="flex items-center gap-3 text-sm text-zinc-300">
               <CheckCircle className="w-4 h-4 text-green-400" />
-              <span>You are verified and eligible for platform-managed events.</span>
+              <span>{t('player.verified_eligible')}</span>
             </div>
             {pendingRequests.length > 0 && (
               <div className="flex items-center gap-3 text-sm text-blue-400">
                 <Bell className="w-4 h-4" />
-                <span>{pendingRequests.length} team request{pendingRequests.length === 1 ? '' : 's'} waiting for your response.</span>
+                <span>{pendingRequests.length} {t('player.team_requests_pending')}</span>
               </div>
             )}
             {hasRegistrations ? (
               <div className="flex items-center gap-3 text-sm text-zinc-300">
                 <Calendar className="w-4 h-4 text-yellow-500" />
-                <span>{registrations.length} event registration{registrations.length === 1 ? '' : 's'} linked to your account.</span>
+                <span>{registrations.length} {t('player.event_registrations_linked')}</span>
               </div>
             ) : (
               <button onClick={() => onNavigate?.('events')} className="flex items-center gap-3 text-sm text-yellow-400 hover:text-yellow-300 transition-colors text-left cursor-pointer">
                 <Calendar className="w-4 h-4" />
-                <span>No event registrations yet. <span className="underline">Browse upcoming events →</span></span>
+                <span>{t('player.no_event_reg')} <span className="underline">{t('player.browse_events')}</span></span>
               </button>
             )}
           </div>
@@ -287,12 +290,12 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate
           <div className="space-y-3">
             <button onClick={() => onNavigate?.('payments')} className="flex items-center gap-3 text-sm text-amber-400 hover:text-amber-300 transition-colors text-left cursor-pointer">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>Player Card payment is still required before you are fully eligible. <span className="underline">Go to Payments →</span></span>
+              <span>{t('player.card_payment_required')} <span className="underline">{t('player.go_payments')}</span></span>
             </button>
             {pendingRequests.length > 0 && (
               <div className="flex items-center gap-3 text-sm text-blue-400">
                 <Bell className="w-4 h-4" />
-                <span>{pendingRequests.length} team request{pendingRequests.length === 1 ? '' : 's'} waiting for your response.</span>
+                <span>{pendingRequests.length} {t('player.team_requests_pending')}</span>
               </div>
             )}
           </div>
@@ -303,6 +306,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, onNavigate
 }
 
 function TeamTab({ player, teamDetails, teamRequests }: any) {
+  const { t } = useLanguage();
   const teamName = player.team_name || player.teamName;
   const token = localStorage.getItem('dtached_token');
   const [inviteCode, setInviteCode] = useState('');
@@ -334,14 +338,14 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
   if (!teamName) {
     return (
       <div className="space-y-6">
-        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Join a Team</h3>
-        <p className="text-sm text-zinc-400">You are not currently assigned to a team. Enter an invite code from your coach or team manager to join.</p>
+        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.join_team')}</h3>
+        <p className="text-sm text-zinc-400">{t('player.not_on_team')}</p>
 
         <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-6 space-y-4">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Team Invite Code</p>
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.invite_code')}</p>
           <div className="flex gap-3">
             <input
-              placeholder="Enter invite code"
+              placeholder={t('player.enter_invite')}
               value={inviteCode}
               onChange={e => setInviteCode(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleJoin()}
@@ -352,7 +356,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
               disabled={joining || !inviteCode.trim()}
               className="px-6 py-3 bg-yellow-500 text-black font-black text-xs uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50"
             >
-              {joining ? 'Joining...' : 'Join Team'}
+              {joining ? t('player.joining') : t('player.join_team_btn')}
             </button>
           </div>
 
@@ -370,7 +374,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
 
         {teamRequests.length > 0 && (
           <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-500/5 text-sm text-blue-400">
-            You have {teamRequests.length} pending team request{teamRequests.length === 1 ? '' : 's'} — check the Notifications tab.
+            {t('player.pending_requests_check').replace(/^/, `${teamRequests.length} `)}
           </div>
         )}
       </div>
@@ -379,28 +383,28 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
 
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Roster</h3>
+      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.team_roster')}</h3>
       
       <div className="p-5 rounded-2xl shadow-inner bg-zinc-800/20 border border-zinc-800 space-y-4">
         <div className="flex justify-between items-center pb-4 border-b border-zinc-800">
           <div>
             <p className="text-2xl font-black text-white italic">{teamName}</p>
-            <p className="text-xs text-zinc-500">Coach: {teamDetails?.coachName || 'Not available'}</p>
+            <p className="text-xs text-zinc-500">{t('player.coach')}: {teamDetails?.coachName || t('player.not_available')}</p>
           </div>
           <div className="text-right">
             <div className="flex items-center justify-end gap-1 text-green-400 text-xs font-bold uppercase mb-1">
-              <CheckCircle className="w-3 h-3" /> Active Member
+              <CheckCircle className="w-3 h-3" /> {t('player.active_member')}
             </div>
             <div className="flex items-center justify-end gap-1 text-zinc-500 text-[10px] font-bold uppercase">
               {(teamDetails?.rosterLocked || teamDetails?.roster_locked) ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-              {(teamDetails?.rosterLocked || teamDetails?.roster_locked) ? 'Roster Locked' : 'Roster Open'}
+              {(teamDetails?.rosterLocked || teamDetails?.roster_locked) ? t('player.roster_locked') : t('player.roster_open')}
             </div>
           </div>
         </div>
 
         {teamDetails?.roster?.length ? (
           <div className="space-y-2">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Current Roster</p>
+            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.current_roster')}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {teamDetails.roster.map((rosterPlayer: any) => (
                 <div key={rosterPlayer.id} className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
@@ -417,7 +421,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
                       ? 'bg-green-500/10 text-green-400'
                       : 'bg-zinc-800 text-zinc-500'
                   }`}>
-                    {rosterPlayer.isVerified === 1 || rosterPlayer.is_verified === 1 ? 'Verified' : 'Pending Card'}
+                    {rosterPlayer.isVerified === 1 || rosterPlayer.is_verified === 1 ? t('common.verified') : t('player.pending_card')}
                   </span>
                 </div>
               ))}
@@ -425,7 +429,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
           </div>
         ) : (
           <p className="text-sm text-zinc-400 italic">
-            Team membership is active, but the full roster payload is not available for this team record yet.
+            {t('player.roster_not_available')}
           </p>
         )}
       </div>
@@ -434,17 +438,18 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
 }
 
 function EventsTab({ registrations }: { registrations: any[] }) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">My Event Registrations</h3>
-      <p className="text-sm text-zinc-400 mb-6">This table is now populated from your real event registration records.</p>
+      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.my_events')}</h3>
+      <p className="text-sm text-zinc-400 mb-6">{t('player.events_desc')}</p>
 
       {registrations.length === 0 ? (
         <div className="p-8 rounded-2xl border border-dashed border-zinc-800 text-center space-y-4">
           <Calendar className="w-12 h-12 text-zinc-700 mx-auto" />
-          <p className="text-sm text-zinc-500">You do not have any event registrations yet.</p>
+          <p className="text-sm text-zinc-500">{t('player.no_events')}</p>
           <a href="/events" className="inline-flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all">
-            <Plus className="w-4 h-4" /> Browse Available Events
+            <Plus className="w-4 h-4" /> {t('player.browse_available')}
           </a>
         </div>
       ) : (
@@ -497,6 +502,7 @@ function EventsTab({ registrations }: { registrations: any[] }) {
 }
 
 function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: any) {
+  const { t } = useLanguage();
   const isVerified = player.is_verified || player.isVerified;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
@@ -540,37 +546,37 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
 
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Payments</h3>
+      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.tab.payments')}</h3>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-3">Outstanding Balances</p>
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-3">{t('player.outstanding')}</p>
           <div className="space-y-3">
             <div className="flex justify-between items-center text-sm">
-              <span className="text-zinc-400">Player Card (Annual)</span>
+              <span className="text-zinc-400">{t('player.player_card_annual')}</span>
               {totalDueCents === 0 ? (
-                <span className="text-green-400 font-bold max-w-24 text-right">Covered ($0.00)</span>
+                <span className="text-green-400 font-bold max-w-24 text-right">{t('player.covered')}</span>
               ) : (
-                <span className="text-red-400 font-bold max-w-24 text-right">${(totalDueCents / 100).toFixed(2)} Owed</span>
+                <span className="text-red-400 font-bold max-w-24 text-right">${(totalDueCents / 100).toFixed(2)} {t('player.owed')}</span>
               )}
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-zinc-400">Event Registrations</span>
+              <span className="text-zinc-400">{t('player.event_regs')}</span>
               {registrations.length > 0 ? (
-                <span className="text-blue-400 font-bold max-w-24 text-right">{registrations.length} active</span>
+                <span className="text-blue-400 font-bold max-w-24 text-right">{registrations.length} {t('common.active').toLowerCase()}</span>
               ) : (
-                <span className="text-zinc-600 font-bold max-w-24 text-right">None</span>
+                <span className="text-zinc-600 font-bold max-w-24 text-right">{t('common.none')}</span>
               )}
             </div>
             {totalDueCents > 0 && (
               <p className="text-[9px] text-amber-500/80">Player Card must be paid before event participation.</p>
             )}
             <div className="flex justify-between items-center text-sm">
-              <span className="text-zinc-400">Recorded Payments</span>
+              <span className="text-zinc-400">{t('player.recorded_payments')}</span>
               <span className="text-blue-400 font-bold max-w-24 text-right">{sortedPayments.length}</span>
             </div>
             <div className="pt-3 border-t border-zinc-800 flex justify-between items-center">
-              <span className="font-bold text-white">Total Due</span>
+              <span className="font-bold text-white">{t('player.total_due')}</span>
               {totalDueCents === 0 ? (
                 <span className="font-black tracking-tighter text-xl text-white">$0.00</span>
               ) : (() => {
@@ -588,7 +594,7 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
         </div>
 
         <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30 space-y-4">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Payment History</p>
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.payment_history')}</p>
           {sortedPayments.length > 0 ? (
             sortedPayments.slice(0, 4).map((payment: any) => (
               <div key={payment.id} className="flex items-center justify-between text-sm">
@@ -605,7 +611,7 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
               </div>
             ))
           ) : (
-            <p className="text-sm text-zinc-500 italic">No payments recorded.</p>
+            <p className="text-sm text-zinc-500 italic">{t('player.no_payments')}</p>
           )}
         </div>
       </div>
@@ -629,7 +635,7 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
               disabled={processing}
               className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
             >
-              {processing ? 'Starting Checkout...' : 'Pay Player Card'}
+              {processing ? t('player.starting_checkout') : t('player.pay_player_card')}
             </button>
           </div>
         );
@@ -644,13 +650,14 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
 
       <div className="flex items-start gap-3 p-4 bg-zinc-800/20 rounded-xl border border-zinc-800 text-xs text-zinc-400">
         <Info className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
-        <p>You are responsible for your own Player Card fee. In some cases, your team may choose to cover it on your behalf. All payments are non-refundable per organizational policy.</p>
+        <p>{t('player.payment_disclaimer')}</p>
       </div>
     </div>
   );
 }
 
 function NotificationsTab({ player, teamRequests, registrations, payments }: any) {
+  const { t } = useLanguage();
   const items = [];
 
   if (!(player.is_verified || player.isVerified)) {
@@ -658,8 +665,8 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
       id: 'player-card',
       icon: AlertTriangle,
       color: 'text-orange-400',
-      title: 'Player Card Required',
-      body: 'Your player account is not verified yet. Complete the player card payment to become fully eligible.',
+      title: t('player.notif_card_required'),
+      body: t('player.notif_card_body'),
     });
   }
 
@@ -670,8 +677,8 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
         id: `request-${request.id}`,
         icon: Bell,
         color: 'text-blue-400',
-        title: 'Team Request Pending',
-        body: `${request.team?.name || 'A team'} has sent you a request. Review it in this dashboard before it expires.`,
+        title: t('player.notif_team_request'),
+        body: `${request.team?.name || t('player.a_team')} ${t('player.notif_team_request_body')}`,
       });
     });
 
@@ -693,17 +700,17 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
         id: `payment-${payment.id}`,
         icon: CreditCard,
         color: 'text-amber-400',
-        title: 'Payment Still Pending',
-        body: payment.description || 'A payment linked to your account is still pending.',
+        title: t('player.notif_payment_pending'),
+        body: payment.description || t('player.notif_payment_body'),
       });
     });
 
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Notifications</h3>
+      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.tab.notifications')}</h3>
       {items.length === 0 ? (
         <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-800/30 text-sm text-zinc-500">
-          No active notifications.
+          {t('player.no_notifications')}
         </div>
       ) : (
         <div className="space-y-3">
@@ -728,6 +735,7 @@ const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'AT
 
 function SettingsTab({ player, token, onRefresh }: any) {
   const { user, refreshUser, changePassword } = useAuth();
+  const { t } = useLanguage();
   const [form, setForm] = useState({
     firstName: player?.firstName || player?.first_name || user?.firstName || '',
     lastName: player?.lastName || player?.last_name || user?.lastName || '',
@@ -869,14 +877,14 @@ function SettingsTab({ player, token, onRefresh }: any) {
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">My Profile & Settings</h3>
-        <p className="text-sm text-zinc-400 mt-1">Manage your player profile and account settings.</p>
+        <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">{t('player.profile_settings')}</h3>
+        <p className="text-sm text-zinc-400 mt-1">{t('player.profile_settings_desc')}</p>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6 max-w-2xl">
         {/* Profile Photo */}
         <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-6">
-          <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-4">Profile Photo</label>
+          <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-4">{t('player.profile_photo')}</label>
           <div className="flex items-center gap-6">
             <div className="relative group">
               <div className="w-20 h-20 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden">
