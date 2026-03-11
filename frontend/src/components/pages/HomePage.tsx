@@ -394,7 +394,7 @@ export default function HomePage({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               {[
                 { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
-                { value: 16, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
+                { value: 32, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
                 { value: 5, suffix: '', label: t('home.stats.editions'), color: 'text-green-400' },
                 { value: 2, suffix: '', label: t('home.stats.days'), color: 'text-pink-400' },
               ].map((stat) => (
