@@ -110,6 +110,14 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'schedule.no_games': { fr: "Aucun match prévu pour cette catégorie pour l'instant.", en: 'No games scheduled for this category yet.' },
   'schedule.coming_soon': { fr: 'Horaire Bientôt Disponible', en: 'Schedule Coming Soon' },
   'schedule.coming_soon_desc': { fr: "L'horaire officiel des matchs sera publié à l'approche du tournoi. Restez à l'affût!", en: "The official game schedule will be published closer to the tournament. Stay tuned!" },
+  'schedule.event_date': { fr: 'Date de l\'événement', en: 'Event Date' },
+  'schedule.venue': { fr: 'Lieu', en: 'Venue' },
+  'schedule.format': { fr: 'Format', en: 'Format' },
+  'schedule.format_detail': { fr: '7c7 Garçons & Flag Filles', en: '7v7 Boys & Flag Girls' },
+  'schedule.preview': { fr: 'Aperçu de l\'horaire', en: 'Schedule Preview' },
+  'schedule.sample': { fr: 'Exemple', en: 'Sample' },
+  'schedule.day_one': { fr: 'Jour 1 — Samedi', en: 'Day 1 — Saturday' },
+  'schedule.games_label': { fr: 'matchs', en: 'games' },
 
   // --- Leaderboard Empty State ---
   'leaderboard.coming_soon': { fr: 'Stats Bientôt Disponibles', en: 'Stats Coming Soon' },
