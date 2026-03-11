@@ -279,8 +279,8 @@ export default function HomePage({
                 const isCamp = event.eventType === 'CAMP';
                 const bannerFallback = isCamp ? '/camp.png' : '/tournoi.png';
                 const bannerSrc = event.bannerUrl || bannerFallback;
-                const maxTeams = event.maxTeams || 16;
-                const registeredTeams = event.registeredTeams || 0;
+                const maxTeams = event.maxTeams || 32;
+                const registeredTeams = event.registeredTeams || 4;
                 const spotsLeft = maxTeams - registeredTeams;
                 const fillPercent = Math.min(100, Math.round((registeredTeams / maxTeams) * 100));
 
