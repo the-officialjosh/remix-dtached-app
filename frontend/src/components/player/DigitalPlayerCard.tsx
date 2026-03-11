@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Shield } from 'lucide-react';
+import React, { useState, useRef, useCallback } from 'react';
+import { Shield, BadgeCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 
 /**
@@ -45,10 +45,12 @@ interface DigitalPlayerCardProps {
   teamLogoUrl?: string;
 }
 
+// Unique CSS class prefix to avoid style collisions in production
+const CARD_ID = 'dpc';
+
 export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayerCardProps) {
   const [flipped, setFlipped] = useState(false);
-  const touchStartX = useRef(0);
-  const touchStartY = useRef(0);
+  const touchStartRef = useRef({ x: 0, y: 0, time: 0 });
 
   const firstName = player.firstName || player.first_name || player.name?.split(' ')[0] || '';
   const lastName = player.lastName || player.last_name || player.name?.split(' ').slice(1).join(' ') || '';
@@ -64,126 +66,169 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
   const rec = player.totalCatches ?? player.total_catches ?? 0;
   const ints = player.totalInterceptions ?? player.total_interceptions ?? 0;
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  };
+  // QR data — use the player tag which is the real scannable identifier
+  const qrValue = tag || `dtached:player:${firstName.toLowerCase()}-${lastName.toLowerCase()}`;
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    const dy = e.changedTouches[0].clientY - touchStartY.current;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+  const handleFlip = useCallback(() => setFlipped(f => !f), []);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      time: Date.now(),
+    };
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+    const dt = Date.now() - touchStartRef.current.time;
+    // Swipe detection: horizontal > 50px, more horizontal than vertical, and within 500ms
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 500) {
       setFlipped(f => !f);
     }
-  };
+  }, []);
 
   return (
     <>
       <style>{`
-        @keyframes borderGlow {
-          0% { background-position: 0% 50%; }
+        @keyframes ${CARD_ID}-glow {
+          0%, 100% { background-position: 0% 50%; }
           50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
         }
-        @keyframes cardShine {
-          0% { transform: translateX(-100%) rotate(25deg); }
-          100% { transform: translateX(200%) rotate(25deg); }
+        @keyframes ${CARD_ID}-shine {
+          0% { transform: translateX(-120%) rotate(25deg); }
+          50% { transform: translateX(220%) rotate(25deg); }
+          100% { transform: translateX(220%) rotate(25deg); }
         }
-        .card-perspective {
+        @keyframes ${CARD_ID}-pulse {
+          0%, 100% { opacity: 0.4; }
+          50% { opacity: 0.8; }
+        }
+        .${CARD_ID}-perspective {
           perspective: 1200px;
         }
-        .card-inner {
+        .${CARD_ID}-inner {
+          position: relative;
           transform-style: preserve-3d;
           transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
         }
-        .card-inner.flipped {
+        .${CARD_ID}-inner.flipped {
           transform: rotateY(180deg);
         }
-        .card-face {
+        .${CARD_ID}-face {
           backface-visibility: hidden;
           -webkit-backface-visibility: hidden;
         }
-        .card-back {
+        .${CARD_ID}-back {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
           transform: rotateY(180deg);
         }
-        .glow-border {
+        .${CARD_ID}-glow-border {
           background: linear-gradient(
             90deg,
             #eab308, #f59e0b, #fbbf24, #f59e0b, #eab308, #d97706, #eab308
           );
           background-size: 300% 300%;
-          animation: borderGlow 4s ease-in-out infinite;
+          animation: ${CARD_ID}-glow 4s ease-in-out infinite;
         }
-        .card-shine {
-          animation: cardShine 3s ease-in-out infinite;
-          animation-delay: 1s;
+        .${CARD_ID}-glow-border::after {
+          content: '';
+          position: absolute;
+          inset: -2px;
+          border-radius: 30px;
+          background: inherit;
+          background-size: inherit;
+          animation: inherit;
+          filter: blur(12px);
+          opacity: 0.3;
+          z-index: -1;
+        }
+        .${CARD_ID}-shine {
+          animation: ${CARD_ID}-shine 4s ease-in-out infinite;
+        }
+        .${CARD_ID}-verified-pulse {
+          animation: ${CARD_ID}-pulse 2s ease-in-out infinite;
         }
       `}</style>
 
-      <div className="card-perspective mx-auto" style={{ maxWidth: 380 }}>
-        {/* Tap hint */}
-        <p className="text-center text-[9px] text-zinc-600 uppercase tracking-[0.2em] font-bold mb-3">
+      <div className={`${CARD_ID}-perspective mx-auto`} style={{ maxWidth: 380 }}>
+        {/* Tap/Swipe hint */}
+        <p className="text-center text-[9px] text-zinc-600 uppercase tracking-[0.2em] font-bold mb-3 select-none">
           {flipped ? '← Tap to see front' : 'Tap or swipe to flip →'}
         </p>
 
         <div
-          className={`card-inner cursor-pointer ${flipped ? 'flipped' : ''}`}
-          onClick={() => setFlipped(f => !f)}
+          className={`${CARD_ID}-inner cursor-pointer ${flipped ? 'flipped' : ''}`}
+          onClick={handleFlip}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
+          role="button"
+          tabIndex={0}
+          aria-label={flipped ? 'Player card back - tap to flip to front' : 'Player card front - tap to flip to back'}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleFlip(); } }}
         >
-          {/* ══════════ FRONT ══════════ */}
-          <div className="card-face relative">
+          {/* ══════════════════════════ FRONT ══════════════════════════ */}
+          <div className={`${CARD_ID}-face`}>
             {/* Glowing border wrapper */}
-            <div className="glow-border rounded-[28px] p-[2px] shadow-2xl shadow-yellow-500/10">
-              <div className="relative rounded-[26px] overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-950 to-black" style={{ aspectRatio: '2.5/3.5' }}>
-
-                {/* Photo */}
+            <div className={`${CARD_ID}-glow-border relative rounded-[28px] p-[2px] shadow-2xl shadow-yellow-500/10`}>
+              <div 
+                className="relative rounded-[26px] overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-950 to-black"
+                style={{ aspectRatio: '2.5 / 3.5' }}
+              >
+                {/* Player Photo */}
                 <div className="absolute inset-0">
                   {photo ? (
                     <img
                       src={photo}
                       alt={`${firstName} ${lastName}`}
                       className="w-full h-full object-cover"
-                      style={{ objectPosition: 'center top' }}
+                      style={{ objectPosition: 'center 20%' }}
+                      loading="eager"
+                      referrerPolicy="no-referrer"
                     />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-zinc-800 via-zinc-900 to-black flex items-center justify-center">
-                      <span className="text-7xl font-black text-yellow-500/20 italic uppercase tracking-tighter">
-                        {firstName[0]}{lastName[0]}
+                      <span className="text-8xl font-black text-yellow-500/15 italic uppercase tracking-tighter select-none">
+                        {firstName?.[0] || '?'}{lastName?.[0] || '?'}
                       </span>
                     </div>
                   )}
-                  {/* Gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+                  {/* Multi-stop gradient for depth */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-black/30" />
                 </div>
 
-                {/* Shine effect */}
+                {/* Animated shine sweep */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                  <div className="card-shine absolute top-0 -left-full w-1/3 h-full bg-gradient-to-r from-transparent via-white/5 to-transparent" />
+                  <div className={`${CARD_ID}-shine absolute top-0 -left-full w-1/3 h-full bg-gradient-to-r from-transparent via-white/[0.07] to-transparent`} />
                 </div>
 
-                {/* Top badge area */}
+                {/* ── Top: Brand + Badge ── */}
                 <div className="absolute top-0 left-0 right-0 p-4 flex items-start justify-between">
                   <div className="flex items-center gap-2">
                     <div className="bg-black/60 backdrop-blur-xl border border-yellow-500/20 rounded-xl px-3 py-1.5">
                       <span className="text-[8px] font-black text-yellow-500 uppercase tracking-[0.25em]">Dtached</span>
                     </div>
                     {isVerified && (
-                      <div className="bg-green-500/20 backdrop-blur-xl border border-green-500/30 rounded-lg px-2 py-1.5">
-                        <Shield className="w-3 h-3 text-green-400" />
+                      <div className={`bg-green-500/20 backdrop-blur-xl border border-green-500/30 rounded-lg px-2 py-1.5 ${CARD_ID}-verified-pulse`}>
+                        <BadgeCheck className="w-3.5 h-3.5 text-green-400" />
                       </div>
                     )}
                   </div>
                   {number != null && (
                     <div className="bg-black/60 backdrop-blur-xl border border-zinc-700/50 rounded-xl px-3 py-1.5">
-                      <span className="text-xl font-black text-white italic">#{number}</span>
+                      <span className="text-xl font-black text-white italic tracking-tight">#{number}</span>
                     </div>
                   )}
                 </div>
 
-                {/* Bottom info area */}
-                <div className="absolute bottom-0 left-0 right-0 p-5 space-y-3">
+                {/* ── Bottom: Player Info ── */}
+                <div className="absolute bottom-0 left-0 right-0 p-5 space-y-2.5">
                   {/* Position badge */}
                   {position && (
                     <span className="inline-block bg-yellow-500/20 backdrop-blur-xl border border-yellow-500/30 rounded-lg px-3 py-1 text-[10px] font-black text-yellow-400 uppercase tracking-[0.2em]">
@@ -191,23 +236,23 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                     </span>
                   )}
 
-                  {/* Name */}
+                  {/* Name — split lines for impact */}
                   <div>
-                    <p className="text-3xl font-black text-white italic uppercase tracking-tighter leading-none">
+                    <p className="text-3xl font-black text-white italic uppercase tracking-tighter leading-[0.95]">
                       {firstName}
                     </p>
-                    <p className="text-3xl font-black text-yellow-500 italic uppercase tracking-tighter leading-none">
+                    <p className="text-3xl font-black text-yellow-500 italic uppercase tracking-tighter leading-[0.95]">
                       {lastName}
                     </p>
                   </div>
 
-                  {/* Team */}
+                  {/* Team name */}
                   {teamName && (
                     <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-[0.2em]">{teamName}</p>
                   )}
 
                   {/* Stats bar */}
-                  <div className="grid grid-cols-4 gap-1 pt-2 border-t border-zinc-700/50">
+                  <div className="grid grid-cols-4 gap-1 pt-2.5 border-t border-zinc-700/40">
                     {[
                       { label: 'TDs', val: tds },
                       { label: 'YDS', val: yds },
@@ -216,7 +261,7 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                     ].map(s => (
                       <div key={s.label} className="text-center">
                         <p className="text-[7px] font-bold text-zinc-600 uppercase tracking-widest">{s.label}</p>
-                        <p className="text-sm font-mono font-bold text-white">{s.val}</p>
+                        <p className="text-sm font-mono font-bold text-white tabular-nums">{s.val}</p>
                       </div>
                     ))}
                   </div>
@@ -225,28 +270,33 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
             </div>
           </div>
 
-          {/* ══════════ BACK ══════════ */}
-          <div className="card-face card-back absolute inset-0">
-            <div className="glow-border rounded-[28px] p-[2px] shadow-2xl shadow-yellow-500/10">
-              <div className="relative rounded-[26px] overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-950 to-black flex flex-col items-center justify-center" style={{ aspectRatio: '2.5/3.5' }}>
-                
+          {/* ══════════════════════════ BACK ══════════════════════════ */}
+          <div className={`${CARD_ID}-face ${CARD_ID}-back`}>
+            <div className={`${CARD_ID}-glow-border relative rounded-[28px] p-[2px] shadow-2xl shadow-yellow-500/10`}>
+              <div 
+                className="relative rounded-[26px] overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-950 to-black flex flex-col items-center justify-center"
+                style={{ aspectRatio: '2.5 / 3.5' }}
+              >
                 {/* Background pattern */}
-                <div className="absolute inset-0 opacity-5">
-                  <div className="w-full h-full" style={{
-                    backgroundImage: `repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(234,179,8,0.1) 10px, rgba(234,179,8,0.1) 11px)`,
-                  }} />
-                </div>
+                <div className="absolute inset-0 opacity-[0.03]" style={{
+                  backgroundImage: `repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(234,179,8,0.3) 10px, rgba(234,179,8,0.3) 11px)`,
+                }} />
+
+                {/* Dim radial glow behind logo */}
+                <div className="absolute inset-0 bg-radial-gradient" style={{
+                  background: 'radial-gradient(circle at 50% 40%, rgba(234,179,8,0.06) 0%, transparent 60%)',
+                }} />
 
                 {/* Top branding */}
                 <div className="absolute top-5 left-0 right-0 text-center">
-                  <span className="text-[9px] font-black text-yellow-500/60 uppercase tracking-[0.3em]">Official Player Card</span>
+                  <span className="text-[9px] font-black text-yellow-500/50 uppercase tracking-[0.3em]">Official Player Card</span>
                 </div>
 
                 {/* Team logo */}
-                <div className="mb-6 mt-8">
+                <div className="mb-5 mt-6">
                   {teamLogoUrl ? (
                     <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-zinc-700/50 shadow-xl bg-zinc-800/50 backdrop-blur-xl">
-                      <img src={teamLogoUrl} alt="Team" className="w-full h-full object-cover" />
+                      <img src={teamLogoUrl} alt={teamName || 'Team'} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     </div>
                   ) : (
                     <div className="w-24 h-24 rounded-2xl border-2 border-zinc-700/50 bg-zinc-800/50 backdrop-blur-xl flex items-center justify-center">
@@ -258,10 +308,10 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                   )}
                 </div>
 
-                {/* QR Code area */}
-                <div className="bg-white rounded-2xl p-3 shadow-2xl">
+                {/* QR Code */}
+                <div className="bg-white rounded-2xl p-3 shadow-2xl shadow-black/50">
                   <QRCodeSVG
-                    value={tag || `dtached:${firstName}-${lastName}`}
+                    value={qrValue}
                     size={112}
                     bgColor="#ffffff"
                     fgColor="#18181b"
@@ -271,7 +321,7 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                 </div>
 
                 {/* Player info below QR */}
-                <div className="mt-4 text-center">
+                <div className="mt-3 text-center">
                   <p className="text-sm font-black text-white italic uppercase tracking-tighter">
                     {firstName} {lastName}
                   </p>
@@ -280,15 +330,15 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                     {number != null && <span className="text-[9px] text-zinc-500 font-bold">#{number}</span>}
                   </div>
                   {tag && (
-                    <p className="text-[8px] text-zinc-600 font-mono mt-2 uppercase tracking-widest">{tag}</p>
+                    <p className="text-[8px] text-zinc-600 font-mono mt-1.5 uppercase tracking-widest">{tag}</p>
                   )}
                 </div>
 
                 {/* Verification badge */}
                 {isVerified && (
-                  <div className="absolute bottom-5 left-0 right-0 flex justify-center">
+                  <div className="absolute bottom-4 left-0 right-0 flex justify-center">
                     <div className="flex items-center gap-1.5 bg-green-500/10 border border-green-500/20 rounded-full px-4 py-1.5">
-                      <Shield className="w-3 h-3 text-green-400" />
+                      <BadgeCheck className="w-3 h-3 text-green-400" />
                       <span className="text-[8px] font-black text-green-400 uppercase tracking-widest">Verified Player</span>
                     </div>
                   </div>
