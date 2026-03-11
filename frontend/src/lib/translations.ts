@@ -100,12 +100,21 @@ export const translations: Record<string, { fr: string; en: string }> = {
   // --- Standings ---
   'standings.title': { fr: 'Classement Général', en: 'League Standings' },
   'standings.subtitle': { fr: 'Classement officiel du tournoi et différentiel de pointage.', en: 'Official tournament rankings and scoring differential.' },
+  'standings.coming_soon': { fr: 'Classements Bientôt Disponibles', en: 'Standings Coming Soon' },
+  'standings.coming_soon_desc': { fr: "Les classements officiels seront disponibles une fois que le tournoi sera en cours. Inscrivez-vous maintenant pour en faire partie.", en: "Official standings will be available once the tournament kicks off. Register now to be part of it." },
 
   // --- Schedule ---
   'schedule.title': { fr: 'Horaire du Tournoi', en: 'Tournament Schedule' },
   'schedule.field_map': { fr: 'Carte des Terrains', en: 'Field Map & Assignments' },
   'schedule.upcoming': { fr: 'Matchs à Venir et en Direct', en: 'Upcoming & Live Games' },
   'schedule.no_games': { fr: "Aucun match prévu pour cette catégorie pour l'instant.", en: 'No games scheduled for this category yet.' },
+  'schedule.coming_soon': { fr: 'Horaire Bientôt Disponible', en: 'Schedule Coming Soon' },
+  'schedule.coming_soon_desc': { fr: "L'horaire officiel des matchs sera publié à l'approche du tournoi. Restez à l'affût!", en: "The official game schedule will be published closer to the tournament. Stay tuned!" },
+
+  // --- Leaderboard Empty State ---
+  'leaderboard.coming_soon': { fr: 'Stats Bientôt Disponibles', en: 'Stats Coming Soon' },
+  'leaderboard.coming_soon_desc': { fr: "Les statistiques, classements et palmarès seront disponibles dès le début du tournoi. Inscrivez-vous maintenant pour en faire partie.", en: "Player stats, leaderboards, and rankings will go live once the tournament kicks off. Register now to be part of it." },
+  'leaderboard.register_now': { fr: "S'inscrire Maintenant", en: 'Register Now' },
 
   // --- Registration ---
   'reg.select_event': { fr: 'Choisir un Événement', en: 'Select Your Event' },

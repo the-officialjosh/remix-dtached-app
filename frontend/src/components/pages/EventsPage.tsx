@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 
 interface Event {
   id: number; name: string; description?: string; location?: string;
@@ -15,6 +16,7 @@ interface Event {
 
 export default function EventsPage() {
   const { isAuthenticated, user } = useAuth();
+  const { t } = useLanguage();
   const token = localStorage.getItem('dtached_token');
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -465,8 +467,8 @@ export default function EventsPage() {
         if (upcoming.length === 0) return (
           <div className="text-center py-20 bg-zinc-900/50 border border-zinc-800 rounded-3xl">
             <Calendar className="w-16 h-16 text-zinc-700 mx-auto mb-4" />
-            <h3 className="text-xl font-black text-white uppercase tracking-tighter">No Upcoming Events</h3>
-            <p className="text-zinc-500 text-sm mt-2">Check back soon for new tournaments and camps.</p>
+            <h3 className="text-xl font-black text-white uppercase tracking-tighter">{t('events.no_upcoming')}</h3>
+            <p className="text-zinc-500 text-sm mt-2">{t('events.check_back')}</p>
           </div>
         );
 
