@@ -209,6 +209,17 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'footer.location': { fr: 'Montréal, QC', en: 'Montréal, QC' },
   'footer.divisions': { fr: 'Garçons 7c7 & Flag Filles', en: '7v7 Boys & Flag Girls' },
   'footer.copyright': { fr: '© 2026 Dtached. Tous droits réservés.', en: '© 2026 Dtached. All rights reserved.' },
+  'footer.tagline': { fr: "La plateforme de flag football au Québec.", en: "Quebec's premier flag football platform." },
+  'footer.contact': { fr: 'Contact', en: 'Contact' },
+  'footer.email': { fr: 'info@dtached.ca', en: 'info@dtached.ca' },
+  'footer.support': { fr: 'Support', en: 'Support' },
+  'footer.privacy': { fr: 'Politique de Confidentialité', en: 'Privacy Policy' },
+  'footer.terms': { fr: "Conditions d'Utilisation", en: 'Terms of Service' },
+  'footer.home': { fr: 'Accueil', en: 'Home' },
+  'footer.events': { fr: 'Événements', en: 'Events' },
+  'footer.follow_us': { fr: 'Suivez-nous', en: 'Follow Us' },
+  'footer.built_with': { fr: 'Conçu avec', en: 'Built with' },
+  'footer.in_montreal': { fr: 'à Montréal', en: 'in Montréal' },
 
   // ─── Common / Shared ───
   'common.save': { fr: 'Enregistrer', en: 'Save' },

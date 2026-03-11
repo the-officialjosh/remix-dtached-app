@@ -1,4 +1,4 @@
-import { Trophy, Instagram, Mail, Calendar, MapPin, Globe } from 'lucide-react';
+import { Trophy, Instagram, Mail, Calendar, MapPin, Globe, Heart, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { cn } from '../../lib/utils';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
@@ -12,7 +12,6 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
   const EN_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   const getFooterDate = () => {
-    // Find earliest start and latest end across all published events
     if (publishedEvents.length === 0) return t('footer.date');
     const sorted = [...publishedEvents].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
     const first = sorted[0];
@@ -37,78 +36,151 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
   const footerDate = getFooterDate();
 
   const quickLinks = [
-    { key: 'nav.leaderboard', flag: 'leaderboard' as const },
-    { key: 'nav.standings', flag: 'standings' as const },
-    { key: 'nav.schedule', flag: 'schedule' as const },
-    { key: 'nav.livestream', flag: 'livestream' as const },
-    { key: 'nav.register', flag: 'events' as const },
-  ].filter(link => flags[link.flag]);
+    { label: t('footer.home'), href: '/' },
+    ...(flags.events ? [{ label: t('footer.events'), href: '/events' }] : []),
+    ...(flags.leaderboard ? [{ label: t('nav.leaderboard'), href: '/leaderboard' }] : []),
+    ...(flags.standings ? [{ label: t('nav.standings'), href: '/standings' }] : []),
+    ...(flags.schedule ? [{ label: t('nav.schedule'), href: '/schedule' }] : []),
+  ];
+
+  const supportLinks = [
+    { label: t('footer.privacy'), href: '#' },
+    { label: t('footer.terms'), href: '#' },
+  ];
 
   return (
     <footer className="bg-zinc-950 border-t border-zinc-800 mt-20 pb-24 md:pb-0">
-      <div className="max-w-7xl mx-auto px-6 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
-          {/* Brand */}
-          <div className="md:col-span-2 space-y-4">
+      <div className="max-w-7xl mx-auto px-6 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8">
+
+          {/* ── Brand Column ── */}
+          <div className="md:col-span-4 space-y-5">
             <img src="/logo.png" alt="Dtached" style={{ width: '140px', height: 'auto' }} />
-            <div className="flex gap-3 pt-2">
-              <a href="#" className="w-9 h-9 bg-zinc-800 rounded-full flex items-center justify-center hover:bg-yellow-500 hover:text-black text-zinc-500 transition-all">
-                <Instagram className="w-4 h-4" />
-              </a>
-              <a href="#" className="w-9 h-9 bg-zinc-800 rounded-full flex items-center justify-center hover:bg-yellow-500 hover:text-black text-zinc-500 transition-all">
-                <Mail className="w-4 h-4" />
-              </a>
+            <p className="text-sm text-zinc-500 leading-relaxed max-w-xs">
+              {t('footer.tagline')}
+            </p>
+
+            {/* Social Icons */}
+            <div className="space-y-3">
+              <p className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em]">{t('footer.follow_us')}</p>
+              <div className="flex gap-2">
+                <a
+                  href="https://www.instagram.com/dtached_/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-black text-zinc-500 transition-all duration-200"
+                >
+                  <Instagram className="w-4 h-4" />
+                </a>
+                <a
+                  href="mailto:info@dtached.ca"
+                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-black text-zinc-500 transition-all duration-200"
+                >
+                  <Mail className="w-4 h-4" />
+                </a>
+              </div>
             </div>
           </div>
 
-          {/* Links */}
-          <div className="space-y-4">
-            <h4 className="text-xs font-black text-white uppercase tracking-widest">{t('footer.quick_links')}</h4>
-            <ul className="space-y-2">
+          {/* ── Quick Links ── */}
+          <div className="md:col-span-2 space-y-4">
+            <h4 className="text-[10px] font-black text-white uppercase tracking-[0.2em]">{t('footer.quick_links')}</h4>
+            <ul className="space-y-2.5">
               {quickLinks.map(link => (
-                <li key={link.key}>
-                  <span className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors cursor-pointer">{t(link.key)}</span>
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors flex items-center gap-1 group"
+                  >
+                    {link.label}
+                  </a>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Info */}
-          <div className="space-y-4">
-            <h4 className="text-xs font-black text-white uppercase tracking-widest">{t('footer.event_info')}</h4>
+          {/* ── Event Info ── */}
+          <div className="md:col-span-3 space-y-4">
+            <h4 className="text-[10px] font-black text-white uppercase tracking-[0.2em]">{t('footer.event_info')}</h4>
             <ul className="space-y-3 text-sm text-zinc-500">
-              <li className="flex items-center gap-2"><Calendar className="w-4 h-4 text-yellow-500" /> {footerDate}</li>
-              <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-yellow-500" /> {t('footer.location')}</li>
-              <li className="flex items-center gap-2"><Trophy className="w-4 h-4 text-yellow-500" /> {t('footer.divisions')}</li>
+              <li className="flex items-center gap-2.5">
+                <div className="w-7 h-7 bg-yellow-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Calendar className="w-3.5 h-3.5 text-yellow-500" />
+                </div>
+                {footerDate}
+              </li>
+              <li className="flex items-center gap-2.5">
+                <div className="w-7 h-7 bg-yellow-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <MapPin className="w-3.5 h-3.5 text-yellow-500" />
+                </div>
+                {t('footer.location')}
+              </li>
+              <li className="flex items-center gap-2.5">
+                <div className="w-7 h-7 bg-yellow-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Trophy className="w-3.5 h-3.5 text-yellow-500" />
+                </div>
+                {t('footer.divisions')}
+              </li>
+            </ul>
+          </div>
+
+          {/* ── Support / Legal ── */}
+          <div className="md:col-span-3 space-y-4">
+            <h4 className="text-[10px] font-black text-white uppercase tracking-[0.2em]">{t('footer.support')}</h4>
+            <ul className="space-y-2.5">
+              {supportLinks.map(link => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a
+                  href="mailto:info@dtached.ca"
+                  className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors flex items-center gap-1.5"
+                >
+                  <Mail className="w-3 h-3" /> {t('footer.email')}
+                </a>
+              </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom */}
-        <div className="mt-12 pt-6 border-t border-zinc-800 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-[10px] text-zinc-600 uppercase tracking-widest">{t('footer.copyright')}</p>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full p-1">
-              <Globe className="w-3 h-3 text-zinc-500 ml-2" />
-              <button
-                onClick={() => setLanguage('fr')}
-                className={cn(
-                  "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
-                  language === 'fr' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
-                )}
-              >
-                FR
-              </button>
-              <button
-                onClick={() => setLanguage('en')}
-                className={cn(
-                  "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
-                  language === 'en' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
-                )}
-              >
-                EN
-              </button>
-            </div>
+        {/* ── Bottom Bar ── */}
+        <div className="mt-12 pt-6 border-t border-zinc-800/60 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-3">
+            <p className="text-[10px] text-zinc-600 uppercase tracking-widest">{t('footer.copyright')}</p>
+            <span className="hidden md:inline text-zinc-800">•</span>
+            <p className="text-[10px] text-zinc-700 flex items-center gap-1">
+              {t('footer.built_with')} <Heart className="w-2.5 h-2.5 text-red-500 fill-red-500" /> {t('footer.in_montreal')}
+            </p>
+          </div>
+
+          {/* Language Switcher */}
+          <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full p-1">
+            <Globe className="w-3 h-3 text-zinc-500 ml-2" />
+            <button
+              onClick={() => setLanguage('fr')}
+              className={cn(
+                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                language === 'fr' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
+              )}
+            >
+              FR
+            </button>
+            <button
+              onClick={() => setLanguage('en')}
+              className={cn(
+                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                language === 'en' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
+              )}
+            >
+              EN
+            </button>
           </div>
         </div>
       </div>
