@@ -26,9 +26,23 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'home.hero.date': { fr: '28–29 JUIN, 2026 • MONTRÉAL', en: 'JUNE 28–29, 2026 • MONTRÉAL' },
   'home.hero.register': { fr: "S'inscrire", en: 'Register' },
   'home.hero.details': { fr: 'Voir Détails', en: 'View Details' },
+  'home.hero.edition': { fr: '1re Édition', en: '1st Edition' },
+
+  // --- Home Page Platform Highlights ---
+  'home.highlights.competition.title': { fr: 'Compétition Élite', en: 'Elite Competition' },
+  'home.highlights.competition.desc': { fr: 'Les meilleurs talents de flag football 7c7 en compétition au plus haut niveau', en: 'Top 7v7 flag football talent competing at the highest level' },
+  'home.highlights.scouting.title': { fr: 'Recrutement Pro', en: 'Pro Scouting' },
+  'home.highlights.scouting.desc': { fr: 'Performance suivie avec classements en temps réel et analytiques', en: 'Performance tracked with real-time leaderboards and analytics' },
+  'home.highlights.coverage.title': { fr: 'Couverture En Direct', en: 'Live Coverage' },
+  'home.highlights.coverage.desc': { fr: 'Matchs diffusés en direct avec pointage et faits saillants', en: 'Livestreamed games with play-by-play scoring and highlights' },
+  'home.highlights.showcase.title': { fr: 'Vitrine Joueurs', en: 'Player Showcase' },
+  'home.highlights.showcase.desc': { fr: 'Créez votre profil, affichez vos stats, soyez repéré par les recruteurs', en: 'Build your profile, showcase stats, get discovered by scouts' },
 
   // --- Home Page Events ---
   'home.events': { fr: 'Événements', en: 'Events' },
+  'home.events.upcoming': { fr: 'À Venir', en: 'Upcoming' },
+  'home.events.camp': { fr: 'Camp', en: 'Camp' },
+  'home.events.tournament': { fr: 'Tournoi', en: 'Tournament' },
   'home.events.camp.date': { fr: '28 Juin', en: 'June 28' },
   'home.events.camp.title': { fr: "Camp Retour\nà L'Origine", en: "Camp Retour\nà L'Origine" },
   'home.events.camp.subtitle': { fr: '5e Édition • Montréal', en: '5th Edition • Montréal' },
@@ -37,6 +51,28 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'home.events.tournoi.title': { fr: 'Tournoi\nDtached', en: 'Tournament\nDtached' },
   'home.events.tournoi.subtitle': { fr: 'Montréal', en: 'Montréal' },
   'home.events.tournoi.register': { fr: "S'inscrire", en: 'Register' },
+
+  // --- Home Page Stats ---
+  'home.stats.label': { fr: 'La Plateforme', en: 'The Platform' },
+  'home.stats.title': { fr: 'En Chiffres', en: 'By The Numbers' },
+  'home.stats.athletes': { fr: 'Athlètes', en: 'Athletes' },
+  'home.stats.teams': { fr: 'Équipes', en: 'Teams' },
+  'home.stats.editions': { fr: 'Éditions', en: 'Editions' },
+  'home.stats.days': { fr: "Jours d'Action", en: 'Days of Action' },
+
+  // --- Home Page Leaderboard Empty State ---
+  'home.leaderboard.coming_soon': { fr: 'Stats Bientôt Disponibles', en: 'Stats Coming Soon' },
+  'home.leaderboard.coming_soon_desc': { fr: "Les statistiques, classements et palmarès seront disponibles dès le début du tournoi. Inscrivez-vous maintenant pour en faire partie.", en: "Player stats, leaderboards, and rankings will go live once the tournament kicks off. Register now to be part of it." },
+  'home.leaderboard.register_team': { fr: 'Inscrire Votre Équipe', en: 'Register Your Team' },
+  'home.leaderboard.performance': { fr: 'Performance', en: 'Performance' },
+  'home.rankings.label': { fr: 'Classements', en: 'Rankings' },
+  'home.rankings.division': { fr: 'Division', en: 'Division' },
+
+  // --- Home Page CTA ---
+  'home.cta.title': { fr: 'Prêt à Compétitionner?', en: 'Ready to Compete?' },
+  'home.cta.desc': { fr: "Inscrivez votre équipe ou inscrivez-vous en tant que joueur. Les places sont limitées — réservez la vôtre avant qu'il ne soit trop tard.", en: "Register your team or sign up as a player. Spots are limited — secure yours before they're gone." },
+  'home.cta.register': { fr: "S'inscrire Maintenant", en: 'Register Now' },
+  'home.cta.events': { fr: 'Voir les Événements', en: 'View Events' },
 
   // --- Leaderboard ---
   'leaderboard.passing': { fr: 'Passes (Yds)', en: 'Passing Yds' },

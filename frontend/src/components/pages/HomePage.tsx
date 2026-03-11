@@ -102,8 +102,8 @@ export default function HomePage({
 
   // Badge text
   const heroBadge = mainEvent
-    ? `${language === 'fr' ? '1re Édition' : '1st Edition'} • ${heroCity}`
-    : '1st Edition • Montréal';
+    ? `${t('home.hero.edition')} • ${heroCity}`
+    : `${t('home.hero.edition')} • Montréal`;
 
   return (
     <div>
@@ -235,10 +235,10 @@ export default function HomePage({
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
         >
           {[
-            { icon: Target, title: 'Elite Competition', desc: 'Top 7v7 flag football talent competing at the highest level', color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
-            { icon: Medal, title: 'Pro Scouting', desc: 'Performance tracked with real-time leaderboards and analytics', color: 'text-cyan-400', bg: 'bg-cyan-500/5 border-cyan-500/20' },
-            { icon: Play, title: 'Live Coverage', desc: 'Livestreamed games with play-by-play scoring and highlights', color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
-            { icon: Sparkles, title: 'Player Showcase', desc: 'Build your profile, showcase stats, get discovered by scouts', color: 'text-purple-400', bg: 'bg-purple-500/5 border-purple-500/20' },
+            { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
+            { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), color: 'text-cyan-400', bg: 'bg-cyan-500/5 border-cyan-500/20' },
+            { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
+            { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), color: 'text-purple-400', bg: 'bg-purple-500/5 border-purple-500/20' },
           ].map((feature, i) => (
             <motion.div
               key={feature.title}
@@ -264,7 +264,7 @@ export default function HomePage({
           <section className="space-y-8">
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{language === 'fr' ? 'À Venir' : 'Upcoming'}</p>
+                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.events.upcoming')}</p>
                 <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.events')}</h2>
               </div>
             </div>
@@ -307,7 +307,7 @@ export default function HomePage({
                             ? "bg-orange-500/20 text-orange-400 border border-orange-500/30"
                             : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
                         )}>
-                          {event.eventType}
+                          {event.eventType === 'CAMP' ? t('home.events.camp') : t('home.events.tournament')}
                         </span>
                       </div>
                       <div className="space-y-4">
@@ -339,14 +339,14 @@ export default function HomePage({
         >
           <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 via-transparent to-transparent" />
           <div className="relative">
-            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">The Platform</p>
-            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">By The Numbers</h2>
+            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.stats.label')}</p>
+            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">{t('home.stats.title')}</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               {[
-                { value: 200, suffix: '+', label: 'Athletes', color: 'text-yellow-500' },
-                { value: 16, suffix: '+', label: 'Teams', color: 'text-cyan-400' },
-                { value: 5, suffix: '', label: 'Editions', color: 'text-green-400' },
-                { value: 2, suffix: '', label: 'Days of Action', color: 'text-pink-400' },
+                { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
+                { value: 16, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
+                { value: 5, suffix: '', label: t('home.stats.editions'), color: 'text-green-400' },
+                { value: 2, suffix: '', label: t('home.stats.days'), color: 'text-pink-400' },
               ].map((stat) => (
                 <div key={stat.label} className="text-center space-y-2">
                   <p className={`text-5xl md:text-6xl font-black ${stat.color} tracking-tight`}>
@@ -366,7 +366,7 @@ export default function HomePage({
           <section className="space-y-8">
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">Performance</p>
+                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.leaderboard.performance')}</p>
                 <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('leaderboard.stat_leaders')}</h2>
               </div>
             </div>
@@ -495,15 +495,15 @@ export default function HomePage({
                   <div className="w-16 h-16 mx-auto bg-zinc-800 rounded-2xl flex items-center justify-center">
                     <Trophy className="w-8 h-8 text-yellow-500/50" />
                   </div>
-                  <h3 className="text-2xl font-black text-white uppercase tracking-tight italic">Stats Coming Soon</h3>
+                  <h3 className="text-2xl font-black text-white uppercase tracking-tight italic">{t('home.leaderboard.coming_soon')}</h3>
                   <p className="text-sm text-zinc-500 max-w-md mx-auto">
-                    Player stats, leaderboards, and rankings will go live once the tournament kicks off. Register now to be part of it.
+                    {t('home.leaderboard.coming_soon_desc')}
                   </p>
                   <button
                     onClick={() => onRegister()}
                     className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-500/10 border border-yellow-500/30 text-yellow-500 font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-yellow-500/20 transition-all mt-4"
                   >
-                    Register Your Team <ArrowRight className="w-3.5 h-3.5" />
+                    {t('home.leaderboard.register_team')} <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </motion.div>
@@ -517,7 +517,7 @@ export default function HomePage({
         {flags.standings && teams.length > 0 && (
           <section className="space-y-6">
             <div>
-              <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">Rankings</p>
+               <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.rankings.label')}</p>
               <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('leaderboard.team_rankings')}</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -544,7 +544,7 @@ export default function HomePage({
                         </div>
                         <div>
                           <h4 className="text-lg font-black text-white italic uppercase tracking-tighter">{team.name}</h4>
-                          <p className="text-[10px] text-yellow-500 font-bold uppercase tracking-widest">{team.division} Division</p>
+                          <p className="text-[10px] text-yellow-500 font-bold uppercase tracking-widest">{team.division} {t('home.rankings.division')}</p>
                         </div>
                       </div>
                       <div className="text-right">
@@ -587,23 +587,23 @@ export default function HomePage({
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(234,179,8,0.08),_transparent_50%)]" />
           <div className="relative space-y-6">
             <h2 className="text-4xl md:text-6xl font-black text-white tracking-tighter italic uppercase">
-              Ready to Compete?
+              {t('home.cta.title')}
             </h2>
             <p className="text-zinc-400 text-base md:text-lg max-w-lg mx-auto">
-              Register your team or sign up as a player. Spots are limited — secure yours before they're gone.
+              {t('home.cta.desc')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
               <button
                 onClick={() => onRegister()}
                 className="px-10 py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(234,179,8,0.2)] hover:shadow-[0_0_80px_rgba(234,179,8,0.35)] hover:scale-[1.02]"
               >
-                Register Now
+                {t('home.cta.register')}
               </button>
               <button
                 onClick={() => onRegister()}
                 className="px-10 py-4 border-2 border-zinc-700 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 transition-all"
               >
-                View Events
+                {t('home.cta.events')}
               </button>
             </div>
           </div>
