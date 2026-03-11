@@ -3,6 +3,7 @@ import { Trophy, Zap, Shield, Star, Search, ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import type { Player, TeamStandings } from '../../types';
 
 interface LeaderboardPageProps {
@@ -18,7 +19,8 @@ export default function LeaderboardPage({
   players, teams, expandedCategories, toggleCategory, onPlayerClick, onTeamClick
 }: LeaderboardPageProps) {
   const { t } = useLanguage();
-  const hasData = players.length > 0;
+  const flags = useFeatureFlags();
+  const hasData = flags.leaderboard && players.length > 0;
 
   if (!hasData) {
     return (

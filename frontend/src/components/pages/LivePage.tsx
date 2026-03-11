@@ -1,8 +1,10 @@
 import React from 'react';
-import { Play } from 'lucide-react';
+import { Play, Radio, Calendar, Clock } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { Game } from '../../types';
 import FieldMap from '../game/FieldMap';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
 interface LivePageProps {
   games: Game[];
@@ -11,6 +13,68 @@ interface LivePageProps {
 
 export default function LivePage({ games, tournamentType }: LivePageProps) {
   const { t } = useLanguage();
+  const flags = useFeatureFlags();
+
+  // Coming-soon state when flag is off
+  if (!flags.livestream) {
+    return (
+      <div className="space-y-12">
+        <div>
+          <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">{t('live.title')}</h2>
+        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative bg-zinc-900/50 border border-zinc-800 rounded-3xl p-12 md:p-20 text-center overflow-hidden"
+        >
+          <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 via-transparent to-orange-500/5" />
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-500/30 to-transparent" />
+          <div className="relative space-y-6">
+            <div className="w-20 h-20 mx-auto bg-zinc-800/80 rounded-3xl flex items-center justify-center border border-zinc-700/50">
+              <Radio className="w-10 h-10 text-red-400/60" />
+            </div>
+            <h3 className="text-3xl md:text-4xl font-black text-white uppercase tracking-tighter italic">
+              {t('live.coming_soon')}
+            </h3>
+            <p className="text-sm md:text-base text-zinc-500 max-w-lg mx-auto leading-relaxed">
+              {t('live.coming_soon_desc')}
+            </p>
+
+            {/* Skeleton livestream preview */}
+            <div className="max-w-md mx-auto mt-8 space-y-4">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.4 }}
+                className="aspect-video rounded-2xl bg-zinc-800/30 border border-zinc-800/50 flex items-center justify-center relative overflow-hidden"
+              >
+                <div className="absolute top-3 left-3 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-red-500/30 rounded-full" />
+                  <span className="text-[9px] font-bold text-zinc-700 uppercase tracking-widest">Live</span>
+                </div>
+                <div className="w-14 h-14 rounded-full bg-zinc-800 border border-zinc-700/50 flex items-center justify-center">
+                  <Play className="w-6 h-6 text-zinc-700 ml-0.5" />
+                </div>
+              </motion.div>
+              <div className="flex gap-3">
+                {[1, 2].map(i => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.5 + i * 0.1 }}
+                    className="flex-1 aspect-video rounded-xl bg-zinc-800/20 border border-zinc-800/50 flex items-center justify-center"
+                  >
+                    <Play className="w-4 h-4 text-zinc-800" />
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12">
@@ -38,68 +102,25 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
                   <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
                   Live
                 </div>
-                <div className="px-3 py-1 bg-black/50 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-widest rounded border border-white/10">
-                  {Math.floor(Math.random() * 500) + 500} {t('live.watching')}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex items-center justify-between">
-              <div className="flex-1 text-center">
-                <p className="text-xs font-bold text-zinc-500 uppercase mb-1">{game.home_team}</p>
-                <p className="text-3xl font-mono font-black text-white">{game.home_score}</p>
-              </div>
-              <div className="px-6 border-x border-zinc-800 text-center">
-                <div className="bg-yellow-500/10 text-yellow-500 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2">
-                  {game.current_down}st & {game.distance}
-                </div>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase">{game.yard_line}</p>
-              </div>
-              <div className="flex-1 text-center">
-                <p className="text-xs font-bold text-zinc-500 uppercase mb-1">{game.away_team}</p>
-                <p className="text-3xl font-mono font-black text-white">{game.away_score}</p>
               </div>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 bg-zinc-900/50 rounded-3xl border border-zinc-800 p-8">
-          <h3 className="text-xl font-bold text-white mb-6 italic uppercase tracking-tight">{t('live.feed')}</h3>
-          <div className="space-y-6">
-            {games.filter(g => g.status === 'live').map(game => (
-              <div key={game.id} className="space-y-4">
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-yellow-500">
-                  <span className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse" />
-                  {game.field} Update
-                </div>
-                <div className="flex gap-4">
-                  <span className="text-xs font-mono text-zinc-500 mt-1">14:22</span>
-                  <p className="text-sm text-zinc-300 leading-relaxed">
-                    <span className="font-bold text-white">{game.possession_team_id === game.home_team_id ? game.home_team : game.away_team}</span> has the ball at the {game.yard_line}. 
-                    It's {game.current_down}st down and {game.distance} to go.
-                  </p>
-                </div>
-              </div>
-            ))}
+      {games.filter(g => g.status === 'live').length === 0 && (
+        <div className="text-center py-20">
+          <div className="w-20 h-20 mx-auto bg-zinc-800 rounded-3xl flex items-center justify-center mb-6">
+            <Play className="w-10 h-10 text-zinc-600" />
           </div>
+          <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter mb-2">{t('live.no_streams')}</h3>
+          <p className="text-zinc-500 text-sm">{t('live.check_back')}</p>
         </div>
-        <div className="bg-zinc-900/50 rounded-3xl border border-zinc-800 p-8">
-          <h3 className="text-xl font-bold text-white mb-6 italic uppercase tracking-tight">{t('live.field_map')}</h3>
-          <div className="space-y-6">
-            <FieldMap tournamentType={tournamentType} activeField={games.find(g => g.status === 'live')?.field} />
-            <div className="p-4 bg-zinc-800 rounded-2xl border border-zinc-700">
-              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">{t('live.active_possession')}</p>
-              {games.filter(g => g.status === 'live').map(g => (
-                <div key={g.id} className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-400">{g.field}</span>
-                  <span className="font-bold text-yellow-400">{g.possession_team_id === g.home_team_id ? g.home_team : g.away_team}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      )}
+
+      <div className="space-y-6">
+        <h3 className="text-sm font-bold text-white uppercase tracking-widest border-b border-zinc-800 pb-2">{t('live.field_map')}</h3>
+        <FieldMap tournamentType={tournamentType} activeField={games.find(g => g.status === 'live')?.field} />
       </div>
     </div>
   );

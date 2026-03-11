@@ -22,22 +22,19 @@ interface MobileNavProps {
 
 export default function MobileNav({ activeTab, setActiveTab }: MobileNavProps) {
   const { isAuthenticated, isAdmin, isCoach } = useAuth();
-  const flags = useFeatureFlags();
 
-  const allTabs: { id: string; icon: any; flag?: keyof FeatureFlags }[] = [
-    { id: 'stats', icon: Trophy, flag: 'leaderboard' },
-    { id: 'standings', icon: Users, flag: 'standings' },
-    { id: 'schedule', icon: Calendar, flag: 'schedule' },
-    { id: 'media', icon: ImageIcon, flag: 'mediaGallery' },
-    { id: 'live', icon: Play, flag: 'livestream' },
-    { id: 'register', icon: Plus, flag: 'events' },
+  const tabs = [
+    { id: 'stats', icon: Trophy },
+    { id: 'standings', icon: Users },
+    { id: 'schedule', icon: Calendar },
+    { id: 'media', icon: ImageIcon },
+    { id: 'live', icon: Play },
+    { id: 'register', icon: Plus },
     // login as last item
     ...(isAuthenticated
       ? []
       : [{ id: 'login', icon: LogIn }]),
   ];
-
-  const tabs = allTabs.filter(tab => !tab.flag || flags[tab.flag]);
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-xl border-t border-zinc-800 px-4 h-20 flex items-center justify-around">

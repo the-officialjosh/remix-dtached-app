@@ -45,16 +45,14 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const allNavItems = [
-    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy, flag: 'leaderboard' as const},
-    {id: 'standings', label: t('nav.standings'), icon: Users, flag: 'standings' as const},
-    {id: 'schedule', label: t('nav.schedule'), icon: Calendar, flag: 'schedule' as const},
-    {id: 'media', label: t('nav.media'), icon: ImageIcon, flag: 'mediaGallery' as const},
-    {id: 'live', label: t('nav.livestream'), icon: Play, flag: 'livestream' as const},
-    {id: 'register', label: 'Events', icon: Plus, flag: 'events' as const},
+  const navItems = [
+    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy},
+    {id: 'standings', label: t('nav.standings'), icon: Users},
+    {id: 'schedule', label: t('nav.schedule'), icon: Calendar},
+    {id: 'media', label: t('nav.media'), icon: ImageIcon},
+    {id: 'live', label: t('nav.livestream'), icon: Play},
+    {id: 'register', label: 'Events', icon: Plus},
   ];
-
-  const navItems = allNavItems.filter(item => flags[item.flag]);
 
   const handleDropdownNav = (tab: string) => {
     setActiveTab(tab);

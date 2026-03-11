@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import type { TeamStandings } from '../../types';
 import StandingsTable from '../team/StandingsTable';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
 interface StandingsPageProps {
   teams: TeamStandings[];
@@ -12,7 +13,8 @@ interface StandingsPageProps {
 
 export default function StandingsPage({ teams, onTeamClick }: StandingsPageProps) {
   const { t } = useLanguage();
-  const hasTeams = teams.length > 0;
+  const flags = useFeatureFlags();
+  const hasTeams = flags.standings && teams.length > 0;
 
   return (
     <div className="space-y-12">

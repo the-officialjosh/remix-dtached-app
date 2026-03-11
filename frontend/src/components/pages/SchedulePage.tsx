@@ -5,6 +5,7 @@ import type { Game } from '../../types';
 import FieldMap from '../game/FieldMap';
 import GameRow from '../game/GameRow';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
 interface SchedulePageProps {
   games: Game[];
@@ -13,7 +14,8 @@ interface SchedulePageProps {
 
 export default function SchedulePage({ games, tournamentType }: SchedulePageProps) {
   const { t } = useLanguage();
-  const hasGames = games.length > 0;
+  const flags = useFeatureFlags();
+  const hasGames = flags.schedule && games.length > 0;
 
   // Sample time slots for skeleton
   const SKELETON_SLOTS = [

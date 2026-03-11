@@ -609,13 +609,20 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'media.title': { fr: 'Galerie Médias', en: 'Media Gallery' },
   'media.subtitle': { fr: "Capturez l'intensité du tournoi.", en: 'Capture the intensity of the tournament.' },
   'media.premium_active': { fr: 'Premium Actif', en: 'Premium Active' },
+  'media.coming_soon': { fr: 'Médias Bientôt Disponibles', en: 'Media Coming Soon' },
+  'media.coming_soon_desc': { fr: 'Les photos et vidéos du tournoi seront disponibles ici pendant l\'événement. Revenez bientôt!', en: 'Tournament photos and videos will be available here during the event. Check back soon!' },
 
   // ─── Live Page ───
+  'live.title': { fr: 'Diffusion en Direct', en: 'Livestream' },
   'live.feed': { fr: 'Flux de Match en Direct', en: 'Live Game Feed' },
   'live.field_map': { fr: 'Carte des Terrains', en: 'Field Map' },
   'live.watching': { fr: 'Spectateurs', en: 'Watching' },
   'live.livestream': { fr: 'Diffusion en Direct', en: 'Livestream' },
   'live.active_possession': { fr: 'Possession Active', en: 'Active Possession' },
+  'live.coming_soon': { fr: 'Diffusion Bientôt Disponible', en: 'Livestream Coming Soon' },
+  'live.coming_soon_desc': { fr: 'Les diffusions en direct des matchs seront disponibles ici pendant le tournoi. Restez à l\'affût!', en: 'Live game streams will be available here during the tournament. Stay tuned!' },
+  'live.no_streams': { fr: 'Aucune diffusion en cours', en: 'No Live Streams' },
+  'live.check_back': { fr: 'Revenez pendant les matchs pour les flux en direct.', en: 'Check back during games for live streams.' },
 
   // ─── Staff Dashboard ───
   'staff.console': { fr: 'Console du Personnel', en: 'Staff Console' },
