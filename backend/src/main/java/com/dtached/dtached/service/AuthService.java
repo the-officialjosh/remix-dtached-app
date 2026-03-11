@@ -9,7 +9,7 @@ import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.lang.Nullable;
+
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,6 +37,7 @@ public class AuthService {
         }
 
         // Generate confirmation token
+        @SuppressWarnings("unused") // Will be used when email service is implemented
         String confirmToken = UUID.randomUUID().toString().replace("-", "");
 
         User user = User.builder()

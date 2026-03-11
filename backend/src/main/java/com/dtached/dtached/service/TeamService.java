@@ -1,12 +1,10 @@
 package com.dtached.dtached.service;
 
 import com.dtached.dtached.dto.TeamDTO;
-import com.dtached.dtached.dto.TeamRegistrationRequest;
 import com.dtached.dtached.mapper.TeamMapper;
 import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.model.User;
-import com.dtached.dtached.model.enums.TeamStaffRole;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

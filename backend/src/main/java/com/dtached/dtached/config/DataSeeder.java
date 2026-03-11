@@ -34,6 +34,7 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     @Transactional
+    @SuppressWarnings("unused")
     public void run(String... args) {
         if (teamRepository.count() > 0) {
             log.info("Database already seeded, skipping.");

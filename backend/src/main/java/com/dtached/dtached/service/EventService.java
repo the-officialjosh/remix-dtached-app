@@ -21,7 +21,6 @@ public class EventService {
     private final FieldRepository fieldRepository;
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
-    private final GameRepository gameRepository;
     private final EventPackageRepository packageRepository;
     private final PlayerEventRegistrationRepository playerRegRepository;
     private final PlayerRepository playerRepository;
@@ -199,13 +198,14 @@ public class EventService {
         return toRegistrationMap(registrationRepository.save(reg));
     }
 
+    @SuppressWarnings("unused") // event/team fetched for existence validation
     @Transactional
     public Map<String, Object> updateTeamRegistration(Long eventId, String coachEmail, Map<String, Object> body) {
-        TournamentEvent event = eventRepository.findById(eventId)
+        eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
         Long teamId = ((Number) body.get("teamId")).longValue();
-        Team team = requireManagedTeam(coachEmail, teamId);
+        requireManagedTeam(coachEmail, teamId);
 
         EventRegistration reg = registrationRepository.findByEventIdAndTeamId(eventId, teamId)
                 .orElseThrow(() -> new RuntimeException("Registration not found for this event and team"));

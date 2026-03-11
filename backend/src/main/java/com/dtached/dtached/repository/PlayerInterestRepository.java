@@ -3,7 +3,6 @@ package com.dtached.dtached.repository;
 import com.dtached.dtached.model.PlayerInterest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

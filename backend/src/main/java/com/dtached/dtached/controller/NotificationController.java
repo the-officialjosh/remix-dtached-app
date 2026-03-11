@@ -1,6 +1,5 @@
 package com.dtached.dtached.controller;
 
-import com.dtached.dtached.model.User;
 import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.service.NotificationService;
 import lombok.RequiredArgsConstructor;
