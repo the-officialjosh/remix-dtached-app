@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import {
   ClipboardCheck, Send, CheckCircle, XCircle, Clock,
-  User, Mail, Phone, MapPin, Globe, FileText, Trophy, ArrowLeft
+  User, Mail, Phone, MapPin, Globe, FileText, Trophy, ArrowLeft, RefreshCw, ArrowRight
 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function CoachApplicationPage({ onBack }: Props) {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { t } = useLanguage();
   const token = localStorage.getItem('dtached_token');
   const [appStatus, setAppStatus] = useState<any>(null);
@@ -21,6 +21,7 @@ export default function CoachApplicationPage({ onBack }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [form, setForm] = useState({
     fullName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
@@ -33,17 +34,41 @@ export default function CoachApplicationPage({ onBack }: Props) {
     notes: '',
   });
 
+  const checkStatus = useCallback(async () => {
+    try {
+      const res = await fetch(`${API}/coach-applications/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAppStatus(prev => {
+          // If status changed to APPROVED, refresh auth context
+          if (prev?.status === 'APPLIED' && data.status === 'APPROVED') {
+            refreshUser();
+          }
+          return data;
+        });
+      }
+    } catch { /* ignore */ }
+  }, [token, refreshUser]);
+
+  // Initial load
   useEffect(() => {
-    fetch(`${API}/coach-applications/me`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(r => r.ok ? r.json() : { status: 'NONE' })
-      .then(data => {
-        setAppStatus(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [token]);
+    checkStatus().finally(() => setLoading(false));
+  }, [checkStatus]);
+
+  // Poll for status changes every 30s while APPLIED
+  useEffect(() => {
+    if (!appStatus || appStatus.status !== 'APPLIED') return;
+    const interval = setInterval(checkStatus, 30000);
+    return () => clearInterval(interval);
+  }, [appStatus?.status, checkStatus]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await checkStatus();
+    setRefreshing(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +122,15 @@ export default function CoachApplicationPage({ onBack }: Props) {
                 {appStatus.teamName && (
                   <p className="text-xs text-zinc-500">{t('coach_app.team_name')}: <strong className="text-white">{appStatus.teamName}</strong></p>
                 )}
+                <button
+                  onClick={handleRefresh}
+                  disabled={refreshing}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-xs font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                  {t('coach_app.check_status')}
+                </button>
+                <p className="text-[10px] text-zinc-600">{t('coach_app.auto_check')}</p>
               </>
             )}
             {appStatus.status === 'UNDER_REVIEW' && (
@@ -111,6 +145,12 @@ export default function CoachApplicationPage({ onBack }: Props) {
                 <CheckCircle className="w-16 h-16 text-green-400 mx-auto" />
                 <h2 className="text-2xl font-black text-white uppercase tracking-tighter italic">{t('coach_app.approved')}</h2>
                 <p className="text-sm text-zinc-400">{t('coach_app.approved_desc')}</p>
+                <button
+                  onClick={() => refreshUser()}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-500 text-black font-black uppercase tracking-widest text-xs rounded-xl hover:bg-yellow-400 transition-all"
+                >
+                  {t('coach_app.go_dashboard')} <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </>
             )}
             {appStatus.status === 'REJECTED' && (
@@ -218,3 +258,4 @@ function FormInput({ icon: Icon, label, value, onChange, type = 'text', required
     </div>
   );
 }
+
