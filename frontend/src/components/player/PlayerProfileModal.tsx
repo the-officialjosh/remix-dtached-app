@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Image as ImageIcon, Lock, Zap, Shield } from 'lucide-react';
+import { Play, Image as ImageIcon, Clock, Zap, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import type { Player, Media } from '../../types';
 import { API_URL } from '../../lib/api';
 
-const PlayerProfileModal = ({ player, onClose, isPremium, onUnlock }: { player: Player; onClose: () => void; isPremium: boolean; onUnlock: () => void }) => {
+const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () => void }) => {
   const [media, setMedia] = useState<Media[]>([]);
   const currentUserId = "user_123"; // Simulated current user ID
   const isLinked = player.linked_user_id === currentUserId;
@@ -158,16 +158,10 @@ const PlayerProfileModal = ({ player, onClose, isPremium, onUnlock }: { player: 
               {isLinked && <span className="text-[10px] bg-yellow-500/10 text-yellow-500 px-2 py-0.5 rounded-full font-bold uppercase">Owner Access</span>}
             </div>
             
-            {(!isPremium && !isLinked) ? (
+            {!isLinked ? (
               <div className="bg-zinc-800/30 rounded-2xl p-6 border border-zinc-800 border-dashed text-center">
-                <Lock className="w-8 h-8 text-zinc-600 mx-auto mb-3" />
-                <p className="text-sm text-zinc-400 mb-4">Only the player or premium users can access individual media archives.</p>
-                <button 
-                  onClick={onUnlock}
-                  className="px-6 py-2 bg-yellow-500 text-black text-xs font-bold rounded-full hover:bg-yellow-400 transition-colors"
-                >
-                  Unlock Premium
-                </button>
+                <Clock className="w-8 h-8 text-zinc-600 mx-auto mb-3" />
+                <p className="text-sm text-zinc-400">Individual media archives will be available during the tournament.</p>
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-2">

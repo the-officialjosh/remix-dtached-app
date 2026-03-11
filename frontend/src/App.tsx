@@ -150,7 +150,6 @@ function AppContent() {
         setActiveTab={setActiveTab}
         tournamentType={tournamentType}
         setTournamentType={setTournamentType}
-        isPremium={isPremium}
       />
 
       <main className="max-w-7xl mx-auto px-4 py-12">
@@ -289,11 +288,6 @@ function AppContent() {
           <PlayerProfileModal
             player={selectedPlayer}
             onClose={() => setSelectedPlayer(null)}
-            isPremium={isPremium}
-            onUnlock={() => {
-              setIsPremium(true);
-              addNotification("Premium Unlocked! Enjoy full media access.");
-            }}
           />
         )}
       </AnimatePresence>

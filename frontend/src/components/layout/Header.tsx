@@ -25,10 +25,9 @@ interface HeaderProps {
   setActiveTab: (tab: any) => void;
   tournamentType: '7v7' | 'Flag';
   setTournamentType: (type: '7v7' | 'Flag') => void;
-  isPremium: boolean;
 }
 
-export default function Header({ activeTab, setActiveTab, tournamentType, setTournamentType, isPremium }: HeaderProps) {
+export default function Header({ activeTab, setActiveTab, tournamentType, setTournamentType }: HeaderProps) {
   const { t } = useLanguage();
   const { user, isAuthenticated, isAdmin, isCoach, logout } = useAuth();
   const flags = useFeatureFlags();
