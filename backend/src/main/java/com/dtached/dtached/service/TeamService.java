@@ -162,6 +162,34 @@ public class TeamService {
         return staff.getTeam();
     }
 
+    /**
+     * Regenerate the team's player invite code (coach action).
+     * Old code immediately becomes invalid.
+     */
+    @Transactional
+    public String regenerateInviteCode(String email) {
+        Team team = getManagedTeam(email);
+        String newCode = (team.getName().substring(0, Math.min(4, team.getName().length())).toUpperCase()
+                + "-" + UUID.randomUUID().toString().substring(0, 4)).toUpperCase();
+        team.setInviteCode(newCode);
+        teamRepository.save(team);
+        return newCode;
+    }
+
+    /**
+     * Regenerate a team's tag (admin action).
+     * Old tag immediately becomes invalid for joining.
+     */
+    @Transactional
+    public String regenerateTeamTag(Long teamId) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+        String newTag = ("DTX-" + com.dtached.dtached.util.TagGenerator.generate().substring(0, 6)).toUpperCase();
+        team.setTeamTag(newTag);
+        teamRepository.save(team);
+        return newTag;
+    }
+
     public TeamDTO getTeamById(String email, Long teamId) {
         return teamMapper.toDTO(getManagedTeam(email, teamId));
     }

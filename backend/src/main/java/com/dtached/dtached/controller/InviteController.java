@@ -59,4 +59,17 @@ public class InviteController {
     ) {
         return ResponseEntity.ok(inviteService.getTeamInvites(auth.getName(), teamId));
     }
+    /**
+     * Coach revokes a pending invite.
+     */
+    @PutMapping("/api/teams/{teamId}/invites/{inviteId}/revoke")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> revokeInvite(
+            Authentication auth,
+            @PathVariable Long teamId,
+            @PathVariable Long inviteId
+    ) {
+        inviteService.revokeInvite(auth.getName(), teamId, inviteId);
+        return ResponseEntity.ok(Map.of("message", "Invite revoked"));
+    }
 }

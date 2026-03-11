@@ -143,4 +143,31 @@ public class InviteService {
 
         return teamInviteRepository.findByTeamId(teamId);
     }
+    /**
+     * Coach revokes/cancels a pending invite.
+     */
+    @Transactional
+    public void revokeInvite(String coachEmail, Long teamId, Long inviteId) {
+        User coach = userRepository.findByEmail(coachEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        teamStaffRepository.findByUserId(coach.getId())
+                .stream()
+                .filter(s -> s.getTeam().getId().equals(teamId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("You are not staff on this team"));
+
+        TeamInvite invite = teamInviteRepository.findById(inviteId)
+                .orElseThrow(() -> new RuntimeException("Invite not found"));
+
+        if (!invite.getTeam().getId().equals(teamId)) {
+            throw new RuntimeException("This invite does not belong to your team");
+        }
+        if (!"PENDING".equals(invite.getStatus())) {
+            throw new IllegalStateException("Only pending invites can be revoked");
+        }
+
+        invite.setStatus("REVOKED");
+        teamInviteRepository.save(invite);
+    }
 }

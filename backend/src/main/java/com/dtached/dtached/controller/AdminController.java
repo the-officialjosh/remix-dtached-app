@@ -34,6 +34,7 @@ public class AdminController {
     private final TransferService transferService;
     private final TeamOnboardingService teamOnboardingService;
     private final PaymentService paymentService;
+    private final com.dtached.dtached.service.TeamService teamService;
     private final com.dtached.dtached.repository.TeamStaffRepository teamStaffRepository;
     private final com.dtached.dtached.repository.PlatformSettingRepository platformSettingRepository;
     private final com.dtached.dtached.repository.RosterMovementRepository rosterMovementRepository;
@@ -88,6 +89,13 @@ public class AdminController {
     @PutMapping("/teams/{id}/reject")
     public ResponseEntity<TeamDTO> rejectTeam(@PathVariable Long id) {
         return ResponseEntity.ok(adminService.rejectTeam(id));
+    }
+
+    /** Regenerate a team's tag (invalidates old tag immediately) */
+    @PostMapping("/teams/{id}/regenerate-tag")
+    public ResponseEntity<Map<String, String>> regenerateTeamTag(@PathVariable Long id) {
+        String newTag = teamService.regenerateTeamTag(id);
+        return ResponseEntity.ok(Map.of("message", "Team tag regenerated", "teamTag", newTag));
     }
 
     // ─── Player Management ───

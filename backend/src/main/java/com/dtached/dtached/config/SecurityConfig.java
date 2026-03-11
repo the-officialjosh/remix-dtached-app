@@ -86,6 +86,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/invites/*/accept").authenticated()
 
                     // Team needs
+                    .requestMatchers(HttpMethod.PUT, "/api/teams/*/invites/*/revoke").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.GET, "/api/teams/*/needs").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/teams/*/needs").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.DELETE, "/api/team-needs/**").hasAnyRole("COACH", "TEAM_MANAGER", "ADMIN")

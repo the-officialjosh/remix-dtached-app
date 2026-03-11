@@ -218,6 +218,15 @@ public class CoachController {
         }
     }
 
+    // ---- Invite Code Regeneration ----
+
+    @PostMapping("/api/my/team/regenerate-invite-code")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> regenerateInviteCode(Authentication auth) {
+        String newCode = teamService.regenerateInviteCode(auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Invite code regenerated", "inviteCode", newCode));
+    }
+
     // ---- Staff Management (HEAD_COACH only) ----
 
     @GetMapping("/api/my/team/staff")
