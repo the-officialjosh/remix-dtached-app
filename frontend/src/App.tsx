@@ -43,6 +43,7 @@ function AppContent() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<TeamStandings[]>([]);
   const [games, setGames] = useState<Game[]>([]);
+  const [publishedEvents, setPublishedEvents] = useState<any[]>([]);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<TeamStandings | null>(null);
   const [isPremium, setIsPremium] = useState(false);
@@ -56,10 +57,14 @@ function AppContent() {
   };
 
   const loadData = useCallback(async () => {
-    const data = await fetchTournamentData(tournamentType);
+    const [data, eventsRes] = await Promise.all([
+      fetchTournamentData(tournamentType),
+      fetch(`${API_URL}/events/published`).then(r => r.ok ? r.json() : []).catch(() => [])
+    ]);
     setPlayers(data.players);
     setGames(data.games);
     setTeams(data.teams);
+    setPublishedEvents(eventsRes);
     setLoading(false);
   }, [tournamentType]);
 
@@ -168,6 +173,7 @@ function AppContent() {
                   <HomePage
                     players={players}
                     teams={teams}
+                    publishedEvents={publishedEvents}
                     expandedCategories={expandedCategories}
                     toggleCategory={toggleCategory}
                     onPlayerClick={setSelectedPlayer}
@@ -257,7 +263,7 @@ function AppContent() {
           )}
         </AnimatePresence>
       </main>
-      <Footer />
+      <Footer publishedEvents={publishedEvents} />
 
       <MobileNav activeTab={activeTab} setActiveTab={setActiveTab} />
 

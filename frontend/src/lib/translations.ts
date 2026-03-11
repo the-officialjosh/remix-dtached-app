@@ -20,20 +20,20 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'header.premium': { fr: 'Premium', en: 'Go Premium' },
 
   // --- Home Page Hero ---
-  'home.hero.title1': { fr: 'LA FIN DE SEMAINE', en: 'THE ORIGINALE' },
-  'home.hero.title2': { fr: 'ORIGINALE', en: 'WEEKEND' },
-  'home.hero.subtitle': { fr: "Camp Retour à L'Origine + Tournoi Dtached", en: "Camp Retour à L'Origine + Tournoi Dtached" },
-  'home.hero.date': { fr: '20–21 JUIN, 2026 • MONTRÉAL', en: 'JUNE 20–21, 2026 • MONTRÉAL' },
+  'home.hero.title1': { fr: 'TOURNOI', en: 'TOURNOI' },
+  'home.hero.title2': { fr: 'DTACHED', en: 'DTACHED' },
+  'home.hero.subtitle': { fr: '7c7 Garçons & Flag Filles — Le tournoi de fin de semaine mettant en vedette les meilleures équipes du Canada.', en: '7v7 Boys & Flag Girls — The premier weekend tournament featuring top teams from across Canada.' },
+  'home.hero.date': { fr: '28–29 JUIN, 2026 • MONTRÉAL', en: 'JUNE 28–29, 2026 • MONTRÉAL' },
   'home.hero.register': { fr: "S'inscrire", en: 'Register' },
   'home.hero.details': { fr: 'Voir Détails', en: 'View Details' },
 
   // --- Home Page Events ---
   'home.events': { fr: 'Événements', en: 'Events' },
-  'home.events.camp.date': { fr: '20 Juin', en: 'June 20' },
+  'home.events.camp.date': { fr: '28 Juin', en: 'June 28' },
   'home.events.camp.title': { fr: "Camp Retour\nà L'Origine", en: "Camp Retour\nà L'Origine" },
   'home.events.camp.subtitle': { fr: '5e Édition • Montréal', en: '5th Edition • Montréal' },
   'home.events.camp.register': { fr: "S'inscrire", en: 'Register' },
-  'home.events.tournoi.date': { fr: '20–21 Juin', en: 'June 20–21' },
+  'home.events.tournoi.date': { fr: '28–29 Juin', en: 'June 28–29' },
   'home.events.tournoi.title': { fr: 'Tournoi\nDtached', en: 'Tournament\nDtached' },
   'home.events.tournoi.subtitle': { fr: 'Montréal', en: 'Montréal' },
   'home.events.tournoi.register': { fr: "S'inscrire", en: 'Register' },
@@ -161,7 +161,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   // --- Footer ---
   'footer.quick_links': { fr: 'Liens Rapides', en: 'Quick Links' },
   'footer.event_info': { fr: "Info sur l'Événement", en: 'Event Info' },
-  'footer.date': { fr: '20–21 Juin, 2026', en: 'June 20–21, 2026' },
+  'footer.date': { fr: '28–29 Juin, 2026', en: 'June 28–29, 2026' },
   'footer.location': { fr: 'Montréal, QC', en: 'Montréal, QC' },
   'footer.divisions': { fr: 'Garçons 7c7 & Flag Filles', en: '7v7 Boys & Flag Girls' },
   'footer.copyright': { fr: '© 2026 Dtached. Tous droits réservés.', en: '© 2026 Dtached. All rights reserved.' },

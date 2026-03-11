@@ -3,9 +3,38 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { cn } from '../../lib/utils';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
-export default function Footer() {
+export default function Footer({ publishedEvents = [] }: { publishedEvents?: any[] }) {
   const { language, setLanguage, t } = useLanguage();
   const flags = useFeatureFlags();
+
+  // Derive event date from published events
+  const FR_MONTHS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+  const EN_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  const getFooterDate = () => {
+    // Find earliest start and latest end across all published events
+    if (publishedEvents.length === 0) return t('footer.date');
+    const sorted = [...publishedEvents].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    const startDate = first?.startDate;
+    const endDate = last?.endDate || last?.startDate;
+    if (!startDate) return t('footer.date');
+    const s = new Date(startDate + 'T00:00:00');
+    const e = endDate ? new Date(endDate + 'T00:00:00') : s;
+    const sDay = s.getDate();
+    const eDay = e.getDate();
+    const sMonth = s.getMonth() + 1;
+    const sYear = s.getFullYear();
+    const months = language === 'fr' ? FR_MONTHS : EN_MONTHS;
+    const monthName = months[sMonth];
+    if (sDay === eDay || startDate === endDate) {
+      return language === 'fr' ? `${sDay} ${monthName}, ${sYear}` : `${monthName} ${sDay}, ${sYear}`;
+    }
+    return language === 'fr' ? `${sDay}–${eDay} ${monthName}, ${sYear}` : `${monthName} ${sDay}–${eDay}, ${sYear}`;
+  };
+
+  const footerDate = getFooterDate();
 
   const quickLinks = [
     { key: 'nav.leaderboard', flag: 'leaderboard' as const },
@@ -48,7 +77,7 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="text-xs font-black text-white uppercase tracking-widest">{t('footer.event_info')}</h4>
             <ul className="space-y-3 text-sm text-zinc-500">
-              <li className="flex items-center gap-2"><Calendar className="w-4 h-4 text-yellow-500" /> {t('footer.date')}</li>
+              <li className="flex items-center gap-2"><Calendar className="w-4 h-4 text-yellow-500" /> {footerDate}</li>
               <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-yellow-500" /> {t('footer.location')}</li>
               <li className="flex items-center gap-2"><Trophy className="w-4 h-4 text-yellow-500" /> {t('footer.divisions')}</li>
             </ul>
