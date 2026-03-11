@@ -67,6 +67,33 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'home.rankings.label': { fr: 'Classements', en: 'Rankings' },
   'home.rankings.division': { fr: 'Division', en: 'Division' },
 
+  // --- Home Page – What to Expect ---
+  'home.expect.label': { fr: 'L\'Expérience Complète', en: 'The Full Experience' },
+  'home.expect.title': { fr: 'À Quoi S\'Attendre', en: 'What to Expect' },
+  'home.expect.desc': { fr: 'Tout ce dont vous avez besoin pour vivre le tournoi — des classements en direct au contenu exclusif.', en: 'Everything you need to experience the tournament — from live rankings to exclusive content.' },
+  'home.expect.leaderboard': { fr: 'Classement', en: 'Leaderboard' },
+  'home.expect.leaderboard_desc': { fr: 'Classements en temps réel des joueurs par catégorie: passes, réceptions, touchés, et plus.', en: 'Real-time player rankings across categories: passing, receiving, touchdowns, and more.' },
+  'home.expect.standings': { fr: 'Classement Équipes', en: 'Team Standings' },
+  'home.expect.standings_desc': { fr: 'Suivez les positions de chaque équipe par division avec les résultats en direct.', en: 'Track every team\'s position by division with live win/loss records and point differentials.' },
+  'home.expect.schedule': { fr: 'Calendrier', en: 'Game Schedule' },
+  'home.expect.schedule_desc': { fr: 'Horaires complets des matchs avec attributions de terrains et mises à jour en direct.', en: 'Full game schedules with field assignments, time slots, and real-time status updates.' },
+  'home.expect.media': { fr: 'Galerie Médias', en: 'Media Gallery' },
+  'home.expect.media_desc': { fr: 'Photos et vidéos haute qualité capturées tout au long du tournoi.', en: 'High-quality photos and video highlights captured throughout the tournament.' },
+  'home.expect.livestream': { fr: 'Diffusion en Direct', en: 'Livestream' },
+  'home.expect.livestream_desc': { fr: 'Regardez les matchs en direct avec plusieurs angles de caméra et des replays instantanés.', en: 'Watch games live with multi-camera angles, real-time scores, and instant replays.' },
+  'home.expect.compete': { fr: 'Compétition', en: 'Compete' },
+  'home.expect.compete_desc': { fr: 'Inscrivez votre équipe et affrontez les meilleurs talents du football 7v7 au Canada.', en: 'Register your team and go up against the top 7v7 football talent in Canada.' },
+
+  // --- Home Page – How It Works ---
+  'home.how.label': { fr: 'Commencer', en: 'Get Started' },
+  'home.how.title': { fr: 'Comment Ça Marche', en: 'How It Works' },
+  'home.how.step1_title': { fr: 'Inscrivez-vous', en: 'Register' },
+  'home.how.step1_desc': { fr: 'Créez un compte, puis inscrivez-vous en tant que joueur ou enregistrez votre équipe pour le tournoi.', en: 'Create an account, then sign up as a player or register your team for the tournament.' },
+  'home.how.step2_title': { fr: 'Préparez-vous', en: 'Get Ready' },
+  'home.how.step2_desc': { fr: 'Consultez le calendrier, les terrains et les divisions. Construisez votre roster et préparez votre équipe.', en: 'Check the schedule, fields, and divisions. Build your roster and prepare your squad.' },
+  'home.how.step3_title': { fr: 'Compétitionnez', en: 'Compete' },
+  'home.how.step3_desc': { fr: 'Jouez en direct, montez dans les classements et capturez chaque moment du tournoi.', en: 'Play live, climb the leaderboard, and capture every moment of the tournament.' },
+
   // --- Home Page CTA ---
   'home.cta.title': { fr: 'Prêt à Compétitionner?', en: 'Ready to Compete?' },
   'home.cta.desc': { fr: "Inscrivez votre équipe ou inscrivez-vous en tant que joueur. Les places sont limitées — réservez la vôtre avant qu'il ne soit trop tard.", en: "Register your team or sign up as a player. Spots are limited — secure yours before they're gone." },

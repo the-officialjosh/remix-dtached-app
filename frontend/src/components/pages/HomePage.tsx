@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Trophy, Zap, Shield, Star, Search, ChevronRight, MapPin, Calendar,
-  Users, Play, ArrowRight, Flame, Target, Medal, Clock, Sparkles
+  Users, Play, ArrowRight, Flame, Target, Medal, Clock, Sparkles, Camera, Radio
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -360,219 +360,80 @@ export default function HomePage({
         </motion.section>
 
         {/* ═══════════════════════════════════════════════
-            SECTION 4 — Leaderboard Preview or Coming Soon
+            SECTION 4 — What to Expect
         ═══════════════════════════════════════════════ */}
-        {flags.leaderboard && (
-          <section className="space-y-8">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.leaderboard.performance')}</p>
-                <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('leaderboard.stat_leaders')}</h2>
-              </div>
-            </div>
+        <section className="space-y-10">
+          <div className="text-center max-w-2xl mx-auto">
+            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-3">{t('home.expect.label')}</p>
+            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.expect.title')}</h2>
+            <p className="text-zinc-400 mt-3 text-sm md:text-base">{t('home.expect.desc')}</p>
+          </div>
 
-            {hasData ? (
-              <>
-                {/* Category leader mini-cards */}
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                  {[
-                    { label: t('leaderboard.passing'), key: 'total_pass_yards', icon: Zap, color: 'text-blue-400' },
-                    { label: t('leaderboard.receiving'), key: 'total_yards', icon: Zap, color: 'text-yellow-400' },
-                    { label: t('leaderboard.touchdowns'), key: 'total_touchdowns', icon: Trophy, color: 'text-amber-400' },
-                    { label: t('leaderboard.receptions'), key: 'total_catches', icon: Star, color: 'text-pink-400' },
-                    { label: t('leaderboard.interceptions'), key: 'total_interceptions', icon: Shield, color: 'text-purple-400' },
-                    { label: t('leaderboard.sacks'), key: 'total_sacks', icon: Zap, color: 'text-red-400' },
-                  ].map((cat) => {
-                    const leader = [...players].sort((a, b) => (b[cat.key as keyof Player] as number || 0) - (a[cat.key as keyof Player] as number || 0))[0];
-                    return (
-                      <div
-                        key={cat.key}
-                        onClick={() => leader && onPlayerClick(leader)}
-                        className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 hover:border-yellow-500/50 transition-all cursor-pointer group relative overflow-hidden"
-                      >
-                        <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
-                          <cat.icon className="w-12 h-12" />
-                        </div>
-                        <p className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-500 mb-2">{cat.label}</p>
-                        {leader ? (
-                          <div className="flex items-center gap-2 relative z-10">
-                            <div className="w-8 h-8 rounded-lg overflow-hidden border border-zinc-800">
-                              <img src={leader.photo || `https://picsum.photos/seed/${leader.id}/100/100`} className="w-full h-full object-cover" />
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-black text-white italic uppercase tracking-tighter truncate w-16">{leader.name}</p>
-                              <p className={cn("text-lg font-mono font-black", cat.color)}>{leader[cat.key as keyof Player] as number || 0}</p>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-zinc-600 italic text-[8px]">{t('leaderboard.no_data')}</p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Top 3 leaderboard panels */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  {[
-                    { title: t('leaderboard.passing_leaders'), key: 'total_pass_yards', icon: Zap, isQB: true },
-                    { title: t('leaderboard.receiving_leaders'), key: 'total_yards', icon: Zap },
-                    { title: t('leaderboard.touchdown_leaders'), key: 'total_touchdowns', icon: Trophy },
-                    { title: t('leaderboard.reception_leaders'), key: 'total_catches', icon: Star },
-                  ].map((category) => {
-                    const isExpanded = expandedCategories[category.key];
-                    const displayedPlayers = [...players]
-                      .sort((a, b) => (b[category.key as keyof Player] as number || 0) - (a[category.key as keyof Player] as number || 0))
-                      .slice(0, isExpanded ? 20 : 3);
-
-                    return (
-                      <div key={category.key} className="bg-zinc-900/50 rounded-3xl border border-zinc-800 overflow-hidden">
-                        <div className="p-6 border-b border-zinc-800 flex items-center justify-between bg-zinc-800/20">
-                          <h3 className="text-lg font-bold text-white flex items-center gap-2 uppercase tracking-tighter italic">
-                            <category.icon className="w-5 h-5 text-yellow-500" />
-                            {category.title}
-                          </h3>
-                          <button
-                            onClick={() => toggleCategory(category.key)}
-                            className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.2em] hover:text-yellow-400 transition-colors"
-                          >
-                            {isExpanded ? t('leaderboard.show_less') : t('leaderboard.view_all')}
-                          </button>
-                        </div>
-                        <div className="divide-y divide-zinc-800">
-                          {displayedPlayers.map((player, idx) => {
-                            const cmpPct = player.total_pass_attempts ? Math.round((player.total_pass_completions || 0) / player.total_pass_attempts * 100) : 0;
-                            return (
-                              <div
-                                key={player.id}
-                                className="p-4 flex items-center justify-between hover:bg-zinc-800/30 transition-colors group cursor-pointer"
-                                onClick={() => onPlayerClick(player)}
-                              >
-                                <div className="flex items-center gap-4">
-                                  <span className="text-xl font-black text-zinc-800 italic w-6">{idx + 1 < 10 ? `0${idx + 1}` : idx + 1}</span>
-                                  <div className="w-10 h-10 rounded-full overflow-hidden border border-zinc-800 group-hover:border-yellow-500/50 transition-all">
-                                    <img
-                                      src={player.photo || `https://picsum.photos/seed/${player.id}/100/100`}
-                                      alt={player.name}
-                                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all"
-                                      referrerPolicy="no-referrer"
-                                    />
-                                  </div>
-                                  <div>
-                                    <p className="font-bold text-white group-hover:text-yellow-400 transition-colors">{player.name}</p>
-                                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{player.team_name}</p>
-                                  </div>
-                                </div>
-                                <div className="text-right">
-                                  <div className="font-mono text-lg font-black text-yellow-400">
-                                    {player[category.key as keyof Player] as number || 0}
-                                  </div>
-                                  {category.isQB && (
-                                    <p className="text-[9px] text-zinc-500 font-bold uppercase">
-                                      {player.total_pass_completions}/{player.total_pass_attempts} • {cmpPct}%
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              /* ── Empty state: no data yet ── */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { icon: Trophy, label: t('home.expect.leaderboard'), desc: t('home.expect.leaderboard_desc'), accent: 'from-yellow-500 to-amber-400', bg: 'bg-yellow-500/8', border: 'border-yellow-500/15', text: 'text-yellow-500' },
+              { icon: Users, label: t('home.expect.standings'), desc: t('home.expect.standings_desc'), accent: 'from-cyan-500 to-blue-400', bg: 'bg-cyan-500/8', border: 'border-cyan-500/15', text: 'text-cyan-400' },
+              { icon: Calendar, label: t('home.expect.schedule'), desc: t('home.expect.schedule_desc'), accent: 'from-green-500 to-emerald-400', bg: 'bg-green-500/8', border: 'border-green-500/15', text: 'text-green-400' },
+              { icon: Camera, label: t('home.expect.media'), desc: t('home.expect.media_desc'), accent: 'from-purple-500 to-violet-400', bg: 'bg-purple-500/8', border: 'border-purple-500/15', text: 'text-purple-400' },
+              { icon: Radio, label: t('home.expect.livestream'), desc: t('home.expect.livestream_desc'), accent: 'from-red-500 to-rose-400', bg: 'bg-red-500/8', border: 'border-red-500/15', text: 'text-red-400' },
+              { icon: Shield, label: t('home.expect.compete'), desc: t('home.expect.compete_desc'), accent: 'from-pink-500 to-rose-400', bg: 'bg-pink-500/8', border: 'border-pink-500/15', text: 'text-pink-400' },
+            ].map((feature, i) => (
               <motion.div
+                key={i}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                className="relative bg-zinc-900/50 border border-zinc-800 rounded-3xl p-12 md:p-16 text-center overflow-hidden"
+                transition={{ delay: i * 0.08 }}
+                className={cn("group relative rounded-2xl border overflow-hidden transition-all duration-300 hover:scale-[1.02]", feature.border)}
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/3 via-transparent to-cyan-500/3" />
-                <div className="relative space-y-4">
-                  <div className="w-16 h-16 mx-auto bg-zinc-800 rounded-2xl flex items-center justify-center">
-                    <Trophy className="w-8 h-8 text-yellow-500/50" />
+                <div className={cn("absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r", feature.accent)} />
+                <div className={cn("absolute inset-0", feature.bg)} />
+                <div className="relative p-6 space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-zinc-800/60 border border-zinc-700/30">
+                      <feature.icon className={cn("w-5 h-5", feature.text)} />
+                    </div>
+                    <h3 className="text-sm font-black text-white uppercase tracking-wider">{feature.label}</h3>
                   </div>
-                  <h3 className="text-2xl font-black text-white uppercase tracking-tight italic">{t('home.leaderboard.coming_soon')}</h3>
-                  <p className="text-sm text-zinc-500 max-w-md mx-auto">
-                    {t('home.leaderboard.coming_soon_desc')}
-                  </p>
-                  <button
-                    onClick={() => onRegister()}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-500/10 border border-yellow-500/30 text-yellow-500 font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-yellow-500/20 transition-all mt-4"
-                  >
-                    {t('home.leaderboard.register_team')} <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  <p className="text-xs text-zinc-400 leading-relaxed">{feature.desc}</p>
                 </div>
               </motion.div>
-            )}
-          </section>
-        )}
+            ))}
+          </div>
+        </section>
 
         {/* ═══════════════════════════════════════════════
-            SECTION 5 — Team Rankings (if data exists)
+            SECTION 5 — How It Works
         ═══════════════════════════════════════════════ */}
-        {flags.standings && teams.length > 0 && (
-          <section className="space-y-6">
-            <div>
-               <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.rankings.label')}</p>
-              <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('leaderboard.team_rankings')}</h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[...teams]
-                .sort((a, b) => b.pts - a.pts || b.pd - a.pd)
-                .map((team, idx) => (
-                  <motion.div
-                    key={team.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: idx * 0.05 }}
-                    onClick={() => onTeamClick(team)}
-                    className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 hover:border-yellow-500/50 transition-all cursor-pointer group relative overflow-hidden"
-                  >
-                    <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
-                      <Trophy className="w-24 h-24" />
-                    </div>
+        <section className="space-y-10">
+          <div className="text-center">
+            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-3">{t('home.how.label')}</p>
+            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.how.title')}</h2>
+          </div>
 
-                    <div className="flex items-start justify-between mb-6">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center text-xl font-black text-white border border-zinc-700 group-hover:border-yellow-500/50 transition-all">
-                          {team.name[0]}
-                        </div>
-                        <div>
-                          <h4 className="text-lg font-black text-white italic uppercase tracking-tighter">{team.name}</h4>
-                          <p className="text-[10px] text-yellow-500 font-bold uppercase tracking-widest">{team.division} {t('home.rankings.division')}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-2xl font-black text-zinc-800 italic group-hover:text-yellow-500/20 transition-colors">
-                          {idx + 1}{idx === 0 ? 'st' : idx === 1 ? 'nd' : idx === 2 ? 'rd' : 'th'}
-                        </p>
-                      </div>
-                    </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            {[
+              { step: '01', title: t('home.how.step1_title'), desc: t('home.how.step1_desc'), accent: 'text-yellow-500', border: 'border-yellow-500/20' },
+              { step: '02', title: t('home.how.step2_title'), desc: t('home.how.step2_desc'), accent: 'text-cyan-400', border: 'border-cyan-500/20' },
+              { step: '03', title: t('home.how.step3_title'), desc: t('home.how.step3_desc'), accent: 'text-green-400', border: 'border-green-500/20' },
+            ].map((item, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className={cn("relative bg-zinc-900/40 border rounded-2xl p-8 text-center space-y-4", item.border)}
+              >
+                <span className={cn("text-5xl font-black italic", item.accent, "opacity-20")}>{item.step}</span>
+                <h3 className="text-base font-black text-white uppercase tracking-wider">{item.title}</h3>
+                <p className="text-xs text-zinc-400 leading-relaxed">{item.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
 
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/50 text-center">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('leaderboard.record')}</p>
-                        <p className="text-sm font-mono text-white font-bold">{team.wins}-{team.losses}</p>
-                      </div>
-                      <div className="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/50 text-center">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('leaderboard.pts')}</p>
-                        <p className="text-sm font-mono text-yellow-400 font-bold">{team.pf}</p>
-                      </div>
-                      <div className="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/50 text-center">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('leaderboard.allowed')}</p>
-                        <p className="text-sm font-mono text-red-400 font-bold">{team.pa}</p>
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-            </div>
-          </section>
-        )}
+
 
         {/* ═══════════════════════════════════════════════
             SECTION 6 — Final CTA
