@@ -462,6 +462,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'player.card_active': { fr: 'Active ✓', en: 'Active ✓' },
   'player.card_required': { fr: 'Requise', en: 'Required' },
   'player.card_covered': { fr: 'Couverte (Auto-Payée)', en: 'Covered (Self-Paid)' },
+  'player.payment_success_title': { fr: 'Paiement Réussi !', en: 'Payment Successful!' },
+  'player.payment_success_desc': { fr: 'Votre Carte de Joueur est en cours d\'activation...', en: 'Your Player Card is being activated. This may take a moment...' },
   'player.card_unpaid': { fr: 'Non payée — Paiement requis pour les événements', en: 'Unpaid — Payment required for events' },
   'player.pay_now': { fr: 'Payer Maintenant', en: 'Pay Now' },
   'player.action_items': { fr: 'Actions et Alertes', en: 'Action Items & Alerts' },

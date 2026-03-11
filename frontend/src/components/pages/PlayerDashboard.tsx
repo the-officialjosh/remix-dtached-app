@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight } from 'lucide-react';
+import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -30,6 +30,7 @@ export default function PlayerDashboard() {
   const [pricingTiers, setPricingTiers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -86,11 +87,41 @@ export default function PlayerDashboard() {
     };
   }, [token, refreshKey]);
 
+  // ── Payment success detection ──
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('payment') === 'success') {
+      // Clean the URL immediately
+      window.history.replaceState({}, '', window.location.pathname);
+      setPaymentSuccess(true);
+      setActiveTab('home');
+      // Poll to pick up the webhook update (may take a second)
+      let attempts = 0;
+      const poll = setInterval(async () => {
+        attempts++;
+        try {
+          const res = await fetch(`${API}/players/me`, { headers: { Authorization: `Bearer ${token}` } });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.isVerified || data.is_verified) {
+              clearInterval(poll);
+              setRefreshKey(k => k + 1);
+            }
+          }
+        } catch {}
+        if (attempts >= 10) clearInterval(poll); // stop after ~10s
+      }, 1000);
+      // Auto-dismiss success banner after 8s
+      setTimeout(() => setPaymentSuccess(false), 8000);
+      return () => clearInterval(poll);
+    }
+  }, []);
+
   const refreshDashboard = () => {
     setRefreshKey((key) => key + 1);
   };
 
-  if (loading) {
+  if (loading && !paymentSuccess) {
     return (
       <div className="flex justify-center py-12">
         <div className="w-8 h-8 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
@@ -104,6 +135,22 @@ export default function PlayerDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Payment Success Banner */}
+      {paymentSuccess && (
+        <div className="relative overflow-hidden bg-gradient-to-r from-green-500/20 via-green-500/10 to-green-500/20 border border-green-500/30 rounded-2xl p-5 animate-pulse">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-green-400" />
+            </div>
+            <div>
+              <p className="text-green-400 font-black text-sm uppercase tracking-wider">{t('player.payment_success_title') || 'Payment Successful!'}</p>
+              <p className="text-green-300/70 text-xs mt-0.5">{t('player.payment_success_desc') || 'Your Player Card is being activated. This may take a moment...'}</p>
+            </div>
+          </div>
+          <button onClick={() => setPaymentSuccess(false)} className="absolute top-3 right-3 text-green-500/50 hover:text-green-400 transition-colors">✕</button>
+        </div>
+      )}
+
       {/* Header Overview */}
       <div className="flex items-center gap-6 bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
         <div className="w-16 h-16 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
