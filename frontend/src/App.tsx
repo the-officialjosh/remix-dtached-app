@@ -48,7 +48,6 @@ function AppContent() {
   const [publishedEvents, setPublishedEvents] = useState<any[]>([]);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<TeamStandings | null>(null);
-  const [isPremium, setIsPremium] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<{ id: number; msg: string }[]>([]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
@@ -227,7 +226,7 @@ function AppContent() {
 
               {activeTab === 'media' && (
                 <motion.div key="media" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <MediaPage isPremium={isPremium} onUnlock={() => setIsPremium(true)} />
+                  <MediaPage />
                 </motion.div>
               )}
 

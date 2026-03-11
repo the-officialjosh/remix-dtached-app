@@ -611,6 +611,12 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'media.premium_active': { fr: 'Premium Actif', en: 'Premium Active' },
   'media.coming_soon': { fr: 'Médias Bientôt Disponibles', en: 'Media Coming Soon' },
   'media.coming_soon_desc': { fr: 'Les photos et vidéos du tournoi seront disponibles ici pendant l\'événement. Revenez bientôt!', en: 'Tournament photos and videos will be available here during the event. Check back soon!' },
+  'media.photos_label': { fr: 'Photos', en: 'Photos' },
+  'media.photos_desc': { fr: 'Photos haute qualité de chaque match et moment fort.', en: 'High quality photos from every game and highlight moment.' },
+  'media.videos_label': { fr: 'Vidéos', en: 'Videos' },
+  'media.videos_desc': { fr: 'Replays complets et résumés vidéo de chaque match.', en: 'Full replays and video recaps of every game.' },
+  'media.highlights_label': { fr: 'Faits Saillants', en: 'Highlights' },
+  'media.highlights_desc': { fr: 'Les meilleurs jeux et moments du tournoi compilés.', en: 'Best plays and top moments from the tournament compiled.' },
 
   // ─── Live Page ───
   'live.title': { fr: 'Diffusion en Direct', en: 'Livestream' },
@@ -623,6 +629,12 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'live.coming_soon_desc': { fr: 'Les diffusions en direct des matchs seront disponibles ici pendant le tournoi. Restez à l\'affût!', en: 'Live game streams will be available here during the tournament. Stay tuned!' },
   'live.no_streams': { fr: 'Aucune diffusion en cours', en: 'No Live Streams' },
   'live.check_back': { fr: 'Revenez pendant les matchs pour les flux en direct.', en: 'Check back during games for live streams.' },
+  'live.multi_cam': { fr: 'Multi-Caméras', en: 'Multi-Camera' },
+  'live.multi_cam_desc': { fr: 'Diffusion simultanée depuis plusieurs angles de caméra.', en: 'Simultaneous broadcast from multiple camera angles.' },
+  'live.real_time': { fr: 'Temps Réel', en: 'Real-Time' },
+  'live.real_time_desc': { fr: 'Scores et statistiques mis à jour en temps réel.', en: 'Scores and stats updated in real-time as plays happen.' },
+  'live.replays': { fr: 'Replays', en: 'Instant Replays' },
+  'live.replays_desc': { fr: 'Revoyez les jeux clés avec des replays instantanés.', en: 'Review key plays with instant replay functionality.' },
 
   // ─── Staff Dashboard ───
   'staff.console': { fr: 'Console du Personnel', en: 'Staff Console' },

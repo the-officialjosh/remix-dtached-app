@@ -12,8 +12,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
-import { useFeatureFlags } from '../../lib/useFeatureFlags';
-import type { FeatureFlags } from '../../lib/useFeatureFlags';
+
 
 interface MobileNavProps {
   activeTab: string;

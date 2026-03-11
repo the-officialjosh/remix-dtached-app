@@ -18,7 +18,6 @@ import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
 import NotificationBell from '../NotificationBell';
-import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
 interface HeaderProps {
   activeTab: string;
@@ -30,7 +29,6 @@ interface HeaderProps {
 export default function Header({ activeTab, setActiveTab, tournamentType, setTournamentType }: HeaderProps) {
   const { t } = useLanguage();
   const { user, isAuthenticated, isAdmin, isCoach, logout } = useAuth();
-  const flags = useFeatureFlags();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
