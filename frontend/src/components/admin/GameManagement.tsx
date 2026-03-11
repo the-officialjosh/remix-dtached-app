@@ -3,10 +3,12 @@ import { Plus, Save, Edit2, Zap, Video, Camera, Link, Upload, Gamepad2 } from 'l
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, Game } from '../../types';
 import { API_URL as API } from '../../lib/api';
+import { useLanguage } from '../../lib/LanguageContext';
 
 type Section = 'matchups' | 'stats' | 'livestream';
 
 const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandings[]; games: Game[]; players?: Player[]; onUpdate: () => void }) => {
+  const { t } = useLanguage();
   const [editingGame, setEditingGame] = useState<Partial<Game> | null>(null);
   const [section, setSection] = useState<Section>('matchups');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -184,25 +186,25 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
             <form onSubmit={handleSaveGame} className="bg-zinc-800/50 p-6 rounded-3xl border border-zinc-700 space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.home_team_id || ''} onChange={e => setEditingGame({...editingGame, home_team_id: parseInt(e.target.value)})}>
-                  <option value="">Home Team</option>
+                  <option value="">{t('game.home_team')}</option>
                   {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
                 <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.away_team_id || ''} onChange={e => setEditingGame({...editingGame, away_team_id: parseInt(e.target.value)})}>
-                  <option value="">Away Team</option>
+                  <option value="">{t('game.away_team')}</option>
                   {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
                 <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.field || ''} onChange={e => setEditingGame({...editingGame, field: e.target.value})}>
-                  <option value="">Select Field</option>
+                  <option value="">{t('game.select_field')}</option>
                   {['Field 1','Field 2','Field 3','Field 4','Field 5'].map(f => <option key={f} value={f}>{f}</option>)}
                 </select>
                 <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.type || '7v7'} onChange={e => setEditingGame({...editingGame, type: e.target.value as any})}>
                   <option value="7v7">7v7</option>
-                  <option value="Flag">Flag</option>
+                  <option value="Flag">{t('game.flag')}</option>
                 </select>
                 <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.status || 'scheduled'} onChange={e => setEditingGame({...editingGame, status: e.target.value as any})}>
-                  <option value="scheduled">Scheduled</option>
-                  <option value="live">Live</option>
-                  <option value="finished">Finished</option>
+                  <option value="scheduled">{t('game.scheduled')}</option>
+                  <option value="live">{t('game.live')}</option>
+                  <option value="finished">{t('game.finished')}</option>
                 </select>
                 <input type="datetime-local" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.start_time?.slice(0, 16) || ''} onChange={e => setEditingGame({...editingGame, start_time: e.target.value})} />
                 <div className="flex items-center gap-2">
@@ -251,7 +253,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
             onChange={e => setSelectedPlayerId(parseInt(e.target.value))}
             required
           >
-            <option value="">Select Player to Update</option>
+            <option value="">{t('game.select_player')}</option>
             {allPlayers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.team_name})</option>)}
           </select>
 
@@ -282,7 +284,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               const game = games.find(g => g.id === id);
               if (game) { setStreamUrl(game.stream_url || ''); setHomeScore(game.home_score || 0); setAwayScore(game.away_score || 0); }
             }} required>
-              <option value="">Select Game</option>
+              <option value="">{t('game.select_game')}</option>
               {games.map(g => <option key={g.id} value={g.id}>{g.home_team} vs {g.away_team} — {g.field} ({g.status})</option>)}
             </select>
 
@@ -327,8 +329,8 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               <input placeholder="Media URL (image or video link)" value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" required />
             </div>
             <select value={mediaType} onChange={e => setMediaType(e.target.value as 'photo' | 'video')} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white">
-              <option value="photo">Photo</option>
-              <option value="video">Video</option>
+              <option value="photo">{t('game.photo')}</option>
+              <option value="video">{t('game.video')}</option>
             </select>
             <button type="submit" className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all flex items-center justify-center gap-2">
               <Upload className="w-5 h-5" /> Upload Media

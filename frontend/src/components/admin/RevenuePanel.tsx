@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useLanguage } from '../../lib/LanguageContext';
 
 export default function RevenuePanel() {
+  const { t } = useLanguage();
   const [summary, setSummary] = useState<any>(null);
   const [payments, setPayments] = useState<any[]>([]);
   const [unpaidPlayers, setUnpaidPlayers] = useState<any[]>([]);
@@ -125,9 +127,9 @@ export default function RevenuePanel() {
               onChange={e => setTypeFilter(e.target.value)}
               className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white"
             >
-              <option value="">All Types</option>
-              <option value="PLAYER_CARD">Player Card</option>
-              <option value="TEAM_ENTRY">Team Entry</option>
+              <option value="">{t('filter.all_types')}</option>
+              <option value="PLAYER_CARD">{t('revenue.player_card')}</option>
+              <option value="TEAM_ENTRY">{t('revenue.team_entry')}</option>
             </select>
           </div>
         </div>

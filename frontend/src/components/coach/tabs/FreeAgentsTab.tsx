@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 export default function FreeAgentsTab({ team }: { team: any }) {
+  const { t } = useLanguage();
   const [agents, setAgents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [interestSent, setInterestSent] = useState<Set<number>>(new Set());
@@ -197,7 +199,7 @@ export default function FreeAgentsTab({ team }: { team: any }) {
             value={searchParams.position}
             onChange={(e) => setSearchParams({ ...searchParams, position: e.target.value })}
           >
-            <option value="">All Positions</option>
+            <option value="">{t('filter.all_positions')}</option>
             {['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'ATH'].map(pos => (
               <option key={pos} value={pos}>{pos}</option>
             ))}

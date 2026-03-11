@@ -254,6 +254,58 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'common.close': { fr: 'Fermer', en: 'Close' },
   'common.verify': { fr: 'Vérifier', en: 'Verify' },
 
+  // ─── Roles ───
+  'role.admin': { fr: 'Admin', en: 'Admin' },
+  'role.staff': { fr: 'Personnel', en: 'Staff' },
+  'role.coach': { fr: 'Entraîneur', en: 'Coach' },
+  'role.head_coach': { fr: 'Entraîneur-Chef', en: 'Head Coach' },
+  'role.assistant_coach': { fr: 'Entraîneur Adjoint', en: 'Assistant Coach' },
+  'role.team_manager': { fr: "Gérant d'Équipe", en: 'Team Manager' },
+  'role.player': { fr: 'Joueur', en: 'Player' },
+
+  // ─── Filters / Dropdowns ───
+  'filter.all_roles': { fr: 'Tous les Rôles', en: 'All Roles' },
+  'filter.all_statuses': { fr: 'Tous les Statuts', en: 'All Statuses' },
+  'filter.all_positions': { fr: 'Toutes les Positions', en: 'All Positions' },
+  'filter.all_teams': { fr: 'Toutes les Équipes', en: 'All Teams' },
+  'filter.all_verification': { fr: 'Toute Vérification', en: 'All Verification' },
+  'filter.all_types': { fr: 'Tous les Types', en: 'All Types' },
+  'filter.no_team': { fr: 'Aucune Équipe', en: 'No Team' },
+
+  // ─── Event Types ───
+  'event_type.tournament': { fr: 'Tournoi', en: 'Tournament' },
+  'event_type.camp': { fr: 'Camp', en: 'Camp' },
+  'event_type.showcase': { fr: 'Vitrine', en: 'Showcase' },
+  'event_type.combine': { fr: 'Combine', en: 'Combine' },
+
+  // ─── Game Management ───
+  'game.home_team': { fr: 'Équipe Locale', en: 'Home Team' },
+  'game.away_team': { fr: 'Équipe Visiteur', en: 'Away Team' },
+  'game.select_field': { fr: 'Sélectionner un Terrain', en: 'Select Field' },
+  'game.select_player': { fr: 'Sélectionner un Joueur', en: 'Select Player to Update' },
+  'game.select_game': { fr: 'Sélectionner un Match', en: 'Select Game' },
+  'game.scheduled': { fr: 'Prévu', en: 'Scheduled' },
+  'game.live': { fr: 'En Direct', en: 'Live' },
+  'game.finished': { fr: 'Terminé', en: 'Finished' },
+  'game.flag': { fr: 'Flag', en: 'Flag' },
+  'game.photo': { fr: 'Photo', en: 'Photo' },
+  'game.video': { fr: 'Vidéo', en: 'Video' },
+
+  // ─── Revenue ───
+  'revenue.player_card': { fr: 'Carte Joueur', en: 'Player Card' },
+  'revenue.team_entry': { fr: 'Inscription Équipe', en: 'Team Entry' },
+
+  // ─── Form Fields ───
+  'form.gender': { fr: 'Sexe', en: 'Gender' },
+  'form.position': { fr: 'Position', en: 'Position' },
+  'form.jersey_size': { fr: 'Taille du Maillot', en: 'Jersey Size' },
+  'form.shorts_size': { fr: 'Taille du Short', en: 'Shorts Size' },
+  'form.category': { fr: 'Catégorie', en: 'Category' },
+  'form.male': { fr: 'Homme', en: 'Male' },
+  'form.female': { fr: 'Femme', en: 'Female' },
+  'form.boy': { fr: 'Garçon', en: 'Boy' },
+  'form.girl': { fr: 'Fille', en: 'Girl' },
+
   // ─── Auth: Login ───
   'auth.welcome_back': { fr: 'Bon Retour', en: 'Welcome Back' },
   'auth.sign_in_subtitle': { fr: 'Connectez-vous à votre compte Dtached', en: 'Sign in to your Dtached account' },

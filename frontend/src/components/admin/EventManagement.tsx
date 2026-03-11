@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, ChevronUp, Check, X, Image, Copy, Tent, Award } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { API_URL as API } from '../../lib/api';
+import { useLanguage } from '../../lib/LanguageContext';
 
 interface TournamentEvent {
   id: number; name: string; description?: string; location?: string; address?: string;
@@ -34,6 +35,7 @@ const EVENT_TEMPLATES: Record<string, Partial<typeof EMPTY_FORM>> = {
 const EMPTY_FORM = { name: '', description: '', location: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', status: 'DRAFT', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '', bannerUrl: '' };
 
 export default function EventManagement() {
+  const { t } = useLanguage();
   const token = localStorage.getItem('dtached_token');
   const [events, setEvents] = useState<TournamentEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -364,10 +366,10 @@ export default function EventManagement() {
               <input type="date" value={form.registrationDeadline} onChange={e => setForm({ ...form, registrationDeadline: e.target.value })} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             </div>
             <select value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none">
-              <option value="TOURNAMENT">Tournament</option>
-              <option value="CAMP">Camp</option>
-              <option value="SHOWCASE">Showcase</option>
-              <option value="COMBINE">Combine</option>
+              <option value="TOURNAMENT">{t('event_type.tournament')}</option>
+              <option value="CAMP">{t('event_type.camp')}</option>
+              <option value="SHOWCASE">{t('event_type.showcase')}</option>
+              <option value="COMBINE">{t('event_type.combine')}</option>
             </select>
             <select value={form.format} onChange={e => setForm({ ...form, format: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none">
               <option value="7v7">7v7</option>
@@ -516,7 +518,7 @@ export default function EventManagement() {
                         <div><label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">End Date</label><input type="date" value={editForm.endDate} onChange={e => setEditForm({ ...editForm, endDate: e.target.value })} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" /></div>
                         <div><label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Reg. Deadline</label><input type="date" value={editForm.registrationDeadline} onChange={e => setEditForm({ ...editForm, registrationDeadline: e.target.value })} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" /></div>
                         <select value={editForm.eventType} onChange={e => setEditForm({ ...editForm, eventType: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none">
-                          <option value="TOURNAMENT">Tournament</option><option value="CAMP">Camp</option><option value="SHOWCASE">Showcase</option><option value="COMBINE">Combine</option>
+                          <option value="TOURNAMENT">{t('event_type.tournament')}</option><option value="CAMP">{t('event_type.camp')}</option><option value="SHOWCASE">{t('event_type.showcase')}</option><option value="COMBINE">{t('event_type.combine')}</option>
                         </select>
                         <select value={editForm.format} onChange={e => setEditForm({ ...editForm, format: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none">
                           <option value="7v7">7v7</option><option value="5v5">5v5</option><option value="11v11">11v11</option>

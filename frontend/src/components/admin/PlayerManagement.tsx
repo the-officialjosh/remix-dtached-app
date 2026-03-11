@@ -3,11 +3,13 @@ import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCirc
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
+import { useLanguage } from '../../lib/LanguageContext';
 
 const STATUSES = ['', 'ON_TEAM', 'FREE_AGENT', 'PENDING_TRANSFER', 'PENDING_MATCH', 'INACTIVE'];
 const POSITIONS = ['', 'QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH'];
 
 const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
+  const { t } = useLanguage();
   const [editingPlayer, setEditingPlayer] = useState<any | null>(null);
   const [allPlayers, setAllPlayers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,7 +154,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           onChange={e => setStatusFilter(e.target.value)}
           className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-xs text-white"
         >
-          <option value="">All Statuses</option>
+          <option value="">{t('filter.all_statuses')}</option>
           {STATUSES.filter(Boolean).map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
         </select>
         <select
@@ -160,7 +162,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           onChange={e => setPositionFilter(e.target.value)}
           className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-xs text-white"
         >
-          <option value="">All Positions</option>
+          <option value="">{t('filter.all_positions')}</option>
           {POSITIONS.filter(Boolean).map(p => <option key={p} value={p}>{p}</option>)}
         </select>
         <select
@@ -168,7 +170,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           onChange={e => setTeamFilter(e.target.value)}
           className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-xs text-white"
         >
-          <option value="">All Teams</option>
+          <option value="">{t('filter.all_teams')}</option>
           {teams.map(t => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
         </select>
         <select
@@ -176,9 +178,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           onChange={e => setVerifiedFilter(e.target.value)}
           className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-xs text-white"
         >
-          <option value="">All Verification</option>
-          <option value="VERIFIED">Verified</option>
-          <option value="UNVERIFIED">Unverified</option>
+          <option value="">{t('filter.all_verification')}</option>
+          <option value="VERIFIED">{t('common.verified')}</option>
+          <option value="UNVERIFIED">{t('common.unverified')}</option>
         </select>
         <button onClick={loadPlayers} className="text-zinc-500 hover:text-white p-1"><RefreshCw className="w-4 h-4" /></button>
       </div>
@@ -224,7 +226,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                 setEditingPlayer({...editingPlayer, team_id: team?.id || null, teamId: team?.id || null});
               }}
             >
-              <option value="">No Team</option>
+              <option value="">{t('filter.no_team')}</option>
               {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
             <input
@@ -239,8 +241,8 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
               value={editingPlayer.gender || 'Boy'}
               onChange={e => setEditingPlayer({...editingPlayer, gender: e.target.value})}
             >
-              <option value="Boy">Boy</option>
-              <option value="Girl">Girl</option>
+              <option value="Boy">{t('form.boy')}</option>
+              <option value="Girl">{t('form.girl')}</option>
             </select>
           </div>
           <div className="flex justify-end gap-3">

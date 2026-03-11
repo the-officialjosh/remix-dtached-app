@@ -2,8 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 
 export default function AdminSettings() {
+  const { t } = useLanguage();
   const token = localStorage.getItem('dtached_token');
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const { user, refreshUser, changePassword } = useAuth();

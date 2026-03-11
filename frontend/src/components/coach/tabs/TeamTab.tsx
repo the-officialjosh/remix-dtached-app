@@ -3,8 +3,10 @@ import { Edit3, Save, Shield, Check, Copy, AlertTriangle, Users, Trash2, ArrowRi
 import { API_URL as API, uploadImage } from '../../../lib/api';
 import { formatStaffRole } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () => void }) {
+  const { t } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -303,8 +305,8 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
                           disabled={isLoading}
                           className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-[10px] text-white font-bold uppercase outline-none cursor-pointer disabled:opacity-50"
                         >
-                          <option value="ASSISTANT_COACH">Assistant Coach</option>
-                          <option value="TEAM_MANAGER">Team Manager</option>
+                          <option value="ASSISTANT_COACH">{t('role.assistant_coach')}</option>
+                          <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
                         </select>
 
                         {/* Transfer Leadership — with inline confirm */}

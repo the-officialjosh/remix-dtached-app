@@ -6,6 +6,7 @@ import {
   UserCog, ChevronDown, ArrowRightLeft
 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useLanguage } from '../../lib/LanguageContext';
 
 type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
 
@@ -25,6 +26,7 @@ import type { Player } from '../../types';
 import { useAuth } from '../../lib/AuthContext';
 
 export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const token = localStorage.getItem('dtached_token');
   const [tab, setTab] = useState<Tab>('overview');
@@ -915,9 +917,9 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                               onChange={e => changeStaffRole(s.id, e.target.value)}
                               className="bg-zinc-900 border border-zinc-700 rounded-lg text-[10px] text-white px-2 py-1"
                             >
-                              <option value="HEAD_COACH">Head Coach</option>
-                              <option value="ASSISTANT_COACH">Assistant Coach</option>
-                              <option value="TEAM_MANAGER">Team Manager</option>
+                              <option value="HEAD_COACH">{t('role.head_coach')}</option>
+                              <option value="ASSISTANT_COACH">{t('role.assistant_coach')}</option>
+                              <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
                             </select>
                             <button onClick={() => removeStaffMember(s.id)} className="px-2 py-1 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20">Remove</button>
                             <button onClick={() => transferLeadership(s.id)} className="px-2 py-1 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20" title="Transfer Head Coach role">

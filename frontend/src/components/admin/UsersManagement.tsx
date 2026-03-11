@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useLanguage } from '../../lib/LanguageContext';
 
 export default function UsersManagement() {
+  const { t } = useLanguage();
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
@@ -126,12 +128,12 @@ export default function UsersManagement() {
           onChange={e => setRoleFilter(e.target.value)}
           className="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm text-white"
         >
-          <option value="">All Roles</option>
-          <option value="ADMIN">Admin</option>
-          <option value="STAFF">Staff</option>
-          <option value="COACH">Coach</option>
-          <option value="TEAM_MANAGER">Team Manager</option>
-          <option value="PLAYER">Player</option>
+          <option value="">{t('filter.all_roles')}</option>
+          <option value="ADMIN">{t('role.admin')}</option>
+          <option value="STAFF">{t('role.staff')}</option>
+          <option value="COACH">{t('role.coach')}</option>
+          <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
+          <option value="PLAYER">{t('role.player')}</option>
         </select>
         <button
           onClick={loadUsers}
@@ -167,11 +169,11 @@ export default function UsersManagement() {
                 onChange={e => changeRole(selectedUser.id, e.target.value)}
                 className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white"
               >
-                <option value="ADMIN">Admin</option>
-                <option value="STAFF">Staff</option>
-                <option value="COACH">Coach</option>
-                <option value="TEAM_MANAGER">Team Manager</option>
-                <option value="PLAYER">Player</option>
+                <option value="ADMIN">{t('role.admin')}</option>
+                <option value="STAFF">{t('role.staff')}</option>
+                <option value="COACH">{t('role.coach')}</option>
+                <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
+                <option value="PLAYER">{t('role.player')}</option>
               </select>
             </div>
             <div className="space-y-1">

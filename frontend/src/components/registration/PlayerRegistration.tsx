@@ -249,7 +249,7 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
               {formData.event_type === 'camp' && (
                 <>
                   <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", formData.jersey_size ? "text-white" : "text-zinc-500")} value={formData.jersey_size} onChange={e => setFormData({...formData, jersey_size: e.target.value})}>
-                    <option value="" disabled>Jersey Size</option>
+                    <option value="" disabled>{t('form.jersey_size')}</option>
                     <option value="YS">Youth Small (YS)</option>
                     <option value="YM">Youth Medium (YM)</option>
                     <option value="YL">Youth Large (YL)</option>
@@ -261,7 +261,7 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
                     <option value="3XL">3X-Large (3XL)</option>
                   </select>
                   <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", formData.shorts_size ? "text-white" : "text-zinc-500")} value={formData.shorts_size} onChange={e => setFormData({...formData, shorts_size: e.target.value})}>
-                    <option value="" disabled>Shorts Size</option>
+                    <option value="" disabled>{t('form.shorts_size')}</option>
                     <option value="YS">Youth Small (YS)</option>
                     <option value="YM">Youth Medium (YM)</option>
                     <option value="YL">Youth Large (YL)</option>

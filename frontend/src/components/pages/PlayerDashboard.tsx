@@ -1226,6 +1226,7 @@ function SettingsTab({ player, token, onRefresh }: any) {
 const SETUP_POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 
 function ProfileSetupForm({ onComplete }: { onComplete: () => void }) {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const token = localStorage.getItem('dtached_token');
   const [form, setForm] = useState({
@@ -1300,14 +1301,14 @@ function ProfileSetupForm({ onComplete }: { onComplete: () => void }) {
             onChange={e => setForm({ ...form, dob: e.target.value })}
           />
           <select className={selectClass(form.gender)} value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
-            <option value="" disabled>Gender *</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
+            <option value="" disabled>{t('form.gender')} *</option>
+            <option value="Male">{t('form.male')}</option>
+            <option value="Female">{t('form.female')}</option>
           </select>
         </div>
 
         <select className={selectClass(form.position)} value={form.position} onChange={e => setForm({ ...form, position: e.target.value })}>
-          <option value="" disabled>Position *</option>
+          <option value="" disabled>{t('form.position')} *</option>
           {SETUP_POSITIONS.map(p => <option key={p} value={p}>{p}</option>)}
         </select>
 

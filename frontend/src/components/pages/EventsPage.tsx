@@ -172,10 +172,10 @@ export default function EventsPage() {
                 <input placeholder="Last Name *" value={form.lastName} onChange={e => setForm({...form, lastName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
                 <input type="date" placeholder="Date of Birth" value={form.dob} onChange={e => setForm({...form, dob: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.dob ? "text-white" : "text-zinc-500")} />
                 <select value={form.gender} onChange={e => setForm({...form, gender: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.gender ? "text-white" : "text-zinc-500")}>
-                  <option value="" disabled>Gender</option><option value="Boy">Boy</option><option value="Girl">Girl</option>
+                  <option value="" disabled>{t('form.gender')}</option><option value="Boy">{t('form.boy')}</option><option value="Girl">{t('form.girl')}</option>
                 </select>
                 <select value={form.position} onChange={e => setForm({...form, position: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.position ? "text-white" : "text-zinc-500")}>
-                  <option value="" disabled>Position</option><option value="QB">QB</option><option value="WR">WR</option><option value="RB">RB</option><option value="DB">DB</option><option value="LB">LB</option>
+                  <option value="" disabled>{t('form.position')}</option><option value="QB">QB</option><option value="WR">WR</option><option value="RB">RB</option><option value="DB">DB</option><option value="LB">LB</option>
                 </select>
                 {isTournament && (
                   <>
@@ -186,11 +186,11 @@ export default function EventsPage() {
                 {isCamp && (
                   <>
                     <select value={form.jerseySize} onChange={e => setForm({...form, jerseySize: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.jerseySize ? "text-white" : "text-zinc-500")}>
-                      <option value="" disabled>Jersey Size</option>
+                      <option value="" disabled>{t('form.jersey_size')}</option>
                       {['YS','YM','YL','S','M','L','XL','2XL','3XL'].map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                     <select value={form.shortsSize} onChange={e => setForm({...form, shortsSize: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.shortsSize ? "text-white" : "text-zinc-500")}>
-                      <option value="" disabled>Shorts Size</option>
+                      <option value="" disabled>{t('form.shorts_size')}</option>
                       {['YS','YM','YL','S','M','L','XL','2XL','3XL'].map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </>
@@ -274,7 +274,7 @@ export default function EventsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <input placeholder="Team Name" value={form.teamName} onChange={e => setForm({...form, teamName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
                   <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.category ? "text-white" : "text-zinc-500")}>
-                    <option value="" disabled>Category</option><option value="Elite">Elite</option><option value="16U">16U</option><option value="14U">14U</option>
+                    <option value="" disabled>{t('form.category')}</option><option value="Elite">Elite</option><option value="16U">16U</option><option value="14U">14U</option>
                   </select>
                 </div>
               )}
