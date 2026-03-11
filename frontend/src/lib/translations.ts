@@ -74,6 +74,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'home.cta.events': { fr: 'Voir les Événements', en: 'View Events' },
 
   // --- Leaderboard ---
+  'leaderboard.title': { fr: 'Classement', en: 'Leaderboard' },
+  'leaderboard.subtitle': { fr: 'Suivez les meilleurs joueurs et meneurs du tournoi.', en: 'Track the top players and stat leaders of the tournament.' },
   'leaderboard.passing': { fr: 'Passes (Yds)', en: 'Passing Yds' },
   'leaderboard.receiving': { fr: 'Réception (Yds)', en: 'Receiving Yds' },
   'leaderboard.touchdowns': { fr: 'Touchés', en: 'Touchdowns' },

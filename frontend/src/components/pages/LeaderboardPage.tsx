@@ -160,18 +160,25 @@ export default function LeaderboardPage({
     );
   }
 
+  const STAT_CATS = [
+    { label: t('leaderboard.passing'), key: 'total_pass_yards', icon: Zap, accent: 'from-blue-500 to-cyan-400', bg: 'bg-blue-500/8', border: 'border-blue-500/20', text: 'text-blue-400' },
+    { label: t('leaderboard.receiving'), key: 'total_yards', icon: TrendingUp, accent: 'from-yellow-500 to-amber-400', bg: 'bg-yellow-500/8', border: 'border-yellow-500/20', text: 'text-yellow-400' },
+    { label: t('leaderboard.touchdowns'), key: 'total_touchdowns', icon: Trophy, accent: 'from-amber-500 to-orange-400', bg: 'bg-amber-500/8', border: 'border-amber-500/20', text: 'text-amber-400' },
+    { label: t('leaderboard.receptions'), key: 'total_catches', icon: Star, accent: 'from-pink-500 to-rose-400', bg: 'bg-pink-500/8', border: 'border-pink-500/20', text: 'text-pink-400' },
+    { label: t('leaderboard.interceptions'), key: 'total_interceptions', icon: Shield, accent: 'from-purple-500 to-violet-400', bg: 'bg-purple-500/8', border: 'border-purple-500/20', text: 'text-purple-400' },
+    { label: t('leaderboard.sacks'), key: 'total_sacks', icon: Target, accent: 'from-red-500 to-rose-400', bg: 'bg-red-500/8', border: 'border-red-500/20', text: 'text-red-400' },
+  ];
+
   return (
-    <div className="space-y-16">
-      {/* Hero Section: Category Leaders */}
+    <div className="space-y-12">
+      <div>
+        <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">{t('leaderboard.title')}</h2>
+        <p className="text-zinc-500 font-medium">{t('leaderboard.subtitle')}</p>
+      </div>
+
+      {/* Stat Category Leader Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          { label: t('leaderboard.passing'), key: 'total_pass_yards', icon: Zap, color: 'text-blue-400' },
-          { label: t('leaderboard.receiving'), key: 'total_yards', icon: Zap, color: 'text-yellow-400' },
-          { label: t('leaderboard.touchdowns'), key: 'total_touchdowns', icon: Trophy, color: 'text-amber-400' },
-          { label: t('leaderboard.receptions'), key: 'total_catches', icon: Star, color: 'text-pink-400' },
-          { label: t('leaderboard.interceptions'), key: 'total_interceptions', icon: Shield, color: 'text-purple-400' },
-          { label: t('leaderboard.sacks'), key: 'total_sacks', icon: Zap, color: 'text-red-400' },
-        ].map((cat) => {
+        {STAT_CATS.map((cat, i) => {
           const sorted = [...players].sort((a, b) => ((b as any)[cat.key] || 0) - ((a as any)[cat.key] || 0));
           const leader = sorted[0];
           return (
@@ -179,78 +186,86 @@ export default function LeaderboardPage({
               key={cat.key}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -4 }}
-              className="bg-zinc-900 rounded-3xl border border-zinc-800 p-4 cursor-pointer hover:border-zinc-700 transition-all"
+              transition={{ delay: i * 0.05 }}
+              whileHover={{ y: -4, scale: 1.02 }}
+              className={cn("group relative rounded-2xl border overflow-hidden cursor-pointer transition-all duration-300", cat.border)}
               onClick={() => leader && onPlayerClick(leader)}
             >
-              <cat.icon className={cn("w-5 h-5 mb-2", cat.color)} />
-              <p className="text-[8px] font-black uppercase tracking-[0.15em] text-zinc-500 mb-2">{cat.label}</p>
-              {leader ? (
-                <>
-                  <p className="text-lg font-mono font-black text-white">{(leader as any)[cat.key] || 0}</p>
-                  <p className="text-[10px] text-zinc-500 truncate">{leader.name}</p>
-                </>
-              ) : (
-                <p className="text-lg font-mono font-black text-zinc-700">—</p>
-              )}
+              <div className={cn("absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r", cat.accent)} />
+              <div className={cn("absolute inset-0", cat.bg)} />
+              <div className="relative p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <cat.icon className={cn("w-5 h-5", cat.text)} />
+                  {leader && (leader as any)[cat.key] > 0 && (
+                    <span className={cn("text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-zinc-800/60 border border-zinc-700/30", cat.text)}>#1</span>
+                  )}
+                </div>
+                <p className="text-[8px] font-black uppercase tracking-[0.15em] text-zinc-500 mb-1">{cat.label}</p>
+                {leader ? (
+                  <>
+                    <p className={cn("text-2xl font-mono font-black", (leader as any)[cat.key] > 0 ? 'text-white' : 'text-zinc-600')}>{(leader as any)[cat.key] || 0}</p>
+                    <p className="text-[10px] text-zinc-400 truncate mt-1 font-medium">{leader.name}</p>
+                  </>
+                ) : (
+                  <p className="text-2xl font-mono font-black text-zinc-700">—</p>
+                )}
+              </div>
             </motion.div>
           );
         })}
       </div>
 
-      {/* Full Rankings */}
-      {[
-        { cat: t('leaderboard.passing'), key: 'total_pass_yards' },
-        { cat: t('leaderboard.receiving'), key: 'total_yards' },
-        { cat: t('leaderboard.touchdowns'), key: 'total_touchdowns' },
-        { cat: t('leaderboard.receptions'), key: 'total_catches' },
-        { cat: t('leaderboard.interceptions'), key: 'total_interceptions' },
-        { cat: t('leaderboard.sacks'), key: 'total_sacks' },
-      ].map((section) => {
+      {/* Full Rankings by Category */}
+      {STAT_CATS.map((section) => {
         const isExpanded = expandedCategories[section.key] ?? false;
         const sorted = [...players].sort((a, b) => ((b as any)[section.key] || 0) - ((a as any)[section.key] || 0));
-        const visiblePlayers = isExpanded ? sorted : sorted.slice(0, 3);
-        
+        const visiblePlayers = isExpanded ? sorted : sorted.slice(0, 5);
         if (sorted.every(p => !(p as any)[section.key])) return null;
-
         return (
-          <div key={section.key} className="space-y-4">
+          <motion.div key={section.key} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">{section.cat}</h3>
-              {sorted.length > 3 && (
-                <button 
-                  onClick={() => toggleCategory(section.key)}
-                  className="text-xs text-yellow-500 font-bold hover:underline"
-                >
+              <div className="flex items-center gap-3">
+                <div className={cn("w-1 h-6 rounded-full bg-gradient-to-b", section.accent)} />
+                <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">{section.label}</h3>
+              </div>
+              {sorted.length > 5 && (
+                <button onClick={() => toggleCategory(section.key)} className={cn("text-xs font-bold hover:underline", section.text)}>
                   {isExpanded ? 'Show Less' : `See All (${sorted.length})`}
                 </button>
               )}
             </div>
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+            <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl overflow-hidden">
               {visiblePlayers.map((p, idx) => (
-                <div 
+                <motion.div
                   key={p.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: idx * 0.03 }}
                   onClick={() => onPlayerClick(p)}
-                  className="flex items-center gap-4 px-5 py-3 border-b border-zinc-800 last:border-0 hover:bg-zinc-800/30 cursor-pointer transition-colors"
+                  className="flex items-center gap-4 px-5 py-3.5 border-b border-zinc-800/40 last:border-0 hover:bg-zinc-800/30 cursor-pointer transition-colors group/row"
                 >
-                  <span className={cn("text-sm font-black w-6", idx < 3 ? 'text-yellow-500' : 'text-zinc-600')}>
-                    {idx + 1}
-                  </span>
-                  <img 
-                    src={p.photo || `https://picsum.photos/seed/${p.id}/100/100`} 
-                    className="w-9 h-9 rounded-full object-cover border border-zinc-700"
-                    alt={p.name}
-                    referrerPolicy="no-referrer"
-                  />
+                  <span className={cn("text-sm font-black w-7 text-center",
+                    idx === 0 ? 'text-yellow-500' : idx === 1 ? 'text-zinc-300' : idx === 2 ? 'text-amber-600' : 'text-zinc-600'
+                  )}>{idx + 1}</span>
+                  <div className={cn("w-9 h-9 rounded-full overflow-hidden border-2 shrink-0",
+                    idx === 0 ? 'border-yellow-500/50' : 'border-zinc-700'
+                  )}>
+                    <img
+                      src={p.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=27272a&color=fafafa&size=72`}
+                      className="w-full h-full object-cover"
+                      alt={p.name}
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-white truncate">{p.name}</p>
+                    <p className="text-sm font-bold text-white truncate group-hover/row:text-yellow-400 transition-colors">{p.name}</p>
                     <p className="text-[10px] text-zinc-500">{p.team_name || 'Free Agent'} • {p.position}</p>
                   </div>
-                  <p className="text-lg font-mono font-black text-yellow-500">{(p as any)[section.key] || 0}</p>
-                </div>
+                  <p className={cn("text-xl font-mono font-black", section.text)}>{(p as any)[section.key] || 0}</p>
+                </motion.div>
               ))}
             </div>
-          </div>
+          </motion.div>
         );
       })}
     </div>

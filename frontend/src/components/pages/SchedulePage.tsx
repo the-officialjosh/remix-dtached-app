@@ -36,20 +36,31 @@ export default function SchedulePage({ games, tournamentType }: SchedulePageProp
       </div>
 
       {hasGames ? (
-        <>
-          <div className="space-y-6">
-            <h3 className="text-sm font-bold text-white uppercase tracking-widest border-b border-zinc-800 pb-2">{t('schedule.field_map')}</h3>
+        <div className="space-y-10">
+          {/* Field Map */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 px-1">
+              <div className="w-1 h-6 rounded-full bg-gradient-to-b from-green-500 to-emerald-400" />
+              <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">{t('schedule.field_map')}</h3>
+            </div>
             <FieldMap tournamentType={tournamentType} activeField={games.find(g => g.status === 'live')?.field} />
           </div>
-          <div className="max-w-3xl mx-auto space-y-6">
-            <h3 className="text-sm font-bold text-white uppercase tracking-widest border-b border-zinc-800 pb-2">{t('schedule.upcoming')}</h3>
-            <div className="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl">
+
+          {/* Games */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 px-1">
+              <div className="w-1 h-6 rounded-full bg-gradient-to-b from-yellow-500 to-amber-400" />
+              <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">{t('schedule.upcoming')}</h3>
+              <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest bg-zinc-800/50 px-2.5 py-0.5 rounded-full">{games.length} games</span>
+            </div>
+            <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl overflow-hidden backdrop-blur-sm">
+              <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-green-500/30 to-transparent" />
               {games.map((game) => (
                 <GameRow key={game.id} game={game} />
               ))}
             </div>
           </div>
-        </>
+        </div>
       ) : (
         <div className="space-y-8">
           {/* Hero */}
