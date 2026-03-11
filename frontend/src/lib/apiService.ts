@@ -1,0 +1,288 @@
+/**
+ * Dtached API Service Layer
+ * 
+ * Shared API client for both web and Expo (React Native) frontends.
+ * All API calls go through this layer instead of raw fetch() scattered across components.
+ * 
+ * Usage:
+ *   import { api } from '../lib/apiService';
+ *   const player = await api.players.getMe();
+ *   const events = await api.events.getPublished();
+ */
+
+import { API_URL } from './api';
+
+// ─── Types ─────────────────────────────────────────────────────────
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+
+interface RequestOptions {
+  body?: any;
+  formData?: FormData;
+  params?: Record<string, string | number | boolean | undefined>;
+  noAuth?: boolean;
+}
+
+// ─── Base Client ───────────────────────────────────────────────────
+
+function getToken(): string | null {
+  // Web: localStorage. Expo: AsyncStorage (override via setTokenProvider)
+  return tokenProvider();
+}
+
+let tokenProvider: () => string | null = () => localStorage.getItem('dtached_token');
+
+/**
+ * Override the token provider (e.g. for React Native AsyncStorage).
+ * Call this once in your Expo app's initialization.
+ */
+export function setTokenProvider(provider: () => string | null) {
+  tokenProvider = provider;
+}
+
+async function request<T = any>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+  const { body, formData, params, noAuth } = options;
+
+  // Build URL with query params
+  let url = `${API_URL}${path}`;
+  if (params) {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        searchParams.append(key, String(value));
+      }
+    });
+    const qs = searchParams.toString();
+    if (qs) url += `?${qs}`;
+  }
+
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token && !noAuth) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  let fetchBody: any = undefined;
+  if (formData) {
+    fetchBody = formData; // let browser set Content-Type with boundary
+  } else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    fetchBody = JSON.stringify(body);
+  }
+
+  const res = await fetch(url, { method, headers, body: fetchBody });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    const error = new Error(errorData.error || errorData.message || `HTTP ${res.status}`);
+    (error as any).status = res.status;
+    (error as any).data = errorData;
+    throw error;
+  }
+
+  // 204 No Content
+  if (res.status === 204) return undefined as T;
+
+  return res.json();
+}
+
+// ─── API Modules ───────────────────────────────────────────────────
+
+export const api = {
+  // ── Auth ──────────────────────────────────────────────────────
+  auth: {
+    register: (body: { email: string; password: string; firstName: string; lastName: string }) =>
+      request('POST', '/auth/register', { body, noAuth: true }),
+    login: (body: { email: string; password: string }) =>
+      request<{ token: string; user: any }>('POST', '/auth/login', { body, noAuth: true }),
+    me: () =>
+      request('GET', '/auth/me'),
+    confirmEmail: (token: string) =>
+      request('GET', '/auth/confirm', { params: { token }, noAuth: true }),
+    selectRole: (body: { role: string }) =>
+      request('POST', '/auth/select-role', { body }),
+    resendConfirmation: (body: { email: string }) =>
+      request('POST', '/auth/resend-confirmation', { body, noAuth: true }),
+    forgotPassword: (body: { email: string }) =>
+      request('POST', '/auth/forgot-password', { body, noAuth: true }),
+    resetPassword: (body: { token: string; newPassword: string }) =>
+      request('POST', '/auth/reset-password', { body, noAuth: true }),
+    forceResetPassword: (body: { currentPassword: string; newPassword: string }) =>
+      request('POST', '/auth/force-reset-password', { body }),
+    changePassword: (body: { currentPassword: string; newPassword: string }) =>
+      request('POST', '/auth/change-password', { body }),
+  },
+
+  // ── Profile ──────────────────────────────────────────────────
+  profile: {
+    get: () =>
+      request('GET', '/my/profile'),
+    update: (body: any) =>
+      request('PUT', '/my/profile', { body }),
+  },
+
+  // ── Players ──────────────────────────────────────────────────
+  players: {
+    register: (body: any) =>
+      request('POST', '/players/register', { body }),
+    getMe: () =>
+      request('GET', '/players/me'),
+    getByTag: (tag: string) =>
+      request('GET', `/players/by-tag/${tag}`),
+    getFreeAgents: (params?: { position?: string; all?: boolean }) =>
+      request('GET', '/free-agents', { params }),
+    verify: (body: any) =>
+      request('POST', '/players/verify', { body }),
+    updateFreeAgentStatus: (body: { openToOffers: boolean }) =>
+      request('PUT', '/players/me/free-agent', { body }),
+  },
+
+  // ── Teams ────────────────────────────────────────────────────
+  teams: {
+    list: (params?: { type?: string }) =>
+      request('GET', '/teams', { params, noAuth: true }),
+    joinByTag: (body: { teamTag: string }) =>
+      request('POST', '/teams/join-by-tag', { body }),
+  },
+
+  // ── Coach / Team Management ──────────────────────────────────
+  coach: {
+    getMyTeam: () =>
+      request('GET', '/my/team'),
+    getMyTeamById: (teamId: number) =>
+      request('GET', `/my/team/${teamId}`),
+    updateTeam: (body: any) =>
+      request('PUT', '/my/team', { body }),
+    getPaymentSummary: () =>
+      request('GET', '/my/team/payment-summary'),
+    lockRoster: () =>
+      request('PUT', '/my/team/roster/lock'),
+    unlockRoster: () =>
+      request('PUT', '/my/team/roster/unlock'),
+    confirmJersey: (body: { playerId: number }) =>
+      request('POST', '/players/confirm-jersey', { body }),
+    sendTeamRequest: (playerId: number) =>
+      request('POST', `/team-requests/${playerId}`),
+    getMyRequests: () =>
+      request('GET', '/my/requests'),
+    acceptRequest: (id: number) =>
+      request('PUT', `/team-requests/${id}/accept`),
+    rejectRequest: (id: number) =>
+      request('PUT', `/team-requests/${id}/reject`),
+    removePlayer: (playerId: number) =>
+      request('DELETE', `/my/team/players/${playerId}`),
+    getTeamRequests: () =>
+      request('GET', '/my/team/requests'),
+    approveTeamRequest: (id: number) =>
+      request('PUT', `/my/team/requests/${id}/approve`),
+    rejectTeamRequest: (id: number) =>
+      request('PUT', `/my/team/requests/${id}/reject`),
+    updatePlayerProfile: (playerId: number, body: any) =>
+      request('PUT', `/my/team/players/${playerId}/football-profile`, { body }),
+    regenerateInviteCode: () =>
+      request('POST', '/my/team/regenerate-invite-code'),
+    getStaff: () =>
+      request('GET', '/my/team/staff'),
+    updateStaffRole: (staffId: number, body: { role: string }) =>
+      request('PUT', `/my/team/staff/${staffId}/role`, { body }),
+    removeStaff: (staffId: number) =>
+      request('DELETE', `/my/team/staff/${staffId}`),
+    promoteHeadCoach: (staffId: number) =>
+      request('PUT', `/my/team/staff/${staffId}/promote-head-coach`),
+  },
+
+  // ── Coach Applications ───────────────────────────────────────
+  coachApplications: {
+    apply: (body: any) =>
+      request('POST', '/coach-applications', { body }),
+    getMyApplication: () =>
+      request('GET', '/coach-applications/me'),
+  },
+
+  // ── Events ───────────────────────────────────────────────────
+  events: {
+    getPublished: () =>
+      request('GET', '/events/published', { noAuth: true }),
+    getById: (eventId: number) =>
+      request('GET', `/events/${eventId}`),
+    getPackages: (eventId: number) =>
+      request('GET', `/events/${eventId}/packages`),
+    getMyRegistrations: () =>
+      request('GET', '/events/my-registrations'),
+    registerTeam: (eventId: number, body: any) =>
+      request('POST', `/events/${eventId}/register`, { body }),
+    updateTeamRegistration: (eventId: number, body: any) =>
+      request('PUT', `/events/${eventId}/register`, { body }),
+    registerPlayer: (eventId: number, body: any) =>
+      request('POST', `/events/${eventId}/register/player`, { body }),
+    getTeamRegistrations: (teamId: number) =>
+      request('GET', `/events/team/${teamId}/registrations`),
+  },
+
+  // ── Payments ─────────────────────────────────────────────────
+  payments: {
+    getTiers: () =>
+      request('GET', '/payments/tiers', { noAuth: true }),
+    checkoutPlayerCard: () =>
+      request('POST', '/payments/checkout/player-card'),
+    checkoutPlayerCardByCoach: (body: { playerIds: number[]; registrationId?: number }) =>
+      request('POST', '/payments/checkout/player-card-by-coach', { body }),
+    checkoutTeamEntry: (body: { eventId: number; teamId: number; registrationId: number }) =>
+      request('POST', '/payments/checkout/team-entry', { body }),
+    getMyPayments: () =>
+      request('GET', '/payments/my'),
+  },
+
+  // ── Notifications ────────────────────────────────────────────
+  notifications: {
+    list: () =>
+      request('GET', '/notifications'),
+    getUnreadCount: () =>
+      request<{ count: number }>('GET', '/notifications/unread-count'),
+    markRead: (id: number) =>
+      request('PUT', `/notifications/${id}/read`),
+    markAllRead: () =>
+      request('PUT', '/notifications/read-all'),
+  },
+
+  // ── Uploads ──────────────────────────────────────────────────
+  uploads: {
+    image: (formData: FormData) =>
+      request<{ url: string }>('POST', '/uploads/image', { formData }),
+  },
+
+  // ── Matching (Interests) ─────────────────────────────────────
+  matching: {
+    teamInterestInPlayer: (teamId: number, playerId: number) =>
+      request('POST', `/interests/team/${teamId}/player/${playerId}`),
+    playerInterestInTeam: (teamId: number) =>
+      request('POST', `/interests/player/team/${teamId}`),
+    getMyInterests: () =>
+      request('GET', '/interests/my'),
+    getTeamInterests: (teamId: number) =>
+      request('GET', `/interests/team/${teamId}`),
+  },
+
+  // ── Invites ──────────────────────────────────────────────────
+  invites: {
+    create: (teamId: number) =>
+      request('POST', `/teams/${teamId}/invite`),
+    accept: (code: string) =>
+      request('GET', `/invites/${code}/accept`),
+    list: (teamId: number) =>
+      request('GET', `/teams/${teamId}/invites`),
+    revoke: (teamId: number, inviteId: number) =>
+      request('PUT', `/teams/${teamId}/invites/${inviteId}/revoke`),
+  },
+
+  // ── Public Data ──────────────────────────────────────────────
+  public: {
+    leaderboard: (params?: { type?: string }) =>
+      request('GET', '/leaderboard', { params, noAuth: true }),
+    games: (params?: { type?: string }) =>
+      request('GET', '/games', { params, noAuth: true }),
+    media: () =>
+      request('GET', '/media', { noAuth: true }),
+    featureFlags: () =>
+      request('GET', '/settings/features', { noAuth: true }),
+  },
+};
