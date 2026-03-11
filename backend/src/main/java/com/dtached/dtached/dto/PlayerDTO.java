@@ -35,4 +35,6 @@ public class PlayerDTO {
     private String pendingCategory;
     private Integer jerseyConfirmed;
     private String playerTag;
+    private String playerPhotoUrl;
+    private String videoUrl;
 }

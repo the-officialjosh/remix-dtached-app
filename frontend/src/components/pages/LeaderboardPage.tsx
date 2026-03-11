@@ -15,6 +15,7 @@ interface LeaderboardPageProps {
   onTeamClick: (team: TeamStandings) => void;
 }
 
+
 export default function LeaderboardPage({
   players, teams, expandedCategories, toggleCategory, onPlayerClick, onTeamClick
 }: LeaderboardPageProps) {

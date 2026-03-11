@@ -810,10 +810,12 @@ function SettingsTab({ player, token, onRefresh }: any) {
     bio: player?.bio || '',
     dob: player?.dob || '',
     gender: player?.gender || '',
+    videoUrl: player?.videoUrl || player?.video_url || '',
     notifyEventEligibility: user?.notifyEventEligibility ?? true,
     notifyRosterLocks: user?.notifyRosterLocks ?? true,
   });
   const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photo_url || player?.photoUrl || user?.photoUrl || null);
+  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || player?.player_photo_url || null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -839,10 +841,12 @@ function SettingsTab({ player, token, onRefresh }: any) {
       bio: player?.bio || '',
       dob: player?.dob || '',
       gender: player?.gender || '',
+      videoUrl: player?.videoUrl || player?.video_url || '',
       notifyEventEligibility: user?.notifyEventEligibility ?? true,
       notifyRosterLocks: user?.notifyRosterLocks ?? true,
     });
     setPhotoPreview(player?.photo || player?.photo_url || player?.photoUrl || user?.photoUrl || null);
+    setPlayerPhotoPreview(player?.playerPhotoUrl || player?.player_photo_url || null);
   }, [player, user]);
 
   const update = (field: string, value: string) => {
@@ -863,6 +867,18 @@ function SettingsTab({ player, token, onRefresh }: any) {
         setPhotoPreview(url);
       } catch (err: any) {
         setError(err.message || 'Failed to upload photo');
+      }
+    }
+  };
+
+  const handlePlayerPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      try {
+        const url = await uploadImage(file);
+        setPlayerPhotoPreview(url);
+      } catch (err: any) {
+        setError(err.message || 'Failed to upload player photo');
       }
     }
   };
@@ -888,6 +904,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
           province: form.province || null,
           jerseyNumber: form.jerseyNumber ? parseInt(form.jerseyNumber) : null,
           photoUrl: photoPreview || null,
+          playerPhotoUrl: playerPhotoPreview || null,
+          videoUrl: form.videoUrl || null,
           dob: form.dob || null,
           gender: form.gender || null,
           bio: form.bio || null,
@@ -975,6 +993,54 @@ function SettingsTab({ player, token, onRefresh }: any) {
               <p className="text-xs text-zinc-500 mt-1">JPG, PNG or WEBP. Max 5MB.</p>
             </div>
           </div>
+        </div>
+
+        {/* Player Photo (action shot for digital card) */}
+        <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-6">
+          <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Player Photo</label>
+          <p className="text-[10px] text-zinc-600 mb-4">Action shot used on your digital player card. Portrait orientation recommended.</p>
+          <div className="flex items-center gap-6">
+            <div className="relative group">
+              <div className="w-20 h-28 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden">
+                {playerPhotoPreview ? (
+                  <img src={playerPhotoPreview} alt="Player" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="flex flex-col items-center text-zinc-600">
+                    <Camera className="w-5 h-5" />
+                  </div>
+                )}
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePlayerPhotoChange}
+                className="absolute inset-0 opacity-0 cursor-pointer"
+              />
+              <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                <Camera className="w-5 h-5 text-white" />
+              </div>
+            </div>
+            <div>
+              <p className="text-sm font-bold text-white">Upload action shot</p>
+              <p className="text-xs text-zinc-500 mt-1">This appears on your digital player card.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Video URL (highlight reel for coaches) */}
+        <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-6 space-y-3">
+          <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Highlight Video</label>
+          <p className="text-[10px] text-zinc-600">Share a YouTube, Google Drive, or Hudl link so coaches can see your play style.</p>
+          <input
+            type="url"
+            value={form.videoUrl}
+            onChange={(e) => update('videoUrl', e.target.value)}
+            placeholder="https://youtube.com/watch?v=... or drive.google.com/..."
+            className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm placeholder-zinc-600 focus:border-yellow-500/50 focus:outline-none transition-colors"
+          />
+          {form.videoUrl && (
+            <p className="text-[10px] text-green-400 font-bold uppercase tracking-widest">✓ Video link saved</p>
+          )}
         </div>
 
         {/* Account Info (read-only) */}

@@ -52,7 +52,9 @@ public class ProfileService {
                     .gender(player.getGender())
                     .isVerified(player.getIsVerified())
                     .hasPlayerProfile(true)
-                    .bio(player.getBio());
+                    .bio(player.getBio())
+                    .playerPhotoUrl(player.getPlayerPhotoUrl())
+                    .videoUrl(player.getVideoUrl());
         });
 
         return builder.build();
@@ -105,6 +107,11 @@ public class ProfileService {
             if (request.getDob() != null) player.setDob(request.getDob());
             if (request.getGender() != null) player.setGender(request.getGender());
             if (request.getBio() != null) player.setBio(request.getBio());
+            if (request.getPlayerPhotoUrl() != null) {
+                deleteOldBucketFile(player.getPlayerPhotoUrl());
+                player.setPlayerPhotoUrl(request.getPlayerPhotoUrl());
+            }
+            if (request.getVideoUrl() != null) player.setVideoUrl(request.getVideoUrl());
             playerRepository.save(player);
         }
 

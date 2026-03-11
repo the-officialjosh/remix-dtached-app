@@ -29,6 +29,8 @@ interface DigitalPlayerCardProps {
     photoUrl?: string;
     photo_url?: string;
     photo?: string;
+    playerPhotoUrl?: string;
+    player_photo_url?: string;
     playerTag?: string;
     player_tag?: string;
     isVerified?: boolean;
@@ -57,7 +59,7 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
   const position = player.position || '';
   const number = player.number ?? player.jerseyNumber ?? player.jersey_number ?? null;
   const teamName = player.teamName || player.team_name || '';
-  const photo = player.photoUrl || player.photo_url || player.photo || '';
+  const photo = player.playerPhotoUrl || player.player_photo_url || player.photoUrl || player.photo_url || player.photo || '';
   const tag = player.playerTag || player.player_tag || '';
   const isVerified = player.isVerified || player.is_verified;
 

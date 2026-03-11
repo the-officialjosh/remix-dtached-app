@@ -23,6 +23,8 @@ public class UserProfileDTO {
     private String province;
     private Integer jerseyNumber;
     private String bio;
+    private String playerPhotoUrl;
+    private String videoUrl;
     private String status;
     private String teamName;
     private String dob;
