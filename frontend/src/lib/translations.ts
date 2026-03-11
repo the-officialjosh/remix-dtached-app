@@ -43,6 +43,9 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'home.events.upcoming': { fr: 'À Venir', en: 'Upcoming' },
   'home.events.camp': { fr: 'Camp', en: 'Camp' },
   'home.events.tournament': { fr: 'Tournoi', en: 'Tournament' },
+  'home.events.spots_left': { fr: 'places restantes', en: 'spots left' },
+  'home.events.per_team': { fr: 'par équipe', en: 'per team' },
+  'home.events.teams_registered': { fr: 'équipes inscrites', en: 'teams registered' },
   'home.events.camp.date': { fr: '28 Juin', en: 'June 28' },
   'home.events.camp.title': { fr: "Camp Retour\nà L'Origine", en: "Camp Retour\nà L'Origine" },
   'home.events.camp.subtitle': { fr: '5e Édition • Montréal', en: '5th Edition • Montréal' },
@@ -365,6 +368,12 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'auth.registration_failed': { fr: "Échec de l'inscription", en: 'Registration failed' },
   'auth.have_account': { fr: 'Déjà un compte? Se connecter', en: 'Already have an account? Sign in' },
   'auth.min_chars': { fr: 'Min 6 caractères', en: 'Min 6 characters' },
+  'auth.join_community': { fr: 'Rejoins la Communauté', en: 'Join the Community' },
+  'auth.join_desc': { fr: 'Crée ton compte pour accéder aux classements, inscriptions et contenus exclusifs du tournoi.', en: 'Create your account to access leaderboards, event registrations, and exclusive tournament content.' },
+  'auth.benefit_stats': { fr: 'Suivi de tes statistiques en temps réel', en: 'Track your stats in real-time across every game' },
+  'auth.benefit_live': { fr: 'Mises à jour en direct et replays', en: 'Live updates, scores, and replay access' },
+  'auth.benefit_team': { fr: 'Gestion complète de ton équipe', en: 'Full team management and roster tools' },
+  'auth.athletes_joined': { fr: '200+ athlètes déjà inscrits', en: '200+ athletes already signed up' },
 
   // ─── Auth: Forgot Password ───
   'auth.reset_password': { fr: 'Réinitialiser le mot de passe', en: 'Reset Password' },

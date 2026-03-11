@@ -272,7 +272,6 @@ export default function HomePage({
               {publishedEvents.map((event: any, idx: number) => {
                 const eventDate = formatShortDate(event.startDate, event.endDate);
                 const eventCity = event.city || 'Montréal';
-                // Split event name for display (remove trailing year)
                 const displayName = (event.name || '').replace(/\s*\d{4}\s*$/, '');
                 const nameParts = displayName.split(/\s+/);
                 const line1 = nameParts.length > 1 ? nameParts.slice(0, Math.ceil(nameParts.length / 2)).join(' ') : displayName;
@@ -280,6 +279,10 @@ export default function HomePage({
                 const isCamp = event.eventType === 'CAMP';
                 const bannerFallback = isCamp ? '/camp.png' : '/tournoi.png';
                 const bannerSrc = event.bannerUrl || bannerFallback;
+                const maxTeams = event.maxTeams || 16;
+                const registeredTeams = event.registeredTeams || 0;
+                const spotsLeft = maxTeams - registeredTeams;
+                const fillPercent = Math.min(100, Math.round((registeredTeams / maxTeams) * 100));
 
                 return (
                   <motion.div
@@ -294,28 +297,75 @@ export default function HomePage({
                     onClick={() => onRegister(isCamp ? 'camp' : 'tournament')}
                   >
                     <img src={bannerSrc} alt={event.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-                    <div className={`absolute inset-0 bg-gradient-to-${idx % 2 === 0 ? 'r' : 'l'} from-black/40 to-transparent`} />
-                    <div className="relative h-full flex flex-col justify-between p-8">
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center gap-1.5 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full">
-                          <Calendar className="w-3 h-3" /> {eventDate}
-                        </span>
-                        <span className={cn(
-                          "px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest",
-                          isCamp
-                            ? "bg-orange-500/20 text-orange-400 border border-orange-500/30"
-                            : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                        )}>
-                          {event.eventType === 'CAMP' ? t('home.events.camp') : t('home.events.tournament')}
-                        </span>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/10" />
+
+                    <div className="relative h-full flex flex-col justify-between p-6 md:p-8">
+                      {/* Top — badges */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1.5 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full shadow-lg">
+                            <Calendar className="w-3 h-3" /> {eventDate}
+                          </span>
+                          <span className={cn(
+                            "px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest backdrop-blur-sm",
+                            isCamp
+                              ? "bg-orange-500/20 text-orange-400 border border-orange-500/30"
+                              : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+                          )}>
+                            {event.eventType === 'CAMP' ? t('home.events.camp') : t('home.events.tournament')}
+                          </span>
+                        </div>
+                        {spotsLeft <= 5 && spotsLeft > 0 && (
+                          <span className="px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse">
+                            {spotsLeft} {t('home.events.spots_left')}
+                          </span>
+                        )}
                       </div>
+
+                      {/* Bottom — event info + CTA */}
                       <div className="space-y-4">
                         <h3 className="text-3xl md:text-4xl font-black text-white uppercase tracking-tighter italic leading-none">
                           {line1}{line2 && <><br />{line2}</>}
                         </h3>
-                        <p className="text-zinc-400 text-sm font-medium">{eventCity}</p>
-                        <button className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-md border border-white/20 text-white font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-white/20 transition-all group/btn">
+
+                        <div className="flex flex-wrap items-center gap-3">
+                          <div className="flex items-center gap-1.5 text-zinc-300">
+                            <MapPin className="w-3.5 h-3.5 text-yellow-500" />
+                            <span className="text-xs font-bold">{eventCity}</span>
+                          </div>
+                          {event.format && (
+                            <div className="flex items-center gap-1.5 text-zinc-300">
+                              <Users className="w-3.5 h-3.5 text-yellow-500" />
+                              <span className="text-xs font-bold">{event.format}</span>
+                            </div>
+                          )}
+                          {event.entryFee != null && (
+                            <div className="flex items-center gap-1.5 text-zinc-300">
+                              <span className="text-xs font-bold text-yellow-500">${event.entryFee}</span>
+                              <span className="text-xs font-bold text-zinc-500">{t('home.events.per_team')}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Capacity bar */}
+                        {maxTeams > 0 && (
+                          <div className="max-w-xs">
+                            <div className="flex justify-between mb-1">
+                              <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">{registeredTeams}/{maxTeams} {t('home.events.teams_registered')}</span>
+                              <span className="text-[9px] font-bold text-zinc-500">{fillPercent}%</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                              <div
+                                className={cn("h-full rounded-full transition-all duration-700",
+                                  fillPercent >= 80 ? "bg-red-500" : fillPercent >= 50 ? "bg-yellow-500" : "bg-green-500"
+                                )}
+                                style={{ width: `${fillPercent}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <button className="inline-flex items-center gap-2 px-8 py-3.5 bg-yellow-500 text-black font-black uppercase tracking-widest text-xs rounded-xl hover:bg-yellow-400 transition-all shadow-[0_0_40px_rgba(234,179,8,0.2)] group/btn">
                           {t('home.hero.register')}
                           <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
                         </button>
