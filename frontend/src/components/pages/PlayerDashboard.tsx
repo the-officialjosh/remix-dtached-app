@@ -532,7 +532,12 @@ function EventsTab({ registrations }: { registrations: any[] }) {
                 <tr key={registration.id} className="bg-zinc-900/50">
                   <td className="p-4">
                     <p className="font-bold text-white">{registration.eventName || 'Event'}</p>
-                    {registration.teamName && <p className="text-[10px] text-zinc-500">{registration.teamName}</p>}
+                    <div className="flex items-center gap-2 mt-0.5">
+                      {registration.teamName && <span className="text-[10px] text-zinc-500">{registration.teamName}</span>}
+                      {registration.registeredVia === 'TEAM' && (
+                        <span className="text-[8px] font-black text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded uppercase tracking-widest">Via Team</span>
+                      )}
+                    </div>
                   </td>
                   <td className="p-4">{registration.divisionName || 'Open'}</td>
                   <td className="p-4">{registration.packageName || 'N/A'}</td>
@@ -543,7 +548,7 @@ function EventsTab({ registrations }: { registrations: any[] }) {
                   </td>
                   <td className="p-4">
                     <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase ${
-                      (registration.paymentStatus || '').toUpperCase() === 'PAID'
+                      ['PAID', 'COVERED', 'TEAM_MANAGED'].includes((registration.paymentStatus || '').toUpperCase())
                         ? 'bg-green-500/10 text-green-400'
                         : 'bg-amber-500/10 text-amber-400'
                     }`}>

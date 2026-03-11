@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface EventRegistrationPlayerRepository extends JpaRepository<EventRegistrationPlayer, Long> {
     List<EventRegistrationPlayer> findByEventRegistrationId(Long eventRegistrationId);
+    List<EventRegistrationPlayer> findByPlayerId(Long playerId);
 }

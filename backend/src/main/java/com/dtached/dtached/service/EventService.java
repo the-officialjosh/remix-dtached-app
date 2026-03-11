@@ -25,6 +25,7 @@ public class EventService {
     private final PlayerEventRegistrationRepository playerRegRepository;
     private final PlayerRepository playerRepository;
     private final TeamStaffRepository teamStaffRepository;
+    private final EventRegistrationPlayerRepository eventRegPlayerRepository;
 
     // ========== EVENTS ==========
 
@@ -311,9 +312,45 @@ public class EventService {
     public List<Map<String, Object>> getMyRegistrations(String email) {
         User user = userRepository.findByEmail(email).orElse(null);
         if (user == null) return List.of();
-        return playerRegRepository.findByUserId(user.getId()).stream()
+
+        // 1. Direct individual player registrations (self-registered)
+        List<Map<String, Object>> results = new ArrayList<>(
+            playerRegRepository.findByUserId(user.getId()).stream()
                 .map(this::toPlayerRegMap)
-                .collect(Collectors.toList());
+                .collect(Collectors.toList())
+        );
+
+        // 2. Team registrations where this player is assigned by a coach
+        Player player = playerRepository.findByUserId(user.getId()).orElse(null);
+        if (player != null) {
+            Set<Long> directEventIds = results.stream()
+                .map(m -> (Long) m.get("eventId"))
+                .collect(Collectors.toSet());
+
+            List<EventRegistrationPlayer> teamAssignments = eventRegPlayerRepository.findByPlayerId(player.getId());
+            for (EventRegistrationPlayer erp : teamAssignments) {
+                EventRegistration teamReg = erp.getEventRegistration();
+                // Avoid duplicates if player also self-registered for same event
+                if (teamReg != null && !directEventIds.contains(teamReg.getEvent().getId())) {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("id", teamReg.getId());
+                    m.put("eventId", teamReg.getEvent().getId());
+                    m.put("eventName", teamReg.getEvent().getName());
+                    m.put("divisionId", teamReg.getDivision() != null ? teamReg.getDivision().getId() : null);
+                    m.put("divisionName", teamReg.getDivision() != null ? teamReg.getDivision().getName() : null);
+                    m.put("teamName", teamReg.getTeam() != null ? teamReg.getTeam().getName() : null);
+                    m.put("status", teamReg.getStatus());
+                    m.put("paymentStatus", Boolean.TRUE.equals(erp.getCardCoveragePurchased()) ? "COVERED" : "TEAM_MANAGED");
+                    m.put("packageName", "Team Entry");
+                    m.put("registeredAt", teamReg.getRegisteredAt() != null ? teamReg.getRegisteredAt().toString() : null);
+                    m.put("registeredVia", "TEAM");
+                    directEventIds.add(teamReg.getEvent().getId());
+                    results.add(m);
+                }
+            }
+        }
+
+        return results;
     }
 
     // ========== PACKAGES ==========
