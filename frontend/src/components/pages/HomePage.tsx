@@ -279,7 +279,7 @@ export default function HomePage({
                 const isCamp = event.eventType === 'CAMP';
                 const bannerFallback = isCamp ? '/camp.png' : '/tournoi.png';
                 const bannerSrc = event.bannerUrl || bannerFallback;
-                const maxTeams = event.maxTeams || 32;
+                const maxTeams = event.maxTeams || 64;
                 const registeredTeams = event.registeredTeams || 4;
                 const spotsLeft = maxTeams - registeredTeams;
                 const fillPercent = Math.min(100, Math.round((registeredTeams / maxTeams) * 100));
@@ -394,7 +394,7 @@ export default function HomePage({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               {[
                 { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
-                { value: 32, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
+                { value: 64, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
                 { value: 5, suffix: '', label: t('home.stats.editions'), color: 'text-green-400' },
                 { value: 2, suffix: '', label: t('home.stats.days'), color: 'text-pink-400' },
               ].map((stat) => (

@@ -29,16 +29,43 @@ import ForgotPasswordPage from './components/pages/ForgotPasswordPage';
 import ResetPasswordPage from './components/pages/ResetPasswordPage';
 import ForceResetPasswordPage from './components/pages/ForceResetPasswordPage';
 import EventsPage from './components/pages/EventsPage';
+import ContactPage from './components/pages/ContactPage';
 
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
 import { useFeatureFlags } from './lib/useFeatureFlags';
 
+// ─── URL ↔ Tab mapping ───
+const TAB_TO_PATH: Record<string, string> = {
+  home: '/',
+  stats: '/leaderboard',
+  standings: '/standings',
+  schedule: '/schedule',
+  media: '/media',
+  live: '/live',
+  register: '/events',
+  contact: '/contact',
+  login: '/login',
+  signup: '/register',
+  dashboard: '/dashboard',
+  'forgot-password': '/forgot-password',
+  'reset-password': '/reset-password',
+  'role-select': '/role-select',
+};
+
+const PATH_TO_TAB: Record<string, string> = Object.fromEntries(
+  Object.entries(TAB_TO_PATH).map(([tab, path]) => [path, tab])
+);
+
+function getTabFromPath(pathname: string): string {
+  return PATH_TO_TAB[pathname] || 'home';
+}
+
 function AppContent() {
   const { isAuthenticated, user, logout } = useAuth();
   const flags = useFeatureFlags();
-  const [activeTab, setActiveTab] = useState<string>('home');
+  const [activeTab, setActiveTabRaw] = useState<string>(() => getTabFromPath(window.location.pathname));
   const [coachApplying, setCoachApplying] = useState(false);
   const [tournamentType, setTournamentType] = useState<'7v7' | 'Flag'>('7v7');
   const [players, setPlayers] = useState<Player[]>([]);
@@ -51,6 +78,29 @@ function AppContent() {
   const [notifications, setNotifications] = useState<{ id: number; msg: string }[]>([]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [resetToken, setResetToken] = useState<string | null>(null);
+
+  // Wrap setActiveTab to also update the URL
+  const setActiveTab = useCallback((tab: string) => {
+    setActiveTabRaw(tab);
+    const path = TAB_TO_PATH[tab] || '/';
+    if (window.location.pathname !== path) {
+      window.history.pushState({ tab }, '', path);
+    }
+    window.scrollTo(0, 0);
+  }, []);
+
+  // Listen for browser back/forward
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      const tab = e.state?.tab || getTabFromPath(window.location.pathname);
+      setActiveTabRaw(tab);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('popstate', onPopState);
+    // Replace the initial history entry with state so back works
+    window.history.replaceState({ tab: activeTab }, '', window.location.pathname + window.location.search);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleCategory = (key: string) => {
     setExpandedCategories(prev => ({ ...prev, [key]: !prev[key] }));
@@ -226,6 +276,12 @@ function AppContent() {
               {activeTab === 'media' && (
                 <motion.div key="media" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <MediaPage />
+                </motion.div>
+              )}
+
+              {activeTab === 'contact' && (
+                <motion.div key="contact" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                  <ContactPage publishedEvents={publishedEvents} />
                 </motion.div>
               )}
 

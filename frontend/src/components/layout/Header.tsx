@@ -5,6 +5,7 @@ import {
   Calendar,
   Play,
   Image as ImageIcon,
+  MessageSquare,
   Settings,
   Plus,
   Star,
@@ -69,6 +70,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
     {id: 'media', label: t('nav.media'), icon: ImageIcon},
     {id: 'live', label: t('nav.livestream'), icon: Play},
     {id: 'register', label: 'Events', icon: Plus},
+    {id: 'contact', label: t('nav.contact'), icon: MessageSquare},
   ];
 
   const handleDropdownNav = (tab: string) => {
