@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest';
+import { formatRole, formatStaffRole } from '../utils';
+
+describe('formatRole', () => {
+  it('formats PLAYER to "Player"', () => {
+    expect(formatRole('PLAYER')).toBe('Player');
+  });
+
+  it('formats TEAM_MANAGER to "Team Manager"', () => {
+    expect(formatRole('TEAM_MANAGER')).toBe('Team Manager');
+  });
+
+  it('formats ADMIN to "Admin"', () => {
+    expect(formatRole('ADMIN')).toBe('Admin');
+  });
+
+  it('returns "Member" for null', () => {
+    expect(formatRole(null)).toBe('Member');
+  });
+
+  it('returns "Member" for undefined', () => {
+    expect(formatRole(undefined)).toBe('Member');
+  });
+
+  it('formats HEAD_COACH to "Head Coach"', () => {
+    expect(formatRole('HEAD_COACH')).toBe('Head Coach');
+  });
+});
+
+describe('formatStaffRole', () => {
+  it('uses canonical label for HEAD_COACH', () => {
+    expect(formatStaffRole('HEAD_COACH')).toBe('Head Coach');
+  });
+
+  it('uses canonical label for ASSISTANT_COACH', () => {
+    expect(formatStaffRole('ASSISTANT_COACH')).toBe('Assistant Coach');
+  });
+
+  it('uses canonical label for TEAM_MANAGER', () => {
+    expect(formatStaffRole('TEAM_MANAGER')).toBe('Team Manager');
+  });
+
+  it('falls back to formatRole for unknown roles', () => {
+    expect(formatStaffRole('STAFF')).toBe('Staff');
+  });
+
+  it('returns "Staff" for null', () => {
+    expect(formatStaffRole(null)).toBe('Staff');
+  });
+});

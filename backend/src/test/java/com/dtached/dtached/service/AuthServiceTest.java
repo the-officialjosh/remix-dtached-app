@@ -1,0 +1,221 @@
+package com.dtached.dtached.service;
+
+import com.dtached.dtached.dto.AuthResponse;
+import com.dtached.dtached.dto.LoginRequest;
+import com.dtached.dtached.dto.RegisterRequest;
+import com.dtached.dtached.model.User;
+import com.dtached.dtached.model.enums.UserRole;
+import com.dtached.dtached.repository.UserRepository;
+import com.dtached.dtached.security.JwtService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class AuthServiceTest {
+
+    @Mock private UserRepository userRepository;
+    @Mock private PasswordEncoder passwordEncoder;
+    @Mock private JwtService jwtService;
+
+    @InjectMocks private AuthService authService;
+
+    private User testUser;
+
+    @BeforeEach
+    void setUp() {
+        testUser = User.builder()
+                .id(1L)
+                .email("player@test.com")
+                .passwordHash("hashed-password")
+                .firstName("Test")
+                .lastName("User")
+                .role(UserRole.PLAYER)
+                .emailConfirmed(true)
+                .isActive(true)
+                .userTag("TST001")
+                .build();
+    }
+
+    // ─── Registration ───
+
+    @Test
+    void register_shouldCreateNewUser() {
+        RegisterRequest request = new RegisterRequest();
+        request.setEmail("new@test.com");
+        request.setPassword("password123");
+        request.setFirstName("New");
+        request.setLastName("User");
+
+        when(userRepository.existsByEmail("new@test.com")).thenReturn(false);
+        when(passwordEncoder.encode("password123")).thenReturn("encoded-pw");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setId(2L);
+            return u;
+        });
+        when(jwtService.generateToken(eq("new@test.com"), anyString())).thenReturn("jwt-token");
+
+        AuthResponse response = authService.register(request);
+
+        assertNotNull(response);
+        assertEquals("new@test.com", response.getEmail());
+        assertEquals("New", response.getFirstName());
+        assertEquals("jwt-token", response.getToken());
+        assertTrue(response.isNeedsRole()); // role is null after registration
+        verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void register_shouldRejectDuplicateEmail() {
+        RegisterRequest request = new RegisterRequest();
+        request.setEmail("existing@test.com");
+        request.setPassword("password123");
+        request.setFirstName("Dup");
+        request.setLastName("User");
+
+        when(userRepository.existsByEmail("existing@test.com")).thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class, () -> authService.register(request));
+        verify(userRepository, never()).save(any());
+    }
+
+    // ─── Login ───
+
+    @Test
+    void login_shouldReturnTokenForValidCredentials() {
+        LoginRequest request = new LoginRequest();
+        request.setEmail("player@test.com");
+        request.setPassword("correct-password");
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
+        when(jwtService.generateToken("player@test.com", "PLAYER")).thenReturn("jwt-token");
+
+        AuthResponse response = authService.login(request);
+
+        assertNotNull(response);
+        assertEquals("jwt-token", response.getToken());
+        assertEquals("PLAYER", response.getRole());
+    }
+
+    @Test
+    void login_shouldRejectInvalidPassword() {
+        LoginRequest request = new LoginRequest();
+        request.setEmail("player@test.com");
+        request.setPassword("wrong-password");
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("wrong-password", "hashed-password")).thenReturn(false);
+
+        assertThrows(BadCredentialsException.class, () -> authService.login(request));
+    }
+
+    @Test
+    void login_shouldRejectNonExistentUser() {
+        LoginRequest request = new LoginRequest();
+        request.setEmail("nobody@test.com");
+        request.setPassword("any");
+
+        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+
+        assertThrows(BadCredentialsException.class, () -> authService.login(request));
+    }
+
+    @Test
+    void login_shouldRejectDeactivatedAccount() {
+        testUser.setIsActive(false);
+
+        LoginRequest request = new LoginRequest();
+        request.setEmail("player@test.com");
+        request.setPassword("correct-password");
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
+
+        assertThrows(BadCredentialsException.class, () -> authService.login(request));
+    }
+
+    // ─── Password Change ───
+
+    @Test
+    void changePassword_shouldSucceedWithCorrectCurrentPassword() {
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("current", "hashed-password")).thenReturn(true);
+        when(passwordEncoder.encode("newpass123")).thenReturn("new-hash");
+        when(userRepository.save(any(User.class))).thenReturn(testUser);
+        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"))).thenReturn("new-token");
+
+        AuthResponse response = authService.changePassword("player@test.com", "current", "newpass123");
+
+        assertNotNull(response);
+        verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void changePassword_shouldRejectWrongCurrentPassword() {
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("wrong", "hashed-password")).thenReturn(false);
+
+        assertThrows(BadCredentialsException.class,
+                () -> authService.changePassword("player@test.com", "wrong", "newpass"));
+    }
+
+    @Test
+    void changePassword_shouldRejectShortNewPassword() {
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("current", "hashed-password")).thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> authService.changePassword("player@test.com", "current", "short"));
+    }
+
+    // ─── Role Selection ───
+
+    @Test
+    void selectRole_shouldAllowPlayerRole() {
+        User noRoleUser = User.builder()
+                .id(3L).email("norole@test.com").role(null)
+                .firstName("No").lastName("Role").emailConfirmed(true).build();
+
+        when(userRepository.findByEmail("norole@test.com")).thenReturn(Optional.of(noRoleUser));
+        when(userRepository.save(any(User.class))).thenReturn(noRoleUser);
+        when(jwtService.generateToken(eq("norole@test.com"), eq("PLAYER"))).thenReturn("token");
+
+        AuthResponse response = authService.selectRole("norole@test.com", "PLAYER");
+
+        assertNotNull(response);
+        verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void selectRole_shouldRejectAdminSelfSelect() {
+        User noRoleUser = User.builder()
+                .id(3L).email("norole@test.com").role(null)
+                .firstName("No").lastName("Role").emailConfirmed(true).build();
+
+        when(userRepository.findByEmail("norole@test.com")).thenReturn(Optional.of(noRoleUser));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> authService.selectRole("norole@test.com", "ADMIN"));
+    }
+
+    @Test
+    void selectRole_shouldRejectIfRoleAlreadySet() {
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> authService.selectRole("player@test.com", "PLAYER"));
+    }
+}
