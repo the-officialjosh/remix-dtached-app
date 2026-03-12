@@ -59,8 +59,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'home.stats.title': { fr: 'En Chiffres', en: 'By The Numbers' },
   'home.stats.athletes': { fr: 'Athlètes', en: 'Athletes' },
   'home.stats.teams': { fr: 'Équipes', en: 'Teams' },
-  'home.stats.editions': { fr: 'Éditions', en: 'Editions' },
-  'home.stats.days': { fr: "Jours d'Action", en: 'Days of Action' },
+  'home.stats.events': { fr: 'Événements', en: 'Events' },
+  'home.stats.cities': { fr: 'Villes', en: 'Cities' },
 
   // --- Home Page Leaderboard Empty State ---
   'home.leaderboard.coming_soon': { fr: 'Stats Bientôt Disponibles', en: 'Stats Coming Soon' },

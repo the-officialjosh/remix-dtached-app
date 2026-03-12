@@ -170,6 +170,14 @@ function AppContent() {
     }
   }, [isAuthenticated, user, activeTab]);
 
+  // Route guard: redirect unauthenticated users away from protected routes
+  useEffect(() => {
+    const protectedTabs = ['dashboard', 'role-select'];
+    if (!isAuthenticated && protectedTabs.includes(activeTab)) {
+      setActiveTab('login');
+    }
+  }, [isAuthenticated, activeTab]);
+
   const addNotification = (msg: string) => {
     const id = Date.now();
     setNotifications(prev => [...prev, { id, msg }]);

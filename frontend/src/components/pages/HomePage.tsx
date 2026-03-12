@@ -393,10 +393,10 @@ export default function HomePage({
             <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">{t('home.stats.title')}</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               {[
-                { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
-                { value: 64, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
-                { value: 5, suffix: '', label: t('home.stats.editions'), color: 'text-green-400' },
-                { value: 2, suffix: '', label: t('home.stats.days'), color: 'text-pink-400' },
+                { value: players.length || 0, suffix: players.length > 0 ? '+' : '', label: t('home.stats.athletes'), color: 'text-yellow-500' },
+                { value: teams.length || 0, suffix: teams.length > 0 ? '+' : '', label: t('home.stats.teams'), color: 'text-cyan-400' },
+                { value: publishedEvents.length || 0, suffix: '', label: t('home.stats.events'), color: 'text-green-400' },
+                { value: new Set(publishedEvents.map((e: any) => e.city).filter(Boolean)).size || 0, suffix: '', label: t('home.stats.cities'), color: 'text-pink-400' },
               ].map((stat) => (
                 <div key={stat.label} className="text-center space-y-2">
                   <p className={`text-5xl md:text-6xl font-black ${stat.color} tracking-tight`}>

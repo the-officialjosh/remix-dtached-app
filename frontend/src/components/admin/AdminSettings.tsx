@@ -4,6 +4,49 @@ import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 
+/* ─── Reusable sub-components (top-level to avoid re-mount on parent re-render) ─── */
+
+function ToggleRow({ label, desc, value, onToggle }: { label: string; desc?: string; value: boolean; onToggle: () => void }) {
+  return (
+    <div className="flex items-center justify-between py-3 border-b border-zinc-800/50 last:border-b-0">
+      <div>
+        <span className="text-sm text-zinc-300 font-medium">{label}</span>
+        {desc && <p className="text-[10px] text-zinc-600 mt-0.5">{desc}</p>}
+      </div>
+      <button onClick={onToggle} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${value ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+        {value ? <><Eye className="w-3 h-3" /> Enabled</> : <><EyeOff className="w-3 h-3" /> Disabled</>}
+      </button>
+    </div>
+  );
+}
+
+function SectionHeader({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) {
+  return (
+    <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
+      <Icon className="w-5 h-5 text-yellow-500" />
+      <div>
+        <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
+        <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+      </div>
+    </div>
+  );
+}
+
+function InputField({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) {
+  return (
+    <div className="space-y-1">
+      <label className="text-[10px] text-zinc-500 uppercase font-bold">{label}</label>
+      <input
+        type={type}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500 transition-colors"
+      />
+    </div>
+  );
+}
+
 export default function AdminSettings() {
   const { t } = useLanguage();
   const token = localStorage.getItem('dtached_token');
@@ -155,42 +198,6 @@ export default function AdminSettings() {
     } catch { showToast('Network error', 'err'); }
     setInviting(false);
   };
-
-  // ─── Reusable Components ───
-  const ToggleRow = ({ label, desc, value, onToggle }: { label: string; desc?: string; value: boolean; onToggle: () => void }) => (
-    <div className="flex items-center justify-between py-3 border-b border-zinc-800/50 last:border-b-0">
-      <div>
-        <span className="text-sm text-zinc-300 font-medium">{label}</span>
-        {desc && <p className="text-[10px] text-zinc-600 mt-0.5">{desc}</p>}
-      </div>
-      <button onClick={onToggle} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${value ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-        {value ? <><Eye className="w-3 h-3" /> Enabled</> : <><EyeOff className="w-3 h-3" /> Disabled</>}
-      </button>
-    </div>
-  );
-
-  const SectionHeader = ({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) => (
-    <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
-      <Icon className="w-5 h-5 text-yellow-500" />
-      <div>
-        <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
-        <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
-      </div>
-    </div>
-  );
-
-  const InputField = ({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) => (
-    <div className="space-y-1">
-      <label className="text-[10px] text-zinc-500 uppercase font-bold">{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500 transition-colors"
-      />
-    </div>
-  );
 
   return (
     <div className="space-y-8">

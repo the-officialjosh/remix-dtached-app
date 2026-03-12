@@ -25,10 +25,15 @@ interface DashboardPageProps {
 }
 
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const { user, resendConfirmation, isAdmin, isCoach, isStaff } = useAuth();
+  const { user, isAuthenticated, resendConfirmation, isAdmin, isCoach, isStaff } = useAuth();
   const { t } = useLanguage();
   const [resending, setResending] = React.useState(false);
   const [resent, setResent] = React.useState(false);
+
+  // Defense-in-depth: if not authenticated, don't render dashboard content
+  if (!isAuthenticated || !user) {
+    return null;
+  }
   const [adminSubTab, setAdminSubTab] = useState<any>('overview');
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<TeamStandings[]>([]);
