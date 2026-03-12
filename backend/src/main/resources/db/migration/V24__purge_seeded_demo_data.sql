@@ -1,66 +1,106 @@
--- Remove seeded demo data that leaked to production before @Profile("dev") guard was added.
--- Keeps real user data intact. Only targets records matching known seed values.
--- Order: deepest FK children first, then parents.
+-- V24: Remove seeded demo data that leaked to production.
+-- Keeps real user data intact. Only targets known seeded records.
+-- Complete FK dependency order — deepest children first.
 
--- 1. Remove any notifications for seeded users
-DELETE FROM notifications WHERE user_id IN (SELECT id FROM users WHERE email IN (
-    'coach.carter@dtached.com','coach.prime@dtached.com','coach.sarah@dtached.com',
-    'coach.kelly@dtached.com','player@dtached.com','manager@dtached.com'));
+-- Seeded team names
+-- Titans, Warriors, Valkyries, Sirens
 
--- 2. Remove any payments for seeded users
-DELETE FROM payments WHERE user_id IN (SELECT id FROM users WHERE email IN (
-    'coach.carter@dtached.com','coach.prime@dtached.com','coach.sarah@dtached.com',
-    'coach.kelly@dtached.com','player@dtached.com','manager@dtached.com'));
+-- Seeded user emails
+-- coach.carter@dtached.com, coach.prime@dtached.com, coach.sarah@dtached.com,
+-- coach.kelly@dtached.com, player@dtached.com, manager@dtached.com
 
--- 3. Remove any coach applications for seeded users
-DELETE FROM coach_applications WHERE user_id IN (SELECT id FROM users WHERE email IN (
-    'coach.carter@dtached.com','coach.prime@dtached.com','coach.sarah@dtached.com',
-    'coach.kelly@dtached.com','player@dtached.com','manager@dtached.com'));
+-- ═══ FK children of players ═══
 
--- 4. Remove event registration players linked to seeded teams
+-- team_requests → players, teams
+DELETE FROM team_requests WHERE player_id IN (
+    SELECT id FROM players WHERE team_id IN (
+        SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens')));
+
+-- player_interests → players, teams
+DELETE FROM player_interests WHERE player_id IN (
+    SELECT id FROM players WHERE team_id IN (
+        SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens')));
+DELETE FROM player_interests WHERE team_id IN (
+    SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
+
+-- event_registration_players → players
+DELETE FROM event_registration_players WHERE player_id IN (
+    SELECT id FROM players WHERE team_id IN (
+        SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens')));
+
+-- ═══ FK children of teams ═══
+
+-- event_registration_players → event_registrations → teams
 DELETE FROM event_registration_players WHERE event_registration_id IN (
     SELECT id FROM event_registrations WHERE team_id IN (
         SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens')));
 
--- 5. Remove event registrations linked to seeded teams
+-- event_registrations → teams
 DELETE FROM event_registrations WHERE team_id IN (
     SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
 
--- 6. Remove player event registrations linked to seeded events
-DELETE FROM player_event_registrations WHERE event_id IN (
-    SELECT id FROM tournament_events WHERE name IN ('Camp Retour à l''Origine 2026','Tournoi Dtached 2026'));
+-- team_needs → teams
+DELETE FROM team_needs WHERE team_id IN (
+    SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
 
--- 7. Remove seeded games
+-- games → teams
 DELETE FROM games WHERE home_team_id IN (SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'))
    OR away_team_id IN (SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
 
--- 8. Remove seeded event packages
+-- team_invites → teams
+DELETE FROM team_invites WHERE team_id IN (
+    SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
+
+-- roster_movements → teams
+DELETE FROM roster_movements WHERE team_id IN (
+    SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
+
+-- ═══ FK children of users ═══
+
+-- notifications → users (CASCADE but be explicit)
+DELETE FROM notifications WHERE user_id IN (SELECT id FROM users WHERE email IN (
+    'coach.carter@dtached.com','coach.prime@dtached.com','coach.sarah@dtached.com',
+    'coach.kelly@dtached.com','player@dtached.com','manager@dtached.com'));
+
+-- payments → users
+DELETE FROM payments WHERE user_id IN (SELECT id FROM users WHERE email IN (
+    'coach.carter@dtached.com','coach.prime@dtached.com','coach.sarah@dtached.com',
+    'coach.kelly@dtached.com','player@dtached.com','manager@dtached.com'));
+
+-- coach_applications → users
+DELETE FROM coach_applications WHERE user_id IN (SELECT id FROM users WHERE email IN (
+    'coach.carter@dtached.com','coach.prime@dtached.com','coach.sarah@dtached.com',
+    'coach.kelly@dtached.com','player@dtached.com','manager@dtached.com'));
+
+-- player_event_registrations → users
+DELETE FROM player_event_registrations WHERE user_id IN (SELECT id FROM users WHERE email IN (
+    'coach.carter@dtached.com','coach.prime@dtached.com','coach.sarah@dtached.com',
+    'coach.kelly@dtached.com','player@dtached.com','manager@dtached.com'));
+
+-- media → users
+DELETE FROM media WHERE uploaded_by IN (SELECT id FROM users WHERE email IN (
+    'coach.carter@dtached.com','coach.prime@dtached.com','coach.sarah@dtached.com',
+    'coach.kelly@dtached.com','player@dtached.com','manager@dtached.com'));
+
+-- ═══ Now delete parent records ═══
+
+-- event packages/divisions for seeded events
 DELETE FROM event_packages WHERE event_id IN (
     SELECT id FROM tournament_events WHERE name IN ('Camp Retour à l''Origine 2026','Tournoi Dtached 2026'));
-
--- 9. Remove seeded event divisions
 DELETE FROM event_divisions WHERE event_id IN (
     SELECT id FROM tournament_events WHERE name IN ('Camp Retour à l''Origine 2026','Tournoi Dtached 2026'));
-
--- 10. Remove seeded events
 DELETE FROM tournament_events WHERE name IN ('Camp Retour à l''Origine 2026','Tournoi Dtached 2026');
 
--- 11. Remove seeded players
+-- players (children cleared above)
 DELETE FROM players WHERE team_id IN (SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
 
--- 12. Remove seeded team invites
-DELETE FROM team_invites WHERE team_id IN (SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
-
--- 13. Remove seeded team staff
+-- team_staff → teams, users
 DELETE FROM team_staff WHERE team_id IN (SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
 
--- 14. Remove roster movements for seeded teams
-DELETE FROM roster_movements WHERE team_id IN (SELECT id FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens'));
-
--- 15. Remove seeded teams
+-- teams
 DELETE FROM teams WHERE name IN ('Titans','Warriors','Valkyries','Sirens');
 
--- 16. Remove seeded demo users
+-- users
 DELETE FROM users WHERE email IN (
     'coach.carter@dtached.com',
     'coach.prime@dtached.com',
