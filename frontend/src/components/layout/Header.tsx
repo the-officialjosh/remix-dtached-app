@@ -20,6 +20,7 @@ import {
 import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
+import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import NotificationBell from '../NotificationBell';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -33,6 +34,7 @@ interface HeaderProps {
 export default function Header({ activeTab, setActiveTab, tournamentType, setTournamentType }: HeaderProps) {
   const { t } = useLanguage();
   const { user, isAuthenticated, isAdmin, isCoach, logout } = useAuth();
+  const flags = useFeatureFlags();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -115,6 +117,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
           {/* Right: Tournament toggle (desktop) + Auth + Hamburger */}
           <div className="flex items-center gap-3 md:gap-4">
             {/* Tournament type toggle — desktop only */}
+            {flags.tournamentToggle && (
             <div className="hidden md:flex bg-zinc-900 p-1 rounded-full border border-zinc-800">
               <button 
                 onClick={() => setTournamentType('7v7')}
@@ -135,6 +138,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                 {t('header.flag')}
               </button>
             </div>
+            )}
 
             {/* Notification Bell */}
             {isAuthenticated && <NotificationBell />}
@@ -256,6 +260,8 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               <div className="h-px bg-zinc-800 my-4" />
 
               {/* Tournament toggle */}
+              {flags.tournamentToggle && (
+              <>
               <div className="px-4 py-3">
                 <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">Tournament</p>
                 <div className="flex bg-zinc-900 p-1 rounded-full border border-zinc-800">
@@ -282,6 +288,8 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
 
               {/* Divider */}
               <div className="h-px bg-zinc-800 my-4" />
+              </>
+              )}
 
               {/* Auth section */}
               {isAuthenticated ? (

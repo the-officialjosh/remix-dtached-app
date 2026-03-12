@@ -8,6 +8,7 @@ export interface FeatureFlags {
   mediaGallery: boolean;
   livestream: boolean;
   events: boolean;
+  tournamentToggle: boolean;
 }
 
 const DEFAULTS: FeatureFlags = {
@@ -17,6 +18,7 @@ const DEFAULTS: FeatureFlags = {
   mediaGallery: false,
   livestream: false,
   events: true,
+  tournamentToggle: false,
 };
 
 let cachedFlags: FeatureFlags | null = null;
@@ -36,6 +38,7 @@ export function useFeatureFlags(): FeatureFlags {
           mediaGallery: data.mediaGallery ?? DEFAULTS.mediaGallery,
           livestream: data.livestream ?? DEFAULTS.livestream,
           events: data.events ?? DEFAULTS.events,
+          tournamentToggle: data.tournamentToggle ?? DEFAULTS.tournamentToggle,
         };
         cachedFlags = merged;
         setFlags(merged);

@@ -30,6 +30,7 @@ export default function AdminSettings() {
   const [toggles, setToggles] = useState({
     leaderboard: true, standings: true, schedule: true,
     mediaGallery: false, livestream: false, events: true,
+    tournamentToggle: false,
   });
 
   // ─── Platform Config ───
@@ -73,6 +74,7 @@ export default function AdminSettings() {
           mediaGallery: 'feature.mediaGallery' in data ? data['feature.mediaGallery'] === 'true' : prev.mediaGallery,
           livestream: 'feature.livestream' in data ? data['feature.livestream'] === 'true' : prev.livestream,
           events: 'feature.events' in data ? data['feature.events'] === 'true' : prev.events,
+          tournamentToggle: 'feature.tournamentToggle' in data ? data['feature.tournamentToggle'] === 'true' : prev.tournamentToggle,
         }));
         // Platform config
         setPlatformConfig(prev => ({
@@ -315,6 +317,7 @@ export default function AdminSettings() {
           <ToggleRow label="Media Gallery" value={toggles.mediaGallery} onToggle={() => toggleFeature('mediaGallery')} />
           <ToggleRow label="Livestream" value={toggles.livestream} onToggle={() => toggleFeature('livestream')} />
           <ToggleRow label="Events" value={toggles.events} onToggle={() => toggleFeature('events')} />
+          <ToggleRow label="7v7 / Flag Toggle" desc="Show the 7v7 / Flag tournament type toggle in the header" value={toggles.tournamentToggle} onToggle={() => toggleFeature('tournamentToggle')} />
         </div>
       </section>
 
