@@ -179,8 +179,14 @@ export default function EventsPage() {
                 </select>
                 {isTournament && (
                   <>
-                    <input placeholder="Height (e.g. 6'1'')" value={form.height} onChange={e => setForm({...form, height: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
-                    <input placeholder="Weight (e.g. 185 lbs)" value={form.weight} onChange={e => setForm({...form, weight: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
+                    <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.height ? "text-white" : "text-zinc-500")} value={form.height} onChange={e => setForm({...form, height: e.target.value})}>
+                      <option value="" disabled>{t('reg.height')}</option>
+                      {Array.from({ length: 37 }, (_, i) => { const feet = Math.floor((i + 48) / 12); const inches = (i + 48) % 12; const val = `${feet}'${inches}"`; return <option key={val} value={val}>{val}</option>; })}
+                    </select>
+                    <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.weight ? "text-white" : "text-zinc-500")} value={form.weight} onChange={e => setForm({...form, weight: e.target.value})}>
+                      <option value="" disabled>{t('reg.weight')}</option>
+                      {Array.from({ length: 55 }, (_, i) => { const lbs = 80 + i * 5; const val = `${lbs} lbs`; return <option key={val} value={val}>{val}</option>; })}
+                    </select>
                   </>
                 )}
                 {isCamp && (

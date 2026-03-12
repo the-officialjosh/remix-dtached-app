@@ -280,7 +280,7 @@ export default function HomePage({
                 const bannerFallback = isCamp ? '/camp.png' : '/tournoi.png';
                 const bannerSrc = event.bannerUrl || bannerFallback;
                 const maxTeams = event.maxTeams || 64;
-                const registeredTeams = event.registeredTeams || 4;
+                const registeredTeams = event.registeredTeams ?? 0;
                 const spotsLeft = maxTeams - registeredTeams;
                 const fillPercent = Math.min(100, Math.round((registeredTeams / maxTeams) * 100));
 
@@ -342,7 +342,7 @@ export default function HomePage({
                           {event.entryFee != null && (
                             <div className="flex items-center gap-1.5 text-zinc-300">
                               <span className="text-xs font-bold text-yellow-500">${event.entryFee}</span>
-                              <span className="text-xs font-bold text-zinc-500">{t('home.events.per_team')}</span>
+                              <span className="text-xs font-bold text-zinc-500">{t('home.events.per_player')}</span>
                             </div>
                           )}
                         </div>

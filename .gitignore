@@ -4,8 +4,10 @@ frontend/dist/
 
 # Backend
 backend/target/
-backend/.mvn/
 backend/*.jar
+
+# Maven wrapper JAR (large binary), but keep the properties file
+backend/.mvn/wrapper/maven-wrapper.jar
 
 # Secrets
 .env
@@ -26,6 +28,10 @@ frontend/.env.*
 # Root node_modules (if any)
 node_modules/
 
-# Internal planning markdown (local only)
-*.md
-!README.md
+# Internal planning (local-only scratch files)
+fix.md
+plan.md
+things-to-confirm.md
+
+# Agent config (local only)
+.agents/

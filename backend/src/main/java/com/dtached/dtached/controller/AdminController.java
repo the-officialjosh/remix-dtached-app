@@ -358,6 +358,24 @@ public class AdminController {
         }
     }
 
+    /** Admin-triggered password reset — sets temp password + mustResetPassword flag */
+    @PutMapping("/users/{userId}/reset-password")
+    public ResponseEntity<?> adminResetPassword(
+            @PathVariable Long userId,
+            @RequestBody Map<String, String> body
+    ) {
+        String tempPassword = body.get("tempPassword");
+        if (tempPassword == null || tempPassword.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Temporary password is required"));
+        }
+        try {
+            adminService.adminResetUserPassword(userId, tempPassword);
+            return ResponseEntity.ok(Map.of("message", "Password reset. User must change it on next login."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     // ========== TEAM DELETE ==========
 
     /** Delete a team */

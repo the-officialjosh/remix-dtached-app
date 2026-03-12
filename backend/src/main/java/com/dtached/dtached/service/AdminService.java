@@ -13,6 +13,7 @@ import com.dtached.dtached.repository.*;
 import com.dtached.dtached.util.TagGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +36,7 @@ public class AdminService {
     private final GameMapper gameMapper;
     private final TeamMapper teamMapper;
     private final PlayerMapper playerMapper;
+    private final PasswordEncoder passwordEncoder;
 
     public DashboardStatsDTO getDashboardStats() {
         return DashboardStatsDTO.builder()
@@ -337,5 +339,20 @@ public class AdminService {
         user.setRole(newRole);
         userRepository.save(user);
         log.info("✅ USER ROLE CHANGED: {} → {}", user.getEmail(), newRole);
+    }
+
+    // ─── Admin Password Reset ───
+
+    @Transactional
+    public void adminResetUserPassword(Long userId, String tempPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (tempPassword == null || tempPassword.length() < 8) {
+            throw new IllegalArgumentException("Temporary password must be at least 8 characters");
+        }
+        user.setPasswordHash(passwordEncoder.encode(tempPassword));
+        user.setMustResetPassword(true);
+        userRepository.save(user);
+        log.info("🔑 ADMIN RESET PASSWORD: {} (id={})", user.getEmail(), userId);
     }
 }

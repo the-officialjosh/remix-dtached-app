@@ -7,15 +7,15 @@
 }
 
 @theme {
-  --color-yellow-50: #ff0000;
-  --color-yellow-100: #ff0000;
-  --color-yellow-200: #ff0000;
-  --color-yellow-300: #ff0000;
+  --color-yellow-50: #fefce8;
+  --color-yellow-100: #fef9c3;
+  --color-yellow-200: #fef08a;
+  --color-yellow-300: #fde047;
   --color-yellow-400: #f6d806;
   --color-yellow-500: #f6d806;
   --color-yellow-600: #f6d806;
-  --color-yellow-700: #ff0000;
-  --color-yellow-800: #ff0000;
-  --color-yellow-900: #ff0000;
-  --color-yellow-950: #ff0000;
+  --color-yellow-700: #a16207;
+  --color-yellow-800: #854d0e;
+  --color-yellow-900: #713f12;
+  --color-yellow-950: #422006;
 }

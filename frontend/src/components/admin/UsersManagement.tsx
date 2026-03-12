@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save } from 'lucide-react';
+import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { formatStaffRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -15,6 +15,9 @@ export default function UsersManagement() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [nameForm, setNameForm] = useState({ firstName: '', lastName: '' });
+  const [resetPwOpen, setResetPwOpen] = useState(false);
+  const [tempPassword, setTempPassword] = useState('');
+  const [resetPwSaving, setResetPwSaving] = useState(false);
   const token = localStorage.getItem('dtached_token');
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
@@ -94,6 +97,30 @@ export default function UsersManagement() {
         if (selectedUser?.id === userId) inspectUser(userId);
       } else showToast('Failed to change role', 'error');
     } catch { showToast('Network error', 'error'); }
+  };
+
+  const resetPassword = async (userId: number) => {
+    if (!tempPassword || tempPassword.length < 8) {
+      showToast('Temporary password must be at least 8 characters', 'error');
+      return;
+    }
+    setResetPwSaving(true);
+    try {
+      const res = await fetch(`${API}/admin/users/${userId}/reset-password`, {
+        method: 'PUT', headers: authHeaders,
+        body: JSON.stringify({ tempPassword }),
+      });
+      if (res.ok) {
+        showToast('Password reset — user must change on next login');
+        setResetPwOpen(false);
+        setTempPassword('');
+        if (selectedUser?.id === userId) inspectUser(userId);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.message || 'Failed to reset password', 'error');
+      }
+    } catch { showToast('Network error', 'error'); }
+    setResetPwSaving(false);
   };
 
   const roleColor = (role: string) => {
@@ -252,14 +279,37 @@ export default function UsersManagement() {
             </div>
           )}
 
-          <div className="flex gap-2 pt-2 border-t border-zinc-700">
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-zinc-700">
             <button onClick={() => toggleActive(selectedUser.id, selectedUser.isActive !== false)} className={`flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg ${selectedUser.isActive !== false ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'}`}>
               {selectedUser.isActive !== false ? <><Ban className="w-3 h-3" /> Suspend</> : <><CheckCircle className="w-3 h-3" /> Activate</>}
+            </button>
+            <button onClick={() => { setResetPwOpen(!resetPwOpen); setTempPassword(''); }} className="flex items-center gap-1 px-3 py-1.5 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase rounded-lg hover:bg-orange-500/20">
+              <Key className="w-3 h-3" /> Reset Password
             </button>
             <button onClick={() => deleteUser(selectedUser.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20">
               <Trash2 className="w-3 h-3" /> Delete User
             </button>
           </div>
+
+          {resetPwOpen && (
+            <div className="flex items-center gap-2 mt-2">
+              <Lock className="w-4 h-4 text-orange-400 shrink-0" />
+              <input
+                type="text"
+                placeholder="Temporary password (min 8 chars)"
+                value={tempPassword}
+                onChange={e => setTempPassword(e.target.value)}
+                className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-zinc-600"
+              />
+              <button
+                onClick={() => resetPassword(selectedUser.id)}
+                disabled={resetPwSaving || tempPassword.length < 8}
+                className="px-3 py-1.5 bg-orange-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-orange-400 disabled:opacity-50 transition-all"
+              >
+                {resetPwSaving ? 'Saving...' : 'Set Password'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { MessageSquare, Mail, Phone, Clock, CheckCircle, XCircle, RefreshCw, Inbox } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { timeAgo } from '../../lib/timeAgo';
 
 export default function SupportInbox() {
   const token = localStorage.getItem('dtached_token');
@@ -54,16 +55,7 @@ export default function SupportInbox() {
     return { subject, message };
   };
 
-  const timeAgo = (dateStr: string) => {
-    if (!dateStr) return '';
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
-  };
+
 
   const statusBadge = (status: string) => {
     switch (status) {

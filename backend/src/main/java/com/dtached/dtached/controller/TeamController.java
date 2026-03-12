@@ -8,13 +8,13 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/teams")
 @RequiredArgsConstructor
 public class TeamController {
 
     private final TeamService teamService;
 
-    @GetMapping("/teams")
+    @GetMapping
     public List<TeamDTO> getTeams(@RequestParam(defaultValue = "7v7") String type) {
         return teamService.getTeamsByType(type);
     }

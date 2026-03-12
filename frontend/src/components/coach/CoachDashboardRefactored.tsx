@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { timeAgo } from '../../lib/timeAgo';
 import { useAuth } from '../../lib/AuthContext';
 import { formatRole } from '../../lib/utils';
 
@@ -252,16 +253,7 @@ function NotificationBell({ token }: { token: string | null }) {
     setUnread(0);
   };
 
-  const timeAgo = (d: string) => {
-    if (!d) return '';
-    const diff = Date.now() - new Date(d).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'now';
-    if (mins < 60) return `${mins}m`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h`;
-    return `${Math.floor(hrs / 24)}d`;
-  };
+
 
   const typeColor: Record<string, string> = {
     TEAM_PROVISIONED: 'text-green-400', TEAM_JOIN: 'text-blue-400', PLAYER_JOIN: 'text-cyan-400',

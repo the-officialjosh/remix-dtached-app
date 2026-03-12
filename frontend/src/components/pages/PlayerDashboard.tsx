@@ -1147,8 +1147,26 @@ function SettingsTab({ player, token, onRefresh }: any) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <InputField label="Height" value={form.height} onChange={v => update('height', v)} icon={Ruler} placeholder={`6'0"`} />
-            <InputField label="Weight" value={form.weight} onChange={v => update('weight', v)} icon={Weight} placeholder="180 lbs" />
+            <div className="space-y-1">
+              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Height</label>
+              <div className="relative">
+                <Ruler className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <select value={form.height} onChange={e => update('height', e.target.value)} className={cn("w-full bg-zinc-900 border border-zinc-700 rounded-xl py-2.5 text-sm pl-11 pr-4 focus:border-yellow-500 transition-colors", form.height ? 'text-white' : 'text-zinc-500')}>
+                  <option value="" disabled>Select height</option>
+                  {Array.from({ length: 37 }, (_, i) => { const feet = Math.floor((i + 48) / 12); const inches = (i + 48) % 12; const val = `${feet}'${inches}"`; return <option key={val} value={val}>{val}</option>; })}
+                </select>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Weight</label>
+              <div className="relative">
+                <Weight className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <select value={form.weight} onChange={e => update('weight', e.target.value)} className={cn("w-full bg-zinc-900 border border-zinc-700 rounded-xl py-2.5 text-sm pl-11 pr-4 focus:border-yellow-500 transition-colors", form.weight ? 'text-white' : 'text-zinc-500')}>
+                  <option value="" disabled>Select weight</option>
+                  {Array.from({ length: 55 }, (_, i) => { const lbs = 80 + i * 5; const val = `${lbs} lbs`; return <option key={val} value={val}>{val}</option>; })}
+                </select>
+              </div>
+            </div>
             <InputField label="Jersey #" value={form.jerseyNumber} onChange={v => update('jerseyNumber', v)} icon={Hash} placeholder="7" type="number" />
           </div>
 
@@ -1375,8 +1393,14 @@ function ProfileSetupForm({ onComplete }: { onComplete: () => void }) {
         </select>
 
         <div className="grid grid-cols-2 gap-3">
-          <input placeholder="Height (optional)" className={inputClass} value={form.height} onChange={e => setForm({ ...form, height: e.target.value })} />
-          <input placeholder="Weight (optional)" className={inputClass} value={form.weight} onChange={e => setForm({ ...form, weight: e.target.value })} />
+          <select className={selectClass(form.height)} value={form.height} onChange={e => setForm({ ...form, height: e.target.value })}>
+            <option value="" disabled>Height (optional)</option>
+            {Array.from({ length: 37 }, (_, i) => { const feet = Math.floor((i + 48) / 12); const inches = (i + 48) % 12; const val = `${feet}'${inches}"`; return <option key={val} value={val}>{val}</option>; })}
+          </select>
+          <select className={selectClass(form.weight)} value={form.weight} onChange={e => setForm({ ...form, weight: e.target.value })}>
+            <option value="" disabled>Weight (optional)</option>
+            {Array.from({ length: 55 }, (_, i) => { const lbs = 80 + i * 5; const val = `${lbs} lbs`; return <option key={val} value={val}>{val}</option>; })}
+          </select>
         </div>
 
         <div className="grid grid-cols-2 gap-3">

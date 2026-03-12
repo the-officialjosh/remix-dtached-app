@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
-import { API_URL as API } from '../lib/api';
+import { API_URL as API } from '../../lib/api';
+import { timeAgo } from '../../lib/timeAgo';
 
 interface NotificationItem {
   id: number;
@@ -86,16 +87,7 @@ export default function NotificationBell() {
     }
   };
 
-  const timeAgo = (dateStr: string) => {
-    const ms = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(ms / 60000);
-    if (mins < 1) return 'now';
-    if (mins < 60) return `${mins}m`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d`;
-  };
+
 
   return (
     <div ref={ref} className="relative">
