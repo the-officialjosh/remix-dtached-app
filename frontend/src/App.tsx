@@ -228,7 +228,7 @@ function AppContent() {
                     onPlayerClick={setSelectedPlayer}
                     onTeamClick={setSelectedTeam}
                     onRegister={(eventType) => {
-                      setActiveTab('register');
+                      setActiveTab('contact');
                     }}
                   />
                 </motion.div>

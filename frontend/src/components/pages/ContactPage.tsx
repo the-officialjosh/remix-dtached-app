@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Send, Users, Mail, Phone, MapPin, Globe, Trophy, ChevronDown,
-  Plus, Minus, CheckCircle, MessageSquare, Flame, ArrowRight
+  Plus, Minus, CheckCircle, MessageSquare, Flame, ArrowRight, Loader2
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
+import { API_URL as API } from '../../lib/api';
 
 interface ContactPageProps {
   publishedEvents: any[];
@@ -137,12 +138,16 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
     { event: '', place: '' },
   ]);
   const [teamSubmitted, setTeamSubmitted] = useState(false);
+  const [teamSubmitting, setTeamSubmitting] = useState(false);
+  const [teamError, setTeamError] = useState('');
 
   // ─── General Contact Form ───
   const [contactForm, setContactForm] = useState({
     name: '', email: '', phone: '', subject: '', message: '',
   });
   const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactError, setContactError] = useState('');
 
   const updateTeam = (field: string, value: string) => setTeamForm(prev => ({ ...prev, [field]: value }));
   const updateContact = (field: string, value: string) => setContactForm(prev => ({ ...prev, [field]: value }));
@@ -154,14 +159,86 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
     if (achievements.length > 1) setAchievements(prev => prev.slice(0, -1));
   };
 
-  const handleTeamSubmit = (e: React.FormEvent) => {
+  const handleTeamSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setTeamSubmitted(true);
+    setTeamSubmitting(true);
+    setTeamError('');
+    try {
+      // Build notes with all the extra fields
+      const achievementStr = achievements
+        .filter(a => a.event)
+        .map((a, i) => `${i + 1}. ${a.event}${a.place ? ` — ${a.place}` : ''}`)
+        .join('\n');
+
+      const notes = [
+        `[TEAM INTEREST SUBMISSION]`,
+        `Program: ${teamForm.programName}`,
+        `Division: ${teamForm.division}`,
+        `Event Interest: ${teamForm.eventInterest}`,
+        achievementStr ? `\nAchievements:\n${achievementStr}` : '',
+        teamForm.strengths ? `\nStrengths & Notable Players:\n${teamForm.strengths}` : '',
+        teamForm.gameFilm ? `\nGame Film / Highlights:\n${teamForm.gameFilm}` : '',
+      ].filter(Boolean).join('\n');
+
+      const res = await fetch(`${API}/coach-applications/public`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: teamForm.coachName,
+          email: teamForm.coachEmail,
+          phone: teamForm.coachPhone,
+          teamName: teamForm.teamName,
+          leagueOrOrg: teamForm.programName,
+          city: teamForm.location,
+          socialOrWebsite: teamForm.website,
+          notes,
+        }),
+      });
+      if (res.ok) {
+        setTeamSubmitted(true);
+      } else {
+        setTeamError('Failed to submit. Please try again.');
+      }
+    } catch {
+      setTeamError('Network error. Please try again.');
+    }
+    setTeamSubmitting(false);
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setContactSubmitted(true);
+    setContactSubmitting(true);
+    setContactError('');
+    try {
+      const notes = [
+        `[GENERAL CONTACT]`,
+        `Subject: ${contactForm.subject}`,
+        `\nMessage:\n${contactForm.message}`,
+      ].join('\n');
+
+      const res = await fetch(`${API}/coach-applications/public`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: contactForm.name,
+          email: contactForm.email,
+          phone: contactForm.phone || '',
+          teamName: `[Contact: ${contactForm.subject}]`,
+          leagueOrOrg: '',
+          city: '',
+          socialOrWebsite: '',
+          notes,
+        }),
+      });
+      if (res.ok) {
+        setContactSubmitted(true);
+      } else {
+        setContactError('Failed to submit. Please try again.');
+      }
+    } catch {
+      setContactError('Network error. Please try again.');
+    }
+    setContactSubmitting(false);
   };
 
   return (
@@ -210,6 +287,11 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
             </motion.div>
           ) : (
             <form onSubmit={handleTeamSubmit} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 md:p-8 space-y-8">
+              {teamError && (
+                <div className="flex items-center gap-2 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm">
+                  {teamError}
+                </div>
+              )}
               {/* Program Info */}
               <div>
                 <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-4">{t('contact.program_info')}</p>
@@ -284,10 +366,14 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
 
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 px-8 py-4 bg-yellow-500 text-black font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(234,179,8,0.2)] hover:shadow-[0_0_80px_rgba(234,179,8,0.35)] hover:scale-[1.01]"
+                disabled={teamSubmitting}
+                className="w-full flex items-center justify-center gap-2 px-8 py-4 bg-yellow-500 text-black font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(234,179,8,0.2)] hover:shadow-[0_0_80px_rgba(234,179,8,0.35)] hover:scale-[1.01] disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {t('contact.submit_interest')}
-                <ArrowRight className="w-4 h-4" />
+                {teamSubmitting ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Submitting...</>
+                ) : (
+                  <>{t('contact.submit_interest')} <ArrowRight className="w-4 h-4" /></>
+                )}
               </button>
             </form>
           )}
@@ -324,6 +410,11 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
             </motion.div>
           ) : (
             <form onSubmit={handleContactSubmit} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 md:p-8 space-y-4">
+              {contactError && (
+                <div className="flex items-center gap-2 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm">
+                  {contactError}
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormInput id="contact-name" label={t('contact.your_name')} required placeholder={t('contact.your_name_ph')} value={contactForm.name} onChange={v => updateContact('name', v)} />
                 <FormInput id="contact-email" label={t('contact.your_email')} required type="email" placeholder={t('contact.your_email_ph')} value={contactForm.email} onChange={v => updateContact('email', v)} />
@@ -345,10 +436,14 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
 
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 px-8 py-4 bg-cyan-500 text-black font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-cyan-400 transition-all shadow-[0_0_60px_rgba(6,182,212,0.2)] hover:shadow-[0_0_80px_rgba(6,182,212,0.35)] hover:scale-[1.01]"
+                disabled={contactSubmitting}
+                className="w-full flex items-center justify-center gap-2 px-8 py-4 bg-cyan-500 text-black font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-cyan-400 transition-all shadow-[0_0_60px_rgba(6,182,212,0.2)] hover:shadow-[0_0_80px_rgba(6,182,212,0.35)] hover:scale-[1.01] disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {t('contact.send_message')}
-                <Send className="w-4 h-4" />
+                {contactSubmitting ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
+                ) : (
+                  <>{t('contact.send_message')} <Send className="w-4 h-4" /></>
+                )}
               </button>
             </form>
           )}

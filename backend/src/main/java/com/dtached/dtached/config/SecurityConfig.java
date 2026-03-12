@@ -56,7 +56,8 @@ public class SecurityConfig {
                     // Admin endpoints — ADMIN only
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                    // Coach application endpoints (any authenticated user can apply)
+                    // Coach application endpoints
+                    .requestMatchers(HttpMethod.POST, "/api/coach-applications/public").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/coach-applications").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/coach-applications/me").authenticated()
 

@@ -53,6 +53,27 @@ public class CoachApplicationService {
     }
 
     /**
+     * Public submission — no user account required (Contact page forms).
+     */
+    @Transactional
+    public CoachApplication submitPublic(Map<String, String> form) {
+        CoachApplication app = CoachApplication.builder()
+                .user(null)
+                .fullName(form.getOrDefault("fullName", ""))
+                .email(form.getOrDefault("email", ""))
+                .phone(form.get("phone"))
+                .teamName(form.get("teamName"))
+                .leagueOrOrg(form.get("leagueOrOrg"))
+                .city(form.get("city"))
+                .socialOrWebsite(form.get("socialOrWebsite"))
+                .notes(form.get("notes"))
+                .status("APPLIED")
+                .build();
+
+        return applicationRepo.save(app);
+    }
+
+    /**
      * Get a user's latest application.
      */
     public Map<String, Object> getMyApplication(String email) {

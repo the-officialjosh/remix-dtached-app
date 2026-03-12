@@ -33,6 +33,20 @@ public class CoachApplicationController {
     }
 
     /**
+     * Public submission — no authentication required (Contact page forms).
+     */
+    @PostMapping("/api/coach-applications/public")
+    public ResponseEntity<?> submitPublicApplication(@RequestBody Map<String, String> form) {
+        try {
+            CoachApplication app = applicationService.submitPublic(form);
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(Map.of("message", "Submission received", "id", app.getId()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
      * Check own application status.
      */
     @GetMapping("/api/coach-applications/me")
