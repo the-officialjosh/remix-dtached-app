@@ -43,31 +43,9 @@ export default function HomePage({
   const flags = useFeatureFlags();
   const hasData = players.length > 0;
 
-  // ── Derive event info dynamically from published events ──
-  const mainEvent = publishedEvents[0]; // First published event is the featured one
-
+  // ── Date formatting for event cards ──
   const FR_MONTHS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
   const EN_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-  const formatDateRange = (startDate?: string, endDate?: string, uppercase = false) => {
-    if (!startDate) return t('home.hero.date');
-    const s = new Date(startDate + 'T00:00:00');
-    const e = endDate ? new Date(endDate + 'T00:00:00') : s;
-    const sDay = s.getDate();
-    const eDay = e.getDate();
-    const sMonth = s.getMonth() + 1;
-    const sYear = s.getFullYear();
-    const months = language === 'fr' ? FR_MONTHS : EN_MONTHS;
-    const monthName = months[sMonth];
-    if (sDay === eDay || startDate === endDate) {
-      const str = language === 'fr' ? `${sDay} ${monthName}, ${sYear}` : `${monthName} ${sDay}, ${sYear}`;
-      return uppercase ? str.toUpperCase() : str;
-    }
-    const str = language === 'fr'
-      ? `${sDay}–${eDay} ${monthName}, ${sYear}`
-      : `${monthName} ${sDay}–${eDay}, ${sYear}`;
-    return uppercase ? str.toUpperCase() : str;
-  };
 
   const formatShortDate = (startDate?: string, endDate?: string) => {
     if (!startDate) return '';
@@ -83,27 +61,6 @@ export default function HomePage({
     }
     return language === 'fr' ? `${sDay}–${eDay} ${monthName}` : `${monthName} ${sDay}–${eDay}`;
   };
-
-  // Hero content — derived from the main published event
-  const heroDate = mainEvent
-    ? `${formatDateRange(mainEvent.startDate, mainEvent.endDate, true)} • ${(mainEvent.city || 'MONTRÉAL').toUpperCase()}`
-    : t('home.hero.date');
-
-  // Hero title: extract a meaningful display name from the event
-  const heroEventName = mainEvent?.name || 'Tournoi Dtached';
-  // Split name for two-line display (e.g. "Tournoi Dtached 2026" -> "TOURNOI" / "DTACHED")
-  const heroNameParts = heroEventName.replace(/\s*\d{4}\s*$/, '').split(/\s+/);
-  const heroLine1 = heroNameParts.length > 1 ? heroNameParts[0] : '';
-  const heroLine2 = heroNameParts.length > 1 ? heroNameParts.slice(1).join(' ') : heroNameParts[0];
-  const heroYear = mainEvent?.startDate ? new Date(mainEvent.startDate + 'T00:00:00').getFullYear() : 2026;
-  const heroCity = mainEvent?.city || 'Montréal';
-  const heroFormat = mainEvent?.format || '7v7';
-  const heroDescription = mainEvent?.description || '';
-
-  // Badge text
-  const heroBadge = mainEvent
-    ? `${t('home.hero.edition')} • ${heroCity}`
-    : `${t('home.hero.edition')} • Montréal`;
 
   return (
     <div>
@@ -131,33 +88,31 @@ export default function HomePage({
             className="mb-6"
           >
             <span className="inline-flex items-center gap-2 px-5 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded-full text-yellow-500 text-[10px] font-black uppercase tracking-[0.3em] backdrop-blur-sm">
-              <Flame className="w-3.5 h-3.5" /> {heroBadge}
+              <Flame className="w-3.5 h-3.5" /> {t('home.hero.edition')} • Montréal
             </span>
           </motion.div>
 
-          {/* Main title — dynamic from event name */}
+          {/* Main title — static Dtached branding */}
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.1 }}
             className="text-white"
           >
-            {heroLine1 && (
-              <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.3em] text-zinc-300">{heroLine1}</span>
-            )}
+            <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.3em] text-zinc-300">{t('home.hero.title1')}</span>
             <span className="block text-6xl md:text-9xl font-black uppercase tracking-tighter italic mt-2 leading-none">
-              {heroLine2} <span className="text-yellow-500">{heroYear}</span>
+              {t('home.hero.title2')} <span className="text-yellow-500">2026</span>
             </span>
           </motion.h1>
 
-          {/* Subtitle — from event description */}
+          {/* Subtitle — static */}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
             className="mt-6 text-zinc-400 text-base md:text-lg font-medium max-w-xl"
           >
-            {heroDescription || t('home.hero.subtitle')}
+            {t('home.hero.subtitle')}
           </motion.p>
 
           {/* Event details pills */}
@@ -169,15 +124,15 @@ export default function HomePage({
           >
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <Calendar className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{heroDate}</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{t('home.hero.date')}</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <MapPin className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{heroCity}, QC</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">Montréal, QC</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <Users className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{heroFormat} • Flag Football</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">7v7 • Flag Football</span>
             </div>
           </motion.div>
 
