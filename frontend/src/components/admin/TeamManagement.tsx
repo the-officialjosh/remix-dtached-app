@@ -525,52 +525,219 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
       {/* ═══════ COACH APPLICATIONS ═══════ */}
       {section === 'applications' && (
         <div className="space-y-6">
+          {/* Summary Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              { label: 'Total', value: applications.length, color: 'text-white', bg: 'bg-zinc-800/50 border-zinc-700' },
+              { label: 'Pending', value: applications.filter(a => a.status === 'APPLIED').length, color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
+              { label: 'Approved', value: applications.filter(a => a.status === 'APPROVED').length, color: 'text-green-400', bg: 'bg-green-500/5 border-green-500/20' },
+              { label: 'Rejected', value: applications.filter(a => a.status === 'REJECTED').length, color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
+            ].map(s => (
+              <div key={s.label} className={cn("rounded-xl p-4 text-center border", s.bg)}>
+                <p className={cn("text-2xl font-black", s.color)}>{s.value}</p>
+                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{s.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Filter Tabs */}
           <div className="flex gap-1 bg-zinc-900 border border-zinc-800 rounded-full p-1 w-fit">
             {['ALL', 'APPLIED', 'APPROVED', 'REJECTED'].map(f => (
-              <button key={f} onClick={() => setAppFilter(f)} className={cn("px-3 py-1 text-[9px] font-bold uppercase rounded-full transition-all", appFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{f}</button>
+              <button key={f} onClick={() => setAppFilter(f)} className={cn("px-4 py-1.5 text-[9px] font-bold uppercase rounded-full transition-all", appFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{f === 'APPLIED' ? 'Pending' : f[0] + f.slice(1).toLowerCase()}</button>
             ))}
           </div>
 
           {filteredApps.length === 0 ? (
-            <div className="text-center py-12"><Shield className="w-12 h-12 text-zinc-700 mx-auto mb-3" /><p className="text-zinc-500 text-sm">No coach applications{appFilter !== 'ALL' ? ` with status "${appFilter}"` : ''}.</p></div>
+            <div className="p-16 text-center border border-zinc-800 border-dashed rounded-3xl bg-zinc-900/30">
+              <div className="w-16 h-16 bg-zinc-800/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Shield className="w-8 h-8 text-zinc-700" />
+              </div>
+              <h4 className="text-white font-bold text-sm mb-1">No Applications</h4>
+              <p className="text-zinc-500 text-xs max-w-sm mx-auto">
+                No coach applications{appFilter !== 'ALL' ? ` with status "${appFilter === 'APPLIED' ? 'Pending' : appFilter.toLowerCase()}"` : ''}.
+              </p>
+            </div>
           ) : (
-            <div className="space-y-3">
-              {filteredApps.map((app: any) => (
-                <div key={app.id} className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-white font-bold">{app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || 'Unknown'}</p>
-                      <p className="text-[10px] text-zinc-500">{app.email} • {app.phone || 'No phone'}</p>
-                      {app.teamName && <p className="text-[10px] text-yellow-500 mt-0.5">Team: {app.teamName}</p>}
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
-                        {app.city && <p className="text-[10px] text-zinc-600"><MapPin className="w-2.5 h-2.5 inline mr-0.5" />{app.city}</p>}
-                        {app.leagueOrOrg && <p className="text-[10px] text-zinc-600">Org: {app.leagueOrOrg}</p>}
-                        {app.socialOrWebsite && <p className="text-[10px] text-cyan-600">{app.socialOrWebsite}</p>}
-                      </div>
-                      {app.notes && <p className="text-[10px] text-zinc-600 mt-1 bg-zinc-900/50 px-2 py-1 rounded-lg">{app.notes}</p>}
-                      {app.adminNotes && app.status === 'REJECTED' && <p className="text-[10px] text-red-400/60 mt-1">Admin: {app.adminNotes}</p>}
-                    </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className={cn("px-2 py-0.5 text-[9px] font-black uppercase rounded-full border", app.status === 'APPROVED' ? 'bg-green-500/10 text-green-400 border-green-500/20' : app.status === 'REJECTED' ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20')}>{app.status}</span>
-                      {app.createdAt && <span className="text-[9px] text-zinc-600">{new Date(app.createdAt).toLocaleDateString()}</span>}
-                    </div>
-                  </div>
-                  {app.status === 'APPLIED' && (
-                    <div className="flex gap-2 mt-4 pt-3 border-t border-zinc-800">
-                      <button onClick={() => approveApplication(app.id)} className="flex items-center gap-1 px-4 py-2 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20"><CheckCircle className="w-3 h-3" /> Approve</button>
-                      {rejectingId === app.id ? (
-                        <div className="flex-1 flex gap-2">
-                          <input placeholder="Rejection notes..." value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white" />
-                          <button onClick={() => rejectApplication(app.id)} className="px-3 py-1.5 bg-red-500 text-white text-[10px] font-bold uppercase rounded-lg">Confirm</button>
-                          <button onClick={() => { setRejectingId(null); setRejectNotes(''); }} className="px-3 py-1.5 text-zinc-500 text-[10px] font-bold uppercase">Cancel</button>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {filteredApps.map((app: any) => {
+                const createdDate = app.createdAt ? new Date(app.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
+                const statusColors = app.status === 'APPROVED'
+                  ? 'bg-green-500/10 text-green-400 border-green-500/20'
+                  : app.status === 'REJECTED'
+                    ? 'bg-red-500/10 text-red-400 border-red-500/20'
+                    : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
+
+                // Parse structured notes
+                const isTeamInterest = app.notes?.startsWith('[TEAM INTEREST SUBMISSION]');
+                const parsedFields: { label: string; value: string }[] = [];
+                let achievementsBlock = '';
+                let strengthsBlock = '';
+                let gameFilmBlock = '';
+
+                if (isTeamInterest && app.notes) {
+                  const lines = app.notes.split('\n');
+                  let section = '';
+                  for (const line of lines) {
+                    if (line.startsWith('[TEAM INTEREST SUBMISSION]')) continue;
+                    if (line.startsWith('Program: ')) parsedFields.push({ label: 'Program', value: line.replace('Program: ', '') });
+                    else if (line.startsWith('Division: ')) parsedFields.push({ label: 'Division', value: line.replace('Division: ', '') });
+                    else if (line.startsWith('Event Interest: ')) parsedFields.push({ label: 'Event', value: line.replace('Event Interest: ', '') });
+                    else if (line.startsWith('Achievements:')) section = 'achievements';
+                    else if (line.startsWith('Strengths & Notable Players:')) section = 'strengths';
+                    else if (line.startsWith('Game Film / Highlights:')) section = 'film';
+                    else if (line.trim()) {
+                      if (section === 'achievements') achievementsBlock += (achievementsBlock ? '\n' : '') + line;
+                      else if (section === 'strengths') strengthsBlock += (strengthsBlock ? '\n' : '') + line;
+                      else if (section === 'film') gameFilmBlock += (gameFilmBlock ? '\n' : '') + line;
+                    }
+                  }
+                }
+
+                return (
+                  <div key={app.id} className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 hover:border-zinc-600 transition-all">
+                    {/* Header */}
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="min-w-0">
+                        <h4 className="text-lg font-black text-white italic uppercase tracking-tighter truncate">
+                          {app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || 'Unknown'}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
+                          {app.teamName && !app.teamName.startsWith('[Contact:') && (
+                            <span className="px-2 py-0.5 bg-yellow-500/10 text-yellow-500 rounded-lg text-[9px] font-black uppercase tracking-wider border border-yellow-500/20">
+                              {app.teamName}
+                            </span>
+                          )}
+                          {createdDate && (
+                            <span className="text-[9px] text-zinc-600">{createdDate}</span>
+                          )}
                         </div>
-                      ) : (
-                        <button onClick={() => setRejectingId(app.id)} className="flex items-center gap-1 px-4 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20"><XCircle className="w-3 h-3" /> Reject</button>
+                      </div>
+                      <span className={cn("px-2.5 py-1 text-[9px] font-black uppercase rounded-full border shrink-0", statusColors)}>
+                        {app.status === 'APPLIED' ? 'PENDING' : app.status}
+                      </span>
+                    </div>
+
+                    {/* Details */}
+                    <div className="space-y-3">
+                      {/* Coach Contact Card */}
+                      <div className="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/50 space-y-2">
+                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
+                          <Shield className="w-3 h-3" /> Contact Info
+                        </p>
+                        <div className="flex items-center gap-2 text-xs">
+                          <Mail className="w-3 h-3 text-zinc-600 shrink-0" />
+                          <span className="text-zinc-400">{app.email}</span>
+                        </div>
+                        {app.phone && app.phone !== 'No phone' && (
+                          <div className="flex items-center gap-2 text-xs">
+                            <span className="text-zinc-600">📱</span>
+                            <span className="text-zinc-400">{app.phone}</span>
+                          </div>
+                        )}
+                        {(app.city || app.leagueOrOrg) && (
+                          <div className="flex items-center gap-3 flex-wrap">
+                            {app.city && (
+                              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                                <MapPin className="w-3 h-3 text-zinc-600 shrink-0" />
+                                <span>{app.city}</span>
+                              </div>
+                            )}
+                            {app.leagueOrOrg && (
+                              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                                <Trophy className="w-3 h-3 text-zinc-600 shrink-0" />
+                                <span>{app.leagueOrOrg}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {app.socialOrWebsite && (
+                          <div className="flex items-center gap-2 text-xs">
+                            <span className="text-cyan-500 truncate">{app.socialOrWebsite}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Parsed structured fields (Team Interest) */}
+                      {isTeamInterest && parsedFields.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {parsedFields.map((f, i) => (
+                            <div key={i} className="bg-zinc-900/50 px-3 py-2 rounded-xl border border-zinc-800/50">
+                              <p className="text-[8px] text-zinc-600 uppercase font-bold tracking-widest">{f.label}</p>
+                              <p className="text-xs text-white font-bold mt-0.5">{f.value || '—'}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Achievements */}
+                      {achievementsBlock && (
+                        <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
+                          <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🏆 Achievements</p>
+                          <p className="text-xs text-zinc-400 whitespace-pre-wrap">{achievementsBlock}</p>
+                        </div>
+                      )}
+
+                      {/* Strengths */}
+                      {strengthsBlock && (
+                        <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
+                          <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">💪 Strengths & Notable Players</p>
+                          <p className="text-xs text-zinc-400 whitespace-pre-wrap">{strengthsBlock}</p>
+                        </div>
+                      )}
+
+                      {/* Game Film */}
+                      {gameFilmBlock && (
+                        <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
+                          <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🎬 Game Film</p>
+                          <p className="text-xs text-cyan-500 whitespace-pre-wrap break-all">{gameFilmBlock}</p>
+                        </div>
+                      )}
+
+                      {/* Fallback: raw notes for non-team-interest submissions */}
+                      {!isTeamInterest && app.notes && (
+                        <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
+                          <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Notes</p>
+                          <p className="text-xs text-zinc-400 whitespace-pre-wrap">{app.notes}</p>
+                        </div>
+                      )}
+
+                      {/* Admin rejection notes */}
+                      {app.adminNotes && app.status === 'REJECTED' && (
+                        <div className="bg-red-500/5 border border-red-500/10 px-3 py-2 rounded-lg">
+                          <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">Rejection Reason</p>
+                          <p className="text-xs text-red-400/80">{app.adminNotes}</p>
+                        </div>
                       )}
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {/* Actions */}
+                    {app.status === 'APPLIED' && (
+                      <div className="flex gap-2 pt-4 mt-4 border-t border-zinc-800/50">
+                        <button
+                          onClick={() => approveApplication(app.id)}
+                          className="flex items-center gap-1.5 px-4 py-2.5 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
+                        >
+                          <CheckCircle className="w-3.5 h-3.5" /> Approve
+                        </button>
+                        {rejectingId === app.id ? (
+                          <div className="flex-1 flex gap-2">
+                            <input placeholder="Rejection notes..." value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                            <button onClick={() => rejectApplication(app.id)} className="px-3 py-1.5 bg-red-500 text-white text-[10px] font-bold uppercase rounded-lg">Confirm</button>
+                            <button onClick={() => { setRejectingId(null); setRejectNotes(''); }} className="px-3 py-1.5 text-zinc-500 text-[10px] font-bold uppercase">Cancel</button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setRejectingId(app.id)}
+                            className="flex items-center gap-1.5 px-4 py-2.5 bg-red-500/10 text-red-400 text-xs font-bold uppercase rounded-xl border border-red-500/20 hover:bg-red-500/20 transition-all"
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> Reject
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
