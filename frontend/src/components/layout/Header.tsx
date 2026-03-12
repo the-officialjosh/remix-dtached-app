@@ -10,6 +10,7 @@ import {
   Plus,
   Star,
   LogIn,
+  UserPlus,
   LogOut,
   UserCircle,
   LayoutDashboard,
@@ -207,13 +208,22 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                 )}
               </div>
             ) : (
-              <button
-                onClick={() => setActiveTab('signup')}
-                className="hidden md:flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black rounded-full text-xs font-black uppercase tracking-widest hover:bg-yellow-400 transition-all"
-              >
-                <LogIn className="w-3 h-3" />
-                Create Account
-              </button>
+              <div className="hidden md:flex items-center gap-2">
+                <button
+                  onClick={() => setActiveTab('login')}
+                  className="flex items-center gap-2 px-4 py-2 border border-zinc-700 text-white rounded-full text-xs font-black uppercase tracking-widest hover:border-zinc-500 hover:bg-zinc-900 transition-all"
+                >
+                  <LogIn className="w-3 h-3" />
+                  Log In
+                </button>
+                <button
+                  onClick={() => setActiveTab('signup')}
+                  className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black rounded-full text-xs font-black uppercase tracking-widest hover:bg-yellow-400 transition-all"
+                >
+                  <UserPlus className="w-3 h-3" />
+                  Sign Up
+                </button>
+              </div>
             )}
 
             {/* Hamburger — mobile only */}
@@ -341,13 +351,22 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                   </button>
                 </div>
               ) : (
-                <button
-                  onClick={() => handleMobileNav('signup')}
-                  className="w-full flex items-center justify-center gap-3 px-4 py-4 bg-yellow-500 text-black rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-yellow-400 transition-all"
-                >
-                  <LogIn className="w-5 h-5" />
-                  Create Account
-                </button>
+                <div className="space-y-2">
+                  <button
+                    onClick={() => handleMobileNav('login')}
+                    className="w-full flex items-center justify-center gap-3 px-4 py-4 border-2 border-zinc-700 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:border-zinc-500 transition-all"
+                  >
+                    <LogIn className="w-5 h-5" />
+                    Log In
+                  </button>
+                  <button
+                    onClick={() => handleMobileNav('signup')}
+                    className="w-full flex items-center justify-center gap-3 px-4 py-4 bg-yellow-500 text-black rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-yellow-400 transition-all"
+                  >
+                    <UserPlus className="w-5 h-5" />
+                    Sign Up
+                  </button>
+                </div>
               )}
             </div>
           </motion.div>
