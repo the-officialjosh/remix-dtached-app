@@ -2,6 +2,7 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.model.CoachApplication;
 import com.dtached.dtached.service.CoachApplicationService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,14 +10,37 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @RestController
 @RequiredArgsConstructor
 public class CoachApplicationController {
 
     private final CoachApplicationService applicationService;
+
+    // ─── Rate limiting: max 3 submissions per 10 minutes per IP ───
+    private static final int MAX_SUBMISSIONS = 3;
+    private static final long WINDOW_SECONDS = 600; // 10 minutes
+    private final ConcurrentHashMap<String, CopyOnWriteArrayList<Instant>> rateLimitMap = new ConcurrentHashMap<>();
+
+    private boolean isRateLimited(String ip) {
+        var timestamps = rateLimitMap.computeIfAbsent(ip, k -> new CopyOnWriteArrayList<>());
+        Instant cutoff = Instant.now().minusSeconds(WINDOW_SECONDS);
+        timestamps.removeIf(t -> t.isBefore(cutoff));
+        if (timestamps.size() >= MAX_SUBMISSIONS) return true;
+        timestamps.add(Instant.now());
+        return false;
+    }
+
+    private String getClientIp(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) return xff.split(",")[0].trim();
+        return request.getRemoteAddr();
+    }
 
     /**
      * Submit a new coach/team-manager application.
@@ -34,9 +58,15 @@ public class CoachApplicationController {
 
     /**
      * Public submission — no authentication required (Contact page forms).
+     * Rate limited: max 3 per 10 minutes per IP.
      */
     @PostMapping("/api/coach-applications/public")
-    public ResponseEntity<?> submitPublicApplication(@RequestBody Map<String, String> form) {
+    public ResponseEntity<?> submitPublicApplication(@RequestBody Map<String, String> form, HttpServletRequest request) {
+        String ip = getClientIp(request);
+        if (isRateLimited(ip)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("error", "Too many submissions. Please try again later."));
+        }
         try {
             CoachApplication app = applicationService.submitPublic(form);
             return ResponseEntity.status(HttpStatus.CREATED)

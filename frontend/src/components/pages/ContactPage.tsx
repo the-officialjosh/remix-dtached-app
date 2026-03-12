@@ -197,7 +197,8 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
       if (res.ok) {
         setTeamSubmitted(true);
       } else {
-        setTeamError('Failed to submit. Please try again.');
+        const data = await res.json().catch(() => null);
+        setTeamError(data?.error || 'Failed to submit. Please try again.');
       }
     } catch {
       setTeamError('Network error. Please try again.');
@@ -233,7 +234,8 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
       if (res.ok) {
         setContactSubmitted(true);
       } else {
-        setContactError('Failed to submit. Please try again.');
+        const data = await res.json().catch(() => null);
+        setContactError(data?.error || 'Failed to submit. Please try again.');
       }
     } catch {
       setContactError('Network error. Please try again.');
