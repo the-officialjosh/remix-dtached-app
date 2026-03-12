@@ -145,8 +145,8 @@ function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: any; onNav
           <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.platform_overview')}</h3>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {primaryStats.map(s => (
-            <StatCard key={s.label} {...s} onClick={() => onNavigate(s.tab)} />
+          {primaryStats.map(({ tab, ...rest }) => (
+            <StatCard key={rest.label} {...rest} onClick={() => onNavigate(tab)} />
           ))}
         </div>
       </div>
@@ -158,8 +158,8 @@ function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: any; onNav
           <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.needs_attention')}</h3>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {alertStats.map(s => (
-            <StatCard key={s.label} {...s} onClick={s.value > 0 ? () => { onNavigate(s.tab); if ((s as any).subSection) setTimeout(() => document.querySelector<HTMLButtonElement>(`[data-section="${(s as any).subSection}"]`)?.click(), 100); } : undefined} />
+          {alertStats.map(({ tab, subSection, ...rest }: any) => (
+            <StatCard key={rest.label} {...rest} onClick={rest.value > 0 ? () => { onNavigate(tab); if (subSection) setTimeout(() => document.querySelector<HTMLButtonElement>(`[data-section="${subSection}"]`)?.click(), 100); } : undefined} />
           ))}
         </div>
       </div>
