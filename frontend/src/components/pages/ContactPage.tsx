@@ -166,40 +166,7 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
 
   return (
     <div>
-      {/* ══════════════════════════════════════════════
-          HERO
-      ══════════════════════════════════════════════ */}
-      <div className="relative mb-0" style={{ height: '50vh', minHeight: '340px', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', marginTop: '-3rem', width: '100vw' }}>
-        <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('/tournoi.png')` }} />
-        <div className="absolute inset-0 bg-black/70" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black" />
-
-        <div className="relative h-full flex flex-col items-center justify-center text-center px-6">
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <span className="inline-flex items-center gap-2 px-5 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded-full text-yellow-500 text-[10px] font-black uppercase tracking-[0.3em] backdrop-blur-sm mb-6">
-              <Flame className="w-3.5 h-3.5" /> {t('contact.badge')}
-            </span>
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-6xl md:text-8xl font-black text-white uppercase tracking-tighter italic"
-          >
-            {t('contact.title')}
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="mt-4 text-zinc-400 text-base md:text-lg max-w-xl"
-          >
-            {t('contact.subtitle')}
-          </motion.p>
-        </div>
-      </div>
-
-      <div className="space-y-20 mt-16">
+      <div className="space-y-20">
         {/* ══════════════════════════════════════════════
             FORM 1 — Team Interest Submission
         ══════════════════════════════════════════════ */}

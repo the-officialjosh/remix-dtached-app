@@ -204,11 +204,11 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               </div>
             ) : (
               <button
-                onClick={() => setActiveTab('login')}
+                onClick={() => setActiveTab('signup')}
                 className="hidden md:flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black rounded-full text-xs font-black uppercase tracking-widest hover:bg-yellow-400 transition-all"
               >
                 <LogIn className="w-3 h-3" />
-                Sign In
+                Create Account
               </button>
             )}
 
@@ -334,11 +334,11 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                 </div>
               ) : (
                 <button
-                  onClick={() => handleMobileNav('login')}
+                  onClick={() => handleMobileNav('signup')}
                   className="w-full flex items-center justify-center gap-3 px-4 py-4 bg-yellow-500 text-black rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-yellow-400 transition-all"
                 >
                   <LogIn className="w-5 h-5" />
-                  Sign In
+                  Create Account
                 </button>
               )}
             </div>
