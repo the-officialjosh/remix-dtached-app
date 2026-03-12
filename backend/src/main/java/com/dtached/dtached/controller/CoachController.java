@@ -300,4 +300,13 @@ public class CoachController {
         }
         return ResponseEntity.ok(teams);
     }
+
+    // ---- Team Archival (soft-delete) ----
+
+    @PutMapping("/api/my/team/archive")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Map<String, String>> archiveTeam(Authentication auth) {
+        teamService.archiveTeam(auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Team archived. Contact admin to restore."));
+    }
 }

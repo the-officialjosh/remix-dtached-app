@@ -367,6 +367,13 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("message", "Team deleted"));
     }
 
+    /** Restore an archived team back to APPROVED */
+    @PutMapping("/teams/{teamId}/restore")
+    public ResponseEntity<?> restoreTeam(@PathVariable Long teamId) {
+        teamService.restoreTeam(teamId);
+        return ResponseEntity.ok(Map.of("message", "Team restored"));
+    }
+
     /** Get team staff list */
     @GetMapping("/teams/{teamId}/staff")
     public ResponseEntity<?> getTeamStaff(@PathVariable Long teamId) {

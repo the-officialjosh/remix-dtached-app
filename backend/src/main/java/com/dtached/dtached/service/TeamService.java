@@ -157,4 +157,40 @@ public class TeamService {
     public TeamDTO getTeamById(String email, Long teamId) {
         return teamMapper.toDTO(getManagedTeam(email, teamId));
     }
+
+    /**
+     * Soft-delete: sets team status to ARCHIVED.
+     * Only HEAD_COACH can archive. Admin can restore later.
+     */
+    @Transactional
+    public void archiveTeam(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        TeamStaff staff = teamStaffRepository.findByUserId(user.getId())
+                .stream().findFirst()
+                .orElseThrow(() -> new RuntimeException("You are not on any team's staff"));
+
+        if (staff.getRole() != com.dtached.dtached.model.enums.TeamStaffRole.HEAD_COACH) {
+            throw new IllegalStateException("Only the Head Coach can archive this team");
+        }
+
+        Team team = staff.getTeam();
+        team.setStatus("ARCHIVED");
+        teamRepository.save(team);
+    }
+
+    /**
+     * Admin restores an archived team back to APPROVED status.
+     */
+    @Transactional
+    public void restoreTeam(Long teamId) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+        if (!"ARCHIVED".equals(team.getStatus())) {
+            throw new IllegalStateException("Team is not archived");
+        }
+        team.setStatus("APPROVED");
+        teamRepository.save(team);
+    }
 }

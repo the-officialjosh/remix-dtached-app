@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff } from 'lucide-react';
+import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
 import { formatRole } from '../../../lib/utils';
@@ -266,6 +266,186 @@ export default function SettingsTab({ team }: { team: any }) {
         {joinError && <ErrorBanner message={joinError} />}
         {joinSuccess && <SuccessBanner message={joinSuccess} />}
       </section>
+
+      {/* ─── DANGER ZONE ─── */}
+      {team && <DangerZone team={team} token={token} />}
     </div>
   );
 }
+
+/* ─── Danger Zone Component ─── */
+function DangerZone({ team, token }: { team: any; token: string | null }) {
+  const [staffList, setStaffList] = useState<any[]>([]);
+  const [selectedStaffId, setSelectedStaffId] = useState<number | null>(null);
+  const [transferConfirm, setTransferConfirm] = useState('');
+  const [transferring, setTransferring] = useState(false);
+  const [transferMsg, setTransferMsg] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const [archiveConfirm, setArchiveConfirm] = useState('');
+  const [archiving, setArchiving] = useState(false);
+  const [archiveMsg, setArchiveMsg] = useState<{ text: string; ok: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API}/my/team/staff`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json())
+      .then((data: any[]) => setStaffList(data.filter((s: any) => s.role !== 'HEAD_COACH')))
+      .catch(() => {});
+  }, [token]);
+
+  const handleTransfer = async () => {
+    if (!selectedStaffId || !token) return;
+    setTransferring(true);
+    setTransferMsg(null);
+    try {
+      const res = await fetch(`${API}/my/team/staff/${selectedStaffId}/promote-head-coach`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Failed to transfer leadership');
+      setTransferMsg({ text: 'Leadership transferred. You are now an assistant.', ok: true });
+      setTransferConfirm('');
+      setSelectedStaffId(null);
+    } catch (err: any) {
+      setTransferMsg({ text: err.message || 'Failed to transfer', ok: false });
+    } finally {
+      setTransferring(false);
+    }
+  };
+
+  const handleArchive = async () => {
+    if (!token) return;
+    setArchiving(true);
+    setArchiveMsg(null);
+    try {
+      const res = await fetch(`${API}/my/team/archive`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Failed to archive team');
+      setArchiveMsg({ text: 'Team archived. Contact an admin to restore it.', ok: true });
+      setArchiveConfirm('');
+    } catch (err: any) {
+      setArchiveMsg({ text: err.message || 'Failed to archive', ok: false });
+    } finally {
+      setArchiving(false);
+    }
+  };
+
+  const teamName = team?.name || '';
+  const canTransfer = transferConfirm.toLowerCase() === 'transfer' && selectedStaffId;
+  const canArchive = archiveConfirm.toLowerCase() === teamName.toLowerCase() && teamName;
+
+  return (
+    <section className="bg-red-500/5 border border-red-500/20 rounded-2xl p-6 space-y-6">
+      <div className="flex items-center gap-3 pb-3 border-b border-red-500/20">
+        <AlertTriangle className="w-5 h-5 text-red-500" />
+        <div>
+          <h4 className="text-sm font-bold text-red-400 uppercase tracking-widest">Danger Zone</h4>
+          <p className="text-[10px] text-red-500/60 mt-0.5">Actions here have significant consequences</p>
+        </div>
+      </div>
+
+      {/* Transfer Leadership */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <ArrowRightLeft className="w-4 h-4 text-red-400" />
+          <h5 className="text-sm font-bold text-white">Transfer Leadership</h5>
+        </div>
+        <p className="text-xs text-zinc-500">
+          Transfer the Head Coach role to another staff member. You will become an Assistant Coach.
+        </p>
+
+        {staffList.length > 0 ? (
+          <div className="space-y-3">
+            <select
+              value={selectedStaffId ?? ''}
+              onChange={e => setSelectedStaffId(e.target.value ? Number(e.target.value) : null)}
+              className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-red-500/50 focus:outline-none"
+            >
+              <option value="">Select a staff member...</option>
+              {staffList.map((s: any) => (
+                <option key={s.id} value={s.id}>
+                  {s.firstName || s.user?.firstName || ''} {s.lastName || s.user?.lastName || ''} — {(s.role || '').replace(/_/g, ' ')}
+                </option>
+              ))}
+            </select>
+
+            {selectedStaffId && (
+              <div className="space-y-2">
+                <label className="text-[10px] text-red-400 uppercase font-bold tracking-widest">
+                  Type TRANSFER to confirm
+                </label>
+                <input
+                  value={transferConfirm}
+                  onChange={e => setTransferConfirm(e.target.value)}
+                  placeholder="TRANSFER"
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-red-500/50 focus:outline-none"
+                />
+                <button
+                  onClick={handleTransfer}
+                  disabled={!canTransfer || transferring}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-red-500/10 border border-red-500/30 text-red-400 text-[10px] font-black uppercase rounded-xl hover:bg-red-500/20 disabled:opacity-30 transition-all"
+                >
+                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                  {transferring ? 'Transferring...' : 'Transfer Leadership'}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-zinc-600 italic">No other staff members to transfer to. Add staff in the Team tab first.</p>
+        )}
+
+        {transferMsg && (
+          <div className={`flex items-center gap-2 p-3 rounded-xl text-xs ${transferMsg.ok ? 'bg-green-500/10 border border-green-500/20 text-green-400' : 'bg-red-500/10 border border-red-500/20 text-red-400'}`}>
+            {transferMsg.ok ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />} {transferMsg.text}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-red-500/10" />
+
+      {/* Archive Team */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Trash2 className="w-4 h-4 text-red-400" />
+          <h5 className="text-sm font-bold text-white">Delete Team</h5>
+        </div>
+        <p className="text-xs text-zinc-500">
+          This will archive <span className="text-white font-bold">{teamName}</span> and hide it from the platform.
+          An admin can restore it if done in error. Players and staff records are preserved.
+        </p>
+
+        <div className="space-y-2">
+          <label className="text-[10px] text-red-400 uppercase font-bold tracking-widest">
+            Type the team name to confirm: <span className="text-red-300">{teamName}</span>
+          </label>
+          <input
+            value={archiveConfirm}
+            onChange={e => setArchiveConfirm(e.target.value)}
+            placeholder={teamName}
+            className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-red-500/50 focus:outline-none"
+          />
+          <button
+            onClick={handleArchive}
+            disabled={!canArchive || archiving}
+            className="flex items-center gap-2 px-5 py-2.5 bg-red-500 text-white text-[10px] font-black uppercase rounded-xl hover:bg-red-600 disabled:opacity-30 transition-all"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {archiving ? 'Archiving...' : 'Delete Team'}
+          </button>
+        </div>
+
+        {archiveMsg && (
+          <div className={`flex items-center gap-2 p-3 rounded-xl text-xs ${archiveMsg.ok ? 'bg-green-500/10 border border-green-500/20 text-green-400' : 'bg-red-500/10 border border-red-500/20 text-red-400'}`}>
+            {archiveMsg.ok ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />} {archiveMsg.text}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
