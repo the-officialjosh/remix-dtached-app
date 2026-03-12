@@ -14,14 +14,15 @@ import RevenuePanel from '../admin/RevenuePanel';
 import EventManagement from '../admin/EventManagement';
 import AdminSettings from '../admin/AdminSettings';
 import RosterMovementLog from '../admin/RosterMovementLog';
+import SupportInbox from '../admin/SupportInbox';
 import {
   Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, Heart,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
-  LayoutDashboard, TrendingUp, ArrowRight, ArrowRightLeft, Activity
+  LayoutDashboard, TrendingUp, ArrowRight, ArrowRightLeft, Activity, MessageSquare
 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 
-type SubTab = 'overview' | 'teams' | 'requests' | 'matches' | 'movements' | 'players' | 'users' | 'events' | 'revenue' | 'games' | 'settings';
+type SubTab = 'overview' | 'teams' | 'requests' | 'matches' | 'movements' | 'players' | 'users' | 'events' | 'revenue' | 'games' | 'settings' | 'support';
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -325,6 +326,7 @@ export default function AdminPage({
     { key: 'matches', label: t('admin.interest_log'), icon: Heart },
     { key: 'movements', label: t('admin.movements'), icon: ArrowRightLeft },
     { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
+    { key: 'support', label: 'Support', icon: MessageSquare },
     { key: 'settings', label: t('admin.settings'), icon: Settings },
   ];
 
@@ -371,6 +373,7 @@ export default function AdminPage({
           {currentTab === 'users' && <UsersManagement />}
           {currentTab === 'events' && <EventManagement />}
           {currentTab === 'revenue' && <RevenuePanel />}
+          {currentTab === 'support' && <SupportInbox />}
           {currentTab === 'settings' && <AdminSettings />}
         </div>
       )}
