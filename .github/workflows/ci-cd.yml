@@ -67,10 +67,10 @@ jobs:
           VITE_API_URL: https://api.dtached.com
 
   # ═══════════════════════════════════════════
-  # Stage 3: Promote dev → main (only on push)
+  # Stage 3: Promote dev → railway (deploy)
   # ═══════════════════════════════════════════
   promote:
-    name: Promote to Main
+    name: Promote to Railway
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
@@ -86,8 +86,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Fast-forward main to dev
+      - name: Fast-forward railway to dev
         run: |
-          git checkout main
+          git checkout railway || git checkout -b railway origin/railway
           git merge --ff-only origin/dev || git reset --hard origin/dev
-          git push origin main
+          git push origin railway
