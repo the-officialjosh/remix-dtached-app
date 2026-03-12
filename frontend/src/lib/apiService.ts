@@ -188,6 +188,10 @@ export const api = {
       request('DELETE', `/my/team/staff/${staffId}`),
     promoteHeadCoach: (staffId: number) =>
       request('PUT', `/my/team/staff/${staffId}/promote-head-coach`),
+    archiveTeam: () =>
+      request('PUT', '/my/team/archive'),
+    getMyTeams: () =>
+      request<Array<{ id: number; teamId: number; name: string; teamName: string; teamTag: string; role: string }>>('GET', '/my/teams'),
   },
 
   // ── Coach Applications ───────────────────────────────────────
@@ -284,5 +288,41 @@ export const api = {
       request('GET', '/media', { noAuth: true }),
     featureFlags: () =>
       request('GET', '/settings/features', { noAuth: true }),
+  },
+
+  // ── Admin ────────────────────────────────────────────────────
+  admin: {
+    dashboard: () =>
+      request('GET', '/admin/dashboard'),
+    getTeams: () =>
+      request('GET', '/admin/teams'),
+    restoreTeam: (teamId: number) =>
+      request('PUT', `/admin/teams/${teamId}/restore`),
+    deleteTeam: (teamId: number) =>
+      request('DELETE', `/admin/teams/${teamId}`),
+    approveTeam: (teamId: number) =>
+      request('PUT', `/admin/teams/${teamId}/approve`),
+    rejectTeam: (teamId: number) =>
+      request('PUT', `/admin/teams/${teamId}/reject`),
+    getUsers: (params?: { role?: string; search?: string }) =>
+      request('GET', '/admin/users', { params }),
+    getSettings: () =>
+      request('GET', '/admin/settings'),
+    updateSettings: (body: Record<string, string>) =>
+      request('PUT', '/admin/settings', { body }),
+  },
+
+  // ── Transfers ────────────────────────────────────────────────
+  transfers: {
+    request: (body: { inviteCode: string }) =>
+      request('POST', '/transfers', { body }),
+  },
+
+  // ── Contact ──────────────────────────────────────────────────
+  contact: {
+    submitTeamInterest: (body: any) =>
+      request('POST', '/contact/team-interest', { body, noAuth: true }),
+    submitSupport: (body: any) =>
+      request('POST', '/contact/support', { body, noAuth: true }),
   },
 };
