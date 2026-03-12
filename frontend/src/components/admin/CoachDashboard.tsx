@@ -215,7 +215,7 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
     const formData = new FormData();
     formData.append('file', file);
     try {
-      const uploadRes = await fetch(`${API}/uploads/photos`, {
+      const uploadRes = await fetch(`${API}/uploads/image`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: formData,

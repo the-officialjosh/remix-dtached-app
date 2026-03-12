@@ -36,7 +36,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         "/api/auth/resend-confirmation", new Limit(3, 60_000), // 3 per minute
         "/api/coach-applications",    new Limit(3,  60_000),   // 3 per minute
         "/api/teams/join-by-tag",     new Limit(10, 60_000),   // 10 per minute
-        "/api/uploads/photos",        new Limit(10, 60_000)    // 10 per minute
+        "/api/uploads/image",         new Limit(10, 60_000)    // 10 per minute
     );
 
     public RateLimitInterceptor() {
