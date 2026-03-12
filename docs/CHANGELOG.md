@@ -4,6 +4,18 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 ---
 
+## [Unreleased] — 2026-03-12
+
+### Bug Fixes
+- **Event Banner Upload** — Fixed an issue where uploading a banner image for events (and coach team banners) would always fail with "Failed to upload banner image." The upload was pointing to a non-existent endpoint.
+
+### Developer / Infrastructure
+- **CI Workflows** — Consolidated two redundant CI workflow files (`ci.yml` + `ci-cd.yml`) into a single `ci.yml` that builds and tests both frontend and backend. Removed the automatic deploy step.
+- **PR Review** — AI code review now also runs on pull requests targeting `main`, not just `dev`.
+- **Feature Branch Workflow** — All changes now go through feature branches and pull requests instead of pushing directly to `dev`.
+
+---
+
 ## [v1.0.1] — 2026-03-12
 
 ### Bug Fixes
