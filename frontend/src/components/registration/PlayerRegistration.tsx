@@ -270,8 +270,14 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
               </select>
               {formData.event_type === 'tournament' && (
                 <>
-                  <input placeholder="Height (e.g. 6'1'')" className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" value={formData.height || ''} onChange={e => setFormData({...formData, height: e.target.value})} />
-                  <input placeholder="Weight (e.g. 185 lbs)" className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" value={formData.weight || ''} onChange={e => setFormData({...formData, weight: e.target.value})} />
+                  <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", formData.height ? "text-white" : "text-zinc-500")} value={formData.height || ''} onChange={e => setFormData({...formData, height: e.target.value})}>
+                    <option value="" disabled>{t('reg.height')}</option>
+                    {Array.from({ length: 37 }, (_, i) => { const feet = Math.floor((i + 48) / 12); const inches = (i + 48) % 12; const val = `${feet}'${inches}"`; return <option key={val} value={val}>{val}</option>; })}
+                  </select>
+                  <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", formData.weight ? "text-white" : "text-zinc-500")} value={formData.weight || ''} onChange={e => setFormData({...formData, weight: e.target.value})}>
+                    <option value="" disabled>{t('reg.weight')}</option>
+                    {Array.from({ length: 55 }, (_, i) => { const lbs = 80 + i * 5; const val = `${lbs} lbs`; return <option key={val} value={val}>{val}</option>; })}
+                  </select>
                 </>
               )}
               {formData.event_type === 'camp' && (

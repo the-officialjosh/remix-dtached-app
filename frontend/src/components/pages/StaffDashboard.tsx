@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API } from '../../lib/api';
+import { timeAgo } from '../../lib/timeAgo';
 import { formatRole } from '../../lib/utils';
 import {
   LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield, ShieldCheck,
@@ -92,15 +93,7 @@ export default function StaffDashboard() {
 
   const pendingApps = coachApps.filter(a => a.status === 'APPLIED');
 
-  const timeAgo = (dateStr: string) => {
-    if (!dateStr) return '';
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    return `${Math.floor(hrs / 24)}d ago`;
-  };
+
 
   const roleColor = (role: string) => {
     switch (role) {

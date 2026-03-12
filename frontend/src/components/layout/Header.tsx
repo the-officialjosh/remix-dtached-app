@@ -22,7 +22,7 @@ import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
-import NotificationBell from '../NotificationBell';
+import NotificationBell from './NotificationBell';
 import { AnimatePresence, motion } from 'motion/react';
 
 interface HeaderProps {

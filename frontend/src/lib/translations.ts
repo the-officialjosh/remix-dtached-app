@@ -45,6 +45,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'home.events.tournament': { fr: 'Tournoi', en: 'Tournament' },
   'home.events.spots_left': { fr: 'places restantes', en: 'spots left' },
   'home.events.per_team': { fr: 'par équipe', en: 'per team' },
+  'home.events.per_player': { fr: 'par joueur', en: 'per player' },
   'home.events.teams_registered': { fr: 'équipes inscrites', en: 'teams registered' },
   'home.events.camp.date': { fr: '28 Juin', en: 'June 28' },
   'home.events.camp.title': { fr: "Camp Retour\nà L'Origine", en: "Camp Retour\nà L'Origine" },

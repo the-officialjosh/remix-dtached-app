@@ -21,6 +21,7 @@ import {
   LayoutDashboard, TrendingUp, ArrowRight, ArrowRightLeft, Activity, MessageSquare
 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { timeAgo } from '../../lib/timeAgo';
 
 type SubTab = 'overview' | 'teams' | 'requests' | 'matches' | 'movements' | 'players' | 'users' | 'events' | 'revenue' | 'games' | 'settings' | 'support';
 
@@ -102,16 +103,7 @@ function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: any; onNav
     );
   }
 
-  const timeAgo = (dateStr: string) => {
-    if (!dateStr) return '';
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
-  };
+
 
   const primaryStats = [
     { label: t('admin.total_users'), value: dashStats.total_users ?? dashStats.totalUsers, icon: Users, color: 'text-blue-400', tab: 'users' as SubTab },
