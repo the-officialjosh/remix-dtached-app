@@ -5,6 +5,7 @@ import { API_URL, fetchTournamentData } from './lib/api';
 
 // --- Auth ---
 import { AuthProvider, useAuth } from './lib/AuthContext';
+import { ThemeProvider } from './lib/ThemeContext';
 
 // --- Layout ---
 import Header from './components/layout/Header';
@@ -78,6 +79,7 @@ function AppContent() {
   const [notifications, setNotifications] = useState<{ id: number; msg: string }[]>([]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [resetToken, setResetToken] = useState<string | null>(null);
+  const [pendingEventId, setPendingEventId] = useState<number | null>(null);
 
   // Wrap setActiveTab to also update the URL
   const setActiveTab = useCallback((tab: string) => {
@@ -189,7 +191,7 @@ function AppContent() {
 
 
   if (loading) return (
-    <div className="min-h-screen bg-black flex items-center justify-center">
+    <div className="min-h-screen bg-surface flex items-center justify-center">
       <div className="w-12 h-12 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
     </div>
   );
@@ -199,7 +201,7 @@ function AppContent() {
   const showRoleSelection = isAuthenticated && user?.needsRole;
 
   return (
-    <div className="min-h-screen bg-black text-zinc-300 font-sans selection:bg-yellow-500 selection:text-black">
+    <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-black">
       <LanguagePicker />
       <Header
         activeTab={activeTab}
@@ -238,6 +240,10 @@ function AppContent() {
                     onRegister={(eventType) => {
                       setActiveTab('contact');
                     }}
+                    onNavigate={(tab, eventId) => {
+                      if (eventId) setPendingEventId(eventId);
+                      setActiveTab(tab);
+                    }}
                   />
                 </motion.div>
               )}
@@ -271,7 +277,7 @@ function AppContent() {
 
               {activeTab === 'register' && (
                 <motion.div key="events" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <EventsPage />
+                  <EventsPage preSelectedEventId={pendingEventId} />
                 </motion.div>
               )}
 
@@ -375,10 +381,12 @@ function AppContent() {
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }

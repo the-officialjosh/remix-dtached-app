@@ -4,6 +4,58 @@
   img, video {
     max-width: none;
   }
+
+  /* ── Dark theme (default) ── */
+  :root,
+  [data-theme="dark"] {
+    --color-bg-primary: #000000;
+    --color-bg-secondary: #18181b;
+    --color-bg-card: #27272a;
+    --color-bg-card-hover: #3f3f46;
+    --color-bg-header: rgba(0, 0, 0, 0.8);
+    --color-bg-input: #27272a;
+    --color-text-primary: #d4d4d8;
+    --color-text-heading: #ffffff;
+    --color-text-muted: #71717a;
+    --color-border: #3f3f46;
+    --color-border-subtle: #27272a;
+  }
+
+  /* ── Light theme ── */
+  [data-theme="light"] {
+    --color-bg-primary: #f4f4f5;
+    --color-bg-secondary: #ffffff;
+    --color-bg-card: #ffffff;
+    --color-bg-card-hover: #f4f4f5;
+    --color-bg-header: rgba(255, 255, 255, 0.85);
+    --color-bg-input: #f4f4f5;
+    --color-text-primary: #3f3f46;
+    --color-text-heading: #09090b;
+    --color-text-muted: #52525b;
+    --color-border: #e4e4e7;
+    --color-border-subtle: #f4f4f5;
+
+    /* ── Swap zinc palette for universal light mode ──
+       Every component using bg-zinc-*, text-zinc-*, border-zinc-*
+       will automatically switch to the light equivalent. */
+    --color-zinc-950: #fafafa;
+    --color-zinc-900: #ffffff;
+    --color-zinc-800: #f4f4f5;
+    --color-zinc-700: #e4e4e7;
+    --color-zinc-600: #a1a1aa;
+    --color-zinc-500: #71717a;
+    --color-zinc-400: #52525b;
+    --color-zinc-300: #3f3f46;
+    --color-zinc-200: #27272a;
+    --color-zinc-100: #18181b;
+    --color-zinc-50: #09090b;
+
+    /* Swap white ↔ near‑black for headings & emphasis text */
+    --color-white: #09090b;
+
+    /* Override black for gradients — pages use from-zinc-900 via-zinc-950 to-black */
+    --color-black: #f4f4f5;
+  }
 }
 
 @theme {
@@ -18,4 +70,93 @@
   --color-yellow-800: #854d0e;
   --color-yellow-900: #713f12;
   --color-yellow-950: #422006;
+
+  /* Theme-aware semantic colors */
+  --color-surface: var(--color-bg-primary);
+  --color-surface-secondary: var(--color-bg-secondary);
+  --color-surface-card: var(--color-bg-card);
+  --color-surface-card-hover: var(--color-bg-card-hover);
+  --color-surface-header: var(--color-bg-header);
+  --color-surface-input: var(--color-bg-input);
+  --color-content: var(--color-text-primary);
+  --color-content-heading: var(--color-text-heading);
+  --color-content-muted: var(--color-text-muted);
+  --color-edge: var(--color-border);
+  --color-edge-subtle: var(--color-border-subtle);
+}
+
+/* ── Light mode specific overrides ── */
+
+/* Logo: invert in light mode (white logo → dark) */
+[data-theme="light"] img[alt="Dtached Logo"],
+[data-theme="light"] img[alt="Dtached"] {
+  filter: invert(1) brightness(0.15);
+}
+
+/* Yellow buttons: keep black text on yellow regardless of theme */
+[data-theme="light"] .bg-yellow-500,
+[data-theme="light"] .bg-yellow-400,
+[data-theme="light"] .hover\:bg-yellow-400:hover {
+  color: #000000;
+}
+
+/* Selection colors: keep yellow bg with true black text */
+[data-theme="light"] ::selection {
+  background-color: #f6d806;
+  color: #000000;
+}
+
+/* Recharts tooltip: adapt to light mode */
+[data-theme="light"] .recharts-default-tooltip {
+  background-color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+}
+
+/* Scrollbar styling for light mode */
+[data-theme="light"] ::-webkit-scrollbar-track {
+  background: #f4f4f5;
+}
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+}
+
+/* Light mode subtle card shadows */
+[data-theme="light"] .rounded-3xl,
+[data-theme="light"] .rounded-2xl {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+[data-theme="light"] .shadow-2xl {
+  --tw-shadow-color: rgba(0, 0, 0, 0.08);
+}
+
+/* ── Image overlay protection ──
+   Containers with dark image overlays need real black/white preserved.
+   Add .preserve-overlay to the parent container. */
+[data-theme="light"] .preserve-overlay,
+[data-theme="light"] .preserve-overlay * {
+  --color-black: #000000;
+  --color-white: #ffffff;
+}
+
+/* Light mode image filter — brighten & desaturate images on overlays */
+[data-theme="light"] .preserve-overlay img,
+[data-theme="light"] .hero-bg {
+  filter: brightness(1.15) saturate(0.7);
+}
+
+
+/* ── Smooth theme transition ── */
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+}
+
+/* Disable transition on animations to avoid jank */
+.animate-spin,
+.animate-pulse,
+[class*="animate-"] {
+  transition-property: none !important;
 }

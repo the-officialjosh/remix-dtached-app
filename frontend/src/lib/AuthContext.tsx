@@ -258,7 +258,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {!loading ? children : (
-        <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="min-h-screen bg-surface flex items-center justify-center">
           <div className="w-12 h-12 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
         </div>
       )}

@@ -73,7 +73,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
                   <Instagram className="w-4 h-4" />
                 </a>
                 <a
-                  href="mailto:info@dtached.ca"
+                  href="mailto:info@dtachedsports.com"
                   className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-black text-zinc-500 transition-all duration-200"
                 >
                   <Mail className="w-4 h-4" />
@@ -140,7 +140,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
               ))}
               <li>
                 <a
-                  href="mailto:info@dtached.ca"
+                  href="mailto:info@dtachedsports.com"
                   className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors flex items-center gap-1.5"
                 >
                   <Mail className="w-3 h-3" /> {t('footer.email')}

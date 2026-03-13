@@ -7,7 +7,7 @@ import { formatRole } from '../../lib/utils';
 import {
   LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield, ShieldCheck,
   AlertTriangle, Search, Eye, TrendingUp, Activity, CheckCircle, XCircle,
-  Clock, Clipboard, Lock
+  Clock, Clipboard, Lock, Menu, X
 } from 'lucide-react';
 
 type StaffTab = 'overview' | 'players' | 'teams' | 'games';
@@ -36,6 +36,7 @@ export default function StaffDashboard() {
   const { user, token } = useAuth();
   const { t } = useLanguage();
   const [tab, setTab] = useState<StaffTab>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [stats, setStats] = useState<any>(null);
   const [players, setPlayers] = useState<any[]>([]);
   const [teams, setTeams] = useState<any[]>([]);
@@ -45,43 +46,19 @@ export default function StaffDashboard() {
   const [search, setSearch] = useState('');
   const [toast, setToast] = useState('');
 
-  const headers = { Authorization: `Bearer ${token}` };
-
-  useEffect(() => {
-    if (!token) return;
-    fetch(`${API}/staff/dashboard`, { headers }).then(r => r.ok ? r.json() : null).then(setStats).catch(() => {});
-    fetch(`${API}/staff/coach-applications`, { headers }).then(r => r.ok ? r.json() : []).then(setCoachApps).catch(() => {});
-    fetch(`${API}/staff/recent-activity`, { headers }).then(r => r.ok ? r.json() : []).then(setRecentActivity).catch(() => {});
-  }, [token]);
-
-  useEffect(() => {
-    if (!token) return;
-    if (tab === 'players' && players.length === 0) {
-      fetch(`${API}/staff/players`, { headers }).then(r => r.ok ? r.json() : []).then(setPlayers).catch(() => {});
-    }
-    if (tab === 'teams' && teams.length === 0) {
-      fetch(`${API}/staff/teams`, { headers }).then(r => r.ok ? r.json() : []).then(setTeams).catch(() => {});
-    }
-    if (tab === 'games' && games.length === 0) {
-      fetch(`${API}/staff/games`, { headers }).then(r => r.ok ? r.json() : []).then(setGames).catch(() => {});
-    }
-  }, [tab, token]);
-
-  const verifyPlayer = async (id: number) => {
-    const res = await fetch(`${API}/staff/players/${id}/verify`, { method: 'PUT', headers });
-    if (res.ok) {
-      setPlayers(prev => prev.map(p => p.id === id ? { ...p, isVerified: true } : p));
-      setToast(t('staff.player_verified'));
-      if (stats) setStats({ ...stats, unverifiedPlayers: Math.max(0, (stats.unverifiedPlayers ?? 1) - 1) });
-      setTimeout(() => setToast(''), 3000);
-    }
-  };
-
-  const tabs: { key: StaffTab; label: string; icon: any }[] = [
-    { key: 'overview', label: t('staff.overview'), icon: LayoutDashboard },
-    { key: 'players', label: t('staff.players'), icon: UserCheck },
-    { key: 'teams', label: t('staff.teams'), icon: Trophy },
-    { key: 'games', label: t('staff.games'), icon: Gamepad2 },
+  const NAV_GROUPS = [
+    {
+      label: '',
+      items: [{ key: 'overview' as StaffTab, label: t('staff.overview'), icon: LayoutDashboard }],
+    },
+    {
+      label: t('staff.nav_data') || 'Data',
+      items: [
+        { key: 'players' as StaffTab, label: t('staff.players'), icon: UserCheck },
+        { key: 'teams' as StaffTab, label: t('staff.teams'), icon: Trophy },
+        { key: 'games' as StaffTab, label: t('staff.games'), icon: Gamepad2 },
+      ],
+    },
   ];
 
   const filteredPlayers = players.filter(p =>
@@ -123,6 +100,38 @@ export default function StaffDashboard() {
     { action: 'Delete any resource', allowed: false },
   ];
 
+  const headers = { Authorization: `Bearer ${token}` };
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API}/staff/dashboard`, { headers }).then(r => r.ok ? r.json() : null).then(setStats).catch(() => {});
+    fetch(`${API}/staff/coach-applications`, { headers }).then(r => r.ok ? r.json() : []).then(setCoachApps).catch(() => {});
+    fetch(`${API}/staff/recent-activity`, { headers }).then(r => r.ok ? r.json() : []).then(setRecentActivity).catch(() => {});
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    if (tab === 'players' && players.length === 0) {
+      fetch(`${API}/staff/players`, { headers }).then(r => r.ok ? r.json() : []).then(setPlayers).catch(() => {});
+    }
+    if (tab === 'teams' && teams.length === 0) {
+      fetch(`${API}/staff/teams`, { headers }).then(r => r.ok ? r.json() : []).then(setTeams).catch(() => {});
+    }
+    if (tab === 'games' && games.length === 0) {
+      fetch(`${API}/staff/games`, { headers }).then(r => r.ok ? r.json() : []).then(setGames).catch(() => {});
+    }
+  }, [tab, token]);
+
+  const verifyPlayer = async (id: number) => {
+    const res = await fetch(`${API}/staff/players/${id}/verify`, { method: 'PUT', headers });
+    if (res.ok) {
+      setPlayers(prev => prev.map(p => p.id === id ? { ...p, isVerified: true } : p));
+      setToast(t('staff.player_verified'));
+      if (stats) setStats({ ...stats, unverifiedPlayers: Math.max(0, (stats.unverifiedPlayers ?? 1) - 1) });
+      setTimeout(() => setToast(''), 3000);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Toast */}
@@ -133,28 +142,61 @@ export default function StaffDashboard() {
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
+      <div className="flex items-center justify-between flex-wrap gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
         <div className="flex items-center gap-4">
           <h2 className="text-4xl font-black text-white tracking-tighter italic uppercase">{t('staff.console')}</h2>
           <span className="px-3 py-1 bg-cyan-500/10 text-cyan-400 rounded-full text-[10px] font-black uppercase tracking-widest border border-cyan-500/20 inline-flex items-center gap-1">
             <Shield className="w-3 h-3" /> {formatRole(user?.role)}
           </span>
         </div>
-        <p className="text-xs text-zinc-500">{t('staff.limited_access')}</p>
+        <div className="flex items-center gap-3">
+          <p className="text-xs text-zinc-500">{t('staff.limited_access')}</p>
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
+            <Menu className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
-      {/* Tab bar */}
-      <div className="flex gap-1 bg-zinc-900 p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
-        {tabs.map((tb) => (
-          <button
-            key={tb.key}
-            onClick={() => { setTab(tb.key); setSearch(''); }}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${tab === tb.key ? 'bg-cyan-500 text-black' : 'text-zinc-500 hover:text-white'}`}
-          >
-            <tb.icon className="w-3 h-3" /> {tb.label}
+      {/* Sidebar + Content */}
+      <div className="flex gap-6">
+        {/* Mobile overlay */}
+        {sidebarOpen && (
+          <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        )}
+
+        {/* Sidebar */}
+        <aside className={`fixed top-0 left-0 bottom-0 z-50 w-56 bg-zinc-950 border-r border-zinc-800/50 flex flex-col py-4 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100vh-73px)] lg:bg-zinc-900 lg:border lg:border-zinc-800 lg:rounded-3xl ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
+            <X className="w-4 h-4" />
           </button>
-        ))}
-      </div>
+          <nav className="flex-1 overflow-y-auto px-3 space-y-5 mt-2">
+            {NAV_GROUPS.map((group, gi) => (
+              <div key={gi}>
+                {group.label && (
+                  <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2">{group.label}</p>
+                )}
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const active = tab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        onClick={() => { setTab(item.key); setSearch(''); setSidebarOpen(false); }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${active ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent'}`}
+                      >
+                        <item.icon className="w-4 h-4 shrink-0" />
+                        <span className="flex-1 text-left truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </aside>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
 
       {/* ═══ OVERVIEW ═══ */}
       {tab === 'overview' && (
@@ -415,7 +457,10 @@ export default function StaffDashboard() {
             </table>
           </div>
         </div>
-      )}
+      )
+      }
+        </div>
+      </div>
     </div>
   );
 }

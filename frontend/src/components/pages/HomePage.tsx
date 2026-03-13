@@ -18,6 +18,7 @@ interface HomePageProps {
   onPlayerClick: (player: Player) => void;
   onTeamClick: (team: TeamStandings) => void;
   onRegister: (eventType?: 'camp' | 'tournament') => void;
+  onNavigate: (tab: string, eventId?: number) => void;
 }
 
 /* ─── Animated Counter ─── */
@@ -37,7 +38,7 @@ function AnimatedNumber({ target, duration = 2000, suffix = '' }: { target: numb
 }
 
 export default function HomePage({
-  players, teams, publishedEvents, expandedCategories, toggleCategory, onPlayerClick, onTeamClick, onRegister
+  players, teams, publishedEvents, expandedCategories, toggleCategory, onPlayerClick, onTeamClick, onRegister, onNavigate
 }: HomePageProps) {
   const { t, language } = useLanguage();
   const flags = useFeatureFlags();
@@ -67,8 +68,8 @@ export default function HomePage({
       {/* ═══════════════════════════════════════════════
           HERO — Full-viewport cinematic landing
       ═══════════════════════════════════════════════ */}
-      <div className="relative mb-0" style={{ height: 'calc(100vh - 73px)', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', marginTop: '-3rem', width: '100vw' }}>
-        <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('/tournoi.png')` }} />
+      <div className="preserve-overlay relative mb-0" style={{ height: 'calc(100vh - 73px)', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', marginTop: '-3rem', width: '100vw' }}>
+        <div className="hero-bg absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('/tournoi.png')` }} />
         <div className="absolute inset-0 bg-black/60" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black" />
 
@@ -153,7 +154,7 @@ export default function HomePage({
               </span>
             </button>
             <button
-              onClick={() => onRegister()}
+              onClick={() => onNavigate('signup')}
               className="px-10 py-4 border-2 border-zinc-600 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-all backdrop-blur-sm"
             >
               {t('home.hero.details')}
@@ -246,10 +247,10 @@ export default function HomePage({
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true }}
                     className={cn(
-                      "relative rounded-3xl overflow-hidden group cursor-pointer",
+                      "preserve-overlay relative rounded-3xl overflow-hidden group cursor-pointer",
                       publishedEvents.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]"
                     )}
-                    onClick={() => onRegister(isCamp ? 'camp' : 'tournament')}
+                    onClick={() => onNavigate('register', event.id)}
                   >
                     <img src={bannerSrc} alt={event.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/10" />
@@ -321,7 +322,7 @@ export default function HomePage({
                         )}
 
                         <button className="inline-flex items-center gap-2 px-8 py-3.5 bg-yellow-500 text-black font-black uppercase tracking-widest text-xs rounded-xl hover:bg-yellow-400 transition-all shadow-[0_0_40px_rgba(234,179,8,0.2)] group/btn">
-                          {t('home.hero.register')}
+                          {t('home.hero.details_btn')}
                           <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
                         </button>
                       </div>
@@ -348,10 +349,10 @@ export default function HomePage({
             <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">{t('home.stats.title')}</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               {[
-                { value: players.length || 0, suffix: players.length > 0 ? '+' : '', label: t('home.stats.athletes'), color: 'text-yellow-500' },
-                { value: teams.length || 0, suffix: teams.length > 0 ? '+' : '', label: t('home.stats.teams'), color: 'text-cyan-400' },
-                { value: publishedEvents.length || 0, suffix: '', label: t('home.stats.events'), color: 'text-green-400' },
-                { value: new Set(publishedEvents.map((e: any) => e.city).filter(Boolean)).size || 0, suffix: '', label: t('home.stats.cities'), color: 'text-pink-400' },
+                { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
+                { value: 30, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
+                { value: 5, suffix: '+', label: t('home.stats.events'), color: 'text-green-400' },
+                { value: 3, suffix: '', label: t('home.stats.cities'), color: 'text-pink-400' },
               ].map((stat) => (
                 <div key={stat.label} className="text-center space-y-2">
                   <p className={`text-5xl md:text-6xl font-black ${stat.color} tracking-tight`}>
@@ -466,7 +467,7 @@ export default function HomePage({
                 {t('home.cta.register')}
               </button>
               <button
-                onClick={() => onRegister()}
+                onClick={() => onNavigate('signup')}
                 className="px-10 py-4 border-2 border-zinc-700 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 transition-all"
               >
                 {t('home.cta.events')}
