@@ -4,6 +4,25 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 ---
 
+## [v1.0.2] — 2026-03-12
+
+### Bug Fixes
+
+- **Event banner upload** — Fixed "Failed to add event banner" error caused by a mismatched upload endpoint path.
+- **Hero section** — Restored the homepage hero to show static Dtached branding instead of pulling dynamic event names.
+
+### Improvements
+
+- **Admin: Coach Applications** — Completely redesigned. Application cards now display parsed structured data (Program, Division, Event Interest, Achievements, Strengths, Game Film) instead of raw text. Added summary stats and proper filter tabs.
+- **Admin: Dashboard** — Full redesign. Replaced cluttered horizontal tab bar with a grouped sidebar navigation (Operations, Approvals, Analytics, System). Overview now features compact stat cards, attention action pills, and a 7-day registration trend chart powered by Recharts. Mobile-responsive with collapsible sidebar.
+
+### Developer / Infrastructure
+
+- **CI/CD** — Merged `ci.yml` and `ci-cd.yml` into a single consolidated workflow. Removed auto-promote step.
+- **Dependencies** — Added `recharts` for admin dashboard charting.
+
+---
+
 ## [v1.0.1] — 2026-03-12
 
 ### Bug Fixes

@@ -18,6 +18,7 @@ interface HomePageProps {
   onPlayerClick: (player: Player) => void;
   onTeamClick: (team: TeamStandings) => void;
   onRegister: (eventType?: 'camp' | 'tournament') => void;
+  onNavigate: (tab: string, eventId?: number) => void;
 }
 
 /* ─── Animated Counter ─── */
@@ -37,37 +38,15 @@ function AnimatedNumber({ target, duration = 2000, suffix = '' }: { target: numb
 }
 
 export default function HomePage({
-  players, teams, publishedEvents, expandedCategories, toggleCategory, onPlayerClick, onTeamClick, onRegister
+  players, teams, publishedEvents, expandedCategories, toggleCategory, onPlayerClick, onTeamClick, onRegister, onNavigate
 }: HomePageProps) {
   const { t, language } = useLanguage();
   const flags = useFeatureFlags();
   const hasData = players.length > 0;
 
-  // ── Derive event info dynamically from published events ──
-  const mainEvent = publishedEvents[0]; // First published event is the featured one
-
+  // ── Date formatting for event cards ──
   const FR_MONTHS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
   const EN_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-  const formatDateRange = (startDate?: string, endDate?: string, uppercase = false) => {
-    if (!startDate) return t('home.hero.date');
-    const s = new Date(startDate + 'T00:00:00');
-    const e = endDate ? new Date(endDate + 'T00:00:00') : s;
-    const sDay = s.getDate();
-    const eDay = e.getDate();
-    const sMonth = s.getMonth() + 1;
-    const sYear = s.getFullYear();
-    const months = language === 'fr' ? FR_MONTHS : EN_MONTHS;
-    const monthName = months[sMonth];
-    if (sDay === eDay || startDate === endDate) {
-      const str = language === 'fr' ? `${sDay} ${monthName}, ${sYear}` : `${monthName} ${sDay}, ${sYear}`;
-      return uppercase ? str.toUpperCase() : str;
-    }
-    const str = language === 'fr'
-      ? `${sDay}–${eDay} ${monthName}, ${sYear}`
-      : `${monthName} ${sDay}–${eDay}, ${sYear}`;
-    return uppercase ? str.toUpperCase() : str;
-  };
 
   const formatShortDate = (startDate?: string, endDate?: string) => {
     if (!startDate) return '';
@@ -84,34 +63,13 @@ export default function HomePage({
     return language === 'fr' ? `${sDay}–${eDay} ${monthName}` : `${monthName} ${sDay}–${eDay}`;
   };
 
-  // Hero content — derived from the main published event
-  const heroDate = mainEvent
-    ? `${formatDateRange(mainEvent.startDate, mainEvent.endDate, true)} • ${(mainEvent.city || 'MONTRÉAL').toUpperCase()}`
-    : t('home.hero.date');
-
-  // Hero title: extract a meaningful display name from the event
-  const heroEventName = mainEvent?.name || 'Tournoi Dtached';
-  // Split name for two-line display (e.g. "Tournoi Dtached 2026" -> "TOURNOI" / "DTACHED")
-  const heroNameParts = heroEventName.replace(/\s*\d{4}\s*$/, '').split(/\s+/);
-  const heroLine1 = heroNameParts.length > 1 ? heroNameParts[0] : '';
-  const heroLine2 = heroNameParts.length > 1 ? heroNameParts.slice(1).join(' ') : heroNameParts[0];
-  const heroYear = mainEvent?.startDate ? new Date(mainEvent.startDate + 'T00:00:00').getFullYear() : 2026;
-  const heroCity = mainEvent?.city || 'Montréal';
-  const heroFormat = mainEvent?.format || '7v7';
-  const heroDescription = mainEvent?.description || '';
-
-  // Badge text
-  const heroBadge = mainEvent
-    ? `${t('home.hero.edition')} • ${heroCity}`
-    : `${t('home.hero.edition')} • Montréal`;
-
   return (
     <div>
       {/* ═══════════════════════════════════════════════
           HERO — Full-viewport cinematic landing
       ═══════════════════════════════════════════════ */}
-      <div className="relative mb-0" style={{ height: 'calc(100vh - 73px)', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', marginTop: '-3rem', width: '100vw' }}>
-        <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('/tournoi.png')` }} />
+      <div className="preserve-overlay relative mb-0" style={{ height: 'calc(100vh - 73px)', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', marginTop: '-3rem', width: '100vw' }}>
+        <div className="hero-bg absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('/tournoi.png')` }} />
         <div className="absolute inset-0 bg-black/60" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black" />
 
@@ -131,33 +89,31 @@ export default function HomePage({
             className="mb-6"
           >
             <span className="inline-flex items-center gap-2 px-5 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded-full text-yellow-500 text-[10px] font-black uppercase tracking-[0.3em] backdrop-blur-sm">
-              <Flame className="w-3.5 h-3.5" /> {heroBadge}
+              <Flame className="w-3.5 h-3.5" /> {t('home.hero.edition')} • Montréal
             </span>
           </motion.div>
 
-          {/* Main title — dynamic from event name */}
+          {/* Main title — static Dtached branding */}
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.1 }}
             className="text-white"
           >
-            {heroLine1 && (
-              <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.3em] text-zinc-300">{heroLine1}</span>
-            )}
+            <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.3em] text-zinc-300">{t('home.hero.title1')}</span>
             <span className="block text-6xl md:text-9xl font-black uppercase tracking-tighter italic mt-2 leading-none">
-              {heroLine2} <span className="text-yellow-500">{heroYear}</span>
+              {t('home.hero.title2')} <span className="text-yellow-500">2026</span>
             </span>
           </motion.h1>
 
-          {/* Subtitle — from event description */}
+          {/* Subtitle — static */}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
             className="mt-6 text-zinc-400 text-base md:text-lg font-medium max-w-xl"
           >
-            {heroDescription || t('home.hero.subtitle')}
+            {t('home.hero.subtitle')}
           </motion.p>
 
           {/* Event details pills */}
@@ -169,15 +125,15 @@ export default function HomePage({
           >
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <Calendar className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{heroDate}</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{t('home.hero.date')}</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <MapPin className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{heroCity}, QC</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">Montréal, QC</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <Users className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{heroFormat} • Flag Football</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">7v7 • Flag Football</span>
             </div>
           </motion.div>
 
@@ -198,7 +154,7 @@ export default function HomePage({
               </span>
             </button>
             <button
-              onClick={() => onRegister()}
+              onClick={() => onNavigate('signup')}
               className="px-10 py-4 border-2 border-zinc-600 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-all backdrop-blur-sm"
             >
               {t('home.hero.details')}
@@ -291,10 +247,10 @@ export default function HomePage({
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true }}
                     className={cn(
-                      "relative rounded-3xl overflow-hidden group cursor-pointer",
+                      "preserve-overlay relative rounded-3xl overflow-hidden group cursor-pointer",
                       publishedEvents.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]"
                     )}
-                    onClick={() => onRegister(isCamp ? 'camp' : 'tournament')}
+                    onClick={() => onNavigate('register', event.id)}
                   >
                     <img src={bannerSrc} alt={event.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/10" />
@@ -366,7 +322,7 @@ export default function HomePage({
                         )}
 
                         <button className="inline-flex items-center gap-2 px-8 py-3.5 bg-yellow-500 text-black font-black uppercase tracking-widest text-xs rounded-xl hover:bg-yellow-400 transition-all shadow-[0_0_40px_rgba(234,179,8,0.2)] group/btn">
-                          {t('home.hero.register')}
+                          {t('home.hero.details_btn')}
                           <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
                         </button>
                       </div>
@@ -393,10 +349,10 @@ export default function HomePage({
             <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">{t('home.stats.title')}</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               {[
-                { value: players.length || 0, suffix: players.length > 0 ? '+' : '', label: t('home.stats.athletes'), color: 'text-yellow-500' },
-                { value: teams.length || 0, suffix: teams.length > 0 ? '+' : '', label: t('home.stats.teams'), color: 'text-cyan-400' },
-                { value: publishedEvents.length || 0, suffix: '', label: t('home.stats.events'), color: 'text-green-400' },
-                { value: new Set(publishedEvents.map((e: any) => e.city).filter(Boolean)).size || 0, suffix: '', label: t('home.stats.cities'), color: 'text-pink-400' },
+                { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
+                { value: 30, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
+                { value: 5, suffix: '+', label: t('home.stats.events'), color: 'text-green-400' },
+                { value: 3, suffix: '', label: t('home.stats.cities'), color: 'text-pink-400' },
               ].map((stat) => (
                 <div key={stat.label} className="text-center space-y-2">
                   <p className={`text-5xl md:text-6xl font-black ${stat.color} tracking-tight`}>
@@ -511,7 +467,7 @@ export default function HomePage({
                 {t('home.cta.register')}
               </button>
               <button
-                onClick={() => onRegister()}
+                onClick={() => onNavigate('signup')}
                 className="px-10 py-4 border-2 border-zinc-700 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 transition-all"
               >
                 {t('home.cta.events')}

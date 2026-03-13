@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles } from 'lucide-react';
+import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles, Menu, X, LayoutDashboard } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -14,14 +14,28 @@ export default function PlayerDashboard() {
   const { t } = useLanguage();
   const token = localStorage.getItem('dtached_token');
   const [activeTab, setActiveTab] = useState<Tab>('home');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const TABS = [
-    { id: 'home', label: t('player.tab.home'), icon: Home },
-    { id: 'team', label: t('player.tab.team'), icon: Users },
-    { id: 'events', label: t('player.tab.events'), icon: Calendar },
-    { id: 'payments', label: t('player.tab.payments'), icon: CreditCard },
-    { id: 'notifications', label: t('player.tab.notifications'), icon: Bell },
-    { id: 'settings', label: t('player.tab.settings'), icon: Settings },
+  const NAV_GROUPS = [
+    {
+      label: '',
+      items: [{ key: 'home' as Tab, label: t('player.tab.home'), icon: LayoutDashboard }],
+    },
+    {
+      label: t('player.nav_activity') || 'Activity',
+      items: [
+        { key: 'team' as Tab, label: t('player.tab.team'), icon: Users },
+        { key: 'events' as Tab, label: t('player.tab.events'), icon: Calendar },
+      ],
+    },
+    {
+      label: t('player.nav_account') || 'Account',
+      items: [
+        { key: 'payments' as Tab, label: t('player.tab.payments'), icon: CreditCard },
+        { key: 'notifications' as Tab, label: t('player.tab.notifications'), icon: Bell },
+        { key: 'settings' as Tab, label: t('player.tab.settings'), icon: Settings },
+      ],
+    },
   ];
   const [player, setPlayer] = useState<any>(null);
   const [teamDetails, setTeamDetails] = useState<any>(null);
@@ -167,7 +181,7 @@ export default function PlayerDashboard() {
             </div>
           )}
         </div>
-        <div>
+        <div className="flex-1">
           <h2 className="text-2xl font-black text-white tracking-tighter italic uppercase">
             {player.name || `${player.first_name || player.firstName} ${player.last_name || player.lastName}`}
           </h2>
@@ -195,57 +209,93 @@ export default function PlayerDashboard() {
             </span>
           </div>
         </div>
+        {/* Mobile hamburger */}
+        <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
+          <Menu className="w-5 h-5" />
+        </button>
       </div>
 
-      {/* Tab bar */}
-      <div className="flex gap-1 bg-zinc-900 p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
-        {TABS.map(tb => (
-          <button
-            key={tb.id}
-            onClick={() => setActiveTab(tb.id as Tab)}
-            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-              activeTab === tb.id ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white'
-            }`}
-          >
-            <tb.icon className="w-3.5 h-3.5" />
-            {tb.label}
+      {/* Sidebar + Content */}
+      <div className="flex gap-6">
+        {/* Mobile overlay */}
+        {sidebarOpen && (
+          <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        )}
+
+        {/* Sidebar */}
+        <aside className={cn(
+          "fixed top-0 left-0 bottom-0 z-50 w-56 bg-zinc-950 border-r border-zinc-800/50 flex flex-col py-4 transition-transform duration-200",
+          "lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100vh-73px)] lg:bg-zinc-900 lg:border lg:border-zinc-800 lg:rounded-3xl",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        )}>
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
+            <X className="w-4 h-4" />
           </button>
-        ))}
-      </div>
+          <nav className="flex-1 overflow-y-auto px-3 space-y-5 mt-2">
+            {NAV_GROUPS.map((group, gi) => (
+              <div key={gi}>
+                {group.label && (
+                  <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2">{group.label}</p>
+                )}
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const active = activeTab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        onClick={() => { setActiveTab(item.key); setSidebarOpen(false); }}
+                        className={cn(
+                          "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all",
+                          active
+                            ? "bg-yellow-500/10 text-yellow-500 border border-yellow-500/20"
+                            : "text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent"
+                        )}
+                      >
+                        <item.icon className="w-4 h-4 shrink-0" />
+                        <span className="flex-1 text-left truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </aside>
 
-      {/* Tab Content */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
-        {activeTab === 'home' && (
-          <HomeTab
-            player={player}
-            teamRequests={teamRequests}
-            registrations={registrations}
-            pricingTiers={pricingTiers}
-            teamDetails={teamDetails}
-            onNavigate={setActiveTab}
-          />
-        )}
-        {activeTab === 'team' && <TeamTab player={player} teamDetails={teamDetails} teamRequests={teamRequests} />}
-        {activeTab === 'events' && <EventsTab registrations={registrations} />}
-        {activeTab === 'payments' && (
-          <PaymentsTab
-            player={player}
-            token={token}
-            payments={payments}
-            pricingTiers={pricingTiers}
-            registrations={registrations}
-            onRefresh={refreshDashboard}
-          />
-        )}
-        {activeTab === 'notifications' && (
-          <NotificationsTab
-            player={player}
-            teamRequests={teamRequests}
-            registrations={registrations}
-            payments={payments}
-          />
-        )}
-        {activeTab === 'settings' && <SettingsTab player={player} token={token} onRefresh={refreshDashboard} />}
+        {/* Content */}
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+          {activeTab === 'home' && (
+            <HomeTab
+              player={player}
+              teamRequests={teamRequests}
+              registrations={registrations}
+              pricingTiers={pricingTiers}
+              teamDetails={teamDetails}
+              onNavigate={setActiveTab}
+            />
+          )}
+          {activeTab === 'team' && <TeamTab player={player} teamDetails={teamDetails} teamRequests={teamRequests} />}
+          {activeTab === 'events' && <EventsTab registrations={registrations} />}
+          {activeTab === 'payments' && (
+            <PaymentsTab
+              player={player}
+              token={token}
+              payments={payments}
+              pricingTiers={pricingTiers}
+              registrations={registrations}
+              onRefresh={refreshDashboard}
+            />
+          )}
+          {activeTab === 'notifications' && (
+            <NotificationsTab
+              player={player}
+              teamRequests={teamRequests}
+              registrations={registrations}
+              payments={payments}
+            />
+          )}
+          {activeTab === 'settings' && <SettingsTab player={player} token={token} onRefresh={refreshDashboard} />}
+        </div>
       </div>
     </div>
   );

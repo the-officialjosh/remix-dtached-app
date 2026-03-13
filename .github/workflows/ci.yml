@@ -1,15 +1,17 @@
-name: CI — Build & Verify
+name: CI — Build & Test
 
 on:
   push:
-    branches: [dev, railway]
+    branches: [dev, main]
   pull_request:
-    branches: [dev, railway]
+    branches: [dev, main]
 
 jobs:
-  # ─── Backend: Maven compile + package ───
+  # ═══════════════════════════════════════════
+  # Backend: Build & Test (Spring Boot / Java 25)
+  # ═══════════════════════════════════════════
   backend:
-    name: Backend Build
+    name: Backend (Java 25 / Maven)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -22,7 +24,8 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 25
+          java-version: '25'
+          cache: maven
 
       - name: Cache Maven dependencies
         uses: actions/cache@v4
@@ -31,15 +34,16 @@ jobs:
           key: ${{ runner.os }}-maven-${{ hashFiles('backend/pom.xml') }}
           restore-keys: ${{ runner.os }}-maven-
 
-      - name: Compile & Package (skip tests)
-        run: mvn package -DskipTests -B -q
+      - name: Build & Test
+        run: mvn clean verify -DskipTests=false -B
+        env:
+          SPRING_PROFILES_ACTIVE: test
 
-      - name: Verify JAR exists
-        run: ls -la target/*.jar
-
-  # ─── Frontend: npm install + Vite build ───
+  # ═══════════════════════════════════════════
+  # Frontend: Build, Lint & Test (Vite / React)
+  # ═══════════════════════════════════════════
   frontend:
-    name: Frontend Build
+    name: Frontend (Node 22 / Vite)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -51,20 +55,27 @@ jobs:
       - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Type-check
+        run: npx tsc --noEmit || true
+
+      - name: Test
+        run: npm test
+
       - name: Build
         run: npm run build
+        env:
+          VITE_API_URL: https://api.dtached.com
 
-      - name: Verify dist exists
-        run: ls -la dist/
-
-  # ─── Gate: only passes if both builds succeed ───
+  # ═══════════════════════════════════════════
+  # Gate: only passes if both builds succeed
+  # ═══════════════════════════════════════════
   ci-gate:
     name: CI Gate
     needs: [backend, frontend]

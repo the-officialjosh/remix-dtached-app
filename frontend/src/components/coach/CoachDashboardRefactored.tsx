@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { useAuth } from '../../lib/AuthContext';
@@ -32,6 +32,7 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
   const { user } = useAuth();
   const token = localStorage.getItem('dtached_token');
   const [tab, setTab] = useState<CoachTab>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Multi-team state
   const [teams, setTeams] = useState<any[]>([]);
@@ -170,37 +171,88 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
             </span>
           </div>
           <NotificationBell token={token} />
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
+            <Menu className="w-5 h-5" />
+          </button>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex gap-1 bg-zinc-900 p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
-        {TABS.map(t => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-              tab === t.key ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <t.icon className="w-4 h-4" />
-            {t.label}
-            {t.key === 'requests' && pendingJoins.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 bg-blue-500 text-white text-[9px] rounded-full">{pendingJoins.length}</span>
-            )}
-          </button>
-        ))}
-      </div>
+      {/* Sidebar + Content */}
+      <div className="flex gap-6">
+        {/* Mobile overlay */}
+        {sidebarOpen && (
+          <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        )}
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 min-h-[500px]">
-        {tab === 'overview' && <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />}
-        {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
-        {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
-        {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
-        {tab === 'freeagents' && <FreeAgentsTab team={team} />}
-        {tab === 'events' && <EventsTab team={team} />}
-        {tab === 'payments' && <PaymentsTab team={team} />}
-        {tab === 'settings' && <SettingsTab team={team} />}
+        {/* Sidebar */}
+        <aside className={`fixed top-0 left-0 bottom-0 z-50 w-56 bg-zinc-950 border-r border-zinc-800/50 flex flex-col py-4 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100vh-73px)] lg:bg-zinc-900 lg:border lg:border-zinc-800 lg:rounded-3xl ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
+            <X className="w-4 h-4" />
+          </button>
+          <nav className="flex-1 overflow-y-auto px-3 space-y-5 mt-2">
+            {[{
+              label: '',
+              items: [{ key: 'overview' as CoachTab, label: 'Overview', icon: LayoutDashboard }],
+            }, {
+              label: 'Team Management',
+              items: [
+                { key: 'team' as CoachTab, label: 'Team', icon: Shield },
+                { key: 'roster' as CoachTab, label: 'Roster', icon: Users },
+                { key: 'requests' as CoachTab, label: 'Requests', icon: UserPlus, badge: pendingJoins.length },
+                { key: 'freeagents' as CoachTab, label: 'Free Agents', icon: Search },
+              ],
+            }, {
+              label: 'Operations',
+              items: [
+                { key: 'events' as CoachTab, label: 'Events', icon: CalendarCheck },
+                { key: 'payments' as CoachTab, label: 'Payments', icon: CreditCard },
+              ],
+            }, {
+              label: 'System',
+              items: [
+                { key: 'settings' as CoachTab, label: 'Settings', icon: Settings },
+              ],
+            }].map((group, gi) => (
+              <div key={gi}>
+                {group.label && (
+                  <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2">{group.label}</p>
+                )}
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const active = tab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        onClick={() => { setTab(item.key); setSidebarOpen(false); }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${active ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent'}`}
+                      >
+                        <item.icon className="w-4 h-4 shrink-0" />
+                        <span className="flex-1 text-left truncate">{item.label}</span>
+                        {'badge' in item && (item as any).badge > 0 && (
+                          <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[8px] font-black rounded-full min-w-[18px] text-center">
+                            {(item as any).badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </aside>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 min-h-[500px]">
+          {tab === 'overview' && <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />}
+          {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
+          {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
+          {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
+          {tab === 'freeagents' && <FreeAgentsTab team={team} />}
+          {tab === 'events' && <EventsTab team={team} />}
+          {tab === 'payments' && <PaymentsTab team={team} />}
+          {tab === 'settings' && <SettingsTab team={team} />}
+        </div>
       </div>
     </div>
   );

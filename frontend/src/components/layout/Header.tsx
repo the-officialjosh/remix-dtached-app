@@ -17,6 +17,8 @@ import {
   ChevronDown,
   Menu,
   X,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -24,6 +26,7 @@ import { useAuth } from '../../lib/AuthContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import NotificationBell from './NotificationBell';
 import { AnimatePresence, motion } from 'motion/react';
+import { useTheme } from '../../lib/ThemeContext';
 
 interface HeaderProps {
   activeTab: string;
@@ -36,6 +39,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
   const { t } = useLanguage();
   const { user, isAuthenticated, isAdmin, isCoach, logout } = useAuth();
   const flags = useFeatureFlags();
+  const { theme, toggleTheme, isDark } = useTheme();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -88,7 +92,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 bg-surface-header backdrop-blur-xl border-b border-edge-subtle">
         <div className="w-full px-4 md:px-8 py-3 md:py-4 grid grid-cols-[auto_1fr_auto] items-center gap-4 md:gap-6">
           {/* Left: Logo */}
           <div className="flex items-center cursor-pointer" onClick={() => setActiveTab('home')}>
@@ -140,6 +144,15 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               </button>
             </div>
             )}
+
+            {/* Theme toggle */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-full border border-edge text-content-muted hover:text-content-heading hover:border-yellow-500/50 transition-all"
+              aria-label="Toggle theme"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
 
             {/* Notification Bell */}
             {isAuthenticated && <NotificationBell />}

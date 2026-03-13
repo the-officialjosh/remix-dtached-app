@@ -24,8 +24,9 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'home.hero.title2': { fr: 'DTACHED', en: 'DTACHED' },
   'home.hero.subtitle': { fr: '7c7 Garçons & Flag Filles — Le tournoi de fin de semaine mettant en vedette les meilleures équipes du Canada.', en: '7v7 Boys & Flag Girls — The premier weekend tournament featuring top teams from across Canada.' },
   'home.hero.date': { fr: '28–29 JUIN, 2026 • MONTRÉAL', en: 'JUNE 28–29, 2026 • MONTRÉAL' },
-  'home.hero.register': { fr: 'Demander une Invitation', en: 'Request Invite' },
-  'home.hero.details': { fr: 'Voir Détails', en: 'View Details' },
+  'home.hero.register': { fr: "Demander une Invitation d'Équipe", en: 'Request Team Invite' },
+  'home.hero.details': { fr: "S'inscrire comme Joueur", en: 'Register as Player' },
+  'home.hero.details_btn': { fr: 'Voir Détails', en: 'View Details' },
   'home.hero.edition': { fr: '1re Édition', en: '1st Edition' },
 
   // --- Home Page Platform Highlights ---
@@ -101,8 +102,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   // --- Home Page CTA ---
   'home.cta.title': { fr: 'Prêt à Compétitionner?', en: 'Ready to Compete?' },
   'home.cta.desc': { fr: "Inscrivez votre équipe ou inscrivez-vous en tant que joueur. Les places sont limitées — réservez la vôtre avant qu'il ne soit trop tard.", en: "Register your team or sign up as a player. Spots are limited — secure yours before they're gone." },
-  'home.cta.register': { fr: 'Demander une Invitation', en: 'Request Invite' },
-  'home.cta.events': { fr: 'Voir les Événements', en: 'View Events' },
+  'home.cta.register': { fr: "Demander une Invitation d'Équipe", en: 'Request Team Invite' },
+  'home.cta.events': { fr: "S'inscrire comme Joueur", en: 'Register as Player' },
 
   // --- Leaderboard ---
   'leaderboard.title': { fr: 'Classement', en: 'Leaderboard' },
@@ -252,7 +253,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'footer.copyright': { fr: '© 2026 Dtached. Tous droits réservés.', en: '© 2026 Dtached. All rights reserved.' },
   'footer.tagline': { fr: "La plateforme de flag football au Québec.", en: "Quebec's premier flag football platform." },
   'footer.contact': { fr: 'Contact', en: 'Contact' },
-  'footer.email': { fr: 'info@dtached.ca', en: 'info@dtached.ca' },
+  'footer.email': { fr: 'info@dtachedsports.com', en: 'info@dtachedsports.com' },
   'footer.support': { fr: 'Support', en: 'Support' },
   'footer.privacy': { fr: 'Politique de Confidentialité', en: 'Privacy Policy' },
   'footer.terms': { fr: "Conditions d'Utilisation", en: 'Terms of Service' },
