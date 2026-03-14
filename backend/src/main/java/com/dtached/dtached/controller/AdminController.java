@@ -39,6 +39,32 @@ public class AdminController {
     private final com.dtached.dtached.repository.PlatformSettingRepository platformSettingRepository;
     private final com.dtached.dtached.repository.RosterMovementRepository rosterMovementRepository;
     private final com.dtached.dtached.repository.PricingTierRepository pricingTierRepository;
+    private final com.dtached.dtached.service.EmailService emailService;
+    private final com.dtached.dtached.service.AuditService auditService;
+
+    // ─── Support Reply ───
+
+    /**
+     * Admin: send a reply email to a support/contact message.
+     */
+    @PostMapping("/support/reply")
+    public ResponseEntity<?> sendSupportReply(@RequestBody Map<String, String> body) {
+        String to = body.get("to");
+        String recipientName = body.get("recipientName");
+        String originalSubject = body.get("originalSubject");
+        String originalMessage = body.get("originalMessage");
+        String replyBody = body.get("replyBody");
+
+        if (to == null || to.isBlank() || replyBody == null || replyBody.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Email and reply body are required"));
+        }
+
+        emailService.sendAdminReply(to, recipientName, originalSubject, originalMessage, replyBody);
+        auditService.logAction("SUPPORT", null, "REPLY", null, null,
+                "Admin replied to support message from " + to + " — Subject: " + (originalSubject != null ? originalSubject : "N/A"));
+
+        return ResponseEntity.ok(Map.of("message", "Reply sent to " + to));
+    }
 
     // ─── Dashboard ───
     @GetMapping("/dashboard")
