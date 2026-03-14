@@ -20,7 +20,7 @@ public class SettingsController {
 
     private final PlatformSettingRepository platformSettingRepository;
 
-    /** Returns only feature.* settings as boolean map (no auth needed). */
+    /** Returns feature.* and nav.* settings as boolean map (no auth needed). */
     @GetMapping("/features")
     public ResponseEntity<Map<String, Boolean>> getFeatureFlags() {
         var settings = platformSettingRepository.findAll();
@@ -28,6 +28,8 @@ public class SettingsController {
         for (var s : settings) {
             if (s.getSettingKey().startsWith("feature.")) {
                 map.put(s.getSettingKey().replace("feature.", ""), "true".equals(s.getSettingValue()));
+            } else if (s.getSettingKey().startsWith("nav.")) {
+                map.put(s.getSettingKey(), "true".equals(s.getSettingValue()));
             }
         }
         return ResponseEntity.ok(map);

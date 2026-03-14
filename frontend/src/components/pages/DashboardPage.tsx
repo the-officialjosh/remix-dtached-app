@@ -9,7 +9,6 @@ import {
   Calendar,
   Shield,
   UserCircle,
-  MailCheck,
   MailWarning,
   Send,
 } from 'lucide-react';
@@ -136,12 +135,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
         </div>
       )}
 
-      {user?.emailConfirmed && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-green-500/10 border border-green-500/20 rounded-xl w-fit">
-          <MailCheck className="w-4 h-4 text-green-500" />
-          <span className="text-xs font-bold text-green-400">{t('dashboard.email_confirmed')}</span>
-        </div>
-      )}
+
 
       {/* Welcome header */}
       <div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { API_URL as API } from './api';
 
 export interface FeatureFlags {
+  /** Controls data vs "coming soon" placeholder */
   leaderboard: boolean;
   standings: boolean;
   schedule: boolean;
@@ -9,6 +10,13 @@ export interface FeatureFlags {
   livestream: boolean;
   events: boolean;
   tournamentToggle: boolean;
+  /** Controls nav visibility (hidden entirely when false) */
+  navLeaderboard: boolean;
+  navStandings: boolean;
+  navSchedule: boolean;
+  navMedia: boolean;
+  navLivestream: boolean;
+  navEvents: boolean;
 }
 
 const DEFAULTS: FeatureFlags = {
@@ -19,6 +27,12 @@ const DEFAULTS: FeatureFlags = {
   livestream: false,
   events: true,
   tournamentToggle: false,
+  navLeaderboard: true,
+  navStandings: true,
+  navSchedule: true,
+  navMedia: true,
+  navLivestream: true,
+  navEvents: true,
 };
 
 let cachedFlags: FeatureFlags | null = null;
@@ -39,6 +53,12 @@ export function useFeatureFlags(): FeatureFlags {
           livestream: data.livestream ?? DEFAULTS.livestream,
           events: data.events ?? DEFAULTS.events,
           tournamentToggle: data.tournamentToggle ?? DEFAULTS.tournamentToggle,
+          navLeaderboard: data['nav.leaderboard'] ?? DEFAULTS.navLeaderboard,
+          navStandings: data['nav.standings'] ?? DEFAULTS.navStandings,
+          navSchedule: data['nav.schedule'] ?? DEFAULTS.navSchedule,
+          navMedia: data['nav.media'] ?? DEFAULTS.navMedia,
+          navLivestream: data['nav.livestream'] ?? DEFAULTS.navLivestream,
+          navEvents: data['nav.events'] ?? DEFAULTS.navEvents,
         };
         cachedFlags = merged;
         setFlags(merged);

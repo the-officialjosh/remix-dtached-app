@@ -4,6 +4,33 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 ---
 
+## [v1.0.3] — 2026-03-13
+
+### New Features
+
+- **Dark / Light Mode** — A theme toggle now appears in the header. Users can switch between dark and light mode; preference is saved locally.
+- **Admin: Dual Feature Controls** — Each section in the Feature Visibility settings now has two controls: "Show in Nav" (hide the page from the header entirely) and "Enable Data" (toggle between live data and a "Coming Soon" placeholder). This replaces the old single toggle.
+
+### Improvements
+
+- **Leaderboard** — The "Coming Soon" placeholder now shows a team standings skeleton table (Team, W, L, PTS) above the existing player leaders skeleton, previewing how future data will be displayed.
+- **Player Dashboard** — Refreshed layout with improved stat cards and mobile responsiveness.
+- **Staff Dashboard** — Updated design with cleaner visual hierarchy.
+- **Coach Dashboard** — Improved layout with better spacing and mobile-friendly adjustments.
+- **Events Page** — Streamlined UI with reduced visual clutter.
+
+### Bug Fixes
+
+- **Admin: Support Badge** — Fixed a bug where the Support sidebar item incorrectly showed a "1" badge (it was accidentally using the pending coach applications count).
+- **Dashboard: Email Confirmed** — Removed the persistent green "Email Confirmed" tag from the dashboard. The warning for unconfirmed emails remains; confirmed users no longer see unnecessary clutter.
+
+### Developer / Infrastructure
+
+- **Feature Flags** — Added `nav.*` settings keys for nav visibility alongside existing `feature.*` keys for content state. Backend `/settings/features` endpoint now returns both.
+- **Dependencies** — Added `ThemeContext` for dark/light mode state management.
+
+---
+
 ## [v1.0.2] — 2026-03-12
 
 ### Bug Fixes
