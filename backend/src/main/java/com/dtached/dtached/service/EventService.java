@@ -130,6 +130,7 @@ public class EventService {
         EventDivision div = EventDivision.builder()
                 .event(event)
                 .name((String) body.get("name"))
+                .nameFr((String) body.get("nameFr"))
                 .ageGroup((String) body.get("ageGroup"))
                 .maxTeams(body.get("maxTeams") != null ? ((Number) body.get("maxTeams")).intValue() : null)
                 .format((String) body.get("format"))
@@ -372,8 +373,10 @@ public class EventService {
         EventPackage pkg = EventPackage.builder()
                 .event(event)
                 .name((String) body.get("name"))
+                .nameFr((String) body.get("nameFr"))
                 .price(new java.math.BigDecimal(body.get("price").toString()))
                 .description((String) body.get("description"))
+                .descriptionFr((String) body.get("descriptionFr"))
                 .includes((String) body.get("includes"))
                 .isDefault(body.get("isDefault") != null ? (Boolean) body.get("isDefault") : false)
                 .sortOrder(body.get("sortOrder") != null ? ((Number) body.get("sortOrder")).intValue() : 0)
@@ -439,6 +442,7 @@ public class EventService {
         m.put("id", d.getId());
         m.put("eventId", d.getEvent().getId());
         m.put("name", d.getName());
+        m.put("nameFr", d.getNameFr());
         m.put("ageGroup", d.getAgeGroup());
         m.put("maxTeams", d.getMaxTeams());
         m.put("format", d.getFormat());
@@ -486,8 +490,10 @@ public class EventService {
         m.put("id", p.getId());
         m.put("eventId", p.getEvent().getId());
         m.put("name", p.getName());
+        m.put("nameFr", p.getNameFr());
         m.put("price", p.getPrice());
         m.put("description", p.getDescription());
+        m.put("descriptionFr", p.getDescriptionFr());
         m.put("includes", p.getIncludes());
         m.put("isDefault", p.getIsDefault());
         m.put("sortOrder", p.getSortOrder());

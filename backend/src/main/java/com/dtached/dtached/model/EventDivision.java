@@ -21,6 +21,9 @@ public class EventDivision {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "name_fr")
+    private String nameFr;
+
     @Column(name = "age_group")
     private String ageGroup;
 

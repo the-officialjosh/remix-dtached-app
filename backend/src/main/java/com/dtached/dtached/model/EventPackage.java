@@ -27,6 +27,13 @@ public class EventPackage {
     private BigDecimal price;
 
     private String description;
+
+    @Column(name = "name_fr")
+    private String nameFr;
+
+    @Column(name = "description_fr")
+    private String descriptionFr;
+
     private String includes;
 
     @Column(name = "is_default")
