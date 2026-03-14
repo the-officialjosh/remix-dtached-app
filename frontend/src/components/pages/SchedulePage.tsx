@@ -121,7 +121,7 @@ export default function SchedulePage({ games, tournamentType }: SchedulePageProp
             className="grid grid-cols-1 md:grid-cols-3 gap-4"
           >
             {[
-              { icon: Calendar, label: t('schedule.event_date'), value: 'June 28–29, 2026', color: 'text-green-400', bg: 'bg-green-500/10' },
+              { icon: Calendar, label: t('schedule.event_date'), value: 'June 27–28, 2026', color: 'text-green-400', bg: 'bg-green-500/10' },
               { icon: MapPin, label: t('schedule.venue'), value: 'Montréal, QC', color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
               { icon: Flag, label: t('schedule.format'), value: t('schedule.format_detail'), color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
             ].map((info, i) => (
