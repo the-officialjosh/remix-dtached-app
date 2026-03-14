@@ -27,11 +27,11 @@ const DEFAULTS: FeatureFlags = {
   livestream: false,
   events: true,
   tournamentToggle: false,
-  navLeaderboard: true,
-  navStandings: true,
-  navSchedule: true,
-  navMedia: true,
-  navLivestream: true,
+  navLeaderboard: false,
+  navStandings: false,
+  navSchedule: false,
+  navMedia: false,
+  navLivestream: false,
   navEvents: true,
 };
 
