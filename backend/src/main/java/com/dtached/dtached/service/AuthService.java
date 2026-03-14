@@ -9,6 +9,7 @@ import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +28,10 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final EmailService emailService;
+
+    @Value("${app.mail.enabled:false}")
+    private boolean mailEnabled;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -37,7 +42,6 @@ public class AuthService {
         }
 
         // Generate confirmation token
-        @SuppressWarnings("unused") // Will be used when email service is implemented
         String confirmToken = UUID.randomUUID().toString().replace("-", "");
 
         User user = User.builder()
@@ -46,17 +50,20 @@ public class AuthService {
                 .firstName(request.getFirstName().trim())
                 .lastName(request.getLastName().trim())
                 .role(null)  // Role selected post-login
-                .emailConfirmed(true)  // Auto-confirm for alpha (no email service yet)
-                .confirmationToken(null)
-                .confirmationExpiresAt(null)
+                .emailConfirmed(!mailEnabled)  // Auto-confirm only when mail is disabled
+                .confirmationToken(mailEnabled ? confirmToken : null)
+                .confirmationExpiresAt(mailEnabled ? LocalDateTime.now().plusHours(24) : null)
                 .userTag(com.dtached.dtached.util.TagGenerator.generate())
                 .build();
 
         user = userRepository.save(user);
 
-        // TODO: When email service is implemented, revert to emailConfirmed(false)
-        // and send confirmation email instead of auto-confirming
-        log.info("📧 AUTO-CONFIRMED registration for {} (alpha mode — no email service)", email);
+        if (mailEnabled) {
+            emailService.sendConfirmationEmail(email, user.getFirstName(), confirmToken);
+            log.info("📧 Confirmation email sent to {}", email);
+        } else {
+            log.info("📧 AUTO-CONFIRMED registration for {} (mail disabled)", email);
+        }
 
         String token = jwtService.generateToken(user.getEmail(), user.getRole() != null ? user.getRole().name() : "UNCONFIRMED");
 
@@ -199,7 +206,8 @@ public class AuthService {
         user.setConfirmationExpiresAt(LocalDateTime.now().plusHours(24));
         userRepository.save(user);
 
-        log.info("📧 RESEND EMAIL CONFIRMATION for {}: /api/auth/confirm?token={}", email, confirmToken);
+        emailService.sendConfirmationEmail(email, user.getFirstName(), confirmToken);
+        log.info("📧 Resent confirmation email to {}", email);
 
         return buildResponse(user, null);
     }
@@ -227,8 +235,8 @@ public class AuthService {
         user.setPasswordResetExpiresAt(LocalDateTime.now().plusHours(1));
         userRepository.save(user);
 
-        // Log reset link (replace with SendGrid later)
-        log.info("🔑 PASSWORD RESET for {}: /?reset_token={}", email, resetToken);
+        emailService.sendPasswordResetEmail(email, user.getFirstName(), resetToken);
+        log.info("🔑 Password reset email sent to {}", email);
     }
 
     /**
