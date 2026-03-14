@@ -47,8 +47,8 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
   ];
 
   const supportLinks = [
-    { label: t('footer.privacy'), href: '#' },
-    { label: t('footer.terms'), href: '#' },
+    { label: t('footer.privacy'), href: '/privacy' },
+    { label: t('footer.terms'), href: '/terms' },
   ];
 
   return (
