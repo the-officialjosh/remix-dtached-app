@@ -277,6 +277,17 @@ public class AdminController {
         return ResponseEntity.status(201).body(teamOnboardingService.provisionTeam(dto));
     }
 
+    /** Re-send provisioning email to the head coach of a team */
+    @PostMapping("/teams/{id}/resend-provisioning")
+    public ResponseEntity<Map<String, String>> resendProvisioningEmail(@PathVariable Long id) {
+        try {
+            teamOnboardingService.resendProvisioningEmail(id);
+            return ResponseEntity.ok(Map.of("message", "Provisioning email resent"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     /** List all onboarding requests */
     @GetMapping("/onboarding-requests")
     public ResponseEntity<List<TeamOnboardingRequest>> getOnboardingRequests() {

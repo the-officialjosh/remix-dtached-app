@@ -84,6 +84,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     } catch { showToast('Network error', 'error'); }
   };
 
+  const resendProvisioningEmail = async (teamId: number) => {
+    try {
+      const res = await fetch(`${API}/admin/teams/${teamId}/resend-provisioning`, { method: 'POST', headers: authHeaders });
+      if (res.ok) showToast('Provisioning email resent');
+      else { const d = await res.json().catch(() => ({})); showToast(d.message || 'Failed to resend', 'error'); }
+    } catch { showToast('Network error', 'error'); }
+  };
+
   // ── STAFF INSPECTION ──
   const toggleStaff = async (teamId: number) => {
     if (expandedTeamId === teamId) { setExpandedTeamId(null); return; }
@@ -394,6 +402,11 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                     <button onClick={() => toggleStaff(team.id)} className="flex-1 p-2 text-zinc-500 hover:text-blue-400 flex items-center justify-center gap-1 text-[10px] uppercase font-bold">
                       <Users className="w-3 h-3" /> Staff {expandedTeamId === team.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </button>
+                    {team.status === 'APPROVED' && (
+                      <button onClick={() => resendProvisioningEmail(team.id)} className="p-2 text-zinc-500 hover:text-green-400 flex items-center justify-center gap-1 text-[10px] uppercase font-bold" title="Resend provisioning email to head coach">
+                        <Mail className="w-3 h-3" /> Resend
+                      </button>
+                    )}
                     <button onClick={() => deleteTeam(team.id)} className="p-2 text-zinc-500 hover:text-red-400 flex items-center justify-center text-[10px] uppercase font-bold"><Trash2 className="w-3 h-3" /></button>
                   </div>
 
