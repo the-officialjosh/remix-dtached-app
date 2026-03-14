@@ -40,20 +40,20 @@
   - [ ] Backend: Facebook token verification endpoint
   - [ ] Frontend: Facebook login button
 
-## 🟢 Priority 3 — Session Quality
+## ✅ Priority 3 — Session Quality
 
-- [ ] **Refresh Tokens**
-  - [ ] Backend: Issue refresh token alongside JWT
-  - [ ] Add `refresh_tokens` table (token, user_id, expires_at, revoked)
-  - [ ] Backend: `/auth/refresh` endpoint
-  - [ ] Frontend: Silent token refresh before expiry
-- [ ] **Suspicious Login Alerts**
-  - [ ] Track login IP + user agent
-  - [ ] Email alert on login from new device/location
-  - [ ] "Active sessions" view in settings
-- [ ] **Data Encryption at Rest**
-  - [ ] Encrypt `totp_secret` in DB (AES-256)
-  - [ ] Encrypt passkey `public_key` data
+- [x] **Refresh Tokens**
+  - [x] Backend: Issue refresh token alongside JWT
+  - [x] Add `refresh_tokens` table (token, user_id, expires_at, revoked) (V32 migration)
+  - [x] Backend: `/auth/refresh` endpoint (token rotation)
+  - [x] Frontend: Silent token refresh before expiry (13-min interval)
+- [x] **Suspicious Login Alerts**
+  - [x] Track login IP + user agent (V33 migration)
+  - [x] Email alert on login from new device/location
+  - [x] `GET /auth/sessions` — active sessions endpoint
+- [x] **Data Encryption at Rest**
+  - [x] `EncryptionService` — AES-256-GCM with `app.encryption.key` env var
+  - [x] Encrypt `totp_secret` in DB (backwards-compatible with ENC: prefix)
 
 ## 🔵 Priority 4 — Future / Scale
 

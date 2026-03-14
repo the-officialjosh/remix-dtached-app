@@ -75,7 +75,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setToken(null);
     localStorage.removeItem('dtached_token');
+    localStorage.removeItem('dtached_refresh_token');
   }, []);
+
+  // Silent token refresh
+  const silentRefresh = useCallback(async () => {
+    const refreshTokenStr = localStorage.getItem('dtached_refresh_token');
+    if (!refreshTokenStr) return;
+    try {
+      const data = await api.auth.refreshToken({ refreshToken: refreshTokenStr });
+      if (data.token) {
+        localStorage.setItem('dtached_token', data.token);
+        setToken(data.token);
+      }
+      if (data.refreshToken) {
+        localStorage.setItem('dtached_refresh_token', data.refreshToken);
+      }
+    } catch {
+      // Refresh failed — force logout
+      logout();
+    }
+  }, [logout]);
 
   const refreshUser = useCallback(async () => {
     if (!token) return;
@@ -102,6 +122,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser().finally(() => setLoading(false));
   }, [token, refreshUser]);
 
+  // Silent refresh every 13 minutes (access token is 15 min)
+  useEffect(() => {
+    if (!token) return;
+    const interval = setInterval(silentRefresh, 13 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [token, silentRefresh]);
+
   const login = async (email: string, password: string) => {
     const res = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
@@ -119,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const data = await res.json();
     localStorage.setItem('dtached_token', data.token);
+    if (data.refreshToken) localStorage.setItem('dtached_refresh_token', data.refreshToken);
     setToken(data.token);
     setUser(parseUser(data));
   };
@@ -145,6 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const data = await res.json();
     localStorage.setItem('dtached_token', data.token);
+    if (data.refreshToken) localStorage.setItem('dtached_refresh_token', data.refreshToken);
     setToken(data.token);
     setUser(parseUser(data));
   };

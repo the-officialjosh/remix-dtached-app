@@ -21,6 +21,7 @@ import static org.mockito.Mockito.*;
 class TotpServiceTest {
 
     @Mock private UserRepository userRepository;
+    @Mock private EncryptionService encryptionService;
 
     @InjectMocks private TotpService totpService;
 
@@ -28,6 +29,10 @@ class TotpServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Make encryption passthrough for tests (lenient — not all tests hit these)
+        lenient().when(encryptionService.encrypt(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(encryptionService.decrypt(anyString())).thenAnswer(inv -> inv.getArgument(0));
+
         testUser = User.builder()
                 .id(1L)
                 .email("user@test.com")

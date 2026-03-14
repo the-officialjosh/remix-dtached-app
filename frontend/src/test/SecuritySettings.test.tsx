@@ -30,6 +30,12 @@ vi.mock('../lib/LanguageContext', () => ({
   }),
 }));
 
+vi.mock('../lib/AuthContext', () => ({
+  useAuth: () => ({
+    logout: vi.fn(),
+  }),
+}));
+
 vi.mock('motion/react', () => ({
   motion: {
     div: (props: any) => {

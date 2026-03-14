@@ -22,6 +22,8 @@ public class AuthController {
     private final AuthService authService;
     private final com.dtached.dtached.service.TotpService totpService;
     private final com.dtached.dtached.service.OAuthService oAuthService;
+    private final com.dtached.dtached.service.LoginTrackingService loginTrackingService;
+    private final com.dtached.dtached.repository.UserRepository userRepository;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
@@ -29,12 +31,20 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request,
+                                              jakarta.servlet.http.HttpServletRequest httpRequest) {
+        AuthResponse response = authService.login(request);
+        // Track login session (only if login was successful and JWT was issued, not 2FA-pending)
+        if (response.getToken() != null && !response.getToken().isBlank()) {
+            userRepository.findByEmail(request.getEmail().toLowerCase().trim())
+                    .ifPresent(user -> loginTrackingService.trackLogin(user, httpRequest));
+        }
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/2fa/authenticate")
-    public ResponseEntity<AuthResponse> authenticate2fa(@RequestBody Map<String, String> body) {
+    public ResponseEntity<AuthResponse> authenticate2fa(@RequestBody Map<String, String> body,
+                                                        jakarta.servlet.http.HttpServletRequest httpRequest) {
         String email = body.get("email");
         String code = body.get("code");
         if (email == null || code == null || code.length() != 6) {
@@ -43,7 +53,10 @@ public class AuthController {
         if (!totpService.verifyLoginCode(email, code)) {
             throw new org.springframework.security.authentication.BadCredentialsException("Invalid 2FA code");
         }
-        return ResponseEntity.ok(authService.verify2faLogin(email, code));
+        AuthResponse response = authService.verify2faLogin(email, code);
+        userRepository.findByEmail(email.toLowerCase().trim())
+                .ifPresent(user -> loginTrackingService.trackLogin(user, httpRequest));
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/me")
@@ -130,6 +143,15 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "All sessions have been revoked. Please log in again."));
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refreshToken(@RequestBody Map<String, String> body) {
+        String refreshToken = body.get("refreshToken");
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(authService.refreshAccessToken(refreshToken));
+    }
+
     // ── OAuth2 Social Login ──────────────────────────────────────
 
     @PostMapping("/oauth/google")
@@ -138,5 +160,25 @@ public class AuthController {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(oAuthService.loginWithGoogle(request.getIdToken()));
+    }
+
+    // ── Active Sessions ──────────────────────────────────────────
+
+    @GetMapping("/sessions")
+    public ResponseEntity<?> getActiveSessions(Authentication authentication) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        var user = userRepository.findByEmail(authentication.getName()).orElse(null);
+        if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+
+        var sessions = loginTrackingService.getRecentSessions(user);
+        var result = sessions.stream().map(s -> Map.of(
+                "id", s.getId(),
+                "ipAddress", s.getIpAddress() != null ? s.getIpAddress() : "Unknown",
+                "deviceLabel", s.getDeviceLabel() != null ? s.getDeviceLabel() : "Unknown Device",
+                "createdAt", s.getCreatedAt() != null ? s.getCreatedAt().toString() : ""
+        )).toList();
+        return ResponseEntity.ok(result);
     }
 }

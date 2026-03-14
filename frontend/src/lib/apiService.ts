@@ -114,6 +114,10 @@ export const api = {
       request('POST', '/auth/revoke-sessions'),
     oauthGoogle: (body: { idToken: string }) =>
       request<{ token: string; [key: string]: unknown }>('POST', '/auth/oauth/google', { body, noAuth: true }),
+    refreshToken: (body: { refreshToken: string }) =>
+      request<{ token: string; refreshToken: string; [key: string]: unknown }>('POST', '/auth/refresh', { body, noAuth: true }),
+    getSessions: () =>
+      request<Array<{ id: number; ipAddress: string; deviceLabel: string; createdAt: string }>>('GET', '/auth/sessions'),
   },
 
   // ── Profile ──────────────────────────────────────────────────

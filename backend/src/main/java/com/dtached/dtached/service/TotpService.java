@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 public class TotpService {
 
     private final UserRepository userRepository;
+    private final EncryptionService encryptionService;
     private final SecretGenerator secretGenerator = new DefaultSecretGenerator(32);
 
     /**
@@ -31,8 +32,8 @@ public class TotpService {
 
         String secret = secretGenerator.generate();
 
-        // Save secret (but don't enable 2FA yet — user must verify first)
-        user.setTotpSecret(secret);
+        // Save secret encrypted (but don't enable 2FA yet — user must verify first)
+        user.setTotpSecret(encryptionService.encrypt(secret));
         userRepository.save(user);
 
         QrData qrData = new QrData.Builder()
@@ -69,7 +70,7 @@ public class TotpService {
             throw new RuntimeException("TOTP not set up. Generate a secret first.");
         }
 
-        if (isCodeValid(user.getTotpSecret(), code)) {
+        if (isCodeValid(encryptionService.decrypt(user.getTotpSecret()), code)) {
             user.setTwoFactorEnabled(true);
             userRepository.save(user);
             log.info("2FA enabled for user: {}", email);
@@ -84,7 +85,7 @@ public class TotpService {
     public boolean verifyLoginCode(String email, String code) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        return isCodeValid(user.getTotpSecret(), code);
+        return isCodeValid(encryptionService.decrypt(user.getTotpSecret()), code);
     }
 
     /**

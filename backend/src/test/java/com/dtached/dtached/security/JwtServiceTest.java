@@ -14,7 +14,7 @@ class JwtServiceTest {
 
     @BeforeEach
     void setUp() {
-        jwtService = new JwtService(TEST_SECRET, EXPIRATION_MS);
+        jwtService = new JwtService(TEST_SECRET, EXPIRATION_MS, 604800000L);
     }
 
     // ─── Token Generation ───
@@ -116,7 +116,8 @@ class JwtServiceTest {
         // Create a different JwtService with a different secret
         JwtService otherService = new JwtService(
                 "another-secret-key-at-least-32-characters-long-for-hmac-sha",
-                EXPIRATION_MS
+                EXPIRATION_MS,
+                604800000L
         );
 
         assertFalse(otherService.isTokenValid(token));
@@ -127,7 +128,7 @@ class JwtServiceTest {
     @Test
     void isTokenValid_shouldReturnFalseForExpiredToken() {
         // Create service with 0ms expiration
-        JwtService instantExpiry = new JwtService(TEST_SECRET, 0);
+        JwtService instantExpiry = new JwtService(TEST_SECRET, 0, 604800000L);
         String token = instantExpiry.generateToken("user@test.com", "PLAYER");
 
         // Token should be expired immediately

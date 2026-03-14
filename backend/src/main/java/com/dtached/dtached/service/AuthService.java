@@ -3,8 +3,10 @@ package com.dtached.dtached.service;
 import com.dtached.dtached.dto.AuthResponse;
 import com.dtached.dtached.dto.LoginRequest;
 import com.dtached.dtached.dto.RegisterRequest;
+import com.dtached.dtached.model.RefreshToken;
 import com.dtached.dtached.model.User;
 import com.dtached.dtached.model.enums.UserRole;
+import com.dtached.dtached.repository.RefreshTokenRepository;
 import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.security.JwtService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ import java.util.UUID;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final EmailService emailService;
@@ -322,12 +325,29 @@ public class AuthService {
 
         user.setTokenVersion((user.getTokenVersion() != null ? user.getTokenVersion() : 0) + 1);
         userRepository.save(user);
+        refreshTokenRepository.revokeAllByUser(user);
         log.info("🔐 ALL SESSIONS REVOKED for {} (tokenVersion={})", email, user.getTokenVersion());
     }
 
+    /**
+     * Create and persist a refresh token for the given user.
+     */
+    private String createRefreshToken(User user) {
+        String tokenStr = jwtService.generateRefreshToken();
+        RefreshToken refreshToken = RefreshToken.builder()
+                .token(tokenStr)
+                .user(user)
+                .expiresAt(LocalDateTime.now().plusSeconds(jwtService.getRefreshExpirationMs() / 1000))
+                .build();
+        refreshTokenRepository.save(refreshToken);
+        return tokenStr;
+    }
+
     private AuthResponse buildResponse(User user, String token) {
+        String refreshTokenStr = (token != null) ? createRefreshToken(user) : null;
         return AuthResponse.builder()
                 .token(token)
+                .refreshToken(refreshTokenStr)
                 .email(user.getEmail())
                 .role(user.getRole() != null ? user.getRole().name() : null)
                 .firstName(user.getFirstName())
@@ -344,6 +364,31 @@ public class AuthService {
                 .notifyRosterLocks(Boolean.TRUE.equals(user.getNotifyRosterLocks()))
                 .twoFactorEnabled(Boolean.TRUE.equals(user.getTwoFactorEnabled()))
                 .build();
+    }
+
+    /**
+     * Refresh access token using a valid refresh token.
+     * Implements token rotation: old refresh token is revoked, new one issued.
+     */
+    @Transactional
+    public AuthResponse refreshAccessToken(String refreshTokenStr) {
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(refreshTokenStr)
+                .orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
+
+        if (!refreshToken.isUsable()) {
+            throw new BadCredentialsException("Refresh token is expired or revoked");
+        }
+
+        // Revoke old refresh token (rotation)
+        refreshToken.setRevoked(true);
+        refreshTokenRepository.save(refreshToken);
+
+        User user = refreshToken.getUser();
+        String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
+        String newAccessToken = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
+
+        log.info("🔄 TOKEN REFRESHED for {} (userId={})", user.getEmail(), user.getId());
+        return buildResponse(user, newAccessToken);
     }
 
     /**
