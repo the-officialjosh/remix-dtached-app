@@ -217,7 +217,8 @@ export default function HomePage({
               {publishedEvents.map((event: any, idx: number) => {
                 const eventDate = formatShortDate(event.startDate, event.endDate);
                 const eventCity = event.city || 'Montréal';
-                const displayName = (event.name || '').replace(/\s*\d{4}\s*$/, '');
+                const rawName = (language === 'fr' && event.nameFr) ? event.nameFr : (event.name || '');
+                const displayName = rawName.replace(/\s*\d{4}\s*$/, '');
                 const nameParts = displayName.split(/\s+/);
                 const line1 = nameParts.length > 1 ? nameParts.slice(0, Math.ceil(nameParts.length / 2)).join(' ') : displayName;
                 const line2 = nameParts.length > 1 ? nameParts.slice(Math.ceil(nameParts.length / 2)).join(' ') : '';

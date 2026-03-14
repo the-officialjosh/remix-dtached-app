@@ -1,10 +1,12 @@
-import { Trophy, Instagram, Mail, Calendar, MapPin, Globe, Heart, ExternalLink } from 'lucide-react';
+import { Trophy, Instagram, Mail, Calendar, MapPin, Globe, Heart, ExternalLink, Sun, Moon } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useTheme } from '../../lib/ThemeContext';
 import { cn } from '../../lib/utils';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
 export default function Footer({ publishedEvents = [] }: { publishedEvents?: any[] }) {
   const { language, setLanguage, t } = useLanguage();
+  const { isDark, toggleTheme } = useTheme();
   const flags = useFeatureFlags();
 
   // Derive event date from published events
@@ -41,7 +43,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
     ...(flags.leaderboard ? [{ label: t('nav.leaderboard'), href: '/leaderboard' }] : []),
     ...(flags.standings ? [{ label: t('nav.standings'), href: '/standings' }] : []),
     ...(flags.schedule ? [{ label: t('nav.schedule'), href: '/schedule' }] : []),
-    { label: t('footer.shop') || 'Shop', href: 'https://dtachedsports.com', external: true },
+    { label: 'Dtached Store', href: 'https://dtachedsports.com', external: true },
   ];
 
   const supportLinks = [
@@ -163,27 +165,39 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
             </p>
           </div>
 
-          {/* Language Switcher */}
-          <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full p-1">
-            <Globe className="w-3 h-3 text-zinc-500 ml-2" />
+          <div className="flex items-center gap-3">
+            {/* Theme Toggle */}
             <button
-              onClick={() => setLanguage('fr')}
-              className={cn(
-                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
-                language === 'fr' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
-              )}
+              onClick={toggleTheme}
+              className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-full p-1 px-2"
+              aria-label="Toggle theme"
             >
-              FR
+              {isDark ? <Sun className="w-3.5 h-3.5 text-yellow-500" /> : <Moon className="w-3.5 h-3.5 text-zinc-400" />}
+              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">{isDark ? 'Light' : 'Dark'}</span>
             </button>
-            <button
-              onClick={() => setLanguage('en')}
-              className={cn(
-                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
-                language === 'en' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
-              )}
-            >
-              EN
-            </button>
+
+            {/* Language Switcher */}
+            <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full p-1">
+              <Globe className="w-3 h-3 text-zinc-500 ml-2" />
+              <button
+                onClick={() => setLanguage('fr')}
+                className={cn(
+                  "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                  language === 'fr' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
+                )}
+              >
+                FR
+              </button>
+              <button
+                onClick={() => setLanguage('en')}
+                className={cn(
+                  "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                  language === 'en' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
+                )}
+              >
+                EN
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -19,6 +19,8 @@ import {
   X,
   Sun,
   Moon,
+  ShoppingBag,
+  ExternalLink,
 } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -116,6 +118,15 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                 {tab.label}
               </button>
             ))}
+            <a
+              href="https://dtachedsports.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-3 flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-content-muted hover:text-yellow-500 transition-all"
+            >
+              Store
+              <ExternalLink className="w-3 h-3 opacity-50" />
+            </a>
           </nav>
 
           {/* Center spacer on mobile */}
@@ -147,17 +158,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
             </div>
             )}
 
-            {/* Theme toggle */}
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-full border border-edge text-content-muted hover:text-content-heading hover:border-yellow-500/50 transition-all"
-              aria-label="Toggle theme"
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
 
-            {/* Notification Bell */}
-            {isAuthenticated && <NotificationBell />}
 
             {/* Auth — desktop */}
             {isAuthenticated ? (
@@ -280,6 +281,19 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                   <span className="text-base font-bold">{tab.label}</span>
                 </button>
               ))}
+
+              {/* Store link */}
+              <a
+                href="https://dtachedsports.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-yellow-500 hover:bg-yellow-500/10 transition-all"
+              >
+                <ShoppingBag className="w-5 h-5" />
+                <span className="text-base font-bold">Dtached Store</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-50 ml-auto" />
+              </a>
 
               {/* Divider */}
               <div className="h-px bg-zinc-800 my-4" />

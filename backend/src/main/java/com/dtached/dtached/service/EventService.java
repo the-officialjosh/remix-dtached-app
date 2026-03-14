@@ -64,7 +64,9 @@ public class EventService {
     public Map<String, Object> createEvent(Map<String, Object> body) {
         TournamentEvent event = TournamentEvent.builder()
                 .name((String) body.get("name"))
+                .nameFr((String) body.get("nameFr"))
                 .description((String) body.get("description"))
+                .descriptionFr((String) body.get("descriptionFr"))
                 .location((String) body.get("location"))
                 .address((String) body.get("address"))
                 .city((String) body.get("city"))
@@ -91,7 +93,9 @@ public class EventService {
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
         if (body.containsKey("name")) event.setName((String) body.get("name"));
+        if (body.containsKey("nameFr")) event.setNameFr((String) body.get("nameFr"));
         if (body.containsKey("description")) event.setDescription((String) body.get("description"));
+        if (body.containsKey("descriptionFr")) event.setDescriptionFr((String) body.get("descriptionFr"));
         if (body.containsKey("location")) event.setLocation((String) body.get("location"));
         if (body.containsKey("address")) event.setAddress((String) body.get("address"));
         if (body.containsKey("city")) event.setCity((String) body.get("city"));
@@ -409,7 +413,9 @@ public class EventService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", e.getId());
         m.put("name", e.getName());
+        m.put("nameFr", e.getNameFr());
         m.put("description", e.getDescription());
+        m.put("descriptionFr", e.getDescriptionFr());
         m.put("location", e.getLocation());
         m.put("address", e.getAddress());
         m.put("city", e.getCity());

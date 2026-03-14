@@ -34,6 +34,7 @@ import ContactPage from './components/pages/ContactPage';
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
+import PreferencesModal from './components/shared/PreferencesModal';
 import { useFeatureFlags } from './lib/useFeatureFlags';
 
 // ─── URL ↔ Tab mapping ───
@@ -79,6 +80,7 @@ function AppContent() {
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [pendingEventId, setPendingEventId] = useState<number | null>(null);
+  const [showPreferences, setShowPreferences] = useState(false);
 
   // Wrap setActiveTab to also update the URL
   const setActiveTab = useCallback((tab: string) => {
@@ -161,6 +163,10 @@ function AppContent() {
       } else {
         setActiveTab('dashboard');
       }
+      // Show preferences modal on first login
+      if (!localStorage.getItem('dtached-preferences-set')) {
+        setShowPreferences(true);
+      }
     }
   }, [isAuthenticated, activeTab, user?.needsRole]);
 
@@ -202,6 +208,7 @@ function AppContent() {
   return (
     <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-black">
       <LanguagePicker />
+      <PreferencesModal open={showPreferences} onClose={() => setShowPreferences(false)} />
       <Header
         activeTab={activeTab}
         setActiveTab={setActiveTab}

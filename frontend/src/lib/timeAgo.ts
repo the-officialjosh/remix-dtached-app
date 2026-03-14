@@ -5,7 +5,11 @@
  */
 export function timeAgo(dateStr: string): string {
   if (!dateStr) return '';
-  const diff = Math.max(0, Date.now() - new Date(dateStr).getTime());
+  // Server sends LocalDateTime without timezone — treat as UTC
+  const normalized = dateStr.endsWith('Z') || dateStr.includes('+') || dateStr.includes('-', 10)
+    ? dateStr
+    : dateStr + 'Z';
+  const diff = Math.max(0, Date.now() - new Date(normalized).getTime());
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins}m ago`;
