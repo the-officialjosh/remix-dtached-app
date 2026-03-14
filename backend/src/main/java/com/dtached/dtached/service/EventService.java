@@ -389,6 +389,21 @@ public class EventService {
         packageRepository.deleteById(packageId);
     }
 
+    @Transactional
+    public Map<String, Object> updatePackage(Long packageId, Map<String, Object> body) {
+        EventPackage pkg = packageRepository.findById(packageId)
+                .orElseThrow(() -> new RuntimeException("Package not found"));
+        if (body.containsKey("name")) pkg.setName((String) body.get("name"));
+        if (body.containsKey("nameFr")) pkg.setNameFr((String) body.get("nameFr"));
+        if (body.containsKey("price")) pkg.setPrice(new java.math.BigDecimal(body.get("price").toString()));
+        if (body.containsKey("description")) pkg.setDescription((String) body.get("description"));
+        if (body.containsKey("descriptionFr")) pkg.setDescriptionFr((String) body.get("descriptionFr"));
+        if (body.containsKey("includes")) pkg.setIncludes((String) body.get("includes"));
+        if (body.containsKey("isDefault")) pkg.setIsDefault((Boolean) body.get("isDefault"));
+        if (body.containsKey("sortOrder")) pkg.setSortOrder(((Number) body.get("sortOrder")).intValue());
+        return toPackageMap(packageRepository.save(pkg));
+    }
+
     // ========== FIELDS ==========
 
     @Transactional
