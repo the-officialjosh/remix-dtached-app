@@ -39,7 +39,7 @@ interface HeaderProps {
 
 export default function Header({ activeTab, setActiveTab, tournamentType, setTournamentType }: HeaderProps) {
   const { t } = useLanguage();
-  const { user, isAuthenticated, isAdmin, isCoach, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isCoach, isImpersonating, exitImpersonation, logout } = useAuth();
   const flags = useFeatureFlags();
   const { theme, toggleTheme, isDark } = useTheme();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -96,7 +96,20 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-surface-header backdrop-blur-xl border-b border-edge-subtle">
+      {/* Impersonation banner */}
+      {isImpersonating && (
+        <div className="fixed top-0 left-0 right-0 z-[100] bg-purple-600 text-white px-4 py-2 flex items-center justify-center gap-4 text-sm font-bold shadow-lg">
+          <LogIn className="w-4 h-4" />
+          <span>Viewing as <strong>{user?.firstName} {user?.lastName}</strong> ({user?.role})</span>
+          <button
+            onClick={exitImpersonation}
+            className="px-3 py-1 bg-yellow-500 text-black text-xs font-black uppercase rounded-full hover:bg-yellow-400 transition-all"
+          >
+            Exit Impersonation
+          </button>
+        </div>
+      )}
+      <header className={cn("sticky z-50 bg-surface-header backdrop-blur-xl border-b border-edge-subtle", isImpersonating ? 'top-10' : 'top-0')}>
         <div className="w-full px-4 md:px-8 py-3 md:py-4 grid grid-cols-[auto_1fr_auto] items-center gap-4 md:gap-6">
           {/* Left: Logo */}
           <div className="flex items-center cursor-pointer" onClick={() => setActiveTab('home')}>

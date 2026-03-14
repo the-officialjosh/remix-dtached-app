@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key } from 'lucide-react';
+import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { formatStaffRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useAuth } from '../../lib/AuthContext';
 
 export default function UsersManagement() {
   const { t } = useLanguage();
+  const auth = useAuth();
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
@@ -289,6 +291,16 @@ export default function UsersManagement() {
             <button onClick={() => deleteUser(selectedUser.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20">
               <Trash2 className="w-3 h-3" /> Delete User
             </button>
+            {selectedUser.role !== 'ADMIN' && (
+              <button
+                onClick={async () => {
+                  try { await auth.impersonate(selectedUser.id); } catch (e: any) { showToast(e.message || 'Impersonation failed', 'error'); }
+                }}
+                className="flex items-center gap-1 px-3 py-1.5 bg-purple-500/10 text-purple-400 text-[10px] font-bold uppercase rounded-lg hover:bg-purple-500/20"
+              >
+                <LogIn className="w-3 h-3" /> Impersonate
+              </button>
+            )}
           </div>
 
           {resetPwOpen && (
@@ -386,6 +398,17 @@ export default function UsersManagement() {
                     >
                       <Trash2 className="w-3 h-3 inline" />
                     </button>
+                    {u.role !== 'ADMIN' && (
+                      <button
+                        onClick={async () => {
+                          try { await auth.impersonate(u.id); } catch (e: any) { showToast(e.message || 'Failed', 'error'); }
+                        }}
+                        className="px-2 py-1 text-[9px] font-bold uppercase rounded-lg bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 transition-all"
+                        title="Impersonate this user"
+                      >
+                        <LogIn className="w-3 h-3 inline mr-0.5" />Login As
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
