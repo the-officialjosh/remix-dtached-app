@@ -99,8 +99,9 @@ public class EmailService {
             return "<html><body><p>Email template not found.</p></body></html>";
         }
 
-        // Always inject current year
+        // Always inject common vars
         vars.putIfAbsent("current_year", String.valueOf(Year.now().getValue()));
+        vars.putIfAbsent("logo_url", frontendUrl + "/logo.png");
 
         String html = template;
         for (Map.Entry<String, String> entry : vars.entrySet()) {

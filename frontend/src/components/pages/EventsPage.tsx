@@ -333,7 +333,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               <div className="flex gap-4">
                 <button onClick={() => setRegStep(isCamp ? 2 : 3)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">Back</button>
                 <button onClick={handleSubmit} disabled={!form.packageId}
-                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.packageId ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>Submit Registration</button>
+                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.packageId ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>Save</button>
               </div>
             </motion.div>
           )}
