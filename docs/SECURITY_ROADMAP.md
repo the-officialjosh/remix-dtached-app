@@ -1,0 +1,78 @@
+# Security & Auth Roadmap
+
+## 🔴 Priority 1 — Critical Security
+
+- [ ] **Rate Limiting** — Prevent brute-force attacks on login/registration
+  - [ ] Backend: Add rate limiter (Bucket4j or Spring filter, 5 attempts/min per IP)
+  - [ ] Backend: Rate limit 2FA verify endpoint (3 attempts/min)
+  - [ ] Backend: Rate limit password reset endpoint
+- [ ] **Account Lockout** — Lock accounts after repeated failed logins
+  - [ ] Add `failed_login_attempts` + `locked_until` columns to `users`
+  - [ ] Lock for 15 min after 5 failed attempts
+  - [ ] Email notification on lockout
+- [ ] **Password Strength Enforcement**
+  - [ ] Backend: Min 8 chars, 1 uppercase, 1 number minimum
+  - [ ] Frontend: Real-time strength indicator on registration/change password
+- [ ] **Session / Token Revocation**
+  - [ ] "Log out everywhere" button in all dashboard settings
+  - [ ] Token blacklist or token version in DB
+- [ ] **Security Headers**
+  - [ ] `X-Frame-Options: DENY`
+  - [ ] `X-Content-Type-Options: nosniff`
+  - [ ] `Strict-Transport-Security` (HSTS)
+  - [ ] Content Security Policy (CSP)
+
+## 🟡 Priority 2 — OAuth2 Social Login
+
+- [ ] **Google Sign-In**
+  - [ ] Create Google Cloud OAuth2 credentials
+  - [ ] Backend: Google token verification endpoint
+  - [ ] Add `auth_provider` + `provider_id` columns to `users` (migration)
+  - [ ] Frontend: Google sign-in button on LoginPage
+  - [ ] Auto-create user on first social login → role selection flow
+- [ ] **Apple Sign-In**
+  - [ ] Register app with Apple Developer
+  - [ ] Backend: Apple ID token verification endpoint
+  - [ ] Frontend: Apple sign-in button on LoginPage
+  - [ ] Handle Apple's "private relay" email masking
+- [ ] **Facebook Login** *(optional — lower priority)*
+  - [ ] Create Meta/Facebook app
+  - [ ] Backend: Facebook token verification endpoint
+  - [ ] Frontend: Facebook login button
+
+## 🟢 Priority 3 — Session Quality
+
+- [ ] **Refresh Tokens**
+  - [ ] Backend: Issue refresh token alongside JWT
+  - [ ] Add `refresh_tokens` table (token, user_id, expires_at, revoked)
+  - [ ] Backend: `/auth/refresh` endpoint
+  - [ ] Frontend: Silent token refresh before expiry
+- [ ] **Suspicious Login Alerts**
+  - [ ] Track login IP + user agent
+  - [ ] Email alert on login from new device/location
+  - [ ] "Active sessions" view in settings
+- [ ] **Data Encryption at Rest**
+  - [ ] Encrypt `totp_secret` in DB (AES-256)
+  - [ ] Encrypt passkey `public_key` data
+
+## 🔵 Priority 4 — Future / Scale
+
+- [ ] Fine-grained permission matrix (beyond role-based)
+- [ ] API key management for third-party integrations
+- [ ] PIPEDA compliance audit (Canadian data privacy)
+- [ ] Professional penetration testing
+- [ ] OAuth2 provider for third-party apps
+
+---
+
+## ✅ Already Implemented
+
+- [x] JWT authentication + role-based access (5 roles)
+- [x] Password hashing (BCrypt)
+- [x] Email confirmation flow
+- [x] Optional 2FA (TOTP with authenticator apps)
+- [x] Passkey / WebAuthn sign-in (Face ID, Touch ID, Windows Hello)
+- [x] Admin audit log + soft-delete recovery system
+- [x] CORS configuration
+- [x] SecuritySettings in all 4 dashboard types
+- [x] Comprehensive security test suite (~93 tests)
