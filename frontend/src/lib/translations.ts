@@ -4,6 +4,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'lang.subtitle': { fr: 'Sélectionnez votre langue', en: 'Select your language' },
   'lang.fr': { fr: 'Français', en: 'Français' },
   'lang.en': { fr: 'English', en: 'English' },
+  'lang.continue': { fr: 'Continuer', en: 'Continue' },
 
   // --- Navigation ---
   'nav.leaderboard': { fr: 'Classement', en: 'Leaderboard' },
