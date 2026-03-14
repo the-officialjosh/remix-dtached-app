@@ -122,9 +122,8 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               href="https://dtachedsports.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-yellow-500 border border-yellow-500/30 rounded-full hover:bg-yellow-500/10 transition-all"
+              className="ml-3 flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-content-muted hover:text-yellow-500 transition-all"
             >
-              <ShoppingBag className="w-4 h-4" />
               Store
               <ExternalLink className="w-3 h-3 opacity-50" />
             </a>
