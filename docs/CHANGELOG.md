@@ -30,7 +30,6 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 - **Dependencies** — Added `ThemeContext` for dark/light mode state management.
 
 ---
-
 ## [v1.0.2] — 2026-03-12
 
 ### Bug Fixes
