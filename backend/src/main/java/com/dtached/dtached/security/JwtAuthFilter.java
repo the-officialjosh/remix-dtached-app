@@ -1,5 +1,7 @@
 package com.dtached.dtached.security;
 
+import com.dtached.dtached.model.User;
+import com.dtached.dtached.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,6 +22,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -45,6 +48,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String email = jwtService.extractEmail(token);
 
         if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            // Check token version — reject revoked tokens
+            Integer jwtVersion = jwtService.extractTokenVersion(token);
+            User user = userRepository.findByEmail(email).orElse(null);
+
+            if (user == null || !jwtVersion.equals(user.getTokenVersion())) {
+                // Token was revoked (version mismatch) or user deleted
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
             UsernamePasswordAuthenticationToken authToken =

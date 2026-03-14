@@ -1,6 +1,7 @@
 package com.dtached.dtached.config;
 
 import com.dtached.dtached.security.JwtAuthFilter;
+import com.dtached.dtached.security.RateLimitFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +29,7 @@ public class SecurityConfig {
 
     private final CorsConfigurationSource corsConfigurationSource;
     private final JwtAuthFilter jwtAuthFilter;
+    private final RateLimitFilter rateLimitFilter;
     private final Environment environment;
 
     @Bean
@@ -45,6 +47,7 @@ public class SecurityConfig {
                 // Public endpoints
                     .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/auth/force-reset-password").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/auth/revoke-sessions").authenticated()
                     .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/leaderboard/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/teams/**").permitAll()
@@ -154,13 +157,28 @@ public class SecurityConfig {
                 // Everything else requires auth
                 auth.anyRequest().authenticated();
             })
-            // Wire JWT filter before Spring's auth filter
+            // Wire rate limit filter before JWT, then JWT before Spring's auth filter
+            .addFilterBefore(rateLimitFilter, JwtAuthFilter.class)
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
-        // H2 console frames — dev only
-        if (Arrays.asList(environment.getActiveProfiles()).contains("dev")) {
-            http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
-        }
+        // Security headers
+        http.headers(headers -> {
+            headers.frameOptions(frame -> {
+                if (Arrays.asList(environment.getActiveProfiles()).contains("dev")) {
+                    frame.sameOrigin(); // H2 console frames
+                } else {
+                    frame.deny();
+                }
+            });
+            headers.contentTypeOptions(cto -> {}); // X-Content-Type-Options: nosniff
+            headers.httpStrictTransportSecurity(hsts -> hsts
+                    .maxAgeInSeconds(31536000)
+                    .includeSubDomains(true)
+            );
+            headers.contentSecurityPolicy(csp -> csp
+                    .policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.stripe.com")
+            );
+        });
 
         return http.build();
     }

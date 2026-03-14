@@ -26,6 +26,7 @@ import static org.mockito.Mockito.*;
 class AuthServiceTest {
 
     @Mock private UserRepository userRepository;
+    @Mock private com.dtached.dtached.repository.RefreshTokenRepository refreshTokenRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtService jwtService;
     @Mock private EmailService emailService;
@@ -55,18 +56,18 @@ class AuthServiceTest {
     void register_shouldCreateNewUser() {
         RegisterRequest request = new RegisterRequest();
         request.setEmail("new@test.com");
-        request.setPassword("password123");
+        request.setPassword("Passw0rd123");
         request.setFirstName("New");
         request.setLastName("User");
 
         when(userRepository.existsByEmail("new@test.com")).thenReturn(false);
-        when(passwordEncoder.encode("password123")).thenReturn("encoded-pw");
+        when(passwordEncoder.encode("Passw0rd123")).thenReturn("encoded-pw");
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             u.setId(2L);
             return u;
         });
-        when(jwtService.generateToken(eq("new@test.com"), anyString())).thenReturn("jwt-token");
+        when(jwtService.generateToken(eq("new@test.com"), anyString(), anyInt())).thenReturn("jwt-token");
 
         AuthResponse response = authService.register(request);
 
@@ -102,7 +103,7 @@ class AuthServiceTest {
 
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
-        when(jwtService.generateToken("player@test.com", "PLAYER")).thenReturn("jwt-token");
+        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"), anyInt())).thenReturn("jwt-token");
 
         AuthResponse response = authService.login(request);
 
@@ -154,11 +155,11 @@ class AuthServiceTest {
     void changePassword_shouldSucceedWithCorrectCurrentPassword() {
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("current", "hashed-password")).thenReturn(true);
-        when(passwordEncoder.encode("newpass123")).thenReturn("new-hash");
+        when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
         when(userRepository.save(any(User.class))).thenReturn(testUser);
-        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"))).thenReturn("new-token");
+        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"), anyInt())).thenReturn("new-token");
 
-        AuthResponse response = authService.changePassword("player@test.com", "current", "newpass123");
+        AuthResponse response = authService.changePassword("player@test.com", "current", "Newpass1ok");
 
         assertNotNull(response);
         verify(userRepository).save(any(User.class));
@@ -192,7 +193,7 @@ class AuthServiceTest {
 
         when(userRepository.findByEmail("norole@test.com")).thenReturn(Optional.of(noRoleUser));
         when(userRepository.save(any(User.class))).thenReturn(noRoleUser);
-        when(jwtService.generateToken(eq("norole@test.com"), eq("PLAYER"))).thenReturn("token");
+        when(jwtService.generateToken(eq("norole@test.com"), eq("PLAYER"), anyInt())).thenReturn("token");
 
         AuthResponse response = authService.selectRole("norole@test.com", "PLAYER");
 
@@ -218,5 +219,76 @@ class AuthServiceTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> authService.selectRole("player@test.com", "PLAYER"));
+    }
+
+    // ─── 2FA Login Flow ───
+
+    @Test
+    void login_shouldReturnRequires2faWhenEnabled() {
+        testUser.setTwoFactorEnabled(true);
+
+        LoginRequest request = new LoginRequest();
+        request.setEmail("player@test.com");
+        request.setPassword("correct-password");
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
+
+        AuthResponse response = authService.login(request);
+
+        assertNotNull(response);
+        assertTrue(response.isRequires2fa());
+        assertNull(response.getToken()); // No JWT issued yet
+        assertEquals("player@test.com", response.getEmail());
+    }
+
+    @Test
+    void login_shouldNotRequire2faWhenDisabled() {
+        testUser.setTwoFactorEnabled(false);
+
+        LoginRequest request = new LoginRequest();
+        request.setEmail("player@test.com");
+        request.setPassword("correct-password");
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
+        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"), anyInt())).thenReturn("jwt-token");
+
+        AuthResponse response = authService.login(request);
+
+        assertNotNull(response);
+        assertFalse(response.isRequires2fa());
+        assertEquals("jwt-token", response.getToken());
+    }
+
+    @Test
+    void verify2faLogin_shouldIssueTokenForUser() {
+        testUser.setTwoFactorEnabled(true);
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"), anyInt())).thenReturn("2fa-jwt");
+
+        AuthResponse response = authService.verify2faLogin("player@test.com", "123456");
+
+        assertNotNull(response);
+        assertEquals("2fa-jwt", response.getToken());
+        assertEquals("player@test.com", response.getEmail());
+    }
+
+    @Test
+    void verify2faLogin_shouldThrowWhen2faNotEnabled() {
+        testUser.setTwoFactorEnabled(false);
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+
+        assertThrows(IllegalStateException.class,
+                () -> authService.verify2faLogin("player@test.com", "123456"));
+    }
+
+    @Test
+    void verify2faLogin_shouldThrowForNonExistentUser() {
+        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+
+        assertThrows(BadCredentialsException.class,
+                () -> authService.verify2faLogin("nobody@test.com", "123456"));
     }
 }

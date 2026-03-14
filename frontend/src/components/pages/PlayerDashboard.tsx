@@ -6,6 +6,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API, uploadImage } from '../../lib/api';
 import { calculateTax } from '../../lib/tax';
 import DigitalPlayerCard from '../player/DigitalPlayerCard';
+import SecuritySettings from '../shared/SecuritySettings';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
@@ -1285,6 +1286,9 @@ function SettingsTab({ player, token, onRefresh }: any) {
             </button>
           </div>
         </section>
+
+        {/* ─── Section: Two-Factor Auth & Passkeys ─── */}
+        <SecuritySettings />
 
         {/* ─── Section: Notifications ─── */}
         <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">

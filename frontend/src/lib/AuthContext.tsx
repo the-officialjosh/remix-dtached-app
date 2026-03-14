@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { API_URL } from './api';
+import { api } from './apiService';
 
 interface User {
   userId: number;
@@ -27,6 +28,7 @@ interface AuthContextType {
   isCoach: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
+  socialLogin: (provider: 'google') => Promise<void>;
   selectRole: (role: string) => Promise<void>;
   forceResetPassword: (newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -73,7 +75,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setToken(null);
     localStorage.removeItem('dtached_token');
+    localStorage.removeItem('dtached_refresh_token');
   }, []);
+
+  // Silent token refresh
+  const silentRefresh = useCallback(async () => {
+    const refreshTokenStr = localStorage.getItem('dtached_refresh_token');
+    if (!refreshTokenStr) return;
+    try {
+      const data = await api.auth.refreshToken({ refreshToken: refreshTokenStr });
+      if (data.token) {
+        localStorage.setItem('dtached_token', data.token);
+        setToken(data.token);
+      }
+      if (data.refreshToken) {
+        localStorage.setItem('dtached_refresh_token', data.refreshToken);
+      }
+    } catch {
+      // Refresh failed — force logout
+      logout();
+    }
+  }, [logout]);
 
   const refreshUser = useCallback(async () => {
     if (!token) return;
@@ -100,6 +122,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser().finally(() => setLoading(false));
   }, [token, refreshUser]);
 
+  // Silent refresh every 13 minutes (access token is 15 min)
+  useEffect(() => {
+    if (!token) return;
+    const interval = setInterval(silentRefresh, 13 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [token, silentRefresh]);
+
   const login = async (email: string, password: string) => {
     const res = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
@@ -117,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const data = await res.json();
     localStorage.setItem('dtached_token', data.token);
+    if (data.refreshToken) localStorage.setItem('dtached_refresh_token', data.refreshToken);
     setToken(data.token);
     setUser(parseUser(data));
   };
@@ -143,6 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const data = await res.json();
     localStorage.setItem('dtached_token', data.token);
+    if (data.refreshToken) localStorage.setItem('dtached_refresh_token', data.refreshToken);
     setToken(data.token);
     setUser(parseUser(data));
   };
@@ -223,6 +254,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(parseUser(data));
   };
 
+  const socialLogin = async (provider: 'google') => {
+    try {
+      // Load Google Identity Services
+      const google = (window as any).google;
+      if (!google?.accounts?.id) {
+        throw new Error('Google Sign-In SDK not loaded');
+      }
+
+      // Trigger Google One Tap / popup
+      const response = await new Promise<{ credential: string }>((resolve, reject) => {
+        google.accounts.id.initialize({
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
+          callback: (res: { credential: string }) => resolve(res),
+          cancel_on_tap_outside: true,
+        });
+        google.accounts.id.prompt((notification: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => {
+          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+            // Fallback to popup if One Tap is blocked
+            google.accounts.id.renderButton(
+              document.createElement('div'),
+              { type: 'standard' }
+            );
+            // Use the popup flow instead
+            google.accounts.oauth2.initCodeClient({
+              client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
+              scope: 'openid email profile',
+              ux_mode: 'popup',
+              callback: (res: { credential: string }) => resolve(res),
+            });
+          }
+        });
+      });
+
+      const data = await api.auth.oauthGoogle({ idToken: response.credential }) as Record<string, unknown>;
+      const jwt = data.token as string;
+      localStorage.setItem('dtached_token', jwt);
+      setToken(jwt);
+      setUser(parseUser(data));
+    } catch (err: any) {
+      throw new Error(err.message || 'Google sign-in failed');
+    }
+  };
+
   const resendConfirmation = async () => {
     if (!token) throw new Error('Not authenticated');
 
@@ -248,6 +322,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isCoach: user?.role === 'COACH' || user?.role === 'TEAM_MANAGER',
         login,
         register,
+        socialLogin,
         selectRole,
         forceResetPassword,
         changePassword,

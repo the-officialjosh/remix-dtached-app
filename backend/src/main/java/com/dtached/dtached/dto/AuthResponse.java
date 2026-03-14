@@ -21,4 +21,7 @@ public class AuthResponse {
     private boolean notifyMatchUpdates;
     private boolean notifyEventEligibility;
     private boolean notifyRosterLocks;
+    private boolean requires2fa;       // true if login needs TOTP code before issuing JWT
+    private boolean twoFactorEnabled;  // whether user has 2FA set up
+    private String refreshToken;       // refresh token for silent JWT renewal
 }

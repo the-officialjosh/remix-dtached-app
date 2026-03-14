@@ -183,6 +183,19 @@ public class EmailService {
         send(to, "Password Changed — Dtached", render("password-changed", vars));
     }
 
+    /** Account lockout notification after too many failed login attempts. */
+    public void sendAccountLockedEmail(String to, String firstName, int lockoutMinutes) {
+        String subject = "Account Locked — Dtached";
+        String body = "<html><body>"
+                + "<p>Hi " + esc(firstName) + ",</p>"
+                + "<p>Your Dtached account has been temporarily locked after multiple failed login attempts. "
+                + "It will be automatically unlocked in <strong>" + lockoutMinutes + " minutes</strong>.</p>"
+                + "<p>If this wasn't you, we recommend changing your password immediately after the lockout expires.</p>"
+                + "<p>— The Dtached Team</p>"
+                + "</body></html>";
+        send(to, subject, body);
+    }
+
     /** Team provisioning credentials to a new or existing coach. */
     public void sendTeamProvisioningEmail(String coachEmail, String teamName, String teamTag,
                                            String inviteCode, String tempPassword) {
@@ -221,6 +234,24 @@ public class EmailService {
         vars.put("team_name", teamName != null ? teamName : "");
         vars.put("event_url", frontendUrl + "/events");
         send(to, "Registration Confirmed — " + eventName, render("event-confirmation", vars));
+    }
+
+    /** New device login alert. */
+    public void sendNewLoginAlertEmail(String to, String firstName, String deviceLabel, String ipAddress) {
+        String subject = "⚠️ New Login Detected — Dtached";
+        String body = "<div style='font-family:Inter,sans-serif;max-width:500px;margin:auto;padding:30px;background:#111;color:#fff;border-radius:16px'>"
+                + "<h2 style='color:#f59e0b'>⚠️ New Login Detected</h2>"
+                + "<p>Hi " + (firstName != null ? firstName : "there") + ",</p>"
+                + "<p>We noticed a login to your Dtached account from a new device:</p>"
+                + "<div style='background:#1a1a1a;padding:16px;border-radius:12px;margin:16px 0'>"
+                + "<p style='margin:4px 0'><strong>Device:</strong> " + deviceLabel + "</p>"
+                + "<p style='margin:4px 0'><strong>IP Address:</strong> " + ipAddress + "</p>"
+                + "</div>"
+                + "<p>If this was you, you can ignore this email. If you didn't log in recently, "
+                + "please change your password immediately and revoke all sessions from your security settings.</p>"
+                + "<p style='color:#666;font-size:12px;margin-top:24px'>— Dtached Security</p>"
+                + "</div>";
+        send(to, subject, body);
     }
 
     // ─── Helpers ───

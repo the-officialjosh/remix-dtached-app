@@ -30,6 +30,8 @@ import ResetPasswordPage from './components/pages/ResetPasswordPage';
 import ForceResetPasswordPage from './components/pages/ForceResetPasswordPage';
 import EventsPage from './components/pages/EventsPage';
 import ContactPage from './components/pages/ContactPage';
+import PrivacyPage from './components/pages/PrivacyPage';
+import TermsPage from './components/pages/TermsPage';
 
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
@@ -53,6 +55,8 @@ const TAB_TO_PATH: Record<string, string> = {
   'forgot-password': '/forgot-password',
   'reset-password': '/reset-password',
   'role-select': '/role-select',
+  privacy: '/privacy',
+  terms: '/terms',
 };
 
 const PATH_TO_TAB: Record<string, string> = Object.fromEntries(
@@ -328,6 +332,18 @@ function AppContent() {
               {activeTab === 'reset-password' && resetToken && (
                 <motion.div key="reset-password" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                   <ResetPasswordPage token={resetToken} onBack={() => { setResetToken(null); setActiveTab('login'); }} />
+                </motion.div>
+              )}
+
+              {activeTab === 'privacy' && (
+                <motion.div key="privacy" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                  <PrivacyPage />
+                </motion.div>
+              )}
+
+              {activeTab === 'terms' && (
+                <motion.div key="terms" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                  <TermsPage />
                 </motion.div>
               )}
             </>
