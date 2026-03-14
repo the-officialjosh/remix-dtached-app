@@ -13,6 +13,14 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'nav.livestream': { fr: 'En Direct', en: 'Livestream' },
   'nav.register': { fr: "S'inscrire", en: 'Register' },
   'nav.management': { fr: 'Gestion', en: 'Management' },
+  'nav.events': { fr: 'Événements', en: 'Events' },
+  'nav.store': { fr: 'Boutique', en: 'Store' },
+  'nav.dtached_store': { fr: 'Boutique Dtached', en: 'Dtached Store' },
+  'nav.dashboard': { fr: 'Tableau de Bord', en: 'Dashboard' },
+  'nav.sign_out': { fr: 'Se déconnecter', en: 'Sign Out' },
+  'nav.log_in': { fr: 'Connexion', en: 'Log In' },
+  'nav.sign_up': { fr: "S'inscrire", en: 'Sign Up' },
+  'nav.tournament': { fr: 'Tournoi', en: 'Tournament' },
 
   // --- Header ---
   'header.7v7': { fr: 'Garçons 7c7', en: '7v7 Boys' },

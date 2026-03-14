@@ -78,7 +78,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
     {id: 'schedule', label: t('nav.schedule'), icon: Calendar, navFlag: 'navSchedule' as keyof typeof flags},
     {id: 'media', label: t('nav.media'), icon: ImageIcon, navFlag: 'navMedia' as keyof typeof flags},
     {id: 'live', label: t('nav.livestream'), icon: Play, navFlag: 'navLivestream' as keyof typeof flags},
-    {id: 'register', label: 'Events', icon: Plus, navFlag: 'navEvents' as keyof typeof flags},
+    {id: 'register', label: t('nav.events'), icon: Plus, navFlag: 'navEvents' as keyof typeof flags},
     {id: 'contact', label: t('nav.contact'), icon: MessageSquare},
   ];
 
@@ -124,7 +124,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               rel="noopener noreferrer"
               className="ml-3 flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-content-muted hover:text-yellow-500 transition-all"
             >
-              Store
+              {t('nav.store')}
               <ExternalLink className="w-3 h-3 opacity-50" />
             </a>
           </nav>
@@ -203,7 +203,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white transition-all"
                       >
                         <LayoutDashboard className="w-4 h-4 text-zinc-500" />
-                        Dashboard
+                        {t('nav.dashboard')}
                       </button>
                     </div>
 
@@ -217,7 +217,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-all"
                       >
                         <LogOut className="w-4 h-4" />
-                        Sign Out
+                        {t('nav.sign_out')}
                       </button>
                     </div>
                   </div>
@@ -230,14 +230,14 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                   className="flex items-center gap-2 px-4 py-2 border border-zinc-700 text-white rounded-full text-xs font-black uppercase tracking-widest hover:border-zinc-500 hover:bg-zinc-900 transition-all"
                 >
                   <LogIn className="w-3 h-3" />
-                  Log In
+                  {t('nav.log_in')}
                 </button>
                 <button
                   onClick={() => setActiveTab('signup')}
                   className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black rounded-full text-xs font-black uppercase tracking-widest hover:bg-yellow-400 transition-all"
                 >
                   <UserPlus className="w-3 h-3" />
-                  Sign Up
+                  {t('nav.sign_up')}
                 </button>
               </div>
             )}
@@ -291,7 +291,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                 className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-yellow-500 hover:bg-yellow-500/10 transition-all"
               >
                 <ShoppingBag className="w-5 h-5" />
-                <span className="text-base font-bold">Dtached Store</span>
+                <span className="text-base font-bold">{t('nav.dtached_store')}</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-50 ml-auto" />
               </a>
 
@@ -302,7 +302,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               {flags.tournamentToggle && (
               <>
               <div className="px-4 py-3">
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">Tournament</p>
+                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">{t('nav.tournament')}</p>
                 <div className="flex bg-zinc-900 p-1 rounded-full border border-zinc-800">
                   <button
                     onClick={() => setTournamentType('7v7')}
@@ -364,7 +364,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                     )}
                   >
                     <LayoutDashboard className="w-5 h-5" />
-                    <span className="text-base font-bold">Dashboard</span>
+                    <span className="text-base font-bold">{t('nav.dashboard')}</span>
                   </button>
 
                   <button
@@ -376,7 +376,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                     className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-left text-red-400 hover:bg-red-500/10 transition-all"
                   >
                     <LogOut className="w-5 h-5" />
-                    <span className="text-base font-bold">Sign Out</span>
+                    <span className="text-base font-bold">{t('nav.sign_out')}</span>
                   </button>
                 </div>
               ) : (
@@ -386,14 +386,14 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                     className="w-full flex items-center justify-center gap-3 px-4 py-4 border-2 border-zinc-700 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:border-zinc-500 transition-all"
                   >
                     <LogIn className="w-5 h-5" />
-                    Log In
+                    {t('nav.log_in')}
                   </button>
                   <button
                     onClick={() => handleMobileNav('signup')}
                     className="w-full flex items-center justify-center gap-3 px-4 py-4 bg-yellow-500 text-black rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-yellow-400 transition-all"
                   >
                     <UserPlus className="w-5 h-5" />
-                    Sign Up
+                    {t('nav.sign_up')}
                   </button>
                 </div>
               )}
