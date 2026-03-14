@@ -20,6 +20,7 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.dtached.dtached.service.TotpService totpService;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
@@ -29,6 +30,19 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/2fa/authenticate")
+    public ResponseEntity<AuthResponse> authenticate2fa(@RequestBody Map<String, String> body) {
+        String email = body.get("email");
+        String code = body.get("code");
+        if (email == null || code == null || code.length() != 6) {
+            throw new IllegalArgumentException("Email and 6-digit code required");
+        }
+        if (!totpService.verifyLoginCode(email, code)) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Invalid 2FA code");
+        }
+        return ResponseEntity.ok(authService.verify2faLogin(email, code));
     }
 
     @GetMapping("/me")

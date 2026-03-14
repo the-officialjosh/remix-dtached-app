@@ -88,4 +88,15 @@ public class User {
     
     @Column(name = "user_tag", unique = true)
     private String userTag;
+
+    @JsonIgnore
+    @Column(name = "totp_secret")
+    private String totpSecret;
+
+    @Column(name = "two_factor_enabled", nullable = false)
+    @Builder.Default
+    private Boolean twoFactorEnabled = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 }

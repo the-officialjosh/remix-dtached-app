@@ -325,4 +325,46 @@ export const api = {
     submitSupport: (body: any) =>
       request('POST', '/contact/support', { body, noAuth: true }),
   },
+
+  // ── Two-Factor Auth ─────────────────────────────────────────
+  twoFactor: {
+    setup: () =>
+      request<{ secret: string; qrCode: string }>('POST', '/auth/2fa/setup'),
+    verify: (body: { code: string }) =>
+      request<{ success: boolean; message: string }>('POST', '/auth/2fa/verify', { body }),
+    disable: () =>
+      request<{ success: boolean }>('DELETE', '/auth/2fa'),
+    status: () =>
+      request<{ enabled: boolean }>('GET', '/auth/2fa/status'),
+    authenticate: (body: { email: string; code: string }) =>
+      request('POST', '/auth/2fa/authenticate', { body, noAuth: true }),
+  },
+
+  // ── Passkeys (WebAuthn) ─────────────────────────────────────
+  passkeys: {
+    registerBegin: () =>
+      request('POST', '/auth/passkey/register/begin'),
+    registerFinish: (body: any) =>
+      request('POST', '/auth/passkey/register/finish', { body }),
+    loginBegin: () =>
+      request('POST', '/auth/passkey/login/begin', { noAuth: true }),
+    loginFinish: (body: any) =>
+      request('POST', '/auth/passkey/login/finish', { body, noAuth: true }),
+    list: () =>
+      request<Array<{ id: number; displayName: string; createdAt: string }>>('GET', '/auth/passkey/list'),
+    delete: (credentialId: number) =>
+      request('DELETE', `/auth/passkey/${credentialId}`),
+  },
+
+  // ── Audit Log ───────────────────────────────────────────────
+  audit: {
+    getLog: (params?: { entityType?: string; page?: number; size?: number }) =>
+      request('GET', '/admin/audit-log', { params }),
+    getTrash: (params?: { entityType?: string; page?: number; size?: number }) =>
+      request('GET', '/admin/trash', { params }),
+    restore: (entityType: string, entityId: number) =>
+      request('POST', `/admin/restore/${entityType}/${entityId}`),
+    getEntityHistory: (entityType: string, entityId: number) =>
+      request('GET', `/admin/audit-log/${entityType}/${entityId}`),
+  },
 };

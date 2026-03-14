@@ -84,6 +84,14 @@ public class AuthService {
             throw new BadCredentialsException("Account is deactivated");
         }
 
+        // If 2FA is enabled, don't issue JWT yet — require TOTP verification
+        if (Boolean.TRUE.equals(user.getTwoFactorEnabled())) {
+            return AuthResponse.builder()
+                    .email(user.getEmail())
+                    .requires2fa(true)
+                    .build();
+        }
+
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
         String token = jwtService.generateToken(user.getEmail(), roleName);
 
@@ -281,6 +289,27 @@ public class AuthService {
                 .notifyMatchUpdates(Boolean.TRUE.equals(user.getNotifyMatchUpdates()))
                 .notifyEventEligibility(Boolean.TRUE.equals(user.getNotifyEventEligibility()))
                 .notifyRosterLocks(Boolean.TRUE.equals(user.getNotifyRosterLocks()))
+                .twoFactorEnabled(Boolean.TRUE.equals(user.getTwoFactorEnabled()))
                 .build();
+    }
+
+    /**
+     * Complete login for users with 2FA enabled. Called after password was already verified.
+     */
+    public AuthResponse verify2faLogin(String email, String totpCode) {
+        User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim())
+                .orElseThrow(() -> new BadCredentialsException("User not found"));
+
+        if (!Boolean.TRUE.equals(user.getTwoFactorEnabled())) {
+            throw new IllegalStateException("2FA is not enabled for this account");
+        }
+
+        // TotpService injected to verify the code
+        // We delegate TOTP verification to the controller/caller level
+        // so AuthService stays independent of TotpService
+        String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
+        String token = jwtService.generateToken(user.getEmail(), roleName);
+
+        return buildResponse(user, token);
     }
 }

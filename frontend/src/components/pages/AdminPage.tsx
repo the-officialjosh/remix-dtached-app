@@ -15,6 +15,7 @@ import EventManagement from '../admin/EventManagement';
 import AdminSettings from '../admin/AdminSettings';
 import RosterMovementLog from '../admin/RosterMovementLog';
 import SupportInbox from '../admin/SupportInbox';
+import AuditLogPanel from '../admin/AuditLogPanel';
 import {
   Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
@@ -26,7 +27,7 @@ import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
-type SubTab = 'overview' | 'teams' | 'requests' | 'matches' | 'movements' | 'players' | 'users' | 'events' | 'revenue' | 'games' | 'settings' | 'support';
+type SubTab = 'overview' | 'teams' | 'requests' | 'matches' | 'movements' | 'players' | 'users' | 'events' | 'revenue' | 'games' | 'settings' | 'support' | 'audit';
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -123,6 +124,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       items: [
         { key: 'users', label: t('admin.users'), icon: Users },
         { key: 'support', label: 'Support', icon: MessageSquare },
+        { key: 'audit', label: 'Audit Log', icon: Activity },
         { key: 'settings', label: t('admin.settings'), icon: Settings },
       ],
     },
@@ -555,6 +557,7 @@ export default function AdminPage({
             {currentTab === 'revenue' && <RevenuePanel />}
             {currentTab === 'support' && <SupportInbox />}
             {currentTab === 'settings' && <AdminSettings />}
+            {currentTab === 'audit' && <AuditLogPanel />}
           </div>
         )}
       </div>

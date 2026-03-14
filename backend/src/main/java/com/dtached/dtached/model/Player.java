@@ -5,6 +5,8 @@ import lombok.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "players")
 @Getter @Setter
@@ -126,4 +128,7 @@ public class Player {
         }
         return firstName + " " + lastName;
     }
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 }
