@@ -183,6 +183,19 @@ public class EmailService {
         send(to, "Password Changed — Dtached", render("password-changed", vars));
     }
 
+    /** Account lockout notification after too many failed login attempts. */
+    public void sendAccountLockedEmail(String to, String firstName, int lockoutMinutes) {
+        String subject = "Account Locked — Dtached";
+        String body = "<html><body>"
+                + "<p>Hi " + esc(firstName) + ",</p>"
+                + "<p>Your Dtached account has been temporarily locked after multiple failed login attempts. "
+                + "It will be automatically unlocked in <strong>" + lockoutMinutes + " minutes</strong>.</p>"
+                + "<p>If this wasn't you, we recommend changing your password immediately after the lockout expires.</p>"
+                + "<p>— The Dtached Team</p>"
+                + "</body></html>";
+        send(to, subject, body);
+    }
+
     /** Team provisioning credentials to a new or existing coach. */
     public void sendTeamProvisioningEmail(String coachEmail, String teamName, String teamTag,
                                            String inviteCode, String tempPassword) {

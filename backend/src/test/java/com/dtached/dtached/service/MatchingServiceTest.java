@@ -155,7 +155,6 @@ class MatchingServiceTest {
                 .id(1L).team(team).player(player).direction("TEAM_TO_PLAYER").status("MATCHED").build();
 
         when(interestRepo.findById(1L)).thenReturn(Optional.of(interest));
-        when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
         when(interestRepo.findByTeamIdAndPlayerIdAndDirection(1L, 10L, "PLAYER_TO_TEAM"))
                 .thenReturn(Optional.of(PlayerInterest.builder().id(2L).status("MATCHED").build()));
 

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
-import { Shield, Fingerprint, Plus, Trash2, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { useAuth } from '../../lib/AuthContext';
+import { Shield, Fingerprint, Plus, Trash2, Loader2, CheckCircle, XCircle, LogOut, AlertTriangle } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface Passkey {
@@ -12,12 +13,30 @@ interface Passkey {
 
 export default function SecuritySettings() {
   const { t } = useLanguage();
+  const { logout } = useAuth();
   const [twoFaEnabled, setTwoFaEnabled] = useState(false);
   const [setupData, setSetupData] = useState<{ secret: string; qrCode: string } | null>(null);
   const [totpCode, setTotpCode] = useState('');
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
   const [message, setMessage] = useState<{ text: string; success: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [revoking, setRevoking] = useState(false);
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+
+  const revokeAllSessions = async () => {
+    setRevoking(true);
+    try {
+      await api.auth.revokeSessions();
+      setMessage({ text: 'All sessions revoked. Logging you out…', success: true });
+      // Current JWT is now invalid, so log out after a brief delay
+      setTimeout(() => logout(), 1500);
+    } catch {
+      setMessage({ text: 'Failed to revoke sessions', success: false });
+      setConfirmRevoke(false);
+    } finally {
+      setRevoking(false);
+    }
+  };
 
   useEffect(() => {
     loadData();
@@ -258,6 +277,54 @@ export default function SecuritySettings() {
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Session Management */}
+      <section className="bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden">
+        <div className="p-6 border-b border-zinc-800 flex items-center gap-3">
+          <LogOut className="w-5 h-5 text-yellow-500" />
+          <div>
+            <h3 className="text-white font-semibold">Session Management</h3>
+            <p className="text-zinc-500 text-sm">Sign out of all devices and browsers</p>
+          </div>
+        </div>
+
+        <div className="p-6">
+          {!confirmRevoke ? (
+            <button
+              onClick={() => setConfirmRevoke(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-400 text-sm font-medium rounded-xl border border-red-500/20 hover:bg-red-500/20 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              Log Out Everywhere
+            </button>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-start gap-2 px-4 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+                <AlertTriangle className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                <p className="text-amber-400 text-sm">
+                  This will sign you out of <strong>all devices</strong>, including this one. You'll need to log in again.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={revokeAllSessions}
+                  disabled={revoking}
+                  className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white text-sm font-bold rounded-xl hover:bg-red-600 transition-colors disabled:opacity-50"
+                >
+                  {revoking ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+                  {revoking ? 'Revoking…' : 'Confirm Log Out Everywhere'}
+                </button>
+                <button
+                  onClick={() => setConfirmRevoke(false)}
+                  className="px-4 py-2 text-zinc-400 text-sm hover:text-white transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           )}
         </div>

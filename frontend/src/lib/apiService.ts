@@ -110,6 +110,8 @@ export const api = {
       request('POST', '/auth/force-reset-password', { body }),
     changePassword: (body: { currentPassword: string; newPassword: string }) =>
       request('POST', '/auth/change-password', { body }),
+    revokeSessions: () =>
+      request('POST', '/auth/revoke-sessions'),
   },
 
   // ── Profile ──────────────────────────────────────────────────

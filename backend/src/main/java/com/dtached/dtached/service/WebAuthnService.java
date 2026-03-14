@@ -11,9 +11,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+
 import java.security.SecureRandom;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -33,8 +36,11 @@ public class WebAuthnService {
     @Value("${app.webauthn.origin:http://localhost:5173}")
     private String origin;
 
-    // In-memory challenge store (per-session). In production, consider Redis.
-    private final Map<String, ChallengeData> pendingChallenges = new ConcurrentHashMap<>();
+    // Challenge store with automatic TTL eviction (5 min) — prevents memory leaks
+    private final Cache<String, ChallengeData> pendingChallenges = Caffeine.newBuilder()
+            .expireAfterWrite(5, TimeUnit.MINUTES)
+            .maximumSize(10_000)
+            .build();
 
     /**
      * Begin passkey registration — return options for navigator.credentials.create()
@@ -90,7 +96,7 @@ public class WebAuthnService {
      */
     @Transactional
     public boolean finishRegistration(String email, Map<String, Object> credential) {
-        ChallengeData challengeData = pendingChallenges.remove(email + ":register");
+        ChallengeData challengeData = pendingChallenges.asMap().remove(email + ":register");
         if (challengeData == null) {
             throw new RuntimeException("No pending registration challenge");
         }
@@ -149,7 +155,7 @@ public class WebAuthnService {
         }
 
         // Verify challenge exists
-        ChallengeData challengeData = pendingChallenges.remove("auth:" + challengeB64);
+        ChallengeData challengeData = pendingChallenges.asMap().remove("auth:" + challengeB64);
         if (challengeData == null) {
             throw new RuntimeException("Invalid or expired challenge");
         }

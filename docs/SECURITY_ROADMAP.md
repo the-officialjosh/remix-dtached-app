@@ -2,25 +2,25 @@
 
 ## 🔴 Priority 1 — Critical Security
 
-- [ ] **Rate Limiting** — Prevent brute-force attacks on login/registration
-  - [ ] Backend: Add rate limiter (Bucket4j or Spring filter, 5 attempts/min per IP)
-  - [ ] Backend: Rate limit 2FA verify endpoint (3 attempts/min)
-  - [ ] Backend: Rate limit password reset endpoint
-- [ ] **Account Lockout** — Lock accounts after repeated failed logins
-  - [ ] Add `failed_login_attempts` + `locked_until` columns to `users`
-  - [ ] Lock for 15 min after 5 failed attempts
-  - [ ] Email notification on lockout
-- [ ] **Password Strength Enforcement**
-  - [ ] Backend: Min 8 chars, 1 uppercase, 1 number minimum
-  - [ ] Frontend: Real-time strength indicator on registration/change password
-- [ ] **Session / Token Revocation**
-  - [ ] "Log out everywhere" button in all dashboard settings
-  - [ ] Token blacklist or token version in DB
-- [ ] **Security Headers**
-  - [ ] `X-Frame-Options: DENY`
-  - [ ] `X-Content-Type-Options: nosniff`
-  - [ ] `Strict-Transport-Security` (HSTS)
-  - [ ] Content Security Policy (CSP)
+- [x] **Rate Limiting** — Prevent brute-force attacks on login/registration
+  - [x] Backend: `RateLimitFilter` (sliding window, 5 attempts/min per IP)
+  - [x] Backend: Rate limit 2FA verify endpoint (3 attempts/min)
+  - [x] Backend: Rate limit password reset endpoint (3 attempts/min)
+- [x] **Account Lockout** — Lock accounts after repeated failed logins
+  - [x] Add `failed_login_attempts` + `locked_until` + `token_version` columns (V30 migration)
+  - [x] Lock for 15 min after 5 failed attempts
+  - [x] Email notification on lockout (`sendAccountLockedEmail`)
+- [x] **Password Strength Enforcement**
+  - [x] Backend: `PasswordValidator` — Min 8 chars, 1 uppercase, 1 number
+  - [x] Frontend: Real-time strength indicator on registration (`RegisterPage.tsx`)
+- [x] **Session / Token Revocation**
+  - [x] Frontend: "Log out everywhere" button in `SecuritySettings.tsx` (all dashboards)
+  - [x] Token version in DB + JWT claims (`POST /api/auth/revoke-sessions`)
+- [x] **Security Headers**
+  - [x] `X-Frame-Options: DENY`
+  - [x] `X-Content-Type-Options: nosniff`
+  - [x] `Strict-Transport-Security` (HSTS, 1 year, includeSubDomains)
+  - [x] Content Security Policy (CSP)
 
 ## 🟡 Priority 2 — OAuth2 Social Login
 

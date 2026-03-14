@@ -24,12 +24,17 @@ public class JwtService {
     }
 
     public String generateToken(String email, String role) {
+        return generateToken(email, role, 0);
+    }
+
+    public String generateToken(String email, String role, int tokenVersion) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
                 .subject(email)
                 .claim("role", role)
+                .claim("tv", tokenVersion)
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(signingKey)
@@ -42,6 +47,11 @@ public class JwtService {
 
     public String extractRole(String token) {
         return extractClaims(token).get("role", String.class);
+    }
+
+    public Integer extractTokenVersion(String token) {
+        Integer tv = extractClaims(token).get("tv", Integer.class);
+        return tv != null ? tv : 0;
     }
 
     public boolean isTokenValid(String token) {

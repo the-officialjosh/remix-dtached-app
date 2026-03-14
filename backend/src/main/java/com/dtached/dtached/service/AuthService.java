@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -33,6 +34,9 @@ public class AuthService {
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
 
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final int LOCKOUT_MINUTES = 15;
+
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         String email = request.getEmail().toLowerCase(Locale.ROOT).trim();
@@ -40,6 +44,9 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Email already registered");
         }
+
+        // Enforce password strength
+        com.dtached.dtached.util.PasswordValidator.requireStrong(request.getPassword());
 
         // Generate confirmation token
         String confirmToken = UUID.randomUUID().toString().replace("-", "");
@@ -65,7 +72,9 @@ public class AuthService {
             log.info("📧 AUTO-CONFIRMED registration for {} (mail disabled)", email);
         }
 
-        String token = jwtService.generateToken(user.getEmail(), user.getRole() != null ? user.getRole().name() : "UNCONFIRMED");
+        String token = jwtService.generateToken(user.getEmail(),
+                user.getRole() != null ? user.getRole().name() : "UNCONFIRMED",
+                user.getTokenVersion());
 
         return buildResponse(user, token);
     }
@@ -76,7 +85,28 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
+        // Check account lockout
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())) {
+            long minutesLeft = ChronoUnit.MINUTES.between(LocalDateTime.now(), user.getLockedUntil()) + 1;
+            throw new BadCredentialsException(
+                    "Account is locked. Try again in " + minutesLeft + " minute(s).");
+        }
+
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            // Increment failed attempts
+            int attempts = (user.getFailedLoginAttempts() != null ? user.getFailedLoginAttempts() : 0) + 1;
+            user.setFailedLoginAttempts(attempts);
+
+            if (attempts >= MAX_FAILED_ATTEMPTS) {
+                user.setLockedUntil(LocalDateTime.now().plusMinutes(LOCKOUT_MINUTES));
+                userRepository.save(user);
+                log.warn("🔒 ACCOUNT LOCKED: {} after {} failed attempts", email, attempts);
+                emailService.sendAccountLockedEmail(email, user.getFirstName(), LOCKOUT_MINUTES);
+                throw new BadCredentialsException(
+                        "Account locked for " + LOCKOUT_MINUTES + " minutes after too many failed attempts.");
+            }
+
+            userRepository.save(user);
             throw new BadCredentialsException("Invalid email or password");
         }
 
@@ -84,16 +114,24 @@ public class AuthService {
             throw new BadCredentialsException("Account is deactivated");
         }
 
+        // Reset failed attempts on successful login
+        if (user.getFailedLoginAttempts() != null && user.getFailedLoginAttempts() > 0) {
+            user.setFailedLoginAttempts(0);
+            user.setLockedUntil(null);
+        }
+
         // If 2FA is enabled, don't issue JWT yet — require TOTP verification
         if (Boolean.TRUE.equals(user.getTwoFactorEnabled())) {
+            userRepository.save(user);
             return AuthResponse.builder()
                     .email(user.getEmail())
                     .requires2fa(true)
                     .build();
         }
 
+        userRepository.save(user);
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName);
+        String token = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
 
         return buildResponse(user, token);
     }
@@ -113,6 +151,7 @@ public class AuthService {
         if (newPassword == null || newPassword.length() < 6) {
             throw new IllegalArgumentException("Password must be at least 6 characters");
         }
+        com.dtached.dtached.util.PasswordValidator.requireStrong(newPassword);
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setMustResetPassword(false);
@@ -121,7 +160,7 @@ public class AuthService {
         log.info("🔑 FORCE PASSWORD RESET completed for {}", email);
 
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName);
+        String token = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
 
         return buildResponse(user, token);
     }
@@ -140,6 +179,7 @@ public class AuthService {
         if (newPassword == null || newPassword.length() < 6) {
             throw new IllegalArgumentException("New password must be at least 6 characters");
         }
+        com.dtached.dtached.util.PasswordValidator.requireStrong(newPassword);
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
@@ -147,7 +187,7 @@ public class AuthService {
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
 
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName);
+        String token = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
 
         return buildResponse(user, token);
     }
@@ -170,7 +210,7 @@ public class AuthService {
         emailService.sendWelcomeEmail(user.getEmail(), user.getFirstName(), null);
 
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName);
+        String token = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
 
         return buildResponse(user, token);
     }
@@ -200,7 +240,7 @@ public class AuthService {
         user.setRole(role);
         userRepository.save(user);
 
-        String token = jwtService.generateToken(user.getEmail(), role.name());
+        String token = jwtService.generateToken(user.getEmail(), role.name(), user.getTokenVersion());
 
         return buildResponse(user, token);
     }
@@ -272,6 +312,19 @@ public class AuthService {
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
     }
 
+    /**
+     * Revoke all sessions — increments tokenVersion, invalidating all existing JWTs.
+     */
+    @Transactional
+    public void revokeAllSessions(String email) {
+        User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        user.setTokenVersion((user.getTokenVersion() != null ? user.getTokenVersion() : 0) + 1);
+        userRepository.save(user);
+        log.info("🔐 ALL SESSIONS REVOKED for {} (tokenVersion={})", email, user.getTokenVersion());
+    }
+
     private AuthResponse buildResponse(User user, String token) {
         return AuthResponse.builder()
                 .token(token)
@@ -308,7 +361,7 @@ public class AuthService {
         // We delegate TOTP verification to the controller/caller level
         // so AuthService stays independent of TotpService
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName);
+        String token = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
 
         return buildResponse(user, token);
     }

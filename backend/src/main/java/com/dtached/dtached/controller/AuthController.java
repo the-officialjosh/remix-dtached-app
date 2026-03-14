@@ -119,4 +119,13 @@ public class AuthController {
                 body.getNewPassword()
         ));
     }
+
+    @PostMapping("/revoke-sessions")
+    public ResponseEntity<Map<String, String>> revokeSessions(Authentication authentication) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        authService.revokeAllSessions(authentication.getName());
+        return ResponseEntity.ok(Map.of("message", "All sessions have been revoked. Please log in again."));
+    }
 }

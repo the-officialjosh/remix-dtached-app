@@ -49,7 +49,7 @@ class ProfileServiceTest {
         assertEquals("coach@test.com", result.getEmail());
         assertEquals("COACH", result.getRole());
         assertEquals("John", result.getFirstName());
-        assertFalse(result.isHasPlayerProfile());
+        assertFalse(result.getHasPlayerProfile());
     }
 
     @Test
@@ -67,7 +67,7 @@ class ProfileServiceTest {
 
         UserProfileDTO result = profileService.getProfile("player@test.com");
 
-        assertTrue(result.isHasPlayerProfile());
+        assertTrue(result.getHasPlayerProfile());
         assertEquals("QB", result.getPosition());
         assertEquals("Tigers", result.getTeamName());
         assertEquals(10L, result.getPlayerId());
