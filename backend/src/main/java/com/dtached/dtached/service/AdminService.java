@@ -37,6 +37,7 @@ public class AdminService {
     private final TeamMapper teamMapper;
     private final PlayerMapper playerMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     public DashboardStatsDTO getDashboardStats() {
         return DashboardStatsDTO.builder()
@@ -74,7 +75,10 @@ public class AdminService {
                 .inviteCode(generateUniqueInviteCode())
                 .build();
 
-        return teamMapper.toDTO(teamRepository.save(team));
+        Team saved = teamRepository.save(team);
+        auditService.logAction("TEAMS", saved.getId(), "CREATE", null, null,
+                "Admin created team: " + saved.getName());
+        return teamMapper.toDTO(saved);
     }
 
     @Transactional
@@ -93,6 +97,8 @@ public class AdminService {
         }
 
         teamRepository.save(team);
+        auditService.logAction("TEAMS", teamId, "APPROVE", null, null,
+                "Admin approved team: " + team.getName());
         return teamMapper.toDTO(team);
     }
 
@@ -108,7 +114,10 @@ public class AdminService {
         if (data.getProvinceState() != null) team.setProvinceState(blankToNull(data.getProvinceState()));
         if (data.getBio() != null) team.setBio(blankToNull(data.getBio()));
 
-        return teamMapper.toDTO(teamRepository.save(team));
+        TeamDTO result = teamMapper.toDTO(teamRepository.save(team));
+        auditService.logAction("TEAMS", teamId, "UPDATE", null, null,
+                "Admin updated team: " + team.getName());
+        return result;
     }
 
     @Transactional
@@ -118,6 +127,8 @@ public class AdminService {
 
         team.setStatus("REJECTED");
         teamRepository.save(team);
+        auditService.logAction("TEAMS", teamId, "REJECT", null, null,
+                "Admin rejected team: " + team.getName());
         return teamMapper.toDTO(team);
     }
 
@@ -139,7 +150,10 @@ public class AdminService {
                 .openToOffers(false)
                 .build();
 
-        return playerMapper.toDTO(playerRepository.save(player));
+        Player saved = playerRepository.save(player);
+        auditService.logAction("PLAYERS", saved.getId(), "CREATE", null, null,
+                "Admin created player: " + saved.getFirstName() + " " + saved.getLastName());
+        return playerMapper.toDTO(saved);
     }
 
     @Transactional
@@ -160,13 +174,16 @@ public class AdminService {
         }
 
         playerRepository.save(player);
+        auditService.logAction("PLAYERS", playerId, "UPDATE", null, null,
+                "Admin updated player: " + player.getFirstName() + " " + player.getLastName());
         return playerMapper.toDTO(player);
     }
 
     @Transactional
     public GameDTO createOrUpdateGame(GameDTO data) {
+        boolean isNew = data.getId() == null;
         Game game;
-        if (data.getId() != null) {
+        if (!isNew) {
             game = gameRepository.findById(data.getId())
                     .orElseThrow(() -> new RuntimeException("Game not found"));
         } else {
@@ -195,7 +212,10 @@ public class AdminService {
         }
         if (game.getStartTime() == null) game.setStartTime(LocalDateTime.now());
 
-        return gameMapper.toDTO(gameRepository.save(game));
+        Game saved = gameRepository.save(game);
+        auditService.logAction("GAMES", saved.getId(), isNew ? "CREATE" : "UPDATE", null, null,
+                "Admin " + (isNew ? "created" : "updated") + " game #" + saved.getId());
+        return gameMapper.toDTO(saved);
     }
 
     @Transactional
@@ -217,6 +237,8 @@ public class AdminService {
         });
 
         playerRepository.save(player);
+        auditService.logAction("PLAYERS", playerId, "UPDATE", null, null,
+                "Admin updated stats for: " + player.getFirstName() + " " + player.getLastName());
     }
 
     private Team resolveTeam(Long teamId) {
@@ -254,18 +276,22 @@ public class AdminService {
     public void deleteUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+        String email = user.getEmail();
         // Remove staff relationships
         teamStaffRepository.findByUserId(userId).forEach(teamStaffRepository::delete);
         // Remove player profile if linked
         playerRepository.findByUser(user).ifPresent(playerRepository::delete);
         userRepository.delete(user);
-        log.info("🗑️ USER DELETED: {} (id={})", user.getEmail(), userId);
+        auditService.logAction("USERS", userId, "DELETE", null, null,
+                "Admin deleted user: " + email);
+        log.info("🗑️ USER DELETED: {} (id={})", email, userId);
     }
 
     @Transactional
     public void deleteTeam(Long teamId) {
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new RuntimeException("Team not found"));
+        String teamName = team.getName();
         // Remove staff links
         teamStaffRepository.findByTeamId(teamId).forEach(teamStaffRepository::delete);
         // Unlink players from team
@@ -275,15 +301,20 @@ public class AdminService {
             playerRepository.save(p);
         });
         teamRepository.delete(team);
-        log.info("🗑️ TEAM DELETED: {} (id={})", team.getName(), teamId);
+        auditService.logAction("TEAMS", teamId, "DELETE", null, null,
+                "Admin deleted team: " + teamName);
+        log.info("🗑️ TEAM DELETED: {} (id={})", teamName, teamId);
     }
 
     @Transactional
     public void deletePlayer(Long playerId) {
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
+        String name = player.getFirstName() + " " + player.getLastName();
         playerRepository.delete(player);
-        log.info("🗑️ PLAYER DELETED: {} {} (id={})", player.getFirstName(), player.getLastName(), playerId);
+        auditService.logAction("PLAYERS", playerId, "DELETE", null, null,
+                "Admin deleted player: " + name);
+        log.info("🗑️ PLAYER DELETED: {} (id={})", name, playerId);
     }
 
     // ─── User Detail ───
@@ -336,8 +367,11 @@ public class AdminService {
     public void changeUserRole(Long userId, UserRole newRole) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+        String oldRole = user.getRole() != null ? user.getRole().name() : "NONE";
         user.setRole(newRole);
         userRepository.save(user);
+        auditService.logAction("USERS", userId, "ROLE_CHANGE", null, null,
+                "Admin changed role for " + user.getEmail() + ": " + oldRole + " → " + newRole);
         log.info("✅ USER ROLE CHANGED: {} → {}", user.getEmail(), newRole);
     }
 
@@ -353,6 +387,8 @@ public class AdminService {
         user.setPasswordHash(passwordEncoder.encode(tempPassword));
         user.setMustResetPassword(true);
         userRepository.save(user);
+        auditService.logAction("USERS", userId, "PASSWORD_RESET", null, null,
+                "Admin reset password for: " + user.getEmail());
         log.info("🔑 ADMIN RESET PASSWORD: {} (id={})", user.getEmail(), userId);
     }
 }

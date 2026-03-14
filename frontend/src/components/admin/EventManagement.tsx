@@ -47,6 +47,8 @@ export default function EventManagement() {
   const [pkgForm, setPkgForm] = useState({ name: '', nameFr: '', price: '', description: '', descriptionFr: '' });
   const [saving, setSaving] = useState(false);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
+  const [editingPkgId, setEditingPkgId] = useState<number | null>(null);
+  const [editPkgForm, setEditPkgForm] = useState({ name: '', nameFr: '', price: '', description: '', descriptionFr: '' });
   const [editForm, setEditForm] = useState({ name: '', nameFr: '', description: '', descriptionFr: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '' });
   const bannerRef = useRef<HTMLInputElement>(null);
   const editBannerRef = useRef<HTMLInputElement>(null);
@@ -233,6 +235,20 @@ export default function EventManagement() {
       body: JSON.stringify({ ...pkgForm, price: pkgForm.price ? parseFloat(pkgForm.price) : 0 })
     });
     setPkgForm({ name: '', nameFr: '', price: '', description: '', descriptionFr: '' });
+    fetchEventDetail(eventId);
+  };
+
+  const startEditPackage = (pkg: any) => {
+    setEditingPkgId(pkg.id);
+    setEditPkgForm({ name: pkg.name || '', nameFr: pkg.nameFr || '', price: String(pkg.price || ''), description: pkg.description || '', descriptionFr: pkg.descriptionFr || '' });
+  };
+
+  const saveEditPackage = async (packageId: number, eventId: number) => {
+    await fetch(`${API}/events/packages/${packageId}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...editPkgForm, price: editPkgForm.price ? parseFloat(editPkgForm.price) : 0 })
+    });
+    setEditingPkgId(null);
     fetchEventDetail(eventId);
   };
 
@@ -595,10 +611,31 @@ export default function EventManagement() {
                     <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Packages</h5>
                     <div className="space-y-2">
                       {event.packages?.map((p: any) => (
-                        <div key={p.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2">
-                          <span className="text-white text-sm font-bold">${p.price} — {p.name} <span className="text-zinc-500 font-normal">{p.description}</span></span>
-                          <button onClick={() => deletePackage(p.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
-                        </div>
+                        editingPkgId === p.id ? (
+                          <div key={p.id} className="bg-zinc-900 rounded-xl px-4 py-3 space-y-2">
+                            <div className="flex gap-2 flex-wrap">
+                              <input value={editPkgForm.name} onChange={e => setEditPkgForm({...editPkgForm, name: e.target.value})} placeholder="Name" className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
+                              <input value={editPkgForm.nameFr} onChange={e => setEditPkgForm({...editPkgForm, nameFr: e.target.value})} placeholder="Nom (FR)" className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
+                              <input type="number" step="0.01" value={editPkgForm.price} onChange={e => setEditPkgForm({...editPkgForm, price: e.target.value})} placeholder="Price" className="w-24 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                              <input value={editPkgForm.description} onChange={e => setEditPkgForm({...editPkgForm, description: e.target.value})} placeholder="Description" className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
+                              <input value={editPkgForm.descriptionFr} onChange={e => setEditPkgForm({...editPkgForm, descriptionFr: e.target.value})} placeholder="Description (FR)" className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
+                            </div>
+                            <div className="flex gap-2 justify-end">
+                              <button onClick={() => setEditingPkgId(null)} className="px-3 py-1 text-zinc-500 text-xs font-bold uppercase hover:text-white">Cancel</button>
+                              <button onClick={() => saveEditPackage(p.id, event.id)} className="px-3 py-1 bg-yellow-500 text-black text-xs font-bold rounded-lg hover:bg-yellow-400">Save</button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div key={p.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2 group">
+                            <span className="text-white text-sm font-bold">${p.price} — {p.name} {p.nameFr && <span className="text-blue-400/60 font-normal">({p.nameFr})</span>} <span className="text-zinc-500 font-normal">{p.description}</span></span>
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => startEditPackage(p)} className="text-zinc-500 hover:text-yellow-400 opacity-0 group-hover:opacity-100 transition-opacity"><Edit3 className="w-3.5 h-3.5"/></button>
+                              <button onClick={() => deletePackage(p.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
+                            </div>
+                          </div>
+                        )
                       ))}
                     </div>
                     <div className="flex gap-2 mt-3 flex-wrap">

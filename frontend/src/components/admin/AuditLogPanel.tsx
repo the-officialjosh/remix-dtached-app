@@ -73,7 +73,7 @@ export default function AuditLogPanel() {
     }
   };
 
-  const entityTypes = ['PLAYERS', 'TEAMS', 'TOURNAMENT_EVENTS', 'USERS'];
+  const entityTypes = ['PLAYERS', 'TEAMS', 'TOURNAMENT_EVENTS', 'USERS', 'COACH_APPLICATIONS', 'ONBOARDING_REQUESTS', 'GAMES'];
 
   return (
     <div className="space-y-6">

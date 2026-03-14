@@ -75,6 +75,16 @@ public class CoachApplicationController {
     }
 
     /**
+     * Admin: approve an application AND auto-provision the team.
+     * Creates team + coach account (with temp password if needed) + sends email.
+     */
+    @PutMapping("/api/admin/coach-applications/{id}/approve-provision")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> approveAndProvision(@PathVariable Long id) {
+        return ResponseEntity.ok(applicationService.approveAndProvision(id));
+    }
+
+    /**
      * Admin: reject an application.
      */
     @PutMapping("/api/admin/coach-applications/{id}/reject")
@@ -83,5 +93,15 @@ public class CoachApplicationController {
         String notes = body != null ? body.get("notes") : null;
         CoachApplication app = applicationService.reject(id, notes);
         return ResponseEntity.ok(Map.of("message", "Application rejected", "id", app.getId()));
+    }
+
+    /**
+     * Admin: archive an application.
+     */
+    @PutMapping("/api/admin/coach-applications/{id}/archive")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> archiveApplication(@PathVariable Long id) {
+        CoachApplication app = applicationService.archive(id);
+        return ResponseEntity.ok(Map.of("message", "Application archived", "id", app.getId()));
     }
 }
