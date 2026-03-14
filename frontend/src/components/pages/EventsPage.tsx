@@ -147,7 +147,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
   };
 
   const formatDate = (d: string) => {
-    try { return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return d; }
+    try { return new Date(d + 'T00:00:00').toLocaleDateString(language === 'fr' ? 'fr-CA' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return d; }
   };
 
   const isCamp = selectedEvent?.eventType === 'CAMP';
@@ -175,13 +175,13 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
             <motion.div key="info" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
               <div className="text-center">
                 <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">
-                  {isCamp ? 'Camp Registration' : 'Tournament Registration'}
+                  {isCamp ? t('events.reg.camp') : t('events.reg.tournament')}
                 </h2>
                 <p className="text-zinc-500">{eventName(selectedEvent)}</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input placeholder="First Name *" value={form.firstName} onChange={e => setForm({...form, firstName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
-                <input placeholder="Last Name *" value={form.lastName} onChange={e => setForm({...form, lastName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
+                <input placeholder={`${t('reg.first_name')} *`} value={form.firstName} onChange={e => setForm({...form, firstName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
+                <input placeholder={`${t('reg.last_name')} *`} value={form.lastName} onChange={e => setForm({...form, lastName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
                 <input type="date" placeholder="Date of Birth" value={form.dob} onChange={e => setForm({...form, dob: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.dob ? "text-white" : "text-zinc-500")} />
                 <select value={form.gender} onChange={e => setForm({...form, gender: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.gender ? "text-white" : "text-zinc-500")}>
                   <option value="" disabled>{t('form.gender')}</option><option value="Boy">{t('form.boy')}</option><option value="Girl">{t('form.girl')}</option>
@@ -213,13 +213,13 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                     </select>
                   </>
                 )}
-                <input placeholder="City" value={form.city} onChange={e => setForm({...form, city: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
-                <input placeholder="Province/State" value={form.provinceState} onChange={e => setForm({...form, provinceState: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
+                <input placeholder={t('reg.city')} value={form.city} onChange={e => setForm({...form, city: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
+                <input placeholder={t('reg.province')} value={form.provinceState} onChange={e => setForm({...form, provinceState: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
               </div>
               {/* Division selector */}
               {selectedEvent.divisions && selectedEvent.divisions.length > 0 && (
                 <div>
-                  <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">Division</label>
+                  <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">{t('events.reg.division')}</label>
                   <div className="grid grid-cols-2 gap-3">
                     {selectedEvent.divisions.map((d: any) => (
                       <button key={d.id} onClick={() => setForm({...form, divisionId: String(d.id)})}
@@ -232,9 +232,9 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 </div>
               )}
               <div className="flex gap-4">
-                <button onClick={closeRegistration} className="flex-1 py-4 text-zinc-500 font-bold uppercase">Cancel</button>
+                <button onClick={closeRegistration} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.cancel')}</button>
                 <button onClick={() => setRegStep(2)} disabled={!form.firstName || !form.lastName}
-                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.firstName && form.lastName ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>Next Step</button>
+                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.firstName && form.lastName ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>{t('common.next')}</button>
               </div>
             </motion.div>
           )}
@@ -243,12 +243,12 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           {regStep === 2 && (
             <motion.div key="photos" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
               <div className="text-center">
-                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">Photos</h2>
-                <p className="text-zinc-500">Upload your profile and action photos</p>
+                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.photos')}</h2>
+                <p className="text-zinc-500">{t('events.reg.photos_desc')}</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-3">
-                  <p className="text-sm font-bold text-white">Profile Photo <span className="text-zinc-500 font-normal">(1:1)</span></p>
+                  <p className="text-sm font-bold text-white">{t('events.reg.profile_photo')} <span className="text-zinc-500 font-normal">(1:1)</span></p>
                   <div onClick={() => profilePhotoRef.current?.click()}
                     className={cn("relative aspect-square rounded-full border-2 border-dashed cursor-pointer transition-all overflow-hidden flex items-center justify-center",
                       form.photo ? "border-yellow-500/30 bg-yellow-500/5" : "border-zinc-700 bg-zinc-900 hover:border-zinc-600")}>
@@ -257,7 +257,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <p className="text-sm font-bold text-white">Player Photo <span className="text-zinc-500 font-normal">(9:16)</span></p>
+                  <p className="text-sm font-bold text-white">{t('events.reg.player_photo')} <span className="text-zinc-500 font-normal">(9:16)</span></p>
                   <div onClick={() => playerPhotoRef.current?.click()}
                     className={cn("relative aspect-[4/5] rounded-2xl border-2 border-dashed cursor-pointer transition-all overflow-hidden flex items-center justify-center",
                       form.playerPhoto ? "border-yellow-500/30 bg-yellow-500/5" : "border-zinc-700 bg-zinc-900 hover:border-zinc-600")}>
@@ -267,8 +267,8 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 </div>
               </div>
               <div className="flex gap-4">
-                <button onClick={() => setRegStep(1)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">Back</button>
-                <button onClick={() => setRegStep(isCamp ? 4 : 3)} className="flex-[2] py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">Next Step</button>
+                <button onClick={() => setRegStep(1)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.back')}</button>
+                <button onClick={() => setRegStep(isCamp ? 4 : 3)} className="flex-[2] py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">{t('common.next')}</button>
               </div>
             </motion.div>
           )}
@@ -277,20 +277,20 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           {regStep === 3 && isTournament && (
             <motion.div key="team" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
               <div className="text-center">
-                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">Team Info</h2>
-                <p className="text-zinc-500">Are you registering with a team?</p>
+                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.team_info')}</h2>
+                <p className="text-zinc-500">{t('events.reg.team_question')}</p>
               </div>
               <div className="flex gap-4">
                 <button onClick={() => setForm({...form, hasTeam: true})} className={cn("flex-1 p-6 rounded-3xl border-2 transition-all", form.hasTeam ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900")}>
-                  <p className="text-xl font-bold text-white">Yes, I Have a Team</p>
+                  <p className="text-xl font-bold text-white">{t('events.reg.has_team')}</p>
                 </button>
                 <button onClick={() => setForm({...form, hasTeam: false})} className={cn("flex-1 p-6 rounded-3xl border-2 transition-all", !form.hasTeam ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900")}>
-                  <p className="text-xl font-bold text-white">Free Agent</p>
+                  <p className="text-xl font-bold text-white">{t('events.reg.free_agent')}</p>
                 </button>
               </div>
               {form.hasTeam && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <input placeholder="Team Name" value={form.teamName} onChange={e => setForm({...form, teamName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
+                  <input placeholder={t('reg.team_name')} value={form.teamName} onChange={e => setForm({...form, teamName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
                   <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.category ? "text-white" : "text-zinc-500")}>
                     <option value="" disabled>{t('form.category')}</option><option value="Elite">Elite</option><option value="16U">16U</option><option value="14U">14U</option>
                   </select>
@@ -298,13 +298,13 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               )}
               {/* Video upload */}
               <div>
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">Highlight Video Link (Optional)</label>
-                <input type="url" placeholder="https://youtube.com/watch?v=... or Hudl link" value={form.videoUrl} onChange={e => setForm({...form, videoUrl: e.target.value})}
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">{t('events.reg.video_link')}</label>
+                <input type="url" placeholder={t('events.reg.video_placeholder')} value={form.videoUrl} onChange={e => setForm({...form, videoUrl: e.target.value})}
                   className="w-full bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white placeholder:text-zinc-600" />
               </div>
               <div className="flex gap-4">
-                <button onClick={() => setRegStep(2)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">Back</button>
-                <button onClick={() => setRegStep(4)} className="flex-[2] py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">Next Step</button>
+                <button onClick={() => setRegStep(2)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.back')}</button>
+                <button onClick={() => setRegStep(4)} className="flex-[2] py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">{t('common.next')}</button>
               </div>
             </motion.div>
           )}
@@ -313,8 +313,8 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           {regStep === 4 && (
             <motion.div key="package" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
               <div className="text-center">
-                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">Select Your Plan</h2>
-                <p className="text-zinc-500">Choose a registration package</p>
+                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.select_plan')}</h2>
+                <p className="text-zinc-500">{t('events.reg.choose_package')}</p>
               </div>
               {regMessage && (
                 <div className="px-4 py-3 rounded-xl text-sm font-bold bg-red-500/10 text-red-400 border border-red-500/20">{regMessage}</div>
@@ -327,7 +327,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                     <button key={pkg.id} onClick={() => setForm({...form, packageId: String(pkg.id)})}
                       className={cn("p-5 rounded-3xl border-2 transition-all text-left space-y-2 relative overflow-hidden",
                         form.packageId === String(pkg.id) ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-700")}>
-                      {pkg.isDefault && <div className="absolute top-2 right-2 px-2 py-0.5 bg-yellow-500 text-black text-[8px] font-black uppercase tracking-widest rounded-full">Best Value</div>}
+                      {pkg.isDefault && <div className="absolute top-2 right-2 px-2 py-0.5 bg-yellow-500 text-black text-[8px] font-black uppercase tracking-widest rounded-full">{t('events.reg.best_value')}</div>}
                       <p className="text-2xl font-black text-yellow-400">${pkg.price}</p>
                       <p className="text-sm font-bold text-white">{pkg.name}</p>
                       <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest leading-relaxed">{pkg.description || includes.join(' + ')}</p>
@@ -336,9 +336,9 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 })}
               </div>
               <div className="flex gap-4">
-                <button onClick={() => setRegStep(isCamp ? 2 : 3)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">Back</button>
+                <button onClick={() => setRegStep(isCamp ? 2 : 3)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.back')}</button>
                 <button onClick={handleSubmit} disabled={!form.packageId}
-                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.packageId ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>Save</button>
+                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.packageId ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>{t('events.reg.submit')}</button>
               </div>
             </motion.div>
           )}
@@ -352,8 +352,8 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 <div className="absolute inset-0 flex items-center justify-center"><Shield className="w-16 h-16 text-yellow-500" /></div>
               </div>
               <div>
-                <h2 className="text-3xl font-black text-white italic uppercase tracking-tighter mb-2">Processing Registration</h2>
-                <p className="text-zinc-500">Verifying your information...</p>
+                <h2 className="text-3xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.processing')}</h2>
+                <p className="text-zinc-500">{t('events.reg.verifying')}</p>
               </div>
               <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
                 <motion.div initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 2 }} className="bg-yellow-500 h-full" />
@@ -368,10 +368,10 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 <Check className="w-12 h-12 text-black" />
               </div>
               <div>
-                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">Registration Complete!</h2>
-                <p className="text-zinc-500">You're registered for {eventName(selectedEvent)}. Your registration is pending admin approval.</p>
+                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.complete')}</h2>
+                <p className="text-zinc-500">{t('events.reg.registered_for')} {eventName(selectedEvent)}. {t('events.reg.complete_desc')}</p>
               </div>
-              <button onClick={closeRegistration} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">Back to Events</button>
+              <button onClick={closeRegistration} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">{t('events.back_to_events')}</button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -384,7 +384,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
     return (
       <div className="max-w-3xl mx-auto py-12 space-y-8">
         <button onClick={closeRegistration} className="flex items-center gap-2 text-zinc-500 hover:text-white text-sm font-bold uppercase tracking-widest transition-all">
-          <ChevronLeft className="w-4 h-4" /> Back to Events
+          <ChevronLeft className="w-4 h-4" /> {t('events.back_to_events')}
         </button>
 
         {/* Event Header */}
@@ -411,16 +411,16 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
 
         {/* Info Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <div className="bg-zinc-900 rounded-2xl p-4"><p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Dates</p><p className="text-white font-bold text-sm">{formatDate(selectedEvent.startDate)} — {formatDate(selectedEvent.endDate)}</p></div>
-          {selectedEvent.city && <div className="bg-zinc-900 rounded-2xl p-4"><p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Location</p><p className="text-white font-bold text-sm">{selectedEvent.city}{selectedEvent.provinceState ? `, ${selectedEvent.provinceState}` : ''}</p></div>}
-          <div className="bg-zinc-900 rounded-2xl p-4"><p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Format</p><p className="text-white font-bold text-sm">{selectedEvent.format}</p></div>
-          {selectedEvent.registrationDeadline && <div className="bg-zinc-900 rounded-2xl p-4"><p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Deadline</p><p className="text-white font-bold text-sm">{formatDate(selectedEvent.registrationDeadline)}</p></div>}
+          <div className="bg-zinc-900 rounded-2xl p-4"><p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('events.dates')}</p><p className="text-white font-bold text-sm">{formatDate(selectedEvent.startDate)} — {formatDate(selectedEvent.endDate)}</p></div>
+          {selectedEvent.city && <div className="bg-zinc-900 rounded-2xl p-4"><p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('events.location')}</p><p className="text-white font-bold text-sm">{selectedEvent.city}{selectedEvent.provinceState ? `, ${selectedEvent.provinceState}` : ''}</p></div>}
+          <div className="bg-zinc-900 rounded-2xl p-4"><p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('events.format')}</p><p className="text-white font-bold text-sm">{selectedEvent.format}</p></div>
+          {selectedEvent.registrationDeadline && <div className="bg-zinc-900 rounded-2xl p-4"><p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('events.deadline')}</p><p className="text-white font-bold text-sm">{formatDate(selectedEvent.registrationDeadline)}</p></div>}
         </div>
 
         {/* Divisions */}
         {selectedEvent.divisions && selectedEvent.divisions.length > 0 && (
           <div>
-            <h3 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Divisions</h3>
+            <h3 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">{t('events.divisions')}</h3>
             <div className="flex flex-wrap gap-3">
               {selectedEvent.divisions.map((d: any) => (
                 <div key={d.id} className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2">
@@ -435,7 +435,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
         {/* Packages */}
         {selectedEvent.packages && selectedEvent.packages.length > 0 && (
           <div>
-            <h3 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Packages</h3>
+            <h3 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">{t('events.packages')}</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {selectedEvent.packages.map((pkg: any) => (
                 <div key={pkg.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-2">
@@ -452,12 +452,12 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
         <div className="pt-4">
           {isAuthenticated ? (
             <button onClick={startRegistration} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all text-lg">
-              Register Now
+              {t('events.register_now')}
             </button>
           ) : (
             <div className="text-center space-y-3">
-              <p className="text-zinc-500">Sign in to register for this event.</p>
-              <div className="w-full py-4 bg-zinc-800 text-zinc-500 font-black uppercase tracking-widest rounded-2xl text-center">Sign In Required</div>
+              <p className="text-zinc-500">{t('events.sign_in_to_register')}</p>
+              <div className="w-full py-4 bg-zinc-800 text-zinc-500 font-black uppercase tracking-widest rounded-2xl text-center">{t('events.sign_in_required')}</div>
             </div>
           )}
         </div>
@@ -470,9 +470,9 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
     <div className="space-y-8">
       <div className="text-center space-y-3">
         <h1 className="text-5xl md:text-6xl font-black text-white uppercase italic tracking-tighter">
-          Events & <span className="text-yellow-500">Tournaments</span>
+          {t('events.title')} <span className="text-yellow-500">{t('events.tournaments')}</span>
         </h1>
-        <p className="text-zinc-400 text-lg max-w-2xl mx-auto">Browse upcoming camps, tournaments, and showcases. Register your team or sign up as a player.</p>
+        <p className="text-zinc-400 text-lg max-w-2xl mx-auto">{t('events.browse_desc')}</p>
       </div>
 
       {(() => {
@@ -526,7 +526,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                       <div className="flex items-center gap-2 text-zinc-400"><Users className="w-4 h-4 text-yellow-500/60" /><span>{event.format}</span></div>
                     </div>
                     <div className="w-full py-3 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl flex items-center justify-center gap-2">
-                      View Details <ChevronRight className="w-4 h-4" />
+                      {t('events.view_details')} <ChevronRight className="w-4 h-4" />
                     </div>
                   </div>
                 </div>

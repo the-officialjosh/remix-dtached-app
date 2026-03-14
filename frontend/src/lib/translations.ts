@@ -657,6 +657,9 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'events.reg.verifying': { fr: 'Vérification de vos informations…', en: 'Verifying your information...' },
   'events.reg.complete': { fr: 'Inscription Complète!', en: 'Registration Complete!' },
   'events.reg.complete_desc': { fr: 'Votre inscription est en attente d\'approbation admin.', en: 'Your registration is pending admin approval.' },
+  'events.reg.registered_for': { fr: 'Vous êtes inscrit(e) pour', en: "You're registered for" },
+  'events.reg.division': { fr: 'Division', en: 'Division' },
+  'events.reg.video_placeholder': { fr: 'https://youtube.com/watch?v=... ou lien Hudl', en: 'https://youtube.com/watch?v=... or Hudl link' },
 
   // ─── Media Page ───
   'media.title': { fr: 'Galerie Médias', en: 'Media Gallery' },
