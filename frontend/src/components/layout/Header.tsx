@@ -70,15 +70,17 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
     return () => { document.body.style.overflow = ''; };
   }, [mobileMenuOpen]);
 
-  const navItems = [
-    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy},
-    {id: 'standings', label: t('nav.standings'), icon: Users},
-    {id: 'schedule', label: t('nav.schedule'), icon: Calendar},
-    {id: 'media', label: t('nav.media'), icon: ImageIcon},
-    {id: 'live', label: t('nav.livestream'), icon: Play},
-    {id: 'register', label: 'Events', icon: Plus},
+  const allNavItems = [
+    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy, navFlag: 'navLeaderboard' as keyof typeof flags},
+    {id: 'standings', label: t('nav.standings'), icon: Users, navFlag: 'navStandings' as keyof typeof flags},
+    {id: 'schedule', label: t('nav.schedule'), icon: Calendar, navFlag: 'navSchedule' as keyof typeof flags},
+    {id: 'media', label: t('nav.media'), icon: ImageIcon, navFlag: 'navMedia' as keyof typeof flags},
+    {id: 'live', label: t('nav.livestream'), icon: Play, navFlag: 'navLivestream' as keyof typeof flags},
+    {id: 'register', label: 'Events', icon: Plus, navFlag: 'navEvents' as keyof typeof flags},
     {id: 'contact', label: t('nav.contact'), icon: MessageSquare},
   ];
+
+  const navItems = allNavItems.filter(item => !('navFlag' in item) || flags[item.navFlag!]);
 
   const handleDropdownNav = (tab: string) => {
     setActiveTab(tab);

@@ -69,11 +69,17 @@ export default function AdminSettings() {
   const [inviteRole, setInviteRole] = useState('STAFF');
   const [inviting, setInviting] = useState(false);
 
-  // ─── Feature Toggles ───
+  // ─── Feature Toggles (controls data vs "coming soon") ───
   const [toggles, setToggles] = useState({
     leaderboard: true, standings: true, schedule: true,
     mediaGallery: false, livestream: false, events: true,
     tournamentToggle: false,
+  });
+
+  // ─── Nav Visibility (controls hide from nav entirely) ───
+  const [navToggles, setNavToggles] = useState({
+    leaderboard: true, standings: true, schedule: true,
+    media: true, livestream: true, events: true,
   });
 
   // ─── Platform Config ───
@@ -119,6 +125,15 @@ export default function AdminSettings() {
           events: 'feature.events' in data ? data['feature.events'] === 'true' : prev.events,
           tournamentToggle: 'feature.tournamentToggle' in data ? data['feature.tournamentToggle'] === 'true' : prev.tournamentToggle,
         }));
+        // Nav visibility toggles
+        setNavToggles(prev => ({
+          leaderboard: 'nav.leaderboard' in data ? data['nav.leaderboard'] === 'true' : prev.leaderboard,
+          standings: 'nav.standings' in data ? data['nav.standings'] === 'true' : prev.standings,
+          schedule: 'nav.schedule' in data ? data['nav.schedule'] === 'true' : prev.schedule,
+          media: 'nav.media' in data ? data['nav.media'] === 'true' : prev.media,
+          livestream: 'nav.livestream' in data ? data['nav.livestream'] === 'true' : prev.livestream,
+          events: 'nav.events' in data ? data['nav.events'] === 'true' : prev.events,
+        }));
         // Platform config
         setPlatformConfig(prev => ({
           name: data['platform.name'] || prev.name,
@@ -153,7 +168,15 @@ export default function AdminSettings() {
     const newVal = !toggles[key];
     setToggles(prev => ({ ...prev, [key]: newVal }));
     const ok = await saveSettings({ [`feature.${String(key)}`]: String(newVal) });
-    if (ok) showToast(`${String(key)} ${newVal ? 'shown' : 'hidden'}`);
+    if (ok) showToast(`${String(key)} ${newVal ? 'enabled' : 'coming soon'}`);
+    else showToast('Failed to save', 'err');
+  };
+
+  const toggleNav = async (key: keyof typeof navToggles) => {
+    const newVal = !navToggles[key];
+    setNavToggles(prev => ({ ...prev, [key]: newVal }));
+    const ok = await saveSettings({ [`nav.${String(key)}`]: String(newVal) });
+    if (ok) showToast(`${String(key)} ${newVal ? 'shown in nav' : 'hidden from nav'}`);
     else showToast('Failed to save', 'err');
   };
 
@@ -317,13 +340,42 @@ export default function AdminSettings() {
       {/* ─── Section 3: Feature Visibility ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
         <SectionHeader icon={Eye} title="Feature Visibility" desc="Control which sections are publicly visible" />
+
+        {/* Column headers */}
+        <div className="flex items-center gap-4 px-0 pb-2 border-b border-zinc-700">
+          <span className="flex-1 text-[9px] font-black text-zinc-500 uppercase tracking-widest">Feature</span>
+          <span className="w-28 text-center text-[9px] font-black text-zinc-500 uppercase tracking-widest">Show in Nav</span>
+          <span className="w-28 text-center text-[9px] font-black text-zinc-500 uppercase tracking-widest">Enable Data</span>
+        </div>
+
+        {/* Feature rows with dual toggles */}
         <div className="space-y-0">
-          <ToggleRow label="Leaderboard" value={toggles.leaderboard} onToggle={() => toggleFeature('leaderboard')} />
-          <ToggleRow label="Standings" value={toggles.standings} onToggle={() => toggleFeature('standings')} />
-          <ToggleRow label="Schedule" value={toggles.schedule} onToggle={() => toggleFeature('schedule')} />
-          <ToggleRow label="Media Gallery" value={toggles.mediaGallery} onToggle={() => toggleFeature('mediaGallery')} />
-          <ToggleRow label="Livestream" value={toggles.livestream} onToggle={() => toggleFeature('livestream')} />
-          <ToggleRow label="Events" value={toggles.events} onToggle={() => toggleFeature('events')} />
+          {[
+            { label: 'Leaderboard', featureKey: 'leaderboard' as keyof typeof toggles, navKey: 'leaderboard' as keyof typeof navToggles },
+            { label: 'Standings', featureKey: 'standings' as keyof typeof toggles, navKey: 'standings' as keyof typeof navToggles },
+            { label: 'Schedule', featureKey: 'schedule' as keyof typeof toggles, navKey: 'schedule' as keyof typeof navToggles },
+            { label: 'Media Gallery', featureKey: 'mediaGallery' as keyof typeof toggles, navKey: 'media' as keyof typeof navToggles },
+            { label: 'Livestream', featureKey: 'livestream' as keyof typeof toggles, navKey: 'livestream' as keyof typeof navToggles },
+            { label: 'Events', featureKey: 'events' as keyof typeof toggles, navKey: 'events' as keyof typeof navToggles },
+          ].map(row => (
+            <div key={row.label} className="flex items-center gap-4 py-3 border-b border-zinc-800/50 last:border-b-0">
+              <span className="flex-1 text-sm text-zinc-300 font-medium">{row.label}</span>
+              <div className="w-28 flex justify-center">
+                <button onClick={() => toggleNav(row.navKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${navToggles[row.navKey] ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                  {navToggles[row.navKey] ? <><Eye className="w-3 h-3" /> Visible</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
+                </button>
+              </div>
+              <div className="w-28 flex justify-center">
+                <button onClick={() => toggleFeature(row.featureKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${toggles[row.featureKey] ? 'bg-blue-500/10 text-blue-400' : 'bg-amber-500/10 text-amber-400'}`}>
+                  {toggles[row.featureKey] ? 'Live' : 'Coming Soon'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Tournament toggle — standalone */}
+        <div className="pt-3 border-t border-zinc-700">
           <ToggleRow label="7v7 / Flag Toggle" desc="Show the 7v7 / Flag tournament type toggle in the header" value={toggles.tournamentToggle} onToggle={() => toggleFeature('tournamentToggle')} />
         </div>
       </section>

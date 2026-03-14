@@ -122,7 +122,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       label: t('admin.system') || 'System',
       items: [
         { key: 'users', label: t('admin.users'), icon: Users },
-        { key: 'support', label: 'Support', icon: MessageSquare, badge: pendingApps },
+        { key: 'support', label: 'Support', icon: MessageSquare },
         { key: 'settings', label: t('admin.settings'), icon: Settings },
       ],
     },

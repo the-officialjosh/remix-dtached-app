@@ -111,7 +111,7 @@ export default function LeaderboardPage({
           ))}
         </div>
 
-        {/* Skeleton Leaderboard Table */}
+        {/* Skeleton Team Standings Table */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -120,6 +120,54 @@ export default function LeaderboardPage({
         >
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-zinc-500 uppercase tracking-widest">{t('schedule.preview')}</h3>
+            <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
+          </div>
+          <div className="bg-zinc-900/30 border border-zinc-800 rounded-2xl overflow-hidden">
+            {/* Header */}
+            <div className="px-5 py-3 bg-zinc-800/30 border-b border-zinc-800 flex items-center gap-4">
+              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-8">#</span>
+              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">Team</span>
+              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-10 text-center">W</span>
+              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-10 text-center">L</span>
+              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-12 text-center">PTS</span>
+            </div>
+            {/* Skeleton rows */}
+            {[1, 2, 3, 4, 5].map((rank, i) => (
+              <motion.div
+                key={rank}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.8 + i * 0.06 }}
+                className="flex items-center gap-4 px-5 py-3.5 border-b border-zinc-800/40 last:border-0"
+              >
+                <span className={cn("text-sm font-black w-8", rank <= 3 ? 'text-yellow-500/40' : 'text-zinc-700')}>{rank}</span>
+                <div className="flex items-center gap-3 flex-1">
+                  <div className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700/30" />
+                  <div className="w-24 h-3 bg-zinc-800 rounded" />
+                </div>
+                <div className="w-10 text-center">
+                  <div className="w-5 h-3 bg-zinc-800 rounded mx-auto" />
+                </div>
+                <div className="w-10 text-center">
+                  <div className="w-5 h-3 bg-zinc-800 rounded mx-auto" />
+                </div>
+                <div className="w-12 text-center">
+                  <div className="w-6 h-3 bg-zinc-800 rounded mx-auto" />
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Skeleton Player Leaderboard Table */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9 }}
+          className="max-w-3xl mx-auto"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-zinc-500 uppercase tracking-widest">Player Leaders</h3>
             <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
           </div>
           <div className="bg-zinc-900/30 border border-zinc-800 rounded-2xl overflow-hidden">
@@ -136,7 +184,7 @@ export default function LeaderboardPage({
                 key={rank}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.8 + i * 0.06 }}
+                transition={{ delay: 1.0 + i * 0.06 }}
                 className="flex items-center gap-4 px-5 py-3.5 border-b border-zinc-800/40 last:border-0"
               >
                 <span className={cn("text-sm font-black w-8", rank <= 3 ? 'text-yellow-500/40' : 'text-zinc-700')}>{rank}</span>

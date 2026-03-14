@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Trophy, Zap, Shield, Star, Search, ChevronRight, MapPin, Calendar,
-  Users, Play, ArrowRight, Flame, Target, Medal, Clock, Sparkles, Camera, Radio
+  Users, Play, ArrowRight, Target, Medal, Clock, Sparkles, Camera, Radio
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -81,17 +81,7 @@ export default function HomePage({
         </div>
 
         <div className="relative h-full flex flex-col items-center justify-center text-center px-6">
-          {/* Event badge */}
-          <motion.div
-            initial={{ opacity: 0, y: -30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="mb-6"
-          >
-            <span className="inline-flex items-center gap-2 px-5 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded-full text-yellow-500 text-[10px] font-black uppercase tracking-[0.3em] backdrop-blur-sm">
-              <Flame className="w-3.5 h-3.5" /> {t('home.hero.edition')} • Montréal
-            </span>
-          </motion.div>
+
 
           {/* Main title — static Dtached branding */}
           <motion.h1
