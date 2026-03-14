@@ -289,6 +289,11 @@ public class TeamOnboardingService {
 
         request = onboardingRequestRepository.save(request);
         log.info("📋 TEAM ONBOARDING REQUEST submitted: {} by {}", request.getTeamName(), request.getCoachEmail());
+
+        // Send confirmation email to the coach
+        String contactName = (request.getCoachFirstName() + " " + request.getCoachLastName()).trim();
+        emailService.sendTeamInterestConfirmation(request.getCoachEmail(), contactName, request.getTeamName());
+
         return request;
     }
 

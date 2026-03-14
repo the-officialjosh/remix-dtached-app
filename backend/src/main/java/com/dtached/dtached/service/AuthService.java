@@ -136,6 +136,8 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
 
+        emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
+
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
         String token = jwtService.generateToken(user.getEmail(), roleName);
 
@@ -155,6 +157,9 @@ public class AuthService {
         user.setConfirmationToken(null);
         user.setConfirmationExpiresAt(null);
         userRepository.save(user);
+
+        // Send welcome email
+        emailService.sendWelcomeEmail(user.getEmail(), user.getFirstName(), null);
 
         String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
         String token = jwtService.generateToken(user.getEmail(), roleName);
@@ -255,6 +260,8 @@ public class AuthService {
         user.setPasswordResetToken(null);
         user.setPasswordResetExpiresAt(null);
         userRepository.save(user);
+
+        emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
     }
 
     private AuthResponse buildResponse(User user, String token) {
