@@ -21,6 +21,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final com.dtached.dtached.service.TotpService totpService;
+    private final com.dtached.dtached.service.OAuthService oAuthService;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
@@ -127,5 +128,15 @@ public class AuthController {
         }
         authService.revokeAllSessions(authentication.getName());
         return ResponseEntity.ok(Map.of("message", "All sessions have been revoked. Please log in again."));
+    }
+
+    // ── OAuth2 Social Login ──────────────────────────────────────
+
+    @PostMapping("/oauth/google")
+    public ResponseEntity<AuthResponse> googleLogin(@RequestBody com.dtached.dtached.dto.OAuthRequest request) {
+        if (request.getIdToken() == null || request.getIdToken().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(oAuthService.loginWithGoogle(request.getIdToken()));
     }
 }

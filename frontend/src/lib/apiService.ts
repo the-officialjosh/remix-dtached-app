@@ -112,6 +112,8 @@ export const api = {
       request('POST', '/auth/change-password', { body }),
     revokeSessions: () =>
       request('POST', '/auth/revoke-sessions'),
+    oauthGoogle: (body: { idToken: string }) =>
+      request<{ token: string; [key: string]: unknown }>('POST', '/auth/oauth/google', { body, noAuth: true }),
   },
 
   // ── Profile ──────────────────────────────────────────────────

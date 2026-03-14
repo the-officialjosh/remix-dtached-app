@@ -24,12 +24,12 @@
 
 ## 🟡 Priority 2 — OAuth2 Social Login
 
-- [ ] **Google Sign-In**
-  - [ ] Create Google Cloud OAuth2 credentials
-  - [ ] Backend: Google token verification endpoint
-  - [ ] Add `auth_provider` + `provider_id` columns to `users` (migration)
-  - [ ] Frontend: Google sign-in button on LoginPage
-  - [ ] Auto-create user on first social login → role selection flow
+- [x] **Google Sign-In**
+  - [ ] Create Google Cloud OAuth2 credentials (env var: `app.oauth.google.client-id`)
+  - [x] Backend: Google token verification endpoint (`POST /api/auth/oauth/google`)
+  - [x] Add `auth_provider` + `provider_id` columns to `users` (V31 migration)
+  - [x] Frontend: Google sign-in button on LoginPage
+  - [x] Auto-create user on first social login → role selection flow
 - [ ] **Apple Sign-In**
   - [ ] Register app with Apple Developer
   - [ ] Backend: Apple ID token verification endpoint

@@ -1,6 +1,7 @@
 package com.dtached.dtached.repository;
 
 import com.dtached.dtached.model.User;
+import com.dtached.dtached.model.enums.AuthProvider;
 import com.dtached.dtached.model.enums.UserRole;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -16,6 +17,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
     Optional<User> findByConfirmationToken(String confirmationToken);
     Optional<User> findByPasswordResetToken(String passwordResetToken);
+    Optional<User> findByAuthProviderAndProviderId(AuthProvider authProvider, String providerId);
     List<User> findByRole(UserRole role);
 
     @Query(value = "SELECT * FROM users u WHERE " +
