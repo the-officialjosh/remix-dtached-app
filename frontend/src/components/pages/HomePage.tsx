@@ -82,8 +82,6 @@ export default function HomePage({
 
         <div className="relative h-full flex flex-col items-center justify-center text-center px-6">
 
-
-
           {/* Main title — static Dtached branding */}
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
