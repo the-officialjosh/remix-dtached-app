@@ -42,9 +42,9 @@ export default function EventManagement() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ ...EMPTY_FORM });
-  const [divForm, setDivForm] = useState({ name: '', ageGroup: '', maxTeams: '', format: '' });
+  const [divForm, setDivForm] = useState({ name: '', nameFr: '', ageGroup: '', maxTeams: '', format: '' });
   const [fieldForm, setFieldForm] = useState({ name: '', location: '', capacity: '', surfaceType: 'GRASS' });
-  const [pkgForm, setPkgForm] = useState({ name: '', price: '', description: '' });
+  const [pkgForm, setPkgForm] = useState({ name: '', nameFr: '', price: '', description: '', descriptionFr: '' });
   const [saving, setSaving] = useState(false);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({ name: '', nameFr: '', description: '', descriptionFr: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '' });
@@ -188,7 +188,7 @@ export default function EventManagement() {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ ...divForm, maxTeams: divForm.maxTeams ? parseInt(divForm.maxTeams) : null })
     });
-    setDivForm({ name: '', ageGroup: '', maxTeams: '', format: '' });
+    setDivForm({ name: '', nameFr: '', ageGroup: '', maxTeams: '', format: '' });
     fetchEventDetail(eventId);
   };
 
@@ -232,7 +232,7 @@ export default function EventManagement() {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ ...pkgForm, price: pkgForm.price ? parseFloat(pkgForm.price) : 0 })
     });
-    setPkgForm({ name: '', price: '', description: '' });
+    setPkgForm({ name: '', nameFr: '', price: '', description: '', descriptionFr: '' });
     fetchEventDetail(eventId);
   };
 
@@ -566,6 +566,7 @@ export default function EventManagement() {
                     </div>
                     <div className="flex gap-2 mt-3">
                       <input placeholder="Division Name" value={divForm.name} onChange={e => setDivForm({...divForm, name: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
+                      <input placeholder="Nom (FR)" value={divForm.nameFr} onChange={e => setDivForm({...divForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
                       <input placeholder="Age Group" value={divForm.ageGroup} onChange={e => setDivForm({...divForm, ageGroup: e.target.value})} className="w-28 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
                       <button onClick={() => addDivision(event.id)} disabled={!divForm.name} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40"><Plus className="w-3.5 h-3.5"/></button>
                     </div>
@@ -600,10 +601,12 @@ export default function EventManagement() {
                         </div>
                       ))}
                     </div>
-                    <div className="flex gap-2 mt-3">
+                    <div className="flex gap-2 mt-3 flex-wrap">
                       <input placeholder="Package Name" value={pkgForm.name} onChange={e => setPkgForm({...pkgForm, name: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
+                      <input placeholder="Nom (FR)" value={pkgForm.nameFr} onChange={e => setPkgForm({...pkgForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
                       <input type="number" step="0.01" placeholder="Price" value={pkgForm.price} onChange={e => setPkgForm({...pkgForm, price: e.target.value})} className="w-24 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
                       <input placeholder="Description" value={pkgForm.description} onChange={e => setPkgForm({...pkgForm, description: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
+                      <input placeholder="Description (FR)" value={pkgForm.descriptionFr} onChange={e => setPkgForm({...pkgForm, descriptionFr: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
                       <button onClick={() => addPackage(event.id)} disabled={!pkgForm.name || !pkgForm.price} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40"><Plus className="w-3.5 h-3.5"/></button>
                     </div>
                   </div>

@@ -224,7 +224,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                     {selectedEvent.divisions.map((d: any) => (
                       <button key={d.id} onClick={() => setForm({...form, divisionId: String(d.id)})}
                         className={cn("p-4 rounded-2xl border-2 transition-all text-left", form.divisionId === String(d.id) ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-700")}>
-                        <p className="text-white font-bold">{d.name}</p>
+                        <p className="text-white font-bold">{language === 'fr' && d.nameFr ? d.nameFr : d.name}</p>
                         {d.ageGroup && <p className="text-zinc-500 text-xs">{d.ageGroup}</p>}
                       </button>
                     ))}
@@ -329,8 +329,8 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                         form.packageId === String(pkg.id) ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-700")}>
                       {pkg.isDefault && <div className="absolute top-2 right-2 px-2 py-0.5 bg-yellow-500 text-black text-[8px] font-black uppercase tracking-widest rounded-full">{t('events.reg.best_value')}</div>}
                       <p className="text-2xl font-black text-yellow-400">${pkg.price}</p>
-                      <p className="text-sm font-bold text-white">{pkg.name}</p>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest leading-relaxed">{pkg.description || includes.join(' + ')}</p>
+                      <p className="text-sm font-bold text-white">{language === 'fr' && pkg.nameFr ? pkg.nameFr : pkg.name}</p>
+                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest leading-relaxed">{(language === 'fr' && pkg.descriptionFr ? pkg.descriptionFr : pkg.description) || includes.join(' + ')}</p>
                     </button>
                   );
                 })}
@@ -424,7 +424,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
             <div className="flex flex-wrap gap-3">
               {selectedEvent.divisions.map((d: any) => (
                 <div key={d.id} className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2">
-                  <span className="text-white font-bold text-sm">{d.name}</span>
+                  <span className="text-white font-bold text-sm">{language === 'fr' && d.nameFr ? d.nameFr : d.name}</span>
                   {d.ageGroup && <span className="text-zinc-500 text-xs ml-2">({d.ageGroup})</span>}
                 </div>
               ))}
@@ -440,8 +440,8 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               {selectedEvent.packages.map((pkg: any) => (
                 <div key={pkg.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-2">
                   <p className="text-2xl font-black text-yellow-400">${pkg.price}</p>
-                  <p className="text-white font-bold">{pkg.name}</p>
-                  <p className="text-zinc-500 text-xs">{pkg.description}</p>
+                  <p className="text-white font-bold">{language === 'fr' && pkg.nameFr ? pkg.nameFr : pkg.name}</p>
+                  <p className="text-zinc-500 text-xs">{language === 'fr' && pkg.descriptionFr ? pkg.descriptionFr : pkg.description}</p>
                 </div>
               ))}
             </div>
