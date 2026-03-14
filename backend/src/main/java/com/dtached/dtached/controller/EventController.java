@@ -85,6 +85,11 @@ public class EventController {
         return ResponseEntity.ok(Map.of("message", "Package deleted"));
     }
 
+    @PutMapping("/packages/{packageId}")
+    public ResponseEntity<?> updatePackage(@PathVariable Long packageId, @RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(eventService.updatePackage(packageId, body));
+    }
+
     // ========== ADMIN: FIELDS ==========
 
     @PostMapping("/{eventId}/fields")

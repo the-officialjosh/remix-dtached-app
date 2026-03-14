@@ -15,7 +15,7 @@
   - [x] Frontend: Real-time strength indicator on registration (`RegisterPage.tsx`)
 - [x] **Session / Token Revocation**
   - [x] Frontend: "Log out everywhere" button in `SecuritySettings.tsx` (all dashboards)
-  - [x] Token version in DB + JWT claims (`POST /api/auth/revoke-sessions`)
+vi  - [x] Token version in DB + JWT claims (`POST /api/auth/revoke-sessions`)
 - [x] **Security Headers**
   - [x] `X-Frame-Options: DENY`
   - [x] `X-Content-Type-Options: nosniff`

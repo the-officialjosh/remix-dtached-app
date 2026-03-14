@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive } from 'lucide-react';
 import { formatStaffRole } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import type { TeamStandings } from '../../types';
@@ -7,7 +7,7 @@ import { API_URL as API } from '../../lib/api';
 
 type Section = 'teams' | 'requests' | 'applications';
 
-const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
+const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamStandings[]; onUpdate: () => void; initialExpandAppId?: number }) => {
   const [section, setSection] = useState<Section>('teams');
   const [editingTeam, setEditingTeam] = useState<any | null>(null);
   const [adminTeams, setAdminTeams] = useState<any[]>([]);
@@ -29,6 +29,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
   const [appFilter, setAppFilter] = useState('ALL');
   const [rejectNotes, setRejectNotes] = useState('');
   const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const [expandedAppId, setExpandedAppId] = useState<number | null>(initialExpandAppId ?? null);
 
   // Staff inspection state
   const [expandedTeamId, setExpandedTeamId] = useState<number | null>(null);
@@ -49,6 +50,14 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
   };
 
   useEffect(() => { refreshTeams(); }, [token]);
+
+  // Auto-switch to applications section when navigating from overview click-through
+  useEffect(() => {
+    if (initialExpandAppId) {
+      setSection('applications');
+      setExpandedAppId(initialExpandAppId);
+    }
+  }, [initialExpandAppId]);
 
   const handleApprove = async (teamId: number) => {
     try {
@@ -175,12 +184,34 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
     } catch { showToast('Failed to approve', 'error'); }
   };
 
+  const approveAndProvision = async (id: number) => {
+    try {
+      const res = await fetch(`${API}/admin/coach-applications/${id}/approve-provision`, { method: 'PUT', headers: authHeaders });
+      if (!res.ok) throw new Error('Failed');
+      const data = await res.json();
+      if (data.teamName) {
+        showToast(`Approved & provisioned team "${data.teamName}" — Tag: ${data.teamTag} | Invite: ${data.inviteCode}`);
+      } else {
+        showToast(data.message || 'Approved (no team to provision)');
+      }
+      loadApplications();
+    } catch { showToast('Failed to approve & provision', 'error'); }
+  };
+
   const rejectApplication = async (id: number) => {
     try {
       const res = await fetch(`${API}/admin/coach-applications/${id}/reject`, { method: 'PUT', headers: authHeaders, body: JSON.stringify({ notes: rejectNotes }) });
       if (!res.ok) throw new Error('Failed');
       showToast('Application rejected'); setRejectingId(null); setRejectNotes(''); loadApplications();
     } catch { showToast('Failed to reject', 'error'); }
+  };
+
+  const archiveApplication = async (id: number) => {
+    try {
+      const res = await fetch(`${API}/admin/coach-applications/${id}/archive`, { method: 'PUT', headers: authHeaders });
+      if (!res.ok) throw new Error('Failed');
+      showToast('Application archived'); loadApplications();
+    } catch { showToast('Failed to archive', 'error'); }
   };
 
   const statusIcon = (status: string) => {
@@ -192,7 +223,9 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
   };
 
   const filteredOnboard = onboardFilter === 'ALL' ? onboardRequests : onboardRequests.filter(a => a.status === onboardFilter);
-  const filteredApps = appFilter === 'ALL' ? applications : applications.filter(a => a.status === appFilter);
+  const filteredApps = appFilter === 'ALL'
+    ? applications.filter(a => a.status !== 'ARCHIVED')
+    : applications.filter(a => a.status === appFilter);
   const pendingOnboard = onboardRequests.filter(r => r.status === 'APPLIED').length;
   const pendingApps = applications.filter(a => a.status === 'APPLIED').length;
 
@@ -542,7 +575,7 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
 
           {/* Filter Tabs */}
           <div className="flex gap-1 bg-zinc-900 border border-zinc-800 rounded-full p-1 w-fit">
-            {['ALL', 'APPLIED', 'APPROVED', 'REJECTED'].map(f => (
+            {['ALL', 'APPLIED', 'APPROVED', 'REJECTED', 'ARCHIVED'].map(f => (
               <button key={f} onClick={() => setAppFilter(f)} className={cn("px-4 py-1.5 text-[9px] font-bold uppercase rounded-full transition-all", appFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{f === 'APPLIED' ? 'Pending' : f[0] + f.slice(1).toLowerCase()}</button>
             ))}
           </div>
@@ -558,14 +591,18 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-2">
               {filteredApps.map((app: any) => {
                 const createdDate = app.createdAt ? new Date(app.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
                 const statusColors = app.status === 'APPROVED'
                   ? 'bg-green-500/10 text-green-400 border-green-500/20'
                   : app.status === 'REJECTED'
                     ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                    : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
+                    : app.status === 'ARCHIVED'
+                      ? 'bg-zinc-600/10 text-zinc-500 border-zinc-600/20'
+                      : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
+
+                const isExpanded = expandedAppId === app.id;
 
                 // Parse structured notes
                 const isTeamInterest = app.notes?.startsWith('[TEAM INTEREST SUBMISSION]');
@@ -594,145 +631,174 @@ const TeamManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate:
                 }
 
                 return (
-                  <div key={app.id} className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 hover:border-zinc-600 transition-all">
-                    {/* Header */}
-                    <div className="flex justify-between items-start mb-4">
-                      <div className="min-w-0">
-                        <h4 className="text-lg font-black text-white italic uppercase tracking-tighter truncate">
-                          {app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || 'Unknown'}
-                        </h4>
-                        <div className="flex items-center gap-2 mt-1 flex-wrap">
-                          {app.teamName && !app.teamName.startsWith('[Contact:') && (
-                            <span className="px-2 py-0.5 bg-yellow-500/10 text-yellow-500 rounded-lg text-[9px] font-black uppercase tracking-wider border border-yellow-500/20">
-                              {app.teamName}
-                            </span>
-                          )}
-                          {createdDate && (
-                            <span className="text-[9px] text-zinc-600">{createdDate}</span>
-                          )}
+                  <div key={app.id} className={cn("border rounded-2xl transition-all", isExpanded ? 'bg-zinc-800/50 border-zinc-600' : 'bg-zinc-800/30 border-zinc-800 hover:border-zinc-700')}>
+                    {/* Accordion Header */}
+                    <button
+                      onClick={() => setExpandedAppId(isExpanded ? null : app.id)}
+                      className="w-full flex items-center justify-between px-5 py-4 text-left"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center shrink-0">
+                          <span className="text-[10px] font-black text-yellow-500">
+                            {(app.fullName || app.firstName || '?')[0].toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-white truncate">
+                            {app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || 'Unknown'}
+                          </p>
+                          <p className="text-[10px] text-zinc-500 truncate">
+                            {app.email}{app.teamName && !app.teamName.startsWith('[Contact:') ? ` · ${app.teamName}` : ''}{app.city ? ` · ${app.city}` : ''}
+                          </p>
                         </div>
                       </div>
-                      <span className={cn("px-2.5 py-1 text-[9px] font-black uppercase rounded-full border shrink-0", statusColors)}>
-                        {app.status === 'APPLIED' ? 'PENDING' : app.status}
-                      </span>
-                    </div>
-
-                    {/* Details */}
-                    <div className="space-y-3">
-                      {/* Coach Contact Card */}
-                      <div className="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/50 space-y-2">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
-                          <Shield className="w-3 h-3" /> Contact Info
-                        </p>
-                        <div className="flex items-center gap-2 text-xs">
-                          <Mail className="w-3 h-3 text-zinc-600 shrink-0" />
-                          <span className="text-zinc-400">{app.email}</span>
-                        </div>
-                        {app.phone && app.phone !== 'No phone' && (
-                          <div className="flex items-center gap-2 text-xs">
-                            <span className="text-zinc-600">📱</span>
-                            <span className="text-zinc-400">{app.phone}</span>
-                          </div>
-                        )}
-                        {(app.city || app.leagueOrOrg) && (
-                          <div className="flex items-center gap-3 flex-wrap">
-                            {app.city && (
-                              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-                                <MapPin className="w-3 h-3 text-zinc-600 shrink-0" />
-                                <span>{app.city}</span>
-                              </div>
-                            )}
-                            {app.leagueOrOrg && (
-                              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-                                <Trophy className="w-3 h-3 text-zinc-600 shrink-0" />
-                                <span>{app.leagueOrOrg}</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        {app.socialOrWebsite && (
-                          <div className="flex items-center gap-2 text-xs">
-                            <span className="text-cyan-500 truncate">{app.socialOrWebsite}</span>
-                          </div>
-                        )}
+                      <div className="flex items-center gap-3 shrink-0">
+                        {createdDate && <span className="text-[9px] text-zinc-600 hidden md:block">{createdDate}</span>}
+                        <span className={cn("px-2 py-0.5 text-[9px] font-black uppercase rounded-full border", statusColors)}>
+                          {app.status === 'APPLIED' ? 'PENDING' : app.status}
+                        </span>
+                        {isExpanded ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
                       </div>
+                    </button>
 
-                      {/* Parsed structured fields (Team Interest) */}
-                      {isTeamInterest && parsedFields.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {parsedFields.map((f, i) => (
-                            <div key={i} className="bg-zinc-900/50 px-3 py-2 rounded-xl border border-zinc-800/50">
-                              <p className="text-[8px] text-zinc-600 uppercase font-bold tracking-widest">{f.label}</p>
-                              <p className="text-xs text-white font-bold mt-0.5">{f.value || '—'}</p>
+                    {/* Accordion Body */}
+                    {isExpanded && (
+                      <div className="px-5 pb-5 space-y-4 border-t border-zinc-800">
+                        {/* Contact Info */}
+                        <div className="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/50 space-y-2 mt-4">
+                          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
+                            <Shield className="w-3 h-3" /> Contact Info
+                          </p>
+                          <div className="flex items-center gap-2 text-xs">
+                            <Mail className="w-3 h-3 text-zinc-600 shrink-0" />
+                            <span className="text-zinc-400">{app.email}</span>
+                          </div>
+                          {app.phone && app.phone !== 'No phone' && (
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="text-zinc-600">📱</span>
+                              <span className="text-zinc-400">{app.phone}</span>
                             </div>
-                          ))}
+                          )}
+                          {(app.city || app.leagueOrOrg) && (
+                            <div className="flex items-center gap-3 flex-wrap">
+                              {app.city && (
+                                <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                                  <MapPin className="w-3 h-3 text-zinc-600 shrink-0" />
+                                  <span>{app.city}</span>
+                                </div>
+                              )}
+                              {app.leagueOrOrg && (
+                                <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                                  <Trophy className="w-3 h-3 text-zinc-600 shrink-0" />
+                                  <span>{app.leagueOrOrg}</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          {app.socialOrWebsite && (
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="text-cyan-500 truncate">{app.socialOrWebsite}</span>
+                            </div>
+                          )}
                         </div>
-                      )}
 
-                      {/* Achievements */}
-                      {achievementsBlock && (
-                        <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                          <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🏆 Achievements</p>
-                          <p className="text-xs text-zinc-400 whitespace-pre-wrap">{achievementsBlock}</p>
-                        </div>
-                      )}
-
-                      {/* Strengths */}
-                      {strengthsBlock && (
-                        <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                          <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">💪 Strengths & Notable Players</p>
-                          <p className="text-xs text-zinc-400 whitespace-pre-wrap">{strengthsBlock}</p>
-                        </div>
-                      )}
-
-                      {/* Game Film */}
-                      {gameFilmBlock && (
-                        <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                          <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🎬 Game Film</p>
-                          <p className="text-xs text-cyan-500 whitespace-pre-wrap break-all">{gameFilmBlock}</p>
-                        </div>
-                      )}
-
-                      {/* Fallback: raw notes for non-team-interest submissions */}
-                      {!isTeamInterest && app.notes && (
-                        <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                          <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Notes</p>
-                          <p className="text-xs text-zinc-400 whitespace-pre-wrap">{app.notes}</p>
-                        </div>
-                      )}
-
-                      {/* Admin rejection notes */}
-                      {app.adminNotes && app.status === 'REJECTED' && (
-                        <div className="bg-red-500/5 border border-red-500/10 px-3 py-2 rounded-lg">
-                          <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">Rejection Reason</p>
-                          <p className="text-xs text-red-400/80">{app.adminNotes}</p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Actions */}
-                    {app.status === 'APPLIED' && (
-                      <div className="flex gap-2 pt-4 mt-4 border-t border-zinc-800/50">
-                        <button
-                          onClick={() => approveApplication(app.id)}
-                          className="flex items-center gap-1.5 px-4 py-2.5 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
-                        >
-                          <CheckCircle className="w-3.5 h-3.5" /> Approve
-                        </button>
-                        {rejectingId === app.id ? (
-                          <div className="flex-1 flex gap-2">
-                            <input placeholder="Rejection notes..." value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white" />
-                            <button onClick={() => rejectApplication(app.id)} className="px-3 py-1.5 bg-red-500 text-white text-[10px] font-bold uppercase rounded-lg">Confirm</button>
-                            <button onClick={() => { setRejectingId(null); setRejectNotes(''); }} className="px-3 py-1.5 text-zinc-500 text-[10px] font-bold uppercase">Cancel</button>
+                        {/* Parsed structured fields (Team Interest) */}
+                        {isTeamInterest && parsedFields.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {parsedFields.map((f, i) => (
+                              <div key={i} className="bg-zinc-900/50 px-3 py-2 rounded-xl border border-zinc-800/50">
+                                <p className="text-[8px] text-zinc-600 uppercase font-bold tracking-widest">{f.label}</p>
+                                <p className="text-xs text-white font-bold mt-0.5">{f.value || '—'}</p>
+                              </div>
+                            ))}
                           </div>
-                        ) : (
-                          <button
-                            onClick={() => setRejectingId(app.id)}
-                            className="flex items-center gap-1.5 px-4 py-2.5 bg-red-500/10 text-red-400 text-xs font-bold uppercase rounded-xl border border-red-500/20 hover:bg-red-500/20 transition-all"
-                          >
-                            <XCircle className="w-3.5 h-3.5" /> Reject
-                          </button>
                         )}
+
+                        {achievementsBlock && (
+                          <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
+                            <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🏆 Achievements</p>
+                            <p className="text-xs text-zinc-400 whitespace-pre-wrap">{achievementsBlock}</p>
+                          </div>
+                        )}
+                        {strengthsBlock && (
+                          <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
+                            <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">💪 Strengths & Notable Players</p>
+                            <p className="text-xs text-zinc-400 whitespace-pre-wrap">{strengthsBlock}</p>
+                          </div>
+                        )}
+                        {gameFilmBlock && (
+                          <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
+                            <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🎬 Game Film</p>
+                            <p className="text-xs text-cyan-500 whitespace-pre-wrap break-all">{gameFilmBlock}</p>
+                          </div>
+                        )}
+
+                        {/* Fallback: raw notes */}
+                        {!isTeamInterest && app.notes && (
+                          <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
+                            <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Notes</p>
+                            <p className="text-xs text-zinc-400 whitespace-pre-wrap">{app.notes}</p>
+                          </div>
+                        )}
+
+                        {/* Admin rejection notes */}
+                        {app.adminNotes && app.status === 'REJECTED' && (
+                          <div className="bg-red-500/5 border border-red-500/10 px-3 py-2 rounded-lg">
+                            <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">Rejection Reason</p>
+                            <p className="text-xs text-red-400/80">{app.adminNotes}</p>
+                          </div>
+                        )}
+
+                        {/* Actions */}
+                        <div className="flex gap-2 pt-3 border-t border-zinc-800/50 flex-wrap">
+                          {/* Approve — only for APPLIED */}
+                          {app.status === 'APPLIED' && (
+                            <>
+                              <button
+                                onClick={() => approveApplication(app.id)}
+                                className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
+                              >
+                                <CheckCircle className="w-3.5 h-3.5" /> Approve
+                              </button>
+                              {app.teamName && app.teamName.trim() !== '' && (
+                                <button
+                                  onClick={() => approveAndProvision(app.id)}
+                                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-500/10 text-amber-400 text-xs font-bold uppercase rounded-xl border border-amber-500/20 hover:bg-amber-500/20 transition-all"
+                                >
+                                  <CheckCircle className="w-3.5 h-3.5" /> Approve & Provision Team
+                                </button>
+                              )}
+                            </>
+                          )}
+
+                          {/* Reject — for APPLIED, or Revoke — for APPROVED */}
+                          {(app.status === 'APPLIED' || app.status === 'APPROVED') && (
+                            rejectingId === app.id ? (
+                              <div className="flex-1 flex gap-2">
+                                <input placeholder={app.status === 'APPROVED' ? 'Reason for revoking...' : 'Rejection notes...'} value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                                <button onClick={() => rejectApplication(app.id)} className="px-3 py-1.5 bg-red-500 text-white text-[10px] font-bold uppercase rounded-lg">Confirm</button>
+                                <button onClick={() => { setRejectingId(null); setRejectNotes(''); }} className="px-3 py-1.5 text-zinc-500 text-[10px] font-bold uppercase">Cancel</button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => setRejectingId(app.id)}
+                                className="flex items-center gap-1.5 px-4 py-2 bg-red-500/10 text-red-400 text-xs font-bold uppercase rounded-xl border border-red-500/20 hover:bg-red-500/20 transition-all"
+                              >
+                                <XCircle className="w-3.5 h-3.5" /> {app.status === 'APPROVED' ? 'Revoke' : 'Reject'}
+                              </button>
+                            )
+                          )}
+
+                          {/* Archive — for any non-archived */}
+                          {app.status !== 'ARCHIVED' && (
+                            <button
+                              onClick={() => archiveApplication(app.id)}
+                              className="flex items-center gap-1.5 px-4 py-2 bg-zinc-700/30 text-zinc-500 text-xs font-bold uppercase rounded-xl border border-zinc-700/30 hover:bg-zinc-700/50 hover:text-zinc-300 transition-all ml-auto"
+                            >
+                              <Archive className="w-3.5 h-3.5" /> Archive
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

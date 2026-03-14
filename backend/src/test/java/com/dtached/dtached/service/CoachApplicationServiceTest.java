@@ -25,6 +25,9 @@ class CoachApplicationServiceTest {
 
     @Mock private CoachApplicationRepository applicationRepo;
     @Mock private UserRepository userRepo;
+    @Mock private AuditService auditService;
+    @Mock private TeamOnboardingService teamOnboardingService;
+    @Mock private NotificationService notificationService;
     @InjectMocks private CoachApplicationService service;
 
     private User buildUser(Long id, String email) {

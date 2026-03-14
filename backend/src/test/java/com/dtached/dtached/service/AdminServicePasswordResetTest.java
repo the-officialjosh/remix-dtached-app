@@ -23,6 +23,7 @@ class AdminServicePasswordResetTest {
 
     @Mock private UserRepository userRepository;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private AuditService auditService;
 
     @InjectMocks private AdminService adminService;
 

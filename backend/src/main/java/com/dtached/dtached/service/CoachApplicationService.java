@@ -5,7 +5,10 @@ import com.dtached.dtached.model.User;
 import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.CoachApplicationRepository;
 import com.dtached.dtached.repository.UserRepository;
+import com.dtached.dtached.dto.OnboardingResultDTO;
+import com.dtached.dtached.dto.TeamOnboardingDTO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,10 +18,14 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CoachApplicationService {
 
     private final CoachApplicationRepository applicationRepo;
     private final UserRepository userRepo;
+    private final AuditService auditService;
+    private final TeamOnboardingService teamOnboardingService;
+    private final NotificationService notificationService;
 
     /**
      * Submit a new coach/team-manager application.
@@ -117,7 +124,57 @@ public class CoachApplicationService {
             userRepo.save(user);
         }
 
+        auditService.logAction("COACH_APPLICATIONS", app.getId(), "APPROVE", null, null,
+                "Approved coach application for: " + app.getFullName() + " (" + app.getEmail() + ")");
+
+        // Notify the coach
+        if (user != null) {
+            notificationService.send(user.getId(), "COACH_APPROVED",
+                    "Your coach application has been approved!",
+                    "You now have coach access on Dtached. You can create or join a team.",
+                    null);
+        }
+
         return app;
+    }
+
+    /**
+     * Admin: approve and auto-provision a team from the application data.
+     * Used when the application contains team info (team name, city, etc.).
+     */
+    @Transactional
+    public Map<String, Object> approveAndProvision(Long applicationId) {
+        CoachApplication app = approve(applicationId);
+
+        if (app.getTeamName() == null || app.getTeamName().isBlank()) {
+            return Map.of("message", "Approved (no team to provision)", "applicationId", app.getId());
+        }
+
+        // Build provisioning DTO from application data
+        TeamOnboardingDTO dto = new TeamOnboardingDTO();
+        dto.setTeamName(app.getTeamName());
+        dto.setCoachEmail(app.getEmail());
+        dto.setCity(app.getCity());
+
+        try {
+            OnboardingResultDTO result = teamOnboardingService.provisionTeam(dto);
+            log.info("✅ AUTO-PROVISIONED team '{}' from coach app #{}", result.getTeamName(), app.getId());
+
+            return Map.of(
+                    "message", "Approved & team provisioned",
+                    "applicationId", app.getId(),
+                    "teamId", result.getTeamId(),
+                    "teamName", result.getTeamName(),
+                    "teamTag", result.getTeamTag(),
+                    "inviteCode", result.getInviteCode()
+            );
+        } catch (Exception e) {
+            log.warn("⚠️ Coach app #{} approved but team provisioning failed: {}", app.getId(), e.getMessage());
+            return Map.of(
+                    "message", "Approved but team provisioning failed: " + e.getMessage(),
+                    "applicationId", app.getId()
+            );
+        }
     }
 
     /**
@@ -128,9 +185,34 @@ public class CoachApplicationService {
         CoachApplication app = applicationRepo.findById(applicationId)
                 .orElseThrow(() -> new RuntimeException("Application not found"));
 
+        // If revoking an approved application, downgrade user role
+        if ("APPROVED".equals(app.getStatus()) && app.getUser() != null) {
+            User user = app.getUser();
+            user.setRole(UserRole.PLAYER);
+            userRepo.save(user);
+        }
+
         app.setStatus("REJECTED");
         app.setAdminNotes(adminNotes);
         app.setReviewedAt(LocalDateTime.now());
-        return applicationRepo.save(app);
+        CoachApplication saved = applicationRepo.save(app);
+        auditService.logAction("COACH_APPLICATIONS", saved.getId(), "REJECT", null, null,
+                "Rejected coach application for: " + saved.getFullName() + " (" + saved.getEmail() + ")" + (adminNotes != null ? " — " + adminNotes : ""));
+        return saved;
+    }
+
+    /**
+     * Admin: archive an application (hide from default view).
+     */
+    @Transactional
+    public CoachApplication archive(Long applicationId) {
+        CoachApplication app = applicationRepo.findById(applicationId)
+                .orElseThrow(() -> new RuntimeException("Application not found"));
+        app.setStatus("ARCHIVED");
+        app.setReviewedAt(LocalDateTime.now());
+        CoachApplication saved = applicationRepo.save(app);
+        auditService.logAction("COACH_APPLICATIONS", saved.getId(), "ARCHIVE", null, null,
+                "Archived coach application for: " + saved.getFullName());
+        return saved;
     }
 }

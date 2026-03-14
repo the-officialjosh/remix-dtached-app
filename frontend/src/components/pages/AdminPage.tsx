@@ -197,7 +197,7 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse }: {
 }
 
 // ── Overview Dashboard ──
-function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: DashStats | null; onNavigate: (tab: SubTab) => void; t: (key: string) => string }) {
+function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStats: DashStats | null; onNavigate: (tab: SubTab) => void; t: (key: string) => string; onExpandApp: (id: number) => void }) {
   const token = localStorage.getItem('dtached_token');
   const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
   const [pendingApps, setPendingApps] = useState<CoachApp[]>([]);
@@ -429,13 +429,20 @@ function OverviewDashboard({ dashStats, onNavigate, t }: { dashStats: DashStats 
           ) : (
             <div className="space-y-1">
               {pendingApps.map((app) => (
-                <div key={app.id} className="flex items-center justify-between py-2 border-b border-zinc-800/30 last:border-b-0">
+                <button
+                  key={app.id}
+                  onClick={() => onExpandApp(app.id)}
+                  className="w-full flex items-center justify-between py-2 border-b border-zinc-800/30 last:border-b-0 text-left hover:bg-zinc-800/30 px-2 rounded-lg transition-colors"
+                >
                   <div className="min-w-0">
                     <p className="text-xs text-white font-bold truncate">{app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || app.email}</p>
                     <p className="text-[9px] text-zinc-600 truncate">{app.email}{app.teamName ? ` · ${app.teamName}` : ''}{app.city ? ` · ${app.city}` : ''}</p>
                   </div>
-                  <span className="text-[9px] text-zinc-700 shrink-0">{timeAgo(app.createdAt)}</span>
-                </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[9px] text-zinc-700">{timeAgo(app.createdAt)}</span>
+                    <ArrowRight className="w-3 h-3 text-zinc-700" />
+                  </div>
+                </button>
               ))}
             </div>
           )}
@@ -480,6 +487,7 @@ export default function AdminPage({
   const { t } = useLanguage();
   const [dashStats, setDashStats] = useState<DashStats | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [expandAppId, setExpandAppId] = useState<number | undefined>(undefined);
   const token = localStorage.getItem('dtached_token');
   const currentTab = (adminSubTab || 'overview') as SubTab;
 
@@ -543,10 +551,14 @@ export default function AdminPage({
 
         {/* Tab content */}
         {currentTab === 'overview' ? (
-          <OverviewDashboard dashStats={dashStats} onNavigate={setAdminSubTab} t={t} />
+          <OverviewDashboard dashStats={dashStats} onNavigate={setAdminSubTab} t={t} onExpandApp={(id) => {
+            setExpandAppId(id);
+            setAdminSubTab('teams');
+            setTimeout(() => document.querySelector<HTMLButtonElement>('[data-section="applications"]')?.click(), 100);
+          }} />
         ) : (
           <div className="bg-zinc-900/30 border border-zinc-800/50 rounded-2xl p-6 md:p-8">
-            {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} />}
+            {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} initialExpandAppId={expandAppId} />}
             {currentTab === 'requests' && <RequestApprovals />}
             {currentTab === 'matches' && <MatchApprovals />}
             {currentTab === 'movements' && <RosterMovementLog />}
