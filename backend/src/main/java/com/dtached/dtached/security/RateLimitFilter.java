@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -21,7 +22,14 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Component
 @Slf4j
-public class RateLimitFilter extends OncePerRequestFilter {
+public class RateLimitFilter extends OncePerRequestFilter implements Ordered {
+
+    private static final int FILTER_ORDER = Ordered.HIGHEST_PRECEDENCE + 5;
+
+    @Override
+    public int getOrder() {
+        return FILTER_ORDER;
+    }
 
     /** path → {capacity, refill period in seconds} */
     private record RateConfig(int capacity, long periodSeconds) {}
