@@ -3,6 +3,7 @@ import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, Ale
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
+import SecuritySettings from '../shared/SecuritySettings';
 
 /* ─── Reusable sub-components (top-level to avoid re-mount on parent re-render) ─── */
 
@@ -296,6 +297,9 @@ export default function AdminSettings() {
           </button>
         </div>
       </section>
+
+      {/* ─── Section: Two-Factor Auth & Passkeys ─── */}
+      <SecuritySettings />
 
       {/* ─── Section 1: Platform Configuration ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">

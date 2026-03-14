@@ -3,6 +3,7 @@ import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye,
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
 import { formatRole } from '../../../lib/utils';
+import SecuritySettings from '../../shared/SecuritySettings';
 
 /* ─── Shared UI Components ─── */
 const SectionHeader = ({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) => (
@@ -223,6 +224,9 @@ export default function SettingsTab({ team }: { team: any }) {
           </button>
         </form>
       </section>
+
+      {/* ─── Two-Factor Auth & Passkeys ─── */}
+      <SecuritySettings />
 
       {/* ─── Notifications ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">

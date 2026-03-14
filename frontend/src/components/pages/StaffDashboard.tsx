@@ -7,10 +7,11 @@ import { formatRole } from '../../lib/utils';
 import {
   LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield, ShieldCheck,
   AlertTriangle, Search, Eye, TrendingUp, Activity, CheckCircle, XCircle,
-  Clock, Clipboard, Lock, Menu, X
+  Clock, Clipboard, Lock, Menu, X, Settings
 } from 'lucide-react';
+import SecuritySettings from '../shared/SecuritySettings';
 
-type StaffTab = 'overview' | 'players' | 'teams' | 'games';
+type StaffTab = 'overview' | 'players' | 'teams' | 'games' | 'settings';
 
 /* ─── Stat Card ─── */
 function StatCard({ label, value, icon: Icon, color, onClick }: {
@@ -57,6 +58,12 @@ export default function StaffDashboard() {
         { key: 'players' as StaffTab, label: t('staff.players'), icon: UserCheck },
         { key: 'teams' as StaffTab, label: t('staff.teams'), icon: Trophy },
         { key: 'games' as StaffTab, label: t('staff.games'), icon: Gamepad2 },
+      ],
+    },
+    {
+      label: 'Account',
+      items: [
+        { key: 'settings' as StaffTab, label: 'Settings', icon: Settings },
       ],
     },
   ];
@@ -459,6 +466,13 @@ export default function StaffDashboard() {
         </div>
       )
       }
+
+      {/* ═══ SETTINGS ═══ */}
+      {tab === 'settings' && (
+        <div className="space-y-6">
+          <SecuritySettings />
+        </div>
+      )}
         </div>
       </div>
     </div>
