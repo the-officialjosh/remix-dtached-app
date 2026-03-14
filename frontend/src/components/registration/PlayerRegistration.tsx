@@ -254,7 +254,10 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
               <input placeholder={t('reg.first_name')} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" value={formData.first_name || ''} onChange={e => setFormData({...formData, first_name: e.target.value})} />
               <input placeholder={t('reg.middle_name')} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" value={formData.middle_name || ''} onChange={e => setFormData({...formData, middle_name: e.target.value})} />
               <input placeholder={t('reg.last_name')} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" value={formData.last_name || ''} onChange={e => setFormData({...formData, last_name: e.target.value})} />
-              <input type={formData.dob ? 'date' : 'text'} placeholder={t('reg.dob')} onFocus={e => { e.target.type = 'date'; }} onBlur={e => { if (!e.target.value) e.target.type = 'text'; }} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", formData.dob ? "text-white" : "text-zinc-500")} value={formData.dob || ''} onChange={e => setFormData({...formData, dob: e.target.value})} />
+              <div className="relative">
+                <input type="date" className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl w-full", formData.dob ? "text-white" : "text-zinc-500")} value={formData.dob || ''} onChange={e => setFormData({...formData, dob: e.target.value})} max={new Date().toISOString().split('T')[0]} />
+                {!formData.dob && <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none">{t('reg.dob')}</span>}
+              </div>
               <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", formData.gender ? "text-white" : "text-zinc-500")} value={formData.gender} onChange={e => setFormData({...formData, gender: e.target.value})}>
                 <option value="" disabled>{t('reg.gender.select')}</option>
                 <option value="Boy">{t('reg.gender.male')}</option>
