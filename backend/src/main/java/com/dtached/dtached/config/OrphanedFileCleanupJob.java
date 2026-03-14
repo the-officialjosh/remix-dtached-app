@@ -2,6 +2,7 @@ package com.dtached.dtached.config;
 
 import com.dtached.dtached.repository.PlayerRepository;
 import com.dtached.dtached.repository.TeamRepository;
+import com.dtached.dtached.repository.EventRepository;
 import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.service.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,9 @@ import java.util.Set;
 /**
  * Scheduled job to clean up orphaned files in the bucket.
  * Runs daily at 3 AM — deletes any bucket file not referenced by a DB record.
+ *
+ * IMPORTANT: Every model field that stores a bucket file URL must be included
+ * in the referencedKeys collection below, otherwise files will be deleted.
  */
 @Component
 @RequiredArgsConstructor
@@ -26,6 +30,7 @@ public class OrphanedFileCleanupJob {
     private final UserRepository userRepository;
     private final PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
+    private final EventRepository eventRepository;
 
     @Scheduled(cron = "0 0 3 * * *") // Every day at 3:00 AM
     public void cleanupOrphanedFiles() {
@@ -33,7 +38,8 @@ public class OrphanedFileCleanupJob {
 
         log.info("Starting orphaned file cleanup...");
 
-        // 1. Collect all referenced file keys from the database
+        // 1. Collect ALL referenced file keys from the database
+        //    Every URL field that stores bucket file references must be listed here.
         Set<String> referencedKeys = new HashSet<>();
 
         userRepository.findAll().forEach(user -> {
@@ -42,10 +48,17 @@ public class OrphanedFileCleanupJob {
 
         playerRepository.findAll().forEach(player -> {
             extractKey(player.getPhotoUrl(), referencedKeys);
+            extractKey(player.getPlayerPhotoUrl(), referencedKeys);
+            extractKey(player.getVideoUrl(), referencedKeys);
         });
 
         teamRepository.findAll().forEach(team -> {
             extractKey(team.getLogoUrl(), referencedKeys);
+            extractKey(team.getBannerUrl(), referencedKeys);
+        });
+
+        eventRepository.findAll().forEach(event -> {
+            extractKey(event.getBannerUrl(), referencedKeys);
         });
 
         // 2. List all keys in the bucket
