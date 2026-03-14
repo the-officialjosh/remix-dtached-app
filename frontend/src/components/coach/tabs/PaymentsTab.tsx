@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CreditCard, Download, Receipt } from 'lucide-react';
+import { AlertCircle, CreditCard, Download, Receipt, CheckSquare, Square } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
-import { calculateTax } from '../../../lib/tax';
 import PaymentConfirmModal from '../../shared/PaymentConfirmModal';
 
 type PaymentTab = 'cards' | 'events' | 'history';
@@ -16,6 +15,10 @@ export default function PaymentsTab({ team }: { team: any }) {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [payModal, setPayModal] = useState<{ type: 'player-card' | 'team-entry'; playerId?: number } | null>(null);
   const token = localStorage.getItem('dtached_token');
+
+  // Bulk selection state
+  const [selectedCardPlayerIds, setSelectedCardPlayerIds] = useState<Set<number>>(new Set());
+  const [selectedEventEntries, setSelectedEventEntries] = useState<Map<number, number>>(new Map()); // regId -> slots
 
   useEffect(() => {
     if (!team?.id || !token) return;
@@ -93,9 +96,79 @@ export default function PaymentsTab({ team }: { team: any }) {
     }
   };
 
+  // Bulk checkout
+  const bulkTotal = useMemo(() => {
+    let total = 0;
+    const cardPrice = playerCardTier?.priceCents || playerCardTier?.price_cents || 0;
+    total += selectedCardPlayerIds.size * cardPrice;
 
+    for (const [regId, slots] of selectedEventEntries) {
+      const reg = registrations.find((r: any) => r.id === regId);
+      if (reg) {
+        const fee = reg.entryFee || 0;
+        total += Math.round(fee * 100) * slots;
+      }
+    }
+    return total;
+  }, [selectedCardPlayerIds, selectedEventEntries, playerCardTier, registrations]);
+
+  const handleBulkCheckout = async () => {
+    if (!token || bulkTotal === 0) return;
+    setCheckoutLoading(true);
+    setError('');
+    try {
+      const eventEntries = Array.from(selectedEventEntries.entries()).map(([regId, slots]) => ({
+        eventRegistrationId: regId,
+        slots,
+      }));
+
+      const res = await fetch(`${API}/payments/checkout/coach-bulk`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          playerCardPlayerIds: Array.from(selectedCardPlayerIds),
+          eventEntries: eventEntries.length > 0 ? eventEntries : null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
+      if (data.url) { window.location.href = data.url; return; }
+    } catch (err: any) {
+      setError(err.message || 'Unable to start checkout');
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  const toggleCardPlayer = (playerId: number) => {
+    setSelectedCardPlayerIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(playerId)) next.delete(playerId);
+      else next.add(playerId);
+      return next;
+    });
+  };
+
+  const toggleAllCards = () => {
+    if (selectedCardPlayerIds.size === unverifiedPlayers.length) {
+      setSelectedCardPlayerIds(new Set());
+    } else {
+      setSelectedCardPlayerIds(new Set(unverifiedPlayers.map((p: any) => Number(p.id))));
+    }
+  };
+
+  const toggleEventEntry = (regId: number, unpaidSlots: number) => {
+    setSelectedEventEntries((prev) => {
+      const next = new Map(prev);
+      if (next.has(regId)) next.delete(regId);
+      else next.set(regId, unpaidSlots);
+      return next;
+    });
+  };
 
   if (!team) return null;
+
+  const hasSelections = selectedCardPlayerIds.size > 0 || selectedEventEntries.size > 0;
 
   return (
     <>
@@ -138,16 +211,27 @@ export default function PaymentsTab({ team }: { team: any }) {
 
               <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
                 <AlertCircle className="w-4 h-4 shrink-0 text-zinc-500" />
-                Players pay for their own Player Card by default. You can optionally cover the fee for any unverified player below.
+                Select players to cover their card fees. You can pay for multiple at once or individually.
               </div>
 
               <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
                 <table className="w-full text-left">
                   <thead>
                     <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                      <th className="px-4 py-3 w-10">
+                        {unverifiedPlayers.length > 0 && (
+                          <button onClick={toggleAllCards} className="text-zinc-400 hover:text-white transition-colors">
+                            {selectedCardPlayerIds.size === unverifiedPlayers.length ? (
+                              <CheckSquare className="w-4 h-4 text-yellow-500" />
+                            ) : (
+                              <Square className="w-4 h-4" />
+                            )}
+                          </button>
+                        )}
+                      </th>
                       <th className="px-4 py-3">Player</th>
                       <th className="px-4 py-3">Card Status</th>
-                      <th className="px-4 py-3 text-right">Reference</th>
+                      <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -161,6 +245,17 @@ export default function PaymentsTab({ team }: { team: any }) {
 
                       return (
                         <tr key={player.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                          <td className="px-4 py-3">
+                            {!verified && (
+                              <button onClick={() => toggleCardPlayer(playerId)} className="text-zinc-400 hover:text-white transition-colors">
+                                {selectedCardPlayerIds.has(playerId) ? (
+                                  <CheckSquare className="w-4 h-4 text-yellow-500" />
+                                ) : (
+                                  <Square className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                          </td>
                           <td className="px-4 py-3 text-sm font-bold text-white">
                             {player.name || [player.firstName, player.lastName].filter(Boolean).join(' ')}
                           </td>
@@ -176,9 +271,9 @@ export default function PaymentsTab({ team }: { team: any }) {
                               <button
                                 onClick={() => setPayModal({ type: 'player-card', playerId })}
                                 disabled={checkoutLoading}
-                                className="px-3 py-1 bg-yellow-500 text-black font-black text-[10px] uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all"
+                                className="px-3 py-1 bg-zinc-700 text-zinc-300 font-black text-[10px] uppercase rounded-lg hover:bg-zinc-600 disabled:opacity-50 transition-all"
                               >
-                                {checkoutLoading ? '...' : `Pay ${playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : ''} + tax`}
+                                {checkoutLoading ? '...' : `Pay ${playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : ''}`}
                               </button>
                             )}
                           </td>
@@ -187,7 +282,7 @@ export default function PaymentsTab({ team }: { team: any }) {
                     })}
                     {roster.length === 0 && (
                       <tr>
-                        <td colSpan={3} className="px-4 py-8 text-center text-sm text-zinc-500">No players on roster</td>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-zinc-500">No players on roster</td>
                       </tr>
                     )}
                   </tbody>
@@ -204,7 +299,7 @@ export default function PaymentsTab({ team }: { team: any }) {
                 {/* Explainer */}
                 <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
                   <AlertCircle className="w-4 h-4 shrink-0 text-zinc-500" />
-                  Team entry fees are set per event. Register in the <span className="text-white font-bold">Events</span> tab, then pay here.
+                  Select events to pay for. You can pay individually or combine with player cards.
                 </div>
 
                 {/* Per-Registration Cards */}
@@ -215,25 +310,36 @@ export default function PaymentsTab({ team }: { team: any }) {
                       const paid = reg.paidSlots || 0;
                       const unpaid = purchased - paid;
                       const fullyPaid = unpaid <= 0;
-                      // entryFee comes from the event, not a global tier
                       const eventEntryFee = reg.entryFee || 0;
+                      const isSelected = selectedEventEntries.has(reg.id);
 
                       return (
                         <div key={reg.id} className={`border rounded-2xl p-5 space-y-3 ${fullyPaid ? 'bg-green-500/5 border-green-500/20' : 'bg-zinc-800/30 border-zinc-800'}`}>
                           <div className="flex items-start justify-between gap-4">
-                            <div>
-                              <p className="text-sm font-bold text-white">{reg.eventName || 'Event'}</p>
-                              <p className="text-xs text-zinc-400 mt-0.5">
-                                {purchased} slot{purchased !== 1 ? 's' : ''} purchased · {paid} paid
-                                {fullyPaid ? ' · All paid ✓' : ` · ${unpaid} unpaid`}
-                              </p>
+                            <div className="flex items-start gap-3">
+                              {!fullyPaid && (
+                                <button onClick={() => toggleEventEntry(reg.id, unpaid)} className="mt-0.5 text-zinc-400 hover:text-white transition-colors">
+                                  {isSelected ? (
+                                    <CheckSquare className="w-4 h-4 text-yellow-500" />
+                                  ) : (
+                                    <Square className="w-4 h-4" />
+                                  )}
+                                </button>
+                              )}
+                              <div>
+                                <p className="text-sm font-bold text-white">{reg.eventName || 'Event'}</p>
+                                <p className="text-xs text-zinc-400 mt-0.5">
+                                  {purchased} slot{purchased !== 1 ? 's' : ''} purchased · {paid} paid
+                                  {fullyPaid ? ' · All paid ✓' : ` · ${unpaid} unpaid`}
+                                </p>
+                              </div>
                             </div>
                             <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${fullyPaid ? 'text-green-400 bg-green-500/10' : 'text-orange-400 bg-orange-500/10'}`}>
                               {reg.status || 'PENDING'}
                             </span>
                           </div>
 
-                          {unpaid > 0 && (
+                          {unpaid > 0 && !isSelected && (
                             <button
                               onClick={async () => {
                                 if (!token || !team?.id) return;
@@ -255,9 +361,9 @@ export default function PaymentsTab({ team }: { team: any }) {
                                 }
                               }}
                               disabled={checkoutLoading}
-                              className="w-full py-2.5 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400 disabled:opacity-60"
+                              className="w-full py-2.5 bg-zinc-700 text-zinc-300 text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-zinc-600 disabled:opacity-60"
                             >
-                              {checkoutLoading ? 'Starting...' : `Pay for ${unpaid} Slot${unpaid > 1 ? 's' : ''}${eventEntryFee > 0 ? ` ($${(unpaid * eventEntryFee).toFixed(2)})` : ''}`}
+                              {checkoutLoading ? 'Starting...' : `Pay Individually ($${(unpaid * eventEntryFee).toFixed(2)})`}
                             </button>
                           )}
                         </div>
@@ -360,6 +466,28 @@ export default function PaymentsTab({ team }: { team: any }) {
           )}
         </>
       )}
+
+      {/* Bulk Payment Footer */}
+      {hasSelections && (
+        <div className="sticky bottom-0 bg-zinc-900/95 backdrop-blur-md border-t border-zinc-800 -mx-6 px-6 py-4 flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-white font-bold">
+              {selectedCardPlayerIds.size > 0 && `${selectedCardPlayerIds.size} card${selectedCardPlayerIds.size > 1 ? 's' : ''}`}
+              {selectedCardPlayerIds.size > 0 && selectedEventEntries.size > 0 && ' + '}
+              {selectedEventEntries.size > 0 && `${selectedEventEntries.size} event${selectedEventEntries.size > 1 ? 's' : ''}`}
+            </p>
+            <p className="text-[10px] text-zinc-500">Tax calculated at checkout</p>
+          </div>
+          <button
+            onClick={handleBulkCheckout}
+            disabled={checkoutLoading || bulkTotal === 0}
+            className="px-6 py-3 bg-yellow-500 text-black font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-400 disabled:opacity-60 transition-all flex items-center gap-2"
+          >
+            <CreditCard className="w-4 h-4" />
+            {checkoutLoading ? 'Starting...' : `Pay All — ${formatCurrency(bulkTotal)}`}
+          </button>
+        </div>
+      )}
     </div>
 
       {/* Payment Confirmation Modal */}
@@ -376,7 +504,6 @@ export default function PaymentsTab({ team }: { team: any }) {
           title="Player Card Payment"
           description="Covering player card fee for a roster player"
           priceCents={playerCardTier?.priceCents || playerCardTier?.price_cents || 0}
-          province={team?.provinceState || team?.province_state || 'QC'}
         />
       )}
     </>
