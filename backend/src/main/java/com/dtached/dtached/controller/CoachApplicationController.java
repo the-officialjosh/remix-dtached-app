@@ -75,6 +75,16 @@ public class CoachApplicationController {
     }
 
     /**
+     * Admin: approve an application AND auto-provision the team.
+     * Creates team + coach account (with temp password if needed) + sends email.
+     */
+    @PutMapping("/api/admin/coach-applications/{id}/approve-provision")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> approveAndProvision(@PathVariable Long id) {
+        return ResponseEntity.ok(applicationService.approveAndProvision(id));
+    }
+
+    /**
      * Admin: reject an application.
      */
     @PutMapping("/api/admin/coach-applications/{id}/reject")

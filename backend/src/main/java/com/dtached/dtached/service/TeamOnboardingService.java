@@ -29,6 +29,7 @@ public class TeamOnboardingService {
     private final PasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
     private final EmailService emailService;
+    private final AuditService auditService;
 
     private static final String TEMP_PASSWORD_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -107,6 +108,8 @@ public class TeamOnboardingService {
 
         log.info("✅ TEAM PROVISIONED: {} | Tag: {} | Invite: {} | Coach: {}",
                 team.getName(), teamTag, inviteCode, coachEmail);
+        auditService.logAction("TEAMS", team.getId(), "PROVISION", null, null,
+                "Provisioned team: " + team.getName() + " for coach: " + coachEmail);
 
         // Send email to coach with credentials (logs if mail disabled)
         emailService.sendTeamProvisioningEmail(coachEmail, team.getName(), teamTag, inviteCode, coachTempPassword);
@@ -166,6 +169,8 @@ public class TeamOnboardingService {
                 .build());
 
         log.info("✅ USER JOINED TEAM: {} → {} as {}", user.getEmail(), team.getName(), assignedRole);
+        auditService.logAction("TEAMS", team.getId(), "JOIN", user.getId(), null,
+                user.getEmail() + " joined team " + team.getName() + " as " + assignedRole);
 
         // Notify head coach that someone joined
         if (assignedRole != TeamStaffRole.HEAD_COACH) {
@@ -220,6 +225,8 @@ public class TeamOnboardingService {
 
         target.setRole(newRole);
         teamStaffRepository.save(target);
+        auditService.logAction("TEAMS", teamId, "STAFF_ROLE_CHANGE", requester.getId(), null,
+                "Changed " + target.getUser().getEmail() + " to " + newRole + " on team #" + teamId);
         log.info("✅ ROLE CHANGED: {} → {} on team {}", target.getUser().getEmail(), newRole, teamId);
     }
 
@@ -241,6 +248,8 @@ public class TeamOnboardingService {
         }
 
         teamStaffRepository.delete(target);
+        auditService.logAction("TEAMS", teamId, "STAFF_REMOVED", requester.getId(), null,
+                "Removed " + target.getUser().getEmail() + " from team #" + teamId);
         log.info("✅ STAFF REMOVED: {} from team {}", target.getUser().getEmail(), teamId);
     }
 
@@ -258,11 +267,12 @@ public class TeamOnboardingService {
             throw new RuntimeException("Staff member not on this team");
         }
 
-        // Swap roles
         requesterStaff.setRole(TeamStaffRole.ASSISTANT_COACH);
         target.setRole(TeamStaffRole.HEAD_COACH);
         teamStaffRepository.save(requesterStaff);
         teamStaffRepository.save(target);
+        auditService.logAction("TEAMS", teamId, "LEADERSHIP_TRANSFER", requester.getId(), null,
+                "Head coach transferred from " + requester.getEmail() + " to " + target.getUser().getEmail());
         log.info("✅ HEAD COACH TRANSFERRED: {} → {} on team {}", requester.getEmail(), target.getUser().getEmail(), teamId);
     }
 
@@ -313,6 +323,8 @@ public class TeamOnboardingService {
         request.setAdminNotes(adminNotes);
         request.setReviewedAt(LocalDateTime.now());
         onboardingRequestRepository.save(request);
+        auditService.logAction("ONBOARDING_REQUESTS", requestId, "REJECT", null, null,
+                "Rejected onboarding request for team: " + request.getTeamName());
         log.info("❌ ONBOARDING REQUEST REJECTED: {}", request.getTeamName());
     }
 

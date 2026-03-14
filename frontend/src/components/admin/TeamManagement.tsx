@@ -184,6 +184,20 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     } catch { showToast('Failed to approve', 'error'); }
   };
 
+  const approveAndProvision = async (id: number) => {
+    try {
+      const res = await fetch(`${API}/admin/coach-applications/${id}/approve-provision`, { method: 'PUT', headers: authHeaders });
+      if (!res.ok) throw new Error('Failed');
+      const data = await res.json();
+      if (data.teamName) {
+        showToast(`Approved & provisioned team "${data.teamName}" — Tag: ${data.teamTag} | Invite: ${data.inviteCode}`);
+      } else {
+        showToast(data.message || 'Approved (no team to provision)');
+      }
+      loadApplications();
+    } catch { showToast('Failed to approve & provision', 'error'); }
+  };
+
   const rejectApplication = async (id: number) => {
     try {
       const res = await fetch(`${API}/admin/coach-applications/${id}/reject`, { method: 'PUT', headers: authHeaders, body: JSON.stringify({ notes: rejectNotes }) });
@@ -739,12 +753,22 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                         <div className="flex gap-2 pt-3 border-t border-zinc-800/50 flex-wrap">
                           {/* Approve — only for APPLIED */}
                           {app.status === 'APPLIED' && (
-                            <button
-                              onClick={() => approveApplication(app.id)}
-                              className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
-                            >
-                              <CheckCircle className="w-3.5 h-3.5" /> Approve
-                            </button>
+                            <>
+                              <button
+                                onClick={() => approveApplication(app.id)}
+                                className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
+                              >
+                                <CheckCircle className="w-3.5 h-3.5" /> Approve
+                              </button>
+                              {app.teamName && app.teamName.trim() !== '' && (
+                                <button
+                                  onClick={() => approveAndProvision(app.id)}
+                                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-500/10 text-amber-400 text-xs font-bold uppercase rounded-xl border border-amber-500/20 hover:bg-amber-500/20 transition-all"
+                                >
+                                  <CheckCircle className="w-3.5 h-3.5" /> Approve & Provision Team
+                                </button>
+                              )}
+                            </>
                           )}
 
                           {/* Reject — for APPLIED, or Revoke — for APPROVED */}
