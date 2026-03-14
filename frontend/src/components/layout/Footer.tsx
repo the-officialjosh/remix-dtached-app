@@ -41,7 +41,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
     ...(flags.leaderboard ? [{ label: t('nav.leaderboard'), href: '/leaderboard' }] : []),
     ...(flags.standings ? [{ label: t('nav.standings'), href: '/standings' }] : []),
     ...(flags.schedule ? [{ label: t('nav.schedule'), href: '/schedule' }] : []),
-    { label: t('footer.shop') || 'Shop', href: 'https://dtachedsports.com', external: true },
+    { label: 'Dtached Store', href: 'https://dtachedsports.com', external: true },
   ];
 
   const supportLinks = [
