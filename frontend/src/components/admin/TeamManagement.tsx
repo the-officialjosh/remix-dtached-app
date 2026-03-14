@@ -761,24 +761,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
 
                         {/* Actions */}
                         <div className="flex gap-2 pt-3 border-t border-zinc-800/50 flex-wrap">
-                          {/* Approve — only for APPLIED */}
+                          {/* Approve & Provision — only for APPLIED */}
                           {app.status === 'APPLIED' && (
-                            <>
-                              <button
-                                onClick={() => approveApplication(app.id)}
-                                className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
-                              >
-                                <CheckCircle className="w-3.5 h-3.5" /> Approve
-                              </button>
-                              {app.teamName && app.teamName.trim() !== '' && (
-                                <button
-                                  onClick={() => approveAndProvision(app.id)}
-                                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-500/10 text-amber-400 text-xs font-bold uppercase rounded-xl border border-amber-500/20 hover:bg-amber-500/20 transition-all"
-                                >
-                                  <CheckCircle className="w-3.5 h-3.5" /> Approve & Provision Team
-                                </button>
-                              )}
-                            </>
+                            <button
+                              onClick={() => approveAndProvision(app.id)}
+                              className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
+                            >
+                              <CheckCircle className="w-3.5 h-3.5" /> Approve & Provision Team
+                            </button>
                           )}
 
                           {/* Reject — for APPLIED, or Revoke — for APPROVED */}
