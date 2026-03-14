@@ -5,7 +5,7 @@ import { API_URL as API } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 
 interface TournamentEvent {
-  id: number; name: string; description?: string; location?: string; address?: string;
+  id: number; name: string; nameFr?: string; description?: string; descriptionFr?: string; location?: string; address?: string;
   city?: string; provinceState?: string; startDate: string; endDate: string;
   registrationDeadline?: string; format: string; status: string; maxTeams?: number;
   entryFee?: number; bannerUrl?: string; createdAt: string; eventType?: string;
@@ -32,7 +32,7 @@ const EVENT_TEMPLATES: Record<string, Partial<typeof EMPTY_FORM>> = {
   },
 };
 
-const EMPTY_FORM = { name: '', description: '', location: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', status: 'DRAFT', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '', bannerUrl: '' };
+const EMPTY_FORM = { name: '', nameFr: '', description: '', descriptionFr: '', location: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', status: 'DRAFT', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '', bannerUrl: '' };
 
 export default function EventManagement() {
   const { t } = useLanguage();
@@ -47,7 +47,7 @@ export default function EventManagement() {
   const [pkgForm, setPkgForm] = useState({ name: '', price: '', description: '' });
   const [saving, setSaving] = useState(false);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
-  const [editForm, setEditForm] = useState({ name: '', description: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '' });
+  const [editForm, setEditForm] = useState({ name: '', nameFr: '', description: '', descriptionFr: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '' });
   const bannerRef = useRef<HTMLInputElement>(null);
   const editBannerRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState('');
@@ -145,7 +145,8 @@ export default function EventManagement() {
   const startEditEvent = (event: TournamentEvent) => {
     setEditingEventId(event.id);
     setEditForm({
-      name: event.name || '', description: event.description || '', location: event.location || '',
+      name: event.name || '', nameFr: event.nameFr || '', description: event.description || '', descriptionFr: event.descriptionFr || '',
+      location: event.location || '',
       address: (event as any).address || '', city: event.city || '', provinceState: event.provinceState || '', startDate: event.startDate || '',
       endDate: event.endDate || '', registrationDeadline: event.registrationDeadline || '',
       format: event.format || '7v7', eventType: event.eventType || 'TOURNAMENT',
@@ -247,7 +248,9 @@ export default function EventManagement() {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           name: `${event.name} (Copy)`,
-          description: event.description, location: event.location,
+          nameFr: event.nameFr ? `${event.nameFr} (Copie)` : undefined,
+          description: event.description, descriptionFr: event.descriptionFr,
+          location: event.location,
           city: event.city, provinceState: event.provinceState,
           startDate: event.startDate, endDate: event.endDate,
           registrationDeadline: event.registrationDeadline,
@@ -349,6 +352,7 @@ export default function EventManagement() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <input placeholder="Event Name *" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
+            <input placeholder="Nom de l'événement (optionnel)" value={form.nameFr} onChange={e => setForm({ ...form, nameFr: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none placeholder:text-blue-400/40" />
             <input placeholder="Location" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             <input placeholder="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             <input placeholder="Address" value={(form as any).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as any)} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
@@ -380,6 +384,7 @@ export default function EventManagement() {
             <input type="number" step="0.01" placeholder="Entry Fee ($)" value={form.entryFee} onChange={e => setForm({ ...form, entryFee: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
           </div>
           <textarea placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none resize-none" />
+          <textarea placeholder="Description en français (optionnel)" value={form.descriptionFr} onChange={e => setForm({ ...form, descriptionFr: e.target.value })} rows={2} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none resize-none placeholder:text-blue-400/40" />
           <div className="flex gap-3">
             <button onClick={handleCreate} disabled={saving || !form.name || !form.startDate || !form.endDate} className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-40">
               {saving ? 'Creating...' : 'Create Event'}
@@ -510,6 +515,7 @@ export default function EventManagement() {
                       <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">Editing Event Details</p>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <input placeholder="Event Name" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
+                        <input placeholder="Nom (français)" value={editForm.nameFr} onChange={e => setEditForm({ ...editForm, nameFr: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none placeholder:text-blue-400/40" />
                         <input placeholder="Location" value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
                         <input placeholder="City" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
                         <input placeholder="Address" value={editForm.address} onChange={e => setEditForm({ ...editForm, address: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
@@ -527,6 +533,7 @@ export default function EventManagement() {
                         <input type="number" step="0.01" placeholder="Entry Fee ($)" value={editForm.entryFee} onChange={e => setEditForm({ ...editForm, entryFee: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
                       </div>
                       <textarea placeholder="Description" value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} rows={2} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none resize-none" />
+                      <textarea placeholder="Description (français)" value={editForm.descriptionFr} onChange={e => setEditForm({ ...editForm, descriptionFr: e.target.value })} rows={2} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none resize-none placeholder:text-blue-400/40" />
                       <div className="flex gap-3">
                         <button onClick={() => saveEventEdit(event.id)} disabled={saving || !editForm.name}
                           className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-lg hover:bg-yellow-400 transition-all disabled:opacity-40">

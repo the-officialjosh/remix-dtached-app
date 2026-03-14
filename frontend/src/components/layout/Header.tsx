@@ -159,15 +159,6 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
             </div>
             )}
 
-            {/* Theme toggle */}
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-full border border-edge text-content-muted hover:text-content-heading hover:border-yellow-500/50 transition-all"
-              aria-label="Toggle theme"
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
 
 
             {/* Auth — desktop */}

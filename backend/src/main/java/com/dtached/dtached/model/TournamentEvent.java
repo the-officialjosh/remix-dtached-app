@@ -21,7 +21,13 @@ public class TournamentEvent {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "name_fr")
+    private String nameFr;
+
     private String description;
+
+    @Column(name = "description_fr")
+    private String descriptionFr;
     private String location;
     private String address;
     private String city;

@@ -7,7 +7,8 @@ import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 
 interface Event {
-  id: number; name: string; description?: string; location?: string;
+  id: number; name: string; nameFr?: string; description?: string; descriptionFr?: string;
+  location?: string;
   city?: string; provinceState?: string; startDate: string; endDate: string;
   registrationDeadline?: string; format: string; status: string; maxTeams?: number;
   entryFee?: number; bannerUrl?: string; registeredTeams?: number; eventType?: string;
@@ -16,7 +17,11 @@ interface Event {
 
 export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?: number | null }) {
   const { isAuthenticated, user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+
+  // Bilingual helper: pick FR version when available, fall back to EN
+  const eventName = (e: Event) => (language === 'fr' && e.nameFr) ? e.nameFr : e.name;
+  const eventDesc = (e: Event) => (language === 'fr' && e.descriptionFr) ? e.descriptionFr : e.description;
   const token = localStorage.getItem('dtached_token');
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -172,7 +177,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">
                   {isCamp ? 'Camp Registration' : 'Tournament Registration'}
                 </h2>
-                <p className="text-zinc-500">{selectedEvent.name}</p>
+                <p className="text-zinc-500">{eventName(selectedEvent)}</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <input placeholder="First Name *" value={form.firstName} onChange={e => setForm({...form, firstName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
@@ -364,7 +369,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               </div>
               <div>
                 <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">Registration Complete!</h2>
-                <p className="text-zinc-500">You're registered for {selectedEvent.name}. Your registration is pending admin approval.</p>
+                <p className="text-zinc-500">You're registered for {eventName(selectedEvent)}. Your registration is pending admin approval.</p>
               </div>
               <button onClick={closeRegistration} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">Back to Events</button>
             </motion.div>
@@ -395,14 +400,14 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 <span className={cn('px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-3 inline-block',
                   selectedEvent.eventType === 'CAMP' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                 )}>{selectedEvent.eventType || 'EVENT'}</span>
-                <h1 className="text-4xl font-black text-white uppercase tracking-tight">{selectedEvent.name}</h1>
+                <h1 className="text-4xl font-black text-white uppercase tracking-tight">{eventName(selectedEvent)}</h1>
               </div>
               {selectedEvent.entryFee && <p className="text-3xl font-black text-yellow-500">${selectedEvent.entryFee}</p>}
             </div>
           </div>
         </div>
 
-        {selectedEvent.description && <p className="text-zinc-400 text-lg">{selectedEvent.description}</p>}
+        {eventDesc(selectedEvent) && <p className="text-zinc-400 text-lg">{eventDesc(selectedEvent)}</p>}
 
         {/* Info Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -512,8 +517,8 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                   </div>
                   <div className="p-5 space-y-4">
                     <div>
-                      <h3 className="text-xl font-black text-white uppercase tracking-tight leading-tight">{event.name}</h3>
-                      {event.description && <p className="text-zinc-500 text-sm mt-1 line-clamp-2">{event.description}</p>}
+                      <h3 className="text-xl font-black text-white uppercase tracking-tight leading-tight">{eventName(event)}</h3>
+                      {eventDesc(event) && <p className="text-zinc-500 text-sm mt-1 line-clamp-2">{eventDesc(event)}</p>}
                     </div>
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center gap-2 text-zinc-400"><Calendar className="w-4 h-4 text-yellow-500/60" /><span>{formatDate(event.startDate)} — {formatDate(event.endDate)}</span></div>
