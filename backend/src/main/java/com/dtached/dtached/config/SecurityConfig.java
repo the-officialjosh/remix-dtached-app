@@ -157,9 +157,11 @@ public class SecurityConfig {
                 // Everything else requires auth
                 auth.anyRequest().authenticated();
             })
-            // Wire rate limit filter before JWT, then JWT before Spring's auth filter
-            .addFilterBefore(rateLimitFilter, JwtAuthFilter.class)
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            // Both custom filters go before Spring's UsernamePasswordAuthenticationFilter.
+            // addFilterBefore anchor must be a registered Spring Security filter class.
+            // Order: RateLimitFilter → JwtAuthFilter → UsernamePasswordAuthenticationFilter
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
 
         // Security headers
         http.headers(headers -> {
