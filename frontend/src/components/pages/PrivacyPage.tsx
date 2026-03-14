@@ -62,14 +62,14 @@ const sections = {
         '**Correction:** You can update your profile information at any time from your dashboard.',
         '**Deletion:** You can request complete deletion of your account and associated data by contacting us.',
         '**Portability:** You can request your data in a machine-readable format.',
-        'Requests can be sent to **privacy@dtachedsports.com** and will be processed within 30 days.',
+        'Requests can be sent to **info@dtachedsports.com** and will be processed within 30 days.',
       ],
     },
     {
       icon: Mail,
       title: 'Contact & Updates',
       content: [
-        'For privacy inquiries, email us at **privacy@dtachedsports.com**.',
+        'For privacy inquiries, email us at **info@dtachedsports.com**.',
         'We may update this policy from time to time. Significant changes will be communicated via email or in-app notification.',
         'This policy was last updated on **March 13, 2026**.',
       ],
@@ -134,14 +134,14 @@ const sections = {
         '**Correction :** Vous pouvez mettre à jour vos informations de profil à tout moment depuis votre tableau de bord.',
         '**Suppression :** Vous pouvez demander la suppression complète de votre compte et des données associées en nous contactant.',
         '**Portabilité :** Vous pouvez demander vos données dans un format lisible par machine.',
-        'Les demandes peuvent être envoyées à **privacy@dtachedsports.com** et seront traitées dans les 30 jours.',
+        'Les demandes peuvent être envoyées à **info@dtachedsports.com** et seront traitées dans les 30 jours.',
       ],
     },
     {
       icon: Mail,
       title: 'Contact et mises à jour',
       content: [
-        'Pour les questions de confidentialité, envoyez-nous un courriel à **privacy@dtachedsports.com**.',
+        'Pour les questions de confidentialité, envoyez-nous un courriel à **info@dtachedsports.com**.',
         'Nous pouvons mettre à jour cette politique de temps en temps. Les changements importants seront communiqués par courriel ou notification dans l\'application.',
         'Cette politique a été mise à jour pour la dernière fois le **13 mars 2026**.',
       ],

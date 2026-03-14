@@ -53,7 +53,7 @@ const sections = {
       content: [
         'Refund policies are determined per event and will be clearly stated on the event registration page.',
         'If an event is cancelled by Dtached, registered participants will receive a full refund.',
-        'Requests for refunds due to personal reasons must be submitted to **support@dtachedsports.com** before the event\'s registration deadline.',
+        'Requests for refunds due to personal reasons must be submitted to **info@dtachedsports.com** before the event\'s registration deadline.',
         'No refunds will be issued after the registration deadline unless the event is cancelled.',
       ],
     },
@@ -82,8 +82,8 @@ const sections = {
       icon: Mail,
       title: 'Contact',
       content: [
-        'For questions about these terms, contact us at **legal@dtachedsports.com**.',
-        'For general support, reach us at **support@dtachedsports.com**.',
+        'For questions about these terms, contact us at **info@dtachedsports.com**.',
+        'For general support, reach us at **info@dtachedsports.com**.',
         'These terms were last updated on **March 13, 2026**.',
       ],
     },
@@ -138,7 +138,7 @@ const sections = {
       content: [
         'Les politiques de remboursement sont déterminées par événement et seront clairement indiquées sur la page d\'inscription à l\'événement.',
         'Si un événement est annulé par Dtached, les participants inscrits recevront un remboursement complet.',
-        'Les demandes de remboursement pour des raisons personnelles doivent être soumises à **support@dtachedsports.com** avant la date limite d\'inscription de l\'événement.',
+        'Les demandes de remboursement pour des raisons personnelles doivent être soumises à **info@dtachedsports.com** avant la date limite d\'inscription de l\'événement.',
         'Aucun remboursement ne sera émis après la date limite d\'inscription, sauf si l\'événement est annulé.',
       ],
     },
@@ -167,8 +167,8 @@ const sections = {
       icon: Mail,
       title: 'Contact',
       content: [
-        'Pour des questions sur ces conditions, contactez-nous à **legal@dtachedsports.com**.',
-        'Pour le support général, contactez-nous à **support@dtachedsports.com**.',
+        'Pour des questions sur ces conditions, contactez-nous à **info@dtachedsports.com**.',
+        'Pour le support général, contactez-nous à **info@dtachedsports.com**.',
         'Ces conditions ont été mises à jour pour la dernière fois le **13 mars 2026**.',
       ],
     },
