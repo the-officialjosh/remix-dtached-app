@@ -84,4 +84,14 @@ public class CoachApplicationController {
         CoachApplication app = applicationService.reject(id, notes);
         return ResponseEntity.ok(Map.of("message", "Application rejected", "id", app.getId()));
     }
+
+    /**
+     * Admin: archive an application.
+     */
+    @PutMapping("/api/admin/coach-applications/{id}/archive")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> archiveApplication(@PathVariable Long id) {
+        CoachApplication app = applicationService.archive(id);
+        return ResponseEntity.ok(Map.of("message", "Application archived", "id", app.getId()));
+    }
 }

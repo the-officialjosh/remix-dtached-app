@@ -128,8 +128,27 @@ public class CoachApplicationService {
         CoachApplication app = applicationRepo.findById(applicationId)
                 .orElseThrow(() -> new RuntimeException("Application not found"));
 
+        // If revoking an approved application, downgrade user role
+        if ("APPROVED".equals(app.getStatus()) && app.getUser() != null) {
+            User user = app.getUser();
+            user.setRole(UserRole.PLAYER);
+            userRepo.save(user);
+        }
+
         app.setStatus("REJECTED");
         app.setAdminNotes(adminNotes);
+        app.setReviewedAt(LocalDateTime.now());
+        return applicationRepo.save(app);
+    }
+
+    /**
+     * Admin: archive an application (hide from default view).
+     */
+    @Transactional
+    public CoachApplication archive(Long applicationId) {
+        CoachApplication app = applicationRepo.findById(applicationId)
+                .orElseThrow(() -> new RuntimeException("Application not found"));
+        app.setStatus("ARCHIVED");
         app.setReviewedAt(LocalDateTime.now());
         return applicationRepo.save(app);
     }
