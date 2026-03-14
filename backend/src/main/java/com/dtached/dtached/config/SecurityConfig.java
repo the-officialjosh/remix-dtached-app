@@ -2,7 +2,6 @@ package com.dtached.dtached.config;
 
 import com.dtached.dtached.security.JwtAuthFilter;
 import com.dtached.dtached.security.RateLimitFilter;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -24,104 +23,154 @@ import java.util.Arrays;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final CorsConfigurationSource corsConfigurationSource;
     private final JwtAuthFilter jwtAuthFilter;
     private final RateLimitFilter rateLimitFilter;
+    private final CorsConfigurationSource corsConfigurationSource;
     private final Environment environment;
+
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter,
+                          RateLimitFilter rateLimitFilter,
+                          CorsConfigurationSource corsConfigurationSource,
+                          Environment environment) {
+        this.jwtAuthFilter = jwtAuthFilter;
+        this.rateLimitFilter = rateLimitFilter;
+        this.corsConfigurationSource = corsConfigurationSource;
+        this.environment = environment;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .csrf(csrf -> csrf.disable())
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-            )
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> {
-                // Allow CORS preflight requests through (OPTIONS must pass before CORS filter responds)
-                auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // Public auth endpoints
+                auth.requestMatchers(
+                    "/api/auth/register",
+                    "/api/auth/login",
+                    "/api/auth/verify-2fa",
+                    "/api/auth/forgot-password",
+                    "/api/auth/reset-password",
+                    "/api/auth/confirm-email",
+                    "/api/auth/oauth/**",
+                    "/api/auth/webauthn/login/**"
+                ).permitAll();
 
-                // Public endpoints
-                    .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
-                    .requestMatchers(HttpMethod.POST, "/api/auth/force-reset-password").authenticated()
-                    .requestMatchers(HttpMethod.POST, "/api/auth/revoke-sessions").authenticated()
-                    .requestMatchers("/api/auth/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/leaderboard/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/teams/**").permitAll()
+                // Authenticated auth endpoints
+                auth.requestMatchers(
+                    "/api/auth/change-password",
+                    "/api/auth/logout",
+                    "/api/auth/logout-all",
+                    "/api/auth/sessions",
+                    "/api/auth/sessions/**",
+                    "/api/auth/refresh",
+                    "/api/auth/me",
+                    "/api/auth/profile",
+                    "/api/auth/delete-account"
+                ).authenticated();
+
+                // WebAuthn authenticated endpoints
+                auth.requestMatchers(
+                    "/api/auth/webauthn/register/**",
+                    "/api/auth/webauthn/credentials",
+                    "/api/auth/webauthn/credentials/**"
+                ).authenticated();
+
+                // 2FA endpoints
+                auth.requestMatchers(
+                    "/api/auth/2fa/**"
+                ).authenticated();
+
+                // Admin endpoints
+                auth.requestMatchers("/api/admin/**").hasRole("ADMIN")
+                    .requestMatchers("/api/audit/**").hasRole("ADMIN");
+
+                // Public data endpoints
+                auth.requestMatchers(HttpMethod.GET, "/api/leaderboard").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/teams").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/teams/*").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/teams/tag/*").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/players").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/players/*").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/games").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/media/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/players/register").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/players/free-agents").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/stats").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/stats/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/games/*/stats").hasRole("ADMIN");
 
-                    // Admin endpoints — ADMIN only
-                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                // Players — profile management
+                auth.requestMatchers(HttpMethod.PUT, "/api/players/me").hasRole("PLAYER")
+                    .requestMatchers(HttpMethod.PUT, "/api/players/me/profile").hasRole("PLAYER")
+                    .requestMatchers(HttpMethod.GET, "/api/players/me").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/players/me/profile").authenticated();
 
-                    // Coach application endpoints
-                    .requestMatchers(HttpMethod.POST, "/api/coach-applications/public").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/coach-applications").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/coach-applications/me").authenticated()
+                // Coach applications
+                auth.requestMatchers(HttpMethod.POST, "/api/coach-applications").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/coach-applications").hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.PUT, "/api/coach-applications/**").hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.GET, "/api/coach-applications/my").authenticated();
 
-                    // Coach/Team Manager endpoints
-                    .requestMatchers("/api/free-agents/**").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.GET, "/api/my/team").hasAnyRole("COACH", "TEAM_MANAGER")
+                // Teams — coach/manager endpoints
+                auth.requestMatchers(HttpMethod.POST, "/api/teams").hasAnyRole("ADMIN", "COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.GET, "/api/my/team/**").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.PUT, "/api/my/team").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.PUT, "/api/my/team/**").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.DELETE, "/api/my/team/staff/**").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/team-requests/**").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.POST, "/api/players/confirm-jersey").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.POST, "/api/players/confirm-jersey").hasAnyRole("COACH", "TEAM_MANAGER");
 
-                    // Team tag join + multi-team (any authenticated user)
-                    .requestMatchers(HttpMethod.POST, "/api/teams/join-by-tag").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/my/teams").authenticated()
+                // Team tag join + multi-team (any authenticated user)
+                auth.requestMatchers(HttpMethod.POST, "/api/teams/join-by-tag").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/my/teams").authenticated();
 
-                    // Notifications (any authenticated user)
-                    .requestMatchers("/api/notifications/**").authenticated()
+                // Notifications (any authenticated user)
+                auth.requestMatchers("/api/notifications/**").authenticated();
 
-                    // Staff endpoints
-                    .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF", "COACH", "TEAM_MANAGER")
+                // Staff endpoints
+                auth.requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF", "COACH", "TEAM_MANAGER");
 
-                    // Invite endpoints
-                    .requestMatchers(HttpMethod.POST, "/api/teams/*/invite").hasAnyRole("COACH", "TEAM_MANAGER")
+                // Invite endpoints
+                auth.requestMatchers(HttpMethod.POST, "/api/teams/*/invite").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.GET, "/api/teams/*/invites").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.GET, "/api/invites/*/accept").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/invites/*/accept").authenticated();
 
-                    // Team needs
-                    .requestMatchers(HttpMethod.PUT, "/api/teams/*/invites/*/revoke").hasAnyRole("COACH", "TEAM_MANAGER")
+                // Team needs
+                auth.requestMatchers(HttpMethod.PUT, "/api/teams/*/invites/*/revoke").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.GET, "/api/teams/*/needs").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/teams/*/needs").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.DELETE, "/api/team-needs/**").hasAnyRole("COACH", "TEAM_MANAGER", "ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/api/team-needs/**").hasAnyRole("COACH", "TEAM_MANAGER", "ADMIN");
 
-                    // Player verify
-                    .requestMatchers(HttpMethod.POST, "/api/players/verify").authenticated()
-                    .requestMatchers(HttpMethod.PUT, "/api/players/me/free-agent").hasRole("PLAYER")
+                // Player verify
+                auth.requestMatchers(HttpMethod.POST, "/api/players/verify").authenticated()
+                    .requestMatchers(HttpMethod.PUT, "/api/players/me/free-agent").hasRole("PLAYER");
 
-                    // Matching — interest endpoints
-                    .requestMatchers(HttpMethod.POST, "/api/interests/team/*/player/*").hasAnyRole("COACH", "TEAM_MANAGER")
+                // Matching — interest endpoints
+                auth.requestMatchers(HttpMethod.POST, "/api/interests/team/*/player/*").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/interests/player/team/*").hasRole("PLAYER")
                     .requestMatchers(HttpMethod.GET, "/api/interests/my").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/interests/team/*").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.GET, "/api/interests/team/*").hasAnyRole("COACH", "TEAM_MANAGER");
 
-                    // Uploads & File serving
-                    .requestMatchers(HttpMethod.POST, "/api/uploads/**").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll()
+                // Uploads & File serving
+                auth.requestMatchers(HttpMethod.POST, "/api/uploads/**").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll();
 
-                    // Payments
-                    .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
+                // Payments
+                auth.requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/payments/tiers").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/settings/features").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/payments/checkout/**").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/payments/my").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/payments/admin/**").hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.GET, "/api/payments/admin/**").hasRole("ADMIN");
 
-                    // Transfers
-                    .requestMatchers(HttpMethod.POST, "/api/transfers").hasRole("PLAYER")
+                // Transfers
+                auth.requestMatchers(HttpMethod.POST, "/api/transfers").hasRole("PLAYER");
 
-                    // Events — public + admin/coach
-                    .requestMatchers(HttpMethod.GET, "/api/events/published").permitAll()
+                // Events — public + admin/coach
+                auth.requestMatchers(HttpMethod.GET, "/api/events/published").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/events/my-registrations").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/events/team/*/registrations").hasAnyRole("ADMIN", "COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.GET, "/api/events/*/packages").permitAll()
@@ -140,13 +189,13 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.PUT, "/api/events/registrations/*/status").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.PUT, "/api/events/player-registrations/*/status").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.POST, "/api/events/*/fields").hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.DELETE, "/api/events/fields/*").hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/api/events/fields/*").hasRole("ADMIN");
 
-                    // Swagger / OpenAPI — admin only in production
-                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").hasRole("ADMIN")
+                // Swagger / OpenAPI — admin only in production
+                auth.requestMatchers("/swagger-ui/**", "/v3/api-docs/**").hasRole("ADMIN");
 
-                    // Actuator — only health endpoint is public
-                    .requestMatchers("/actuator/health").permitAll()
+                // Actuator — only health endpoint is public
+                auth.requestMatchers("/actuator/health").permitAll()
                     .requestMatchers("/actuator/**").hasRole("ADMIN");
 
                 // H2 Console — dev profile only
@@ -157,9 +206,11 @@ public class SecurityConfig {
                 // Everything else requires auth
                 auth.anyRequest().authenticated();
             })
-            // Wire rate limit filter before JWT, then JWT before Spring's auth filter
-            .addFilterBefore(rateLimitFilter, JwtAuthFilter.class)
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            // Both custom filters go before Spring's UsernamePasswordAuthenticationFilter.
+            // addFilterBefore anchor must be a registered Spring Security filter class.
+            // Order: RateLimitFilter → JwtAuthFilter → UsernamePasswordAuthenticationFilter
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
 
         // Security headers
         http.headers(headers -> {
