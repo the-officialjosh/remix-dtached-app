@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive } from 'lucide-react';
+import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw } from 'lucide-react';
 import { formatStaffRole } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import type { TeamStandings } from '../../types';
@@ -214,6 +214,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     } catch { showToast('Failed to archive', 'error'); }
   };
 
+  const reconsiderApplication = async (id: number) => {
+    try {
+      const res = await fetch(`${API}/admin/coach-applications/${id}/reconsider`, { method: 'PUT', headers: authHeaders });
+      if (!res.ok) throw new Error('Failed');
+      showToast('Application reconsidered — moved back to pending'); loadApplications();
+    } catch { showToast('Failed to reconsider', 'error'); }
+  };
+
   const statusIcon = (status: string) => {
     switch (status?.toUpperCase()) {
       case 'APPROVED': return <CheckCircle className="w-3 h-3 text-green-500" />;
@@ -223,11 +231,13 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   };
 
   const filteredOnboard = onboardFilter === 'ALL' ? onboardRequests : onboardRequests.filter(a => a.status === onboardFilter);
+  // Filter out general contact submissions — they belong in Support Inbox, not Coach Apps
+  const coachApps = applications.filter(a => !a.notes?.startsWith('[GENERAL CONTACT]'));
   const filteredApps = appFilter === 'ALL'
-    ? applications.filter(a => a.status !== 'ARCHIVED')
-    : applications.filter(a => a.status === appFilter);
+    ? coachApps.filter(a => a.status !== 'ARCHIVED')
+    : coachApps.filter(a => a.status === appFilter);
   const pendingOnboard = onboardRequests.filter(r => r.status === 'APPLIED').length;
-  const pendingApps = applications.filter(a => a.status === 'APPLIED').length;
+  const pendingApps = coachApps.filter(a => a.status === 'APPLIED').length;
 
   return (
     <div className="space-y-6">
@@ -561,10 +571,10 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
           {/* Summary Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { label: 'Total', value: applications.length, color: 'text-white', bg: 'bg-zinc-800/50 border-zinc-700' },
-              { label: 'Pending', value: applications.filter(a => a.status === 'APPLIED').length, color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
-              { label: 'Approved', value: applications.filter(a => a.status === 'APPROVED').length, color: 'text-green-400', bg: 'bg-green-500/5 border-green-500/20' },
-              { label: 'Rejected', value: applications.filter(a => a.status === 'REJECTED').length, color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
+              { label: 'Total', value: coachApps.length, color: 'text-white', bg: 'bg-zinc-800/50 border-zinc-700' },
+              { label: 'Pending', value: coachApps.filter(a => a.status === 'APPLIED').length, color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
+              { label: 'Approved', value: coachApps.filter(a => a.status === 'APPROVED').length, color: 'text-green-400', bg: 'bg-green-500/5 border-green-500/20' },
+              { label: 'Rejected', value: coachApps.filter(a => a.status === 'REJECTED').length, color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
             ].map(s => (
               <div key={s.label} className={cn("rounded-xl p-4 text-center border", s.bg)}>
                 <p className={cn("text-2xl font-black", s.color)}>{s.value}</p>
@@ -787,6 +797,16 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                                 <XCircle className="w-3.5 h-3.5" /> {app.status === 'APPROVED' ? 'Revoke' : 'Reject'}
                               </button>
                             )
+                          )}
+
+                          {/* Reconsider — for REJECTED or ARCHIVED */}
+                          {(app.status === 'REJECTED' || app.status === 'ARCHIVED') && (
+                            <button
+                              onClick={() => reconsiderApplication(app.id)}
+                              className="flex items-center gap-1.5 px-4 py-2 bg-blue-500/10 text-blue-400 text-xs font-bold uppercase rounded-xl border border-blue-500/20 hover:bg-blue-500/20 transition-all"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" /> Reconsider
+                            </button>
                           )}
 
                           {/* Archive — for any non-archived */}

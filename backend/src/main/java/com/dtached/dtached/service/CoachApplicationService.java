@@ -215,4 +215,28 @@ public class CoachApplicationService {
                 "Archived coach application for: " + saved.getFullName());
         return saved;
     }
+
+    /**
+     * Admin: reconsider a rejected/archived application — resets status back to APPLIED.
+     */
+    @Transactional
+    public CoachApplication reconsider(Long applicationId) {
+        CoachApplication app = applicationRepo.findById(applicationId)
+                .orElseThrow(() -> new RuntimeException("Application not found"));
+
+        if (!"REJECTED".equals(app.getStatus()) && !"ARCHIVED".equals(app.getStatus())) {
+            throw new IllegalStateException("Only rejected or archived applications can be reconsidered.");
+        }
+
+        app.setStatus("APPLIED");
+        app.setAdminNotes(null);
+        app.setReviewedAt(null);
+        CoachApplication saved = applicationRepo.save(app);
+
+        auditService.logAction("COACH_APPLICATIONS", saved.getId(), "RECONSIDER", null, null,
+                "Reconsidered coach application for: " + saved.getFullName() + " (" + saved.getEmail() + ")");
+
+        log.info("♻️ Reconsidered coach application #{} for {}", saved.getId(), saved.getFullName());
+        return saved;
+    }
 }
