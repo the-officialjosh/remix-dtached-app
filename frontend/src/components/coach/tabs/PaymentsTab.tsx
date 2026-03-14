@@ -93,35 +93,7 @@ export default function PaymentsTab({ team }: { team: any }) {
     }
   };
 
-  const startTeamEntryCheckout = async () => {
-    if (!token || !team?.id) return;
 
-    setCheckoutLoading(true);
-    setError('');
-    try {
-      const res = await fetch(`${API}/payments/checkout/team-entry`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ teamId: team.id }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || 'Unable to start team entry checkout');
-      }
-
-      if (data.url) {
-        window.location.href = data.url;
-      }
-    } catch (err: any) {
-      setError(err.message || 'Unable to start team entry checkout');
-    } finally {
-      setCheckoutLoading(false);
-    }
-  };
 
   if (!team) return null;
 
@@ -398,18 +370,12 @@ export default function PaymentsTab({ team }: { team: any }) {
           onConfirm={async () => {
             if (payModal.type === 'player-card' && payModal.playerId) {
               await payForPlayer(payModal.playerId);
-            } else if (payModal.type === 'team-entry') {
-              await startTeamEntryCheckout();
             }
             setPayModal(null);
           }}
-          title={payModal.type === 'player-card' ? 'Player Card Payment' : 'Team Entry Payment'}
-          description={payModal.type === 'player-card' ? 'Covering player card fee for a roster player' : 'Team entry fee for event registration'}
-          priceCents={
-            payModal.type === 'player-card'
-              ? (playerCardTier?.priceCents || playerCardTier?.price_cents || 0)
-              : (teamEntryTier?.priceCents || teamEntryTier?.price_cents || 0)
-          }
+          title="Player Card Payment"
+          description="Covering player card fee for a roster player"
+          priceCents={playerCardTier?.priceCents || playerCardTier?.price_cents || 0}
           province={team?.provinceState || team?.province_state || 'QC'}
         />
       )}
