@@ -104,4 +104,14 @@ public class CoachApplicationController {
         CoachApplication app = applicationService.archive(id);
         return ResponseEntity.ok(Map.of("message", "Application archived", "id", app.getId()));
     }
+
+    /**
+     * Admin: reconsider a rejected/archived application — resets to pending.
+     */
+    @PutMapping("/api/admin/coach-applications/{id}/reconsider")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> reconsiderApplication(@PathVariable Long id) {
+        CoachApplication app = applicationService.reconsider(id);
+        return ResponseEntity.ok(Map.of("message", "Application reconsidered", "id", app.getId()));
+    }
 }
