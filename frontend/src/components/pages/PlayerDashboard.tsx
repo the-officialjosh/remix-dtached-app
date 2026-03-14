@@ -339,37 +339,25 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
         {/* Player Card Status */}
         <div className={`p-5 rounded-2xl border ${isVerified ? 'bg-green-500/5 border-green-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
           <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">{t('player.player_card')}</p>
-          <div className="flex items-start justify-between">
-            <div>
-              <p className={`text-xl font-black ${isVerified ? 'text-green-400' : 'text-amber-400'}`}>
-                {isVerified ? t('player.card_active') : t('player.card_required')}
-              </p>
-              <p className="text-xs text-zinc-400 mt-1">
-                {isVerified ? t('player.card_covered') : t('player.card_unpaid')}
-              </p>
-            </div>
-            {!isVerified && (
-              <button
-                onClick={() => onNavigate?.('payments')}
-                className="px-3 py-1.5 bg-amber-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-amber-400 transition-colors cursor-pointer"
-              >
-                {playerCardTier ? `Pay $${((playerCardTier.priceCents || playerCardTier.price_cents || 0) / 100).toFixed(2)} + tax` : t('player.pay_now')}
-              </button>
-            )}
+          <div>
+            <p className={`text-xl font-black ${isVerified ? 'text-green-400' : 'text-amber-400'}`}>
+              {isVerified ? t('player.card_active') : (t('player.card_unverified') || 'Unverified')}
+            </p>
+            <p className="text-xs text-zinc-400 mt-1">
+              {isVerified ? t('player.card_covered') : (t('player.card_unverified_desc') || 'Your player card is not yet verified')}
+            </p>
           </div>
         </div>
       </div>
 
       {/* Digital Player Card */}
-      {isVerified && (
-        <div className="py-2">
-          <h3 className="text-lg font-black text-white uppercase italic tracking-tighter mb-5">{t('player.player_card')}</h3>
-          <DigitalPlayerCard
-            player={player}
-            teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
-          />
-        </div>
-      )}
+      <div className="py-2">
+        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter mb-5">{t('player.player_card')}</h3>
+        <DigitalPlayerCard
+          player={player}
+          teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
+        />
+      </div>
 
       {/* Alerts / Next Event */}
       <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30 space-y-3">

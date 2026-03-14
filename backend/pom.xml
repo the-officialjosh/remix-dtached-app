@@ -117,10 +117,11 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- Email (team provisioning notifications) -->
+        <!-- Email (Postmark API) -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-mail</artifactId>
+            <groupId>com.postmarkapp</groupId>
+            <artifactId>postmark</artifactId>
+            <version>1.13.0</version>
         </dependency>
 
         <!-- AWS S3 SDK (Railway Bucket storage) -->

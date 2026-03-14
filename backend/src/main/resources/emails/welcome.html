@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Welcome to Dtached — {{player_name}}</title>
+    <style>
+      @media only screen and (max-width: 480px) {
+        .wrapper { width: 100% !important; max-width: 100% !important; }
+        .px-24 { padding-left: 16px !important; padding-right: 16px !important; }
+      }
+    </style>
+  </head>
+  <body style="margin: 0; padding: 0; background: #09090b">
+    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #09090b;">
+      Welcome to Dtached, {{player_name}}! Your journey starts here.
+    </div>
+
+    <center style="width: 100%; background: #09090b">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" align="center">
+        <tr>
+          <td align="center" style="padding: 24px 12px">
+            <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" class="wrapper"
+              style="width: 600px; max-width: 600px; background: #18181b; border: 1px solid #27272a; border-radius: 16px;">
+
+              <!-- Logo -->
+              <tr>
+                <td style="padding: 32px 24px 16px 24px; text-align: center">
+                  <img src="{{logo_url}}" alt="Dtached" width="180" style="display: block; margin: 0 auto; max-width: 180px;" />
+                </td>
+              </tr>
+
+              <!-- Divider -->
+              <tr>
+                <td class="px-24" style="padding: 0 24px">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                    <tr><td style="border-top: 1px solid #27272a; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- Greeting -->
+              <tr>
+                <td class="px-24" style="padding: 24px 24px 16px 24px; font-family: Arial, Helvetica, sans-serif;">
+                  <p style="margin: 0 0 16px 0; color: #ffffff; font-weight: 700; font-size: 20px;">
+                    Welcome, {{player_name}}!
+                  </p>
+                  <p style="margin: 0 0 12px 0; color: #a1a1aa; line-height: 1.6;">
+                    You've been added to <strong style="color: #ffffff">{{team_name}}</strong>. Your profile is live and ready.
+                  </p>
+                  <p style="margin: 0; color: #a1a1aa; line-height: 1.6;">
+                    Here's what you can do next:
+                  </p>
+                </td>
+              </tr>
+
+              <!-- Steps -->
+              <tr>
+                <td class="px-24" style="padding: 0 24px 24px 24px; font-family: Arial, Helvetica, sans-serif;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+                    style="background: #27272a; border-radius: 12px;">
+                    <tr>
+                      <td style="padding: 20px;">
+                        <p style="margin: 0 0 12px 0; color: #f6d806; font-weight: 600;">① Complete your profile</p>
+                        <p style="margin: 0 0 16px 0; color: #a1a1aa; font-size: 14px;">Add your position, stats, and a photo.</p>
+                        <p style="margin: 0 0 12px 0; color: #22c55e; font-weight: 600;">② Check the schedule</p>
+                        <p style="margin: 0 0 16px 0; color: #a1a1aa; font-size: 14px;">See upcoming games and training sessions.</p>
+                        <p style="margin: 0 0 12px 0; color: #06b6d4; font-weight: 600;">③ Set your availability</p>
+                        <p style="margin: 0; color: #a1a1aa; font-size: 14px;">Let your coach know when you can play.</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- CTA -->
+              <tr>
+                <td class="px-24" style="padding: 0 24px 32px 24px; text-align: center;">
+                  <a href="{{dashboard_url}}" style="display: inline-block; padding: 14px 40px; background: #f6d806; color: #000000; font-family: Arial, Helvetica, sans-serif; font-weight: 900; font-size: 12px; text-decoration: none; text-transform: uppercase; letter-spacing: 3px; border-radius: 12px;">
+                    Go to Dashboard
+                  </a>
+                </td>
+              </tr>
+
+              <!-- Footer -->
+              <tr>
+                <td class="px-24" style="padding: 0 24px">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                    <tr><td style="border-top: 1px solid #27272a; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-24" style="padding: 16px 24px 24px 24px; text-align: center; font-family: Arial, Helvetica, sans-serif;">
+                  <p style="margin: 0; color: #52525b; font-size: 12px; line-height: 18px;">
+                    &copy; {{current_year}} Dtached. All rights reserved.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </center>
+  </body>
+</html>

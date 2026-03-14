@@ -1,32 +1,29 @@
 package com.dtached.dtached.service;
 
-import lombok.RequiredArgsConstructor;
+import com.postmarkapp.postmark.Postmark;
+import com.postmarkapp.postmark.client.ApiClient;
+import com.postmarkapp.postmark.client.data.model.message.Message;
+import com.postmarkapp.postmark.client.data.model.message.MessageResponse;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
+import jakarta.annotation.PostConstruct;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Year;
+import java.util.HashMap;
+import java.util.Map;
+
 /**
- * Email service for platform transactional emails.
- *
- * Currently logs emails to console (no SMTP configured).
- * When ready, configure SendGrid SMTP in application.yml:
- *
- *   spring.mail.host=smtp.sendgrid.net
- *   spring.mail.port=587
- *   spring.mail.username=apikey
- *   spring.mail.password=${SENDGRID_API_KEY}
- *   spring.mail.properties.mail.smtp.auth=true
- *   spring.mail.properties.mail.smtp.starttls.enable=true
- *   app.mail.enabled=true
+ * Email service using Postmark API + HTML templates from classpath:/emails/*.html.
+ * Templates use {{placeholder}} syntax for variable substitution.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class EmailService {
-
-    private final JavaMailSender mailSender;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -37,64 +34,199 @@ public class EmailService {
     @Value("${app.mail.from-name:Dtached Platform}")
     private String fromName;
 
+    @Value("${app.postmark.server-token:}")
+    private String postmarkToken;
+
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
+    // Cached templates (loaded once on startup)
+    private final Map<String, String> templates = new HashMap<>();
+
+    @PostConstruct
+    public void loadTemplates() {
+        String[] templateNames = {
+                "welcome", "email-confirmation", "password-reset",
+                "password-changed", "team-provisioning", "team-interest-received",
+                "event-confirmation"
+        };
+        for (String name : templateNames) {
+            try {
+                ClassPathResource resource = new ClassPathResource("emails/" + name + ".html");
+                String content = resource.getContentAsString(StandardCharsets.UTF_8);
+                templates.put(name, content);
+                log.info("📧 Loaded email template: {}", name);
+            } catch (IOException e) {
+                log.warn("📧 Could not load email template: {} — {}", name, e.getMessage());
+            }
+        }
+    }
+
+    // ─── Core send method ───
+
     /**
-     * Send a plain-text email.
-     * If mail is not enabled, logs the email content instead.
+     * Send an HTML email via Postmark.
+     * Falls back to logging if mail is disabled or token is missing.
      */
-    public void send(String to, String subject, String body) {
-        if (!mailEnabled) {
-            log.info("📧 EMAIL (not sent — mail disabled):\n  To: {}\n  Subject: {}\n  Body:\n{}", to, subject, body);
+    public void send(String to, String subject, String htmlBody) {
+        if (!mailEnabled || postmarkToken == null || postmarkToken.isBlank()) {
+            log.info("📧 EMAIL (not sent — mail disabled):\n  To: {}\n  Subject: {}", to, subject);
             return;
         }
 
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromName + " <" + fromAddress + ">");
-            message.setTo(to);
-            message.setSubject(subject);
-            message.setText(body);
-            mailSender.send(message);
-            log.info("📧 EMAIL SENT: To={} Subject={}", to, subject);
+            ApiClient client = Postmark.getApiClient(postmarkToken);
+            Message message = new Message(
+                    fromName + " <" + fromAddress + ">",
+                    to,
+                    subject,
+                    htmlBody
+            );
+            message.setMessageStream("outbound");
+            MessageResponse response = client.deliverMessage(message);
+            log.info("📧 EMAIL SENT: To={} Subject={} MessageId={}", to, subject, response.getMessageId());
         } catch (Exception e) {
             log.error("📧 EMAIL FAILED: To={} Subject={} Error={}", to, subject, e.getMessage());
-            // Don't throw — email failure should not block provisioning
         }
     }
 
-    /**
-     * Send team provisioning credentials to a new coach.
-     */
+    // ─── Template rendering ───
+
+    private String render(String templateName, Map<String, String> vars) {
+        String template = templates.get(templateName);
+        if (template == null) {
+            log.error("📧 Template not found: {}", templateName);
+            return "<html><body><p>Email template not found.</p></body></html>";
+        }
+
+        // Always inject common vars
+        vars.putIfAbsent("current_year", String.valueOf(Year.now().getValue()));
+        vars.putIfAbsent("logo_url", frontendUrl + "/logo.png");
+
+        String html = template;
+        for (Map.Entry<String, String> entry : vars.entrySet()) {
+            html = html.replace("{{" + entry.getKey() + "}}", esc(entry.getValue()));
+        }
+
+        // Handle simple {{#if var}} / {{/if}} and {{#unless var}} / {{/unless}} blocks
+        html = processConditionals(html, vars);
+
+        return html;
+    }
+
+    private String processConditionals(String html, Map<String, String> vars) {
+        // Process {{#if var}}...{{/if}}
+        java.util.regex.Pattern ifPattern = java.util.regex.Pattern.compile(
+                "\\{\\{#if (\\w+)\\}\\}(.*?)\\{\\{/if\\}\\}", java.util.regex.Pattern.DOTALL);
+        java.util.regex.Matcher ifMatcher = ifPattern.matcher(html);
+        StringBuilder sb = new StringBuilder();
+        while (ifMatcher.find()) {
+            String varName = ifMatcher.group(1);
+            String block = ifMatcher.group(2);
+            String value = vars.get(varName);
+            boolean truthy = value != null && !value.isBlank();
+            ifMatcher.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(truthy ? block : ""));
+        }
+        ifMatcher.appendTail(sb);
+        html = sb.toString();
+
+        // Process {{#unless var}}...{{/unless}}
+        java.util.regex.Pattern unlessPattern = java.util.regex.Pattern.compile(
+                "\\{\\{#unless (\\w+)\\}\\}(.*?)\\{\\{/unless\\}\\}", java.util.regex.Pattern.DOTALL);
+        java.util.regex.Matcher unlessMatcher = unlessPattern.matcher(html);
+        sb = new StringBuilder();
+        while (unlessMatcher.find()) {
+            String varName = unlessMatcher.group(1);
+            String block = unlessMatcher.group(2);
+            String value = vars.get(varName);
+            boolean falsy = value == null || value.isBlank();
+            unlessMatcher.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(falsy ? block : ""));
+        }
+        unlessMatcher.appendTail(sb);
+        return sb.toString();
+    }
+
+    // ─── Email Methods ───
+
+    /** Signup email confirmation (24h link). */
+    public void sendConfirmationEmail(String to, String firstName, String confirmToken) {
+        String confirmUrl = frontendUrl + "/?token=" + confirmToken;
+        Map<String, String> vars = new HashMap<>();
+        vars.put("first_name", firstName);
+        vars.put("confirm_url", confirmUrl);
+        send(to, "Confirm Your Email — Dtached", render("email-confirmation", vars));
+    }
+
+    /** Welcome email after email is confirmed. */
+    public void sendWelcomeEmail(String to, String playerName, String teamName) {
+        Map<String, String> vars = new HashMap<>();
+        vars.put("player_name", playerName);
+        vars.put("team_name", teamName != null ? teamName : "your team");
+        vars.put("dashboard_url", frontendUrl + "/dashboard");
+        send(to, "Welcome to Dtached, " + playerName + "!", render("welcome", vars));
+    }
+
+    /** Password reset email (1h link). */
+    public void sendPasswordResetEmail(String to, String firstName, String resetToken) {
+        String resetUrl = frontendUrl + "/?reset_token=" + resetToken;
+        Map<String, String> vars = new HashMap<>();
+        vars.put("first_name", firstName);
+        vars.put("reset_url", resetUrl);
+        send(to, "Reset Your Password — Dtached", render("password-reset", vars));
+    }
+
+    /** Security notification of password change. */
+    public void sendPasswordChangedEmail(String to, String firstName) {
+        Map<String, String> vars = new HashMap<>();
+        vars.put("first_name", firstName);
+        vars.put("dashboard_url", frontendUrl + "/dashboard");
+        send(to, "Password Changed — Dtached", render("password-changed", vars));
+    }
+
+    /** Team provisioning credentials to a new or existing coach. */
     public void sendTeamProvisioningEmail(String coachEmail, String teamName, String teamTag,
                                            String inviteCode, String tempPassword) {
-        StringBuilder body = new StringBuilder();
-        body.append("Welcome to Dtached!\n\n");
-        body.append("You have been designated as the Head Coach for team: ").append(teamName).append("\n\n");
-        body.append("─── Your Team Credentials ───\n\n");
-        body.append("Team Tag (for coaches & managers): ").append(teamTag).append("\n");
-        body.append("Player Invite Code (for players):  ").append(inviteCode).append("\n\n");
-
-        if (tempPassword != null) {
-            body.append("─── Your Login ───\n\n");
-            body.append("Email: ").append(coachEmail).append("\n");
-            body.append("Temporary Password: ").append(tempPassword).append("\n");
-            body.append("⚠️  You will be asked to change this password on first login.\n\n");
-        } else {
-            body.append("You already have a Dtached account. Log in with your existing credentials.\n\n");
-        }
-
-        body.append("─── How It Works ───\n\n");
-        body.append("• Share the Team Tag with assistant coaches and managers so they can join your team's admin staff.\n");
-        body.append("• Share the Player Invite Code with players so they can request to join your roster.\n");
-        body.append("• Once logged in, go to your Coach Dashboard to manage your team.\n\n");
-        body.append("— Dtached Platform");
-
-        send(coachEmail, "Your Team \"" + teamName + "\" Has Been Created — Dtached", body.toString());
+        Map<String, String> vars = new HashMap<>();
+        vars.put("team_name", teamName);
+        vars.put("team_tag", teamTag);
+        vars.put("invite_code", inviteCode);
+        vars.put("coach_email", coachEmail);
+        vars.put("temp_password", tempPassword != null ? tempPassword : "");
+        vars.put("login_url", frontendUrl + "/login");
+        send(coachEmail, "Your Team \"" + teamName + "\" Has Been Created — Dtached",
+                render("team-provisioning", vars));
     }
 
-    /**
-     * Send team provisioning notification to an existing coach user.
-     */
     public void sendTeamAddedToExistingCoach(String coachEmail, String teamName, String teamTag, String inviteCode) {
         sendTeamProvisioningEmail(coachEmail, teamName, teamTag, inviteCode, null);
+    }
+
+    /** Team interest form confirmation with account creation nudge. */
+    public void sendTeamInterestConfirmation(String to, String contactName, String teamName) {
+        Map<String, String> vars = new HashMap<>();
+        vars.put("contact_name", contactName);
+        vars.put("team_name", teamName);
+        vars.put("signup_url", frontendUrl + "/register");
+        send(to, "Team Interest Received — Dtached", render("team-interest-received", vars));
+    }
+
+    /** Event registration confirmation. */
+    public void sendEventConfirmation(String to, String playerName, String eventName,
+                                       String eventDate, String eventVenue, String teamName) {
+        Map<String, String> vars = new HashMap<>();
+        vars.put("player_name", playerName != null ? playerName : "");
+        vars.put("event_name", eventName);
+        vars.put("event_date", eventDate);
+        vars.put("event_venue", eventVenue);
+        vars.put("team_name", teamName != null ? teamName : "");
+        vars.put("event_url", frontendUrl + "/events");
+        send(to, "Registration Confirmed — " + eventName, render("event-confirmation", vars));
+    }
+
+    // ─── Helpers ───
+
+    private String esc(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 }

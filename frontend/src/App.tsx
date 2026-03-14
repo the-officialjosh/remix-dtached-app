@@ -24,7 +24,6 @@ import AdminPage from './components/pages/AdminPage';
 import LoginPage from './components/pages/LoginPage';
 import RegisterPage from './components/pages/RegisterPage';
 import RoleSelectionPage from './components/pages/RoleSelectionPage';
-import CoachApplicationPage from './components/pages/CoachApplicationPage';
 import DashboardPage from './components/pages/DashboardPage';
 import ForgotPasswordPage from './components/pages/ForgotPasswordPage';
 import ResetPasswordPage from './components/pages/ResetPasswordPage';
@@ -67,7 +66,7 @@ function AppContent() {
   const { isAuthenticated, user, logout } = useAuth();
   const flags = useFeatureFlags();
   const [activeTab, setActiveTabRaw] = useState<string>(() => getTabFromPath(window.location.pathname));
-  const [coachApplying, setCoachApplying] = useState(false);
+
   const [tournamentType, setTournamentType] = useState<'7v7' | 'Flag'>('7v7');
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<TeamStandings[]>([]);
@@ -219,11 +218,7 @@ function AppContent() {
             </motion.div>
           ) : showRoleSelection ? (
             <motion.div key="role-select" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              {coachApplying ? (
-                <CoachApplicationPage onBack={() => setCoachApplying(false)} />
-              ) : (
-                <RoleSelectionPage onApplyAsCoach={() => setCoachApplying(true)} />
-              )}
+              <RoleSelectionPage />
             </motion.div>
           ) : (
             <>
