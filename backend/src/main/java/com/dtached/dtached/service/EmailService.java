@@ -48,7 +48,7 @@ public class EmailService {
         String[] templateNames = {
                 "welcome", "email-confirmation", "password-reset",
                 "password-changed", "team-provisioning", "team-interest-received",
-                "event-confirmation"
+                "event-confirmation", "admin-reply"
         };
         for (String name : templateNames) {
             try {
@@ -252,6 +252,21 @@ public class EmailService {
                 + "<p style='color:#666;font-size:12px;margin-top:24px'>— Dtached Security</p>"
                 + "</div>";
         send(to, subject, body);
+    }
+
+    /**
+     * Admin reply to a support/contact message — uses branded admin-reply template.
+     */
+    public void sendAdminReply(String to, String recipientName, String originalSubject,
+                                String originalMessage, String replyBody) {
+        Map<String, String> vars = new HashMap<>();
+        vars.put("recipient_name", recipientName != null ? recipientName : "there");
+        vars.put("original_subject", originalSubject != null ? originalSubject : "");
+        vars.put("original_message", originalMessage != null ? originalMessage : "");
+        vars.put("reply_body", replyBody);
+        vars.put("dashboard_url", frontendUrl);
+        send(to, "Re: " + (originalSubject != null ? originalSubject : "Your Dtached Inquiry") + " — Dtached Support",
+                render("admin-reply", vars));
     }
 
     // ─── Helpers ───
