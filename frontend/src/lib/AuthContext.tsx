@@ -236,7 +236,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Trigger Google One Tap / popup
       const response = await new Promise<{ credential: string }>((resolve, reject) => {
         google.accounts.id.initialize({
-          client_id: (window as any).__GOOGLE_CLIENT_ID || '',
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
           callback: (res: { credential: string }) => resolve(res),
           cancel_on_tap_outside: true,
         });
@@ -249,7 +249,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             );
             // Use the popup flow instead
             google.accounts.oauth2.initCodeClient({
-              client_id: (window as any).__GOOGLE_CLIENT_ID || '',
+              client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
               scope: 'openid email profile',
               ux_mode: 'popup',
               callback: (res: { credential: string }) => resolve(res),
