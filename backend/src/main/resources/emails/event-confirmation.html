@@ -12,24 +12,22 @@
       }
     </style>
   </head>
-  <body style="margin: 0; padding: 0; background: #09090b">
-    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #09090b;">
+  <body style="margin: 0; padding: 0; background: #f4f4f5">
+    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #f4f4f5;">
       Your registration for {{event_name}} is confirmed. See you there!
     </div>
 
-    <center style="width: 100%; background: #09090b">
+    <center style="width: 100%; background: #f4f4f5">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" align="center">
         <tr>
           <td align="center" style="padding: 24px 12px">
             <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" class="wrapper"
-              style="width: 600px; max-width: 600px; background: #18181b; border: 1px solid #27272a; border-radius: 16px;">
+              style="width: 600px; max-width: 600px; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 16px;">
 
               <!-- Logo -->
               <tr>
-                <td style="padding: 32px 24px 16px 24px; text-align: center">
-                  <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; color: #f6d806; font-weight: 900; font-size: 24px; letter-spacing: 4px; text-transform: uppercase;">
-                    DTACHED
-                  </p>
+                <td style="padding: 32px 24px 16px 24px; text-align: center; background: #18181b; border-radius: 12px 12px 0 0;">
+                  <img src="{{logo_url}}" alt="Dtached" width="180" style="display: block; margin: 0 auto; max-width: 180px;" />
                 </td>
               </tr>
 
@@ -37,7 +35,7 @@
               <tr>
                 <td class="px-24" style="padding: 0 24px">
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                    <tr><td style="border-top: 1px solid #27272a; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
+                    <tr><td style="border-top: 1px solid #e4e4e7; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
                   </table>
                 </td>
               </tr>
@@ -48,11 +46,11 @@
                   <p style="margin: 0 0 16px 0; color: #22c55e; font-weight: 700; font-size: 18px;">
                     ✓ Registration Confirmed
                   </p>
-                  <p style="margin: 0 0 12px 0; color: #a1a1aa; line-height: 1.6;">
+                  <p style="margin: 0 0 12px 0; color: #71717a; line-height: 1.6;">
                     {{#if player_name}}Hi {{player_name}},{{else}}Hi there,{{/if}}
                   </p>
-                  <p style="margin: 0; color: #a1a1aa; line-height: 1.6;">
-                    You're registered for <strong style="color: #ffffff">{{event_name}}</strong>.
+                  <p style="margin: 0; color: #71717a; line-height: 1.6;">
+                    You're registered for <strong style="color: #18181b">{{event_name}}</strong>.
                   </p>
                 </td>
               </tr>
@@ -61,7 +59,7 @@
               <tr>
                 <td class="px-24" style="padding: 0 24px 24px 24px; font-family: Arial, Helvetica, sans-serif;">
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
-                    style="background: #27272a; border-radius: 12px;">
+                    style="background: #e4e4e7; border-radius: 12px;">
                     <tr>
                       <td style="padding: 20px;">
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
@@ -69,19 +67,19 @@
                             <td style="padding: 4px 0; color: #71717a; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Event</td>
                           </tr>
                           <tr>
-                            <td style="padding: 0 0 12px 0; color: #ffffff; font-weight: 700;">{{event_name}}</td>
+                            <td style="padding: 0 0 12px 0; color: #18181b; font-weight: 700;">{{event_name}}</td>
                           </tr>
                           <tr>
                             <td style="padding: 4px 0; color: #71717a; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Date</td>
                           </tr>
                           <tr>
-                            <td style="padding: 0 0 12px 0; color: #ffffff;">{{event_date}}</td>
+                            <td style="padding: 0 0 12px 0; color: #18181b;">{{event_date}}</td>
                           </tr>
                           <tr>
                             <td style="padding: 4px 0; color: #71717a; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Venue</td>
                           </tr>
                           <tr>
-                            <td style="padding: 0; color: #ffffff;">{{event_venue}}</td>
+                            <td style="padding: 0; color: #18181b;">{{event_venue}}</td>
                           </tr>
                         </table>
                       </td>
@@ -120,13 +118,13 @@
               <tr>
                 <td class="px-24" style="padding: 0 24px">
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                    <tr><td style="border-top: 1px solid #27272a; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
+                    <tr><td style="border-top: 1px solid #e4e4e7; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
                   </table>
                 </td>
               </tr>
               <tr>
                 <td class="px-24" style="padding: 16px 24px 24px 24px; text-align: center; font-family: Arial, Helvetica, sans-serif;">
-                  <p style="margin: 0; color: #52525b; font-size: 12px; line-height: 18px;">
+                  <p style="margin: 0; color: #71717a; font-size: 12px; line-height: 18px;">
                     &copy; {{current_year}} Dtached. All rights reserved.
                   </p>
                 </td>

@@ -216,9 +216,13 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                     <div className="bg-black/60 backdrop-blur-xl border border-yellow-500/20 rounded-xl px-3 py-1.5">
                       <span className="text-[8px] font-black text-yellow-500 uppercase tracking-[0.25em]">Dtached</span>
                     </div>
-                    {isVerified && (
+                    {isVerified ? (
                       <div className={`bg-green-500/20 backdrop-blur-xl border border-green-500/30 rounded-lg px-2 py-1.5 ${CARD_ID}-verified-pulse`}>
                         <BadgeCheck className="w-3.5 h-3.5 text-green-400" />
+                      </div>
+                    ) : (
+                      <div className="bg-amber-500/20 backdrop-blur-xl border border-amber-500/30 rounded-lg px-2.5 py-1.5">
+                        <span className="text-[7px] font-black text-amber-400 uppercase tracking-[0.15em]">Unverified</span>
                       </div>
                     )}
                   </div>
@@ -337,14 +341,19 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                 </div>
 
                 {/* Verification badge */}
-                {isVerified && (
-                  <div className="absolute bottom-4 left-0 right-0 flex justify-center">
+                <div className="absolute bottom-4 left-0 right-0 flex justify-center">
+                  {isVerified ? (
                     <div className="flex items-center gap-1.5 bg-green-500/10 border border-green-500/20 rounded-full px-4 py-1.5">
                       <BadgeCheck className="w-3 h-3 text-green-400" />
                       <span className="text-[8px] font-black text-green-400 uppercase tracking-widest">Verified Player</span>
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full px-4 py-1.5">
+                      <Shield className="w-3 h-3 text-amber-400" />
+                      <span className="text-[8px] font-black text-amber-400 uppercase tracking-widest">Unverified</span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

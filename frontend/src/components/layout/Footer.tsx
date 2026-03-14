@@ -41,6 +41,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
     ...(flags.leaderboard ? [{ label: t('nav.leaderboard'), href: '/leaderboard' }] : []),
     ...(flags.standings ? [{ label: t('nav.standings'), href: '/standings' }] : []),
     ...(flags.schedule ? [{ label: t('nav.schedule'), href: '/schedule' }] : []),
+    { label: t('footer.shop') || 'Shop', href: 'https://dtachedsports.com', external: true },
   ];
 
   const supportLinks = [
@@ -90,9 +91,11 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: any
                 <li key={link.label}>
                   <a
                     href={link.href}
+                    {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                     className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors flex items-center gap-1 group"
                   >
                     {link.label}
+                    {link.external && <ExternalLink className="w-3 h-3 opacity-50" />}
                   </a>
                 </li>
               ))}
