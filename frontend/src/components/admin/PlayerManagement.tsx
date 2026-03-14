@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3 } from 'lucide-react';
+import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
@@ -21,6 +21,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [statsForm, setStatsForm] = useState<Record<string, number>>({}); 
   const [savingStats, setSavingStats] = useState(false);
+  const [expandedPlayerId, setExpandedPlayerId] = useState<number | null>(null);
   const token = localStorage.getItem('dtached_token');
 
   const authHeaders = {
@@ -138,6 +139,28 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       INACTIVE: 'bg-zinc-500/10 text-zinc-400',
     };
     return colors[status] || 'bg-zinc-500/10 text-zinc-400';
+  };
+
+  const openEdit = (p: any) => {
+    setEditingPlayer({
+      ...p,
+      firstName: p.firstName || p.name?.split(' ')[0] || '',
+      lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
+      team_id: p.team?.id || p.teamId || p.team_id || null,
+      gender: p.gender || 'Boy',
+      dob: p.dob || '',
+    });
+    setStatsForm({
+      totalYards: p.totalYards || p.total_yards || 0,
+      totalCatches: p.totalCatches || p.total_catches || 0,
+      totalTouchdowns: p.totalTouchdowns || p.total_touchdowns || 0,
+      totalInterceptions: p.totalInterceptions || p.total_interceptions || 0,
+      totalPassYards: p.totalPassYards || p.total_pass_yards || 0,
+      totalPassAttempts: p.totalPassAttempts || p.total_pass_attempts || 0,
+      totalPassCompletions: p.totalPassCompletions || p.total_pass_completions || 0,
+      totalSacks: p.totalSacks || p.total_sacks || 0,
+    });
+    setExpandedPlayerId(null);
   };
 
   return (
@@ -307,96 +330,117 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
         </form>
       )}
 
-      {/* Player List */}
+      {/* Player List — Accordion */}
       {loading ? (
         <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
       ) : displayPlayers.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {displayPlayers.map((p: any) => (
-            <div key={p.id} className="bg-zinc-800/40 border border-zinc-700/50 rounded-2xl p-4 group">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-zinc-700 overflow-hidden flex items-center justify-center">
+        <div className="border border-zinc-800 rounded-2xl overflow-hidden divide-y divide-zinc-800/80">
+          {/* Table header */}
+          <div className="grid grid-cols-[40px_1fr_80px_50px_1fr_90px_70px_28px] gap-2 px-4 py-2 bg-zinc-900/80 text-[9px] text-zinc-500 uppercase font-bold tracking-widest">
+            <span></span>
+            <span>Name</span>
+            <span>Position</span>
+            <span>#</span>
+            <span>Team</span>
+            <span>Status</span>
+            <span>Card</span>
+            <span></span>
+          </div>
+          {displayPlayers.map((p: any) => {
+            const isExpanded = expandedPlayerId === p.id;
+            const playerName = `${p.firstName || p.name?.split(' ')[0] || ''} ${p.lastName || p.name?.split(' ').slice(1).join(' ') || ''}`.trim();
+            return (
+              <div key={p.id}>
+                {/* Row */}
+                <button
+                  type="button"
+                  onClick={() => setExpandedPlayerId(isExpanded ? null : p.id)}
+                  className={cn(
+                    "w-full grid grid-cols-[40px_1fr_80px_50px_1fr_90px_70px_28px] gap-2 items-center px-4 py-2.5 text-left transition-colors cursor-pointer",
+                    isExpanded ? "bg-zinc-800/60" : "hover:bg-zinc-800/30"
+                  )}
+                >
+                  {/* Avatar */}
+                  <div className="w-8 h-8 rounded-lg bg-zinc-700 overflow-hidden flex items-center justify-center shrink-0">
                     {(p.photoUrl || p.photo_url || p.photo) ? (
                       <img src={p.photoUrl || p.photo_url || p.photo} className="w-full h-full object-cover" alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     ) : (
-                      <svg className="w-5 h-5 text-zinc-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                      <svg className="w-4 h-4 text-zinc-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
                     )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-white truncate">
-                      {p.firstName || p.name?.split(' ')[0] || ''} {p.lastName || p.name?.split(' ').slice(1).join(' ') || ''}
-                    </p>
-                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase ${statusBadge(p.status)}`}>
-                        {(p.status || 'N/A').replace(/_/g, ' ')}
-                      </span>
-                      {p.position && <span className="text-[9px] text-yellow-500 font-bold">{p.position}</span>}
-                      {p.number != null && <span className="text-[9px] text-zinc-500">#{p.number}</span>}
-                      {p.isVerified ? (
-                        <span className="flex items-center gap-0.5 text-[8px] text-green-400 font-bold"><CheckCircle className="w-2.5 h-2.5" /> Verified</span>
-                      ) : (
-                        <span className="flex items-center gap-0.5 text-[8px] text-red-400 font-bold"><XCircle className="w-2.5 h-2.5" /> Unverified</span>
-                      )}
+                  {/* Name */}
+                  <span className="text-sm font-bold text-white truncate">{playerName || 'Unnamed'}</span>
+                  {/* Position */}
+                  <span className="text-xs text-yellow-500 font-bold">{p.position || '—'}</span>
+                  {/* Number */}
+                  <span className="text-xs text-zinc-400 font-mono">{p.number != null ? `#${p.number}` : '—'}</span>
+                  {/* Team */}
+                  <span className="text-xs text-zinc-400 truncate">{p.team?.name || p.team_name || '—'}</span>
+                  {/* Status */}
+                  <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase text-center ${statusBadge(p.status)}`}>
+                    {(p.status || 'N/A').replace(/_/g, ' ')}
+                  </span>
+                  {/* Verified */}
+                  {p.isVerified ? (
+                    <span className="flex items-center gap-0.5 text-[9px] text-green-400 font-bold"><CheckCircle className="w-3 h-3" /> Verified</span>
+                  ) : (
+                    <span className="flex items-center gap-0.5 text-[9px] text-red-400 font-bold"><XCircle className="w-3 h-3" /> No</span>
+                  )}
+                  {/* Chevron */}
+                  {isExpanded ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
+                </button>
+
+                {/* Expanded accordion panel */}
+                {isExpanded && (
+                  <div className="px-4 py-3 bg-zinc-900/40 border-t border-zinc-800/50 space-y-3">
+                    <div className="flex items-start gap-6 flex-wrap">
+                      {/* Info */}
+                      <div className="flex-1 min-w-[200px] grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1 text-xs">
+                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold block">City</span><span className="text-zinc-300">{p.city || '—'}{p.provinceState ? `, ${p.provinceState}` : ''}</span></div>
+                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold block">DOB</span><span className="text-zinc-300">{p.dob || '—'}</span></div>
+                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold block">Gender</span><span className="text-zinc-300">{p.gender || '—'}</span></div>
+                        {p.height && <div><span className="text-zinc-600 text-[9px] uppercase font-bold block">Height</span><span className="text-zinc-300">{p.height}</span></div>}
+                        {p.weight && <div><span className="text-zinc-600 text-[9px] uppercase font-bold block">Weight</span><span className="text-zinc-300">{p.weight}</span></div>}
+                        {p.jerseySize && <div><span className="text-zinc-600 text-[9px] uppercase font-bold block">Jersey</span><span className="text-zinc-300">{p.jerseySize}</span></div>}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openEdit(p)}
+                          className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500/10 text-yellow-500 text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-500/20 transition-colors"
+                        >
+                          <Edit2 className="w-3 h-3" /> Edit
+                        </button>
+                        {!p.isVerified && (
+                          <button
+                            onClick={async () => {
+                              try {
+                                const res = await fetch(`${API}/admin/players/${p.id}/verify`, {
+                                  method: 'POST', headers: authHeaders,
+                                });
+                                if (res.ok) { showToast('Player verified (grace)'); loadPlayers(); }
+                                else showToast('Failed to verify', 'error');
+                              } catch { showToast('Network error', 'error'); }
+                            }}
+                            className="flex items-center gap-1 px-3 py-1.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 transition-colors"
+                          >
+                            <CheckCircle className="w-3 h-3" /> Verify
+                          </button>
+                        )}
+                        <button
+                          onClick={() => deletePlayer(p.id)}
+                          className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-colors"
+                        >
+                          <Trash2 className="w-3 h-3" /> Delete
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button
-                    onClick={() => {
-                      const player = {
-                        ...p,
-                        firstName: p.firstName || p.name?.split(' ')[0] || '',
-                        lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
-                        team_id: p.team?.id || p.teamId || p.team_id || null,
-                        gender: p.gender || 'Boy',
-                        dob: p.dob || '',
-                      };
-                      setEditingPlayer(player);
-                      setStatsForm({
-                        totalYards: p.totalYards || p.total_yards || 0,
-                        totalCatches: p.totalCatches || p.total_catches || 0,
-                        totalTouchdowns: p.totalTouchdowns || p.total_touchdowns || 0,
-                        totalInterceptions: p.totalInterceptions || p.total_interceptions || 0,
-                        totalPassYards: p.totalPassYards || p.total_pass_yards || 0,
-                        totalPassAttempts: p.totalPassAttempts || p.total_pass_attempts || 0,
-                        totalPassCompletions: p.totalPassCompletions || p.total_pass_completions || 0,
-                        totalSacks: p.totalSacks || p.total_sacks || 0,
-                      });
-                    }}
-                    className="p-1.5 text-zinc-500 hover:text-yellow-500 transition-colors"
-                    title="Edit"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                  {!p.isVerified && (
-                    <button
-                      onClick={async () => {
-                        try {
-                          const res = await fetch(`${API}/admin/players/${p.id}/verify`, {
-                            method: 'POST', headers: authHeaders,
-                          });
-                          if (res.ok) { showToast('Player verified (grace)'); loadPlayers(); }
-                          else showToast('Failed to verify', 'error');
-                        } catch { showToast('Network error', 'error'); }
-                      }}
-                      className="p-1.5 text-zinc-500 hover:text-green-400 transition-colors"
-                      title="Grace Verify"
-                    >
-                      <CheckCircle className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <button onClick={() => deletePlayer(p.id)} className="p-1.5 text-zinc-500 hover:text-red-400 transition-colors" title="Delete">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                )}
               </div>
-              <div className="mt-2 text-[9px] text-zinc-500 space-y-0.5">
-                {(p.team?.name || p.team_name) && <p><Users className="w-3 h-3 inline mr-1" />{p.team?.name || p.team_name}</p>}
-                {p.city && <p>{p.city}{p.provinceState ? `, ${p.provinceState}` : ''}</p>}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="p-12 text-center border border-zinc-800 border-dashed rounded-2xl">
