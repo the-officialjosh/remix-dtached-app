@@ -104,6 +104,60 @@ public class PaymentController {
     }
 
     /**
+     * Create checkout session for Player paying own event entry.
+     */
+    @PostMapping("/checkout/player-event")
+    @PreAuthorize("hasRole('PLAYER')")
+    public ResponseEntity<Map<String, String>> checkoutPlayerEvent(
+            Authentication auth,
+            @RequestBody Map<String, Long> body
+    ) {
+        Long eventRegistrationId = body.get("eventRegistrationId");
+        if (eventRegistrationId == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "eventRegistrationId is required"));
+        }
+        try {
+            Map<String, String> result = paymentService.createPlayerEventCheckout(auth.getName(), eventRegistrationId);
+            return ResponseEntity.ok(result);
+        } catch (StripeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
+     * Create checkout session for Coach paying for multiple items at once.
+     */
+    @PostMapping("/checkout/coach-bulk")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> checkoutCoachBulk(
+            Authentication auth,
+            @RequestBody Map<String, Object> body
+    ) {
+        try {
+            @SuppressWarnings("unchecked")
+            List<Number> rawPlayerIds = (List<Number>) body.get("playerCardPlayerIds");
+            List<Long> playerCardPlayerIds = rawPlayerIds != null
+                    ? rawPlayerIds.stream().map(Number::longValue).toList()
+                    : List.of();
+
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> eventEntries = (List<Map<String, Object>>) body.get("eventEntries");
+
+            Map<String, String> result = paymentService.createBulkCoachCheckout(
+                    auth.getName(), playerCardPlayerIds, eventEntries);
+            return ResponseEntity.ok(result);
+        } catch (StripeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
      * Stripe webhook handler — no auth required.
      */
     @PostMapping("/webhook")
