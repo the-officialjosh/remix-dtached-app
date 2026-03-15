@@ -24,4 +24,5 @@ public class AuthResponse {
     private boolean requires2fa;       // true if login needs TOTP code before issuing JWT
     private boolean twoFactorEnabled;  // whether user has 2FA set up
     private String refreshToken;       // refresh token for silent JWT renewal
+    private String accountType;        // PLAYER or COACH — null if not yet chosen
 }
