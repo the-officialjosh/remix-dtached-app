@@ -143,6 +143,8 @@ public class SecurityConfig {
                 // Invite endpoints
                 auth.requestMatchers(HttpMethod.POST, "/api/teams/*/invite").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.GET, "/api/teams/*/invites").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.GET, "/api/invites/info/*").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/invites/*/redeem").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/invites/*/accept").authenticated();
 
                 // Team needs

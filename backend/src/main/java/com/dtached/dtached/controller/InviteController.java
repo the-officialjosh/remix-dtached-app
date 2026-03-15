@@ -19,33 +19,69 @@ public class InviteController {
     private final InviteService inviteService;
 
     /**
-     * Coach sends an invite to a player's email.
+     * Coach creates a division-aware invite for their team.
+     * Body: { email?, targetAccountType?, targetRole?, divisionIds? }
      */
     @PostMapping("/api/teams/{teamId}/invite")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
-    public ResponseEntity<Map<String, String>> sendInvite(
+    public ResponseEntity<Map<String, Object>> createInvite(
             Authentication auth,
             @PathVariable Long teamId,
-            @RequestBody Map<String, String> body
+            @RequestBody Map<String, Object> body
     ) {
-        String email = body.get("email");
-        TeamInvite invite = inviteService.sendInvite(auth.getName(), teamId, email);
+        String email = body.containsKey("email") ? body.get("email").toString() : null;
+        String targetAccountType = body.containsKey("targetAccountType")
+                ? body.get("targetAccountType").toString() : "PLAYER";
+        String targetRole = body.containsKey("targetRole")
+                ? body.get("targetRole").toString() : null;
+
+        @SuppressWarnings("unchecked")
+        List<Long> divisionIds = body.containsKey("divisionIds")
+                ? ((List<Number>) body.get("divisionIds")).stream().map(Number::longValue).toList()
+                : List.of();
+
+        TeamInvite invite = inviteService.createInvite(
+                auth.getName(), teamId, email, targetAccountType, targetRole, divisionIds);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "message", "Invite sent",
-                "inviteCode", invite.getInviteCode()
+                "message", "Invite created",
+                "inviteCode", invite.getInviteCode(),
+                "targetAccountType", invite.getTargetAccountType() != null ? invite.getTargetAccountType() : "PLAYER",
+                "maxUses", invite.getMaxUses() != null ? invite.getMaxUses() : 50
         ));
     }
 
     /**
-     * Player accepts an invite code.
+     * Public: get info about an invite code before redeeming.
+     * Returns team name, divisions, target account type. No auth required.
+     */
+    @GetMapping("/api/invites/info/{code}")
+    public ResponseEntity<Map<String, Object>> getInviteInfo(@PathVariable String code) {
+        return ResponseEntity.ok(inviteService.getInviteInfo(code));
+    }
+
+    /**
+     * Redeem an invite code. Creates pending membership via MembershipService.
+     */
+    @PostMapping("/api/invites/{code}/redeem")
+    public ResponseEntity<Map<String, Object>> redeemInvite(
+            Authentication auth,
+            @PathVariable String code
+    ) {
+        Map<String, Object> result = inviteService.redeemInvite(auth.getName(), code);
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Backward-compatible: player accepts invite (GET).
      */
     @GetMapping("/api/invites/{code}/accept")
     public ResponseEntity<Map<String, String>> acceptInvite(
             Authentication auth,
             @PathVariable String code
     ) {
-        String teamName = inviteService.acceptInvite(auth.getName(), code);
-        return ResponseEntity.ok(Map.of("message", "You have joined " + teamName));
+        String message = inviteService.acceptInvite(auth.getName(), code);
+        return ResponseEntity.ok(Map.of("message", message));
     }
 
     /**
@@ -59,6 +95,7 @@ public class InviteController {
     ) {
         return ResponseEntity.ok(inviteService.getTeamInvites(auth.getName(), teamId));
     }
+
     /**
      * Coach revokes a pending invite.
      */
