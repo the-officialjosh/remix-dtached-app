@@ -28,8 +28,10 @@ import DashboardPage from './components/pages/DashboardPage';
 import ForgotPasswordPage from './components/pages/ForgotPasswordPage';
 import ResetPasswordPage from './components/pages/ResetPasswordPage';
 import ForceResetPasswordPage from './components/pages/ForceResetPasswordPage';
+import AccountTypeSelection from './components/pages/AccountTypeSelection';
 import EventsPage from './components/pages/EventsPage';
 import ContactPage from './components/pages/ContactPage';
+import InviteRedeemPage from './components/pages/InviteRedeemPage';
 import PrivacyPage from './components/pages/PrivacyPage';
 import TermsPage from './components/pages/TermsPage';
 
@@ -55,6 +57,7 @@ const TAB_TO_PATH: Record<string, string> = {
   'forgot-password': '/forgot-password',
   'reset-password': '/reset-password',
   'role-select': '/role-select',
+  'invite': '/invite',
   privacy: '/privacy',
   terms: '/terms',
 };
@@ -223,6 +226,8 @@ function AppContent() {
   // Intercept: if logged in but needs role, force role selection
   const showForceReset = isAuthenticated && user?.mustResetPassword;
   const showRoleSelection = isAuthenticated && user?.needsRole;
+  const showAccountTypeSelection = isAuthenticated && user && !user.needsRole && !user.mustResetPassword
+    && !user.accountType && user.role !== 'ADMIN' && user.role !== 'STAFF';
 
   return (
     <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-black">
@@ -245,6 +250,10 @@ function AppContent() {
           ) : showRoleSelection ? (
             <motion.div key="role-select" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <RoleSelectionPage />
+            </motion.div>
+          ) : showAccountTypeSelection ? (
+            <motion.div key="account-type" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <AccountTypeSelection />
             </motion.div>
           ) : (
             <>
@@ -317,6 +326,12 @@ function AppContent() {
               {activeTab === 'contact' && (
                 <motion.div key="contact" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                   <ContactPage publishedEvents={publishedEvents} />
+                </motion.div>
+              )}
+
+              {activeTab === 'invite' && (
+                <motion.div key="invite" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                  <InviteRedeemPage />
                 </motion.div>
               )}
 

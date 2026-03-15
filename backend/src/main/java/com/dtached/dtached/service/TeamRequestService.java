@@ -67,7 +67,7 @@ public class TeamRequestService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         return teamRequestRepository.findByPlayerIdAndStatus(player.getId(), "PENDING");
@@ -81,7 +81,7 @@ public class TeamRequestService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         TeamRequest request = teamRequestRepository.findById(requestId)
@@ -131,7 +131,7 @@ public class TeamRequestService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         TeamRequest request = teamRequestRepository.findById(requestId)

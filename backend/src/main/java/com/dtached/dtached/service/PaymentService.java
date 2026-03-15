@@ -63,7 +63,7 @@ public class PaymentService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
 
         if (Boolean.TRUE.equals(player.getIsVerified())) {
@@ -277,7 +277,7 @@ public class PaymentService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
 
         EventRegistration registration = registrationRepository.findById(eventRegistrationId)

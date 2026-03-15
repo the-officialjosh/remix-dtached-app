@@ -38,7 +38,7 @@ public class ProfileService {
                 .hasPlayerProfile(false);
 
         // Attach player data if linked
-        playerRepository.findByUserId(user.getId()).ifPresent(player -> {
+        playerRepository.findFirstByUserId(user.getId()).ifPresent(player -> {
             builder.playerId(player.getId())
                     .position(player.getPosition())
                     .height(player.getHeight())
@@ -80,7 +80,7 @@ public class ProfileService {
         userRepository.save(user);
 
         // Find or create player record (auto-create for PLAYER role)
-        Player player = playerRepository.findByUserId(user.getId()).orElse(null);
+        Player player = playerRepository.findFirstByUserId(user.getId()).orElse(null);
         if (player == null && user.getRole() == UserRole.PLAYER) {
             player = Player.builder()
                     .user(user)

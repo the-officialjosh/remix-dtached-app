@@ -6,6 +6,7 @@ interface User {
   userId: number;
   email: string;
   role: string | null;
+  accountType: string | null;
   firstName: string;
   lastName: string;
   photoUrl?: string;
@@ -55,6 +56,7 @@ function parseUser(data: any): User {
     userId: data.user_id ?? data.userId,
     email: data.email,
     role: data.role ?? null,
+    accountType: data.account_type ?? data.accountType ?? null,
     firstName: data.first_name ?? data.firstName,
     lastName: data.last_name ?? data.lastName,
     photoUrl: data.photo_url ?? data.photoUrl ?? data.photo_url,

@@ -42,7 +42,7 @@ class ProfileServiceTest {
     void getProfile_shouldReturnBasicProfile() {
         User user = buildUser(1L, "coach@test.com", UserRole.COACH);
         when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UserProfileDTO result = profileService.getProfile("coach@test.com");
 
@@ -63,7 +63,7 @@ class ProfileServiceTest {
                 .build();
 
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         UserProfileDTO result = profileService.getProfile("player@test.com");
 
@@ -85,7 +85,7 @@ class ProfileServiceTest {
     void getProfile_shouldHandleNullRole() {
         User user = buildUser(1L, "new@test.com", null);
         when(userRepository.findByEmail("new@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UserProfileDTO result = profileService.getProfile("new@test.com");
 
@@ -98,7 +98,7 @@ class ProfileServiceTest {
     void updateProfile_shouldUpdateUserFields() {
         User user = buildUser(1L, "user@test.com", UserRole.COACH);
         when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UpdateProfileRequest req = new UpdateProfileRequest();
         req.setFirstName("Jane");
@@ -119,7 +119,7 @@ class ProfileServiceTest {
                 .status("FREE_AGENT").isVerified(false).build();
 
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         UpdateProfileRequest req = new UpdateProfileRequest();
         req.setPosition("WR");
@@ -139,7 +139,7 @@ class ProfileServiceTest {
     void updateProfile_shouldAutoCreatePlayerForPlayerRole() {
         User user = buildUser(1L, "newplayer@test.com", UserRole.PLAYER);
         when(userRepository.findByEmail("newplayer@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UpdateProfileRequest req = new UpdateProfileRequest();
         req.setPosition("RB");
@@ -158,7 +158,7 @@ class ProfileServiceTest {
                 .status("FREE_AGENT").isVerified(false).build();
 
         when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         UpdateProfileRequest req = new UpdateProfileRequest();
         req.setPhotoUrl("/api/files/photos/new-uuid.jpg");
@@ -172,7 +172,7 @@ class ProfileServiceTest {
     void updateProfile_shouldUpdateNotificationPreferences() {
         User user = buildUser(1L, "user@test.com", UserRole.COACH);
         when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UpdateProfileRequest req = new UpdateProfileRequest();
         req.setNotifyTeamRequests(false);

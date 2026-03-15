@@ -91,7 +91,7 @@ class InviteServiceTest {
 
         when(teamInviteRepository.findByInviteCode("INV-ABC123")).thenReturn(Optional.of(invite));
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(5L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(5L)).thenReturn(Optional.of(player));
         when(teamRequestRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         String result = inviteService.acceptInvite("player@test.com", "INV-ABC123");
@@ -112,7 +112,7 @@ class InviteServiceTest {
 
         when(teamInviteRepository.findByInviteCode("INV-XYZ")).thenReturn(Optional.of(invite));
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(5L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(5L)).thenReturn(Optional.of(player));
         when(teamRequestRepository.save(any())).thenAnswer(i -> {
             TeamRequest r = i.getArgument(0);
             assertEquals("TRANSFER", r.getRequestType());
@@ -167,7 +167,7 @@ class InviteServiceTest {
 
         when(teamInviteRepository.findByInviteCode("INV-LOCK")).thenReturn(Optional.of(invite));
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(5L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(5L)).thenReturn(Optional.of(player));
 
         assertThrows(IllegalStateException.class,
                 () -> inviteService.acceptInvite("p@test.com", "INV-LOCK"));

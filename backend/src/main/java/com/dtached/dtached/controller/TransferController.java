@@ -32,7 +32,7 @@ public class TransferController {
 
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         TeamRequest request = transferService.requestTransfer(player.getId(), inviteCode);

@@ -35,4 +35,25 @@ public class TeamInvite {
 
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
+
+    @Column(name = "target_account_type")
+    private String targetAccountType;
+
+    @Column(name = "target_role")
+    private String targetRole;
+
+    @Column(name = "allowed_division_ids")
+    private String allowedDivisionIds;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_user_id")
+    private User createdBy;
+
+    @Column(name = "max_uses")
+    @Builder.Default
+    private Integer maxUses = 1;
+
+    @Column(name = "use_count", nullable = false)
+    @Builder.Default
+    private Integer useCount = 0;
 }

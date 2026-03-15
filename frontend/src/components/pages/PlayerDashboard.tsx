@@ -7,6 +7,7 @@ import { API_URL as API, uploadImage } from '../../lib/api';
 
 import DigitalPlayerCard from '../player/DigitalPlayerCard';
 import SecuritySettings from '../shared/SecuritySettings';
+import TeamSwitcher from '../shared/TeamSwitcher';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
@@ -16,6 +17,8 @@ export default function PlayerDashboard() {
   const token = localStorage.getItem('dtached_token');
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const [activeTeamName, setActiveTeamName] = useState<string>('');
 
   const NAV_GROUPS = [
     {
@@ -214,6 +217,22 @@ export default function PlayerDashboard() {
         <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
           <Menu className="w-5 h-5" />
         </button>
+      </div>
+
+      {/* Team Switcher Bar */}
+      <div className="flex items-center gap-3 bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
+        <TeamSwitcher
+          selectedTeamId={selectedTeamId}
+          onTeamChange={(team) => {
+            setSelectedTeamId(team.teamId);
+            setActiveTeamName(team.teamName);
+          }}
+        />
+        {activeTeamName && (
+          <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold hidden md:block">
+            Active Team Context
+          </span>
+        )}
       </div>
 
       {/* Sidebar + Content */}

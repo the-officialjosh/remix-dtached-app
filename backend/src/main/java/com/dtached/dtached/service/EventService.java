@@ -271,7 +271,7 @@ public class EventService {
             throw new RuntimeException("You are already registered for this event");
         });
 
-        Player player = playerRepository.findByUserId(user.getId()).orElse(null);
+        Player player = playerRepository.findFirstByUserId(user.getId()).orElse(null);
 
         Long divisionId = body.get("divisionId") != null ? ((Number) body.get("divisionId")).longValue() : null;
         EventDivision division = divisionId != null ? divisionRepository.findById(divisionId).orElse(null) : null;
@@ -326,7 +326,7 @@ public class EventService {
         );
 
         // 2. Team registrations where this player is assigned by a coach
-        Player player = playerRepository.findByUserId(user.getId()).orElse(null);
+        Player player = playerRepository.findFirstByUserId(user.getId()).orElse(null);
         if (player != null) {
             Set<Long> directEventIds = results.stream()
                 .map(m -> (Long) m.get("eventId"))

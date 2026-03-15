@@ -46,7 +46,7 @@ public class PlayerService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         // Check if user already has a player profile
-        if (playerRepository.findByUserId(user.getId()).isPresent()) {
+        if (playerRepository.findFirstByUserId(user.getId()).isPresent()) {
             throw new IllegalStateException("You already have a player profile");
         }
 
@@ -105,7 +105,7 @@ public class PlayerService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found. Register as a player first."));
 
         return playerMapper.toDTO(player);
@@ -168,7 +168,7 @@ public class PlayerService {
                     .orElseThrow(() -> new RuntimeException("Player not found"));
         } else {
             // Self-verification
-            player = playerRepository.findByUserId(user.getId())
+            player = playerRepository.findFirstByUserId(user.getId())
                     .orElseThrow(() -> new RuntimeException("No player profile found"));
         }
 
@@ -185,7 +185,7 @@ public class PlayerService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
 
         if (!Boolean.TRUE.equals(player.getIsVerified())) {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X, Grid3X3, UserCheck } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { useAuth } from '../../lib/AuthContext';
@@ -14,8 +14,10 @@ import FreeAgentsTab from './tabs/FreeAgentsTab';
 import EventsTab from './tabs/EventsTab';
 import PaymentsTab from './tabs/PaymentsTab';
 import SettingsTab from './tabs/SettingsTab';
+import MembershipApprovals from './MembershipApprovals';
+import DivisionManager from './DivisionManager';
 
-export type CoachTab = 'overview' | 'team' | 'roster' | 'requests' | 'freeagents' | 'events' | 'payments' | 'settings';
+export type CoachTab = 'overview' | 'team' | 'roster' | 'requests' | 'freeagents' | 'events' | 'payments' | 'settings' | 'memberships' | 'divisions';
 
 const TABS: { key: CoachTab; label: string; icon: any }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -199,6 +201,8 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
                 { key: 'team' as CoachTab, label: 'Team', icon: Shield },
                 { key: 'roster' as CoachTab, label: 'Roster', icon: Users },
                 { key: 'requests' as CoachTab, label: 'Requests', icon: UserPlus, badge: pendingJoins.length },
+                { key: 'memberships' as CoachTab, label: 'Approvals', icon: UserCheck },
+                { key: 'divisions' as CoachTab, label: 'Divisions', icon: Grid3X3 },
                 { key: 'freeagents' as CoachTab, label: 'Free Agents', icon: Search },
               ],
             }, {
@@ -248,6 +252,8 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
           {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
           {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
           {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
+          {tab === 'memberships' && selectedTeamId && <MembershipApprovals teamId={selectedTeamId} />}
+          {tab === 'divisions' && selectedTeamId && <DivisionManager teamId={selectedTeamId} />}
           {tab === 'freeagents' && <FreeAgentsTab team={team} />}
           {tab === 'events' && <EventsTab team={team} />}
           {tab === 'payments' && <PaymentsTab team={team} />}

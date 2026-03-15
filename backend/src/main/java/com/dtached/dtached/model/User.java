@@ -47,6 +47,10 @@ public class User {
     @Column
     private UserRole role;  // Nullable — set after first login
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type")
+    private com.dtached.dtached.model.enums.AccountType accountType;
+
     @Column(name = "is_active", nullable = false)
     @Builder.Default
     private Boolean isActive = true;

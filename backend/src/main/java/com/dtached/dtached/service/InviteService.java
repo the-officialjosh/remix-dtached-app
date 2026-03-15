@@ -94,7 +94,7 @@ public class InviteService {
         User user = userRepository.findByEmail(playerEmail)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("You need a player profile first. Register as a player."));
 
         // Check roster lock
