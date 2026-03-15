@@ -8,6 +8,7 @@ import { API_URL as API, uploadImage } from '../../lib/api';
 import DigitalPlayerCard from '../player/DigitalPlayerCard';
 import SecuritySettings from '../shared/SecuritySettings';
 import TeamSwitcher from '../shared/TeamSwitcher';
+import PendingInvites from '../shared/PendingInvites';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
@@ -285,14 +286,17 @@ export default function PlayerDashboard() {
         {/* Content */}
         <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
           {activeTab === 'home' && (
-            <HomeTab
-              player={player}
-              teamRequests={teamRequests}
-              registrations={registrations}
-              pricingTiers={pricingTiers}
-              teamDetails={teamDetails}
-              onNavigate={setActiveTab}
-            />
+            <div className="space-y-6">
+              <PendingInvites />
+              <HomeTab
+                player={player}
+                teamRequests={teamRequests}
+                registrations={registrations}
+                pricingTiers={pricingTiers}
+                teamDetails={teamDetails}
+                onNavigate={setActiveTab}
+              />
+            </div>
           )}
           {activeTab === 'team' && <TeamTab player={player} teamDetails={teamDetails} teamRequests={teamRequests} />}
           {activeTab === 'events' && <EventsTab registrations={registrations} token={token} />}
