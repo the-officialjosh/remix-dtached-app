@@ -107,6 +107,7 @@ public class CoachApplicationService {
 
     /**
      * Admin: approve an application — upgrades the user to COACH role.
+     * Handles both authenticated (user FK set) and public (user FK null) submissions.
      */
     @Transactional
     public CoachApplication approve(Long applicationId) {
@@ -115,25 +116,39 @@ public class CoachApplicationService {
 
         app.setStatus("APPROVED");
         app.setReviewedAt(LocalDateTime.now());
+
+        // Resolve the user — either from the FK or by email lookup
+        User user = app.getUser();
+        if (user == null && app.getEmail() != null && !app.getEmail().isBlank()) {
+            user = userRepo.findByEmail(app.getEmail().toLowerCase().trim()).orElse(null);
+            // Link the user to the application for future reference
+            if (user != null) {
+                app.setUser(user);
+            }
+        }
+
         applicationRepo.save(app);
 
         // Upgrade user role to COACH
-        User user = app.getUser();
         if (user != null) {
-            user.setRole(UserRole.COACH);
-            userRepo.save(user);
-        }
+            if (user.getRole() == UserRole.PLAYER || user.getRole() == null) {
+                user.setRole(UserRole.COACH);
+                userRepo.save(user);
+                log.info("✅ Promoted {} from PLAYER to COACH via coach application #{}", user.getEmail(), app.getId());
+            }
 
-        auditService.logAction("COACH_APPLICATIONS", app.getId(), "APPROVE", null, null,
-                "Approved coach application for: " + app.getFullName() + " (" + app.getEmail() + ")");
-
-        // Notify the coach
-        if (user != null) {
+            // Notify the coach
             notificationService.send(user.getId(), "COACH_APPROVED",
                     "Your coach application has been approved!",
                     "You now have coach access on Dtached. You can create or join a team.",
                     null);
+        } else {
+            log.warn("⚠️ Coach application #{} approved but no matching user account found for email: {}", app.getId(), app.getEmail());
         }
+
+        auditService.logAction("COACH_APPLICATIONS", app.getId(), "APPROVE", null, null,
+                "Approved coach application for: " + app.getFullName() + " (" + app.getEmail() + ")"
+                + (user == null ? " [NO ACCOUNT FOUND]" : ""));
 
         return app;
     }
@@ -213,6 +228,30 @@ public class CoachApplicationService {
         CoachApplication saved = applicationRepo.save(app);
         auditService.logAction("COACH_APPLICATIONS", saved.getId(), "ARCHIVE", null, null,
                 "Archived coach application for: " + saved.getFullName());
+        return saved;
+    }
+
+    /**
+     * Admin: reconsider a rejected/archived application — resets status back to APPLIED.
+     */
+    @Transactional
+    public CoachApplication reconsider(Long applicationId) {
+        CoachApplication app = applicationRepo.findById(applicationId)
+                .orElseThrow(() -> new RuntimeException("Application not found"));
+
+        if (!"REJECTED".equals(app.getStatus()) && !"ARCHIVED".equals(app.getStatus())) {
+            throw new IllegalStateException("Only rejected or archived applications can be reconsidered.");
+        }
+
+        app.setStatus("APPLIED");
+        app.setAdminNotes(null);
+        app.setReviewedAt(null);
+        CoachApplication saved = applicationRepo.save(app);
+
+        auditService.logAction("COACH_APPLICATIONS", saved.getId(), "RECONSIDER", null, null,
+                "Reconsidered coach application for: " + saved.getFullName() + " (" + saved.getEmail() + ")");
+
+        log.info("♻️ Reconsidered coach application #{} for {}", saved.getId(), saved.getFullName());
         return saved;
     }
 }

@@ -4,7 +4,7 @@ import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API, uploadImage } from '../../lib/api';
-import { calculateTax } from '../../lib/tax';
+
 import DigitalPlayerCard from '../player/DigitalPlayerCard';
 import SecuritySettings from '../shared/SecuritySettings';
 
@@ -276,7 +276,7 @@ export default function PlayerDashboard() {
             />
           )}
           {activeTab === 'team' && <TeamTab player={player} teamDetails={teamDetails} teamRequests={teamRequests} />}
-          {activeTab === 'events' && <EventsTab registrations={registrations} />}
+          {activeTab === 'events' && <EventsTab registrations={registrations} token={token} />}
           {activeTab === 'payments' && (
             <PaymentsTab
               player={player}
@@ -415,6 +415,12 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
   const [joinMsg, setJoinMsg] = useState('');
   const [joinError, setJoinError] = useState('');
 
+  // Staff join via team tag
+  const [teamTag, setTeamTag] = useState('');
+  const [staffJoining, setStaffJoining] = useState(false);
+  const [staffMsg, setStaffMsg] = useState('');
+  const [staffError, setStaffError] = useState('');
+
   const handleJoin = async () => {
     if (!inviteCode.trim() || !token) return;
     setJoining(true);
@@ -436,14 +442,36 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
     setJoining(false);
   };
 
+  const handleStaffJoin = async () => {
+    if (!teamTag.trim() || !token) return;
+    setStaffJoining(true);
+    setStaffError('');
+    setStaffMsg('');
+    try {
+      const res = await fetch(`${API}/teams/join-by-tag`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ teamTag: teamTag.trim().toUpperCase() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Invalid team tag');
+      setStaffMsg(data.message || 'Joined as staff!');
+    } catch (err: any) {
+      setStaffError(err.message || 'Failed to join as staff');
+    }
+    setStaffJoining(false);
+  };
+
   if (!teamName) {
     return (
       <div className="space-y-6">
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.join_team')}</h3>
         <p className="text-sm text-zinc-400">{t('player.not_on_team')}</p>
 
+        {/* Option 1: Player Invite Code */}
         <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-6 space-y-4">
           <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.invite_code')}</p>
+          <p className="text-xs text-zinc-400">Enter the invite code your coach shared to join a team as a player.</p>
           <div className="flex gap-3">
             <input
               placeholder={t('player.enter_invite')}
@@ -469,6 +497,54 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
           {joinError && (
             <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400">
               <AlertTriangle className="w-4 h-4 shrink-0" /> {joinError}
+            </div>
+          )}
+        </div>
+
+        {/* Divider */}
+        <div className="flex items-center gap-4">
+          <div className="flex-1 border-t border-zinc-800" />
+          <span className="text-[10px] text-zinc-600 uppercase font-bold tracking-widest">or</span>
+          <div className="flex-1 border-t border-zinc-800" />
+        </div>
+
+        {/* Option 2: Staff Team Tag */}
+        <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-6 space-y-4">
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Staff Team Tag</p>
+          <p className="text-xs text-zinc-400">If you're joining as a coach or staff member, enter the <strong className="text-white">Team Tag</strong> shared by the Head Coach.</p>
+
+          <div className="flex items-start gap-2 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+            <p className="text-xs text-amber-400">
+              <strong>This action is irreversible.</strong> Your account will be upgraded to a coaching role. You will no longer have a player profile.
+            </p>
+          </div>
+
+          <div className="flex gap-3">
+            <input
+              placeholder="e.g. DTX-9SYSMG"
+              value={teamTag}
+              onChange={e => setTeamTag(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleStaffJoin()}
+              className="flex-1 bg-zinc-900 border border-zinc-700 px-4 py-3 rounded-xl text-sm text-white font-mono uppercase tracking-widest placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/50"
+            />
+            <button
+              onClick={handleStaffJoin}
+              disabled={staffJoining || !teamTag.trim()}
+              className="px-6 py-3 bg-amber-500 text-black font-black text-xs uppercase rounded-xl hover:bg-amber-400 transition-all disabled:opacity-50"
+            >
+              {staffJoining ? 'Joining...' : 'Join as Staff'}
+            </button>
+          </div>
+
+          {staffMsg && (
+            <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-xl text-sm text-green-400 font-bold">
+              {staffMsg}
+            </div>
+          )}
+          {staffError && (
+            <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400">
+              <AlertTriangle className="w-4 h-4 shrink-0" /> {staffError}
             </div>
           )}
         </div>
@@ -538,12 +614,42 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
   );
 }
 
-function EventsTab({ registrations }: { registrations: any[] }) {
+function EventsTab({ registrations, token }: { registrations: any[]; token: string | null }) {
   const { t } = useLanguage();
+  const [payingId, setPayingId] = useState<number | null>(null);
+  const [error, setError] = useState('');
+
+  const handlePayEvent = async (regId: number) => {
+    if (!token) return;
+    setPayingId(regId);
+    setError('');
+    try {
+      const res = await fetch(`${API}/payments/checkout/player-event`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ eventRegistrationId: regId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
+      if (data.url) { window.location.href = data.url; return; }
+    } catch (err: any) {
+      setError(err.message || 'Unable to start checkout');
+    } finally {
+      setPayingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.my_events')}</h3>
       <p className="text-sm text-zinc-400 mb-6">{t('player.events_desc')}</p>
+
+      {error && (
+        <div className="flex items-start gap-3 p-4 bg-red-500/10 rounded-xl border border-red-500/20 text-xs text-red-400">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <p>{error}</p>
+        </div>
+      )}
 
       {registrations.length === 0 ? (
         <div className="p-8 rounded-2xl border border-dashed border-zinc-800 text-center space-y-4">
@@ -554,53 +660,45 @@ function EventsTab({ registrations }: { registrations: any[] }) {
           </a>
         </div>
       ) : (
-        <div className="border border-zinc-800 rounded-2xl overflow-hidden">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-zinc-800/50 text-[10px] uppercase font-bold tracking-widest text-zinc-500">
-              <tr>
-                <th className="p-4 font-medium">Event</th>
-                <th className="p-4 font-medium">Division</th>
-                <th className="p-4 font-medium">Package</th>
-                <th className="p-4 font-medium">Status</th>
-                <th className="p-4 font-medium">Payment</th>
-                <th className="p-4 font-medium">Registered</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/50 text-white">
-              {registrations.map((registration: any) => (
-                <tr key={registration.id} className="bg-zinc-900/50">
-                  <td className="p-4">
-                    <p className="font-bold text-white">{registration.eventName || 'Event'}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      {registration.teamName && <span className="text-[10px] text-zinc-500">{registration.teamName}</span>}
-                      {registration.registeredVia === 'TEAM' && (
-                        <span className="text-[8px] font-black text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded uppercase tracking-widest">Via Team</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="p-4">{registration.divisionName || 'Open'}</td>
-                  <td className="p-4">{registration.packageName || 'N/A'}</td>
-                  <td className="p-4">
-                    <span className="px-2 py-1 bg-zinc-800 text-zinc-300 rounded-md text-[10px] font-black uppercase">
-                      {registration.status || 'PENDING'}
+        <div className="space-y-3">
+          {registrations.map((reg: any) => {
+            const isPaid = ['PAID', 'COVERED', 'TEAM_MANAGED', 'CONFIRMED'].includes((reg.paymentStatus || reg.status || '').toUpperCase());
+            const isTeamCovered = reg.registeredVia === 'TEAM' && (reg.paidSlots >= reg.purchasedSlots);
+            const entryFee = reg.entryFee || 0;
+
+            return (
+              <div key={reg.id} className={`border rounded-2xl p-5 space-y-3 ${isPaid || isTeamCovered ? 'bg-green-500/5 border-green-500/20' : 'bg-zinc-800/30 border-zinc-800'}`}>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-bold text-white">{reg.eventName || 'Event'}</p>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      {reg.divisionName || 'Open'} · {reg.packageName || 'Standard'}
+                      {reg.teamName && ` · ${reg.teamName}`}
+                    </p>
+                  </div>
+                  {isPaid || isTeamCovered ? (
+                    <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded text-green-400 bg-green-500/10">
+                      {isTeamCovered ? 'Team Covered ✓' : 'Paid ✓'}
                     </span>
-                  </td>
-                  <td className="p-4">
-                    <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase ${
-                      ['PAID', 'COVERED', 'TEAM_MANAGED'].includes((registration.paymentStatus || '').toUpperCase())
-                        ? 'bg-green-500/10 text-green-400'
-                        : 'bg-amber-500/10 text-amber-400'
-                    }`}>
-                      {registration.paymentStatus || 'UNPAID'}
+                  ) : (
+                    <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded text-orange-400 bg-orange-500/10">
+                      {reg.status || 'PENDING'}
                     </span>
-                  </td>
-                  <td className="p-4 text-zinc-400 text-xs">
-                    {registration.registeredAt ? new Date(registration.registeredAt).toLocaleDateString() : 'N/A'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  )}
+                </div>
+
+                {!isPaid && !isTeamCovered && entryFee > 0 && (
+                  <button
+                    onClick={() => handlePayEvent(reg.id)}
+                    disabled={payingId === reg.id}
+                    className="w-full py-2.5 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400 disabled:opacity-60 transition-all"
+                  >
+                    {payingId === reg.id ? 'Starting checkout...' : `Pay $${Number(entryFee).toFixed(2)}`}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -685,16 +783,12 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
               <span className="font-bold text-white">{t('player.total_due')}</span>
               {totalDueCents === 0 ? (
                 <span className="font-black tracking-tighter text-xl text-white">$0.00</span>
-              ) : (() => {
-                const province = player.team?.provinceState || player.team?.province_state || player.provinceState || player.province_state;
-                const tax = calculateTax(totalDueCents, province);
-                return (
-                  <div className="text-right">
-                    <span className="font-black tracking-tighter text-xl text-red-400">${(tax.totalCents / 100).toFixed(2)}</span>
-                    <p className="text-[9px] text-zinc-600">incl. tax</p>
-                  </div>
-                );
-              })()}
+              ) : (
+                <div className="text-right">
+                  <span className="font-black tracking-tighter text-xl text-red-400">${(totalDueCents / 100).toFixed(2)}</span>
+                  <p className="text-[9px] text-zinc-600">+ tax at checkout</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -722,30 +816,22 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
         </div>
       </div>
       
-      {totalDueCents > 0 && (() => {
-        const province = player.team?.provinceState || player.team?.province_state || player.provinceState || player.province_state;
-        const tax = calculateTax(totalDueCents, province);
-        return (
-          <div className="space-y-3">
-            <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2 text-sm">
-              <div className="flex justify-between text-zinc-400"><span>Subtotal</span><span className="text-white font-bold">${(tax.subtotalCents / 100).toFixed(2)}</span></div>
-              {tax.lines.map((l, i) => (
-                <div key={i} className="flex justify-between text-zinc-500"><span>{l.name}</span><span>${(l.amountCents / 100).toFixed(2)}</span></div>
-              ))}
-              <div className="border-t border-zinc-800 pt-2 flex justify-between text-white font-black"><span>Total</span><span className="text-yellow-500">${(tax.totalCents / 100).toFixed(2)}</span></div>
-              <p className="text-[9px] text-zinc-600 pt-1">Tax based on {tax.province || 'your location'}. Final amount at checkout.</p>
-            </div>
-            <button
-              type="button"
-              onClick={handleCheckout}
-              disabled={processing}
-              className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
-            >
-              {processing ? t('player.starting_checkout') : t('player.pay_player_card')}
-            </button>
+      {totalDueCents > 0 && (
+        <div className="space-y-3">
+          <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2 text-sm">
+            <div className="flex justify-between text-zinc-400"><span>Player Card</span><span className="text-white font-bold">${(totalDueCents / 100).toFixed(2)}</span></div>
+            <p className="text-[9px] text-zinc-600 pt-1">Tax will be calculated at checkout by Stripe.</p>
           </div>
-        );
-      })()}
+          <button
+            type="button"
+            onClick={handleCheckout}
+            disabled={processing}
+            className="px-4 py-3 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+          >
+            {processing ? t('player.starting_checkout') : t('player.pay_player_card')}
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-start gap-3 p-4 bg-red-500/10 rounded-xl border border-red-500/20 text-xs text-red-400">

@@ -26,6 +26,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isStaff: boolean;
   isCoach: boolean;
+  isImpersonating: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   socialLogin: (provider: 'google') => Promise<void>;
@@ -34,6 +35,8 @@ interface AuthContextType {
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   resendConfirmation: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  impersonate: (userId: number) => Promise<void>;
+  exitImpersonation: () => void;
   logout: () => void;
   loading: boolean;
 }
@@ -76,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     localStorage.removeItem('dtached_token');
     localStorage.removeItem('dtached_refresh_token');
+    localStorage.removeItem('dtached_admin_token');
   }, []);
 
   // Silent token refresh
@@ -311,6 +315,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const isImpersonating = !!localStorage.getItem('dtached_admin_token');
+
+  const impersonate = async (userId: number) => {
+    if (!token) throw new Error('Not authenticated');
+    const res = await fetch(`${API_URL}/admin/users/${userId}/impersonate`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Impersonation failed' }));
+      throw new Error(err.message || 'Impersonation failed');
+    }
+    const data = await res.json();
+    // Save admin's original token so we can return later
+    localStorage.setItem('dtached_admin_token', token);
+    localStorage.setItem('dtached_token', data.token);
+    localStorage.removeItem('dtached_refresh_token');
+    setToken(data.token);
+    // refreshUser will load the impersonated user's profile
+  };
+
+  const exitImpersonation = () => {
+    const adminToken = localStorage.getItem('dtached_admin_token');
+    if (!adminToken) return;
+    localStorage.setItem('dtached_token', adminToken);
+    localStorage.removeItem('dtached_admin_token');
+    setToken(adminToken);
+    // refreshUser will restore the admin's profile
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -320,6 +354,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdmin: user?.role === 'ADMIN',
         isStaff: user?.role === 'STAFF',
         isCoach: user?.role === 'COACH' || user?.role === 'TEAM_MANAGER',
+        isImpersonating,
         login,
         register,
         socialLogin,
@@ -328,6 +363,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         changePassword,
         resendConfirmation,
         refreshUser,
+        impersonate,
+        exitImpersonation,
         logout,
         loading,
       }}

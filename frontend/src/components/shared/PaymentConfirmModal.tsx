@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { X, CreditCard, Shield, AlertTriangle } from 'lucide-react';
-import { calculateTax } from '../../lib/tax';
 
 interface PaymentConfirmModalProps {
   open: boolean;
@@ -9,7 +8,6 @@ interface PaymentConfirmModalProps {
   title: string;
   description: string;
   priceCents: number;
-  province?: string;
 }
 
 export default function PaymentConfirmModal({
@@ -19,12 +17,9 @@ export default function PaymentConfirmModal({
   title,
   description,
   priceCents,
-  province = 'QC',
 }: PaymentConfirmModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const tax = calculateTax(priceCents, province);
 
   const formatCurrency = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -64,25 +59,14 @@ export default function PaymentConfirmModal({
           </button>
         </div>
 
-        {/* Price Breakdown */}
+        {/* Price */}
         <div className="px-6 py-5 space-y-3">
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-zinc-400">Subtotal</span>
-              <span className="text-white font-bold">{formatCurrency(tax.subtotalCents)}</span>
-            </div>
-            {tax.lines.map((line, i) => (
-              <div key={i} className="flex justify-between text-sm">
-                <span className="text-zinc-500">{line.name}</span>
-                <span className="text-zinc-300">{formatCurrency(line.amountCents)}</span>
-              </div>
-            ))}
+          <div className="flex justify-between items-center">
+            <span className="text-white font-bold text-lg">Amount</span>
+            <span className="text-yellow-500 font-black text-xl">{formatCurrency(priceCents)}</span>
           </div>
 
-          <div className="border-t border-zinc-800 pt-3 flex justify-between">
-            <span className="text-white font-bold text-lg">Total</span>
-            <span className="text-yellow-500 font-black text-xl">{formatCurrency(tax.totalCents)}</span>
-          </div>
+          <p className="text-[10px] text-zinc-500">Tax will be calculated at checkout by Stripe.</p>
 
           <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-3 py-2.5 rounded-xl mt-2">
             <Shield className="w-4 h-4 text-green-400 shrink-0" />
@@ -122,7 +106,7 @@ export default function PaymentConfirmModal({
             ) : (
               <>
                 <CreditCard className="w-4 h-4" />
-                Pay {formatCurrency(tax.totalCents)}
+                Continue to Checkout
               </>
             )}
           </button>

@@ -41,6 +41,7 @@ public class AdminController {
     private final com.dtached.dtached.repository.PricingTierRepository pricingTierRepository;
     private final com.dtached.dtached.service.EmailService emailService;
     private final com.dtached.dtached.service.AuditService auditService;
+    private final com.dtached.dtached.security.JwtService jwtService;
 
     // ─── Support Reply ───
 
@@ -277,6 +278,17 @@ public class AdminController {
         return ResponseEntity.status(201).body(teamOnboardingService.provisionTeam(dto));
     }
 
+    /** Re-send provisioning email to the head coach of a team */
+    @PostMapping("/teams/{id}/resend-provisioning")
+    public ResponseEntity<Map<String, String>> resendProvisioningEmail(@PathVariable Long id) {
+        try {
+            teamOnboardingService.resendProvisioningEmail(id);
+            return ResponseEntity.ok(Map.of("message", "Provisioning email resent"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     /** List all onboarding requests */
     @GetMapping("/onboarding-requests")
     public ResponseEntity<List<TeamOnboardingRequest>> getOnboardingRequests() {
@@ -382,6 +394,26 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", "Invalid role: " + roleStr));
         }
+    }
+
+    /** Admin impersonation — generate a JWT as-if the target user logged in */
+    @PostMapping("/users/{userId}/impersonate")
+    public ResponseEntity<?> impersonateUser(@PathVariable Long userId, org.springframework.security.core.Authentication auth) {
+        var target = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (target.getRole() == com.dtached.dtached.model.enums.UserRole.ADMIN) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", "Cannot impersonate another admin"));
+        }
+        String token = jwtService.generateToken(target.getEmail(), target.getRole().name(), target.getTokenVersion());
+        auditService.logAction("USERS", target.getId(), "IMPERSONATE", null, null,
+                "Admin " + auth.getName() + " impersonated user " + target.getEmail());
+        return ResponseEntity.ok(java.util.Map.of(
+                "token", token,
+                "email", target.getEmail(),
+                "role", target.getRole().name(),
+                "firstName", target.getFirstName() != null ? target.getFirstName() : "",
+                "lastName", target.getLastName() != null ? target.getLastName() : ""
+        ));
     }
 
     /** Admin-triggered password reset — sets temp password + mustResetPassword flag */

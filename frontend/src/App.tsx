@@ -159,6 +159,21 @@ function AppContent() {
     }
   }, []);
 
+  // Handle Stripe payment redirect (?payment=success / ?payment=cancelled)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentStatus = params.get('payment');
+    if (paymentStatus === 'success') {
+      addNotification('✅ Payment successful! Your account has been updated.');
+      setActiveTab('dashboard');
+      window.history.replaceState({}, '', '/dashboard');
+    } else if (paymentStatus === 'cancelled') {
+      addNotification('Payment was cancelled. No charge was made.');
+      setActiveTab('dashboard');
+      window.history.replaceState({}, '', '/dashboard');
+    }
+  }, []);
+
   // After login: redirect to dashboard (or role selection if needed)
   useEffect(() => {
     if (isAuthenticated && (activeTab === 'login' || activeTab === 'signup')) {

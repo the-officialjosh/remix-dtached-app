@@ -130,6 +130,25 @@ public class TeamOnboardingService {
                 .build();
     }
 
+    /** Re-send the team provisioning email to the head coach (no temp password). */
+    public void resendProvisioningEmail(Long teamId) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new IllegalArgumentException("Team not found"));
+
+        // Find the HEAD_COACH for this team
+        TeamStaff headCoach = teamStaffRepository.findByTeamId(teamId).stream()
+                .filter(s -> s.getRole() == TeamStaffRole.HEAD_COACH)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No head coach found for this team"));
+
+        String coachEmail = headCoach.getUser().getEmail();
+        emailService.sendTeamAddedToExistingCoach(coachEmail, team.getName(), team.getTeamTag(), team.getInviteCode());
+
+        log.info("📧 RESENT provisioning email for team {} to {}", team.getName(), coachEmail);
+        auditService.logAction("TEAMS", team.getId(), "RESEND_EMAIL", null, null,
+                "Resent provisioning email for " + team.getName() + " to " + coachEmail);
+    }
+
     // ─── Team Tag Join Flow ───
     // Authenticated user joins a team via team tag.
     // First joiner (if no staff exists) → HEAD_COACH.
