@@ -145,7 +145,10 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/teams/*/invites").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.GET, "/api/invites/info/*").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/invites/*/redeem").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/invites/*/accept").authenticated();
+                    .requestMatchers(HttpMethod.GET, "/api/invites/*/accept").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/me/pending-invites").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/invites/*/player-accept").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/invites/*/decline").authenticated();
 
                 // Team needs
                 auth.requestMatchers(HttpMethod.PUT, "/api/teams/*/invites/*/revoke").hasAnyRole("COACH", "TEAM_MANAGER")

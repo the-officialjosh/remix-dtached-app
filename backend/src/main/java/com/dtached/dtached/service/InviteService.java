@@ -16,13 +16,14 @@ import java.util.stream.Collectors;
 /**
  * Manages team invite creation, redemption, and lifecycle.
  *
- * <p>Invite flow:
+ * <p>Three invite mechanisms:
  * <ol>
- *   <li>Coach creates invite with {@code targetAccountType}, optional {@code targetRole}, and {@code divisionIds}</li>
- *   <li>Invite code is generated and shared</li>
- *   <li>Player/coach redeems invite → routed through {@link MembershipService} for pending approval</li>
- *   <li>Head coach approves → membership + division assignments activated</li>
+ *   <li><b>Division codes</b> (auto-generated) — each division has a player code + coach code</li>
+ *   <li><b>Direct invite</b> — coach looks up user by email, invite appears on player's dashboard</li>
+ *   <li><b>Static team code</b> — legacy team-level invite code</li>
  * </ol>
+ *
+ * <p>All invites require pending approval from head coach after acceptance.
  */
 @Service
 @RequiredArgsConstructor
@@ -32,26 +33,178 @@ public class InviteService {
     private final TeamInviteRepository teamInviteRepository;
     private final InviteRedemptionRepository inviteRedemptionRepository;
     private final TeamStaffRepository teamStaffRepository;
+    private final TeamDivisionRepository teamDivisionRepository;
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
     private final MembershipService membershipService;
 
-    // ─── Create Invite ──────────────────────────────────────────
+    // ─── Division Code Invite (auto-generated, shareable) ───────
 
     /**
-     * Coach creates an invite for their team.
-     *
-     * @param coachEmail coach creating the invite
-     * @param teamId     team to invite to
-     * @param email      optional — lock invite to a specific email
-     * @param targetAccountType PLAYER or COACH
-     * @param targetRole for coach invites: ASSISTANT_COACH, TEAM_MANAGER, etc.
-     * @param divisionIds divisions the invitee will be assigned to
+     * Get public info about any invite code (division code, team_invite, or static team code).
+     */
+    public Map<String, Object> getInviteInfo(String code) {
+        String upperCode = code.toUpperCase().trim();
+
+        // 1. Try division player invite code
+        var divByPlayer = teamDivisionRepository.findByPlayerInviteCode(upperCode);
+        if (divByPlayer.isPresent()) {
+            TeamDivision div = divByPlayer.get();
+            return Map.of(
+                    "teamName", div.getTeam().getName(),
+                    "teamId", div.getTeam().getId(),
+                    "divisionId", div.getId(),
+                    "divisionName", div.getName(),
+                    "targetAccountType", "PLAYER",
+                    "inviteType", "DIVISION",
+                    "isActive", "ACTIVE".equals(div.getStatus())
+            );
+        }
+
+        // 2. Try division coach invite code
+        var divByCoach = teamDivisionRepository.findByCoachInviteCode(upperCode);
+        if (divByCoach.isPresent()) {
+            TeamDivision div = divByCoach.get();
+            return Map.of(
+                    "teamName", div.getTeam().getName(),
+                    "teamId", div.getTeam().getId(),
+                    "divisionId", div.getId(),
+                    "divisionName", div.getName(),
+                    "targetAccountType", "COACH",
+                    "inviteType", "DIVISION",
+                    "isActive", "ACTIVE".equals(div.getStatus())
+            );
+        }
+
+        // 3. Try dynamic team invite (team_invites table)
+        TeamInvite invite = teamInviteRepository.findByInviteCode(upperCode).orElse(null);
+        if (invite != null) {
+            Map<String, Object> info = new HashMap<>();
+            info.put("teamName", invite.getTeam().getName());
+            info.put("teamId", invite.getTeam().getId());
+            info.put("targetAccountType", invite.getTargetAccountType() != null ? invite.getTargetAccountType() : "PLAYER");
+            info.put("targetRole", invite.getTargetRole());
+            info.put("isActive", "ACTIVE".equals(invite.getStatus()) || "PENDING".equals(invite.getStatus()));
+            info.put("inviteType", "TEAM_INVITE");
+
+            List<Long> divisionIds = parseDivisionIds(invite);
+            if (!divisionIds.isEmpty()) {
+                List<Map<String, Object>> divisions = membershipService.getTeamDivisions(invite.getTeam().getId())
+                        .stream()
+                        .filter(d -> divisionIds.contains(d.getId()))
+                        .map(d -> Map.<String, Object>of("id", d.getId(), "name", d.getName()))
+                        .collect(Collectors.toList());
+                info.put("divisions", divisions);
+            } else {
+                info.put("divisions", List.of());
+            }
+            return info;
+        }
+
+        // 4. Try static team invite code
+        Team team = teamRepository.findByInviteCode(upperCode).orElse(null);
+        if (team != null) {
+            return Map.of(
+                    "teamName", team.getName(),
+                    "teamId", team.getId(),
+                    "targetAccountType", "PLAYER",
+                    "isActive", true,
+                    "inviteType", "STATIC"
+            );
+        }
+
+        throw new RuntimeException("Invalid invite code");
+    }
+
+    // ─── Redeem Any Code ────────────────────────────────────────
+
+    /**
+     * User redeems an invite code (division code, team_invite, or static team code).
+     * Routes through MembershipService for proper pending membership.
      */
     @Transactional
-    public TeamInvite createInvite(String coachEmail, Long teamId, String email,
-                                   String targetAccountType, String targetRole,
-                                   List<Long> divisionIds) {
+    public Map<String, Object> redeemInvite(String userEmail, String code) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        String upperCode = code.toUpperCase().trim();
+
+        // 1. Try division player code
+        var divByPlayer = teamDivisionRepository.findByPlayerInviteCode(upperCode);
+        if (divByPlayer.isPresent()) {
+            TeamDivision div = divByPlayer.get();
+            validateAccountType(user, "PLAYER");
+            Player player = membershipService.joinTeamAsPlayer(
+                    user.getId(), div.getTeam().getId(), List.of(div.getId()));
+            return buildResult(div.getTeam(), "PLAYER", player.getMembershipStatus(),
+                    Map.of("playerId", player.getId(), "divisionName", div.getName()));
+        }
+
+        // 2. Try division coach code
+        var divByCoach = teamDivisionRepository.findByCoachInviteCode(upperCode);
+        if (divByCoach.isPresent()) {
+            TeamDivision div = divByCoach.get();
+            validateAccountType(user, "COACH");
+            TeamStaff staff = membershipService.joinTeamAsCoach(
+                    user.getId(), div.getTeam().getId(), TeamStaffRole.ASSISTANT_COACH, List.of(div.getId()));
+            return buildResult(div.getTeam(), "COACH", staff.getStatus(),
+                    Map.of("teamStaffId", staff.getId(), "divisionName", div.getName()));
+        }
+
+        // 3. Try dynamic team invite
+        TeamInvite invite = teamInviteRepository.findByInviteCode(upperCode).orElse(null);
+        if (invite != null) {
+            validateTeamInvite(invite, user);
+            String targetAccountType = invite.getTargetAccountType() != null ? invite.getTargetAccountType() : "PLAYER";
+            validateAccountType(user, targetAccountType);
+            List<Long> divisionIds = parseDivisionIds(invite);
+
+            Map<String, Object> result;
+            if (targetAccountType.equalsIgnoreCase("COACH")) {
+                String targetRole = invite.getTargetRole() != null ? invite.getTargetRole() : "ASSISTANT_COACH";
+                TeamStaff staff = membershipService.joinTeamAsCoach(
+                        user.getId(), invite.getTeam().getId(), TeamStaffRole.valueOf(targetRole), divisionIds);
+                result = buildResult(invite.getTeam(), "COACH", staff.getStatus(),
+                        Map.of("teamStaffId", staff.getId()));
+            } else {
+                Player player = membershipService.joinTeamAsPlayer(
+                        user.getId(), invite.getTeam().getId(), divisionIds);
+                result = buildResult(invite.getTeam(), "PLAYER", player.getMembershipStatus(),
+                        Map.of("playerId", player.getId()));
+            }
+
+            recordRedemption(invite, user);
+            return result;
+        }
+
+        // 4. Try static team code
+        Team team = teamRepository.findByInviteCode(upperCode)
+                .orElseThrow(() -> new RuntimeException("Invalid invite code"));
+        validateAccountType(user, "PLAYER");
+        Player player = membershipService.joinTeamAsPlayer(user.getId(), team.getId(), List.of());
+        return buildResult(team, "PLAYER", player.getMembershipStatus(),
+                Map.of("playerId", player.getId()));
+    }
+
+    /**
+     * Backward-compatible acceptInvite.
+     */
+    @Transactional
+    public String acceptInvite(String playerEmail, String code) {
+        Map<String, Object> result = redeemInvite(playerEmail, code);
+        return (String) result.get("message");
+    }
+
+    // ─── Direct Invite (coach sends to user by email) ───────────
+
+    /**
+     * Coach sends a direct invite to a user by email.
+     * The invite appears on the player/coach's dashboard — no email sent.
+     *
+     * @return the invite, or throws if user not found on platform
+     */
+    @Transactional
+    public TeamInvite sendDirectInvite(String coachEmail, Long teamId, Long divisionId,
+                                       String targetEmail, String targetAccountType) {
         User coach = userRepository.findByEmail(coachEmail)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -66,186 +219,147 @@ public class InviteService {
             throw new IllegalStateException("Team must be approved before sending invites");
         }
 
-        String code = "INV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        // Check target user exists
+        User targetUser = userRepository.findByEmail(targetEmail.trim().toLowerCase())
+                .orElseThrow(() -> new RuntimeException("No user found with email: " + targetEmail));
 
-        // Convert division IDs to comma-separated string for storage
-        String allowedDivisionIds = (divisionIds != null && !divisionIds.isEmpty())
-                ? divisionIds.stream().map(String::valueOf).collect(Collectors.joining(","))
-                : null;
+        // Validate account type match
+        if (targetUser.getAccountType() != null) {
+            if (targetAccountType.equalsIgnoreCase("PLAYER") && targetUser.getAccountType() != AccountType.PLAYER) {
+                throw new IllegalStateException("That user has a coach account, not a player account.");
+            }
+            if (targetAccountType.equalsIgnoreCase("COACH") && targetUser.getAccountType() != AccountType.COACH) {
+                throw new IllegalStateException("That user has a player account, not a coach account.");
+            }
+        }
+
+        String code = "DIR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+        String allowedDivisionIds = divisionId != null ? String.valueOf(divisionId) : null;
 
         TeamInvite invite = teamInviteRepository.save(TeamInvite.builder()
                 .team(team)
                 .inviteCode(code)
-                .email(email != null ? email.trim().toLowerCase() : null)
-                .status("ACTIVE")
+                .email(targetEmail.trim().toLowerCase())
+                .status("PENDING_ACCEPTANCE")
                 .targetAccountType(targetAccountType != null ? targetAccountType.toUpperCase() : "PLAYER")
-                .targetRole(targetRole)
                 .allowedDivisionIds(allowedDivisionIds)
-                .maxUses(targetAccountType != null && targetAccountType.equalsIgnoreCase("COACH") ? 1 : 50)
+                .maxUses(1)
                 .createdBy(coach)
-                .expiresAt(LocalDateTime.now().plusDays(30))
                 .build());
 
-        log.info("[INVITE] Created: code={}, team={}, type={}, role={}, divisions={}",
-                code, team.getName(), targetAccountType, targetRole, allowedDivisionIds);
+        log.info("[INVITE] Direct invite: code={}, team={}, to={}, type={}, division={}",
+                code, team.getName(), targetEmail, targetAccountType, divisionId);
 
         return invite;
     }
+
+    /**
+     * Player accepts a direct invite from their dashboard.
+     * This then routes through MembershipService to create pending membership.
+     */
+    @Transactional
+    public Map<String, Object> acceptDirectInvite(String userEmail, Long inviteId) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        TeamInvite invite = teamInviteRepository.findById(inviteId)
+                .orElseThrow(() -> new RuntimeException("Invite not found"));
+
+        if (!"PENDING_ACCEPTANCE".equals(invite.getStatus())) {
+            throw new IllegalStateException("This invite is not pending acceptance");
+        }
+
+        if (invite.getEmail() != null && !invite.getEmail().equalsIgnoreCase(userEmail)) {
+            throw new IllegalStateException("This invite is not for you");
+        }
+
+        String targetAccountType = invite.getTargetAccountType() != null ? invite.getTargetAccountType() : "PLAYER";
+        validateAccountType(user, targetAccountType);
+        List<Long> divisionIds = parseDivisionIds(invite);
+
+        Map<String, Object> result;
+        if (targetAccountType.equalsIgnoreCase("COACH")) {
+            String role = invite.getTargetRole() != null ? invite.getTargetRole() : "ASSISTANT_COACH";
+            TeamStaff staff = membershipService.joinTeamAsCoach(
+                    user.getId(), invite.getTeam().getId(), TeamStaffRole.valueOf(role), divisionIds);
+            result = buildResult(invite.getTeam(), "COACH", staff.getStatus(),
+                    Map.of("teamStaffId", staff.getId()));
+        } else {
+            Player player = membershipService.joinTeamAsPlayer(
+                    user.getId(), invite.getTeam().getId(), divisionIds);
+            result = buildResult(invite.getTeam(), "PLAYER", player.getMembershipStatus(),
+                    Map.of("playerId", player.getId()));
+        }
+
+        invite.setStatus("ACCEPTED");
+        teamInviteRepository.save(invite);
+
+        recordRedemption(invite, user);
+
+        log.info("[INVITE] Direct invite accepted: id={}, user={}", inviteId, userEmail);
+        return result;
+    }
+
+    /**
+     * Player declines a direct invite from their dashboard.
+     */
+    @Transactional
+    public void declineDirectInvite(String userEmail, Long inviteId) {
+        TeamInvite invite = teamInviteRepository.findById(inviteId)
+                .orElseThrow(() -> new RuntimeException("Invite not found"));
+
+        if (invite.getEmail() != null && !invite.getEmail().equalsIgnoreCase(userEmail)) {
+            throw new IllegalStateException("This invite is not for you");
+        }
+
+        invite.setStatus("DECLINED");
+        teamInviteRepository.save(invite);
+        log.info("[INVITE] Direct invite declined: id={}, user={}", inviteId, userEmail);
+    }
+
+    /**
+     * Get pending direct invites for a user (shows on their dashboard).
+     */
+    public List<Map<String, Object>> getPendingInvites(String userEmail) {
+        List<TeamInvite> invites = teamInviteRepository.findByEmail(userEmail.trim().toLowerCase());
+        return invites.stream()
+                .filter(i -> "PENDING_ACCEPTANCE".equals(i.getStatus()))
+                .map(i -> {
+                    Map<String, Object> info = new HashMap<>();
+                    info.put("inviteId", i.getId());
+                    info.put("teamName", i.getTeam().getName());
+                    info.put("teamId", i.getTeam().getId());
+                    info.put("targetAccountType", i.getTargetAccountType());
+                    info.put("createdAt", i.getCreatedAt().toString());
+                    info.put("invitedBy", i.getCreatedBy() != null
+                            ? i.getCreatedBy().getFirstName() + " " + i.getCreatedBy().getLastName()
+                            : "Team Staff");
+
+                    List<Long> divIds = parseDivisionIds(i);
+                    if (!divIds.isEmpty()) {
+                        List<String> divNames = divIds.stream()
+                                .map(id -> teamDivisionRepository.findById(id)
+                                        .map(TeamDivision::getName).orElse("Unknown"))
+                                .collect(Collectors.toList());
+                        info.put("divisions", divNames);
+                    } else {
+                        info.put("divisions", List.of());
+                    }
+                    return info;
+                })
+                .collect(Collectors.toList());
+    }
+
+    // ─── Coach Management ───────────────────────────────────────
 
     /**
      * Backward-compatible sendInvite (delegates to createInvite with PLAYER defaults).
      */
     @Transactional
     public TeamInvite sendInvite(String coachEmail, Long teamId, String playerEmail) {
-        return createInvite(coachEmail, teamId, playerEmail, "PLAYER", null, List.of());
+        return sendDirectInvite(coachEmail, teamId, null, playerEmail, "PLAYER");
     }
-
-    // ─── Redeem Invite ──────────────────────────────────────────
-
-    /**
-     * User redeems an invite code. Routes through MembershipService
-     * to create proper pending membership with player card + division assignments.
-     *
-     * @return result message
-     */
-    @Transactional
-    public Map<String, Object> redeemInvite(String userEmail, String code) {
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        // 1. Look up invite — try team_invites table first, then static team invite code
-        TeamInvite invite = teamInviteRepository.findByInviteCode(code).orElse(null);
-        Team targetTeam;
-
-        if (invite != null) {
-            // Dynamic invite from team_invites table
-            validateInvite(invite, user);
-            targetTeam = invite.getTeam();
-        } else {
-            // Static team invite code (on teams table)
-            targetTeam = teamRepository.findByInviteCode(code.toUpperCase().trim())
-                    .orElseThrow(() -> new RuntimeException("Invalid invite code"));
-            // For static codes, treat as PLAYER invite with no division scoping
-        }
-
-        // 2. Check account type compatibility
-        String targetAccountType = invite != null && invite.getTargetAccountType() != null
-                ? invite.getTargetAccountType() : "PLAYER";
-
-        if (user.getAccountType() != null) {
-            if (targetAccountType.equalsIgnoreCase("PLAYER") && user.getAccountType() != AccountType.PLAYER) {
-                throw new IllegalStateException("This invite is for player accounts only.");
-            }
-            if (targetAccountType.equalsIgnoreCase("COACH") && user.getAccountType() != AccountType.COACH) {
-                throw new IllegalStateException("This invite is for coach accounts only.");
-            }
-        }
-
-        // 3. Parse division IDs from invite
-        List<Long> divisionIds = parseDivisionIds(invite);
-
-        // 4. Route through MembershipService
-        Map<String, Object> result = new HashMap<>();
-        result.put("teamName", targetTeam.getName());
-        result.put("teamId", targetTeam.getId());
-
-        if (targetAccountType.equalsIgnoreCase("COACH")) {
-            String targetRole = invite != null && invite.getTargetRole() != null
-                    ? invite.getTargetRole() : "ASSISTANT_COACH";
-            TeamStaffRole role = TeamStaffRole.valueOf(targetRole);
-            TeamStaff staff = membershipService.joinTeamAsCoach(user.getId(), targetTeam.getId(), role, divisionIds);
-            result.put("status", staff.getStatus());
-            result.put("type", "COACH");
-            result.put("teamStaffId", staff.getId());
-        } else {
-            Player player = membershipService.joinTeamAsPlayer(user.getId(), targetTeam.getId(), divisionIds);
-            result.put("status", player.getMembershipStatus());
-            result.put("type", "PLAYER");
-            result.put("playerId", player.getId());
-        }
-
-        // 5. Record redemption + increment use count
-        if (invite != null) {
-            inviteRedemptionRepository.save(InviteRedemption.builder()
-                    .invite(invite)
-                    .redeemedBy(user)
-                    .status("PENDING")
-                    .build());
-
-            invite.setUseCount(invite.getUseCount() + 1);
-            if (invite.getMaxUses() != null && invite.getUseCount() >= invite.getMaxUses()) {
-                invite.setStatus("EXHAUSTED");
-            }
-            teamInviteRepository.save(invite);
-        }
-
-        log.info("[INVITE] Redeemed: code={}, user={}, team={}, type={}",
-                code, userEmail, targetTeam.getName(), targetAccountType);
-
-        result.put("message", "Request submitted for " + targetTeam.getName() + ". Awaiting coach approval.");
-        return result;
-    }
-
-    /**
-     * Backward-compatible acceptInvite (delegates to redeemInvite, returns message string).
-     */
-    @Transactional
-    public String acceptInvite(String playerEmail, String code) {
-        Map<String, Object> result = redeemInvite(playerEmail, code);
-        return (String) result.get("message");
-    }
-
-    // ─── Invite Info (public preview) ───────────────────────────
-
-    /**
-     * Get public info about an invite code (team name, divisions, type).
-     * No auth required — used by the invite redemption page.
-     */
-    public Map<String, Object> getInviteInfo(String code) {
-        // Try dynamic invite first
-        TeamInvite invite = teamInviteRepository.findByInviteCode(code).orElse(null);
-        if (invite != null) {
-            Map<String, Object> info = new HashMap<>();
-            info.put("teamName", invite.getTeam().getName());
-            info.put("teamId", invite.getTeam().getId());
-            info.put("targetAccountType", invite.getTargetAccountType() != null ? invite.getTargetAccountType() : "PLAYER");
-            info.put("targetRole", invite.getTargetRole());
-            info.put("isActive", "ACTIVE".equals(invite.getStatus()) || "PENDING".equals(invite.getStatus()));
-            info.put("inviteType", "DYNAMIC");
-
-            // Resolve division names
-            List<Long> divisionIds = parseDivisionIds(invite);
-            if (!divisionIds.isEmpty()) {
-                List<Map<String, Object>> divisions = membershipService.getTeamDivisions(invite.getTeam().getId())
-                        .stream()
-                        .filter(d -> divisionIds.contains(d.getId()))
-                        .map(d -> Map.<String, Object>of("id", d.getId(), "name", d.getName()))
-                        .collect(Collectors.toList());
-                info.put("divisions", divisions);
-            } else {
-                info.put("divisions", List.of());
-            }
-
-            return info;
-        }
-
-        // Try static team invite code
-        Team team = teamRepository.findByInviteCode(code.toUpperCase().trim()).orElse(null);
-        if (team != null) {
-            return Map.of(
-                    "teamName", team.getName(),
-                    "teamId", team.getId(),
-                    "targetAccountType", "PLAYER",
-                    "isActive", true,
-                    "inviteType", "STATIC",
-                    "divisions", List.of()
-            );
-        }
-
-        throw new RuntimeException("Invalid invite code");
-    }
-
-    // ─── Coach Management ───────────────────────────────────────
 
     public List<TeamInvite> getTeamInvites(String coachEmail, Long teamId) {
         User coach = userRepository.findByEmail(coachEmail)
@@ -279,7 +393,17 @@ public class InviteService {
 
     // ─── Helpers ────────────────────────────────────────────────
 
-    private void validateInvite(TeamInvite invite, User user) {
+    private void validateAccountType(User user, String targetAccountType) {
+        if (user.getAccountType() == null) return; // Not set yet — allow
+        if (targetAccountType.equalsIgnoreCase("PLAYER") && user.getAccountType() != AccountType.PLAYER) {
+            throw new IllegalStateException("This invite is for player accounts only.");
+        }
+        if (targetAccountType.equalsIgnoreCase("COACH") && user.getAccountType() != AccountType.COACH) {
+            throw new IllegalStateException("This invite is for coach accounts only.");
+        }
+    }
+
+    private void validateTeamInvite(TeamInvite invite, User user) {
         String status = invite.getStatus();
         if ("EXHAUSTED".equals(status) || "REVOKED".equals(status) || "USED".equals(status)) {
             throw new IllegalStateException("This invite is no longer valid (status: " + status.toLowerCase() + ")");
@@ -308,5 +432,29 @@ public class InviteService {
                 .filter(s -> !s.isEmpty())
                 .map(Long::parseLong)
                 .collect(Collectors.toList());
+    }
+
+    private void recordRedemption(TeamInvite invite, User user) {
+        inviteRedemptionRepository.save(InviteRedemption.builder()
+                .invite(invite)
+                .redeemedBy(user)
+                .status("PENDING")
+                .build());
+        invite.setUseCount(invite.getUseCount() + 1);
+        if (invite.getMaxUses() != null && invite.getUseCount() >= invite.getMaxUses()) {
+            invite.setStatus("EXHAUSTED");
+        }
+        teamInviteRepository.save(invite);
+    }
+
+    private Map<String, Object> buildResult(Team team, String type, String status, Map<String, Object> extras) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("teamName", team.getName());
+        result.put("teamId", team.getId());
+        result.put("type", type);
+        result.put("status", status);
+        result.put("message", "Request submitted for " + team.getName() + ". Awaiting coach approval.");
+        result.putAll(extras);
+        return result;
     }
 }

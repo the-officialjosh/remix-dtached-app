@@ -218,21 +218,16 @@ public class DataSeeder implements CommandLineRunner {
         assignDiv(tyler, r16U, coachWilliams);
         assignDiv(lucRush, rElite, coachWilliams);
 
-        // ── Team Invites ────────────────────────────────────────
+        // ── Direct Invite (example: coach sends invite to existing user) ──
         teamInviteRepository.save(TeamInvite.builder()
-                .team(blitz).inviteCode("JOIN-BLITZ-PLAYER")
-                .targetAccountType("PLAYER").maxUses(50).useCount(4).createdBy(coachCarter).build());
-        teamInviteRepository.save(TeamInvite.builder()
-                .team(blitz).inviteCode("JOIN-BLITZ-COACH")
-                .targetAccountType("COACH").targetRole("ASSISTANT_COACH").maxUses(5).useCount(1).createdBy(coachCarter).build());
-        teamInviteRepository.save(TeamInvite.builder()
-                .team(rush).inviteCode("JOIN-RUSH-PLAYER")
-                .targetAccountType("PLAYER").maxUses(50).useCount(2).createdBy(coachWilliams).build());
-        teamInviteRepository.save(TeamInvite.builder()
-                .team(titans).inviteCode("JOIN-TITAN-PLAYER")
-                .targetAccountType("PLAYER").maxUses(50).useCount(0).build());
+                .team(blitz).inviteCode("DIR-BLITZ-001")
+                .email("new.user@dtached.com")
+                .targetAccountType("PLAYER")
+                .allowedDivisionIds(String.valueOf(b16U.getId()))
+                .status("PENDING_ACCEPTANCE")
+                .maxUses(1).createdBy(coachCarter).build());
 
-        log.info("✅ Staging seed complete: 4 teams, 3 coaches, 8 players, 12 divisions, 4 invites.");
+        log.info("✅ Staging seed complete: 4 teams, 3 coaches, 8 players, 12 divisions.");
         log.info("📋 Test accounts (password: password123):");
         log.info("   admin@dtached.com        — ADMIN");
         log.info("   coach.carter@dtached.com  — COACH (Blitz HC + Rush Asst)");
@@ -240,8 +235,13 @@ public class DataSeeder implements CommandLineRunner {
         log.info("   coach.dubois@dtached.com  — COACH (Blitz Asst, 14U/16U only)");
         log.info("   player.james@dtached.com  — PLAYER (Blitz QB, 16U)");
         log.info("   player.tremblay@dtached.com — PLAYER (multi-team: Blitz + Rush)");
-        log.info("   new.user@dtached.com      — No accountType (tests selection screen)");
-        log.info("📨 Invite codes: JOIN-BLITZ-PLAYER, JOIN-BLITZ-COACH, JOIN-RUSH-PLAYER, JOIN-TITAN-PLAYER");
+        log.info("   new.user@dtached.com      — No accountType (has pending direct invite)");
+        log.info("📨 Division invite codes (auto-generated per division):");
+        log.info("   Blitz 16U Player: {}", b16U.getPlayerInviteCode());
+        log.info("   Blitz 16U Coach:  {}", b16U.getCoachInviteCode());
+        log.info("   Rush 16U Player:  {}", r16U.getPlayerInviteCode());
+        log.info("   Rush 16U Coach:   {}", r16U.getCoachInviteCode());
+        log.info("📩 Direct invite: DIR-BLITZ-001 (pending for new.user@dtached.com)");
     }
 
     // ── Helpers ──────────────────────────────────────────────
@@ -285,8 +285,10 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private TeamDivision createDiv(Team team, String name, String nameFr) {
-        return teamDivisionRepository.save(TeamDivision.builder()
-                .team(team).name(name).nameFr(nameFr).status("ACTIVE").build());
+        TeamDivision div = TeamDivision.builder()
+                .team(team).name(name).nameFr(nameFr).status("ACTIVE").build();
+        div.generateInviteCodes(team.getTeamTag());
+        return teamDivisionRepository.save(div);
     }
 
     private void assignDiv(Player player, TeamDivision division, User approvedBy) {

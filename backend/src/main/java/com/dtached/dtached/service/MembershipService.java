@@ -290,6 +290,28 @@ public class MembershipService {
     // ─── Division Management ────────────────────────────────────
 
     /**
+     * Create a new division with auto-generated invite codes.
+     */
+    @Transactional
+    public TeamDivision createDivision(Long teamId, String name, String nameFr) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        TeamDivision div = TeamDivision.builder()
+                .team(team)
+                .name(name)
+                .nameFr(nameFr)
+                .status("ACTIVE")
+                .build();
+        div.generateInviteCodes(team.getTeamTag());
+
+        div = teamDivisionRepository.save(div);
+        log.info("[DIVISION] Created: {} for team {} (playerCode={}, coachCode={})",
+                name, team.getName(), div.getPlayerInviteCode(), div.getCoachInviteCode());
+        return div;
+    }
+
+    /**
      * Get all divisions for a team.
      */
     public List<TeamDivision> getTeamDivisions(Long teamId) {
