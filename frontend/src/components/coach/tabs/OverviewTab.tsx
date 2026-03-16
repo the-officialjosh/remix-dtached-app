@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, UserPlus, UserCog, Lock, Unlock, Check, Clock, ChevronRight, Copy, Calendar, CalendarCheck, AlertTriangle, Search, Edit3, Ticket, Bell, CreditCard, CheckCircle } from 'lucide-react';
+import { Users, UserPlus, UserCog, ChevronRight, Calendar, CalendarCheck, AlertTriangle, Search, Edit3, Ticket, Bell, CreditCard, CheckCircle } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { formatStaffRole } from '../../../lib/utils';
 
@@ -35,8 +35,6 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
     fetch(`${API}/notifications/unread-count`, { headers: auth }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnreadNotifications(d.count ?? 0)).catch(() => {});
   }, [token]);
 
-  const copyCode = (code: string) => { if (code) navigator.clipboard.writeText(code); };
-
   // Derived operational metrics
   const unverifiedCount = rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length;
   const unconfirmedJerseys = rosterPlayers.filter((p: any) => !(p.jerseyConfirmed || p.jersey_confirmed)).length;
@@ -47,42 +45,25 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
       <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Overview</h3>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard label="Roster" value={rosterCount} icon={Users} color="text-blue-400" />
         <StatCard label="Pending" value={pendingJoins.length} icon={UserPlus} color="text-yellow-500" />
         <StatCard label="Staff" value={staffList.length} icon={UserCog} color="text-purple-400" />
-        <StatCard
-          label="Lock Status"
-          value={isLocked ? 'Locked' : 'Open'}
-          icon={isLocked ? Lock : Unlock}
-          color={isLocked ? 'text-red-400' : 'text-green-400'}
-        />
         <StatCard label="Events" value={myRegistrations.length} icon={CalendarCheck} color="text-cyan-400" />
-        <StatCard
-          label="Status"
-          value={teamStatus}
-          icon={teamStatus === 'APPROVED' ? Check : Clock}
-          color={teamStatus === 'APPROVED' ? 'text-green-400' : 'text-orange-400'}
-        />
       </div>
 
       {/* Quick Info */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <InfoRow label="Team Tag" value={team.teamTag || ''} mono />
-        <div className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-0">
-          <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Invite Code</span>
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold font-mono text-yellow-500">{team.inviteCode || 'N/A'}</span>
-            {team.inviteCode && (
-              <button onClick={() => copyCode(team.inviteCode)} className="p-1 bg-zinc-800 rounded hover:bg-zinc-700 transition-colors" title="Copy">
-                <Copy className="w-3 h-3 text-zinc-400" />
-              </button>
-            )}
-          </div>
-        </div>
         <InfoRow label="Division" value={team.division || 'N/A'} />
         <InfoRow label="Location" value={[team.city, team.provinceState || team.province_state].filter(Boolean).join(', ') || 'N/A'} />
       </div>
+      <button
+        onClick={() => onNavigate('divisions')}
+        className="text-[10px] text-yellow-500 font-bold uppercase tracking-widest hover:text-yellow-400 transition-colors"
+      >
+        View Invite Codes & Divisions →
+      </button>
 
       {/* Operational Alerts — all clickable */}
       <div className="space-y-3">

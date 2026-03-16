@@ -4,6 +4,22 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 ---
 
+## [Unreleased] — 2026-03-16
+
+### Improvements
+
+- **Coach Dashboard: Cleaner Header** — Removed duplicate "Team Approved" and "Roster Open/Locked" status badges from the header — this information is already visible in the overview section.
+- **Coach Dashboard: Streamlined Overview** — Reduced stat cards from 6 to 4 (Roster, Pending, Staff, Events). Removed redundant Lock Status and Approval Status cards.
+- **Coach Dashboard: Invite Codes Moved** — Invite codes are now managed per-division instead of per-team. The team-level invite code has been removed; a "View Invite Codes & Divisions" link directs coaches to the Divisions tab.
+- **Coach Dashboard: Division Column** — The team roster table now includes a Division column and sorting controls (by Division, Position, or Alphabetical).
+- **Coach Dashboard: Division Ordering** — Divisions now display in hierarchy order (Elite → 18U → 16U → 14U) instead of alphabetical.
+- **Staff Roles** — "Assistant Coach" is now displayed as "Coach" throughout the dashboard to align with the updated team structure.
+
+### Bug Fixes
+
+- **Admin: User List** — Admin accounts no longer appear in the admin dashboard's user search results.
+- **Coach Dashboard: Dropdown Gap** — Fixed excessive spacing between the team selector dropdown and its indicator arrow.
+
 ## [v1.0.3] — 2026-03-13
 
 ### New Features

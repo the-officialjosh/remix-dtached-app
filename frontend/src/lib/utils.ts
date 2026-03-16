@@ -17,7 +17,7 @@ export function formatRole(role: string | null | undefined): string {
 /** Canonical team staff role formatter — always use this for TeamStaffRole display */
 const STAFF_ROLE_LABELS: Record<string, string> = {
   HEAD_COACH: 'Head Coach',
-  ASSISTANT_COACH: 'Assistant Coach',
+  ASSISTANT_COACH: 'Coach',
   TEAM_MANAGER: 'Team Manager',
 };
 

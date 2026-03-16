@@ -57,6 +57,13 @@ export default function DivisionManager({ teamId }: DivisionManagerProps) {
       });
       if (res.ok) {
         const data: Division[] = await res.json();
+        // Sort divisions: Elite > 18U > 16U > 14U
+        const ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u': 3 };
+        data.sort((a, b) => {
+          const rankA = ORDER[a.name.toLowerCase()] ?? 99;
+          const rankB = ORDER[b.name.toLowerCase()] ?? 99;
+          return rankA - rankB;
+        });
         setDivisions(data);
         if (data.length > 0 && !selectedDiv) {
           selectDivision(data[0]);

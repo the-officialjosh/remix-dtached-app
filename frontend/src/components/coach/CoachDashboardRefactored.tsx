@@ -142,13 +142,13 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
                 <select
                   value={selectedTeamId || ''}
                   onChange={(e) => setSelectedTeamId(Number(e.target.value))}
-                  className="appearance-none bg-zinc-800 border border-zinc-700 text-sm text-white font-bold px-3 py-1 pr-8 rounded-lg outline-none cursor-pointer hover:border-zinc-600 transition-colors"
+                  className="appearance-none bg-zinc-800 border border-zinc-700 text-sm text-white font-bold px-3 py-1 pr-6 rounded-lg outline-none cursor-pointer hover:border-zinc-600 transition-colors"
                 >
                   {teams.map(t => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
+                <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
               </div>
             ) : (
               <p className="text-sm font-bold text-zinc-400 mt-1">{team?.name}</p>
@@ -156,22 +156,8 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
           </div>
         </div>
 
-        {/* Global Notification/Status chips */}
+        {/* Notification + Mobile Menu */}
         <div className="flex items-center gap-3">
-          <div className="flex flex-col gap-1 items-end">
-            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${
-              team?.status === 'APPROVED' ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-              : 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
-            }`}>
-              Team: {team?.status || 'PENDING'}
-            </span>
-            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${
-              team?.rosterLocked ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-              : 'bg-green-500/10 text-green-400 border border-green-500/20'
-            }`}>
-              Roster: {team?.rosterLocked ? 'LOCKED' : 'OPEN'}
-            </span>
-          </div>
           <NotificationBell token={token} />
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
             <Menu className="w-5 h-5" />

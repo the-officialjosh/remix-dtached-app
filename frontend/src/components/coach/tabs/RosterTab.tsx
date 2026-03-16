@@ -85,7 +85,25 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
     setSaving(false);
   };
 
+  const [sortBy, setSortBy] = useState<'division' | 'position' | 'alpha'>('division');
+
   const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'ATH'];
+
+  const sortedRoster = [...(team.roster || [])].sort((a: any, b: any) => {
+    if (sortBy === 'division') {
+      const divA = (a.divisionName || a.division_name || 'ZZZ').toLowerCase();
+      const divB = (b.divisionName || b.division_name || 'ZZZ').toLowerCase();
+      return divA.localeCompare(divB);
+    }
+    if (sortBy === 'position') {
+      const posA = (a.teamPosition || a.team_position || a.position || 'ZZZ').toUpperCase();
+      const posB = (b.teamPosition || b.team_position || b.position || 'ZZZ').toUpperCase();
+      return posA.localeCompare(posB);
+    }
+    const nameA = (a.name || `${a.firstName || a.first_name || ''} ${a.lastName || a.last_name || ''}`).toLowerCase();
+    const nameB = (b.name || `${b.firstName || b.first_name || ''} ${b.lastName || b.last_name || ''}`).toLowerCase();
+    return nameA.localeCompare(nameB);
+  });
 
   return (
     <div className="space-y-6">
@@ -121,6 +139,24 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
         </div>
       </div>
 
+      {/* Sort Controls */}
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Sort by:</span>
+        {(['division', 'position', 'alpha'] as const).map(s => (
+          <button
+            key={s}
+            onClick={() => setSortBy(s)}
+            className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+              sortBy === s
+                ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
+                : 'bg-zinc-800 text-zinc-500 border border-zinc-800 hover:text-white'
+            }`}
+          >
+            {s === 'alpha' ? 'A–Z' : s === 'division' ? 'Division' : 'Position'}
+          </button>
+        ))}
+      </div>
+
       {isLocked && (
         <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl">
           <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
@@ -140,6 +176,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
               <thead>
                 <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
                   <th className="px-4 py-3">Player</th>
+                  <th className="px-4 py-3">Division</th>
                   <th className="px-4 py-3">Position</th>
                   <th className="px-4 py-3">Jersey #</th>
                   <th className="px-4 py-3">Player Card</th>
@@ -147,11 +184,16 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
                 </tr>
               </thead>
               <tbody>
-                {(team.roster || []).map((p: any) => (
+                {sortedRoster.map((p: any) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="px-4 py-3">
                       <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.first_name || ''} ${p.lastName || p.last_name || ''}`}</p>
                       <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || p.player_tag || ''}</span>
+                    </td>
+
+                    {/* Division */}
+                    <td className="px-4 py-3">
+                      <span className="text-xs text-zinc-300">{p.divisionName || p.division_name || '—'}</span>
                     </td>
 
                     {/* Position — shows teamPosition (coach-assigned) with fallback to self-declared */}
