@@ -113,7 +113,7 @@ frontend/                              # React + Vite SPA
       LanguageContext.tsx               # i18n context (fr/en, t() function)
       translations.ts                  # All translation strings (fr + en)
       useFeatureFlags.ts               # Feature flags hook (fetches from backend)
-      tax.ts                           # Tax calculation utilities
+
       utils.ts                         # General utilities
     data/                              # Static data files
     hooks/                             # Custom React hooks

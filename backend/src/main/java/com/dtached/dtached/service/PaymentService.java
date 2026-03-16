@@ -75,6 +75,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(email)
@@ -147,6 +148,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(coachEmail)
@@ -226,6 +228,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(email)
@@ -302,6 +305,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(email)
@@ -360,6 +364,7 @@ public class PaymentService {
 
         SessionCreateParams.Builder builder = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(coachEmail)
