@@ -311,7 +311,7 @@ Remove dead code and stale artifacts:
 
 | Date | Batch | Change | Commit |
 |------|-------|--------|--------|
-| — | — | Audit started | — |
+| 2026-03-16 | Batch 1 | Deleted `PremiumPaywall.tsx`, `PlayerCard.tsx`, empty `data/`, `hooks/` dirs | `5dbcc1b` |
 
 ---
 
