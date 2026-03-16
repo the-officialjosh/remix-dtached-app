@@ -30,7 +30,7 @@ const TABS: { key: CoachTab; label: string; icon: any }[] = [
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () => void }) {
+export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   const { user, token } = useAuth();
   const [tab, setTab] = useState<CoachTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);

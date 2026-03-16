@@ -26,7 +26,7 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
 import type { Player } from '../../types';
 import { useAuth } from '../../lib/AuthContext';
 
-export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
+export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
   const { t } = useLanguage();
   const { user, token } = useAuth();
   const [tab, setTab] = useState<Tab>('overview');

@@ -15,7 +15,7 @@ import {
 import PlayerDashboard from './PlayerDashboard';
 import AdminPage from './AdminPage';
 import StaffDashboard from './StaffDashboard';
-import CoachDashboardRefactored from '../coach/CoachDashboardRefactored';
+import CoachDashboard from '../coach/CoachDashboard';
 import type { Player, TeamStandings, Game } from '../../types';
 import { API_URL as API, fetchTournamentData } from '../../lib/api';
 
@@ -168,7 +168,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       {/* Coach gets focused team dashboard */}
       {isCoach && !isAdmin && !isStaff && (
         <div className="mt-4">
-          <CoachDashboardRefactored onUpdate={loadData} />
+          <CoachDashboard onUpdate={loadData} />
         </div>
       )}
 

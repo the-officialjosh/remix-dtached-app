@@ -6,7 +6,7 @@ import type { Player, TeamStandings, Game } from '../../types';
 import TeamManagement from '../admin/TeamManagement';
 import PlayerManagement from '../admin/PlayerManagement';
 import GameManagement from '../admin/GameManagement';
-import CoachDashboard from '../admin/CoachDashboard';
+import AdminCoachView from '../admin/AdminCoachView';
 import RequestApprovals from '../admin/RequestApprovals';
 import MatchApprovals from '../admin/MatchApprovals';
 import UsersManagement from '../admin/UsersManagement';
@@ -494,7 +494,7 @@ export default function AdminPage({
 
   // Coach-only view
   if (isCoach && !isAdmin) {
-    return <CoachDashboard onUpdate={onUpdate} players={players} />;
+    return <AdminCoachView onUpdate={onUpdate} players={players} />;
   }
 
   if (!isAdmin) {
