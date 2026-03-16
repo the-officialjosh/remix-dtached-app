@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw } from 'lucide-react';
 import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
-import type { TeamStandings } from '../../types';
+import type { TeamStandings, AdminTeam, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
@@ -10,23 +10,23 @@ type Section = 'teams' | 'requests' | 'applications';
 
 const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamStandings[]; onUpdate: () => void; initialExpandAppId?: number }) => {
   const [section, setSection] = useState<Section>('teams');
-  const [editingTeam, setEditingTeam] = useState<any | null>(null);
-  const [adminTeams, setAdminTeams] = useState<any[]>([]);
+  const [editingTeam, setEditingTeam] = useState<AdminTeam | null>(null);
+  const [adminTeams, setAdminTeams] = useState<AdminTeam[]>([]);
   const { showToast, ToastOverlay } = useToast();
   const { token } = useAuth();
 
   // Provisioning state — simplified to 3 fields
   const [showProvForm, setShowProvForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [provisionResult, setProvisionResult] = useState<any>(null);
+  const [provisionResult, setProvisionResult] = useState<ProvisionResult | null>(null);
   const [provForm, setProvForm] = useState({ teamName: '', city: '', provinceState: '', coachEmail: '' });
 
   // Team onboarding requests (pre-provisioning era — kept for history)
-  const [onboardRequests, setOnboardRequests] = useState<any[]>([]);
+  const [onboardRequests, setOnboardRequests] = useState<OnboardRequest[]>([]);
   const [onboardFilter, setOnboardFilter] = useState('APPLIED');
 
   // Coach applications state
-  const [applications, setApplications] = useState<any[]>([]);
+  const [applications, setApplications] = useState<CoachApplication[]>([]);
   const [appFilter, setAppFilter] = useState('ALL');
   const [rejectNotes, setRejectNotes] = useState('');
   const [rejectingId, setRejectingId] = useState<number | null>(null);
@@ -34,7 +34,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
 
   // Staff inspection state
   const [expandedTeamId, setExpandedTeamId] = useState<number | null>(null);
-  const [teamStaff, setTeamStaff] = useState<any[]>([]);
+  const [teamStaff, setTeamStaff] = useState<TeamStaffMember[]>([]);
   const [staffLoading, setStaffLoading] = useState(false);
 
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
@@ -368,7 +368,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
           {/* Team Cards */}
           {!showProvForm && !provisionResult && !editingTeam && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {adminTeams.map((team: any) => (
+              {adminTeams.map((team: AdminTeam) => (
                 <div key={team.id} className="bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800 group">
                   <div className="flex justify-between items-start mb-2">
                     <div>
@@ -410,7 +410,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                       ) : teamStaff.length === 0 ? (
                         <p className="text-[10px] text-zinc-600 text-center py-2">No staff on this team.</p>
                       ) : (
-                        teamStaff.map((s: any) => {
+                        teamStaff.map((s: TeamStaffMember) => {
                           const rc = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
                           return (
                             <div key={s.id} className="flex items-center justify-between bg-zinc-900/50 px-3 py-2 rounded-xl">
@@ -471,7 +471,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {filteredOnboard.map((req: any) => {
+              {filteredOnboard.map((req: OnboardRequest) => {
                 const createdDate = req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
                 const statusColors = approvalStatusClasses(req.status);
 
@@ -603,7 +603,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
             </div>
           ) : (
             <div className="space-y-2">
-              {filteredApps.map((app: any) => {
+              {filteredApps.map((app: CoachApplication) => {
                 const createdDate = app.createdAt ? new Date(app.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
                 const statusColors = approvalStatusClasses(app.status);
 

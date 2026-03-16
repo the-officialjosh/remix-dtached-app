@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { formatStaffRole, roleColor } from '../../lib/utils';
+import type { AdminUser, TeamMembership } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
@@ -10,11 +11,11 @@ export default function UsersManagement() {
   const { t } = useLanguage();
   const auth = useAuth();
   const token = auth.token;
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
   const { showToast, ToastOverlay } = useToast();
   const [editingName, setEditingName] = useState(false);
@@ -244,7 +245,7 @@ export default function UsersManagement() {
             <div className="space-y-1">
               <p className="text-[9px] text-zinc-500 uppercase font-bold">Team Memberships</p>
               <div className="flex flex-wrap gap-2">
-                {selectedUser.teamMemberships.map((t: any) => (
+                {selectedUser.teamMemberships.map((t: TeamMembership) => (
                   <span key={t.teamId} className="px-2 py-1 bg-zinc-900 border border-zinc-700 rounded-lg text-[10px] text-white">
                     {t.teamName} <span className="text-zinc-500">({formatStaffRole(t.role)})</span>
                   </span>
@@ -326,7 +327,7 @@ export default function UsersManagement() {
             </tr>
           </thead>
           <tbody>
-            {users.map((u: any) => (
+            {users.map((u: AdminUser) => (
               <tr key={u.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                 <td className="py-3 px-4">
                   <div className="flex items-center gap-3">

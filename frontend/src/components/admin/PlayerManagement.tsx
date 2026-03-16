@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import type { Player, TeamStandings } from '../../types';
+import type { Player, TeamStandings, AdminPlayer } from '../../types';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -12,8 +12,8 @@ const POSITIONS = ['', 'QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH
 
 const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
   const { t } = useLanguage();
-  const [editingPlayer, setEditingPlayer] = useState<any | null>(null);
-  const [allPlayers, setAllPlayers] = useState<any[]>([]);
+  const [editingPlayer, setEditingPlayer] = useState<AdminPlayer | null>(null);
+  const [allPlayers, setAllPlayers] = useState<AdminPlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
   const [positionFilter, setPositionFilter] = useState('');
@@ -138,7 +138,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     return colors[status] || 'bg-zinc-500/10 text-zinc-400';
   };
 
-  const openEdit = (p: any) => {
+  const openEdit = (p: AdminPlayer) => {
     setEditingPlayer({
       ...p,
       firstName: p.firstName || p.name?.split(' ')[0] || '',
@@ -336,7 +336,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
             <span>Card</span>
             <span></span>
           </div>
-          {displayPlayers.map((p: any) => {
+          {displayPlayers.map((p: AdminPlayer) => {
             const isExpanded = expandedPlayerId === p.id;
             const playerName = `${p.firstName || p.name?.split(' ')[0] || ''} ${p.lastName || p.name?.split(' ').slice(1).join(' ') || ''}`.trim();
             return (
