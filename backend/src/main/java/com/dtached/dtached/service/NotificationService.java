@@ -1,5 +1,7 @@
 package com.dtached.dtached.service;
 
+import com.dtached.dtached.dto.NotificationDTO;
+import com.dtached.dtached.mapper.NotificationMapper;
 import com.dtached.dtached.model.Notification;
 import com.dtached.dtached.model.User;
 import com.dtached.dtached.repository.NotificationRepository;
@@ -10,8 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +21,7 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
+    private final NotificationMapper notificationMapper;
 
     /** Send a notification to a specific user */
     public void send(Long userId, String type, String title, String message, String link) {
@@ -46,11 +48,11 @@ public class NotificationService {
     }
 
     /** Get all notifications for a user (latest 50) */
-    public List<Map<String, Object>> getNotifications(Long userId) {
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .limit(50)
-                .map(this::toMap)
-                .collect(Collectors.toList());
+    public List<NotificationDTO> getNotifications(Long userId) {
+        List<Notification> notifications = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        return notificationMapper.toDTOList(
+                notifications.size() > 50 ? notifications.subList(0, 50) : notifications
+        );
     }
 
     /** Get unread count */
@@ -78,16 +80,5 @@ public class NotificationService {
                     notificationRepository.save(n);
                 });
     }
-
-    private Map<String, Object> toMap(Notification n) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", n.getId());
-        m.put("type", n.getType());
-        m.put("title", n.getTitle());
-        m.put("message", n.getMessage());
-        m.put("isRead", n.getIsRead());
-        m.put("createdAt", n.getCreatedAt());
-        m.put("link", n.getLink());
-        return m;
-    }
 }
+
