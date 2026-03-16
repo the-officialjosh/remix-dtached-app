@@ -1,9 +1,7 @@
 package com.dtached.dtached.controller;
 
 import com.dtached.dtached.dto.*;
-import com.dtached.dtached.model.PlayerInterest;
-import com.dtached.dtached.model.RosterMovement;
-import com.dtached.dtached.model.TeamOnboardingRequest;
+import com.dtached.dtached.mapper.PlayerMapper;
 import com.dtached.dtached.model.TeamRequest;
 import com.dtached.dtached.repository.PlayerRepository;
 import com.dtached.dtached.repository.TeamRequestRepository;
@@ -42,6 +40,7 @@ public class AdminController {
     private final com.dtached.dtached.service.EmailService emailService;
     private final com.dtached.dtached.service.AuditService auditService;
     private final com.dtached.dtached.security.JwtService jwtService;
+    private final PlayerMapper playerMapper;
 
     // ─── Support Reply ───
 
@@ -184,7 +183,7 @@ public class AdminController {
         } else {
             players = playerRepository.findAll();
         }
-        return ResponseEntity.ok(players);
+        return ResponseEntity.ok(playerMapper.toDTOList(players));
     }
 
     // ─── Games & Stats ───
@@ -210,8 +209,9 @@ public class AdminController {
     // ─── Request Approvals (JOIN + TRANSFER) ───
     /** All pending requests */
     @GetMapping("/requests")
-    public ResponseEntity<List<TeamRequest>> getPendingRequests() {
-        return ResponseEntity.ok(teamRequestRepository.findByStatus("PENDING"));
+    public ResponseEntity<List<TeamRequestDTO>> getPendingRequests() {
+        return ResponseEntity.ok(teamRequestRepository.findByStatus("PENDING")
+                .stream().map(TeamRequestDTO::from).toList());
     }
 
     /** Approve a join or transfer request */
@@ -252,8 +252,9 @@ public class AdminController {
     // ─── Match Approvals ───
     /** All mutual matches waiting for admin */
     @GetMapping("/matches")
-    public ResponseEntity<List<PlayerInterest>> getMutualMatches() {
-        return ResponseEntity.ok(matchingService.getMutualMatches());
+    public ResponseEntity<List<PlayerInterestDTO>> getMutualMatches() {
+        return ResponseEntity.ok(matchingService.getMutualMatches()
+                .stream().map(PlayerInterestDTO::from).toList());
     }
 
     /** Approve a mutual match — player joins team */
@@ -291,8 +292,9 @@ public class AdminController {
 
     /** List all onboarding requests */
     @GetMapping("/onboarding-requests")
-    public ResponseEntity<List<TeamOnboardingRequest>> getOnboardingRequests() {
-        return ResponseEntity.ok(teamOnboardingService.getAllRequests());
+    public ResponseEntity<List<TeamOnboardingRequestDTO>> getOnboardingRequests() {
+        return ResponseEntity.ok(teamOnboardingService.getAllRequests()
+                .stream().map(TeamOnboardingRequestDTO::from).toList());
     }
 
     /** Reject an onboarding request */
@@ -323,7 +325,7 @@ public class AdminController {
         String roleStr = (role != null && !role.isBlank()) ? role : null;
         String searchTerm = (search != null && !search.isBlank()) ? search : null;
         var users = userRepository.searchUsers(roleStr, searchTerm);
-        return ResponseEntity.ok(users);
+        return ResponseEntity.ok(users.stream().map(AdminUserDTO::from).toList());
     }
 
     /** Deactivate a user account */
@@ -506,7 +508,8 @@ public class AdminController {
 
     // ─── Roster Movement Audit Trail ───
     @GetMapping("/roster-movements")
-    public ResponseEntity<List<RosterMovement>> getRosterMovements() {
-        return ResponseEntity.ok(rosterMovementRepository.findAllByOrderByCreatedAtDesc());
+    public ResponseEntity<List<RosterMovementDTO>> getRosterMovements() {
+        return ResponseEntity.ok(rosterMovementRepository.findAllByOrderByCreatedAtDesc()
+                .stream().map(RosterMovementDTO::from).toList());
     }
 }
