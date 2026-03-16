@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw } from 'lucide-react';
-import { formatStaffRole } from '../../lib/utils';
-import { cn } from '../../lib/utils';
+import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
 import type { TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
 import { useToast } from '../../hooks/useToast';
@@ -377,7 +376,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                     </div>
                     <div className="flex items-center gap-1">
                       {statusIcon(team.status)}
-                      <span className={cn("text-[9px] font-black uppercase", team.status === 'APPROVED' ? 'text-green-500' : team.status === 'REJECTED' ? 'text-red-500' : 'text-yellow-500')}>{team.status || 'PENDING'}</span>
+                      <span className={cn("text-[9px] font-black uppercase", approvalStatusTextColor(team.status))}>{team.status || 'PENDING'}</span>
                     </div>
                   </div>
                   {team.teamTag && <p className="text-[10px] text-yellow-500/80 font-mono mb-0.5">Tag: {team.teamTag}</p>}
@@ -473,11 +472,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {filteredOnboard.map((req: any) => {
                 const createdDate = req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
-                const statusColors = req.status === 'APPROVED'
-                  ? 'bg-green-500/10 text-green-400 border-green-500/20'
-                  : req.status === 'REJECTED'
-                    ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                    : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
+                const statusColors = approvalStatusClasses(req.status);
 
                 return (
                   <div key={req.id} className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 hover:border-zinc-600 transition-all">
@@ -609,13 +604,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
             <div className="space-y-2">
               {filteredApps.map((app: any) => {
                 const createdDate = app.createdAt ? new Date(app.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
-                const statusColors = app.status === 'APPROVED'
-                  ? 'bg-green-500/10 text-green-400 border-green-500/20'
-                  : app.status === 'REJECTED'
-                    ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                    : app.status === 'ARCHIVED'
-                      ? 'bg-zinc-600/10 text-zinc-500 border-zinc-600/20'
-                      : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
+                const statusColors = approvalStatusClasses(app.status);
 
                 const isExpanded = expandedAppId === app.id;
 

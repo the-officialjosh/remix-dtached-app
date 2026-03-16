@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { approvalStatusClasses } from '../../../lib/utils';
 import { useToast } from '../../../hooks/useToast';
 
 export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: any, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
@@ -221,10 +222,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
               <p className="text-xs text-zinc-500">{interests.length} interest{interests.length !== 1 ? 's' : ''} sent</p>
               {interests.map((interest: any) => {
                 const player = interest.player;
-                const statusColor = interest.status === 'MATCHED' ? 'text-green-400 bg-green-500/10' :
-                                    interest.status === 'PENDING' ? 'text-amber-400 bg-amber-500/10' :
-                                    interest.status === 'REJECTED' ? 'text-red-400 bg-red-500/10' :
-                                    'text-zinc-400 bg-zinc-800';
+                const statusColor = approvalStatusClasses(interest.status);
                 return (
                   <div key={interest.id} className="bg-zinc-800/50 border border-zinc-800 p-4 rounded-xl flex items-center justify-between">
                     <div className="flex items-center gap-3">

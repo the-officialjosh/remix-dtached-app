@@ -37,3 +37,22 @@ export function roleColor(role: string): string {
     default: return 'text-zinc-400 bg-zinc-500/10';
   }
 }
+
+/** Returns Tailwind bg + text + border classes for an approval-style status badge */
+export function approvalStatusClasses(status: string): string {
+  switch (status?.toUpperCase()) {
+    case 'APPROVED': case 'MATCHED': return 'bg-green-500/10 text-green-400 border-green-500/20';
+    case 'REJECTED': return 'bg-red-500/10 text-red-400 border-red-500/20';
+    case 'ARCHIVED': return 'bg-zinc-600/10 text-zinc-500 border-zinc-600/20';
+    default: return 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
+  }
+}
+
+/** Returns a simple Tailwind text color class for an approval-style status */
+export function approvalStatusTextColor(status: string): string {
+  switch (status?.toUpperCase()) {
+    case 'APPROVED': return 'text-green-500';
+    case 'REJECTED': return 'text-red-500';
+    default: return 'text-yellow-500';
+  }
+}
