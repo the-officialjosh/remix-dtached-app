@@ -16,7 +16,7 @@ import { API_URL } from './api';
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
 interface RequestOptions {
-  body?: any;
+  body?: Record<string, unknown>;
   formData?: FormData;
   params?: Record<string, string | number | boolean | undefined>;
   noAuth?: boolean;
@@ -61,7 +61,7 @@ async function request<T = any>(method: HttpMethod, path: string, options: Reque
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  let fetchBody: any = undefined;
+  let fetchBody: BodyInit | undefined = undefined;
   if (formData) {
     fetchBody = formData; // let browser set Content-Type with boundary
   } else if (body !== undefined) {
@@ -93,7 +93,7 @@ export const api = {
     register: (body: { email: string; password: string; firstName: string; lastName: string }) =>
       request('POST', '/auth/register', { body, noAuth: true }),
     login: (body: { email: string; password: string }) =>
-      request<{ token: string; user: any }>('POST', '/auth/login', { body, noAuth: true }),
+      request<{ token: string; user: { id: number; email: string; firstName?: string; lastName?: string; role: string; photoUrl?: string } }>('POST', '/auth/login', { body, noAuth: true }),
     me: () =>
       request('GET', '/auth/me'),
     confirmEmail: (token: string) =>
@@ -124,13 +124,13 @@ export const api = {
   profile: {
     get: () =>
       request('GET', '/my/profile'),
-    update: (body: any) =>
+    update: ( body: Record<string, unknown>) =>
       request('PUT', '/my/profile', { body }),
   },
 
   // ── Players ──────────────────────────────────────────────────
   players: {
-    register: (body: any) =>
+    register: ( body: Record<string, unknown>) =>
       request('POST', '/players/register', { body }),
     getMe: () =>
       request('GET', '/players/me'),
@@ -138,7 +138,7 @@ export const api = {
       request('GET', `/players/by-tag/${tag}`),
     getFreeAgents: (params?: { position?: string; all?: boolean }) =>
       request('GET', '/free-agents', { params }),
-    verify: (body: any) =>
+    verify: ( body: Record<string, unknown>) =>
       request('POST', '/players/verify', { body }),
     updateFreeAgentStatus: (body: { openToOffers: boolean }) =>
       request('PUT', '/players/me/free-agent', { body }),
@@ -158,7 +158,7 @@ export const api = {
       request('GET', '/my/team'),
     getMyTeamById: (teamId: number) =>
       request('GET', `/my/team/${teamId}`),
-    updateTeam: (body: any) =>
+    updateTeam: ( body: Record<string, unknown>) =>
       request('PUT', '/my/team', { body }),
     getPaymentSummary: () =>
       request('GET', '/my/team/payment-summary'),
@@ -204,7 +204,7 @@ export const api = {
 
   // ── Coach Applications ───────────────────────────────────────
   coachApplications: {
-    apply: (body: any) =>
+    apply: ( body: Record<string, unknown>) =>
       request('POST', '/coach-applications', { body }),
     getMyApplication: () =>
       request('GET', '/coach-applications/me'),
@@ -328,9 +328,9 @@ export const api = {
 
   // ── Contact ──────────────────────────────────────────────────
   contact: {
-    submitTeamInterest: (body: any) =>
+    submitTeamInterest: ( body: Record<string, unknown>) =>
       request('POST', '/contact/team-interest', { body, noAuth: true }),
-    submitSupport: (body: any) =>
+    submitSupport: ( body: Record<string, unknown>) =>
       request('POST', '/contact/support', { body, noAuth: true }),
   },
 
@@ -352,11 +352,11 @@ export const api = {
   passkeys: {
     registerBegin: () =>
       request('POST', '/auth/passkey/register/begin'),
-    registerFinish: (body: any) =>
+    registerFinish: ( body: Record<string, unknown>) =>
       request('POST', '/auth/passkey/register/finish', { body }),
     loginBegin: () =>
       request('POST', '/auth/passkey/login/begin', { noAuth: true }),
-    loginFinish: (body: any) =>
+    loginFinish: ( body: Record<string, unknown>) =>
       request('POST', '/auth/passkey/login/finish', { body, noAuth: true }),
     list: () =>
       request<Array<{ id: number; displayName: string; createdAt: string }>>('GET', '/auth/passkey/list'),

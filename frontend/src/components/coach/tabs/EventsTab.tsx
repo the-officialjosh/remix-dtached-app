@@ -507,11 +507,11 @@ export default function EventsTab({ team }: { team: Team }) {
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3 max-h-64 overflow-y-auto">
                     {roster.map(( p: Player) => {
                       // Clash detection: check if player is assigned to another event registration
-                      const otherEvents = registrations.filter((r: any) =>
+                      const otherEvents = registrations.filter(( r: EventRegistration) =>
                         (r.eventId || r.event_id) !== activeEvent?.id &&
                         (r.assignedPlayers || []).includes(p.id)
                       );
-                      const clashEventNames = otherEvents.map((r: any) => {
+                      const clashEventNames = otherEvents.map(( r: EventRegistration) => {
                         const ev = events.find((e: TournamentEvent) => e.id === (r.eventId || r.event_id));
                         return ev?.name || 'another event';
                       });

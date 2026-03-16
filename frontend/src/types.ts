@@ -41,6 +41,10 @@ export interface Player {
   bio?: string;
   schoolClub?: string;
   openToOffers?: boolean;
+  firstName?: string;
+  lastName?: string;
+  divisionName?: string;
+  division?: string;
   emergencyContact?: string;
   emergencyPhone?: string;
 }
@@ -80,6 +84,7 @@ export interface Team {
   teamTag?: string;
   inviteCode?: string;
   rosterLocked?: boolean;
+  logoUrl?: string;
   status?: string;
   bannerUrl?: string;
   roster?: Player[];
@@ -290,11 +295,16 @@ export interface EventRegistration {
   event_id?: number; // raw entity fallback
   eventName?: string;
   teamId?: number;
+  teamName?: string;
   purchasedSlots?: number;
   paidSlots?: number;
   unpaidSlots?: number;
   entryFee?: number;
   status?: string;
+  paymentStatus?: string;
+  registeredVia?: string;
+  divisionName?: string;
+  packageName?: string;
   createdAt?: string;
 }
 
@@ -363,6 +373,10 @@ export interface TeamJoinRequest {
   position?: string;
   message?: string;
   status?: string;
+  requestType?: string;
+  team?: { id?: number; name?: string };
+  player?: { firstName?: string; lastName?: string; playerTag?: string; position?: string };
+  divisions?: string[];
   createdAt?: string;
 }
 

@@ -12,7 +12,7 @@ import type { Player, TeamStandings } from '../../types';
 interface HomePageProps {
   players: Player[];
   teams: TeamStandings[];
-  publishedEvents: any[];
+  publishedEvents: TournamentEvent[];
   expandedCategories: Record<string, boolean>;
   toggleCategory: (key: string) => void;
   onPlayerClick: (player: Player) => void;

@@ -148,7 +148,7 @@ export default function MatchApprovals() {
       {/* Match Cards */}
       {matches.length > 0 ? (
         <div className="space-y-3">
-          {matches.map((match: any) => {
+          {matches.map((match: { id: number; playerName?: string; teamName?: string; status?: string; createdAt?: string }) => {
             const playerName = `${match.player?.firstName || ''} ${match.player?.lastName || ''}`.trim() || 'Unknown Player';
             const teamName = match.team?.name || 'Unknown Team';
             const position = match.player?.position;

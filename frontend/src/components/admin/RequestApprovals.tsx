@@ -84,7 +84,7 @@ export default function RequestApprovals() {
 
       {filtered.length > 0 ? (
         <div className="space-y-3">
-          {filtered.map((req: any) => {
+          {filtered.map((req: TeamJoinRequest) => {
             const isTransfer = (req.requestType || req.request_type) === 'TRANSFER';
             return (
               <div key={req.id} className="flex items-center justify-between bg-zinc-800/50 p-5 rounded-2xl border border-zinc-700">

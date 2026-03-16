@@ -152,7 +152,7 @@ export default function EventManagement() {
     setEditForm({
       name: event.name || '', nameFr: event.nameFr || '', description: event.description || '', descriptionFr: event.descriptionFr || '',
       location: event.location || '',
-      address: (event as any).address || '', city: event.city || '', provinceState: event.provinceState || '', startDate: event.startDate || '',
+      address: event.address || '', city: event.city || '', provinceState: event.provinceState || '', startDate: event.startDate || '',
       endDate: event.endDate || '', registrationDeadline: event.registrationDeadline || '',
       format: event.format || '7v7', eventType: event.eventType || 'TOURNAMENT',
       maxTeams: event.maxTeams?.toString() || '', entryFee: event.entryFee?.toString() || '',
@@ -368,7 +368,7 @@ export default function EventManagement() {
             <input placeholder="Nom de l'événement (optionnel)" value={form.nameFr} onChange={e => setForm({ ...form, nameFr: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none placeholder:text-blue-400/40" />
             <input placeholder="Location" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             <input placeholder="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
-            <input placeholder="Address" value={(form as any).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as any)} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
+            <input placeholder="Address" value={(form as Record<string, unknown>).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as Record<string, unknown>)} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             <input placeholder="Province/State" value={form.provinceState} onChange={e => setForm({ ...form, provinceState: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             <div>
               <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Start Date *</label>
@@ -607,7 +607,7 @@ export default function EventManagement() {
                   <div>
                     <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Packages</h5>
                     <div className="space-y-2">
-                      {event.packages?.map((p: any) => (
+                      {event.packages?.map(( p: EventPackage) => (
                         editingPkgId === p.id ? (
                           <div key={p.id} className="bg-zinc-900 rounded-xl px-4 py-3 space-y-2">
                             <div className="flex gap-2 flex-wrap">

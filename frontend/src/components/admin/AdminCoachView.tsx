@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Users, Ticket, UserPlus, CalendarCheck, Settings,
   Copy, RefreshCw, Lock, Unlock, Check, X, Shield, Edit3, Save,
   MapPin, Trophy, AlertTriangle, ChevronRight, Hash, Clock, Search, Heart, Camera,
-  UserCog, ChevronDown, ArrowRightLeft
+  UserCog, ChevronDown, ArrowRightLeft, type LucideIcon
 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { formatStaffRole } from '../../lib/utils';
@@ -488,12 +488,12 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                 ) : (
                   <div className="space-y-1">
                     {Object.entries(
-                      (team?.roster || []).reduce((acc: any, p: any) => {
+                      (team?.roster || []).reduce((acc: Record<string, number>, p: Player) => {
                         const pos = p.position || 'Unassigned';
                         acc[pos] = (acc[pos] || 0) + 1;
                         return acc;
                       }, {} as Record<string, number>)
-                    ).sort(([,a]: any, [,b]: any) => b - a).map(([pos, count]: any) => (
+                    ).sort(([,a], [,b]) => (b as number) - (a as number)).map(([pos, count]) => (
                       <div key={pos} className="flex items-center justify-between bg-zinc-800/30 px-3 py-1.5 rounded-lg">
                         <span className="text-xs text-zinc-300">{pos}</span>
                         <span className="text-xs text-white font-bold">{count}</span>
@@ -514,7 +514,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                       <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 px-4 py-2.5 rounded-xl">
                         <div className="flex items-center gap-3">
                           <CalendarCheck className="w-4 h-4 text-cyan-400" />
-                          <span className="text-sm text-white">{reg.eventName || reg.event_name || 'Event'}</span>
+                          <span className="text-sm text-white">{reg.eventName || reg.eventName || 'Event'}</span>
                         </div>
                         <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
                           reg.status === 'APPROVED' ? 'bg-green-500/10 text-green-400'
@@ -815,8 +815,8 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                 {myRegistrations.map((reg: EventRegistration) => (
                   <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
                     <div>
-                      <p className="text-sm font-bold text-white">{reg.eventName || reg.event_name || 'Event'}</p>
-                      <p className="text-[10px] text-zinc-500">{reg.divisionName || reg.division_name || ''}</p>
+                      <p className="text-sm font-bold text-white">{reg.eventName || reg.eventName || 'Event'}</p>
+                      <p className="text-[10px] text-zinc-500">{reg.divisionName || reg.divisionName || ''}</p>
                     </div>
                     <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
                       reg.status === 'APPROVED' ? 'bg-green-500/10 text-green-400'
@@ -838,7 +838,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                   <div key={ev.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
                     <div>
                       <p className="text-sm font-bold text-white">{ev.name}</p>
-                      <p className="text-[10px] text-zinc-500">{ev.eventType || ev.event_type || ''} • {ev.location || ''}</p>
+                      <p className="text-[10px] text-zinc-500">{ev.eventType || ev.eventType || ''} • {ev.location || ''}</p>
                     </div>
                     <button
                       onClick={async (e) => {

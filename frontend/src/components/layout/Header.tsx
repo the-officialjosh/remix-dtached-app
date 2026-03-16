@@ -32,7 +32,7 @@ import { useTheme } from '../../lib/ThemeContext';
 
 interface HeaderProps {
   activeTab: string;
-  setActiveTab: (tab: any) => void;
+  setActiveTab: (tab: string) => void;
   tournamentType: '7v7' | 'Flag';
   setTournamentType: (type: '7v7' | 'Flag') => void;
 }
@@ -121,7 +121,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
             {navItems.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id as string)}
                 className={cn(
                   "flex items-center gap-2 text-sm font-bold transition-all hover:text-white",
                   activeTab === tab.id ? "text-yellow-500" : "text-zinc-500"

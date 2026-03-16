@@ -1,3 +1,4 @@
+import type { TournamentEvent } from '../../types';
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, MapPin, Users, Trophy, Clock, DollarSign, ChevronRight, ChevronLeft, Tent, Award, Camera, Shield, Check, Play } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';

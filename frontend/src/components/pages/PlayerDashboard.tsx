@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles, Menu, X, LayoutDashboard } from 'lucide-react';
+import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
+import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles, Menu, X, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -41,12 +42,12 @@ export default function PlayerDashboard() {
       ],
     },
   ];
-  const [player, setPlayer] = useState<any>(null);
-  const [teamDetails, setTeamDetails] = useState<any>(null);
-  const [teamRequests, setTeamRequests] = useState<any[]>([]);
-  const [payments, setPayments] = useState<any[]>([]);
-  const [registrations, setRegistrations] = useState<any[]>([]);
-  const [pricingTiers, setPricingTiers] = useState<any[]>([]);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [teamDetails, setTeamDetails] = useState<Team | null>(null);
+  const [teamRequests, setTeamRequests] = useState<TeamJoinRequest[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
+  const [pricingTiers, setPricingTiers] = useState<PaymentTier[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
@@ -83,7 +84,7 @@ export default function PlayerDashboard() {
           const teams7v7 = teams7v7Res.ok ? await teams7v7Res.json() : [];
           const teamsFlag = teamsFlagRes.ok ? await teamsFlagRes.json() : [];
           const allTeams = [...teams7v7, ...teamsFlag];
-          teamData = allTeams.find((team: any) => team.name === teamName) || null;
+          teamData = allTeams.find((team: Team) => team.name === teamName) || null;
         }
 
         if (cancelled) return;
@@ -328,13 +329,13 @@ export default function PlayerDashboard() {
 // TABS
 // ----------------------------------------------------------------------------
 
-function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate }: any) {
+function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate }: { player: Player; teamRequests: TeamJoinRequest[]; registrations: EventRegistration[]; pricingTiers: PaymentTier[]; teamDetails: Team | null; onNavigate: (tab: string) => void }) {
   const { t } = useLanguage();
   const isVerified = player.isVerified || player.isVerified;
   const teamName = player.teamName || player.teamName;
-  const playerCardTier = pricingTiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
+  const playerCardTier = pricingTiers.find((tier: PaymentTier) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
   const hasRegistrations = registrations.length > 0;
-  const pendingRequests = teamRequests.filter((request: any) => (request.status || '').toUpperCase() === 'PENDING');
+  const pendingRequests = teamRequests.filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING');
 
   return (
     <div className="space-y-6">
@@ -428,7 +429,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
   );
 }
 
-function TeamTab({ player, teamDetails, teamRequests }: any) {
+function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDetails: Team | null; teamRequests: TeamJoinRequest[] }) {
   const { t } = useLanguage();
   const teamName = player.teamName || player.teamName;
   const { token } = useAuth();
@@ -479,7 +480,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
       if (!res.ok) throw new Error(data.message || data.error || 'Invalid team tag');
       setStaffMsg(data.message || 'Joined as staff!');
     } catch (err: unknown) {
-      setStaffError(err.message || 'Failed to join as staff');
+      setStaffError(err instanceof Error ? err.message : 'Failed to join as staff');
     }
     setStaffJoining(false);
   };
@@ -595,8 +596,8 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
               <CheckCircle className="w-3 h-3" /> {t('player.active_member')}
             </div>
             <div className="flex items-center justify-end gap-1 text-zinc-500 text-[10px] font-bold uppercase">
-              {(teamDetails?.rosterLocked || teamDetails?.roster_locked) ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-              {(teamDetails?.rosterLocked || teamDetails?.roster_locked) ? t('player.roster_locked') : t('player.roster_open')}
+              {(teamDetails?.rosterLocked) ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+              {(teamDetails?.rosterLocked) ? t('player.roster_locked') : t('player.roster_open')}
             </div>
           </div>
         </div>
@@ -605,7 +606,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
           <div className="space-y-2">
             <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.current_roster')}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {teamDetails.roster.map((rosterPlayer: any) => (
+              {teamDetails.roster.map((rosterPlayer: Player) => (
                 <div key={rosterPlayer.id} className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-white">
@@ -643,7 +644,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
   );
 }
 
-function EventsTab({ registrations, token }: { registrations: any[]; token: string | null }) {
+function EventsTab({ registrations, token }: { registrations: EventRegistration[]; token: string | null }) {
   const { t } = useLanguage();
   const [payingId, setPayingId] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -690,7 +691,7 @@ function EventsTab({ registrations, token }: { registrations: any[]; token: stri
         </div>
       ) : (
         <div className="space-y-3">
-          {registrations.map((reg: any) => {
+          {registrations.map((reg: EventRegistration) => {
             const isPaid = ['PAID', 'COVERED', 'TEAM_MANAGED', 'CONFIRMED'].includes((reg.paymentStatus || reg.status || '').toUpperCase());
             const isTeamCovered = reg.registeredVia === 'TEAM' && (reg.paidSlots >= reg.purchasedSlots);
             const entryFee = reg.entryFee || 0;
@@ -734,16 +735,16 @@ function EventsTab({ registrations, token }: { registrations: any[]; token: stri
   );
 }
 
-function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: any) {
+function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: { player: Player; token: string | null; payments: Payment[]; pricingTiers: PaymentTier[]; registrations?: EventRegistration[]; onRefresh: () => void }) {
   const { t } = useLanguage();
   const isVerified = player.isVerified || player.isVerified;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
-  const playerCardTier = pricingTiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
-  const sortedPayments = [...payments].sort((a: any, b: any) =>
+  const playerCardTier = pricingTiers.find((tier: PaymentTier) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
+  const sortedPayments = [...payments].sort((a: Payment, b: Payment) =>
     new Date(b.createdAt || b.created_at || 0).getTime() - new Date(a.createdAt || a.created_at || 0).getTime()
   );
-  const hasCompletedCard = sortedPayments.some((payment: any) =>
+  const hasCompletedCard = sortedPayments.some((payment: Payment) =>
     (payment.paymentType || payment.payment_type) === 'PLAYER_CARD' && (payment.status || '').toUpperCase() === 'COMPLETED'
   );
   const totalDueCents = isVerified || hasCompletedCard ? 0 : (playerCardTier?.priceCents || playerCardTier?.price_cents || 0);
@@ -825,7 +826,7 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
         <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30 space-y-4">
           <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.payment_history')}</p>
           {sortedPayments.length > 0 ? (
-            sortedPayments.slice(0, 4).map((payment: any) => (
+            sortedPayments.slice(0, 4).map((payment: Payment) => (
               <div key={payment.id} className="flex items-center justify-between text-sm">
                 <div>
                   <p className="text-white font-bold">{payment.description || payment.paymentType || payment.payment_type}</p>
@@ -877,7 +878,7 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
   );
 }
 
-function NotificationsTab({ player, teamRequests, registrations, payments }: any) {
+function NotificationsTab({ player, teamRequests, registrations, payments }: { player: Player; teamRequests: TeamJoinRequest[]; registrations: EventRegistration[]; payments: Payment[] }) {
   const { t } = useLanguage();
   const items = [];
 
@@ -892,8 +893,8 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
   }
 
   teamRequests
-    .filter((request: any) => (request.status || '').toUpperCase() === 'PENDING')
-    .forEach((request: any) => {
+    .filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING')
+    .forEach((request: TeamJoinRequest) => {
       items.push({
         id: `request-${request.id}`,
         icon: Bell,
@@ -903,7 +904,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
       });
     });
 
-  registrations.slice(0, 3).forEach((registration: any) => {
+  registrations.slice(0, 3).forEach((registration: EventRegistration) => {
     items.push({
       id: `registration-${registration.id}`,
       icon: Calendar,
@@ -914,9 +915,9 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
   });
 
   payments
-    .filter((payment: any) => (payment.status || '').toUpperCase() === 'PENDING')
+    .filter((payment: Payment) => (payment.status || '').toUpperCase() === 'PENDING')
     .slice(0, 2)
-    .forEach((payment: any) => {
+    .forEach((payment: Payment) => {
       items.push({
         id: `payment-${payment.id}`,
         icon: CreditCard,
@@ -1107,7 +1108,7 @@ function SettingsTab({ player, token, onRefresh }: any) {
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPasswordSaved(true);
     } catch (err: unknown) {
-      setPasswordError(err.message || 'Failed to update password');
+      setPasswordError(err instanceof Error ? err.message : 'Failed to update password');
     } finally {
       setPasswordSaving(false);
     }

@@ -24,7 +24,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
   const staffMembers = team?.staffMembers || [];
   const { user, token } = useAuth();
   const currentUserEmail = user?.email;
-  const myStaff = staffMembers.find((s: any) => s.email === currentUserEmail);
+  const myStaff = staffMembers.find((s: TeamStaffMember) => s.email === currentUserEmail);
   const isHeadCoach = myStaff?.role === 'HEAD_COACH';
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
@@ -224,7 +224,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                 <span className="text-xs text-red-400">{actionError}</span>
               </div>
             )}
-            {staffMembers.map((staff: any) => {
+            {staffMembers.map((staff: TeamStaffMember) => {
               const isCurrentUser = staff.email === currentUserEmail;
               const roleLabel = formatStaffRole(staff.role);
               const roleColor = staff.role === 'HEAD_COACH' ? 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20'

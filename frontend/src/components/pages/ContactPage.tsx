@@ -9,7 +9,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API } from '../../lib/api';
 
 interface ContactPageProps {
-  publishedEvents: any[];
+  publishedEvents: TournamentEvent[];
 }
 
 /* ─── Pretty select wrapper ─── */

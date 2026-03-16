@@ -371,7 +371,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
               className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-red-500/50 focus:outline-none"
             >
               <option value="">Select a staff member...</option>
-              {staffList.map((s: any) => (
+              {staffList.map((s: TeamStaffMember) => (
                 <option key={s.id} value={s.id}>
                   {s.firstName || s.user?.firstName || ''} {s.lastName || s.user?.lastName || ''} — {(s.role || '').replace(/_/g, ' ')}
                 </option>
