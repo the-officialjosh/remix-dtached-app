@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-@Profile({"dev", "local", "test"})
+@Profile({"dev", "local", "test", "staging"})
 public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;
