@@ -122,9 +122,18 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }
                     <p className="font-bold text-white">{req.userName}</p>
                     <span className="text-[10px] font-mono text-zinc-500">{req.userEmail}</span>
                   </div>
-                  <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest mt-1 text-blue-400">
-                    Via Invite Code
-                  </p>
+                  <div className="flex items-center gap-2 mt-1">
+                    {req.position && (
+                      <span className="text-[10px] font-bold text-yellow-500 uppercase">{req.position}</span>
+                    )}
+                    {req.divisions && req.divisions.length > 0 ? (
+                      req.divisions.map((div: string) => (
+                        <span key={div} className="text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">{div}</span>
+                      ))
+                    ) : (
+                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Via Invite Code</span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {confirmAction?.id === req.id ? (

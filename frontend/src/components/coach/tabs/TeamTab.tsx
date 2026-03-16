@@ -267,7 +267,6 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
                           className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-[10px] text-white font-bold uppercase outline-none cursor-pointer disabled:opacity-50"
                         >
                           <option value="ASSISTANT_COACH">Coach</option>
-                          <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
                         </select>
 
                         {/* Transfer Leadership — with inline confirm */}

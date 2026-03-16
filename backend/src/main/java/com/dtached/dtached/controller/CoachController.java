@@ -158,7 +158,7 @@ public class CoachController {
 
     @GetMapping("/api/my/team/requests")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
-    public ResponseEntity<List<TeamRequest>> getCoachPendingRequests(Authentication auth) {
+    public ResponseEntity<?> getCoachPendingRequests(Authentication auth) {
         return ResponseEntity.ok(teamRequestService.getCoachPendingRequests(auth.getName()));
     }
 
