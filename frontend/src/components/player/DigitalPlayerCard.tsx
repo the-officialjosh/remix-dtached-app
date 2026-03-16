@@ -54,19 +54,19 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
   const [flipped, setFlipped] = useState(false);
   const touchStartRef = useRef({ x: 0, y: 0, time: 0 });
 
-  const firstName = player.firstName || player.first_name || player.name?.split(' ')[0] || '';
-  const lastName = player.lastName || player.last_name || player.name?.split(' ').slice(1).join(' ') || '';
+  const firstName = player.firstName || player.firstName || player.name?.split(' ')[0] || '';
+  const lastName = player.lastName || player.lastName || player.name?.split(' ').slice(1).join(' ') || '';
   const position = player.position || '';
   const number = player.number ?? player.jerseyNumber ?? player.jersey_number ?? null;
-  const teamName = player.teamName || player.team_name || '';
-  const photo = player.playerPhotoUrl || player.player_photo_url || player.photoUrl || player.photo_url || player.photo || '';
+  const teamName = player.teamName || player.teamName || '';
+  const photo = player.playerPhotoUrl || player.playerPhotoUrl || player.photoUrl || player.photoUrl || player.photo || '';
   const tag = player.playerTag || player.player_tag || '';
-  const isVerified = player.isVerified || player.is_verified;
+  const isVerified = player.isVerified || player.isVerified;
 
-  const tds = player.totalTouchdowns ?? player.total_touchdowns ?? 0;
-  const yds = player.totalYards ?? player.total_yards ?? 0;
-  const rec = player.totalCatches ?? player.total_catches ?? 0;
-  const ints = player.totalInterceptions ?? player.total_interceptions ?? 0;
+  const tds = player.totalTouchdowns ?? player.totalTouchdowns ?? 0;
+  const yds = player.totalYards ?? player.totalYards ?? 0;
+  const rec = player.totalCatches ?? player.totalCatches ?? 0;
+  const ints = player.totalInterceptions ?? player.totalInterceptions ?? 0;
 
   // QR data — use the player tag which is the real scannable identifier
   const qrValue = tag || `dtached:player:${firstName.toLowerCase()}-${lastName.toLowerCase()}`;

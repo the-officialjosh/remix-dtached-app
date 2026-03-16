@@ -86,8 +86,8 @@ export default function EventsTab({ team }: { team: any }) {
       })
     : fullRoster;
 
-  const unverified = roster.filter((p: any) => !p.is_verified && !p.isVerified);
-  const verified = roster.filter((p: any) => p.is_verified || p.isVerified);
+  const unverified = roster.filter((p: any) => !p.isVerified && !p.isVerified);
+  const verified = roster.filter((p: any) => p.isVerified || p.isVerified);
 
   const getRegistration = (eventId: number) =>
     registrations.find((r: any) => r.eventId === eventId || r.event_id === eventId);
@@ -422,8 +422,8 @@ export default function EventsTab({ team }: { team: any }) {
                       {roster.map((p: any) => (
                         <div key={p.id} className="flex items-center justify-between text-sm py-1 border-b border-zinc-800/30 last:border-0">
                           <span className="text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
-                          <span className={`text-[10px] font-bold uppercase ${(p.is_verified || p.isVerified) ? 'text-green-400' : 'text-red-400'}`}>
-                            {(p.is_verified || p.isVerified) ? 'Verified' : 'Not Verified'}
+                          <span className={`text-[10px] font-bold uppercase ${(p.isVerified || p.isVerified) ? 'text-green-400' : 'text-red-400'}`}>
+                            {(p.isVerified || p.isVerified) ? 'Verified' : 'Not Verified'}
                           </span>
                         </div>
                       ))}
@@ -534,8 +534,8 @@ export default function EventsTab({ team }: { team: any }) {
                               )}
                             </div>
                           </div>
-                          <span className={`text-[10px] font-bold uppercase ${(p.is_verified || p.isVerified) ? 'text-green-400' : coveredPlayers.includes(p.id) ? 'text-yellow-500' : 'text-orange-400'}`}>
-                            {(p.is_verified || p.isVerified) ? 'Verified' : coveredPlayers.includes(p.id) ? 'Team Covered' : 'Needs Card'}
+                          <span className={`text-[10px] font-bold uppercase ${(p.isVerified || p.isVerified) ? 'text-green-400' : coveredPlayers.includes(p.id) ? 'text-yellow-500' : 'text-orange-400'}`}>
+                            {(p.isVerified || p.isVerified) ? 'Verified' : coveredPlayers.includes(p.id) ? 'Team Covered' : 'Needs Card'}
                           </span>
                         </label>
                       );

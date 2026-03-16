@@ -94,7 +94,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
         setPlayers(
           data.map((p: Record<string, unknown>) => ({
             id: p.id as number,
-            name: ((p.name || `${p.first_name || p.firstName || ''} ${p.last_name || p.lastName || ''}`) as string).trim(),
+            name: ((p.name || `${p.firstName || p.firstName || ''} ${p.lastName || p.lastName || ''}`) as string).trim(),
             position: (p.position || '') as string,
             number: (p.number || p.jersey_number || 0) as number,
           }))
@@ -125,7 +125,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
       const data = await res.json();
       setTagPlayer({
         id: data.id,
-        name: data.name || `${data.firstName || data.first_name || ''} ${data.lastName || data.last_name || ''}`.trim(),
+        name: data.name || `${data.firstName || data.firstName || ''} ${data.lastName || data.lastName || ''}`.trim(),
         position: data.position,
         city: data.city,
       });

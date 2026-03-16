@@ -74,7 +74,7 @@ export default function PlayerDashboard() {
         const tiersData = tiersRes.ok ? await tiersRes.json() : [];
 
         let teamData = null;
-        const teamName = playerData?.teamName || playerData?.team_name;
+        const teamName = playerData?.teamName;
         if (teamName) {
           const [teams7v7Res, teamsFlagRes] = await Promise.all([
             fetch(`${API}/teams?type=7v7`),
@@ -122,7 +122,7 @@ export default function PlayerDashboard() {
           const res = await fetch(`${API}/players/me`, { headers: { Authorization: `Bearer ${token}` } });
           if (res.ok) {
             const data = await res.json();
-            if (data.isVerified || data.is_verified) {
+            if (data.isVerified || data.isVerified) {
               clearInterval(poll);
               setRefreshKey(k => k + 1);
             }
@@ -173,21 +173,21 @@ export default function PlayerDashboard() {
       {/* Header Overview */}
       <div className="flex items-center gap-6 bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
         <div className="w-16 h-16 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
-          {user?.photoUrl || player.photo_url || player.photoUrl ? (
+          {user?.photoUrl || player.photoUrl || player.photoUrl ? (
             <img
-              src={user?.photoUrl || player.photo_url || player.photoUrl}
+              src={user?.photoUrl || player.photoUrl || player.photoUrl}
               className="w-full h-full object-cover"
               alt="Profile"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-xl">
-              {player.first_name?.[0] || player.firstName?.[0]}{player.last_name?.[0] || player.lastName?.[0]}
+              {player.firstName?.[0] || player.firstName?.[0]}{player.lastName?.[0] || player.lastName?.[0]}
             </div>
           )}
         </div>
         <div className="flex-1">
           <h2 className="text-2xl font-black text-white tracking-tighter italic uppercase">
-            {player.name || `${player.first_name || player.firstName} ${player.last_name || player.lastName}`}
+            {player.name || `${player.firstName || player.firstName} ${player.lastName || player.lastName}`}
           </h2>
           <div className="flex items-center gap-2 mt-2">
             <button 
@@ -207,9 +207,9 @@ export default function PlayerDashboard() {
               </span>
             </button>
             <span className={`text-[10px] px-3 py-1 rounded-lg font-black uppercase tracking-wider ${
-              player.team_name || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
+              player.teamName || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             }`}>
-              {player.team_name || player.teamName ? t('player.on_team') : t('player.free_agent')}
+              {player.teamName || player.teamName ? t('player.on_team') : t('player.free_agent')}
             </span>
           </div>
         </div>
@@ -330,8 +330,8 @@ export default function PlayerDashboard() {
 
 function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate }: any) {
   const { t } = useLanguage();
-  const isVerified = player.is_verified || player.isVerified;
-  const teamName = player.team_name || player.teamName;
+  const isVerified = player.isVerified || player.isVerified;
+  const teamName = player.teamName || player.teamName;
   const playerCardTier = pricingTiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
   const hasRegistrations = registrations.length > 0;
   const pendingRequests = teamRequests.filter((request: any) => (request.status || '').toUpperCase() === 'PENDING');
@@ -430,7 +430,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
 
 function TeamTab({ player, teamDetails, teamRequests }: any) {
   const { t } = useLanguage();
-  const teamName = player.team_name || player.teamName;
+  const teamName = player.teamName || player.teamName;
   const { token } = useAuth();
   const [inviteCode, setInviteCode] = useState('');
   const [joining, setJoining] = useState(false);
@@ -623,11 +623,11 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
                     </div>
                   </div>
                   <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${
-                    rosterPlayer.isVerified === 1 || rosterPlayer.is_verified === 1
+                    rosterPlayer.isVerified === 1 || rosterPlayer.isVerified === 1
                       ? 'bg-green-500/10 text-green-400'
                       : 'bg-zinc-800 text-zinc-500'
                   }`}>
-                    {rosterPlayer.isVerified === 1 || rosterPlayer.is_verified === 1 ? t('common.verified') : t('player.pending_card')}
+                    {rosterPlayer.isVerified === 1 || rosterPlayer.isVerified === 1 ? t('common.verified') : t('player.pending_card')}
                   </span>
                 </div>
               ))}
@@ -736,7 +736,7 @@ function EventsTab({ registrations, token }: { registrations: any[]; token: stri
 
 function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: any) {
   const { t } = useLanguage();
-  const isVerified = player.is_verified || player.isVerified;
+  const isVerified = player.isVerified || player.isVerified;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const playerCardTier = pricingTiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
@@ -881,7 +881,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
   const { t } = useLanguage();
   const items = [];
 
-  if (!(player.is_verified || player.isVerified)) {
+  if (!(player.isVerified || player.isVerified)) {
     items.push({
       id: 'player-card',
       icon: AlertTriangle,
@@ -958,13 +958,13 @@ function SettingsTab({ player, token, onRefresh }: any) {
   const { user, refreshUser, changePassword } = useAuth();
   const { t } = useLanguage();
   const [form, setForm] = useState({
-    firstName: player?.firstName || player?.first_name || user?.firstName || '',
-    lastName: player?.lastName || player?.last_name || user?.lastName || '',
+    firstName: player?.firstName || user?.firstName || '',
+    lastName: player?.lastName || user?.lastName || '',
     position: player?.position || '',
     height: player?.height || '',
     weight: player?.weight || '',
     city: player?.city || '',
-    province: player?.provinceState || player?.province_state || player?.province || '',
+    province: player?.provinceState || player?.province || '',
     jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || player?.jersey_number?.toString() || '',
     bio: player?.bio || '',
     dob: player?.dob || '',
@@ -973,8 +973,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
     notifyEventEligibility: user?.notifyEventEligibility ?? true,
     notifyRosterLocks: user?.notifyRosterLocks ?? true,
   });
-  const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photo_url || player?.photoUrl || user?.photoUrl || null);
-  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || player?.player_photo_url || null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photoUrl || user?.photoUrl || null);
+  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || player?.playerPhotoUrl || null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -989,13 +989,13 @@ function SettingsTab({ player, token, onRefresh }: any) {
 
   useEffect(() => {
     setForm({
-      firstName: player?.firstName || player?.first_name || user?.firstName || '',
-      lastName: player?.lastName || player?.last_name || user?.lastName || '',
+      firstName: player?.firstName || user?.firstName || '',
+      lastName: player?.lastName || user?.lastName || '',
       position: player?.position || '',
       height: player?.height || '',
       weight: player?.weight || '',
       city: player?.city || '',
-      province: player?.provinceState || player?.province_state || player?.province || '',
+      province: player?.provinceState || player?.province || '',
       jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || player?.jersey_number?.toString() || '',
       bio: player?.bio || '',
       dob: player?.dob || '',
@@ -1004,8 +1004,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       notifyEventEligibility: user?.notifyEventEligibility ?? true,
       notifyRosterLocks: user?.notifyRosterLocks ?? true,
     });
-    setPhotoPreview(player?.photo || player?.photo_url || player?.photoUrl || user?.photoUrl || null);
-    setPlayerPhotoPreview(player?.playerPhotoUrl || player?.player_photo_url || null);
+    setPhotoPreview(player?.photo || player?.photoUrl || user?.photoUrl || null);
+    setPlayerPhotoPreview(player?.playerPhotoUrl || player?.playerPhotoUrl || null);
   }, [player, user]);
 
   const update = (field: string, value: string) => {

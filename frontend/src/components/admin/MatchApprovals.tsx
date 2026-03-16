@@ -152,7 +152,7 @@ export default function MatchApprovals() {
             const playerName = `${match.player?.firstName || ''} ${match.player?.lastName || ''}`.trim() || 'Unknown Player';
             const teamName = match.team?.name || 'Unknown Team';
             const position = match.player?.position;
-            const playerPhoto = match.player?.photoUrl || match.player?.photo_url || match.player?.playerPhotoUrl;
+            const playerPhoto = match.player?.photoUrl || match.player?.photoUrl || match.player?.playerPhotoUrl;
             const createdAt = match.createdAt ? new Date(match.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
             return (

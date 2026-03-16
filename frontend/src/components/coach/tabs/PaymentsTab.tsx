@@ -65,7 +65,7 @@ export default function PaymentsTab({ team }: { team: any }) {
   const verifiedPlayerIds = new Set<number>((summary?.verifiedPlayerIds || []).map((id: any) => Number(id)));
   const unverifiedPlayers = roster.filter((player: any) => {
     const playerId = Number(player.id);
-    return !verifiedPlayerIds.has(playerId) && !(player.isVerified === 1 || player.is_verified === 1 || player.isVerified === true || player.is_verified === true);
+    return !verifiedPlayerIds.has(playerId) && !(player.isVerified === 1 || player.isVerified === 1 || player.isVerified === true || player.isVerified === true);
   });
   const sortedPayments = [...(summary?.payments || [])].sort((a: any, b: any) =>
     new Date(b.createdAt || b.created_at || 0).getTime() - new Date(a.createdAt || a.created_at || 0).getTime()
@@ -240,9 +240,9 @@ export default function PaymentsTab({ team }: { team: any }) {
                       const playerId = Number(player.id);
                       const verified = verifiedPlayerIds.has(playerId)
                         || player.isVerified === 1
-                        || player.is_verified === 1
+                        || player.isVerified === 1
                         || player.isVerified === true
-                        || player.is_verified === true;
+                        || player.isVerified === true;
 
                       return (
                         <tr key={player.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">

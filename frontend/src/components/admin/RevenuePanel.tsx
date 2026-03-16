@@ -24,7 +24,7 @@ export default function RevenuePanel() {
     ]).then(([rev, pays, allPlayers]) => {
       setSummary(rev);
       setPayments(pays);
-      setUnpaidPlayers((allPlayers || []).filter((p: any) => !p.isVerified && !p.is_verified));
+      setUnpaidPlayers((allPlayers || []).filter((p: any) => !p.isVerified && !p.isVerified));
       setLoading(false);
     }).catch(() => setLoading(false));
   }, [token]);

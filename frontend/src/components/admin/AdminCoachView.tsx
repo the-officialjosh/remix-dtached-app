@@ -67,7 +67,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
           name: t.name || '',
           bio: t.bio || '',
           city: t.city || '',
-          provinceState: t.provinceState || t.province_state || '',
+          provinceState: t.provinceState || '',
           division: t.division || 'Elite',
         });
       } else {
@@ -170,7 +170,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
   // --- Actions ---
   const copyCode = () => {
-    const code = team?.inviteCode || team?.invite_code;
+    const code = team?.inviteCode;
     if (code) {
       navigator.clipboard.writeText(code);
       setCopied(true);
@@ -254,8 +254,8 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   };
 
   // --- Helpers ---
-  const inviteCode = team?.inviteCode || team?.invite_code || '';
-  const teamTag = team?.teamTag || team?.team_tag || '';
+  const inviteCode = team?.inviteCode || '';
+  const teamTag = team?.teamTag || '';
   const rosterCount = team?.roster?.length || 0;
   const isLocked = team?.rosterLocked || false;
   const teamStatus = team?.status || 'PENDING';
@@ -419,7 +419,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               <InfoRow label="Team Tag" value={teamTag} mono />
               <InfoRow label="Invite Code" value={inviteCode} mono accent />
               <InfoRow label="Division" value={team.division || 'N/A'} />
-              <InfoRow label="Location" value={[team.city, team.provinceState || team.province_state].filter(Boolean).join(', ') || 'N/A'} />
+              <InfoRow label="Location" value={[team.city, team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
             </div>
 
             {/* Alerts Section */}
@@ -438,11 +438,11 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               )}
 
               {/* Unverified players alert */}
-              {(team?.roster || []).filter((p: any) => !(p.isVerified || p.is_verified)).length > 0 && (
+              {(team?.roster || []).filter((p: any) => !(p.isVerified)).length > 0 && (
                 <div className="flex items-center justify-between bg-amber-500/5 border border-amber-500/20 px-4 py-3 rounded-xl">
                   <span className="text-sm text-amber-400 font-bold">
                     <AlertTriangle className="w-4 h-4 inline mr-2" />
-                    {(team?.roster || []).filter((p: any) => !(p.isVerified || p.is_verified)).length} player{(team?.roster || []).filter((p: any) => !(p.isVerified || p.is_verified)).length !== 1 ? 's' : ''} awaiting verification
+                    {(team?.roster || []).filter((p: any) => !(p.isVerified)).length} player{(team?.roster || []).filter((p: any) => !(p.isVerified)).length !== 1 ? 's' : ''} awaiting verification
                   </span>
                 </div>
               )}
@@ -465,10 +465,10 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                         <div className="flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center">
                             <span className="text-[8px] text-yellow-500 font-black">
-                              {(s.firstName || s.first_name || '?')[0]}{(s.lastName || s.last_name || '?')[0]}
+                              {(s.firstName || '?')[0]}{(s.lastName || '?')[0]}
                             </span>
                           </div>
-                          <span className="text-xs text-white font-bold">{s.firstName || s.first_name} {s.lastName || s.last_name}</span>
+                          <span className="text-xs text-white font-bold">{s.firstName} {s.lastName}</span>
                         </div>
                         <span className="text-[9px] text-zinc-500 font-bold uppercase">{formatStaffRole(s.role)}</span>
                       </div>
@@ -766,7 +766,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                   <div key={r.id} className="flex items-center justify-between bg-blue-500/5 border border-blue-500/20 px-5 py-4 rounded-xl">
                     <div>
                       <p className="text-sm font-bold text-white">
-                        {r.player?.firstName || r.player?.first_name || ''} {r.player?.lastName || r.player?.last_name || ''}
+                        {r.player?.firstName || r.player?.firstName || ''} {r.player?.lastName || r.player?.lastName || ''}
                       </p>
                       <div className="flex items-center gap-2 text-[10px] text-zinc-500 mt-0.5">
                         {r.player?.playerTag && <span className="font-mono">{r.player.playerTag}</span>}
@@ -1144,7 +1144,7 @@ function FreeAgentSearch({ teamId, token }: { teamId: number; token: string }) {
       ) : (
         <div className="space-y-2">
           {filtered.map((agent: any) => {
-            const name = agent.name || `${agent.firstName || agent.first_name || ''} ${agent.lastName || agent.last_name || ''}`.trim();
+            const name = agent.name || `${agent.firstName || agent.firstName || ''} ${agent.lastName || agent.lastName || ''}`.trim();
             const sent = interestSent.has(agent.id);
             return (
               <div key={agent.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-5 py-4 rounded-xl group">

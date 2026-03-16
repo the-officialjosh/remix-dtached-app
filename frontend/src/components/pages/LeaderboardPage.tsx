@@ -308,7 +308,7 @@ export default function LeaderboardPage({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-white truncate group-hover/row:text-yellow-400 transition-colors">{p.name}</p>
-                    <p className="text-[10px] text-zinc-500">{p.team_name || 'Free Agent'} • {p.position}</p>
+                    <p className="text-[10px] text-zinc-500">{p.teamName || 'Free Agent'} • {p.position}</p>
                   </div>
                   <p className={cn("text-xl font-mono font-black", section.text)}>{(p as any)[section.key] || 0}</p>
                 </motion.div>

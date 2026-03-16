@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw } from 'lucide-react';
 import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
-import type { TeamStandings, AdminTeam, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
+import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
@@ -10,8 +10,8 @@ type Section = 'teams' | 'requests' | 'applications';
 
 const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamStandings[]; onUpdate: () => void; initialExpandAppId?: number }) => {
   const [section, setSection] = useState<Section>('teams');
-  const [editingTeam, setEditingTeam] = useState<AdminTeam | null>(null);
-  const [adminTeams, setAdminTeams] = useState<AdminTeam[]>([]);
+  const [editingTeam, setEditingTeam] = useState<Team | null>(null);
+  const [adminTeams, setAdminTeams] = useState<Team[]>([]);
   const { showToast, ToastOverlay } = useToast();
   const { token } = useAuth();
 
@@ -116,7 +116,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     try {
       const res = await fetch(`${API}/admin/teams/${editingTeam.id}`, {
         method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ name: editingTeam.name, type: editingTeam.type || '7v7', division: editingTeam.division || '', city: editingTeam.city || '', provinceState: editingTeam.provinceState || editingTeam.province_state || '', bio: editingTeam.bio || '' })
+        body: JSON.stringify({ name: editingTeam.name, type: editingTeam.type || '7v7', division: editingTeam.division || '', city: editingTeam.city || '', provinceState: editingTeam.provinceState || '', bio: editingTeam.bio || '' })
       });
       if (!res.ok) throw new Error('Failed');
       showToast('Team updated');
@@ -355,7 +355,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                 </select>
                 <input placeholder="Division" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.division || ''} onChange={e => setEditingTeam({...editingTeam, division: e.target.value})} />
                 <input placeholder="City" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.city || ''} onChange={e => setEditingTeam({...editingTeam, city: e.target.value})} />
-                <input placeholder="Province / State" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.provinceState || editingTeam.province_state || ''} onChange={e => setEditingTeam({...editingTeam, provinceState: e.target.value})} />
+                <input placeholder="Province / State" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.provinceState || ''} onChange={e => setEditingTeam({...editingTeam, provinceState: e.target.value})} />
               </div>
               <textarea placeholder="Team Bio" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white h-20" value={editingTeam.bio || ''} onChange={e => setEditingTeam({...editingTeam, bio: e.target.value})} />
               <div className="flex justify-end gap-3">
@@ -368,12 +368,12 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
           {/* Team Cards */}
           {!showProvForm && !provisionResult && !editingTeam && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {adminTeams.map((team: AdminTeam) => (
+              {adminTeams.map((team: Team) => (
                 <div key={team.id} className="bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800 group">
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <p className="text-white font-bold">{team.name}</p>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold">{team.type || '7V7'} • {team.division} • {team.city || 'No City'}{(team.provinceState || team.province_state) ? `, ${team.provinceState || team.province_state}` : ''}</p>
+                      <p className="text-[10px] text-zinc-500 uppercase font-bold">{team.type || '7V7'} • {team.division} • {team.city || 'No City'}{team.provinceState ? `, ${team.provinceState}` : ''}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       {statusIcon(team.status)}
@@ -381,8 +381,8 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                     </div>
                   </div>
                   {team.teamTag && <p className="text-[10px] text-yellow-500/80 font-mono mb-0.5">Tag: {team.teamTag}</p>}
-                  {(team.invite_code || team.inviteCode) && <p className="text-[10px] text-zinc-600 font-mono mb-1">Invite: {team.inviteCode || team.invite_code}</p>}
-                  {(team.coachName || team.coach_name) && <p className="text-[10px] text-zinc-500 mb-1">Coach: {team.coachName || team.coach_name}</p>}
+                  {team.inviteCode && <p className="text-[10px] text-zinc-600 font-mono mb-1">Invite: {team.inviteCode}</p>}
+                  {team.coachName && <p className="text-[10px] text-zinc-500 mb-1">Coach: {team.coachName}</p>}
                   {(!team.status || team.status === 'PENDING') && (
                     <div className="flex gap-2 mt-2">
                       <button onClick={() => handleApprove(team.id)} className="flex-1 py-1.5 bg-green-500/10 text-green-500 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20">Approve</button>
@@ -415,7 +415,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                           return (
                             <div key={s.id} className="flex items-center justify-between bg-zinc-900/50 px-3 py-2 rounded-xl">
                               <div>
-                                <p className="text-xs text-white font-bold">{s.firstName || s.first_name} {s.lastName || s.last_name}</p>
+                                <p className="text-xs text-white font-bold">{s.firstName} {s.lastName}</p>
                                 <p className="text-[9px] text-zinc-500">{s.email} • <span className={`font-bold uppercase ${rc}`}>{formatStaffRole(s.role)}</span></p>
                               </div>
                               <button onClick={() => removeStaff(team.id, s.id)} className="px-2 py-1 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20" title="Remove staff (admin override)">

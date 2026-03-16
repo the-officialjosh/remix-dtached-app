@@ -335,7 +335,7 @@ export default function UsersManagement() {
                       <UserCircle className="w-4 h-4 text-zinc-500" />
                     </div>
                     <span className="text-sm font-bold text-white">
-                      {u.first_name || u.firstName} {u.last_name || u.lastName}
+                      {u.firstName} {u.lastName}
                     </span>
                   </div>
                 </td>
@@ -346,17 +346,17 @@ export default function UsersManagement() {
                 </td>
                 <td className="py-3 px-4">
                   <span className="text-xs text-zinc-400">{u.email}</span>
-                  {(u.email_confirmed || u.emailConfirmed) && (
+                  {u.emailConfirmed && (
                     <CheckCircle className="w-3 h-3 text-green-400 inline ml-1" />
                   )}
                 </td>
                 <td className="py-3 px-4">
                   <span className={`text-[10px] font-bold uppercase ${
-                    (u.is_active !== false && u.isActive !== false)
+                    (u.isActive !== false)
                       ? 'text-green-400'
                       : 'text-red-400'
                   }`}>
-                    {(u.is_active !== false && u.isActive !== false) ? 'Active' : 'Suspended'}
+                    {(u.isActive !== false) ? 'Active' : 'Suspended'}
                   </span>
                 </td>
                 <td className="py-3 px-4 text-right">
@@ -368,14 +368,14 @@ export default function UsersManagement() {
                       <Eye className="w-3 h-3 inline mr-0.5" /> Inspect
                     </button>
                     <button
-                      onClick={() => toggleActive(u.id, u.is_active !== false && u.isActive !== false)}
+                      onClick={() => toggleActive(u.id, u.isActive !== false)}
                       className={`px-2 py-1 text-[9px] font-bold uppercase rounded-lg transition-all ${
-                        (u.is_active !== false && u.isActive !== false)
+                        (u.isActive !== false)
                           ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
                           : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
                       }`}
                     >
-                      {(u.is_active !== false && u.isActive !== false) ? (
+                      {(u.isActive !== false) ? (
                         <><Ban className="w-3 h-3 inline mr-0.5" />Suspend</>
                       ) : (
                         <><CheckCircle className="w-3 h-3 inline mr-0.5" />Activate</>

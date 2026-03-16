@@ -51,7 +51,7 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
           pendingList.push({
             id: p.id as number,
             type: 'player',
-            name: `${p.first_name || p.firstName} ${p.last_name || p.lastName}`,
+            name: `${p.firstName || p.firstName} ${p.lastName || p.lastName}`,
             email: (p.email || '') as string,
             membershipStatus: status,
           });

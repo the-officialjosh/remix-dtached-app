@@ -14,12 +14,12 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
     name: team?.name || '',
     bio: team?.bio || '',
     city: team?.city || '',
-    provinceState: team?.provinceState || team?.province_state || '',
+    provinceState: team?.provinceState || '',
     division: team?.division || 'Elite',
     logoUrl: team?.logo || team?.logoUrl || '',
   });
 
-  const teamTag = team?.teamTag || team?.team_tag || '';
+  const teamTag = team?.teamTag || '';
   const staffMembers = team?.staffMembers || [];
   const { user, token } = useAuth();
   const currentUserEmail = user?.email;
@@ -75,7 +75,7 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
       name: team?.name || '',
       bio: team?.bio || '',
       city: team?.city || '',
-      provinceState: team?.provinceState || team?.province_state || '',
+      provinceState: team?.provinceState || '',
       division: team?.division || 'Elite',
       logoUrl: team?.logo || team?.logoUrl || '',
     });

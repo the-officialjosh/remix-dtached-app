@@ -37,8 +37,8 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   }, [token]);
 
   // Derived operational metrics
-  const unverifiedCount = rosterPlayers.filter((p: any) => !(p.isVerified || p.is_verified)).length;
-  const unconfirmedJerseys = rosterPlayers.filter((p: any) => !(p.jerseyConfirmed || p.jersey_confirmed)).length;
+  const unverifiedCount = rosterPlayers.filter((p: any) => !(p.isVerified || p.isVerified)).length;
+  const unconfirmedJerseys = rosterPlayers.filter((p: any) => !(p.jerseyConfirmed || p.jerseyConfirmed)).length;
   const outstandingBalance = paymentSummary?.outstandingBalance ?? paymentSummary?.outstanding_balance ?? 0;
 
   return (
@@ -57,7 +57,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <InfoRow label="Team Tag" value={team.teamTag || ''} mono />
         <InfoRow label="Division" value={team.division || 'N/A'} />
-        <InfoRow label="Location" value={[team.city, team.provinceState || team.province_state].filter(Boolean).join(', ') || 'N/A'} />
+        <InfoRow label="Location" value={[team.city, team.provinceState || team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
       </div>
       <button
         onClick={() => onNavigate('divisions')}
@@ -155,10 +155,10 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center">
                       <span className="text-[8px] text-yellow-500 font-black">
-                        {(s.firstName || s.first_name || '?')[0]}{(s.lastName || s.last_name || '?')[0]}
+                        {(s.firstName || s.firstName || '?')[0]}{(s.lastName || s.lastName || '?')[0]}
                       </span>
                     </div>
-                    <span className="text-xs text-white font-bold">{s.firstName || s.first_name} {s.lastName || s.last_name}</span>
+                    <span className="text-xs text-white font-bold">{s.firstName || s.firstName} {s.lastName || s.lastName}</span>
                   </div>
                   <span className="text-[9px] text-zinc-500 font-bold uppercase">{formatStaffRole(s.role)}</span>
                 </div>
@@ -179,11 +179,11 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
             <div className="space-y-1">
               <div className="flex gap-4 text-sm mb-2">
                 <span className="text-green-400 font-bold">
-                  {rosterPlayers.filter((p: any) => p.is_verified || p.isVerified).length} Verified
+                  {rosterPlayers.filter((p: any) => p.isVerified || p.isVerified).length} Verified
                 </span>
                 <span className="text-zinc-400">·</span>
                 <span className="text-red-400 font-bold">
-                  {rosterPlayers.filter((p: any) => !p.is_verified && !p.isVerified).length} Unverified
+                  {rosterPlayers.filter((p: any) => !p.isVerified && !p.isVerified).length} Unverified
                 </span>
               </div>
               {/* Group by division */}

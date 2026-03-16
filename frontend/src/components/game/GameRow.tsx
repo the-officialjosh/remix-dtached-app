@@ -15,11 +15,11 @@ const GameRow = ({ game }: { game: Game; key?: React.Key }) => {
         {/* Home Team */}
         <div className="flex-1 text-right flex items-center justify-end gap-3">
           <div>
-            <p className="text-sm font-bold text-white">{game.home_team}</p>
+            <p className="text-sm font-bold text-white">{game.homeTeam}</p>
             {isLive && <p className="text-[10px] text-zinc-500">Home</p>}
           </div>
           <div className="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700/50 flex items-center justify-center text-[10px] font-black text-zinc-400">
-            {game.home_team?.[0] || 'H'}
+            {game.homeTeam?.[0] || 'H'}
           </div>
         </div>
 
@@ -28,9 +28,9 @@ const GameRow = ({ game }: { game: Game; key?: React.Key }) => {
           {isLive ? (
             <>
               <div className="flex items-center gap-3">
-                <span className="text-2xl font-mono font-black text-white">{game.home_score}</span>
+                <span className="text-2xl font-mono font-black text-white">{game.homeScore}</span>
                 <span className="text-zinc-700 font-bold">–</span>
-                <span className="text-2xl font-mono font-black text-white">{game.away_score}</span>
+                <span className="text-2xl font-mono font-black text-white">{game.awayScore}</span>
               </div>
               <div className="flex items-center gap-1.5 px-2.5 py-0.5 bg-red-500/10 border border-red-500/20 rounded-full">
                 <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" />
@@ -40,16 +40,16 @@ const GameRow = ({ game }: { game: Game; key?: React.Key }) => {
           ) : isFinished ? (
             <>
               <div className="flex items-center gap-3">
-                <span className="text-xl font-mono font-black text-zinc-400">{game.home_score}</span>
+                <span className="text-xl font-mono font-black text-zinc-400">{game.homeScore}</span>
                 <span className="text-zinc-700 font-bold">–</span>
-                <span className="text-xl font-mono font-black text-zinc-400">{game.away_score}</span>
+                <span className="text-xl font-mono font-black text-zinc-400">{game.awayScore}</span>
               </div>
               <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-widest">Final</span>
             </>
           ) : (
             <div className="flex flex-col items-center gap-1">
               <span className="text-sm font-mono font-bold text-white">
-                {new Date(game.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                {new Date(game.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </span>
               <span className="text-[8px] font-bold text-yellow-500 uppercase tracking-widest bg-yellow-500/10 px-2 py-0.5 rounded-full border border-yellow-500/20">
                 {game.field}
@@ -61,10 +61,10 @@ const GameRow = ({ game }: { game: Game; key?: React.Key }) => {
         {/* Away Team */}
         <div className="flex-1 text-left flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700/50 flex items-center justify-center text-[10px] font-black text-zinc-400">
-            {game.away_team?.[0] || 'A'}
+            {game.awayTeam?.[0] || 'A'}
           </div>
           <div>
-            <p className="text-sm font-bold text-white">{game.away_team}</p>
+            <p className="text-sm font-bold text-white">{game.awayTeam}</p>
             {isLive && <p className="text-[10px] text-zinc-500">Away</p>}
           </div>
         </div>

@@ -55,7 +55,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
       const num = parseInt(editNumber);
       const dup = (team.roster || []).find((p: any) => p.id !== playerId && p.number === num);
       if (dup) {
-        const dupName = dup.name || `${dup.firstName || dup.first_name || ''} ${dup.lastName || dup.last_name || ''}`.trim();
+        const dupName = dup.name || `${dup.firstName || dup.firstName || ''} ${dup.lastName || dup.lastName || ''}`.trim();
         showToast(`#${num} is already assigned to ${dupName}`, 'error');
         return;
       }
@@ -97,8 +97,8 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
       const posB = (b.teamPosition || b.team_position || b.position || 'ZZZ').toUpperCase();
       return posA.localeCompare(posB);
     }
-    const nameA = (a.name || `${a.firstName || a.first_name || ''} ${a.lastName || a.last_name || ''}`).toLowerCase();
-    const nameB = (b.name || `${b.firstName || b.first_name || ''} ${b.lastName || b.last_name || ''}`).toLowerCase();
+    const nameA = (a.name || `${a.firstName || a.firstName || ''} ${a.lastName || a.lastName || ''}`).toLowerCase();
+    const nameB = (b.name || `${b.firstName || b.firstName || ''} ${b.lastName || b.lastName || ''}`).toLowerCase();
     return nameA.localeCompare(nameB);
   });
 
@@ -180,7 +180,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
                 {sortedRoster.map((p: any) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.first_name || ''} ${p.lastName || p.last_name || ''}`}</p>
+                      <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.firstName || ''} ${p.lastName || p.lastName || ''}`}</p>
                       <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || p.player_tag || ''}</span>
                     </td>
 
@@ -231,7 +231,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
 
                     {/* Player Card Status */}
                     <td className="px-4 py-3">
-                      {(p.is_verified || p.isVerified) ? (
+                      {(p.isVerified || p.isVerified) ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20">
                           <ShieldCheck className="w-3 h-3" /> Active
                         </span>

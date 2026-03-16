@@ -65,7 +65,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       lastName: editingPlayer.lastName || '',
       position: editingPlayer.position || '',
       jerseyNumber: editingPlayer.number ?? null,
-      teamId: editingPlayer.team_id || editingPlayer.teamId || null,
+      teamId: editingPlayer.teamId || editingPlayer.teamId || null,
       dob: editingPlayer.dob || '',
       gender: editingPlayer.gender || '',
     };
@@ -119,7 +119,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       if (!name.toLowerCase().includes(q) && !(p.position || '').toLowerCase().includes(q)) return false;
     }
     if (teamFilter) {
-      const playerTeamId = String(p.team?.id || p.teamId || p.team_id || '');
+      const playerTeamId = String(p.team?.id || p.teamId || p.teamId || '');
       if (playerTeamId !== teamFilter) return false;
     }
     if (verifiedFilter === 'VERIFIED' && !p.isVerified) return false;
@@ -143,19 +143,19 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       ...p,
       firstName: p.firstName || p.name?.split(' ')[0] || '',
       lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
-      team_id: p.team?.id || p.teamId || p.team_id || null,
+      team_id: p.team?.id || p.teamId || p.teamId || null,
       gender: p.gender || 'Boy',
       dob: p.dob || '',
     });
     setStatsForm({
-      totalYards: p.totalYards || p.total_yards || 0,
-      totalCatches: p.totalCatches || p.total_catches || 0,
-      totalTouchdowns: p.totalTouchdowns || p.total_touchdowns || 0,
-      totalInterceptions: p.totalInterceptions || p.total_interceptions || 0,
-      totalPassYards: p.totalPassYards || p.total_pass_yards || 0,
-      totalPassAttempts: p.totalPassAttempts || p.total_pass_attempts || 0,
-      totalPassCompletions: p.totalPassCompletions || p.total_pass_completions || 0,
-      totalSacks: p.totalSacks || p.total_sacks || 0,
+      totalYards: p.totalYards || p.totalYards || 0,
+      totalCatches: p.totalCatches || p.totalCatches || 0,
+      totalTouchdowns: p.totalTouchdowns || p.totalTouchdowns || 0,
+      totalInterceptions: p.totalInterceptions || p.totalInterceptions || 0,
+      totalPassYards: p.totalPassYards || p.totalPassYards || 0,
+      totalPassAttempts: p.totalPassAttempts || p.totalPassAttempts || 0,
+      totalPassCompletions: p.totalPassCompletions || p.totalPassCompletions || 0,
+      totalSacks: p.totalSacks || p.totalSacks || 0,
     });
     setExpandedPlayerId(null);
   };
@@ -259,7 +259,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
             </select>
             <select
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
-              value={editingPlayer.team_id || editingPlayer.teamId || ''}
+              value={editingPlayer.teamId || editingPlayer.teamId || ''}
               onChange={e => {
                 const selectedId = parseInt(e.target.value);
                 const team = teams.find(t => t.id === selectedId);
@@ -352,8 +352,8 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                 >
                   {/* Avatar */}
                   <div className="w-8 h-8 rounded-lg bg-zinc-700 overflow-hidden flex items-center justify-center shrink-0">
-                    {(p.photoUrl || p.photo_url || p.photo) ? (
-                      <img src={p.photoUrl || p.photo_url || p.photo} className="w-full h-full object-cover" alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    {(p.photoUrl || p.photoUrl || p.photo) ? (
+                      <img src={p.photoUrl || p.photoUrl || p.photo} className="w-full h-full object-cover" alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     ) : (
                       <svg className="w-4 h-4 text-zinc-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
                     )}
@@ -365,7 +365,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   {/* Number */}
                   <span className="text-xs text-zinc-400 font-mono">{p.number != null ? `#${p.number}` : '—'}</span>
                   {/* Team */}
-                  <span className="text-xs text-zinc-400 truncate">{p.team?.name || p.team_name || '—'}</span>
+                  <span className="text-xs text-zinc-400 truncate">{p.team?.name || p.teamName || '—'}</span>
                   {/* Status */}
                   <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase text-center ${statusBadge(p.status)}`}>
                     {(p.status || 'N/A').replace(/_/g, ' ')}
