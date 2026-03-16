@@ -321,6 +321,7 @@ Remove dead code and stale artifacts:
 | 2026-03-16 | Batch 9 | Auth token centralization — 25 non-admin component files (AB-2) | `2b0006c` |
 | 2026-03-16 | Batch 10 | Renamed `admin/CoachDashboard` → `AdminCoachView`, `coach/CoachDashboardRefactored` → `CoachDashboard` (NC-2, NC-4) | `94b996e` |
 | 2026-03-16 | Batch 11 | Renamed `GameServiceTest2.java` → `GameServiceTest.java` (NC-1) | `2a3cdd7` |
+| 2026-03-16 | Batch 12 | Added `ErrorBoundary.tsx`, wrapped App in `main.tsx` (FU-5) | `7c9ad59` |
 
 ---
 
