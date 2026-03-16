@@ -342,7 +342,7 @@ export const api = {
       request('DELETE', `/admin/players/${playerId}`),
     verifyPlayer: (playerId: number) =>
       request('POST', `/admin/players/${playerId}/verify`),
-    updatePricingTier: (playerId: number, body: Record<string, unknown>) =>
+    updatePlayerPricingTier: (playerId: number, body: Record<string, unknown>) =>
       request('PUT', `/admin/players/${playerId}/pricing-tier`, { body }),
 
     // Stats
@@ -448,6 +448,18 @@ export const api = {
       request('GET', '/payments/admin/revenue'),
     getAllPayments: () =>
       request('GET', '/payments/admin/all'),
+
+    // Pricing Tiers
+    updatePricingTier: (tierId: number, body: { priceCents: number }) =>
+      request('PUT', `/admin/pricing-tiers/${tierId}`, { body }),
+  },
+
+  // ── Staff ─────────────────────────────────────────────────────
+  staff: {
+    updateLivestream: (gameId: number, body: Record<string, unknown>) =>
+      request('PUT', `/staff/games/${gameId}/livestream`, { body }),
+    uploadMedia: (body: { url: string; type: string }) =>
+      request('POST', '/staff/media', { body }),
   },
 
   // ── Transfers ────────────────────────────────────────────────

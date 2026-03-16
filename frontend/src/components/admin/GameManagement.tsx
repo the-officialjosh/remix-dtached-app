@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Save, Edit2, Zap, Video, Camera, Link, Upload, Gamepad2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, Game } from '../../types';
-import { API_URL as API } from '../../lib/api';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../hooks/useToast';
 
@@ -14,12 +13,6 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const [editingGame, setEditingGame] = useState<Partial<Game> | null>(null);
   const [section, setSection] = useState<Section>('matchups');
   const { showToast, ToastOverlay } = useToast();
-  const { token } = useAuth();
-
-  const authHeaders = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  };
 
   // ── Stats state ──
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | ''>('');
@@ -49,21 +42,16 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const handleSaveGame = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API}/admin/games`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({
-          id: editingGame?.id || null,
-          homeTeamId: editingGame?.homeTeamId,
-          awayTeamId: editingGame?.awayTeamId,
-          field: editingGame?.field,
-          type: editingGame?.type,
-          status: editingGame?.status,
-          homeScore: editingGame?.homeScore || 0,
-          awayScore: editingGame?.awayScore || 0,
-        })
+      await api.admin.createGame({
+        id: editingGame?.id || null,
+        homeTeamId: editingGame?.homeTeamId,
+        awayTeamId: editingGame?.awayTeamId,
+        field: editingGame?.field,
+        type: editingGame?.type,
+        status: editingGame?.status,
+        homeScore: editingGame?.homeScore || 0,
+        awayScore: editingGame?.awayScore || 0,
       });
-      if (!res.ok) throw new Error('Failed to save game');
       showToast(editingGame?.id ? 'Game updated' : 'Game created');
       setEditingGame(null);
       onUpdate();
@@ -77,12 +65,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
     if (!selectedPlayerId) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/stats/update`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ playerId: selectedPlayerId, stats })
-      });
-      if (!res.ok) throw new Error('Failed to update stats');
+      await api.admin.updateStats({ playerId: selectedPlayerId, stats });
       showToast('Stats updated successfully');
       setStats({ totalYards: 0, totalTouchdowns: 0, totalCatches: 0, totalInterceptions: 0, totalPassYards: 0, totalPassAttempts: 0, totalPassCompletions: 0, totalSacks: 0 });
       onUpdate();
@@ -96,12 +79,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
     e.preventDefault();
     if (!selectedGameId) return;
     try {
-      const res = await fetch(`${API}/staff/games/${selectedGameId}/livestream`, {
-        method: 'PUT',
-        headers: authHeaders,
-        body: JSON.stringify({ streamUrl, homeScore, awayScore, currentDown, yardLine }),
-      });
-      if (!res.ok) throw new Error('Failed to update stream');
+      await api.staff.updateLivestream(selectedGameId as number, { streamUrl, homeScore, awayScore, currentDown, yardLine });
       showToast('Livestream updated');
       onUpdate();
     } catch (e: unknown) {
@@ -112,12 +90,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const handleMediaUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API}/staff/media`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ url: mediaUrl, type: mediaType }),
-      });
-      if (!res.ok) throw new Error('Failed to upload media');
+      await api.staff.uploadMedia({ url: mediaUrl, type: mediaType });
       showToast('Media uploaded');
       setMediaUrl('');
       onUpdate();

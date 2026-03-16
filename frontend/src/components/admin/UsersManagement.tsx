@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { formatStaffRole, roleColor } from '../../lib/utils';
 import type { AdminUser, TeamMembership } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -23,20 +23,13 @@ export default function UsersManagement() {
   const [resetPwOpen, setResetPwOpen] = useState(false);
   const [tempPassword, setTempPassword] = useState('');
   const [resetPwSaving, setResetPwSaving] = useState(false);
-  const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
-
 
   const loadUsers = () => {
-    let url = `${API}/admin/users`;
-    const params: string[] = [];
-    if (roleFilter) params.push(`role=${roleFilter}`);
-    if (searchQuery.trim()) params.push(`search=${encodeURIComponent(searchQuery.trim())}`);
-    if (params.length) url += '?' + params.join('&');
-
-    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(setUsers)
+    api.admin.getUsers({
+      role: roleFilter || undefined,
+      search: searchQuery.trim() || undefined,
+    })
+      .then((data: AdminUser[]) => setUsers(data))
       .catch(() => setUsers([]))
       .finally(() => setLoading(false));
   };
@@ -44,9 +37,7 @@ export default function UsersManagement() {
   useEffect(() => { loadUsers(); }, [token, roleFilter]);
 
   const toggleActive = async (userId: number, isActive: boolean) => {
-    await fetch(`${API}/admin/users/${userId}/${isActive ? 'deactivate' : 'activate'}`, {
-      method: 'PUT', headers: authHeaders,
-    });
+    await (isActive ? api.admin.deactivateUser(userId) : api.admin.activateUser(userId));
     loadUsers();
     showToast(isActive ? 'User suspended' : 'User activated');
   };
@@ -54,17 +45,16 @@ export default function UsersManagement() {
   const deleteUser = async (userId: number) => {
     if (!confirm('Permanently delete this user? This cannot be undone.')) return;
     try {
-      const res = await fetch(`${API}/admin/users/${userId}`, { method: 'DELETE', headers: authHeaders });
-      if (res.ok) { showToast('User deleted'); loadUsers(); setSelectedUser(null); }
-      else showToast('Failed to delete user', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.deleteUser(userId);
+      showToast('User deleted'); loadUsers(); setSelectedUser(null);
+    } catch { showToast('Failed to delete user', 'error'); }
   };
 
   const inspectUser = async (userId: number) => {
     setInspectLoading(true);
     try {
-      const res = await fetch(`${API}/admin/users/${userId}`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) setSelectedUser(await res.json());
+      const data: AdminUser = await api.admin.getUserDetail(userId);
+      setSelectedUser(data);
     } catch { showToast('Failed to load user', 'error'); }
     setInspectLoading(false);
   };
@@ -72,32 +62,21 @@ export default function UsersManagement() {
   const saveUserName = async () => {
     if (!selectedUser) return;
     try {
-      const res = await fetch(`${API}/admin/users/${selectedUser.id}`, {
-        method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ firstName: nameForm.firstName, lastName: nameForm.lastName }),
-      });
-      if (res.ok) {
-        const updated = await res.json();
-        setSelectedUser(updated);
-        setEditingName(false);
-        showToast('Name updated');
-        loadUsers();
-      } else showToast('Failed to update name', 'error');
-    } catch { showToast('Network error', 'error'); }
+      const updated: AdminUser = await api.admin.updateUser(selectedUser.id, { firstName: nameForm.firstName, lastName: nameForm.lastName });
+      setSelectedUser(updated);
+      setEditingName(false);
+      showToast('Name updated');
+      loadUsers();
+    } catch { showToast('Failed to update name', 'error'); }
   };
 
   const changeRole = async (userId: number, newRole: string) => {
     try {
-      const res = await fetch(`${API}/admin/users/${userId}/role`, {
-        method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ role: newRole }),
-      });
-      if (res.ok) {
-        showToast(`Role updated to ${newRole}`);
-        loadUsers();
-        if (selectedUser?.id === userId) inspectUser(userId);
-      } else showToast('Failed to change role', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.changeUserRole(userId, { role: newRole });
+      showToast(`Role updated to ${newRole}`);
+      loadUsers();
+      if (selectedUser?.id === userId) inspectUser(userId);
+    } catch { showToast('Failed to change role', 'error'); }
   };
 
   const resetPassword = async (userId: number) => {
@@ -107,20 +86,15 @@ export default function UsersManagement() {
     }
     setResetPwSaving(true);
     try {
-      const res = await fetch(`${API}/admin/users/${userId}/reset-password`, {
-        method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ tempPassword }),
-      });
-      if (res.ok) {
-        showToast('Password reset — user must change on next login');
-        setResetPwOpen(false);
-        setTempPassword('');
-        if (selectedUser?.id === userId) inspectUser(userId);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        showToast(data.message || 'Failed to reset password', 'error');
-      }
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.adminResetPassword(userId, { newPassword: tempPassword });
+      showToast('Password reset — user must change on next login');
+      setResetPwOpen(false);
+      setTempPassword('');
+      if (selectedUser?.id === userId) inspectUser(userId);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Failed to reset password';
+      showToast(msg, 'error');
+    }
     setResetPwSaving(false);
   };
 

@@ -1,6 +1,7 @@
 import type { PaymentTier } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, type LucideIcon } from 'lucide-react';
+import { api } from '../../lib/apiService';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -53,7 +54,6 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
 export default function AdminSettings() {
   const { t } = useLanguage();
   const { user, token, refreshUser, changePassword } = useAuth();
-  const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const { showToast, ToastOverlay } = useToast();
 
   // ─── Account / Profile ───
@@ -110,8 +110,7 @@ export default function AdminSettings() {
   // ─── Load all settings on mount ───
   useEffect(() => {
     // Settings
-    fetch(`${API}/admin/settings`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : {})
+    api.admin.getSettings()
       .then((data: Record<string, string>) => {
         // Feature toggles
         setToggles(prev => ({
@@ -152,14 +151,16 @@ export default function AdminSettings() {
       .then(r => r.ok ? r.json() : null)
       .then(data => setStripeStatus(data && Array.isArray(data) && data.length > 0 ? 'configured' : 'not_configured'))
       .catch(() => setStripeStatus('not_configured'));
-  }, [token]);
+  }, []);
 
   // ─── Helpers ───
   const saveSettings = async (updates: Record<string, string>) => {
-    const res = await fetch(`${API}/admin/settings`, {
-      method: 'PUT', headers: authHeaders, body: JSON.stringify(updates),
-    });
-    return res.ok;
+    try {
+      await api.admin.updateSettings(updates);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const toggleFeature = async (key: keyof typeof toggles) => {
@@ -204,19 +205,13 @@ export default function AdminSettings() {
     if (!inviteEmail.trim()) return;
     setInviting(true);
     try {
-      const searchRes = await fetch(`${API}/admin/users?search=${encodeURIComponent(inviteEmail)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!searchRes.ok) throw new Error('Search failed');
-      const users = await searchRes.json();
-      const match = users.find(( u: { email?: string; id?: number }) => u.email?.toLowerCase() === inviteEmail.toLowerCase().trim());
+      const users: Array<{ email?: string; id?: number }> = await api.admin.getUsers({ search: inviteEmail });
+      const match = users.find((u: { email?: string; id?: number }) => u.email?.toLowerCase() === inviteEmail.toLowerCase().trim());
       if (!match) { showToast('User not found — they must register first', 'error'); setInviting(false); return; }
-      const roleRes = await fetch(`${API}/admin/users/${match.id}/role`, {
-        method: 'PUT', headers: authHeaders, body: JSON.stringify({ role: inviteRole }),
-      });
-      if (roleRes.ok) { showToast(`${inviteEmail} promoted to ${inviteRole}`); setInviteEmail(''); }
-      else showToast('Failed to change role', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.changeUserRole(match.id!, { role: inviteRole });
+      showToast(`${inviteEmail} promoted to ${inviteRole}`);
+      setInviteEmail('');
+    } catch { showToast('Failed to promote user', 'error'); }
     setInviting(false);
   };
 
@@ -243,12 +238,12 @@ export default function AdminSettings() {
         </div>
         <button
           onClick={async () => {
-            if (!token) return;
             setProfileSaving(true);
             try {
-              const res = await fetch(`${API}/my/profile`, { method: 'PUT', headers: authHeaders, body: JSON.stringify({ firstName: profileForm.firstName.trim(), lastName: profileForm.lastName.trim() }) });
-              if (res.ok) { await refreshUser(); showToast('Profile saved'); } else showToast('Failed to save', 'error');
-            } catch { showToast('Network error', 'error'); }
+              await api.profile.update({ firstName: profileForm.firstName.trim(), lastName: profileForm.lastName.trim() });
+              await refreshUser();
+              showToast('Profile saved');
+            } catch { showToast('Failed to save profile', 'error'); }
             setProfileSaving(false);
           }}
           disabled={profileSaving}
@@ -406,7 +401,7 @@ export default function AdminSettings() {
           <AlertCircle className="w-4 h-4 shrink-0" />
           Team entry fees are now set per-event in the Events tab. The TEAM_ENTRY tier here only affects legacy payments.
         </div>
-        <PricingTiersEditor token={token} showToast={showToast} />
+        <PricingTiersEditor showToast={showToast} />
       </section>
 
       {/* ─── Section 6: System Status ─── */}
@@ -441,15 +436,15 @@ export default function AdminSettings() {
 }
 
 // ─── Pricing Tiers Editor (extracted component) ───
-function PricingTiersEditor({ token, showToast }: { token: string | null; showToast: (msg: string, type?: 'success' | 'error') => void }) {
-  const [tiers, setTiers] = useState<any[]>([]);
+function PricingTiersEditor({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
+  const [tiers, setTiers] = useState<PaymentTier[]>([]);
   const [editing, setEditing] = useState<Record<number, string>>({});
   const [saving, setSaving] = useState<number | null>(null);
 
   useEffect(() => {
     fetch(`${API}/payments/tiers`)
       .then(r => r.ok ? r.json() : [])
-      .then(setTiers)
+      .then((data: PaymentTier[]) => setTiers(data))
       .catch(() => {});
   }, []);
 
@@ -459,18 +454,11 @@ function PricingTiersEditor({ token, showToast }: { token: string | null; showTo
     const priceCents = Math.round(dollars * 100);
     setSaving(tier.id);
     try {
-      const res = await fetch(`${API}/admin/pricing-tiers/${tier.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ priceCents }),
-      });
-      if (res.ok) {
-        const updated = await res.json();
-        setTiers(prev => prev.map(t => t.id === updated.id ? updated : t));
-        setEditing(prev => { const n = { ...prev }; delete n[tier.id]; return n; });
-        showToast(`${tier.name} updated to $${(priceCents / 100).toFixed(2)}`);
-      } else showToast('Failed to save', 'error');
-    } catch { showToast('Network error', 'error'); }
+      const updated: PaymentTier = await api.admin.updatePricingTier(tier.id, { priceCents });
+      setTiers(prev => prev.map(t => t.id === updated.id ? updated : t));
+      setEditing(prev => { const n = { ...prev }; delete n[tier.id]; return n; });
+      showToast(`${tier.name} updated to $${(priceCents / 100).toFixed(2)}`);
+    } catch { showToast('Failed to save', 'error'); }
     setSaving(null);
   };
 
