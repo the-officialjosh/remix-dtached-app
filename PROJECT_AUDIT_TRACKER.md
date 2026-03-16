@@ -314,6 +314,7 @@ Remove dead code and stale artifacts:
 | 2026-03-16 | Batch 1 | Deleted `PremiumPaywall.tsx`, `PlayerCard.tsx`, empty `data/`, `hooks/` dirs | `5dbcc1b` |
 | 2026-03-16 | Batch 2 | Deleted `pr_review.py`, `test-tags.js`, `Update.md`, `plan.md`, root `package.json`/`package-lock.json`, `.DS_Store` | `72ba4cd` |
 | 2026-03-16 | Batch 3 | Removed unused `date-fns` dependency (zero imports) | `41a68fa` |
+| 2026-03-16 | Batch 5 | Extracted `useToast()` hook, migrated 11 components (DL-2) | `81143c8` |
 
 ---
 
