@@ -315,6 +315,7 @@ Remove dead code and stale artifacts:
 | 2026-03-16 | Batch 2 | Deleted `pr_review.py`, `test-tags.js`, `Update.md`, `plan.md`, root `package.json`/`package-lock.json`, `.DS_Store` | `72ba4cd` |
 | 2026-03-16 | Batch 3 | Removed unused `date-fns` dependency (zero imports) | `41a68fa` |
 | 2026-03-16 | Batch 5 | Extracted `useToast()` hook, migrated 11 components (DL-2) | `81143c8` |
+| 2026-03-16 | Batch 6 | Extracted `roleColor()` to `utils.ts`, removed 3 duplicates (DL-3) | `1afd65c` |
 
 ---
 
