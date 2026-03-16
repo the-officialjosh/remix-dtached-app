@@ -312,6 +312,7 @@ Remove dead code and stale artifacts:
 | Date | Batch | Change | Commit |
 |------|-------|--------|--------|
 | 2026-03-16 | Batch 1 | Deleted `PremiumPaywall.tsx`, `PlayerCard.tsx`, empty `data/`, `hooks/` dirs | `5dbcc1b` |
+| 2026-03-16 | Batch 2 | Deleted `pr_review.py`, `test-tags.js`, `Update.md`, `plan.md`, root `package.json`/`package-lock.json`, `.DS_Store` | `72ba4cd` |
 
 ---
 
