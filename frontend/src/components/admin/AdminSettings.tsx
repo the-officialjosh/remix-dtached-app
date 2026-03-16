@@ -2,7 +2,7 @@ import type { PaymentTier } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, type LucideIcon } from 'lucide-react';
 import { api } from '../../lib/apiService';
-import { API_URL as API } from '../../lib/api';
+
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import SecuritySettings from '../shared/SecuritySettings';
@@ -147,9 +147,8 @@ export default function AdminSettings() {
       }).catch(() => {});
 
     // Stripe status
-    fetch(`${API}/payments/tiers`)
-      .then(r => r.ok ? r.json() : null)
-      .then(data => setStripeStatus(data && Array.isArray(data) && data.length > 0 ? 'configured' : 'not_configured'))
+    api.payments.getTiers()
+      .then((data: PaymentTier[]) => setStripeStatus(data && Array.isArray(data) && data.length > 0 ? 'configured' : 'not_configured'))
       .catch(() => setStripeStatus('not_configured'));
   }, []);
 
@@ -442,8 +441,7 @@ function PricingTiersEditor({ showToast }: { showToast: (msg: string, type?: 'su
   const [saving, setSaving] = useState<number | null>(null);
 
   useEffect(() => {
-    fetch(`${API}/payments/tiers`)
-      .then(r => r.ok ? r.json() : [])
+    api.payments.getTiers()
       .then((data: PaymentTier[]) => setTiers(data))
       .catch(() => {});
   }, []);
