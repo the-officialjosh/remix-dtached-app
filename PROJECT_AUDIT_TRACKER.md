@@ -326,6 +326,7 @@ Remove dead code and stale artifacts:
 | 2026-03-16 | Batch 14 | Type safety — 9 admin interfaces in `types.ts`, typed 3 admin components (TS-1) | `3df1ba6` |
 | 2026-03-16 | Batch 14b-d | **API contract normalization** — rewrote `types.ts` camelCase-only, fixed ~110 snake_case refs across 24 files | `e25aaa6` |
 | 2026-03-16 | Batch 15 | Remove 88 `any` types (227→139): catch→unknown+guards, icon→LucideIcon, team→Team, array callbacks typed | `ca1f59c` |
+| 2026-03-16 | Batch 16 | Add 12 domain interfaces, remove 43 more `any` types (139→96): Payment*, Event*, TeamJoinRequest, etc. | `10dbedb` |
 
 ---
 
