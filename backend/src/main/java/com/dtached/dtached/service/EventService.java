@@ -1,5 +1,7 @@
 package com.dtached.dtached.service;
 
+import com.dtached.dtached.dto.*;
+import com.dtached.dtached.mapper.EventMapper;
 import com.dtached.dtached.model.*;
 import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
@@ -28,36 +30,50 @@ public class EventService {
     private final PlayerRepository playerRepository;
     private final TeamStaffRepository teamStaffRepository;
     private final EventRegistrationPlayerRepository eventRegPlayerRepository;
+    private final EventMapper eventMapper;
 
     // ========== EVENTS ==========
 
-    public List<Map<String, Object>> getAllEvents() {
-        return eventRepository.findAllByOrderByStartDateDesc().stream()
-                .map(this::toEventMap)
-                .collect(Collectors.toList());
+    public List<EventDTO> getAllEvents() {
+        return eventMapper.toEventDTOList(eventRepository.findAllByOrderByStartDateDesc());
     }
 
     @Cacheable("publishedEvents")
-    public List<Map<String, Object>> getPublishedEvents() {
-        return eventRepository.findByStatusOrderByStartDateAsc("PUBLISHED").stream()
-                .map(this::toEventMap)
-                .collect(Collectors.toList());
+    public List<EventDTO> getPublishedEvents() {
+        return eventMapper.toEventDTOList(eventRepository.findByStatusOrderByStartDateAsc("PUBLISHED"));
     }
 
     public Map<String, Object> getEvent(Long id) {
         TournamentEvent event = eventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
-        Map<String, Object> map = toEventMap(event);
-        map.put("divisions", divisionRepository.findByEventId(id).stream()
-                .map(this::toDivisionMap).collect(Collectors.toList()));
-        map.put("fields", fieldRepository.findByEventId(id).stream()
-                .map(this::toFieldMap).collect(Collectors.toList()));
-        map.put("registrations", registrationRepository.findByEventId(id).stream()
-                .map(this::toRegistrationMap).collect(Collectors.toList()));
-        map.put("packages", packageRepository.findByEventIdOrderBySortOrderAsc(id).stream()
-                .map(this::toPackageMap).collect(Collectors.toList()));
-        map.put("playerRegistrations", playerRegRepository.findByEventId(id).stream()
-                .map(this::toPlayerRegMap).collect(Collectors.toList()));
+        Map<String, Object> map = new LinkedHashMap<>();
+        EventDTO dto = eventMapper.toEventDTO(event);
+        // Flatten DTO fields into map so we can add sub-collections
+        map.put("id", dto.getId());
+        map.put("name", dto.getName());
+        map.put("nameFr", dto.getNameFr());
+        map.put("description", dto.getDescription());
+        map.put("descriptionFr", dto.getDescriptionFr());
+        map.put("location", dto.getLocation());
+        map.put("address", dto.getAddress());
+        map.put("city", dto.getCity());
+        map.put("provinceState", dto.getProvinceState());
+        map.put("startDate", dto.getStartDate());
+        map.put("endDate", dto.getEndDate());
+        map.put("registrationDeadline", dto.getRegistrationDeadline());
+        map.put("format", dto.getFormat());
+        map.put("status", dto.getStatus());
+        map.put("eventType", dto.getEventType());
+        map.put("maxTeams", dto.getMaxTeams());
+        map.put("entryFee", dto.getEntryFee());
+        map.put("bannerUrl", dto.getBannerUrl());
+        map.put("requiredFields", dto.getRequiredFields());
+        map.put("createdAt", dto.getCreatedAt());
+        map.put("divisions", eventMapper.toDivisionDTOList(divisionRepository.findByEventId(id)));
+        map.put("fields", eventMapper.toFieldDTOList(fieldRepository.findByEventId(id)));
+        map.put("registrations", eventMapper.toRegistrationDTOList(registrationRepository.findByEventId(id)));
+        map.put("packages", eventMapper.toPackageDTOList(packageRepository.findByEventIdOrderBySortOrderAsc(id)));
+        map.put("playerRegistrations", eventMapper.toPlayerRegDTOList(playerRegRepository.findByEventId(id)));
         map.put("registeredTeams", registrationRepository.countByEventId(id));
         map.put("registeredPlayers", playerRegRepository.countByEventId(id));
         return map;
@@ -65,7 +81,7 @@ public class EventService {
 
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
-    public Map<String, Object> createEvent(Map<String, Object> body) {
+    public EventDTO createEvent(Map<String, Object> body) {
         TournamentEvent event = TournamentEvent.builder()
                 .name((String) body.get("name"))
                 .nameFr((String) body.get("nameFr"))
@@ -88,12 +104,12 @@ public class EventService {
                 .bannerUrl((String) body.get("bannerUrl"))
                 .requiredFields((String) body.get("requiredFields"))
                 .build();
-        return toEventMap(eventRepository.save(event));
+        return eventMapper.toEventDTO(eventRepository.save(event));
     }
 
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
-    public Map<String, Object> updateEvent(Long id, Map<String, Object> body) {
+    public EventDTO updateEvent(Long id, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
@@ -118,7 +134,7 @@ public class EventService {
         if (body.containsKey("bannerUrl")) event.setBannerUrl((String) body.get("bannerUrl"));
         if (body.containsKey("requiredFields")) event.setRequiredFields((String) body.get("requiredFields"));
 
-        return toEventMap(eventRepository.save(event));
+        return eventMapper.toEventDTO(eventRepository.save(event));
     }
 
     @CacheEvict(value = "publishedEvents", allEntries = true)
@@ -130,7 +146,7 @@ public class EventService {
     // ========== DIVISIONS ==========
 
     @Transactional
-    public Map<String, Object> addDivision(Long eventId, Map<String, Object> body) {
+    public EventDivisionDTO addDivision(Long eventId, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
         EventDivision div = EventDivision.builder()
@@ -141,7 +157,7 @@ public class EventService {
                 .maxTeams(body.get("maxTeams") != null ? ((Number) body.get("maxTeams")).intValue() : null)
                 .format((String) body.get("format"))
                 .build();
-        return toDivisionMap(divisionRepository.save(div));
+        return eventMapper.toDivisionDTO(divisionRepository.save(div));
     }
 
     @Transactional
@@ -152,7 +168,7 @@ public class EventService {
     // ========== TEAM REGISTRATIONS ==========
 
     @Transactional
-    public Map<String, Object> registerTeam(Long eventId, String coachEmail, Map<String, Object> body) {
+    public EventRegistrationDTO registerTeam(Long eventId, String coachEmail, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
@@ -207,12 +223,12 @@ public class EventService {
         }
         reg.setRegistrationPlayers(players);
 
-        return toRegistrationMap(registrationRepository.save(reg));
+        return eventMapper.toRegistrationDTO(registrationRepository.save(reg));
     }
 
     @SuppressWarnings("unused") // event/team fetched for existence validation
     @Transactional
-    public Map<String, Object> updateTeamRegistration(Long eventId, String coachEmail, Map<String, Object> body) {
+    public EventRegistrationDTO updateTeamRegistration(Long eventId, String coachEmail, Map<String, Object> body) {
         eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
@@ -248,21 +264,21 @@ public class EventService {
             }
         }
 
-        return toRegistrationMap(registrationRepository.save(reg));
+        return eventMapper.toRegistrationDTO(registrationRepository.save(reg));
     }
 
     @Transactional
-    public Map<String, Object> updateRegistrationStatus(Long registrationId, String status) {
+    public EventRegistrationDTO updateRegistrationStatus(Long registrationId, String status) {
         EventRegistration reg = registrationRepository.findById(registrationId)
                 .orElseThrow(() -> new RuntimeException("Registration not found"));
         reg.setStatus(status);
-        return toRegistrationMap(registrationRepository.save(reg));
+        return eventMapper.toRegistrationDTO(registrationRepository.save(reg));
     }
 
     // ========== PLAYER REGISTRATIONS ==========
 
     @Transactional
-    public Map<String, Object> registerPlayer(Long eventId, String email, Map<String, Object> body) {
+    public PlayerEventRegDTO registerPlayer(Long eventId, String email, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
@@ -302,40 +318,41 @@ public class EventService {
                 .notes((String) body.get("notes"))
                 .build();
 
-        return toPlayerRegMap(playerRegRepository.save(reg));
+        return eventMapper.toPlayerRegDTO(playerRegRepository.save(reg));
     }
 
     @Transactional
-    public Map<String, Object> updatePlayerRegStatus(Long regId, String status) {
+    public PlayerEventRegDTO updatePlayerRegStatus(Long regId, String status) {
         PlayerEventRegistration reg = playerRegRepository.findById(regId)
                 .orElseThrow(() -> new RuntimeException("Registration not found"));
         reg.setStatus(status);
-        return toPlayerRegMap(playerRegRepository.save(reg));
+        return eventMapper.toPlayerRegDTO(playerRegRepository.save(reg));
     }
 
-    public List<Map<String, Object>> getTeamRegistrations(Long teamId, String email) {
+    public List<EventRegistrationDTO> getTeamRegistrations(Long teamId, String email) {
         requireManagedTeam(email, teamId);
-        return registrationRepository.findByTeamId(teamId).stream()
-                .map(this::toRegistrationMap)
-                .collect(Collectors.toList());
+        return eventMapper.toRegistrationDTOList(registrationRepository.findByTeamId(teamId));
     }
 
-    public List<Map<String, Object>> getMyRegistrations(String email) {
+    /**
+     * Get registrations for the current user — both direct player registrations
+     * and team registrations where the player was assigned by a coach.
+     * Returns List<Object> because it mixes PlayerEventRegDTO and Map for team-assigned entries.
+     */
+    public List<Object> getMyRegistrations(String email) {
         User user = userRepository.findByEmail(email).orElse(null);
         if (user == null) return List.of();
 
         // 1. Direct individual player registrations (self-registered)
-        List<Map<String, Object>> results = new ArrayList<>(
-            playerRegRepository.findByUserId(user.getId()).stream()
-                .map(this::toPlayerRegMap)
-                .collect(Collectors.toList())
+        List<Object> results = new ArrayList<>(
+            eventMapper.toPlayerRegDTOList(playerRegRepository.findByUserId(user.getId()))
         );
 
         // 2. Team registrations where this player is assigned by a coach
         Player player = playerRepository.findFirstByUserId(user.getId()).orElse(null);
         if (player != null) {
-            Set<Long> directEventIds = results.stream()
-                .map(m -> (Long) m.get("eventId"))
+            Set<Long> directEventIds = playerRegRepository.findByUserId(user.getId()).stream()
+                .map(r -> r.getEvent().getId())
                 .collect(Collectors.toSet());
 
             List<EventRegistrationPlayer> teamAssignments = eventRegPlayerRepository.findByPlayerId(player.getId());
@@ -366,14 +383,12 @@ public class EventService {
 
     // ========== PACKAGES ==========
 
-    public List<Map<String, Object>> getPackages(Long eventId) {
-        return packageRepository.findByEventIdOrderBySortOrderAsc(eventId).stream()
-                .map(this::toPackageMap)
-                .collect(Collectors.toList());
+    public List<EventPackageDTO> getPackages(Long eventId) {
+        return eventMapper.toPackageDTOList(packageRepository.findByEventIdOrderBySortOrderAsc(eventId));
     }
 
     @Transactional
-    public Map<String, Object> addPackage(Long eventId, Map<String, Object> body) {
+    public EventPackageDTO addPackage(Long eventId, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
         EventPackage pkg = EventPackage.builder()
@@ -387,7 +402,7 @@ public class EventService {
                 .isDefault(body.get("isDefault") != null ? (Boolean) body.get("isDefault") : false)
                 .sortOrder(body.get("sortOrder") != null ? ((Number) body.get("sortOrder")).intValue() : 0)
                 .build();
-        return toPackageMap(packageRepository.save(pkg));
+        return eventMapper.toPackageDTO(packageRepository.save(pkg));
     }
 
     @Transactional
@@ -396,7 +411,7 @@ public class EventService {
     }
 
     @Transactional
-    public Map<String, Object> updatePackage(Long packageId, Map<String, Object> body) {
+    public EventPackageDTO updatePackage(Long packageId, Map<String, Object> body) {
         EventPackage pkg = packageRepository.findById(packageId)
                 .orElseThrow(() -> new RuntimeException("Package not found"));
         if (body.containsKey("name")) pkg.setName((String) body.get("name"));
@@ -407,13 +422,13 @@ public class EventService {
         if (body.containsKey("includes")) pkg.setIncludes((String) body.get("includes"));
         if (body.containsKey("isDefault")) pkg.setIsDefault((Boolean) body.get("isDefault"));
         if (body.containsKey("sortOrder")) pkg.setSortOrder(((Number) body.get("sortOrder")).intValue());
-        return toPackageMap(packageRepository.save(pkg));
+        return eventMapper.toPackageDTO(packageRepository.save(pkg));
     }
 
     // ========== FIELDS ==========
 
     @Transactional
-    public Map<String, Object> addField(Long eventId, Map<String, Object> body) {
+    public EventFieldDTO addField(Long eventId, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
         Field field = Field.builder()
@@ -423,7 +438,7 @@ public class EventService {
                 .capacity(body.get("capacity") != null ? ((Number) body.get("capacity")).intValue() : null)
                 .surfaceType((String) body.getOrDefault("surfaceType", "GRASS"))
                 .build();
-        return toFieldMap(fieldRepository.save(field));
+        return eventMapper.toFieldDTO(fieldRepository.save(field));
     }
 
     @Transactional
@@ -431,131 +446,7 @@ public class EventService {
         fieldRepository.deleteById(fieldId);
     }
 
-    // ========== MAPPERS ==========
-
-    private Map<String, Object> toEventMap(TournamentEvent e) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", e.getId());
-        m.put("name", e.getName());
-        m.put("nameFr", e.getNameFr());
-        m.put("description", e.getDescription());
-        m.put("descriptionFr", e.getDescriptionFr());
-        m.put("location", e.getLocation());
-        m.put("address", e.getAddress());
-        m.put("city", e.getCity());
-        m.put("provinceState", e.getProvinceState());
-        m.put("startDate", e.getStartDate() != null ? e.getStartDate().toString() : null);
-        m.put("endDate", e.getEndDate() != null ? e.getEndDate().toString() : null);
-        m.put("registrationDeadline", e.getRegistrationDeadline() != null ? e.getRegistrationDeadline().toString() : null);
-        m.put("format", e.getFormat());
-        m.put("status", e.getStatus());
-        m.put("eventType", e.getEventType());
-        m.put("maxTeams", e.getMaxTeams());
-        m.put("entryFee", e.getEntryFee());
-        m.put("bannerUrl", e.getBannerUrl());
-        m.put("requiredFields", e.getRequiredFields());
-        m.put("createdAt", e.getCreatedAt() != null ? e.getCreatedAt().toString() : null);
-        return m;
-    }
-
-    private Map<String, Object> toDivisionMap(EventDivision d) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", d.getId());
-        m.put("eventId", d.getEvent().getId());
-        m.put("name", d.getName());
-        m.put("nameFr", d.getNameFr());
-        m.put("ageGroup", d.getAgeGroup());
-        m.put("maxTeams", d.getMaxTeams());
-        m.put("format", d.getFormat());
-        return m;
-    }
-
-    private Map<String, Object> toRegistrationMap(EventRegistration r) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", r.getId());
-        m.put("eventId", r.getEvent().getId());
-        m.put("eventName", r.getEvent().getName());
-        m.put("divisionId", r.getDivision() != null ? r.getDivision().getId() : null);
-        m.put("divisionName", r.getDivision() != null ? r.getDivision().getName() : null);
-        m.put("teamId", r.getTeam().getId());
-        m.put("teamName", r.getTeam().getName());
-        m.put("status", r.getStatus());
-        m.put("rosterLocked", r.getRosterLocked());
-        m.put("purchasedSlots", r.getPurchasedSlots());
-    m.put("paidSlots", r.getPaidSlots());
-    m.put("entryFee", r.getEvent().getEntryFee());
-        m.put("notes", r.getNotes());
-        m.put("registeredAt", r.getRegisteredAt() != null ? r.getRegisteredAt().toString() : null);
-
-        if (r.getRegistrationPlayers() != null) {
-            List<Long> assigned = new ArrayList<>();
-            List<Long> covered = new ArrayList<>();
-            for (EventRegistrationPlayer p : r.getRegistrationPlayers()) {
-                assigned.add(p.getPlayer().getId());
-                if (Boolean.TRUE.equals(p.getCardCoveragePurchased())) {
-                    covered.add(p.getPlayer().getId());
-                }
-            }
-            m.put("assignedPlayers", assigned);
-            m.put("coveredPlayers", covered);
-        } else {
-            m.put("assignedPlayers", List.of());
-            m.put("coveredPlayers", List.of());
-        }
-        
-        return m;
-    }
-
-    private Map<String, Object> toPackageMap(EventPackage p) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", p.getId());
-        m.put("eventId", p.getEvent().getId());
-        m.put("name", p.getName());
-        m.put("nameFr", p.getNameFr());
-        m.put("price", p.getPrice());
-        m.put("description", p.getDescription());
-        m.put("descriptionFr", p.getDescriptionFr());
-        m.put("includes", p.getIncludes());
-        m.put("isDefault", p.getIsDefault());
-        m.put("sortOrder", p.getSortOrder());
-        return m;
-    }
-
-    private Map<String, Object> toPlayerRegMap(PlayerEventRegistration r) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", r.getId());
-        m.put("eventId", r.getEvent().getId());
-        m.put("eventName", r.getEvent().getName());
-        m.put("userId", r.getUser() != null ? r.getUser().getId() : null);
-        m.put("userName", r.getUser() != null ? r.getUser().getFirstName() + " " + r.getUser().getLastName() : null);
-        m.put("divisionId", r.getDivision() != null ? r.getDivision().getId() : null);
-        m.put("divisionName", r.getDivision() != null ? r.getDivision().getName() : null);
-        m.put("packageId", r.getEventPackage() != null ? r.getEventPackage().getId() : null);
-        m.put("packageName", r.getEventPackage() != null ? r.getEventPackage().getName() : null);
-        m.put("status", r.getStatus());
-        m.put("jerseySize", r.getJerseySize());
-        m.put("shortsSize", r.getShortsSize());
-        m.put("teamName", r.getTeamName());
-        m.put("category", r.getCategory());
-        m.put("hasTeam", r.getHasTeam());
-        m.put("videoUrl", r.getVideoUrl());
-        m.put("paymentStatus", r.getPaymentStatus());
-        m.put("registeredAt", r.getRegisteredAt() != null ? r.getRegisteredAt().toString() : null);
-        return m;
-    }
-
-    private Map<String, Object> toFieldMap(Field f) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", f.getId());
-        m.put("name", f.getName());
-        m.put("location", f.getLocation());
-        m.put("gpsLat", f.getGpsLat());
-        m.put("gpsLng", f.getGpsLng());
-        m.put("capacity", f.getCapacity());
-        m.put("surfaceType", f.getSurfaceType());
-        m.put("status", f.getStatus());
-        return m;
-    }
+    // ========== HELPERS ==========
 
     private Team requireManagedTeam(String email, Long teamId) {
         User user = userRepository.findByEmail(email)
