@@ -7,6 +7,8 @@ import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.model.User;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +27,7 @@ public class TeamService {
     private final PaymentService paymentService;
     private final StorageService storageService;
 
+    @Cacheable(value = "teams", key = "#type")
     public List<TeamDTO> getTeamsByType(String type) {
         return teamMapper.toDTOList(teamRepository.findByType(type));
     }
@@ -35,6 +38,7 @@ public class TeamService {
         return teamMapper.toDTO(getManagedTeam(email));
     }
 
+    @CacheEvict(value = "teams", allEntries = true)
     @Transactional
     public TeamDTO updateMyTeam(String email, java.util.Map<String, Object> body) {
         Team team = getManagedTeam(email);

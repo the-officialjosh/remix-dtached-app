@@ -4,6 +4,8 @@ import com.dtached.dtached.model.*;
 import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ public class EventService {
                 .collect(Collectors.toList());
     }
 
+    @Cacheable("publishedEvents")
     public List<Map<String, Object>> getPublishedEvents() {
         return eventRepository.findByStatusOrderByStartDateAsc("PUBLISHED").stream()
                 .map(this::toEventMap)
@@ -60,6 +63,7 @@ public class EventService {
         return map;
     }
 
+    @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public Map<String, Object> createEvent(Map<String, Object> body) {
         TournamentEvent event = TournamentEvent.builder()
@@ -87,6 +91,7 @@ public class EventService {
         return toEventMap(eventRepository.save(event));
     }
 
+    @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public Map<String, Object> updateEvent(Long id, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(id)
@@ -116,6 +121,7 @@ public class EventService {
         return toEventMap(eventRepository.save(event));
     }
 
+    @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public void deleteEvent(Long id) {
         eventRepository.deleteById(id);

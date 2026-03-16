@@ -602,6 +602,7 @@ public class PaymentService {
     /**
      * Get pricing tiers.
      */
+    @org.springframework.cache.annotation.Cacheable("paymentTiers")
     public List<PricingTier> getPricingTiers() {
         return pricingTierRepository.findAll();
     }

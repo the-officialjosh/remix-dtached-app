@@ -16,6 +16,7 @@ import com.dtached.dtached.repository.TeamRepository;
 import com.dtached.dtached.repository.TeamRequestRepository;
 import com.dtached.dtached.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +37,7 @@ public class PlayerService {
     private final TeamRepository teamRepository;
     private final TeamRequestRepository teamRequestRepository;
 
+    @Cacheable(value = "leaderboard", key = "#type")
     public List<PlayerDTO> getLeaderboard(String type) {
         return playerMapper.toDTOList(playerRepository.findByTeamType(type));
     }
