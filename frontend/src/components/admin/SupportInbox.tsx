@@ -1,13 +1,11 @@
 import type { SupportTicket } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
 import { MessageSquare, Mail, Phone, Clock, CheckCircle, XCircle, RefreshCw, Inbox, Send, ChevronDown, ChevronUp } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../lib/apiService';
 import { timeAgo } from '../../lib/timeAgo';
 
 export default function SupportInbox() {
-  const { token } = useAuth();
-  const [tickets, setTickets] = useState<any[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState<number | null>(null);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
@@ -16,33 +14,23 @@ export default function SupportInbox() {
   const [sentIds, setSentIds] = useState<Set<number>>(new Set());
 
   const loadTickets = useCallback(async () => {
-    if (!token) return;
     try {
-      const res = await fetch(`${API}/admin/coach-applications`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const all = await res.json();
-        // Filter to only general contact submissions
-        const contacts = (all || []).filter(
-          ( a: SupportTicket) => a.notes && a.notes.startsWith('[GENERAL CONTACT]')
-        );
-        setTickets(contacts);
-      }
+      const all: SupportTicket[] = await api.admin.getCoachApplications();
+      const contacts = (all || []).filter(
+        (a: SupportTicket) => a.notes && a.notes.startsWith('[GENERAL CONTACT]')
+      );
+      setTickets(contacts);
     } catch { /* ignore */ }
     setLoading(false);
-  }, [token]);
+  }, []);
 
   useEffect(() => { loadTickets(); }, [loadTickets]);
 
   const handleAction = async (id: number, action: 'approve' | 'reject') => {
     setProcessing(id);
     try {
-      await fetch(`${API}/admin/coach-applications/${id}/${action}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ notes: action === 'approve' ? 'Reviewed' : 'Dismissed' }),
-      });
+      const body = { notes: action === 'approve' ? 'Reviewed' : 'Dismissed' };
+      await (action === 'approve' ? api.admin.approveCoachApplication(id, body) : api.admin.rejectCoachApplication(id, body));
       await loadTickets();
     } catch { /* ignore */ }
     setProcessing(null);
@@ -62,26 +50,20 @@ export default function SupportInbox() {
   };
 
   const handleSendReply = async (ticket: SupportTicket) => {
-    if (!replyText.trim() || !token) return;
+    if (!replyText.trim()) return;
     setSending(true);
     try {
       const { subject, message } = parseNotes(ticket.notes || '');
-      const res = await fetch(`${API}/admin/support/reply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          to: ticket.email,
-          recipientName: ticket.fullName || 'there',
-          originalSubject: subject || 'General Inquiry',
-          originalMessage: message || '',
-          replyBody: replyText.trim(),
-        }),
+      await api.admin.sendSupportReply({
+        to: ticket.email,
+        recipientName: ticket.fullName || 'there',
+        originalSubject: subject || 'General Inquiry',
+        originalMessage: message || '',
+        replyBody: replyText.trim(),
       });
-      if (res.ok) {
-        setSentIds(prev => new Set([...prev, ticket.id]));
-        setReplyText('');
-        setReplyingTo(null);
-      }
+      setSentIds(prev => new Set([...prev, ticket.id]));
+      setReplyText('');
+      setReplyingTo(null);
     } catch { /* ignore */ }
     setSending(false);
   };

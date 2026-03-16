@@ -1,37 +1,48 @@
 import type { Player } from '../../types';
 import React, { useState, useEffect } from 'react';
 import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
+
+interface RevenueSummary {
+  totalRevenueCents?: number;
+  totalPayments?: number;
+  playerCardCount?: number;
+  teamEntryCount?: number;
+}
+
+interface PaymentRecord {
+  id: number;
+  paymentType?: string;
+  amountCents?: number;
+  status?: string;
+  description?: string;
+  createdAt?: string;
+}
 
 export default function RevenuePanel() {
   const { t } = useLanguage();
-  const [summary, setSummary] = useState<any>(null);
-  const [payments, setPayments] = useState<any[]>([]);
-  const [unpaidPlayers, setUnpaidPlayers] = useState<any[]>([]);
+  const [summary, setSummary] = useState<RevenueSummary | null>(null);
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [unpaidPlayers, setUnpaidPlayers] = useState<Player[]>([]);
   const [typeFilter, setTypeFilter] = useState('');
   const [loading, setLoading] = useState(true);
-  const { token } = useAuth();
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/payments/admin/revenue`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => r.ok ? r.json() : null),
-      fetch(`${API}/payments/admin/all`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => r.ok ? r.json() : []),
-      fetch(`${API}/admin/players`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => r.ok ? r.json() : []),
-    ]).then(([rev, pays, allPlayers]) => {
+      api.admin.getRevenue().catch(() => null),
+      api.admin.getAllPayments().catch(() => []),
+      api.admin.getPlayers().catch(() => []),
+    ]).then(([rev, pays, allPlayers]: [RevenueSummary | null, PaymentRecord[], Player[]]) => {
       setSummary(rev);
       setPayments(pays);
-      setUnpaidPlayers((allPlayers || []).filter(( p: Player) => !p.isVerified && !p.isVerified));
+      setUnpaidPlayers((allPlayers || []).filter((p: Player) => !p.isVerified));
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, [token]);
+  }, []);
 
   const filtered = typeFilter
-    ? payments.filter(p => p.paymentType === typeFilter || p.payment_type === typeFilter)
+    ? payments.filter(p => p.paymentType === typeFilter)
     : payments;
 
   const formatCurrency = (cents: number) =>
@@ -103,7 +114,7 @@ export default function RevenuePanel() {
                       {p.firstName || ''} {p.lastName || ''}
                     </td>
                     <td className="py-3 px-4 text-xs text-zinc-400">{p.position || '—'}</td>
-                    <td className="py-3 px-4 text-xs text-zinc-400">{p.team?.name || p.teamName || 'No Team'}</td>
+                    <td className="py-3 px-4 text-xs text-zinc-400">{p.teamName || 'No Team'}</td>
                     <td className="py-3 px-4">
                       <span className="text-[10px] font-bold uppercase text-red-400 bg-red-500/10 px-2 py-0.5 rounded">Unpaid</span>
                     </td>
@@ -150,20 +161,20 @@ export default function RevenuePanel() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(( p: Player) => (
+                {filtered.map((p: PaymentRecord) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-4 text-xs text-zinc-400 font-mono">#{p.id}</td>
                     <td className="py-3 px-4">
                       <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
-                        (p.paymentType || p.payment_type) === 'PLAYER_CARD'
+                        p.paymentType === 'PLAYER_CARD'
                           ? 'text-blue-400 bg-blue-500/10'
                           : 'text-purple-400 bg-purple-500/10'
                       }`}>
-                        {(p.paymentType || p.payment_type || '').replace('_', ' ')}
+                        {(p.paymentType || '').replace('_', ' ')}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-sm font-bold text-white">
-                      {formatCurrency(p.amountCents || p.amount_cents || 0)}
+                      {formatCurrency(p.amountCents || 0)}
                     </td>
                     <td className="py-3 px-4">
                       <span className={`text-[10px] font-bold uppercase ${
@@ -177,8 +188,8 @@ export default function RevenuePanel() {
                       {p.description}
                     </td>
                     <td className="py-3 px-4 text-[10px] text-zinc-500">
-                      {p.createdAt || p.created_at
-                        ? new Date(p.createdAt || p.created_at).toLocaleDateString()
+                      {p.createdAt
+                        ? new Date(p.createdAt).toLocaleDateString()
                         : '—'}
                     </td>
                   </tr>

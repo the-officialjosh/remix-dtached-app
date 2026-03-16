@@ -1,15 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, UserPlus, ArrowRight, ArrowRightLeft, RefreshCw } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { API_URL as API } from '../../lib/api';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../lib/apiService';
 import { useToast } from '../../hooks/useToast';
+
+interface RequestItem {
+  id: number;
+  direction?: string;
+  status?: string;
+  requestType?: string;
+  createdAt?: string;
+  playerId?: number;
+  playerName?: string;
+  playerPosition?: string;
+  teamId?: number;
+  teamName?: string;
+  fromTeamId?: number;
+  fromTeamName?: string;
+}
 
 type FilterType = 'ALL' | 'JOIN' | 'TRANSFER';
 
 export default function RequestApprovals() {
-  const { token } = useAuth();
-  const [requests, setRequests] = useState<any[]>([]);
+  const [requests, setRequests] = useState<RequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('ALL');
   const [actionLoading, setActionLoading] = useState<number | null>(null);
@@ -17,9 +30,8 @@ export default function RequestApprovals() {
 
   const load = () => {
     setLoading(true);
-    fetch(`${API}/admin/requests`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(data => { setRequests(data); setLoading(false); })
+    api.admin.getRequests()
+      .then((data: RequestItem[]) => { setRequests(data); setLoading(false); })
       .catch(() => { setRequests([]); setLoading(false); });
   };
 
@@ -28,11 +40,7 @@ export default function RequestApprovals() {
   const handleAction = async (id: number, action: 'approve' | 'reject') => {
     setActionLoading(id);
     try {
-      const res = await fetch(`${API}/admin/requests/${id}/${action}`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(`Failed to ${action} request`);
+      await (action === 'approve' ? api.admin.approveRequest(id) : api.admin.rejectRequest(id));
       showToast(`Request ${action}d successfully`);
       setRequests(prev => prev.filter(r => r.id !== id));
     } catch (e: unknown) {
@@ -43,13 +51,13 @@ export default function RequestApprovals() {
 
   const filtered = requests.filter(r => {
     if (filter === 'ALL') return true;
-    const type = r.requestType || r.request_type || '';
+    const type = r.requestType || '';
     if (filter === 'TRANSFER') return type === 'TRANSFER';
-    return type !== 'TRANSFER'; // JOIN and other types
+    return type !== 'TRANSFER';
   });
 
-  const joinCount = requests.filter(r => (r.requestType || r.request_type) !== 'TRANSFER').length;
-  const transferCount = requests.filter(r => (r.requestType || r.request_type) === 'TRANSFER').length;
+  const joinCount = requests.filter(r => r.requestType !== 'TRANSFER').length;
+  const transferCount = requests.filter(r => r.requestType === 'TRANSFER').length;
 
   if (loading) return <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>;
 
@@ -84,8 +92,8 @@ export default function RequestApprovals() {
 
       {filtered.length > 0 ? (
         <div className="space-y-3">
-          {filtered.map((req: TeamJoinRequest) => {
-            const isTransfer = (req.requestType || req.request_type) === 'TRANSFER';
+          {filtered.map((req: RequestItem) => {
+            const isTransfer = req.requestType === 'TRANSFER';
             return (
               <div key={req.id} className="flex items-center justify-between bg-zinc-800/50 p-5 rounded-2xl border border-zinc-700">
                 <div className="flex items-center gap-4">
@@ -100,17 +108,17 @@ export default function RequestApprovals() {
                   </div>
                   <div>
                     <p className="text-white font-bold">
-                      {req.player?.firstName || req.player_name || req.playerName || ''} {req.player?.lastName || ''}
+                      {req.playerName || 'Unknown Player'}
                     </p>
                     <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">
                       {isTransfer ? (
-                        <>{req.fromTeam?.name || req.from_team_name || req.fromTeamName || 'Unknown'} → {req.team?.name || req.to_team_name || req.toTeamName || 'Unknown'}</>
+                        <>{req.fromTeamName || 'Unknown'} → {req.teamName || 'Unknown'}</>
                       ) : (
-                        <>Wants to join {req.team?.name || 'Unknown'}</>
+                        <>Wants to join {req.teamName || 'Unknown'}</>
                       )}
                     </p>
                     <p className="text-[9px] text-zinc-600 mt-0.5">
-                      {isTransfer ? 'Transfer' : 'Join'} • {req.direction || ''} • {req.createdAt || req.created_at ? new Date(req.createdAt || req.created_at).toLocaleDateString() : ''}
+                      {isTransfer ? 'Transfer' : 'Join'} • {req.direction || ''} • {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : ''}
                     </p>
                   </div>
                 </div>

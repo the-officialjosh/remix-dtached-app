@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, AdminPlayer } from '../../types';
-import { API_URL as API } from '../../lib/api';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../hooks/useToast';
 
@@ -24,24 +23,14 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   const [statsForm, setStatsForm] = useState<Record<string, number>>({});
   const [savingStats, setSavingStats] = useState(false);
   const [expandedPlayerId, setExpandedPlayerId] = useState<number | null>(null);
-  const { token } = useAuth();
-
-  const authHeaders = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  };
 
   const loadPlayers = () => {
     setLoading(true);
-    let url = `${API}/admin/players`;
-    const params = new URLSearchParams();
-    if (statusFilter) params.set('status', statusFilter);
-    if (positionFilter) params.set('position', positionFilter);
-    if (params.toString()) url += '?' + params.toString();
-
-    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(data => { setAllPlayers(data); setLoading(false); })
+    api.admin.getPlayers({
+      status: statusFilter || undefined,
+      position: positionFilter || undefined,
+    })
+      .then((data: AdminPlayer[]) => { setAllPlayers(data); setLoading(false); })
       .catch(() => { setAllPlayers([]); setLoading(false); });
   };
 
@@ -50,10 +39,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   const deletePlayer = async (playerId: number) => {
     if (!confirm('Permanently delete this player?')) return;
     try {
-      const res = await fetch(`${API}/admin/players/${playerId}`, { method: 'DELETE', headers: authHeaders });
-      if (res.ok) { showToast('Player deleted'); loadPlayers(); onUpdate(); }
-      else showToast('Failed to delete player', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.deletePlayer(playerId);
+      showToast('Player deleted'); loadPlayers(); onUpdate();
+    } catch { showToast('Failed to delete player', 'error'); }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -71,12 +59,11 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     };
 
     try {
-      const res = await fetch(editingPlayer.id ? `${API}/admin/players/${editingPlayer.id}` : `${API}/admin/players`, {
-        method: editingPlayer.id ? 'PUT' : 'POST',
-        headers: authHeaders,
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error('Failed to save player');
+      if (editingPlayer.id) {
+        await api.admin.updatePlayer(editingPlayer.id, payload);
+      } else {
+        await api.admin.createPlayer(payload);
+      }
       showToast(editingPlayer.id ? 'Player updated' : 'Player created');
       setEditingPlayer(null);
       onUpdate();
@@ -101,13 +88,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     if (!editingPlayer?.id) return;
     setSavingStats(true);
     try {
-      const res = await fetch(`${API}/admin/stats/update`, {
-        method: 'POST', headers: authHeaders,
-        body: JSON.stringify({ playerId: editingPlayer.id, stats: statsForm }),
-      });
-      if (res.ok) showToast('Stats updated');
-      else showToast('Failed to save stats', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.updateStats({ playerId: editingPlayer.id, stats: statsForm });
+      showToast('Stats updated');
+    } catch { showToast('Failed to save stats', 'error'); }
     setSavingStats(false);
   };
 
@@ -406,12 +389,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                           <button
                             onClick={async () => {
                               try {
-                                const res = await fetch(`${API}/admin/players/${p.id}/verify`, {
-                                  method: 'POST', headers: authHeaders,
-                                });
-                                if (res.ok) { showToast('Player verified (grace)'); loadPlayers(); }
-                                else showToast('Failed to verify', 'error');
-                              } catch { showToast('Network error', 'error'); }
+                                await api.admin.verifyPlayer(p.id);
+                                showToast('Player verified (grace)'); loadPlayers();
+                              } catch { showToast('Failed to verify', 'error'); }
                             }}
                             className="flex items-center gap-1 px-3 py-1.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 transition-colors"
                           >

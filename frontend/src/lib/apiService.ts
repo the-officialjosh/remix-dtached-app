@@ -305,24 +305,149 @@ export const api = {
 
   // ── Admin ────────────────────────────────────────────────────
   admin: {
+    // Dashboard & Activity
     dashboard: () =>
       request('GET', '/admin/dashboard'),
+    recentActivity: () =>
+      request('GET', '/admin/recent-activity'),
+
+    // Teams
     getTeams: () =>
       request('GET', '/admin/teams'),
-    restoreTeam: (teamId: number) =>
-      request('PUT', `/admin/teams/${teamId}/restore`),
+    createTeam: (body: Record<string, unknown>) =>
+      request('POST', '/admin/teams', { body }),
+    updateTeam: (teamId: number, body: Record<string, unknown>) =>
+      request('PUT', `/admin/teams/${teamId}`, { body }),
     deleteTeam: (teamId: number) =>
       request('DELETE', `/admin/teams/${teamId}`),
+    restoreTeam: (teamId: number) =>
+      request('PUT', `/admin/teams/${teamId}/restore`),
     approveTeam: (teamId: number) =>
       request('PUT', `/admin/teams/${teamId}/approve`),
     rejectTeam: (teamId: number) =>
       request('PUT', `/admin/teams/${teamId}/reject`),
+    getTeamStaff: (teamId: number) =>
+      request('GET', `/admin/teams/${teamId}/staff`),
+    removeTeamStaff: (teamId: number, userId: number) =>
+      request('DELETE', `/admin/teams/${teamId}/staff/${userId}`),
+
+    // Players
+    getPlayers: (params?: { status?: string; position?: string }) =>
+      request('GET', '/admin/players', { params }),
+    createPlayer: (body: Record<string, unknown>) =>
+      request('POST', '/admin/players', { body }),
+    updatePlayer: (playerId: number, body: Record<string, unknown>) =>
+      request('PUT', `/admin/players/${playerId}`, { body }),
+    deletePlayer: (playerId: number) =>
+      request('DELETE', `/admin/players/${playerId}`),
+    verifyPlayer: (playerId: number) =>
+      request('POST', `/admin/players/${playerId}/verify`),
+    updatePricingTier: (playerId: number, body: Record<string, unknown>) =>
+      request('PUT', `/admin/players/${playerId}/pricing-tier`, { body }),
+
+    // Stats
+    updateStats: (body: { playerId: number; stats: Record<string, number> }) =>
+      request('POST', '/admin/stats/update', { body }),
+
+    // Requests (join/transfer)
+    getRequests: () =>
+      request('GET', '/admin/requests'),
+    approveRequest: (id: number) =>
+      request('PUT', `/admin/requests/${id}/approve`),
+    rejectRequest: (id: number) =>
+      request('PUT', `/admin/requests/${id}/reject`),
+
+    // Matches (mutual interest)
+    getMatches: () =>
+      request('GET', '/admin/matches'),
+    approveMatch: (id: number) =>
+      request('PUT', `/admin/matches/${id}/approve`),
+    rejectMatch: (id: number) =>
+      request('PUT', `/admin/matches/${id}/reject`),
+
+    // Roster movements
+    getRosterMovements: () =>
+      request('GET', '/admin/roster-movements'),
+
+    // Users
     getUsers: (params?: { role?: string; search?: string }) =>
       request('GET', '/admin/users', { params }),
+    getUserDetail: (userId: number) =>
+      request('GET', `/admin/users/${userId}`),
+    updateUser: (userId: number, body: Record<string, unknown>) =>
+      request('PUT', `/admin/users/${userId}`, { body }),
+    deactivateUser: (userId: number) =>
+      request('PUT', `/admin/users/${userId}/deactivate`),
+    activateUser: (userId: number) =>
+      request('PUT', `/admin/users/${userId}/activate`),
+    deleteUser: (userId: number) =>
+      request('DELETE', `/admin/users/${userId}`),
+    changeUserRole: (userId: number, body: { role: string }) =>
+      request('PUT', `/admin/users/${userId}/role`, { body }),
+    impersonateUser: (userId: number) =>
+      request('POST', `/admin/users/${userId}/impersonate`),
+    adminResetPassword: (userId: number, body: { newPassword: string }) =>
+      request('POST', `/admin/users/${userId}/reset-password`, { body }),
+
+    // Settings
     getSettings: () =>
       request('GET', '/admin/settings'),
     updateSettings: (body: Record<string, string>) =>
       request('PUT', '/admin/settings', { body }),
+
+    // Coach Applications / Support Inbox
+    getCoachApplications: () =>
+      request('GET', '/admin/coach-applications'),
+    approveCoachApplication: (id: number, body?: Record<string, unknown>) =>
+      request('PUT', `/admin/coach-applications/${id}/approve`, { body }),
+    rejectCoachApplication: (id: number, body?: Record<string, unknown>) =>
+      request('PUT', `/admin/coach-applications/${id}/reject`, { body }),
+    sendSupportReply: (body: { to: string; recipientName: string; originalSubject: string; originalMessage: string; replyBody: string }) =>
+      request('POST', '/admin/support/reply', { body }),
+
+    // Onboarding
+    getOnboardingRequests: () =>
+      request('GET', '/admin/onboarding-requests'),
+    provisionTeam: (body: Record<string, unknown>) =>
+      request('POST', '/admin/teams/onboard', { body }),
+    rejectOnboardingRequest: (id: number, body?: Record<string, unknown>) =>
+      request('PUT', `/admin/onboarding-requests/${id}/reject`, { body }),
+
+    // Games
+    getGames: () =>
+      request('GET', '/admin/games'),
+    createGame: (body: Record<string, unknown>) =>
+      request('POST', '/admin/games', { body }),
+    updateGame: (gameId: number, body: Record<string, unknown>) =>
+      request('PUT', `/admin/games/${gameId}`, { body }),
+    deleteGame: (gameId: number) =>
+      request('DELETE', `/admin/games/${gameId}`),
+
+    // Events
+    getEvents: () =>
+      request('GET', '/admin/events'),
+    createEvent: (body: Record<string, unknown>) =>
+      request('POST', '/admin/events', { body }),
+    updateEvent: (eventId: number, body: Record<string, unknown>) =>
+      request('PUT', `/admin/events/${eventId}`, { body }),
+    deleteEvent: (eventId: number) =>
+      request('DELETE', `/admin/events/${eventId}`),
+    getEventRegistrations: (eventId: number) =>
+      request('GET', `/admin/events/${eventId}/registrations`),
+    updateRegistrationStatus: (eventId: number, regId: number, body: Record<string, unknown>) =>
+      request('PUT', `/admin/events/${eventId}/registrations/${regId}`, { body }),
+    createEventPackage: (eventId: number, body: Record<string, unknown>) =>
+      request('POST', `/admin/events/${eventId}/packages`, { body }),
+    updateEventPackage: (eventId: number, packageId: number, body: Record<string, unknown>) =>
+      request('PUT', `/admin/events/${eventId}/packages/${packageId}`, { body }),
+    deleteEventPackage: (eventId: number, packageId: number) =>
+      request('DELETE', `/admin/events/${eventId}/packages/${packageId}`),
+
+    // Revenue / Payments
+    getRevenue: () =>
+      request('GET', '/payments/admin/revenue'),
+    getAllPayments: () =>
+      request('GET', '/payments/admin/all'),
   },
 
   // ── Transfers ────────────────────────────────────────────────

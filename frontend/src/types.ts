@@ -406,11 +406,17 @@ export interface FreeAgent {
 
 export interface RosterMovement {
   id: number;
+  playerId?: number;
   playerName?: string;
+  teamId?: number;
   teamName?: string;
-  action?: string;
-  reason?: string;
-  performedBy?: string;
+  movementType: string;
+  source?: string;
+  performedByUserId?: number;
+  performedByName?: string;
+  previousTeamId?: number;
+  previousTeamName?: string;
+  notes?: string;
   createdAt?: string;
 }
 
@@ -429,7 +435,9 @@ export interface Notification {
 
 export interface SupportTicket {
   id: number;
-  email?: string;
+  email: string;
+  fullName?: string;
+  phone?: string;
   subject?: string;
   notes?: string;
   name?: string;

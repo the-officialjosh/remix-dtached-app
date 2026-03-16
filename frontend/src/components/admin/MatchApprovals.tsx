@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Heart, CheckCircle, XCircle, RefreshCw, Users, ArrowRightLeft, UserCheck, AlertTriangle, Sparkles } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { API_URL as API } from '../../lib/api';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../lib/apiService';
 import { useToast } from '../../hooks/useToast';
 
 interface MatchItem {
@@ -18,7 +17,6 @@ interface MatchItem {
 }
 
 export default function MatchApprovals() {
-  const { token } = useAuth();
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
@@ -27,9 +25,8 @@ export default function MatchApprovals() {
 
   const load = () => {
     setLoading(true);
-    fetch(`${API}/admin/matches`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(data => { setMatches(data); setLoading(false); })
+    api.admin.getMatches()
+      .then((data: MatchItem[]) => { setMatches(data); setLoading(false); })
       .catch(() => { setMatches([]); setLoading(false); });
   };
 
@@ -39,11 +36,7 @@ export default function MatchApprovals() {
     setActionLoading(id);
     setConfirmAction(null);
     try {
-      const res = await fetch(`${API}/admin/matches/${id}/${action}`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(`Failed to ${action} match`);
+      await (action === 'approve' ? api.admin.approveMatch(id) : api.admin.rejectMatch(id));
       showToast(action === 'approve' ? 'Player assigned to team!' : 'Match rejected');
       setMatches(matches.filter(m => m.id !== id));
     } catch (e: unknown) {
