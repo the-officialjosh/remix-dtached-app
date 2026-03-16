@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Player, TeamStandings, Game } from './types';
 import { API_URL, fetchTournamentData } from './lib/api';
@@ -13,33 +13,42 @@ import Footer from './components/layout/Footer';
 import LanguagePicker from './components/layout/LanguagePicker';
 import { LanguageProvider } from './lib/LanguageContext';
 
-// --- Pages ---
-import LeaderboardPage from './components/pages/LeaderboardPage';
+// --- Critical-path pages (eager) ---
 import HomePage from './components/pages/HomePage';
+import LeaderboardPage from './components/pages/LeaderboardPage';
 import StandingsPage from './components/pages/StandingsPage';
 import SchedulePage from './components/pages/SchedulePage';
-import MediaPage from './components/pages/MediaPage';
 import LivePage from './components/pages/LivePage';
-import AdminPage from './components/pages/AdminPage';
 import LoginPage from './components/pages/LoginPage';
-import RegisterPage from './components/pages/RegisterPage';
-import RoleSelectionPage from './components/pages/RoleSelectionPage';
-import DashboardPage from './components/pages/DashboardPage';
 import ForgotPasswordPage from './components/pages/ForgotPasswordPage';
 import ResetPasswordPage from './components/pages/ResetPasswordPage';
 import ForceResetPasswordPage from './components/pages/ForceResetPasswordPage';
+import RoleSelectionPage from './components/pages/RoleSelectionPage';
 import AccountTypeSelection from './components/pages/AccountTypeSelection';
-import EventsPage from './components/pages/EventsPage';
-import ContactPage from './components/pages/ContactPage';
-import InviteRedeemPage from './components/pages/InviteRedeemPage';
-import PrivacyPage from './components/pages/PrivacyPage';
-import TermsPage from './components/pages/TermsPage';
+
+// --- Heavy / role-gated pages (lazy) ---
+const AdminPage = React.lazy(() => import('./components/pages/AdminPage'));
+const DashboardPage = React.lazy(() => import('./components/pages/DashboardPage'));
+const EventsPage = React.lazy(() => import('./components/pages/EventsPage'));
+const ContactPage = React.lazy(() => import('./components/pages/ContactPage'));
+const MediaPage = React.lazy(() => import('./components/pages/MediaPage'));
+const RegisterPage = React.lazy(() => import('./components/pages/RegisterPage'));
+const InviteRedeemPage = React.lazy(() => import('./components/pages/InviteRedeemPage'));
+const PrivacyPage = React.lazy(() => import('./components/pages/PrivacyPage'));
+const TermsPage = React.lazy(() => import('./components/pages/TermsPage'));
 
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
 import PreferencesModal from './components/shared/PreferencesModal';
 import { useFeatureFlags } from './lib/useFeatureFlags';
+
+// --- Page loading spinner ---
+const PageSpinner = () => (
+  <div className="flex items-center justify-center py-32">
+    <div className="w-10 h-10 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
+  </div>
+);
 
 // ─── URL ↔ Tab mapping ───
 const TAB_TO_PATH: Record<string, string> = {
@@ -241,6 +250,7 @@ function AppContent() {
       />
 
       <main className="max-w-7xl mx-auto px-4 py-12">
+        <Suspense fallback={<PageSpinner />}>
         <AnimatePresence mode="wait">
           {/* Force role selection if needed */}
           {showForceReset ? (
@@ -379,6 +389,7 @@ function AppContent() {
             </>
           )}
         </AnimatePresence>
+        </Suspense>
       </main>
       <Footer publishedEvents={publishedEvents} />
 
