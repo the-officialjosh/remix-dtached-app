@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Heart, CheckCircle, XCircle, RefreshCw, Users, ArrowRightLeft, UserCheck, AlertTriangle, Sparkles } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { API_URL as API } from '../../lib/api';
+import { useToast } from '../../hooks/useToast';
 
 export default function MatchApprovals() {
   const token = localStorage.getItem('dtached_token');
@@ -9,12 +10,7 @@ export default function MatchApprovals() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
+  const { showToast, ToastOverlay } = useToast();
 
   const load = () => {
     setLoading(true);
@@ -57,14 +53,7 @@ export default function MatchApprovals() {
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={cn(
-          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl animate-pulse",
-          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
-        )}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Confirm Dialog Overlay */}
       {confirmAction && (

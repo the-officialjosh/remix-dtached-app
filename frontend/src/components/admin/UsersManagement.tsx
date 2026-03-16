@@ -4,6 +4,7 @@ import { API_URL as API } from '../../lib/api';
 import { formatStaffRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
+import { useToast } from '../../hooks/useToast';
 
 export default function UsersManagement() {
   const { t } = useLanguage();
@@ -14,7 +15,7 @@ export default function UsersManagement() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const { showToast, ToastOverlay } = useToast();
   const [editingName, setEditingName] = useState(false);
   const [nameForm, setNameForm] = useState({ firstName: '', lastName: '' });
   const [resetPwOpen, setResetPwOpen] = useState(false);
@@ -23,10 +24,7 @@ export default function UsersManagement() {
   const token = localStorage.getItem('dtached_token');
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
-  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message: msg, type });
-    setTimeout(() => setToast(null), 3000);
-  };
+
 
   const loadUsers = () => {
     let url = `${API}/admin/users`;
@@ -146,11 +144,7 @@ export default function UsersManagement() {
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ${toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h3 className="text-lg font-bold text-white italic uppercase tracking-tighter flex items-center gap-2">

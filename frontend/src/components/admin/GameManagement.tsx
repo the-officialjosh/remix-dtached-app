@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, Game } from '../../types';
 import { API_URL as API } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useToast } from '../../hooks/useToast';
 
 type Section = 'matchups' | 'stats' | 'livestream';
 
@@ -11,17 +12,12 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const { t } = useLanguage();
   const [editingGame, setEditingGame] = useState<Partial<Game> | null>(null);
   const [section, setSection] = useState<Section>('matchups');
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const { showToast, ToastOverlay } = useToast();
   const token = localStorage.getItem('dtached_token');
 
   const authHeaders = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`,
-  };
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
   };
 
   // ── Stats state ──
@@ -134,14 +130,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={cn(
-          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl",
-          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
-        )}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Section toggle */}
       <div className="flex items-center justify-between flex-wrap gap-3">

@@ -10,6 +10,7 @@ import {
   Clock, Clipboard, Lock, Menu, X, Settings
 } from 'lucide-react';
 import SecuritySettings from '../shared/SecuritySettings';
+import { useToast } from '../../hooks/useToast';
 
 type StaffTab = 'overview' | 'players' | 'teams' | 'games' | 'settings';
 
@@ -45,7 +46,7 @@ export default function StaffDashboard() {
   const [coachApps, setCoachApps] = useState<any[]>([]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [search, setSearch] = useState('');
-  const [toast, setToast] = useState('');
+  const { showToast, ToastOverlay } = useToast();
 
   const NAV_GROUPS = [
     {
@@ -133,20 +134,14 @@ export default function StaffDashboard() {
     const res = await fetch(`${API}/staff/players/${id}/verify`, { method: 'PUT', headers });
     if (res.ok) {
       setPlayers(prev => prev.map(p => p.id === id ? { ...p, isVerified: true } : p));
-      setToast(t('staff.player_verified'));
+      showToast(t('staff.player_verified'));
       if (stats) setStats({ ...stats, unverifiedPlayers: Math.max(0, (stats.unverifiedPlayers ?? 1) - 1) });
-      setTimeout(() => setToast(''), 3000);
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Toast */}
-      {toast && (
-        <div className="fixed top-6 right-6 z-50 px-4 py-3 bg-green-500/10 border border-green-500/30 rounded-xl text-sm text-green-400 font-bold flex items-center gap-2 animate-pulse">
-          <CheckCircle className="w-4 h-4" /> {toast}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">

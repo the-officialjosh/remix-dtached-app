@@ -148,7 +148,7 @@ Full audit of the Dtached codebase (React 19 + Vite frontend, Spring Boot 4 back
 |----|---------|--------------|---------------|----------------|
 | FU-1 | **`date-fns` installed but never imported** — zero usages in entire codebase | `date-fns` | `timeAgo.ts` is hand-rolled (21 lines) doing manual ms→mins→hrs→days math | Either **use** `date-fns`'s `formatDistanceToNow()` and remove `timeAgo.ts`, or **remove** `date-fns` from deps. Don't ship unused deps. |
 | FU-2 | **`recharts` used in only 1 file** (`AdminPage.tsx` for a single area chart) | `recharts` | Heavy charting library (400KB+) imported for one small chart | Keep for now, but consider lazy-loading or replacing with lightweight alternative |
-| FU-3 | **`serve` in production `dependencies`** instead of `devDependencies` | `serve` | Only used for static file serving in dev/preview | Move to `devDependencies` |
+| FU-3 | ~~`serve` in production `dependencies` instead of `devDependencies`~~ **CORRECTED**: `serve` is used in `"start"` script for production deployments | `serve` | Used by `"start": "serve dist -s -l ${PORT:-3000}"` — production start command | **Keep in `dependencies`** — moving would break Railway/Docker deployments |
 
 #### Frontend — Hand-Rolled Logic vs Framework Patterns
 

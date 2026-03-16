@@ -4,6 +4,7 @@ import { formatStaffRole } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import type { TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
+import { useToast } from '../../hooks/useToast';
 
 type Section = 'teams' | 'requests' | 'applications';
 
@@ -11,7 +12,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const [section, setSection] = useState<Section>('teams');
   const [editingTeam, setEditingTeam] = useState<any | null>(null);
   const [adminTeams, setAdminTeams] = useState<any[]>([]);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const { showToast, ToastOverlay } = useToast();
   const token = localStorage.getItem('dtached_token');
 
   // Provisioning state — simplified to 3 fields
@@ -37,11 +38,6 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const [staffLoading, setStaffLoading] = useState(false);
 
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
 
   // ── TEAM LIST ──
   const refreshTeams = () => {
@@ -249,11 +245,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={cn("fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl", toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white')}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Section toggle */}
       <div className="flex items-center justify-between flex-wrap gap-3">

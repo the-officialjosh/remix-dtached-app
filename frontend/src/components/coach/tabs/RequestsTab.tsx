@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useToast } from '../../../hooks/useToast';
 
 export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: any, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
   const [subTab, setSubTab] = useState<'incoming' | 'outgoing'>('incoming');
   const token = localStorage.getItem('dtached_token');
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
-  const [toast, setToast] = useState('');
+  const { showToast, ToastOverlay } = useToast();
   const [processing, setProcessing] = useState(false);
   const [divisionOverrides, setDivisionOverrides] = useState<Record<number, number | null>>({});
   const [divisions, setDivisions] = useState<any[]>([]);
@@ -15,11 +16,6 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
   // Outgoing interests state
   const [interests, setInterests] = useState<any[]>([]);
   const [interestsLoading, setInterestsLoading] = useState(false);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3000);
-  };
 
   // Load divisions for reassignment dropdown
   useEffect(() => {
@@ -82,11 +78,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Join Requests</h3>
       </div>
 
-      {toast && (
-        <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-3 rounded-xl text-sm text-green-400 animate-[fadeIn_0.2s]">
-          <Check className="w-4 h-4 shrink-0" /> {toast}
-        </div>
-      )}
+      {ToastOverlay}
 
       <div className="flex gap-2 border-b border-zinc-800 pb-2">
         <button

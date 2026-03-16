@@ -3,6 +3,7 @@ import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, Chev
 import { cn } from '../../lib/utils';
 import { API_URL as API } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useToast } from '../../hooks/useToast';
 
 interface TournamentEvent {
   id: number; name: string; nameFr?: string; description?: string; descriptionFr?: string; location?: string; address?: string;
@@ -52,7 +53,7 @@ export default function EventManagement() {
   const [editForm, setEditForm] = useState({ name: '', nameFr: '', description: '', descriptionFr: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '' });
   const bannerRef = useRef<HTMLInputElement>(null);
   const editBannerRef = useRef<HTMLInputElement>(null);
-  const [toast, setToast] = useState('');
+  const { showToast, ToastOverlay } = useToast();
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const fetchEvents = async () => {
@@ -115,8 +116,7 @@ export default function EventManagement() {
         setForm(prev => ({ ...prev, bannerUrl }));
       }
     } catch (e) {
-      setToast('Failed to upload banner image');
-      setTimeout(() => setToast(''), 3000);
+      showToast('Failed to upload banner image', 'error');
     }
   };
 
@@ -131,7 +131,7 @@ export default function EventManagement() {
           entryFee: form.entryFee ? parseFloat(form.entryFee) : null,
         })
       });
-      if (res.ok) { setShowCreate(false); setForm({ ...EMPTY_FORM }); setToast('Event created'); setTimeout(() => setToast(''), 3000); fetchEvents(); }
+      if (res.ok) { setShowCreate(false); setForm({ ...EMPTY_FORM }); showToast('Event created'); fetchEvents(); }
     } catch {}
     setSaving(false);
   };
@@ -168,8 +168,7 @@ export default function EventManagement() {
       body: JSON.stringify(payload)
     });
     setEditingEventId(null);
-    setToast('Changes saved');
-    setTimeout(() => setToast(''), 3000);
+    showToast('Changes saved');
     fetchEvents();
     const expanded = id;
     setTimeout(() => { setExpandedId(expanded); fetchEventDetail(expanded); }, 300);
@@ -180,8 +179,7 @@ export default function EventManagement() {
     await fetch(`${API}/events/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     setExpandedId(null);
     setConfirmDeleteId(null);
-    setToast('Event deleted');
-    setTimeout(() => setToast(''), 3000);
+    showToast('Event deleted');
     fetchEvents();
   };
 
@@ -323,11 +321,7 @@ export default function EventManagement() {
         </button>
       </div>
 
-      {toast && (
-        <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-3 rounded-xl text-sm text-green-400">
-          <Check className="w-4 h-4 shrink-0" /> {toast}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Create Form */}
       {showCreate && (

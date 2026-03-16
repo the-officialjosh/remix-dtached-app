@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, UserPlus, ArrowRight, ArrowRightLeft, RefreshCw } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { API_URL as API } from '../../lib/api';
+import { useToast } from '../../hooks/useToast';
 
 type FilterType = 'ALL' | 'JOIN' | 'TRANSFER';
 
@@ -11,12 +12,7 @@ export default function RequestApprovals() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('ALL');
   const [actionLoading, setActionLoading] = useState<number | null>(null);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
+  const { showToast, ToastOverlay } = useToast();
 
   const load = () => {
     setLoading(true);
@@ -58,14 +54,7 @@ export default function RequestApprovals() {
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={cn(
-          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl",
-          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
-        )}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Requests & Transfers</h3>

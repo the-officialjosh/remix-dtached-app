@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useToast } from '../../../hooks/useToast';
 
 export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
   if (!team) return null;
@@ -15,14 +16,9 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
   const [editPosition, setEditPosition] = useState('');
   const [editNumber, setEditNumber] = useState('');
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null);
+  const { showToast, ToastOverlay } = useToast();
   const [confirmLock, setConfirmLock] = useState(false);
   const [confirmReleaseId, setConfirmReleaseId] = useState<number | null>(null);
-
-  const showToast = (msg: string, type: 'ok' | 'err' = 'ok') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
-  };
 
   const toggleRosterLock = async () => {
     const endpoint = isLocked ? 'unlock' : 'lock';
@@ -37,7 +33,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
       showToast('Player released to free agency');
       setConfirmReleaseId(null);
       onUpdate();
-    } else showToast('Failed to release player', 'err');
+    } else showToast('Failed to release player', 'error');
   };
 
   const startEdit = (p: any) => {
@@ -59,7 +55,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
       const dup = (team.roster || []).find((p: any) => p.id !== playerId && p.number === num);
       if (dup) {
         const dupName = dup.name || `${dup.firstName || dup.first_name || ''} ${dup.lastName || dup.last_name || ''}`.trim();
-        showToast(`#${num} is already assigned to ${dupName}`, 'err');
+        showToast(`#${num} is already assigned to ${dupName}`, 'error');
         return;
       }
     }
@@ -79,9 +75,9 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
         onUpdate();
       } else {
         const data = await res.json().catch(() => ({}));
-        showToast(data.message || 'Failed to update', 'err');
+        showToast(data.message || 'Failed to update', 'error');
       }
-    } catch { showToast('Network error', 'err'); }
+    } catch { showToast('Network error', 'error'); }
     setSaving(false);
   };
 
@@ -107,11 +103,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ${toast.type === 'ok' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}>
-          {toast.msg}
-        </div>
-      )}
+      {ToastOverlay}
 
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
