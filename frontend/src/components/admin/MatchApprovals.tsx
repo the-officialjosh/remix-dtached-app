@@ -5,9 +5,21 @@ import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
 
+interface MatchItem {
+  id: number;
+  direction?: string;
+  status?: string;
+  createdAt?: string;
+  playerId?: number;
+  playerName?: string;
+  playerPosition?: string;
+  teamId?: number;
+  teamName?: string;
+}
+
 export default function MatchApprovals() {
   const { token } = useAuth();
-  const [matches, setMatches] = useState<any[]>([]);
+  const [matches, setMatches] = useState<MatchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
@@ -41,8 +53,8 @@ export default function MatchApprovals() {
   };
 
   const pendingCount = matches.length;
-  const uniqueTeams = new Set(matches.map(m => m.team?.id)).size;
-  const uniquePlayers = new Set(matches.map(m => m.player?.id)).size;
+  const uniqueTeams = new Set(matches.map(m => m.teamId)).size;
+  const uniquePlayers = new Set(matches.map(m => m.playerId)).size;
 
   if (loading) {
     return (
@@ -83,9 +95,9 @@ export default function MatchApprovals() {
               const m = matches.find(x => x.id === confirmAction.id);
               return m ? (
                 <div className="bg-zinc-800/50 rounded-xl p-3 text-xs text-zinc-300">
-                  <span className="text-white font-bold">{m.player?.firstName} {m.player?.lastName}</span>
+                  <span className="text-white font-bold">{m.playerName || 'Unknown Player'}</span>
                   <span className="text-zinc-500 mx-1.5">→</span>
-                  <span className="text-yellow-500 font-bold">{m.team?.name}</span>
+                  <span className="text-yellow-500 font-bold">{m.teamName || 'Unknown Team'}</span>
                 </div>
               ) : null;
             })()}
@@ -148,11 +160,11 @@ export default function MatchApprovals() {
       {/* Match Cards */}
       {matches.length > 0 ? (
         <div className="space-y-3">
-          {matches.map((match: { id: number; playerName?: string; teamName?: string; status?: string; createdAt?: string }) => {
-            const playerName = `${match.player?.firstName || ''} ${match.player?.lastName || ''}`.trim() || 'Unknown Player';
-            const teamName = match.team?.name || 'Unknown Team';
-            const position = match.player?.position;
-            const playerPhoto = match.player?.photoUrl || match.player?.photoUrl || match.player?.playerPhotoUrl;
+          {matches.map((match: MatchItem) => {
+            const playerName = match.playerName || 'Unknown Player';
+            const teamName = match.teamName || 'Unknown Team';
+            const position = match.playerPosition;
+            const initials = playerName.split(' ').map(n => n[0]).join('').slice(0, 2) || '?';
             const createdAt = match.createdAt ? new Date(match.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
             return (
@@ -160,15 +172,11 @@ export default function MatchApprovals() {
                 <div className="flex items-start justify-between gap-4">
                   {/* Left: Match info */}
                   <div className="flex items-center gap-4 flex-1 min-w-0">
-                    {/* Player Photo */}
+                    {/* Player Initials */}
                     <div className="w-12 h-12 rounded-xl bg-zinc-700 flex items-center justify-center overflow-hidden shrink-0 border border-zinc-600">
-                      {playerPhoto ? (
-                        <img src={playerPhoto} alt={playerName} className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-sm font-black text-zinc-500">
-                          {(match.player?.firstName?.[0] || '?')}{(match.player?.lastName?.[0] || '')}
-                        </span>
-                      )}
+                      <span className="text-sm font-black text-zinc-500">
+                        {initials}
+                      </span>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
