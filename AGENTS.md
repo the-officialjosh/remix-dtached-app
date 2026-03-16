@@ -17,7 +17,7 @@ refer to .agents folder for detailed instructions
 
 ## Rules Location
 
-**All detailed rules are in `agents/steering/` directory** — reference with `#` when relevant:
+**All detailed rules are in `.agents/steering/` directory** — reference with `#` when relevant:
 
 | Category         | Files                                                    |
 | ---------------- | -------------------------------------------------------- |
