@@ -1,5 +1,7 @@
 # AGENTS Instructions
 
+refer to .agents folder for detailed instructions
+
 ## Project Overview
 
 - **Dtached**: Sports tournament management platform (players, teams, coaches, events)

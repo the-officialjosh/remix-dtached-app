@@ -329,6 +329,28 @@ public class MembershipService {
     }
 
     /**
+     * Regenerate invite codes for a division. Only HEAD_COACH can do this.
+     */
+    @Transactional
+    public void regenerateDivisionInviteCodes(Long divisionId, String coachEmail) {
+        User user = userRepository.findByEmail(coachEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        TeamDivision div = teamDivisionRepository.findById(divisionId)
+                .orElseThrow(() -> new RuntimeException("Division not found"));
+        TeamStaff staff = teamStaffRepository.findByUserId(user.getId())
+                .stream()
+                .filter(s -> s.getTeam().getId().equals(div.getTeam().getId()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("You are not staff on this team"));
+        if (staff.getRole() != TeamStaffRole.HEAD_COACH) {
+            throw new IllegalStateException("Only the Head Coach can regenerate invite codes");
+        }
+        div.generateInviteCodes(div.getTeam().getTeamTag());
+        teamDivisionRepository.save(div);
+        log.info("[DIVISION] Regenerated invite codes for {} (team {})", div.getName(), div.getTeam().getName());
+    }
+
+    /**
      * Check if a coach has access to a specific division.
      */
     public boolean coachHasDivisionAccess(Long teamStaffId, Long divisionId) {

@@ -185,15 +185,19 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
                   {rosterPlayers.filter((p: any) => !p.is_verified && !p.isVerified).length} Unverified
                 </span>
               </div>
+              {/* Group by division */}
               {Object.entries(
-                rosterPlayers.reduce((acc: any, p: any) => {
-                  const pos = p.teamPosition || p.team_position || p.position || 'Unassigned';
-                  acc[pos] = (acc[pos] || 0) + 1;
+                rosterPlayers.reduce((acc: Record<string, number>, p: any) => {
+                  const div = p.divisionName || p.division_name || 'Unassigned';
+                  acc[div] = (acc[div] || 0) + 1;
                   return acc;
                 }, {} as Record<string, number>)
-              ).sort(([,a]: any, [,b]: any) => b - a).map(([pos, count]: any) => (
-                <div key={pos} className="flex items-center justify-between bg-zinc-800/30 px-3 py-1.5 rounded-lg">
-                  <span className="text-xs text-zinc-300">{pos}</span>
+              ).sort(([a], [b]) => {
+                const ORDER: Record<string, number> = { 'Elite': 0, '18U': 1, '16U': 2, '14U': 3 };
+                return (ORDER[a] ?? 99) - (ORDER[b] ?? 99);
+              }).map(([div, count]: [string, number]) => (
+                <div key={div} className="flex items-center justify-between bg-zinc-800/30 px-3 py-1.5 rounded-lg">
+                  <span className="text-xs text-zinc-300">{div}</span>
                   <span className="text-xs text-white font-bold">{count}</span>
                 </div>
               ))}

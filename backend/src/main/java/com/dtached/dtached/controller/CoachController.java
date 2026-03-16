@@ -9,6 +9,7 @@ import com.dtached.dtached.model.enums.TeamStaffRole;
 import com.dtached.dtached.repository.TeamStaffRepository;
 import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.service.PlayerService;
+import com.dtached.dtached.service.MembershipService;
 import com.dtached.dtached.service.TeamOnboardingService;
 import com.dtached.dtached.service.TeamRequestService;
 import com.dtached.dtached.service.TeamService;
@@ -30,6 +31,7 @@ public class CoachController {
     private final PlayerService playerService;
     private final TeamRequestService teamRequestService;
     private final TeamOnboardingService teamOnboardingService;
+    private final MembershipService membershipService;
     private final UserRepository userRepository;
     private final TeamStaffRepository teamStaffRepository;
 
@@ -225,6 +227,13 @@ public class CoachController {
     public ResponseEntity<Map<String, String>> regenerateInviteCode(Authentication auth) {
         String newCode = teamService.regenerateInviteCode(auth.getName());
         return ResponseEntity.ok(Map.of("message", "Invite code regenerated", "inviteCode", newCode));
+    }
+
+    @PostMapping("/api/divisions/{divisionId}/regenerate-codes")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<?> regenerateDivisionCodes(@PathVariable Long divisionId, Authentication auth) {
+        membershipService.regenerateDivisionInviteCodes(divisionId, auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Division invite codes regenerated"));
     }
 
     // ---- Staff Management (HEAD_COACH only) ----
