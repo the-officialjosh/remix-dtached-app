@@ -324,6 +324,7 @@ Remove dead code and stale artifacts:
 | 2026-03-16 | Batch 12 | Added `ErrorBoundary.tsx`, wrapped App in `main.tsx` (FU-5) | `7c9ad59` |
 | 2026-03-16 | Batch 13 | Config cleanup — verified DataSeeder guards, archived stale Expo doc (FU-13, DG-1) | `7cecbc4` |
 | 2026-03-16 | Batch 14 | Type safety — 9 admin interfaces in `types.ts`, typed 3 admin components (TS-1) | `3df1ba6` |
+| 2026-03-16 | Batch 14b-d | **API contract normalization** — rewrote `types.ts` camelCase-only, fixed ~110 snake_case refs across 24 files | `e25aaa6` |
 
 ---
 
