@@ -317,6 +317,7 @@ Remove dead code and stale artifacts:
 | 2026-03-16 | Batch 5 | Extracted `useToast()` hook, migrated 11 components (DL-2) | `81143c8` |
 | 2026-03-16 | Batch 6 | Extracted `roleColor()` to `utils.ts`, removed 3 duplicates (DL-3) | `1afd65c` |
 | 2026-03-16 | Batch 7 | Extracted `approvalStatusClasses()` + `approvalStatusTextColor()` to `utils.ts` (DL-4) | `499ca68` |
+| 2026-03-16 | Batch 8 | Auth token centralization — 12 admin files migrated from `localStorage` to `useAuth().token` (AB-2) | `b1950c9` |
 
 ---
 
