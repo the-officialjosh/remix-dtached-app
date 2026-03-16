@@ -106,7 +106,7 @@ export default function SupportInbox() {
   const newTickets = tickets.filter(t => t.status === 'APPLIED');
   const resolvedTickets = tickets.filter(t => t.status !== 'APPLIED');
 
-  const renderTicketCard = (ticket: any, isResolved: boolean = false) => {
+  const renderTicketCard = (ticket: SupportTicket, isResolved: boolean = false) => {
     const { subject, message } = parseNotes(ticket.notes || '');
     const isReplying = replyingTo === ticket.id;
     const wasSent = sentIds.has(ticket.id);

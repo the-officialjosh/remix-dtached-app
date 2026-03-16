@@ -162,9 +162,9 @@ export default function EventManagement() {
   const saveEventEdit = async (id: number) => {
     setSaving(true);
     const payload: Record<string, unknown> = { ...editForm };
-    if (payload.maxTeams) payload.maxTeams = parseInt(payload.maxTeams);
+    if (payload.maxTeams) payload.maxTeams = parseInt(payload.maxTeams as string);
     else delete payload.maxTeams;
-    if (payload.entryFee) payload.entryFee = parseFloat(payload.entryFee);
+    if (payload.entryFee) payload.entryFee = parseFloat(payload.entryFee as string);
     else delete payload.entryFee;
     await fetch(`${API}/events/${id}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

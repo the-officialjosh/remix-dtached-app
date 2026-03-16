@@ -12,6 +12,11 @@
 
 import { API_URL } from './api';
 
+interface ApiError extends Error {
+  status?: number;
+  data?: Record<string, unknown>;
+}
+
 // ─── Types ─────────────────────────────────────────────────────────
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
@@ -73,9 +78,9 @@ async function request<T = any>(method: HttpMethod, path: string, options: Reque
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    const error = new Error(errorData.error || errorData.message || `HTTP ${res.status}`);
-    (error as any).status = res.status;
-    (error as any).data = errorData;
+    const error: ApiError = new Error(errorData.error || errorData.message || `HTTP ${res.status}`);
+    error.status = res.status;
+    error.data = errorData;
     throw error;
   }
 
@@ -184,7 +189,7 @@ export const api = {
       request('PUT', `/my/team/requests/${id}/approve`),
     rejectTeamRequest: (id: number) =>
       request('PUT', `/my/team/requests/${id}/reject`),
-    updatePlayerProfile: (playerId: number, body: any) =>
+    updatePlayerProfile: (playerId: number, body: Record<string, unknown>) =>
       request('PUT', `/my/team/players/${playerId}/football-profile`, { body }),
     regenerateInviteCode: () =>
       request('POST', '/my/team/regenerate-invite-code'),
@@ -220,11 +225,11 @@ export const api = {
       request('GET', `/events/${eventId}/packages`),
     getMyRegistrations: () =>
       request('GET', '/events/my-registrations'),
-    registerTeam: (eventId: number, body: any) =>
+    registerTeam: (eventId: number, body: Record<string, unknown>) =>
       request('POST', `/events/${eventId}/register`, { body }),
-    updateTeamRegistration: (eventId: number, body: any) =>
+    updateTeamRegistration: (eventId: number, body: Record<string, unknown>) =>
       request('PUT', `/events/${eventId}/register`, { body }),
-    registerPlayer: (eventId: number, body: any) =>
+    registerPlayer: (eventId: number, body: Record<string, unknown>) =>
       request('POST', `/events/${eventId}/register/player`, { body }),
     getTeamRegistrations: (teamId: number) =>
       request('GET', `/events/team/${teamId}/registrations`),

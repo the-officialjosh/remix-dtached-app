@@ -214,7 +214,7 @@ export default function HomePage({
               </div>
             </div>
             <div className={cn("grid gap-8", publishedEvents.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
-              {publishedEvents.map((event: any, idx: number) => {
+              {publishedEvents.map((event: TournamentEvent, idx: number) => {
                 const eventDate = formatShortDate(event.startDate, event.endDate);
                 const eventCity = event.city || 'Montréal';
                 const rawName = (language === 'fr' && event.nameFr) ? event.nameFr : (event.name || '');

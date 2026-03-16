@@ -1,6 +1,6 @@
 import type { Team, Notification } from '../../types';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X, Grid3X3, UserCheck } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X, Grid3X3, UserCheck, type LucideIcon } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { useAuth } from '../../lib/AuthContext';
@@ -222,9 +222,9 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                       >
                         <item.icon className="w-4 h-4 shrink-0" />
                         <span className="flex-1 text-left truncate">{item.label}</span>
-                        {'badge' in item && (item as any).badge > 0 && (
+                        {'badge' in item && (item as { badge?: number }).badge && (item as { badge?: number }).badge! > 0 && (
                           <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[8px] font-black rounded-full min-w-[18px] text-center">
-                            {(item as any).badge}
+                            {(item as { badge?: number }).badge}
                           </span>
                         )}
                       </button>

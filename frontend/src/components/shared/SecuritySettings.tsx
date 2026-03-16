@@ -99,13 +99,14 @@ export default function SecuritySettings() {
       const options = await api.passkeys.registerBegin();
 
       // Call WebAuthn browser API
+      const userInfo = options.user as { id: string; name: string; displayName: string };
       const publicKeyOptions: PublicKeyCredentialCreationOptions = {
         challenge: Uint8Array.from(atob(options.challenge.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
         rp: options.rp as PublicKeyCredentialRpEntity,
         user: {
-          id: Uint8Array.from(atob((options.user as any).id.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
-          name: (options.user as any).name,
-          displayName: (options.user as any).displayName,
+          id: Uint8Array.from(atob(userInfo.id.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+          name: userInfo.name,
+          displayName: userInfo.displayName,
         },
         pubKeyCredParams: options.pubKeyCredParams as PublicKeyCredentialParameters[],
         timeout: (options.timeout as number) || 60000,

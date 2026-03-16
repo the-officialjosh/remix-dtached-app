@@ -55,7 +55,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
         const adminTeams = adminTeamsRes.ok ? await adminTeamsRes.json() : [];
         const adminGames = adminGamesRes.ok ? await adminGamesRes.json() : [];
 
-        setPlayers(adminPlayers.map((player: any) => ({
+        setPlayers(adminPlayers.map((player: AdminPlayer) => ({
           id: player.id,
           name: [player.firstName, player.lastName].filter(Boolean).join(' '),
           teamName: player.team?.name || '',

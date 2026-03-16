@@ -51,6 +51,7 @@ interface RegisterData {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- intentional: parseUser is the API normalization boundary
 function parseUser(data: any): User {
   return {
     userId: data.user_id ?? data.userId,
@@ -263,7 +264,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const socialLogin = async (provider: 'google') => {
     try {
       // Load Google Identity Services
-      const google = (window as any).google;
+      const google = (window as unknown as { google?: { accounts: { id: { initialize: (opts: Record<string, unknown>) => void; prompt: (cb: (n: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => void) => void; renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void }; oauth2: { initCodeClient: (opts: Record<string, unknown>) => void } } } }).google;
       if (!google?.accounts?.id) {
         throw new Error('Google Sign-In SDK not loaded');
       }
@@ -299,7 +300,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setToken(jwt);
       setUser(parseUser(data));
     } catch (err: unknown) {
-      throw new Error(err.message || 'Google sign-in failed');
+      throw new Error(err instanceof Error ? err.message : 'Google sign-in failed');
     }
   };
 

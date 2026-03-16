@@ -1,6 +1,6 @@
 import type { PaymentTier } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle } from 'lucide-react';
+import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, type LucideIcon } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';

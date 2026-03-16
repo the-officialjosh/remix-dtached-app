@@ -187,11 +187,11 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                   <option value="">{t('game.select_field')}</option>
                   {['Field 1','Field 2','Field 3','Field 4','Field 5'].map(f => <option key={f} value={f}>{f}</option>)}
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.type || '7v7'} onChange={e => setEditingGame({...editingGame, type: e.target.value as any})}>
+                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.type || '7v7'} onChange={e => setEditingGame({...editingGame, type: e.target.value as Game['type']})}>
                   <option value="7v7">7v7</option>
                   <option value="Flag">{t('game.flag')}</option>
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.status || 'scheduled'} onChange={e => setEditingGame({...editingGame, status: e.target.value as any})}>
+                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.status || 'scheduled'} onChange={e => setEditingGame({...editingGame, status: e.target.value as Game['type']})}>
                   <option value="scheduled">{t('game.scheduled')}</option>
                   <option value="live">{t('game.live')}</option>
                   <option value="finished">{t('game.finished')}</option>

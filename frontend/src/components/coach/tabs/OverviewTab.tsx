@@ -189,7 +189,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
               </div>
               {/* Group by division */}
               {Object.entries(
-                rosterPlayers.reduce((acc: Record<string, number>, p: any) => {
+                rosterPlayers.reduce((acc: Record<string, number>, p: Player) => {
                   const div = p.divisionName || p.division_name || 'Unassigned';
                   acc[div] = (acc[div] || 0) + 1;
                   return acc;

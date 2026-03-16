@@ -936,7 +936,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: { p
         </div>
       ) : (
         <div className="space-y-3">
-          {items.map((item: any) => (
+          {items.map((item: { id: string; icon: LucideIcon; color: string; title: string; body: string }) => (
             <div key={item.id} className="p-4 rounded-xl border border-zinc-800 bg-zinc-800/30 flex items-start gap-4">
               <div className="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center shrink-0">
                 <item.icon className={`w-4 h-4 ${item.color}`} />
@@ -955,7 +955,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: { p
 
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 
-function SettingsTab({ player, token, onRefresh }: any) {
+function SettingsTab({ player, token, onRefresh }: { player: Player; token: string | null; onRefresh: () => void }) {
   const { user, refreshUser, changePassword } = useAuth();
   const { t } = useLanguage();
   const [form, setForm] = useState({
@@ -1126,7 +1126,7 @@ function SettingsTab({ player, token, onRefresh }: any) {
   );
 
   const InputField = ({ label, value, onChange, type = 'text', placeholder, icon: Icon, disabled }: {
-    label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; icon?: any; disabled?: boolean;
+    label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; icon?: LucideIcon; disabled?: boolean;
   }) => (
     <div className="space-y-1">
       <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</label>

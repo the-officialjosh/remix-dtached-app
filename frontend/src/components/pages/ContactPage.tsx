@@ -357,7 +357,7 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
                 <div className="space-y-4">
                   <FormSelect id="event-interest" label={t('contact.event_interest')} required value={teamForm.eventInterest} onChange={v => updateTeam('eventInterest', v)}>
                     <option value="">{t('contact.select_event')}</option>
-                    {publishedEvents.map((ev: any) => (
+                    {publishedEvents.map((ev: TournamentEvent) => (
                       <option key={ev.id} value={ev.name}>{ev.name} — {ev.city || 'Montréal'}</option>
                     ))}
                   </FormSelect>

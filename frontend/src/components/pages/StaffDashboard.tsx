@@ -240,7 +240,7 @@ export default function StaffDashboard() {
                 <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_recent')}</p>
               ) : (
                 <div className="space-y-2">
-                  {recentActivity.slice(0, 8).map((item: any, i: number) => (
+                  {recentActivity.slice(0, 8).map((item: { type: string; message: string; time?: string }, i: number) => (
                     <div key={i} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
                       <div className="min-w-0">
                         <p className="text-xs text-white font-bold truncate">{item.name}</p>
@@ -265,7 +265,7 @@ export default function StaffDashboard() {
                 <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_applications')}</p>
               ) : (
                 <div className="space-y-2">
-                  {coachApps.slice(0, 8).map((app: any) => (
+                  {coachApps.slice(0, 8).map((app: { id: number; firstName?: string; lastName?: string; email?: string; createdAt?: string }) => (
                     <div key={app.id} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
                       <div className="min-w-0">
                         <p className="text-xs text-white font-bold truncate">{app.fullName}</p>
@@ -335,7 +335,7 @@ export default function StaffDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {filteredPlayers.map((p: any) => (
+                {filteredPlayers.map((p: Player) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-2 text-white font-medium">{p.firstName} {p.lastName}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.team || '—'}</td>
@@ -384,7 +384,7 @@ export default function StaffDashboard() {
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredTeams.map((tm: any) => (
+            {filteredTeams.map((tm: Team) => (
               <div key={tm.id} className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-4 space-y-3">
                 <div className="flex items-center gap-3">
                   {tm.logoUrl ? (
@@ -433,7 +433,7 @@ export default function StaffDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {games.map((g: any) => (
+                {games.map((g: Game) => (
                   <tr key={g.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-2 text-white font-medium">{g.homeTeam || '—'}</td>
                     <td className="py-3 px-2 text-center text-white font-black">{g.homeScore ?? 0} - {g.awayScore ?? 0}</td>

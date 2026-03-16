@@ -45,6 +45,9 @@ export interface Player {
   lastName?: string;
   divisionName?: string;
   division?: string;
+  province?: string;
+  jerseyNumber?: number;
+  photoUrl?: string;
   emergencyContact?: string;
   emergencyPhone?: string;
 }
@@ -305,6 +308,7 @@ export interface EventRegistration {
   registeredVia?: string;
   divisionName?: string;
   packageName?: string;
+  userName?: string;
   createdAt?: string;
 }
 
@@ -315,6 +319,7 @@ export interface Division {
   name: string;
   description?: string;
   maxTeams?: number;
+  ageGroup?: string;
 }
 
 export interface Field {
@@ -322,13 +327,18 @@ export interface Field {
   name: string;
   location?: string;
   capacity?: number;
+  surfaceType?: string;
 }
 
 export interface EventPackage {
   id: number;
   name: string;
+  nameFr?: string;
   description?: string;
+  descriptionFr?: string;
+  price?: number;
   priceCents?: number;
+  includes?: string;
   maxSlots?: number;
   active?: boolean;
 }

@@ -6,6 +6,11 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import type { Player, TeamStandings } from '../../types';
 
+/** Safely access a dynamic stat key on a Player */
+function playerStat(p: Player, key: string): number {
+  return ((p as unknown as Record<string, unknown>)[key] as number) || 0;
+}
+
 interface LeaderboardPageProps {
   players: Player[];
   teams: TeamStandings[];
@@ -228,7 +233,7 @@ export default function LeaderboardPage({
       {/* Stat Category Leader Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {STAT_CATS.map((cat, i) => {
-          const sorted = [...players].sort((a, b) => ((b as any)[cat.key] || 0) - ((a as any)[cat.key] || 0));
+          const sorted = [...players].sort((a, b) => playerStat(b, cat.key) - playerStat(a, cat.key));
           const leader = sorted[0];
           return (
             <motion.div
@@ -245,14 +250,14 @@ export default function LeaderboardPage({
               <div className="relative p-4">
                 <div className="flex items-center justify-between mb-3">
                   <cat.icon className={cn("w-5 h-5", cat.text)} />
-                  {leader && (leader as any)[cat.key] > 0 && (
+                  {leader && playerStat(leader, cat.key) > 0 && (
                     <span className={cn("text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-zinc-800/60 border border-zinc-700/30", cat.text)}>#1</span>
                   )}
                 </div>
                 <p className="text-[8px] font-black uppercase tracking-[0.15em] text-zinc-500 mb-1">{cat.label}</p>
                 {leader ? (
                   <>
-                    <p className={cn("text-2xl font-mono font-black", (leader as any)[cat.key] > 0 ? 'text-white' : 'text-zinc-600')}>{(leader as any)[cat.key] || 0}</p>
+                    <p className={cn("text-2xl font-mono font-black", playerStat(leader, cat.key) > 0 ? 'text-white' : 'text-zinc-600')}>{playerStat(leader, cat.key)}</p>
                     <p className="text-[10px] text-zinc-400 truncate mt-1 font-medium">{leader.name}</p>
                   </>
                 ) : (
@@ -267,9 +272,9 @@ export default function LeaderboardPage({
       {/* Full Rankings by Category */}
       {STAT_CATS.map((section) => {
         const isExpanded = expandedCategories[section.key] ?? false;
-        const sorted = [...players].sort((a, b) => ((b as any)[section.key] || 0) - ((a as any)[section.key] || 0));
+        const sorted = [...players].sort((a, b) => playerStat(b, section.key) - playerStat(a, section.key));
         const visiblePlayers = isExpanded ? sorted : sorted.slice(0, 5);
-        if (sorted.every(p => !(p as any)[section.key])) return null;
+        if (sorted.every(p => !playerStat(p, section.key))) return null;
         return (
           <motion.div key={section.key} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
             <div className="flex items-center justify-between">
@@ -310,7 +315,7 @@ export default function LeaderboardPage({
                     <p className="text-sm font-bold text-white truncate group-hover/row:text-yellow-400 transition-colors">{p.name}</p>
                     <p className="text-[10px] text-zinc-500">{p.teamName || 'Free Agent'} • {p.position}</p>
                   </div>
-                  <p className={cn("text-xl font-mono font-black", section.text)}>{(p as any)[section.key] || 0}</p>
+                  <p className={cn("text-xl font-mono font-black", section.text)}>{playerStat(p, section.key)}</p>
                 </motion.div>
               ))}
             </div>
