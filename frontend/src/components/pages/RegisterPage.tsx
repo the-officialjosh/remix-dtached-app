@@ -48,8 +48,8 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
     setGoogleLoading(true);
     try {
       await socialLogin('google');
-    } catch (err: any) {
-      setError(err.message || 'Google sign-up failed');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Google sign-up failed');
     } finally {
       setGoogleLoading(false);
     }
@@ -84,8 +84,8 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
           }
         }
       }
-    } catch (err: any) {
-      setError(err.message || t('auth.registration_failed'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('auth.registration_failed'));
     } finally {
       setLoading(false);
     }

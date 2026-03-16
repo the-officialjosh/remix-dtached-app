@@ -16,7 +16,7 @@ type StaffTab = 'overview' | 'players' | 'teams' | 'games' | 'settings';
 
 /* ─── Stat Card ─── */
 function StatCard({ label, value, icon: Icon, color, onClick }: {
-  label: string; value: number | string; icon: any; color: string; onClick?: () => void;
+  label: string; value: number | string; icon: LucideIcon; color: string; onClick?: () => void;
 }) {
   return (
     <button

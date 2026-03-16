@@ -30,8 +30,8 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     setLoading(true);
     try {
       await socialLogin('google');
-    } catch (err: any) {
-      setError(err.message || 'Google sign-in failed');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed');
     } finally {
       setLoading(false);
     }
@@ -66,8 +66,8 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
 
       // Normal login — use AuthContext
       await login(email, password);
-    } catch (err: any) {
-      setError(err.message || t('auth.login_failed'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('auth.login_failed'));
     } finally {
       setLoading(false);
     }
@@ -83,8 +83,8 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
         localStorage.setItem('dtached_token', (data as any).token);
         window.location.reload();
       }
-    } catch (err: any) {
-      setError(err.message || 'Invalid 2FA code');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid 2FA code');
     } finally {
       setTfaLoading(false);
     }
@@ -124,9 +124,9 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
         localStorage.setItem('dtached_token', result.token);
         window.location.reload();
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err.name !== 'NotAllowedError') {
-        setError(err.message || 'Passkey login failed');
+        setError(err instanceof Error ? err.message : 'Passkey login failed');
       }
     } finally {
       setLoading(false);

@@ -70,7 +70,7 @@ export async function uploadImage(file: File): Promise<string> {
 
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || 'Upload failed');
-  } catch (e: any) {
+  } catch (e: unknown) {
     // Network error — fall back to base64
     if (e.message === 'Upload failed') throw e;
     return fileToBase64(file);

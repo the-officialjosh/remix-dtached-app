@@ -1,3 +1,4 @@
+import type { Team, Player, TeamStaffMember } from '../../../types';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CreditCard, Download, Receipt, CheckSquare, Square } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
@@ -6,7 +7,7 @@ import PaymentConfirmModal from '../../shared/PaymentConfirmModal';
 
 type PaymentTab = 'cards' | 'events' | 'history';
 
-export default function PaymentsTab({ team }: { team: any }) {
+export default function PaymentsTab({ team }: { team: Team }) {
   const [subTab, setSubTab] = useState<PaymentTab>('cards');
   const [summary, setSummary] = useState<any>(null);
   const [tiers, setTiers] = useState<any[]>([]);
@@ -45,7 +46,7 @@ export default function PaymentsTab({ team }: { team: any }) {
       })
       .catch((err: any) => {
         if (cancelled) return;
-        setError(err.message || 'Failed to load payment data');
+        setError(err instanceof Error ? err.message : 'Failed to load payment data');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -90,8 +91,8 @@ export default function PaymentsTab({ team }: { team: any }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
       if (data.url) { window.location.href = data.url; return; }
-    } catch (err: any) {
-      setError(err.message || 'Unable to start checkout');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start checkout');
     } finally {
       setCheckoutLoading(false);
     }
@@ -134,8 +135,8 @@ export default function PaymentsTab({ team }: { team: any }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
       if (data.url) { window.location.href = data.url; return; }
-    } catch (err: any) {
-      setError(err.message || 'Unable to start checkout');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start checkout');
     } finally {
       setCheckoutLoading(false);
     }
@@ -154,7 +155,7 @@ export default function PaymentsTab({ team }: { team: any }) {
     if (selectedCardPlayerIds.size === unverifiedPlayers.length) {
       setSelectedCardPlayerIds(new Set());
     } else {
-      setSelectedCardPlayerIds(new Set(unverifiedPlayers.map((p: any) => Number(p.id))));
+      setSelectedCardPlayerIds(new Set(unverifiedPlayers.map(( p: Player) => Number(p.id))));
     }
   };
 
@@ -293,7 +294,7 @@ export default function PaymentsTab({ team }: { team: any }) {
           )}
 
           {subTab === 'events' && (() => {
-            const teamEntryPayments = sortedPayments.filter((p: any) => (p.paymentType || p.payment_type) === 'TEAM_ENTRY');
+            const teamEntryPayments = sortedPayments.filter(( p: Player) => (p.paymentType || p.payment_type) === 'TEAM_ENTRY');
 
             return (
               <div className="space-y-4">
@@ -355,8 +356,8 @@ export default function PaymentsTab({ team }: { team: any }) {
                                   const data = await res.json().catch(() => ({}));
                                   if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
                                   if (data.url) window.location.href = data.url;
-                                } catch (err: any) {
-                                  setError(err.message || 'Unable to start checkout');
+                                } catch (err: unknown) {
+                                  setError(err instanceof Error ? err.message : 'Unable to start checkout');
                                 } finally {
                                   setCheckoutLoading(false);
                                 }

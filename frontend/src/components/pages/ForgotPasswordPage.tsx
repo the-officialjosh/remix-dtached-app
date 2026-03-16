@@ -30,8 +30,8 @@ export default function ForgotPasswordPage({ onBack }: ForgotPasswordPageProps) 
         throw new Error(data.message || 'Request failed');
       }
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setLoading(false);
     }

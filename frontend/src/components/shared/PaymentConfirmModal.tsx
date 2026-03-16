@@ -28,8 +28,8 @@ export default function PaymentConfirmModal({
     setError('');
     try {
       await onConfirm();
-    } catch (err: any) {
-      setError(err.message || 'Payment failed. Please try again.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Payment failed. Please try again.');
       setLoading(false);
     }
   };

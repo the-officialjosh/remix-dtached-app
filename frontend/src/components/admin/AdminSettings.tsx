@@ -22,7 +22,7 @@ function ToggleRow({ label, desc, value, onToggle }: { label: string; desc?: str
   );
 }
 
-function SectionHeader({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) {
+function SectionHeader({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) {
   return (
     <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
       <Icon className="w-5 h-5 text-yellow-500" />
@@ -277,8 +277,8 @@ export default function AdminSettings() {
                 await changePassword(pw.current, pw.next);
                 setPw({ current: '', next: '', confirm: '' });
                 setPwMsg({ text: 'Password updated', ok: true });
-              } catch (err: any) {
-                setPwMsg({ text: err.message || 'Failed', ok: false });
+              } catch (err: unknown) {
+                setPwMsg({ text: err instanceof Error ? err.message : 'Failed', ok: false });
               }
               setPwSaving(false);
             }}

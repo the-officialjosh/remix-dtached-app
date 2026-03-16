@@ -1,3 +1,4 @@
+import type { Team, Player, TeamStaffMember } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { CalendarCheck, ArrowRight, ShieldCheck, AlertTriangle, MapPin, DollarSign, Users, Check, ChevronLeft, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
@@ -11,7 +12,7 @@ interface TeamDivision {
   playerInviteCode?: string;
 }
 
-export default function EventsTab({ team }: { team: any }) {
+export default function EventsTab({ team }: { team: Team }) {
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeEvent, setActiveEvent] = useState<any>(null);
@@ -79,15 +80,15 @@ export default function EventsTab({ team }: { team: any }) {
   const fullRoster = team.roster || [];
   // Filter roster by selected division
   const roster = selectedDivisionId
-    ? fullRoster.filter((p: any) => {
+    ? fullRoster.filter(( p: Player) => {
         const divName = p.divisionName || p.division_name || '';
         const selDiv = divisions.find(d => d.id === selectedDivisionId);
         return selDiv && divName.toLowerCase() === selDiv.name.toLowerCase();
       })
     : fullRoster;
 
-  const unverified = roster.filter((p: any) => !p.isVerified && !p.isVerified);
-  const verified = roster.filter((p: any) => p.isVerified || p.isVerified);
+  const unverified = roster.filter(( p: Player) => !p.isVerified && !p.isVerified);
+  const verified = roster.filter(( p: Player) => p.isVerified || p.isVerified);
 
   const getRegistration = (eventId: number) =>
     registrations.find((r: any) => r.eventId === eventId || r.event_id === eventId);
@@ -180,7 +181,7 @@ export default function EventsTab({ team }: { team: any }) {
     setAssignedPlayers([]);
     if (divId) {
       const selDiv = divisions.find(d => d.id === divId);
-      const divRoster = fullRoster.filter((p: any) => {
+      const divRoster = fullRoster.filter(( p: Player) => {
         const divName = p.divisionName || p.division_name || '';
         return selDiv && divName.toLowerCase() === selDiv.name.toLowerCase();
       });
@@ -384,7 +385,7 @@ export default function EventsTab({ team }: { team: any }) {
                             <div>
                               <p className={`text-sm font-bold ${selectedDivisionId === div.id ? 'text-yellow-500' : 'text-white'}`}>{div.name}</p>
                               <p className="text-[10px] text-zinc-500">
-                                {fullRoster.filter((p: any) => {
+                                {fullRoster.filter(( p: Player) => {
                                   const dn = p.divisionName || p.division_name || '';
                                   return dn.toLowerCase() === div.name.toLowerCase();
                                 }).length} players
@@ -419,7 +420,7 @@ export default function EventsTab({ team }: { team: any }) {
                   </p>
                   {roster.length > 0 && (
                     <div className="max-h-48 overflow-y-auto space-y-1 bg-zinc-800/50 rounded-lg p-3">
-                      {roster.map((p: any) => (
+                      {roster.map(( p: Player) => (
                         <div key={p.id} className="flex items-center justify-between text-sm py-1 border-b border-zinc-800/30 last:border-0">
                           <span className="text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
                           <span className={`text-[10px] font-bold uppercase ${(p.isVerified || p.isVerified) ? 'text-green-400' : 'text-red-400'}`}>
@@ -451,7 +452,7 @@ export default function EventsTab({ team }: { team: any }) {
                     </div>
                   ) : (
                     <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3">
-                      {unverified.map((p: any) => (
+                      {unverified.map(( p: Player) => (
                         <label key={p.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800 cursor-pointer transition-colors">
                           <div className="flex items-center gap-3">
                             <input
@@ -504,7 +505,7 @@ export default function EventsTab({ team }: { team: any }) {
                     Select which players from your {selectedDivisionName || ''} roster will participate ({assignedPlayers.length}/{slotCount} slots assigned).
                   </p>
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3 max-h-64 overflow-y-auto">
-                    {roster.map((p: any) => {
+                    {roster.map(( p: Player) => {
                       // Clash detection: check if player is assigned to another event registration
                       const otherEvents = registrations.filter((r: any) =>
                         (r.eventId || r.event_id) !== activeEvent?.id &&

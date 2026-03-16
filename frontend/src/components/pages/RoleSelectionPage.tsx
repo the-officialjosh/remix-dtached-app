@@ -15,8 +15,8 @@ export default function RoleSelectionPage() {
     const assign = async () => {
       try {
         await selectRole('PLAYER');
-      } catch (err: any) {
-        setError(err.message || t('role.failed'));
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : t('role.failed'));
         setLoading(false);
       }
     };

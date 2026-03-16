@@ -1,3 +1,4 @@
+import type { Team } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
@@ -6,7 +7,7 @@ import { formatRole } from '../../../lib/utils';
 import SecuritySettings from '../../shared/SecuritySettings';
 
 /* ─── Shared UI Components ─── */
-const SectionHeader = ({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) => (
+const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) => (
   <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
     <Icon className="w-5 h-5 text-yellow-500" />
     <div>
@@ -87,8 +88,8 @@ function ProfileSection({ user, token, onSaved }: { user: any; token: string | n
       }
       await onSaved();
       setSaved(true);
-    } catch (err: any) {
-      setError(err.message || 'Failed to save profile');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save profile');
     } finally {
       setSaving(false);
     }
@@ -114,7 +115,7 @@ function ProfileSection({ user, token, onSaved }: { user: any; token: string | n
 }
 
 /* ─── Main Settings Tab ─── */
-export default function SettingsTab({ team }: { team: any }) {
+export default function SettingsTab({ team }: { team: Team }) {
   const { user, token, refreshUser, changePassword } = useAuth();
 
   // ─── Notification State ───
@@ -159,8 +160,8 @@ export default function SettingsTab({ team }: { team: any }) {
       if (!res.ok) throw new Error('Failed to save');
       await refreshUser();
       setNotifSaved(true);
-    } catch (err: any) {
-      setNotifError(err.message || 'Failed to save notification settings');
+    } catch (err: unknown) {
+      setNotifError(err instanceof Error ? err.message : 'Failed to save notification settings');
     } finally {
       setNotifSaving(false);
     }
@@ -175,8 +176,8 @@ export default function SettingsTab({ team }: { team: any }) {
       await changePassword(pw.current, pw.new);
       setPw({ current: '', new: '', confirm: '' });
       setPwSaved(true);
-    } catch (err: any) {
-      setPwError(err.message || 'Failed to update password');
+    } catch (err: unknown) {
+      setPwError(err instanceof Error ? err.message : 'Failed to update password');
     } finally {
       setPwSaving(false);
     }
@@ -196,8 +197,8 @@ export default function SettingsTab({ team }: { team: any }) {
       if (!res.ok) throw new Error(data.message || 'Failed to join team');
       setJoinSuccess(data.message || 'Joined team! Reload to see it in your team switcher.');
       setTagInput('');
-    } catch (err: any) {
-      setJoinError(err.message || 'Failed to join team');
+    } catch (err: unknown) {
+      setJoinError(err instanceof Error ? err.message : 'Failed to join team');
     } finally {
       setJoining(false);
     }
@@ -278,7 +279,7 @@ export default function SettingsTab({ team }: { team: any }) {
 }
 
 /* ─── Danger Zone Component ─── */
-function DangerZone({ team, token }: { team: any; token: string | null }) {
+function DangerZone({ team, token }: { team: Team; token: string | null }) {
   const [staffList, setStaffList] = useState<any[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState<number | null>(null);
   const [transferConfirm, setTransferConfirm] = useState('');
@@ -311,8 +312,8 @@ function DangerZone({ team, token }: { team: any; token: string | null }) {
       setTransferMsg({ text: 'Leadership transferred. You are now an assistant.', ok: true });
       setTransferConfirm('');
       setSelectedStaffId(null);
-    } catch (err: any) {
-      setTransferMsg({ text: err.message || 'Failed to transfer', ok: false });
+    } catch (err: unknown) {
+      setTransferMsg({ text: err instanceof Error ? err.message : 'Failed to transfer', ok: false });
     } finally {
       setTransferring(false);
     }
@@ -331,7 +332,7 @@ function DangerZone({ team, token }: { team: any; token: string | null }) {
       if (!res.ok) throw new Error(data.message || 'Failed to archive team');
       setArchiveMsg({ text: 'Team archived. Contact an admin to restore it.', ok: true });
       setArchiveConfirm('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       setArchiveMsg({ text: err.message || 'Failed to archive', ok: false });
     } finally {
       setArchiving(false);

@@ -298,7 +298,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('dtached_token', jwt);
       setToken(jwt);
       setUser(parseUser(data));
-    } catch (err: any) {
+    } catch (err: unknown) {
       throw new Error(err.message || 'Google sign-in failed');
     }
   };

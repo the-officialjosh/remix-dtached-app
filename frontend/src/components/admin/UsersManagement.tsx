@@ -283,7 +283,7 @@ export default function UsersManagement() {
             {selectedUser.role !== 'ADMIN' && (
               <button
                 onClick={async () => {
-                  try { await auth.impersonate(selectedUser.id); } catch (e: any) { showToast(e.message || 'Impersonation failed', 'error'); }
+                  try { await auth.impersonate(selectedUser.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : 'Impersonation failed', 'error'); }
                 }}
                 className="flex items-center gap-1 px-3 py-1.5 bg-purple-500/10 text-purple-400 text-[10px] font-bold uppercase rounded-lg hover:bg-purple-500/20"
               >
@@ -390,7 +390,7 @@ export default function UsersManagement() {
                     {u.role !== 'ADMIN' && (
                       <button
                         onClick={async () => {
-                          try { await auth.impersonate(u.id); } catch (e: any) { showToast(e.message || 'Failed', 'error'); }
+                          try { await auth.impersonate(u.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : 'Failed', 'error'); }
                         }}
                         className="px-2 py-1 text-[9px] font-bold uppercase rounded-lg bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 transition-all"
                         title="Impersonate this user"

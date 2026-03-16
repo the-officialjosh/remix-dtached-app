@@ -1,3 +1,4 @@
+import type { Player } from '../../types';
 import React, { useState, useEffect } from 'react';
 import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
@@ -24,7 +25,7 @@ export default function RevenuePanel() {
     ]).then(([rev, pays, allPlayers]) => {
       setSummary(rev);
       setPayments(pays);
-      setUnpaidPlayers((allPlayers || []).filter((p: any) => !p.isVerified && !p.isVerified));
+      setUnpaidPlayers((allPlayers || []).filter(( p: Player) => !p.isVerified && !p.isVerified));
       setLoading(false);
     }).catch(() => setLoading(false));
   }, [token]);
@@ -96,7 +97,7 @@ export default function RevenuePanel() {
                 </tr>
               </thead>
               <tbody>
-                {unpaidPlayers.map((p: any) => (
+                {unpaidPlayers.map(( p: Player) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-4 text-sm font-bold text-white">
                       {p.firstName || ''} {p.lastName || ''}
@@ -149,7 +150,7 @@ export default function RevenuePanel() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((p: any) => (
+                {filtered.map(( p: Player) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-4 text-xs text-zinc-400 font-mono">#{p.id}</td>
                     <td className="py-3 px-4">

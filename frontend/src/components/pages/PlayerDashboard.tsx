@@ -458,8 +458,8 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
       }
       const data = await res.json();
       setJoinMsg(data.message || 'Joined team!');
-    } catch (err: any) {
-      setJoinError(err.message || 'Failed to join team');
+    } catch (err: unknown) {
+      setJoinError(err instanceof Error ? err.message : 'Failed to join team');
     }
     setJoining(false);
   };
@@ -478,7 +478,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || data.error || 'Invalid team tag');
       setStaffMsg(data.message || 'Joined as staff!');
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStaffError(err.message || 'Failed to join as staff');
     }
     setStaffJoining(false);
@@ -661,8 +661,8 @@ function EventsTab({ registrations, token }: { registrations: any[]; token: stri
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
       if (data.url) { window.location.href = data.url; return; }
-    } catch (err: any) {
-      setError(err.message || 'Unable to start checkout');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start checkout');
     } finally {
       setPayingId(null);
     }
@@ -770,8 +770,8 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
         return;
       }
       onRefresh();
-    } catch (err: any) {
-      setError(err.message || 'Unable to start checkout');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start checkout');
     } finally {
       setProcessing(false);
     }
@@ -1024,8 +1024,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       try {
         const url = await uploadImage(file);
         setPhotoPreview(url);
-      } catch (err: any) {
-        setError(err.message || 'Failed to upload photo');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to upload photo');
       }
     }
   };
@@ -1036,8 +1036,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       try {
         const url = await uploadImage(file);
         setPlayerPhotoPreview(url);
-      } catch (err: any) {
-        setError(err.message || 'Failed to upload player photo');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to upload player photo');
       }
     }
   };
@@ -1079,8 +1079,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       setSaved(true);
       await refreshUser();
       onRefresh();
-    } catch (err: any) {
-      setError(err.message || 'Failed to save profile');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save profile');
     } finally {
       setSaving(false);
     }
@@ -1106,7 +1106,7 @@ function SettingsTab({ player, token, onRefresh }: any) {
       await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPasswordSaved(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setPasswordError(err.message || 'Failed to update password');
     } finally {
       setPasswordSaving(false);
@@ -1114,7 +1114,7 @@ function SettingsTab({ player, token, onRefresh }: any) {
   };
 
   // ─── Reusable Components (matches admin style) ───
-  const SectionHeader = ({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) => (
+  const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) => (
     <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
       <Icon className="w-5 h-5 text-yellow-500" />
       <div>
@@ -1500,8 +1500,8 @@ function ProfileSetupForm({ onComplete }: { onComplete: () => void }) {
         throw new Error(data.message || data.error || 'Failed to create profile');
       }
       onComplete();
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setSaving(false);
     }

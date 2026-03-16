@@ -127,8 +127,8 @@ export default function SecuritySettings() {
 
       setMessage({ text: 'Passkey registered!', success: true });
       loadData();
-    } catch (err: any) {
-      setMessage({ text: err.message || 'Passkey registration failed', success: false });
+    } catch (err: unknown) {
+      setMessage({ text: err instanceof Error ? err.message : 'Passkey registration failed', success: false });
     }
   };
 

@@ -1,3 +1,4 @@
+import type { Team } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { Edit3, Save, Shield, AlertTriangle, Users, Trash2, ArrowRightLeft } from 'lucide-react';
 import { API_URL as API, uploadImage } from '../../../lib/api';
@@ -5,7 +6,7 @@ import { formatStaffRole } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 
-export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () => void }) {
+export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () => void }) {
   const { t } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -89,7 +90,7 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
       const url = await uploadImage(file);
       setProfileForm((prev) => ({ ...prev, logoUrl: url }));
       setSaveMessage('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSaveMessage(err.message || 'Failed to upload logo');
     }
   };
@@ -117,7 +118,7 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
       setEditing(false);
       setSaveMessage('Team profile updated.');
       onUpdate();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSaveMessage(err.message || 'Failed to update team profile');
     } finally {
       setSaving(false);

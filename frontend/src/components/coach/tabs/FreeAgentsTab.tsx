@@ -1,10 +1,11 @@
+import type { Team } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 
-export default function FreeAgentsTab({ team }: { team: any }) {
+export default function FreeAgentsTab({ team }: { team: Team }) {
   const { t } = useLanguage();
   const [agents, setAgents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -57,7 +58,7 @@ export default function FreeAgentsTab({ team }: { team: any }) {
         throw new Error(data.message || 'Failed to send request');
       }
       setTagSent(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setTagError(err.message || 'Failed to send request');
     }
     setTagSending(false);

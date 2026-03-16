@@ -1,10 +1,11 @@
+import type { Team, Player, TeamStaffMember } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Users, UserPlus, UserCog, ChevronRight, Calendar, CalendarCheck, AlertTriangle, Search, Edit3, Ticket, Bell, CreditCard, CheckCircle } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { formatStaffRole } from '../../../lib/utils';
 
-export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: any, pendingJoins: any[], onNavigate: (tab: any) => void }) {
+export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: Team, pendingJoins: any[], onNavigate: (tab: any) => void }) {
   if (!team) return null;
 
   const { token } = useAuth();
@@ -37,8 +38,8 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   }, [token]);
 
   // Derived operational metrics
-  const unverifiedCount = rosterPlayers.filter((p: any) => !(p.isVerified || p.isVerified)).length;
-  const unconfirmedJerseys = rosterPlayers.filter((p: any) => !(p.jerseyConfirmed || p.jerseyConfirmed)).length;
+  const unverifiedCount = rosterPlayers.filter(( p: Player) => !(p.isVerified || p.isVerified)).length;
+  const unconfirmedJerseys = rosterPlayers.filter(( p: Player) => !(p.jerseyConfirmed || p.jerseyConfirmed)).length;
   const outstandingBalance = paymentSummary?.outstandingBalance ?? paymentSummary?.outstanding_balance ?? 0;
 
   return (
@@ -150,7 +151,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
             <p className="text-xs text-zinc-600 italic">{staffLoaded ? 'No staff assigned yet' : 'Loading staff...'}</p>
           ) : (
             <div className="space-y-2">
-              {staffList.map((s: any) => (
+              {staffList.map(( s: TeamStaffMember) => (
                 <div key={s.id} className="flex items-center justify-between bg-zinc-800/50 px-3 py-2 rounded-xl">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center">
@@ -179,11 +180,11 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
             <div className="space-y-1">
               <div className="flex gap-4 text-sm mb-2">
                 <span className="text-green-400 font-bold">
-                  {rosterPlayers.filter((p: any) => p.isVerified || p.isVerified).length} Verified
+                  {rosterPlayers.filter(( p: Player) => p.isVerified || p.isVerified).length} Verified
                 </span>
                 <span className="text-zinc-400">·</span>
                 <span className="text-red-400 font-bold">
-                  {rosterPlayers.filter((p: any) => !p.isVerified && !p.isVerified).length} Unverified
+                  {rosterPlayers.filter(( p: Player) => !p.isVerified && !p.isVerified).length} Unverified
                 </span>
               </div>
               {/* Group by division */}
@@ -256,7 +257,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   );
 }
 
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: any; color: string }) {
+function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: LucideIcon; color: string }) {
   return (
     <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4 text-center">
       <Icon className={`w-5 h-5 mx-auto mb-1.5 ${color}`} />

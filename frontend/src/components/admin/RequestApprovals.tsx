@@ -35,8 +35,8 @@ export default function RequestApprovals() {
       if (!res.ok) throw new Error(`Failed to ${action} request`);
       showToast(`Request ${action}d successfully`);
       setRequests(prev => prev.filter(r => r.id !== id));
-    } catch (e: any) {
-      showToast(e.message || `Failed to ${action} request`, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : `Failed to ${action} request`, 'error');
     }
     setActionLoading(null);
   };

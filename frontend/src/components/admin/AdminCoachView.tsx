@@ -11,7 +11,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 
 type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
 
-const TABS: { key: Tab; label: string; icon: any }[] = [
+const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'profile', label: 'Team Profile', icon: Edit3 },
   { key: 'invite', label: 'Invite Code', icon: Ticket },
@@ -23,7 +23,7 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
-import type { Player } from '../../types';
+import type { Player, TeamStaffMember } from '../../types';
 import { useAuth } from '../../lib/AuthContext';
 
 export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
@@ -438,11 +438,11 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               )}
 
               {/* Unverified players alert */}
-              {(team?.roster || []).filter((p: any) => !(p.isVerified)).length > 0 && (
+              {(team?.roster || []).filter(( p: Player) => !(p.isVerified)).length > 0 && (
                 <div className="flex items-center justify-between bg-amber-500/5 border border-amber-500/20 px-4 py-3 rounded-xl">
                   <span className="text-sm text-amber-400 font-bold">
                     <AlertTriangle className="w-4 h-4 inline mr-2" />
-                    {(team?.roster || []).filter((p: any) => !(p.isVerified)).length} player{(team?.roster || []).filter((p: any) => !(p.isVerified)).length !== 1 ? 's' : ''} awaiting verification
+                    {(team?.roster || []).filter(( p: Player) => !(p.isVerified)).length} player{(team?.roster || []).filter(( p: Player) => !(p.isVerified)).length !== 1 ? 's' : ''} awaiting verification
                   </span>
                 </div>
               )}
@@ -460,7 +460,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                   <p className="text-xs text-zinc-600 italic">No staff loaded yet</p>
                 ) : (
                   <div className="space-y-2">
-                    {staffList.map((s: any) => (
+                    {staffList.map(( s: TeamStaffMember) => (
                       <div key={s.id} className="flex items-center justify-between bg-zinc-800/50 px-3 py-2 rounded-xl">
                         <div className="flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center">
@@ -702,7 +702,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               </div>
             ) : (
               <div className="space-y-2">
-                {(team.roster || []).map((p: any) => (
+                {(team.roster || []).map(( p: Player) => (
                   <div key={p.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl group">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center text-[10px] font-bold text-zinc-400">
@@ -909,7 +909,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               <div className="text-center py-12"><UserCog className="w-12 h-12 text-zinc-700 mx-auto mb-3" /><p className="text-zinc-500 text-sm">No staff members yet.</p></div>
             ) : (
               <div className="space-y-3">
-                {staffList.map((s: any) => {
+                {staffList.map(( s: TeamStaffMember) => {
                   const isMe = s.userId === user?.id;
                   const roleLabel = formatStaffRole(s.role);
                   const roleColor = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
@@ -1039,7 +1039,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
 // --- Sub-components ---
 
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: any; color: string }) {
+function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: LucideIcon; color: string }) {
   return (
     <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4 text-center">
       <Icon className={`w-5 h-5 mx-auto mb-1.5 ${color}`} />

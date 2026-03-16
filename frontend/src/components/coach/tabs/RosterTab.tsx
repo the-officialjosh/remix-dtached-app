@@ -1,10 +1,11 @@
+import type { Team, Player, TeamStaffMember } from '../../../types';
 import React, { useState } from 'react';
 import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 
-export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
+export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
   if (!team) return null;
 
   const rosterCount = team.roster?.length || 0;
@@ -37,7 +38,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
     } else showToast('Failed to release player', 'error');
   };
 
-  const startEdit = (p: any) => {
+  const startEdit = ( p: Player) => {
     setEditingId(p.id);
     setEditPosition(p.teamPosition || p.team_position || p.position || '');
     setEditNumber(p.number?.toString() || '');
@@ -53,7 +54,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
     // Duplicate jersey number check
     if (editNumber) {
       const num = parseInt(editNumber);
-      const dup = (team.roster || []).find((p: any) => p.id !== playerId && p.number === num);
+      const dup = (team.roster || []).find(( p: Player) => p.id !== playerId && p.number === num);
       if (dup) {
         const dupName = dup.name || `${dup.firstName || dup.firstName || ''} ${dup.lastName || dup.lastName || ''}`.trim();
         showToast(`#${num} is already assigned to ${dupName}`, 'error');
@@ -177,7 +178,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
                 </tr>
               </thead>
               <tbody>
-                {sortedRoster.map((p: any) => (
+                {sortedRoster.map(( p: Player) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="px-4 py-3">
                       <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.firstName || ''} ${p.lastName || p.lastName || ''}`}</p>

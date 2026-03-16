@@ -1,3 +1,4 @@
+import type { Team } from '../../types';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X, Grid3X3, UserCheck } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
@@ -19,7 +20,7 @@ import DivisionManager from './DivisionManager';
 
 export type CoachTab = 'overview' | 'team' | 'roster' | 'requests' | 'freeagents' | 'events' | 'payments' | 'settings' | 'memberships' | 'divisions';
 
-const TABS: { key: CoachTab; label: string; icon: any }[] = [
+const TABS: { key: CoachTab; label: string; icon: LucideIcon }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'team', label: 'Team', icon: Shield },
   { key: 'roster', label: 'Roster', icon: Users },
@@ -36,12 +37,12 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Multi-team state
-  const [teams, setTeams] = useState<any[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Scoped team data
-  const [team, setTeam] = useState<any>(null);
+  const [team, setTeam] = useState<Team | null>(null);
   const [pendingJoins, setPendingJoins] = useState<any[]>([]);
 
   // Derive staff role from teams list

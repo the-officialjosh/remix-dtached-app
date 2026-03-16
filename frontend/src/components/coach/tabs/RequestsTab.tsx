@@ -1,3 +1,4 @@
+import type { Team } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
@@ -5,7 +6,7 @@ import { approvalStatusClasses } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 
-export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: any, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
+export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: Team, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
   const [subTab, setSubTab] = useState<'incoming' | 'outgoing'>('incoming');
   const { token } = useAuth();
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
@@ -44,8 +45,8 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
       setConfirmAction(null);
       showToast(action === 'approve' ? 'Player approved and added to roster' : 'Request declined');
       onUpdate();
-    } catch (err: any) {
-      showToast(err.message || `Failed to ${action}`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : `Failed to ${action}`);
     }
     setProcessing(false);
   };

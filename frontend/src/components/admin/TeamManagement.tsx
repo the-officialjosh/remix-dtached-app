@@ -140,7 +140,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
         refreshTeams(); onUpdate();
       } else {
         const err = await res.json();
-        showToast(err.message || 'Failed to provision team', 'error');
+        showToast(err instanceof Error ? err.message : 'Failed to provision team', 'error');
       }
     } catch { showToast('Network error', 'error'); }
     setSubmitting(false);

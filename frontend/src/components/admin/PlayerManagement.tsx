@@ -81,8 +81,8 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       setEditingPlayer(null);
       onUpdate();
       loadPlayers();
-    } catch (e: any) {
-      showToast(e.message || 'Failed to save player', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to save player', 'error');
     }
   };
 

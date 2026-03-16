@@ -67,8 +67,8 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
       showToast(editingGame?.id ? 'Game updated' : 'Game created');
       setEditingGame(null);
       onUpdate();
-    } catch (e: any) {
-      showToast(e.message || 'Failed to save game', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to save game', 'error');
     }
   };
 
@@ -86,8 +86,8 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
       showToast('Stats updated successfully');
       setStats({ totalYards: 0, totalTouchdowns: 0, totalCatches: 0, totalInterceptions: 0, totalPassYards: 0, totalPassAttempts: 0, totalPassCompletions: 0, totalSacks: 0 });
       onUpdate();
-    } catch (e: any) {
-      showToast(e.message || 'Failed to update stats', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to update stats', 'error');
     }
     setSaving(false);
   };
@@ -104,8 +104,8 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
       if (!res.ok) throw new Error('Failed to update stream');
       showToast('Livestream updated');
       onUpdate();
-    } catch (e: any) {
-      showToast(e.message || 'Failed to update stream', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to update stream', 'error');
     }
   };
 
@@ -121,8 +121,8 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
       showToast('Media uploaded');
       setMediaUrl('');
       onUpdate();
-    } catch (e: any) {
-      showToast(e.message || 'Upload failed', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Upload failed', 'error');
     }
   };
 

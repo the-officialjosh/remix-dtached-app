@@ -34,8 +34,8 @@ export default function MatchApprovals() {
       if (!res.ok) throw new Error(`Failed to ${action} match`);
       showToast(action === 'approve' ? 'Player assigned to team!' : 'Match rejected');
       setMatches(matches.filter(m => m.id !== id));
-    } catch (e: any) {
-      showToast(e.message || `Failed to ${action} match`, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : `Failed to ${action} match`, 'error');
     }
     setActionLoading(null);
   };
