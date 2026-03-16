@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class GameServiceTest2 {
+class GameServiceTest {
 
     @Mock private GameRepository gameRepository;
     @Mock private GameMapper gameMapper;
