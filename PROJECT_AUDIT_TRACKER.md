@@ -327,6 +327,7 @@ Remove dead code and stale artifacts:
 | 2026-03-16 | Batch 14b-d | **API contract normalization** — rewrote `types.ts` camelCase-only, fixed ~110 snake_case refs across 24 files | `e25aaa6` |
 | 2026-03-16 | Batch 15 | Remove 88 `any` types (227→139): catch→unknown+guards, icon→LucideIcon, team→Team, array callbacks typed | `ca1f59c` |
 | 2026-03-16 | Batch 16 | Add 12 domain interfaces, remove 43 more `any` types (139→96): Payment*, Event*, TeamJoinRequest, etc. | `10dbedb` |
+| 2026-03-16 | Batch 16b | Deep `any` removal: PlayerDashboard(22), DigitalPlayerCard(30→Player), apiService(17), AdminCoachView — total 227→48 (79%) | - |
 
 ---
 
