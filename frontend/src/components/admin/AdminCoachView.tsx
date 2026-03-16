@@ -5,7 +5,7 @@ import {
   MapPin, Trophy, AlertTriangle, ChevronRight, Hash, Clock, Search, Heart, Camera,
   UserCog, ChevronDown, ArrowRightLeft, type LucideIcon
 } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { formatStaffRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 
@@ -28,7 +28,7 @@ import { useAuth } from '../../lib/AuthContext';
 
 export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
   const { t } = useLanguage();
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [tab, setTab] = useState<Tab>('overview');
   const [team, setTeam] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -54,62 +54,54 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   const [profileForm, setProfileForm] = useState({ name: '', bio: '', city: '', provinceState: '', division: '' });
   const [saveMsg, setSaveMsg] = useState('');
 
-  const auth = { Authorization: `Bearer ${token}` };
-  const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
   const loadTeam = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/my/team`, { headers: auth });
-      if (res.ok) {
-        const t = await res.json();
-        setTeam(t);
-        setProfileForm({
-          name: t.name || '',
-          bio: t.bio || '',
-          city: t.city || '',
-          provinceState: t.provinceState || '',
-          division: t.division || 'Elite',
-        });
-      } else {
-        setTeam(null);
-      }
+      const t = await api.coach.getMyTeam();
+      setTeam(t);
+      setProfileForm({
+        name: t.name || '',
+        bio: t.bio || '',
+        city: t.city || '',
+        provinceState: t.provinceState || '',
+        division: t.division || 'Elite',
+      });
     } catch { setTeam(null); }
     setLoading(false);
-  }, [token]);
+  }, []);
 
   const loadPendingJoins = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/my/team/requests`, { headers: auth });
-      if (res.ok) setPendingJoins(await res.json());
+      const data = await api.coach.getTeamRequests();
+      setPendingJoins(data);
     } catch { /* ignore */ }
-  }, [token]);
+  }, []);
 
   const loadEvents = useCallback(async () => {
     try {
-      const [evRes, regRes] = await Promise.all([
-        fetch(`${API}/events/published`, { headers: auth }),
-        fetch(`${API}/events/my-registrations`, { headers: auth }),
+      const [evData, regData] = await Promise.all([
+        api.events.getPublished().catch(() => []),
+        api.events.getMyRegistrations().catch(() => []),
       ]);
-      if (evRes.ok) setEvents(await evRes.json());
-      if (regRes.ok) setMyRegistrations(await regRes.json());
+      setEvents(evData);
+      setMyRegistrations(regData);
     } catch { /* ignore */ }
-  }, [token]);
+  }, []);
 
   const loadMyTeams = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/my/teams`, { headers: auth });
-      if (res.ok) setMyTeams(await res.json());
+      const data = await api.coach.getMyTeams();
+      setMyTeams(data);
     } catch { /* ignore */ }
-  }, [token]);
+  }, []);
 
   const loadStaff = useCallback(async () => {
     setStaffLoading(true);
     try {
-      const res = await fetch(`${API}/my/team/staff`, { headers: auth });
-      if (res.ok) setStaffList(await res.json());
+      const data = await api.coach.getStaff();
+      setStaffList(data);
     } catch { /* ignore */ }
     setStaffLoading(false);
-  }, [token]);
+  }, []);
 
   useEffect(() => {
     loadTeam();
@@ -127,26 +119,20 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     e.preventDefault();
     setTagJoining(true); setTagError(''); setTagSuccess('');
     try {
-      const res = await fetch(`${API}/teams/join-by-tag`, {
-        method: 'POST', headers: authJson,
-        body: JSON.stringify({ teamTag: tagInput.trim().toUpperCase() }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setTagSuccess(data.message || 'Joined team!');
-        setTagInput('');
-        loadTeam(); loadMyTeams();
-      } else {
-        setTagError(data.message || 'Failed to join team');
-      }
-    } catch { setTagError('Network error'); }
+      const data = await api.teams.joinByTag({ teamTag: tagInput.trim().toUpperCase() });
+      setTagSuccess((data as { message?: string }).message || 'Joined team!');
+      setTagInput('');
+      loadTeam(); loadMyTeams();
+    } catch (err: unknown) {
+      setTagError(err instanceof Error ? err.message : 'Failed to join team');
+    }
     setTagJoining(false);
   };
 
   // Staff management actions
   const changeStaffRole = async (staffId: number, newRole: string) => {
     try {
-      await fetch(`${API}/my/team/staff/${staffId}/role`, { method: 'PUT', headers: authJson, body: JSON.stringify({ role: newRole }) });
+      await api.coach.updateStaffRole(staffId, { role: newRole });
       loadStaff();
     } catch { /* ignore */ }
   };
@@ -154,7 +140,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   const removeStaffMember = async (staffId: number) => {
     if (!confirm('Remove this staff member?')) return;
     try {
-      await fetch(`${API}/my/team/staff/${staffId}`, { method: 'DELETE', headers: authJson });
+      await api.coach.removeStaff(staffId);
       loadStaff();
     } catch { /* ignore */ }
   };
@@ -162,7 +148,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   const transferLeadership = async (staffId: number) => {
     if (!confirm('Transfer Head Coach role? You will become Assistant Coach.')) return;
     try {
-      await fetch(`${API}/my/team/staff/${staffId}/promote-head-coach`, { method: 'PUT', headers: authJson });
+      await api.coach.promoteHeadCoach(staffId);
       loadStaff();
       loadTeam();
     } catch { /* ignore */ }
@@ -179,27 +165,27 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   };
 
   const toggleRosterLock = async () => {
-    const endpoint = team?.rosterLocked ? 'unlock' : 'lock';
-    await fetch(`${API}/my/team/roster/${endpoint}`, { method: 'PUT', headers: authJson });
+    const isCurrentlyLocked = team?.rosterLocked;
+    await (isCurrentlyLocked ? api.coach.unlockRoster() : api.coach.lockRoster());
     setTeam({ ...team, rosterLocked: !team.rosterLocked });
     onUpdate();
   };
 
   const approveJoin = async (id: number) => {
-    await fetch(`${API}/my/team/requests/${id}/approve`, { method: 'PUT', headers: authJson });
+    await api.coach.approveTeamRequest(id);
     setPendingJoins(prev => prev.filter(r => r.id !== id));
     loadTeam();
     onUpdate();
   };
 
   const rejectJoin = async (id: number) => {
-    await fetch(`${API}/my/team/requests/${id}/reject`, { method: 'PUT', headers: authJson });
+    await api.coach.rejectTeamRequest(id);
     setPendingJoins(prev => prev.filter(r => r.id !== id));
   };
 
   const releasePlayer = async (playerId: number) => {
     if (!confirm('Remove this player from the roster?')) return;
-    await fetch(`${API}/my/team/players/${playerId}`, { method: 'DELETE', headers: authJson });
+    await api.coach.removePlayer(playerId);
     loadTeam();
     onUpdate();
   };
@@ -214,13 +200,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     const formData = new FormData();
     formData.append('file', file);
     try {
-      const uploadRes = await fetch(`${API}/uploads/image`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      });
-      if (!uploadRes.ok) throw new Error('Upload failed');
-      const { url } = await uploadRes.json();
+      const { url } = await api.uploads.image(formData);
       setProfileForm(prev => ({ ...prev, logoUrl: url }));
       setSaveMsg('Logo uploaded — click Save to apply.');
     } catch {
@@ -231,19 +211,14 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   const saveProfile = async () => {
     setSaveMsg('');
     try {
-      const res = await fetch(`${API}/my/team`, {
-        method: 'PUT',
-        headers: authJson,
-        body: JSON.stringify({
-          name: profileForm.name,
-          bio: profileForm.bio,
-          city: profileForm.city,
-          provinceState: profileForm.provinceState,
-          division: profileForm.division,
-          ...(profileForm.logoUrl ? { logoUrl: profileForm.logoUrl } : {}),
-        }),
+      await api.coach.updateTeam({
+        name: profileForm.name,
+        bio: profileForm.bio,
+        city: profileForm.city,
+        provinceState: profileForm.provinceState,
+        division: profileForm.division,
+        ...(profileForm.logoUrl ? { logoUrl: profileForm.logoUrl } : {}),
       });
-      if (!res.ok) throw new Error('Failed to update profile');
       setSaveMsg('Profile updated successfully!');
       setEditing(false);
       loadTeam();
@@ -800,7 +775,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
         {/* ═══════════ FREE AGENTS ═══════════ */}
         {tab === 'freeagents' && (
-          <FreeAgentSearch teamId={team.id} token={token!} />
+          <FreeAgentSearch teamId={team.id} />
         )}
 
         {/* ═══════════ EVENTS ═══════════ */}
@@ -845,23 +820,13 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                         const btn = e.currentTarget;
                         const original = btn.textContent;
                         try {
-                          const res = await fetch(`${API}/events/${ev.id}/register`, {
-                            method: 'POST',
-                            headers: authJson,
-                            body: JSON.stringify({ teamId: team.id }),
-                          });
-                          if (res.ok) {
-                            loadEvents();
-                            btn.textContent = '✓ Registered';
-                            btn.className = btn.className.replace('yellow', 'green');
-                            setTimeout(() => { btn.textContent = original; }, 2000);
-                          } else {
-                            const d = await res.json();
-                            btn.textContent = d.message || 'Failed';
-                            setTimeout(() => { btn.textContent = original; }, 3000);
-                          }
-                        } catch {
-                          btn.textContent = 'Error';
+                          await api.events.registerTeam(ev.id, { teamId: team.id });
+                          loadEvents();
+                          btn.textContent = '✓ Registered';
+                          btn.className = btn.className.replace('yellow', 'green');
+                          setTimeout(() => { btn.textContent = original; }, 2000);
+                        } catch (err: unknown) {
+                          btn.textContent = err instanceof Error ? err.message : 'Failed';
                           setTimeout(() => { btn.textContent = original; }, 3000);
                         }
                       }}
@@ -1086,29 +1051,23 @@ function ProfileField({ label, value, editing, onChange, multiline }: {
   );
 }
 
-function FreeAgentSearch({ teamId, token }: { teamId: number; token: string }) {
-  const [agents, setAgents] = useState<any[]>([]);
+function FreeAgentSearch({ teamId }: { teamId: number }) {
+  const [agents, setAgents] = useState<FreeAgent[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
   const [interestSent, setInterestSent] = useState<Set<number>>(new Set());
 
   useEffect(() => {
-    fetch(`${API}/players/free-agents`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(setAgents)
+    api.players.getFreeAgents()
+      .then((data: FreeAgent[]) => setAgents(data))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [token]);
+  }, []);
 
   const expressInterest = async (playerId: number) => {
     try {
-      const res = await fetch(`${API}/interests/team/${teamId}/player/${playerId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setInterestSent(prev => new Set(prev).add(playerId));
-      }
+      await api.matching.teamInterestInPlayer(teamId, playerId);
+      setInterestSent(prev => new Set(prev).add(playerId));
     } catch { /* silently handle */ }
   };
 

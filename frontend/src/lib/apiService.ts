@@ -219,8 +219,16 @@ export const api = {
   events: {
     getPublished: () =>
       request('GET', '/events/published', { noAuth: true }),
+    getAll: () =>
+      request('GET', '/events'),
     getById: (eventId: number) =>
       request('GET', `/events/${eventId}`),
+    create: (body: Record<string, unknown>) =>
+      request('POST', '/events', { body }),
+    update: (eventId: number, body: Record<string, unknown>) =>
+      request('PUT', `/events/${eventId}`, { body }),
+    delete: (eventId: number) =>
+      request('DELETE', `/events/${eventId}`),
     getPackages: (eventId: number) =>
       request('GET', `/events/${eventId}/packages`),
     getMyRegistrations: () =>
@@ -233,6 +241,32 @@ export const api = {
       request('POST', `/events/${eventId}/register/player`, { body }),
     getTeamRegistrations: (teamId: number) =>
       request('GET', `/events/team/${teamId}/registrations`),
+
+    // Divisions
+    addDivision: (eventId: number, body: Record<string, unknown>) =>
+      request('POST', `/events/${eventId}/divisions`, { body }),
+    deleteDivision: (divisionId: number) =>
+      request('DELETE', `/events/divisions/${divisionId}`),
+
+    // Fields
+    addField: (eventId: number, body: Record<string, unknown>) =>
+      request('POST', `/events/${eventId}/fields`, { body }),
+    deleteField: (fieldId: number) =>
+      request('DELETE', `/events/fields/${fieldId}`),
+
+    // Packages
+    addPackage: (eventId: number, body: Record<string, unknown>) =>
+      request('POST', `/events/${eventId}/packages`, { body }),
+    updatePackage: (packageId: number, body: Record<string, unknown>) =>
+      request('PUT', `/events/packages/${packageId}`, { body }),
+    deletePackage: (packageId: number) =>
+      request('DELETE', `/events/packages/${packageId}`),
+
+    // Registration status
+    updateRegistrationStatus: (regId: number, body: { status: string }) =>
+      request('PUT', `/events/registrations/${regId}/status`, { body }),
+    updatePlayerRegistrationStatus: (regId: number, body: { status: string }) =>
+      request('PUT', `/events/player-registrations/${regId}/status`, { body }),
   },
 
   // ── Payments ─────────────────────────────────────────────────
@@ -330,6 +364,8 @@ export const api = {
       request('GET', `/admin/teams/${teamId}/staff`),
     removeTeamStaff: (teamId: number, userId: number) =>
       request('DELETE', `/admin/teams/${teamId}/staff/${userId}`),
+    resendProvisioning: (teamId: number) =>
+      request('POST', `/admin/teams/${teamId}/resend-provisioning`),
 
     // Players
     getPlayers: (params?: { status?: string; position?: string }) =>
@@ -402,6 +438,12 @@ export const api = {
       request('PUT', `/admin/coach-applications/${id}/approve`, { body }),
     rejectCoachApplication: (id: number, body?: Record<string, unknown>) =>
       request('PUT', `/admin/coach-applications/${id}/reject`, { body }),
+    approveAndProvisionCoachApp: (id: number) =>
+      request('PUT', `/admin/coach-applications/${id}/approve-provision`),
+    archiveCoachApp: (id: number) =>
+      request('PUT', `/admin/coach-applications/${id}/archive`),
+    reconsiderCoachApp: (id: number) =>
+      request('PUT', `/admin/coach-applications/${id}/reconsider`),
     sendSupportReply: (body: { to: string; recipientName: string; originalSubject: string; originalMessage: string; replyBody: string }) =>
       request('POST', '/admin/support/reply', { body }),
 

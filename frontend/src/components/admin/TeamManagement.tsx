@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw } from 'lucide-react';
 import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
 import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
-import { API_URL as API } from '../../lib/api';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../lib/apiService';
 import { useToast } from '../../hooks/useToast';
 
 type Section = 'teams' | 'requests' | 'applications';
@@ -13,7 +12,6 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [adminTeams, setAdminTeams] = useState<Team[]>([]);
   const { showToast, ToastOverlay } = useToast();
-  const { token } = useAuth();
 
   // Provisioning state — simplified to 3 fields
   const [showProvForm, setShowProvForm] = useState(false);
@@ -37,15 +35,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const [teamStaff, setTeamStaff] = useState<TeamStaffMember[]>([]);
   const [staffLoading, setStaffLoading] = useState(false);
 
-  const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
   // ── TEAM LIST ──
   const refreshTeams = () => {
-    fetch(`${API}/admin/teams`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(res => res.ok ? res.json() : []).then(setAdminTeams);
+    api.admin.getTeams()
+      .then((data: Team[]) => setAdminTeams(data))
+      .catch(() => {});
   };
 
-  useEffect(() => { refreshTeams(); }, [token]);
+  useEffect(() => { refreshTeams(); }, []);
 
   // Auto-switch to applications section when navigating from overview click-through
   useEffect(() => {
@@ -57,16 +54,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
 
   const handleApprove = async (teamId: number) => {
     try {
-      const res = await fetch(`${API}/admin/teams/${teamId}/approve`, { method: 'PUT', headers: authHeaders });
-      if (!res.ok) throw new Error('Failed');
+      await api.admin.approveTeam(teamId);
       showToast('Team approved'); onUpdate(); refreshTeams();
     } catch { showToast('Failed to approve team', 'error'); }
   };
 
   const handleReject = async (teamId: number) => {
     try {
-      const res = await fetch(`${API}/admin/teams/${teamId}/reject`, { method: 'PUT', headers: authHeaders });
-      if (!res.ok) throw new Error('Failed');
+      await api.admin.rejectTeam(teamId);
       showToast('Team rejected'); onUpdate(); refreshTeams();
     } catch { showToast('Failed to reject team', 'error'); }
   };
@@ -74,18 +69,18 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const deleteTeam = async (teamId: number) => {
     if (!confirm('Permanently delete this team? Players will be released as free agents.')) return;
     try {
-      const res = await fetch(`${API}/admin/teams/${teamId}`, { method: 'DELETE', headers: authHeaders });
-      if (res.ok) { showToast('Team deleted'); refreshTeams(); onUpdate(); }
-      else showToast('Failed to delete team', 'error');
+      await api.admin.deleteTeam(teamId);
+      showToast('Team deleted'); refreshTeams(); onUpdate();
     } catch { showToast('Network error', 'error'); }
   };
 
   const resendProvisioningEmail = async (teamId: number) => {
     try {
-      const res = await fetch(`${API}/admin/teams/${teamId}/resend-provisioning`, { method: 'POST', headers: authHeaders });
-      if (res.ok) showToast('Provisioning email resent');
-      else { const d = await res.json().catch(() => ({})); showToast(d.message || 'Failed to resend', 'error'); }
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.resendProvisioning(teamId);
+      showToast('Provisioning email resent');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to resend', 'error');
+    }
   };
 
   // ── STAFF INSPECTION ──
@@ -94,9 +89,8 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     setExpandedTeamId(teamId);
     setStaffLoading(true);
     try {
-      const res = await fetch(`${API}/admin/teams/${teamId}/staff`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) setTeamStaff(await res.json());
-      else setTeamStaff([]);
+      const data: TeamStaffMember[] = await api.admin.getTeamStaff(teamId);
+      setTeamStaff(data);
     } catch { setTeamStaff([]); }
     setStaffLoading(false);
   };
@@ -104,9 +98,8 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const removeStaff = async (teamId: number, staffId: number) => {
     if (!confirm('Remove this staff member from the team? This is an admin override.')) return;
     try {
-      const res = await fetch(`${API}/admin/teams/${teamId}/staff/${staffId}`, { method: 'DELETE', headers: authHeaders });
-      if (res.ok) { showToast('Staff removed'); toggleStaff(teamId); }
-      else showToast('Failed to remove staff', 'error');
+      await api.admin.removeTeamStaff(teamId, staffId);
+      showToast('Staff removed'); toggleStaff(teamId);
     } catch { showToast('Network error', 'error'); }
   };
 
@@ -114,11 +107,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     e.preventDefault();
     if (!editingTeam) return;
     try {
-      const res = await fetch(`${API}/admin/teams/${editingTeam.id}`, {
-        method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ name: editingTeam.name, type: editingTeam.type || '7v7', division: editingTeam.division || '', city: editingTeam.city || '', provinceState: editingTeam.provinceState || '', bio: editingTeam.bio || '' })
-      });
-      if (!res.ok) throw new Error('Failed');
+      await api.admin.updateTeam(editingTeam.id, { name: editingTeam.name, type: editingTeam.type || '7v7', division: editingTeam.division || '', city: editingTeam.city || '', provinceState: editingTeam.provinceState || '', bio: editingTeam.bio || '' });
       showToast('Team updated');
       setEditingTeam(null); onUpdate(); refreshTeams();
     } catch { showToast('Failed to save team', 'error'); }
@@ -128,21 +117,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const submitProvisioning = async (e: React.FormEvent) => {
     e.preventDefault(); setSubmitting(true);
     try {
-      const res = await fetch(`${API}/admin/teams/onboard`, {
-        method: 'POST', headers: authHeaders,
-        body: JSON.stringify({ teamName: provForm.teamName, city: provForm.city, provinceState: provForm.provinceState, coachEmail: provForm.coachEmail })
-      });
-      if (res.ok) {
-        const result = await res.json();
-        setProvisionResult(result);
-        setShowProvForm(false);
-        setProvForm({ teamName: '', city: '', provinceState: '', coachEmail: '' });
-        refreshTeams(); onUpdate();
-      } else {
-        const err = await res.json();
-        showToast(err instanceof Error ? err.message : 'Failed to provision team', 'error');
-      }
-    } catch { showToast('Network error', 'error'); }
+      const result: ProvisionResult = await api.admin.provisionTeam({ teamName: provForm.teamName, city: provForm.city, provinceState: provForm.provinceState, coachEmail: provForm.coachEmail });
+      setProvisionResult(result);
+      setShowProvForm(false);
+      setProvForm({ teamName: '', city: '', provinceState: '', coachEmail: '' });
+      refreshTeams(); onUpdate();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to provision team', 'error');
+    }
     setSubmitting(false);
   };
 
@@ -160,39 +142,40 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
 
   // ── TEAM REQUESTS (historical onboarding requests) ──
   const loadOnboarding = () => {
-    fetch(`${API}/admin/onboarding-requests`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : []).then(setOnboardRequests).catch(() => {});
+    api.admin.getOnboardingRequests()
+      .then((data: OnboardRequest[]) => setOnboardRequests(data))
+      .catch(() => {});
   };
 
-  useEffect(() => { loadOnboarding(); }, [token]);
+  useEffect(() => { loadOnboarding(); }, []);
 
   const rejectOnboarding = async (id: number) => {
     const notes = prompt('Rejection reason (optional):') || '';
-    const res = await fetch(`${API}/admin/onboarding-requests/${id}/reject`, { method: 'PUT', headers: authHeaders, body: JSON.stringify({ notes }) });
-    if (res.ok) { showToast('Request rejected'); loadOnboarding(); }
+    try {
+      await api.admin.rejectOnboardingRequest(id, { notes });
+      showToast('Request rejected'); loadOnboarding();
+    } catch { /* ignore */ }
   };
 
   // ── COACH APPLICATIONS ──
   const loadApplications = () => {
-    fetch(`${API}/admin/coach-applications`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : []).then(setApplications).catch(() => {});
+    api.admin.getCoachApplications()
+      .then((data: CoachApplication[]) => setApplications(data))
+      .catch(() => {});
   };
 
-  useEffect(() => { loadApplications(); }, [token]);
+  useEffect(() => { loadApplications(); }, []);
 
   const approveApplication = async (id: number) => {
     try {
-      const res = await fetch(`${API}/admin/coach-applications/${id}/approve`, { method: 'PUT', headers: authHeaders });
-      if (!res.ok) throw new Error('Failed');
+      await api.admin.approveCoachApplication(id);
       showToast('Application approved — Coach role assigned'); loadApplications();
     } catch { showToast('Failed to approve', 'error'); }
   };
 
   const approveAndProvision = async (id: number) => {
     try {
-      const res = await fetch(`${API}/admin/coach-applications/${id}/approve-provision`, { method: 'PUT', headers: authHeaders });
-      if (!res.ok) throw new Error('Failed');
-      const data = await res.json();
+      const data = await api.admin.approveAndProvisionCoachApp(id) as ProvisionResult & { message?: string };
       if (data.teamName) {
         showToast(`Approved & provisioned team "${data.teamName}" — Tag: ${data.teamTag} | Invite: ${data.inviteCode}`);
       } else {
@@ -204,24 +187,21 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
 
   const rejectApplication = async (id: number) => {
     try {
-      const res = await fetch(`${API}/admin/coach-applications/${id}/reject`, { method: 'PUT', headers: authHeaders, body: JSON.stringify({ notes: rejectNotes }) });
-      if (!res.ok) throw new Error('Failed');
+      await api.admin.rejectCoachApplication(id, { notes: rejectNotes });
       showToast('Application rejected'); setRejectingId(null); setRejectNotes(''); loadApplications();
     } catch { showToast('Failed to reject', 'error'); }
   };
 
   const archiveApplication = async (id: number) => {
     try {
-      const res = await fetch(`${API}/admin/coach-applications/${id}/archive`, { method: 'PUT', headers: authHeaders });
-      if (!res.ok) throw new Error('Failed');
+      await api.admin.archiveCoachApp(id);
       showToast('Application archived'); loadApplications();
     } catch { showToast('Failed to archive', 'error'); }
   };
 
   const reconsiderApplication = async (id: number) => {
     try {
-      const res = await fetch(`${API}/admin/coach-applications/${id}/reconsider`, { method: 'PUT', headers: authHeaders });
-      if (!res.ok) throw new Error('Failed');
+      await api.admin.reconsiderCoachApp(id);
       showToast('Application reconsidered — moved back to pending'); loadApplications();
     } catch { showToast('Failed to reconsider', 'error'); }
   };
