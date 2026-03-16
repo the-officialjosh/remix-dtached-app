@@ -1,4 +1,4 @@
-import type { Team } from '../../types';
+import type { Team, Notification } from '../../types';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X, Grid3X3, UserCheck } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
@@ -43,7 +43,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
   // Scoped team data
   const [team, setTeam] = useState<Team | null>(null);
-  const [pendingJoins, setPendingJoins] = useState<any[]>([]);
+  const [pendingJoins, setPendingJoins] = useState<Notification[]>([]);
 
   // Derive staff role from teams list
   const staffRole = teams.find(t => t.id === selectedTeamId)?.role || '';
@@ -257,7 +257,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 /** Self-contained notification bell with dropdown */
 function NotificationBell({ token }: { token: string | null }) {
   const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
@@ -336,7 +336,7 @@ function NotificationBell({ token }: { token: string | null }) {
             ) : notifications.length === 0 ? (
               <p className="text-center text-zinc-600 text-xs py-8">No notifications yet.</p>
             ) : (
-              notifications.slice(0, 20).map((n: any) => {
+              notifications.slice(0, 20).map(( n: Notification) => {
                 const read = n.isRead;
                 return (
                   <div

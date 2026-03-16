@@ -1,4 +1,4 @@
-import type { Team } from '../../../types';
+import type { Team, TeamJoinRequest, Division } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
@@ -6,7 +6,7 @@ import { approvalStatusClasses } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 
-export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: Team, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
+export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: Team, pendingJoins: TeamJoinRequest[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
   const [subTab, setSubTab] = useState<'incoming' | 'outgoing'>('incoming');
   const { token } = useAuth();
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
@@ -126,7 +126,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
               <p className="text-zinc-500 text-sm">No incoming join requests right now.</p>
             </div>
           ) : (
-            pendingJoins.map((req: any) => (
+            pendingJoins.map((req: TeamJoinRequest) => (
               <div key={req.id} className="bg-zinc-800/50 border border-zinc-800 p-4 rounded-xl space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
@@ -190,7 +190,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
                       className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-[10px] text-white font-bold outline-none cursor-pointer"
                     >
                       <option value="">Keep current</option>
-                      {divisions.map((d: any) => (
+                      {divisions.map((d: Division) => (
                         <option key={d.id} value={d.id}>{d.name}</option>
                       ))}
                     </select>
@@ -222,7 +222,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
           ) : (
             <>
               <p className="text-xs text-zinc-500">{interests.length} interest{interests.length !== 1 ? 's' : ''} sent</p>
-              {interests.map((interest: any) => {
+              {interests.map((interest: TeamJoinRequest) => {
                 const player = interest.player;
                 const statusColor = approvalStatusClasses(interest.status);
                 return (

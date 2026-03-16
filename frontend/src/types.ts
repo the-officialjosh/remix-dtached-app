@@ -251,3 +251,168 @@ export interface AdminPlayer extends Player {
   divisionName?: string;
   status?: string;
 }
+
+// ─── Payment domain ───
+
+export interface PaymentTier {
+  id: number;
+  name: string;
+  description?: string;
+  priceCents: number;
+  price_cents?: number; // backend may return either
+  active?: boolean;
+}
+
+export interface Payment {
+  id: number;
+  paymentType?: string;
+  payment_type?: string; // raw entity fallback
+  description?: string;
+  amountCents?: number;
+  amount_cents?: number; // raw entity fallback
+  status?: string;
+  stripeSessionId?: string;
+  createdAt?: string;
+  created_at?: string; // raw entity fallback
+}
+
+export interface PaymentSummary {
+  rosterCount: number;
+  verifiedRosterCount: number;
+  unverifiedRosterCount: number;
+  verifiedPlayerIds: number[];
+  payments: Payment[];
+}
+
+export interface EventRegistration {
+  id: number;
+  eventId?: number;
+  event_id?: number; // raw entity fallback
+  eventName?: string;
+  teamId?: number;
+  purchasedSlots?: number;
+  paidSlots?: number;
+  unpaidSlots?: number;
+  entryFee?: number;
+  status?: string;
+  createdAt?: string;
+}
+
+// ─── Event domain ───
+
+export interface Division {
+  id: number;
+  name: string;
+  description?: string;
+  maxTeams?: number;
+}
+
+export interface Field {
+  id: number;
+  name: string;
+  location?: string;
+  capacity?: number;
+}
+
+export interface EventPackage {
+  id: number;
+  name: string;
+  description?: string;
+  priceCents?: number;
+  maxSlots?: number;
+  active?: boolean;
+}
+
+export interface TournamentEvent {
+  id: number;
+  name: string;
+  nameFr?: string;
+  description?: string;
+  descriptionFr?: string;
+  location?: string;
+  address?: string;
+  city?: string;
+  provinceState?: string;
+  startDate: string;
+  endDate: string;
+  registrationDeadline?: string;
+  format?: string;
+  status?: string;
+  maxTeams?: number;
+  entryFee?: number;
+  bannerUrl?: string;
+  createdAt?: string;
+  eventType?: string;
+  divisions?: Division[];
+  fields?: Field[];
+  packages?: EventPackage[];
+  registrations?: EventRegistration[];
+  playerRegistrations?: EventRegistration[];
+  registeredTeams?: number;
+  registeredPlayers?: number;
+}
+
+// ─── Roster & team requests ───
+
+export interface TeamJoinRequest {
+  id: number;
+  playerId?: number;
+  playerName?: string;
+  firstName?: string;
+  lastName?: string;
+  position?: string;
+  message?: string;
+  status?: string;
+  createdAt?: string;
+}
+
+export interface FreeAgent {
+  id: number;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  position?: string;
+  city?: string;
+  provinceState?: string;
+  height?: string;
+  weight?: string;
+  photoUrl?: string;
+  isVerified?: number | boolean;
+}
+
+export interface RosterMovement {
+  id: number;
+  playerName?: string;
+  teamName?: string;
+  action?: string;
+  reason?: string;
+  performedBy?: string;
+  createdAt?: string;
+}
+
+// ─── Notifications ───
+
+export interface Notification {
+  id: number;
+  title?: string;
+  message?: string;
+  type?: string;
+  isRead?: boolean;
+  createdAt?: string;
+}
+
+// ─── Support ───
+
+export interface SupportTicket {
+  id: number;
+  email?: string;
+  subject?: string;
+  notes?: string;
+  name?: string;
+  teamName?: string;
+  status?: string;
+  category?: string;
+  createdAt?: string;
+  resolved?: boolean;
+}
+

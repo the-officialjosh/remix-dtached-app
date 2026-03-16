@@ -1,4 +1,4 @@
-import type { Team } from '../../../types';
+import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
@@ -61,7 +61,7 @@ const ToggleRow = ({ label, desc, checked, onChange }: { label: string; desc?: s
 );
 
 /* ─── Profile Editor ─── */
-function ProfileSection({ user, token, onSaved }: { user: any; token: string | null; onSaved: () => void }) {
+function ProfileSection({ user, token, onSaved }: { user: { firstName?: string; lastName?: string; email?: string; photoUrl?: string }; token: string | null; onSaved: () => void }) {
   const [form, setForm] = useState({ firstName: user?.firstName || '', lastName: user?.lastName || '' });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -294,7 +294,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
     if (!token) return;
     fetch(`${API}/my/team/staff`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json())
-      .then((data: any[]) => setStaffList(data.filter((s: any) => s.role !== 'HEAD_COACH')))
+      .then((data: TeamStaffMember[]) => setStaffList(data.filter((s: TeamStaffMember) => s.role !== 'HEAD_COACH')))
       .catch(() => {});
   }, [token]);
 

@@ -1,3 +1,5 @@
+import type { Division, Field, EventPackage, EventRegistration } from "../../types";
+import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, ChevronUp, Check, X, Image, Copy, Tent, Award } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -11,7 +13,7 @@ interface TournamentEvent {
   city?: string; provinceState?: string; startDate: string; endDate: string;
   registrationDeadline?: string; format: string; status: string; maxTeams?: number;
   entryFee?: number; bannerUrl?: string; createdAt: string; eventType?: string;
-  divisions?: any[]; fields?: any[]; packages?: any[]; registrations?: any[]; playerRegistrations?: any[]; registeredTeams?: number; registeredPlayers?: number;
+  divisions?: Division[]; fields?: Field[]; packages?: EventPackage[]; registrations?: EventRegistration[]; playerRegistrations?: EventRegistration[]; registeredTeams?: number; registeredPlayers?: number;
 }
 
 // Pre-built event templates
@@ -159,7 +161,7 @@ export default function EventManagement() {
 
   const saveEventEdit = async (id: number) => {
     setSaving(true);
-    const payload: any = { ...editForm };
+    const payload: Record<string, unknown> = { ...editForm };
     if (payload.maxTeams) payload.maxTeams = parseInt(payload.maxTeams);
     else delete payload.maxTeams;
     if (payload.entryFee) payload.entryFee = parseFloat(payload.entryFee);
@@ -237,7 +239,7 @@ export default function EventManagement() {
     fetchEventDetail(eventId);
   };
 
-  const startEditPackage = (pkg: any) => {
+  const startEditPackage = (pkg: EventPackage) => {
     setEditingPkgId(pkg.id);
     setEditPkgForm({ name: pkg.name || '', nameFr: pkg.nameFr || '', price: String(pkg.price || ''), description: pkg.description || '', descriptionFr: pkg.descriptionFr || '' });
   };
@@ -309,7 +311,7 @@ export default function EventManagement() {
     CANCELLED: 'bg-red-500/20 text-red-400 border border-red-500/30',
   };
 
-  const typeIcons: Record<string, any> = { CAMP: Tent, TOURNAMENT: Trophy, SHOWCASE: Award, COMBINE: Users };
+  const typeIcons: Record<string, LucideIcon> = { CAMP: Tent, TOURNAMENT: Trophy, SHOWCASE: Award, COMBINE: Users };
 
   if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>;
 
@@ -568,7 +570,7 @@ export default function EventManagement() {
                   <div>
                     <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Divisions</h5>
                     <div className="space-y-2">
-                      {event.divisions?.map((d: any) => (
+                      {event.divisions?.map((d: Division) => (
                         <div key={d.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2">
                           <span className="text-white text-sm font-bold">{d.name} {d.ageGroup && <span className="text-zinc-500 font-normal">({d.ageGroup})</span>}</span>
                           <button onClick={() => deleteDivision(d.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
@@ -587,7 +589,7 @@ export default function EventManagement() {
                   <div>
                     <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Fields</h5>
                     <div className="space-y-2">
-                      {event.fields?.map((f: any) => (
+                      {event.fields?.map((f: Field) => (
                         <div key={f.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2">
                           <span className="text-white text-sm font-bold">{f.name} <span className="text-zinc-500 font-normal">{f.surfaceType} · Cap: {f.capacity ?? '—'}</span></span>
                           <button onClick={() => deleteField(f.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
@@ -650,7 +652,7 @@ export default function EventManagement() {
                       <p className="text-zinc-600 text-xs">No teams registered yet.</p>
                     ) : (
                       <div className="space-y-2">
-                        {event.registrations.map((r: any) => (
+                        {event.registrations.map((r: EventRegistration) => (
                           <div key={r.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-3">
                             <div>
                               <span className="text-white font-bold text-sm">{r.teamName}</span>
@@ -676,7 +678,7 @@ export default function EventManagement() {
                       <p className="text-zinc-600 text-xs">No players registered yet.</p>
                     ) : (
                       <div className="space-y-2">
-                        {event.playerRegistrations.map((r: any) => (
+                        {event.playerRegistrations.map((r: EventRegistration) => (
                           <div key={r.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-3">
                             <div>
                               <span className="text-white font-bold text-sm">{r.userName}</span>

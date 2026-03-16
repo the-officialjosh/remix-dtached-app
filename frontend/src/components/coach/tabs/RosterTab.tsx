@@ -87,7 +87,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
 
   const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'ATH'];
 
-  const sortedRoster = [...(team.roster || [])].sort((a: any, b: any) => {
+  const sortedRoster = [...(team.roster || [])].sort((a: Player, b: Player) => {
     if (sortBy === 'division') {
       const divA = (a.divisionName || a.division_name || 'ZZZ').toLowerCase();
       const divB = (b.divisionName || b.division_name || 'ZZZ').toLowerCase();

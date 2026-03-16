@@ -1,3 +1,4 @@
+import type { SupportTicket } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
 import { MessageSquare, Mail, Phone, Clock, CheckCircle, XCircle, RefreshCw, Inbox, Send, ChevronDown, ChevronUp } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
@@ -24,7 +25,7 @@ export default function SupportInbox() {
         const all = await res.json();
         // Filter to only general contact submissions
         const contacts = (all || []).filter(
-          (a: any) => a.notes && a.notes.startsWith('[GENERAL CONTACT]')
+          ( a: SupportTicket) => a.notes && a.notes.startsWith('[GENERAL CONTACT]')
         );
         setTickets(contacts);
       }
@@ -60,7 +61,7 @@ export default function SupportInbox() {
     return { subject, message };
   };
 
-  const handleSendReply = async (ticket: any) => {
+  const handleSendReply = async (ticket: SupportTicket) => {
     if (!replyText.trim() || !token) return;
     setSending(true);
     try {

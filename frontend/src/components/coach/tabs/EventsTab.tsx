@@ -1,4 +1,4 @@
-import type { Team, Player, TeamStaffMember } from '../../../types';
+import type { Team, Player, TeamStaffMember, EventRegistration, TournamentEvent, PaymentTier } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { CalendarCheck, ArrowRight, ShieldCheck, AlertTriangle, MapPin, DollarSign, Users, Check, ChevronLeft, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
@@ -91,11 +91,11 @@ export default function EventsTab({ team }: { team: Team }) {
   const verified = roster.filter(( p: Player) => p.isVerified || p.isVerified);
 
   const getRegistration = (eventId: number) =>
-    registrations.find((r: any) => r.eventId === eventId || r.event_id === eventId);
+    registrations.find((r: EventRegistration) => r.eventId === eventId || r.event_id === eventId);
 
   const isRegistered = (eventId: number) => !!getRegistration(eventId);
 
-  const openRegistration = (ev: any) => {
+  const openRegistration = (ev: TournamentEvent) => {
     setActiveEvent(ev);
     setIsEditMode(false);
     setRegStep(0);
@@ -105,7 +105,7 @@ export default function EventsTab({ team }: { team: Team }) {
     setAssignedPlayers([]);
   };
 
-  const openEditRegistration = (ev: any) => {
+  const openEditRegistration = (ev: TournamentEvent) => {
     const reg = getRegistration(ev.id);
     if (!reg) return;
     setActiveEvent(ev);
@@ -129,7 +129,7 @@ export default function EventsTab({ team }: { team: Team }) {
     });
   };
 
-  const playerCardTier = tiers.find((t: any) => (t.name || '').toUpperCase() === 'PLAYER_CARD');
+  const playerCardTier = tiers.find((t: PaymentTier) => (t.name || '').toUpperCase() === 'PLAYER_CARD');
   const cardPriceCents = playerCardTier?.priceCents || playerCardTier?.price_cents || 0;
   const cardPriceDollars = cardPriceCents / 100;
 
@@ -512,7 +512,7 @@ export default function EventsTab({ team }: { team: Team }) {
                         (r.assignedPlayers || []).includes(p.id)
                       );
                       const clashEventNames = otherEvents.map((r: any) => {
-                        const ev = events.find((e: any) => e.id === (r.eventId || r.event_id));
+                        const ev = events.find((e: TournamentEvent) => e.id === (r.eventId || r.event_id));
                         return ev?.name || 'another event';
                       });
 

@@ -1,11 +1,11 @@
-import type { Team, Player, TeamStaffMember } from '../../../types';
+import type { Team, Player, TeamStaffMember, TeamJoinRequest, EventRegistration } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Users, UserPlus, UserCog, ChevronRight, Calendar, CalendarCheck, AlertTriangle, Search, Edit3, Ticket, Bell, CreditCard, CheckCircle } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { formatStaffRole } from '../../../lib/utils';
 
-export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: Team, pendingJoins: any[], onNavigate: (tab: any) => void }) {
+export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: Team, pendingJoins: TeamJoinRequest[], onNavigate: (tab: string) => void }) {
   if (!team) return null;
 
   const { token } = useAuth();
@@ -214,7 +214,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
           <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Events & Registrations</p>
           {myRegistrations.length > 0 ? (
             <div className="space-y-2">
-              {myRegistrations.slice(0, 4).map((reg: any) => (
+              {myRegistrations.slice(0, 4).map((reg: EventRegistration) => (
                 <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 px-4 py-2.5 rounded-xl">
                   <div className="flex items-center gap-3">
                     <CalendarCheck className="w-4 h-4 text-cyan-400" />

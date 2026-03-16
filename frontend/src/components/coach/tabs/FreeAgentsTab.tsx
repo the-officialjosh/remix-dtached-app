@@ -1,4 +1,4 @@
-import type { Team } from '../../../types';
+import type { Team, FreeAgent } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
@@ -78,7 +78,7 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
       }
 
       const allAgents = await res.json();
-      const filteredAgents = allAgents.filter((agent: any) => {
+      const filteredAgents = allAgents.filter((agent: FreeAgent) => {
         if (searchParams.city) {
           const agentCity = (agent.city || '').toLowerCase();
           if (!agentCity.includes(searchParams.city.toLowerCase())) return false;

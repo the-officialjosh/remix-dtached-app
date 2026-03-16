@@ -1,3 +1,4 @@
+import type { PaymentTier } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
@@ -208,7 +209,7 @@ export default function AdminSettings() {
       });
       if (!searchRes.ok) throw new Error('Search failed');
       const users = await searchRes.json();
-      const match = users.find((u: any) => u.email?.toLowerCase() === inviteEmail.toLowerCase().trim());
+      const match = users.find(( u: { email?: string; id?: number }) => u.email?.toLowerCase() === inviteEmail.toLowerCase().trim());
       if (!match) { showToast('User not found — they must register first', 'error'); setInviting(false); return; }
       const roleRes = await fetch(`${API}/admin/users/${match.id}/role`, {
         method: 'PUT', headers: authHeaders, body: JSON.stringify({ role: inviteRole }),
@@ -452,7 +453,7 @@ function PricingTiersEditor({ token, showToast }: { token: string | null; showTo
       .catch(() => {});
   }, []);
 
-  const saveTier = async (tier: any) => {
+  const saveTier = async (tier: PaymentTier) => {
     const dollars = parseFloat(editing[tier.id] ?? (tier.priceCents / 100).toFixed(2));
     if (isNaN(dollars) || dollars < 0) { showToast('Invalid price', 'error'); return; }
     const priceCents = Math.round(dollars * 100);

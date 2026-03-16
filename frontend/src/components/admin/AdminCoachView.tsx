@@ -23,7 +23,7 @@ const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
-import type { Player, TeamStaffMember } from '../../types';
+import type { Player, TeamStaffMember, TeamJoinRequest, EventRegistration, TournamentEvent, FreeAgent } from '../../types';
 import { useAuth } from '../../lib/AuthContext';
 
 export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
@@ -510,7 +510,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                 <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Events & Registrations</p>
                 {myRegistrations.length > 0 ? (
                   <div className="space-y-2">
-                    {myRegistrations.slice(0, 4).map((reg: any) => (
+                    {myRegistrations.slice(0, 4).map((reg: EventRegistration) => (
                       <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 px-4 py-2.5 rounded-xl">
                         <div className="flex items-center gap-3">
                           <CalendarCheck className="w-4 h-4 text-cyan-400" />
@@ -762,7 +762,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               </div>
             ) : (
               <div className="space-y-3">
-                {pendingJoins.map((r: any) => (
+                {pendingJoins.map((r: TeamJoinRequest) => (
                   <div key={r.id} className="flex items-center justify-between bg-blue-500/5 border border-blue-500/20 px-5 py-4 rounded-xl">
                     <div>
                       <p className="text-sm font-bold text-white">
@@ -812,7 +812,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             {myRegistrations.length > 0 && (
               <div className="space-y-3">
                 <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Your Registrations</p>
-                {myRegistrations.map((reg: any) => (
+                {myRegistrations.map((reg: EventRegistration) => (
                   <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
                     <div>
                       <p className="text-sm font-bold text-white">{reg.eventName || reg.event_name || 'Event'}</p>
@@ -834,7 +834,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               {events.length === 0 ? (
                 <p className="text-zinc-600 text-sm py-4 text-center">No events available right now.</p>
               ) : (
-                events.map((ev: any) => (
+                events.map((ev: TournamentEvent) => (
                   <div key={ev.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
                     <div>
                       <p className="text-sm font-bold text-white">{ev.name}</p>
@@ -1143,7 +1143,7 @@ function FreeAgentSearch({ teamId, token }: { teamId: number; token: string }) {
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map((agent: any) => {
+          {filtered.map((agent: FreeAgent) => {
             const name = agent.name || `${agent.firstName || agent.firstName || ''} ${agent.lastName || agent.lastName || ''}`.trim();
             const sent = interestSent.has(agent.id);
             return (
