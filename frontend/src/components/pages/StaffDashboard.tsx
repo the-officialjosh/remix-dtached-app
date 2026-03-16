@@ -340,6 +340,7 @@ export default function StaffDashboard() {
                 <tr className="border-b border-zinc-800 text-zinc-500 uppercase tracking-widest">
                   <th className="text-left py-3 px-2 font-bold">{t('common.name')}</th>
                   <th className="text-left py-3 px-2 font-bold">{t('staff.team')}</th>
+                  <th className="text-left py-3 px-2 font-bold">Division</th>
                   <th className="text-left py-3 px-2 font-bold">{t('player.position')}</th>
                   <th className="text-left py-3 px-2 font-bold">#</th>
                   <th className="text-left py-3 px-2 font-bold">{t('common.verified')}</th>
@@ -351,6 +352,7 @@ export default function StaffDashboard() {
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-2 text-white font-medium">{p.firstName} {p.lastName}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.team || '—'}</td>
+                    <td className="py-3 px-2 text-zinc-400">{p.divisionName || p.division || '—'}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.position || '—'}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.number || '—'}</td>
                     <td className="py-3 px-2">
@@ -371,7 +373,7 @@ export default function StaffDashboard() {
                   </tr>
                 ))}
                 {filteredPlayers.length === 0 && (
-                  <tr><td colSpan={6} className="py-8 text-center text-zinc-600">{t('staff.no_players')}</td></tr>
+                  <tr><td colSpan={7} className="py-8 text-center text-zinc-600">{t('staff.no_players')}</td></tr>
                 )}
               </tbody>
             </table>

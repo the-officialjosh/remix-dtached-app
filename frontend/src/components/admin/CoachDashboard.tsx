@@ -715,6 +715,11 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                           {p.playerTag && <span className="font-mono">{p.playerTag}</span>}
                           {p.position && <span>• {p.position}</span>}
                           {p.city && <span>• {p.city}</span>}
+                          {(p.divisionName || p.division) && (
+                            <span className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">
+                              {p.divisionName || p.division}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -768,6 +773,9 @@ export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => 
                         {r.player?.playerTag && <span className="font-mono">{r.player.playerTag}</span>}
                         {r.player?.position && <span>• {r.player.position}</span>}
                         <span>• {r.requestType === 'TRANSFER' ? 'Transfer' : 'Join Request'}</span>
+                        {r.divisions && r.divisions.length > 0 && r.divisions.map((div: string) => (
+                          <span key={div} className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">{div}</span>
+                        ))}
                       </div>
                     </div>
                     <div className="flex gap-2">

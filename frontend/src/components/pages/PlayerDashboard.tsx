@@ -612,9 +612,16 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
                     <p className="text-sm font-bold text-white">
                       {rosterPlayer.name || [rosterPlayer.firstName, rosterPlayer.lastName].filter(Boolean).join(' ')}
                     </p>
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
-                      {rosterPlayer.position || 'N/A'} {rosterPlayer.number ? `• #${rosterPlayer.number}` : ''}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+                        {rosterPlayer.position || 'N/A'} {rosterPlayer.number ? `• #${rosterPlayer.number}` : ''}
+                      </p>
+                      {(rosterPlayer.divisionName || rosterPlayer.division) && (
+                        <span className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">
+                          {rosterPlayer.divisionName || rosterPlayer.division}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${
                     rosterPlayer.isVerified === 1 || rosterPlayer.is_verified === 1

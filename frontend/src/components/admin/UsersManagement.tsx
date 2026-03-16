@@ -277,6 +277,9 @@ export default function UsersManagement() {
                 <span className="text-zinc-300">Status: <span className="text-white font-bold">{selectedUser.playerProfile.status}</span></span>
                 <span className="text-zinc-300">Verified: <span className={selectedUser.playerProfile.isVerified ? 'text-green-400' : 'text-red-400'}>{selectedUser.playerProfile.isVerified ? 'Yes' : 'No'}</span></span>
                 {selectedUser.playerProfile.teamName && <span className="text-zinc-300">Team: <span className="text-yellow-500">{selectedUser.playerProfile.teamName}</span></span>}
+                {(selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division) && (
+                  <span className="text-zinc-300">Division: <span className="text-blue-400 font-bold">{selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division}</span></span>
+                )}
               </div>
             </div>
           )}
