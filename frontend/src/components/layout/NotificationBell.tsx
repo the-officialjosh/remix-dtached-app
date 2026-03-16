@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 import { timeAgo } from '../../lib/timeAgo';
 
 interface NotificationItem {
@@ -19,7 +20,7 @@ export default function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const auth = { Authorization: `Bearer ${token}` };
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 

@@ -198,7 +198,7 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse }: {
 
 // ── Overview Dashboard ──
 function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStats: DashStats | null; onNavigate: (tab: SubTab) => void; t: (key: string) => string; onExpandApp: (id: number) => void }) {
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
   const [pendingApps, setPendingApps] = useState<CoachApp[]>([]);
 
@@ -476,12 +476,11 @@ function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStat
 export default function AdminPage({
   adminSubTab, setAdminSubTab, players, teams, games, onUpdate
 }: AdminPageProps) {
-  const { isAdmin, isCoach, user } = useAuth();
+  const { isAdmin, isCoach, user, token } = useAuth();
   const { t } = useLanguage();
   const [dashStats, setDashStats] = useState<DashStats | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [expandAppId, setExpandAppId] = useState<number | undefined>(undefined);
-  const token = localStorage.getItem('dtached_token');
   const currentTab = (adminSubTab || 'overview') as SubTab;
 
   useEffect(() => {

@@ -16,13 +16,13 @@ interface Event {
 }
 
 export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?: number | null }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, token } = useAuth();
   const { t, language } = useLanguage();
 
   // Bilingual helper: pick FR version when available, fall back to EN
   const eventName = (e: Event) => (language === 'fr' && e.nameFr) ? e.nameFr : e.name;
   const eventDesc = (e: Event) => (language === 'fr' && e.descriptionFr) ? e.descriptionFr : e.description;
-  const token = localStorage.getItem('dtached_token');
+
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);

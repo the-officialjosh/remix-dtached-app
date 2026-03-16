@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Ticket, Check, X, Loader2, Users, MapPin, AlertTriangle } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 
 interface PendingInvite {
   inviteId: number;
@@ -18,7 +19,7 @@ interface PendingInvite {
  * Displayed on the player/coach dashboard home tab.
  */
 export default function PendingInvites() {
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const [invites, setInvites] = useState<PendingInvite[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);

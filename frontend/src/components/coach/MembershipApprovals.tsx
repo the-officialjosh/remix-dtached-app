@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, UserPlus, Shield, Users } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 
 interface PendingMembership {
   id: number;
@@ -24,7 +25,7 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
   const [pending, setPending] = useState<PendingMembership[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<number | null>(null);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   useEffect(() => {
     if (!token || !teamId) return;

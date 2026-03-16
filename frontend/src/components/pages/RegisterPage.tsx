@@ -26,7 +26,7 @@ const strengthColors = ['', 'bg-red-500', 'bg-yellow-500', 'bg-green-500'];
 const strengthLabels = ['', 'Weak', 'Good', 'Strong'];
 
 export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
-  const { register, socialLogin } = useAuth();
+  const { register, socialLogin, token } = useAuth();
   const { t } = useLanguage();
   const [form, setForm] = useState({
     email: '',
@@ -71,7 +71,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
 
       // If coach with team tag, try to join immediately after registration
       if (isCoach && staffTag.trim()) {
-        const token = localStorage.getItem('dtached_token');
+
         if (token) {
           try {
             await fetch(`${API_URL}/teams/join-by-tag`, {

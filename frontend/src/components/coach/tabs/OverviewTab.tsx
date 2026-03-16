@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Users, UserPlus, UserCog, ChevronRight, Calendar, CalendarCheck, AlertTriangle, Search, Edit3, Ticket, Bell, CreditCard, CheckCircle } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 import { formatStaffRole } from '../../../lib/utils';
 
 export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: any, pendingJoins: any[], onNavigate: (tab: any) => void }) {
   if (!team) return null;
 
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const auth = { Authorization: `Bearer ${token}` };
 
   const rosterPlayers = team.roster || [];

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Check, Users } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 
 interface TeamInfo {
   teamId: number;
@@ -24,9 +25,9 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
+  const { token } = useAuth();
 
   useEffect(() => {
-    const token = localStorage.getItem('dtached_token');
     if (!token) return;
 
     fetch(`${API}/me/teams`, {

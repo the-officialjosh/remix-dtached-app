@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CreditCard, Download, Receipt, CheckSquare, Square } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 import PaymentConfirmModal from '../../shared/PaymentConfirmModal';
 
 type PaymentTab = 'cards' | 'events' | 'history';
@@ -14,7 +15,7 @@ export default function PaymentsTab({ team }: { team: any }) {
   const [error, setError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [payModal, setPayModal] = useState<{ type: 'player-card' | 'team-entry'; playerId?: number } | null>(null);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   // Bulk selection state
   const [selectedCardPlayerIds, setSelectedCardPlayerIds] = useState<Set<number>>(new Set());

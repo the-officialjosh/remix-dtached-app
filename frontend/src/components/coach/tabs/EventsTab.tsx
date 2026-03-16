@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CalendarCheck, ArrowRight, ShieldCheck, AlertTriangle, MapPin, DollarSign, Users, Check, ChevronLeft, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 
 const STEPS = ['Division', 'Roster', 'Coverage', 'Slots', 'Assign', 'Review'];
 
@@ -29,7 +30,7 @@ export default function EventsTab({ team }: { team: any }) {
   const [slotCount, setSlotCount] = useState(0);
   const [assignedPlayers, setAssignedPlayers] = useState<number[]>([]);
 
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   const DIV_ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u': 3 };
 

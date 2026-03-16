@@ -21,8 +21,7 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
 
   const teamTag = team?.teamTag || team?.team_tag || '';
   const staffMembers = team?.staffMembers || [];
-  const token = localStorage.getItem('dtached_token');
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const currentUserEmail = user?.email;
   const myStaff = staffMembers.find((s: any) => s.email === currentUserEmail);
   const isHeadCoach = myStaff?.role === 'HEAD_COACH';

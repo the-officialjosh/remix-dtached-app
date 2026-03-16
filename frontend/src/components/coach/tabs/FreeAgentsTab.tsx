@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 
 export default function FreeAgentsTab({ team }: { team: any }) {
@@ -15,7 +16,7 @@ export default function FreeAgentsTab({ team }: { team: any }) {
   });
   const [hasSearched, setHasSearched] = useState(false);
   const [confirmInterestId, setConfirmInterestId] = useState<number | null>(null);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   // --- Add by Player Tag ---
   const [tagInput, setTagInput] = useState('');

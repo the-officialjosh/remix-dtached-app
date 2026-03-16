@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, ChevronRight, Loader2, Copy, Check, Send, UserPlus, Briefcase, Link2, RefreshCw, Search } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 
 interface Division {
   id: number;
@@ -35,7 +36,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   const [players, setPlayers] = useState<DivisionPlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingPlayers, setLoadingPlayers] = useState(false);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   // Invite by player tag state
   const [playerTag, setPlayerTag] = useState('');

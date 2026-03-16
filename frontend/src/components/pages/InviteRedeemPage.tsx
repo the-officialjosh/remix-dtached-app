@@ -31,8 +31,7 @@ interface RedeemResult {
  * URL: /invite?code=XYZ
  */
 export default function InviteRedeemPage() {
-  const { isAuthenticated } = useAuth();
-  const token = localStorage.getItem('dtached_token');
+  const { isAuthenticated, token } = useAuth();
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'input' | 'preview' | 'confirming' | 'success' | 'error'>('input');
   const [message, setMessage] = useState('');

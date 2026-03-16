@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { approvalStatusClasses } from '../../../lib/utils';
+import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 
 export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: any, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
   const [subTab, setSubTab] = useState<'incoming' | 'outgoing'>('incoming');
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
   const { showToast, ToastOverlay } = useToast();

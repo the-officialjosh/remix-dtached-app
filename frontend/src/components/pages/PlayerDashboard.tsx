@@ -13,9 +13,8 @@ import PendingInvites from '../shared/PendingInvites';
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
 export default function PlayerDashboard() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { t } = useLanguage();
-  const token = localStorage.getItem('dtached_token');
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
@@ -432,7 +431,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
 function TeamTab({ player, teamDetails, teamRequests }: any) {
   const { t } = useLanguage();
   const teamName = player.team_name || player.teamName;
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const [inviteCode, setInviteCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [joinMsg, setJoinMsg] = useState('');
@@ -1465,8 +1464,7 @@ const SETUP_POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P
 
 function ProfileSetupForm({ onComplete }: { onComplete: () => void }) {
   const { t } = useLanguage();
-  const { user } = useAuth();
-  const token = localStorage.getItem('dtached_token');
+  const { user, token } = useAuth();
   const [form, setForm] = useState({
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',

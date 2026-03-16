@@ -10,7 +10,7 @@ import { Users, Trophy, ArrowRight, Shield, AlertTriangle } from 'lucide-react';
  * This is irreversible: PLAYER or COACH, locked forever.
  */
 export default function AccountTypeSelection() {
-  const { user, refreshUser } = useAuth();
+  const { user, token, refreshUser } = useAuth();
   const { t } = useLanguage();
   const [selected, setSelected] = useState<'PLAYER' | 'COACH' | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -22,7 +22,7 @@ export default function AccountTypeSelection() {
     setSaving(true);
     setError('');
     try {
-      const token = localStorage.getItem('dtached_token');
+
       const res = await fetch(`${API}/me/account-type`, {
         method: 'POST',
         headers: {

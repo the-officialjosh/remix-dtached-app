@@ -31,8 +31,7 @@ const TABS: { key: CoachTab; label: string; icon: any }[] = [
 ];
 
 export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () => void }) {
-  const { user } = useAuth();
-  const token = localStorage.getItem('dtached_token');
+  const { user, token } = useAuth();
   const [tab, setTab] = useState<CoachTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 

@@ -24,7 +24,7 @@ interface DashboardPageProps {
 }
 
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const { user, isAuthenticated, resendConfirmation, isAdmin, isCoach, isStaff } = useAuth();
+  const { user, token, isAuthenticated, resendConfirmation, isAdmin, isCoach, isStaff } = useAuth();
   const { t } = useLanguage();
   const [resending, setResending] = React.useState(false);
   const [resent, setResent] = React.useState(false);
@@ -41,7 +41,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const isPlayer = user?.role === 'PLAYER';
 
   const loadData = useCallback(async () => {
-    const token = localStorage.getItem('dtached_token');
+
 
     if (isAdmin && token) {
       try {

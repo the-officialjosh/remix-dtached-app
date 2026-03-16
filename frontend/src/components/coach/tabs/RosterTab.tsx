@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 
 export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
@@ -8,7 +9,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
 
   const rosterCount = team.roster?.length || 0;
   const isLocked = team.rosterLocked || false;
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
   // Inline edit state
