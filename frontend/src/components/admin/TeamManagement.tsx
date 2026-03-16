@@ -3,6 +3,7 @@ import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardChec
 import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
 import type { TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
 
 type Section = 'teams' | 'requests' | 'applications';
@@ -12,7 +13,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const [editingTeam, setEditingTeam] = useState<any | null>(null);
   const [adminTeams, setAdminTeams] = useState<any[]>([]);
   const { showToast, ToastOverlay } = useToast();
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   // Provisioning state — simplified to 3 fields
   const [showProvForm, setShowProvForm] = useState(false);

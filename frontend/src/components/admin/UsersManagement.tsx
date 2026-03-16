@@ -9,6 +9,7 @@ import { useToast } from '../../hooks/useToast';
 export default function UsersManagement() {
   const { t } = useLanguage();
   const auth = useAuth();
+  const token = auth.token;
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
@@ -21,7 +22,6 @@ export default function UsersManagement() {
   const [resetPwOpen, setResetPwOpen] = useState(false);
   const [tempPassword, setTempPassword] = useState('');
   const [resetPwSaving, setResetPwSaving] = useState(false);
-  const token = localStorage.getItem('dtached_token');
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
 

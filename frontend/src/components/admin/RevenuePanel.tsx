@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 
 export default function RevenuePanel() {
@@ -10,7 +11,7 @@ export default function RevenuePanel() {
   const [unpaidPlayers, setUnpaidPlayers] = useState<any[]>([]);
   const [typeFilter, setTypeFilter] = useState('');
   const [loading, setLoading] = useState(true);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   useEffect(() => {
     Promise.all([

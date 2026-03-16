@@ -3,6 +3,7 @@ import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, Chev
 import { cn } from '../../lib/utils';
 import { API_URL as API } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
 
 interface TournamentEvent {
@@ -37,7 +38,7 @@ const EMPTY_FORM = { name: '', nameFr: '', description: '', descriptionFr: '', l
 
 export default function EventManagement() {
   const { t } = useLanguage();
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const [events, setEvents] = useState<TournamentEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<number | null>(null);

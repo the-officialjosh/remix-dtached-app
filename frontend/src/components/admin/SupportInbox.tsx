@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { MessageSquare, Mail, Phone, Clock, CheckCircle, XCircle, RefreshCw, Inbox, Send, ChevronDown, ChevronUp } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 import { timeAgo } from '../../lib/timeAgo';
 
 export default function SupportInbox() {
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState<number | null>(null);

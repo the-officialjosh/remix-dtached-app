@@ -51,9 +51,8 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
 
 export default function AdminSettings() {
   const { t } = useLanguage();
-  const token = localStorage.getItem('dtached_token');
+  const { user, token, refreshUser, changePassword } = useAuth();
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-  const { user, refreshUser, changePassword } = useAuth();
   const { showToast, ToastOverlay } = useToast();
 
   // ─── Account / Profile ───

@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, UserPlus, ArrowRight, ArrowRightLeft, RefreshCw } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
 
 type FilterType = 'ALL' | 'JOIN' | 'TRANSFER';
 
 export default function RequestApprovals() {
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('ALL');

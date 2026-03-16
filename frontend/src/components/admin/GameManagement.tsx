@@ -3,6 +3,7 @@ import { Plus, Save, Edit2, Zap, Video, Camera, Link, Upload, Gamepad2 } from 'l
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, Game } from '../../types';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../hooks/useToast';
 
@@ -13,7 +14,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const [editingGame, setEditingGame] = useState<Partial<Game> | null>(null);
   const [section, setSection] = useState<Section>('matchups');
   const { showToast, ToastOverlay } = useToast();
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   const authHeaders = {
     'Content-Type': 'application/json',

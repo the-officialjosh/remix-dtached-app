@@ -28,8 +28,7 @@ import { useAuth } from '../../lib/AuthContext';
 
 export default function CoachDashboard({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
   const { t } = useLanguage();
-  const { user } = useAuth();
-  const token = localStorage.getItem('dtached_token');
+  const { user, token } = useAuth();
   const [tab, setTab] = useState<Tab>('overview');
   const [team, setTeam] = useState<any>(null);
   const [loading, setLoading] = useState(true);

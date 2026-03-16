@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRightLeft, ArrowUpRight, ArrowDownRight, RefreshCw, User, Shield } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 
 export default function RosterMovementLog() {
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const [movements, setMovements] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'ALL' | 'JOIN' | 'RELEASE'>('ALL');

@@ -3,6 +3,7 @@ import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCirc
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings } from '../../types';
 import { API_URL as API } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../hooks/useToast';
 
@@ -23,7 +24,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   const [statsForm, setStatsForm] = useState<Record<string, number>>({});
   const [savingStats, setSavingStats] = useState(false);
   const [expandedPlayerId, setExpandedPlayerId] = useState<number | null>(null);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   const authHeaders = {
     'Content-Type': 'application/json',
