@@ -3,7 +3,7 @@ import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
-import { formatRole } from '../../lib/utils';
+import { formatRole, roleColor } from '../../lib/utils';
 import {
   LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield, ShieldCheck,
   AlertTriangle, Search, Eye, TrendingUp, Activity, CheckCircle, XCircle,
@@ -80,15 +80,7 @@ export default function StaffDashboard() {
 
 
 
-  const roleColor = (role: string) => {
-    switch (role) {
-      case 'ADMIN': return 'text-red-400 bg-red-500/10';
-      case 'COACH': return 'text-yellow-500 bg-yellow-500/10';
-      case 'PLAYER': return 'text-green-400 bg-green-500/10';
-      case 'STAFF': return 'text-cyan-400 bg-cyan-500/10';
-      default: return 'text-zinc-400 bg-zinc-500/10';
-    }
-  };
+
 
   // ─── Permission Matrix Data ───
   const permissions = [

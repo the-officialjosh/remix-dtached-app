@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { cn, formatRole } from '../../lib/utils';
+import { cn, formatRole, roleColor } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import type { Player, TeamStandings, Game } from '../../types';
@@ -230,14 +230,7 @@ function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStat
   const freeAgents = dashStats.free_agents ?? dashStats.freeAgents ?? 0;
   const activeGames = dashStats.active_games ?? dashStats.activeGames ?? 0;
 
-  const roleColor = (role: string) => {
-    switch (role) {
-      case 'ADMIN': return 'text-red-400 bg-red-500/10';
-      case 'COACH': return 'text-yellow-500 bg-yellow-500/10';
-      case 'PLAYER': return 'text-green-400 bg-green-500/10';
-      default: return 'text-zinc-400 bg-zinc-500/10';
-    }
-  };
+
 
   // Items that need action
   const actionItems = [

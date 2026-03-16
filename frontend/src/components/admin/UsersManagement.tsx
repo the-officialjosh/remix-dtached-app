@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
-import { formatStaffRole } from '../../lib/utils';
+import { formatStaffRole, roleColor } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
@@ -123,16 +123,7 @@ export default function UsersManagement() {
     setResetPwSaving(false);
   };
 
-  const roleColor = (role: string) => {
-    switch (role) {
-      case 'ADMIN': return 'text-red-400 bg-red-500/10';
-      case 'STAFF': return 'text-blue-400 bg-blue-500/10';
-      case 'COACH': return 'text-yellow-500 bg-yellow-500/10';
-      case 'TEAM_MANAGER': return 'text-orange-400 bg-orange-500/10';
-      case 'PLAYER': return 'text-green-400 bg-green-500/10';
-      default: return 'text-zinc-400 bg-zinc-500/10';
-    }
-  };
+
 
   if (loading) {
     return (
