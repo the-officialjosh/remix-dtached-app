@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle } from 'lucide-react';
+import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 
-export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }: { team: any, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void }) {
+export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: any, pendingJoins: any[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
   const [subTab, setSubTab] = useState<'incoming' | 'outgoing'>('incoming');
   const token = localStorage.getItem('dtached_token');
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
   const [toast, setToast] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [divisionOverrides, setDivisionOverrides] = useState<Record<number, number | null>>({});
+  const [divisions, setDivisions] = useState<any[]>([]);
 
   // Outgoing interests state
   const [interests, setInterests] = useState<any[]>([]);
@@ -18,6 +20,20 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }
     setToast(msg);
     setTimeout(() => setToast(''), 3000);
   };
+
+  // Load divisions for reassignment dropdown
+  useEffect(() => {
+    if (!team?.id || !token || !isHeadCoach) return;
+    const loadDivisions = async () => {
+      try {
+        const res = await fetch(`${API}/teams/${team.id}/divisions`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) setDivisions(await res.json());
+      } catch { /* ignore */ }
+    };
+    loadDivisions();
+  }, [team?.id, token, isHeadCoach]);
 
   const handleRequest = async (requestId: number, action: 'approve' | 'reject') => {
     setProcessing(true);
@@ -116,51 +132,75 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate }
             </div>
           ) : (
             pendingJoins.map((req: any) => (
-              <div key={req.id} className="bg-zinc-800/50 border border-zinc-800 p-4 rounded-xl flex items-center justify-between">
-                <div>
+              <div key={req.id} className="bg-zinc-800/50 border border-zinc-800 p-4 rounded-xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-bold text-white">{req.userName}</p>
+                      <span className="text-[10px] font-mono text-zinc-500">{req.userEmail}</span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1">
+                      {req.position && (
+                        <span className="text-[10px] font-bold text-yellow-500 uppercase">{req.position}</span>
+                      )}
+                      {req.divisions && req.divisions.length > 0 ? (
+                        req.divisions.map((div: string) => (
+                          <span key={div} className="text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">{div}</span>
+                        ))
+                      ) : (
+                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Via Invite Code</span>
+                      )}
+                    </div>
+                  </div>
                   <div className="flex items-center gap-2">
-                    <p className="font-bold text-white">{req.userName}</p>
-                    <span className="text-[10px] font-mono text-zinc-500">{req.userEmail}</span>
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    {req.position && (
-                      <span className="text-[10px] font-bold text-yellow-500 uppercase">{req.position}</span>
-                    )}
-                    {req.divisions && req.divisions.length > 0 ? (
-                      req.divisions.map((div: string) => (
-                        <span key={div} className="text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">{div}</span>
-                      ))
+                    {isHeadCoach ? (
+                      confirmAction?.id === req.id ? (
+                        <>
+                          <span className="text-[10px] text-zinc-400">{confirmAction.action === 'approve' ? 'Add to roster?' : 'Decline?'}</span>
+                          <button onClick={() => handleRequest(req.id, confirmAction.action)} disabled={processing} className="px-3 py-1.5 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg disabled:opacity-50">{processing ? '...' : 'Yes'}</button>
+                          <button onClick={() => setConfirmAction(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => setConfirmAction({ id: req.id, action: 'reject' })}
+                            className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-zinc-400 rounded-xl hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setConfirmAction({ id: req.id, action: 'approve' })}
+                            disabled={isLocked}
+                            className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-zinc-400 rounded-xl hover:bg-green-500/10 hover:text-green-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            title={isLocked ? "Unlock roster to approve" : "Approve and add to roster"}
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                        </>
+                      )
                     ) : (
-                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Via Invite Code</span>
+                      <span className="text-[10px] text-zinc-500 italic">Head Coach approval required</span>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {confirmAction?.id === req.id ? (
-                    <>
-                      <span className="text-[10px] text-zinc-400">{confirmAction.action === 'approve' ? 'Add to roster?' : 'Decline?'}</span>
-                      <button onClick={() => handleRequest(req.id, confirmAction.action)} disabled={processing} className="px-3 py-1.5 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg disabled:opacity-50">{processing ? '...' : 'Yes'}</button>
-                      <button onClick={() => setConfirmAction(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => setConfirmAction({ id: req.id, action: 'reject' })}
-                        className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-zinc-400 rounded-xl hover:bg-red-500/10 hover:text-red-400 transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => setConfirmAction({ id: req.id, action: 'approve' })}
-                        disabled={isLocked}
-                        className="w-10 h-10 flex items-center justify-center bg-zinc-800 text-zinc-400 rounded-xl hover:bg-green-500/10 hover:text-green-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        title={isLocked ? "Unlock roster to approve" : "Approve and add to roster"}
-                      >
-                        <Check className="w-4 h-4" />
-                      </button>
-                    </>
-                  )}
-                </div>
+
+                {/* Division reassignment — HEAD_COACH only */}
+                {isHeadCoach && divisions.length > 0 && (
+                  <div className="flex items-center gap-2 pt-2 border-t border-zinc-700/50">
+                    <Layers className="w-3.5 h-3.5 text-zinc-500" />
+                    <span className="text-[10px] text-zinc-500 font-bold uppercase">Assign to Division:</span>
+                    <select
+                      value={divisionOverrides[req.id] ?? ''}
+                      onChange={(e) => setDivisionOverrides(prev => ({ ...prev, [req.id]: e.target.value ? Number(e.target.value) : null }))}
+                      className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-[10px] text-white font-bold outline-none cursor-pointer"
+                    >
+                      <option value="">Keep current</option>
+                      {divisions.map((d: any) => (
+                        <option key={d.id} value={d.id}>{d.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
             ))
           )}

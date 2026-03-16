@@ -503,23 +503,42 @@ export default function EventsTab({ team }: { team: any }) {
                     Select which players from your {selectedDivisionName || ''} roster will participate ({assignedPlayers.length}/{slotCount} slots assigned).
                   </p>
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3 max-h-64 overflow-y-auto">
-                    {roster.map((p: any) => (
-                      <label key={p.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800 cursor-pointer transition-colors">
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="checkbox"
-                            checked={assignedPlayers.includes(p.id)}
-                            onChange={() => toggleAssignedPlayer(p.id)}
-                            disabled={!assignedPlayers.includes(p.id) && assignedPlayers.length >= slotCount}
-                            className="w-4 h-4 accent-yellow-500"
-                          />
-                          <span className="text-sm text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
-                        </div>
-                        <span className={`text-[10px] font-bold uppercase ${(p.is_verified || p.isVerified) ? 'text-green-400' : coveredPlayers.includes(p.id) ? 'text-yellow-500' : 'text-orange-400'}`}>
-                          {(p.is_verified || p.isVerified) ? 'Verified' : coveredPlayers.includes(p.id) ? 'Team Covered' : 'Needs Card'}
-                        </span>
-                      </label>
-                    ))}
+                    {roster.map((p: any) => {
+                      // Clash detection: check if player is assigned to another event registration
+                      const otherEvents = registrations.filter((r: any) =>
+                        (r.eventId || r.event_id) !== activeEvent?.id &&
+                        (r.assignedPlayers || []).includes(p.id)
+                      );
+                      const clashEventNames = otherEvents.map((r: any) => {
+                        const ev = events.find((e: any) => e.id === (r.eventId || r.event_id));
+                        return ev?.name || 'another event';
+                      });
+
+                      return (
+                        <label key={p.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800 cursor-pointer transition-colors">
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={assignedPlayers.includes(p.id)}
+                              onChange={() => toggleAssignedPlayer(p.id)}
+                              disabled={!assignedPlayers.includes(p.id) && assignedPlayers.length >= slotCount}
+                              className="w-4 h-4 accent-yellow-500"
+                            />
+                            <div>
+                              <span className="text-sm text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
+                              {clashEventNames.length > 0 && (
+                                <p className="text-[9px] text-orange-400 mt-0.5">
+                                  ⚠ Already assigned to: {clashEventNames.join(', ')}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className={`text-[10px] font-bold uppercase ${(p.is_verified || p.isVerified) ? 'text-green-400' : coveredPlayers.includes(p.id) ? 'text-yellow-500' : 'text-orange-400'}`}>
+                            {(p.is_verified || p.isVerified) ? 'Verified' : coveredPlayers.includes(p.id) ? 'Team Covered' : 'Needs Card'}
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
                   {assignedPlayers.length < slotCount && (
                     <p className="text-xs text-zinc-500 text-center">{slotCount - assignedPlayers.length} slot(s) will remain open for future players.</p>

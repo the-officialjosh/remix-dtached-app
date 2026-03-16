@@ -45,6 +45,10 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
   const [team, setTeam] = useState<any>(null);
   const [pendingJoins, setPendingJoins] = useState<any[]>([]);
 
+  // Derive staff role from teams list
+  const staffRole = teams.find(t => t.id === selectedTeamId)?.role || '';
+  const isHeadCoach = staffRole === 'HEAD_COACH';
+
   // Memoize auth headers so they don't cause infinite re-renders
   const authHeaders = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
@@ -237,9 +241,9 @@ export default function CoachDashboardRefactored({ onUpdate }: { onUpdate: () =>
           {tab === 'overview' && <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />}
           {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
           {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
-          {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
+          {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} isHeadCoach={isHeadCoach} />}
           {tab === 'memberships' && selectedTeamId && <MembershipApprovals teamId={selectedTeamId} />}
-          {tab === 'divisions' && selectedTeamId && <DivisionManager teamId={selectedTeamId} />}
+          {tab === 'divisions' && selectedTeamId && <DivisionManager teamId={selectedTeamId} staffRole={staffRole} />}
           {tab === 'freeagents' && <FreeAgentsTab team={team} />}
           {tab === 'events' && <EventsTab team={team} />}
           {tab === 'payments' && <PaymentsTab team={team} />}

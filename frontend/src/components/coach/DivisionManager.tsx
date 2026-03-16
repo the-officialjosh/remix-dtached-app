@@ -20,6 +20,7 @@ interface DivisionPlayer {
 
 interface DivisionManagerProps {
   teamId: number;
+  staffRole?: string;
 }
 
 const DIV_ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u': 3 };
@@ -28,7 +29,7 @@ const DIV_ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u
  * Division management — lists divisions with auto-generated invite codes,
  * player roster per division, invite by player tag, and code regeneration.
  */
-export default function DivisionManager({ teamId }: DivisionManagerProps) {
+export default function DivisionManager({ teamId, staffRole = '' }: DivisionManagerProps) {
   const [divisions, setDivisions] = useState<Division[]>([]);
   const [selectedDiv, setSelectedDiv] = useState<Division | null>(null);
   const [players, setPlayers] = useState<DivisionPlayer[]>([]);
