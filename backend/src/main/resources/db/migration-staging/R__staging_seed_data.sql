@@ -1,5 +1,7 @@
 -- ============================================================
--- V1 (staging-only): Seed demo data for staging environment
+-- R (repeatable, staging-only): Seed demo data for staging environment
+-- Repeatable migration — runs after all versioned migrations.
+-- Re-runs only when this file's checksum changes.
 -- This migration only runs when the staging Flyway location is active.
 --
 -- All seeded user passwords: password123
