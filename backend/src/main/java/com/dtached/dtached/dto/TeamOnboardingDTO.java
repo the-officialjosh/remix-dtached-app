@@ -1,5 +1,7 @@
 package com.dtached.dtached.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
 @Data
@@ -8,8 +10,13 @@ import lombok.*;
 @Builder
 public class TeamOnboardingDTO {
 
+    @NotBlank(message = "Team name is required")
     private String teamName;
+
     private String city;
     private String provinceState;
+
+    @NotBlank(message = "Coach email is required")
+    @Email(message = "Invalid email format")
     private String coachEmail;
 }

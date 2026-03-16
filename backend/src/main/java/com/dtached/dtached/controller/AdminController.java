@@ -10,6 +10,7 @@ import com.dtached.dtached.service.MatchingService;
 import com.dtached.dtached.service.PaymentService;
 import com.dtached.dtached.service.TeamOnboardingService;
 import com.dtached.dtached.service.TransferService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -74,17 +75,16 @@ public class AdminController {
 
     /** Recent user registrations for dashboard feed */
     @GetMapping("/recent-activity")
-    public ResponseEntity<?> getRecentActivity() {
+    public ResponseEntity<List<ActivityFeedItemDTO>> getRecentActivity() {
         var recentUsers = userRepository.findTop10ByOrderByCreatedAtDesc();
-        var feed = recentUsers.stream().map(u -> {
-            var item = new java.util.LinkedHashMap<String, Object>();
-            item.put("type", "registration");
-            item.put("name", (u.getFirstName() != null ? u.getFirstName() : "") + " " + (u.getLastName() != null ? u.getLastName() : ""));
-            item.put("email", u.getEmail());
-            item.put("role", u.getRole() != null ? u.getRole().name() : "UNSET");
-            item.put("createdAt", u.getCreatedAt());
-            return item;
-        }).toList();
+        var feed = recentUsers.stream().map(u -> ActivityFeedItemDTO.builder()
+                .type("registration")
+                .name(((u.getFirstName() != null ? u.getFirstName() : "") + " " + (u.getLastName() != null ? u.getLastName() : "")).trim())
+                .email(u.getEmail())
+                .role(u.getRole() != null ? u.getRole().name() : "UNSET")
+                .createdAt(u.getCreatedAt())
+                .build()
+        ).toList();
         return ResponseEntity.ok(feed);
     }
 
@@ -95,7 +95,7 @@ public class AdminController {
     }
 
     @PostMapping("/teams")
-    public ResponseEntity<TeamDTO> createTeam(@RequestBody AdminTeamUpsertRequest data) {
+    public ResponseEntity<TeamDTO> createTeam(@Valid @RequestBody AdminTeamUpsertRequest data) {
         return ResponseEntity.ok(adminService.createTeam(data));
     }
 
@@ -107,7 +107,7 @@ public class AdminController {
     @PutMapping("/teams/{id}")
     public ResponseEntity<TeamDTO> updateTeam(
             @PathVariable Long id,
-            @RequestBody AdminTeamUpsertRequest data
+            @Valid @RequestBody AdminTeamUpsertRequest data
     ) {
         return ResponseEntity.ok(adminService.updateTeam(id, data));
     }
@@ -126,14 +126,14 @@ public class AdminController {
 
     // ─── Player Management ───
     @PostMapping("/players")
-    public ResponseEntity<PlayerDTO> createPlayer(@RequestBody AdminPlayerUpsertRequest data) {
+    public ResponseEntity<PlayerDTO> createPlayer(@Valid @RequestBody AdminPlayerUpsertRequest data) {
         return ResponseEntity.ok(adminService.createPlayer(data));
     }
 
     @PutMapping("/players/{id}")
     public ResponseEntity<PlayerDTO> editPlayer(
             @PathVariable Long id,
-            @RequestBody AdminPlayerUpsertRequest data
+            @Valid @RequestBody AdminPlayerUpsertRequest data
     ) {
         return ResponseEntity.ok(adminService.updatePlayer(id, data));
     }
@@ -275,7 +275,7 @@ public class AdminController {
 
     /** Provision a new team with coach + manager accounts */
     @PostMapping("/teams/onboard")
-    public ResponseEntity<OnboardingResultDTO> provisionTeam(@RequestBody TeamOnboardingDTO dto) {
+    public ResponseEntity<OnboardingResultDTO> provisionTeam(@Valid @RequestBody TeamOnboardingDTO dto) {
         return ResponseEntity.status(201).body(teamOnboardingService.provisionTeam(dto));
     }
 
