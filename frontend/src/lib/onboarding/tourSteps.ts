@@ -5,41 +5,95 @@ import type { TourStep } from './types';
  * Each step references a CSS data‑attribute selector and translation keys.
  */
 
-export const PLAYER_STEPS: TourStep[] = [
+/** Stage 1 — Free Agent (no team yet) */
+export const PLAYER_FREE_AGENT_STEPS: TourStep[] = [
   {
-    id: 'player-welcome',
+    id: 'pfa-header',
     targetSelector: '[data-tour="player-header"]',
-    titleKey: 'onboarding.player.welcome_title',
-    descriptionKey: 'onboarding.player.welcome_desc',
+    titleKey: 'onboarding.player_fa.header_title',
+    descriptionKey: 'onboarding.player_fa.header_desc',
     placement: 'bottom',
   },
   {
-    id: 'player-team',
-    targetSelector: '[data-tour="player-team"]',
-    titleKey: 'onboarding.player.team_title',
-    descriptionKey: 'onboarding.player.team_desc',
-    placement: 'bottom',
-  },
-  {
-    id: 'player-events',
-    targetSelector: '[data-tour="player-events"]',
-    titleKey: 'onboarding.player.events_title',
-    descriptionKey: 'onboarding.player.events_desc',
-    placement: 'bottom',
-  },
-  {
-    id: 'player-card',
+    id: 'pfa-card',
     targetSelector: '[data-tour="player-card"]',
-    titleKey: 'onboarding.player.card_title',
-    descriptionKey: 'onboarding.player.card_desc',
-    placement: 'left',
+    titleKey: 'onboarding.player_fa.card_title',
+    descriptionKey: 'onboarding.player_fa.card_desc',
+    placement: 'top',
   },
   {
-    id: 'player-settings',
+    id: 'pfa-join',
+    targetSelector: '[data-tour="player-team"]',
+    titleKey: 'onboarding.player_fa.join_title',
+    descriptionKey: 'onboarding.player_fa.join_desc',
+    placement: 'right',
+  },
+  {
+    id: 'pfa-events',
+    targetSelector: '[data-tour="player-events"]',
+    titleKey: 'onboarding.player_fa.events_title',
+    descriptionKey: 'onboarding.player_fa.events_desc',
+    placement: 'right',
+  },
+  {
+    id: 'pfa-payments',
+    targetSelector: '[data-tour="player-payments"]',
+    titleKey: 'onboarding.player_fa.payments_title',
+    descriptionKey: 'onboarding.player_fa.payments_desc',
+    placement: 'right',
+  },
+  {
+    id: 'pfa-settings',
     targetSelector: '[data-tour="player-settings"]',
-    titleKey: 'onboarding.player.settings_title',
-    descriptionKey: 'onboarding.player.settings_desc',
-    placement: 'top',
+    titleKey: 'onboarding.player_fa.settings_title',
+    descriptionKey: 'onboarding.player_fa.settings_desc',
+    placement: 'right',
+  },
+];
+
+/** Stage 2 — Team Member (after joining a team) */
+export const PLAYER_TEAM_STEPS: TourStep[] = [
+  {
+    id: 'pt-welcome',
+    targetSelector: '[data-tour="player-header"]',
+    titleKey: 'onboarding.player_team.welcome_title',
+    descriptionKey: 'onboarding.player_team.welcome_desc',
+    placement: 'bottom',
+  },
+  {
+    id: 'pt-switcher',
+    targetSelector: '[data-tour="player-team-switcher"]',
+    titleKey: 'onboarding.player_team.switcher_title',
+    descriptionKey: 'onboarding.player_team.switcher_desc',
+    placement: 'bottom',
+  },
+  {
+    id: 'pt-team',
+    targetSelector: '[data-tour="player-team"]',
+    titleKey: 'onboarding.player_team.team_title',
+    descriptionKey: 'onboarding.player_team.team_desc',
+    placement: 'right',
+  },
+  {
+    id: 'pt-events',
+    targetSelector: '[data-tour="player-events"]',
+    titleKey: 'onboarding.player_team.events_title',
+    descriptionKey: 'onboarding.player_team.events_desc',
+    placement: 'right',
+  },
+  {
+    id: 'pt-notifications',
+    targetSelector: '[data-tour="player-notifications"]',
+    titleKey: 'onboarding.player_team.notifications_title',
+    descriptionKey: 'onboarding.player_team.notifications_desc',
+    placement: 'right',
+  },
+  {
+    id: 'pt-settings',
+    targetSelector: '[data-tour="player-settings"]',
+    titleKey: 'onboarding.player_team.settings_title',
+    descriptionKey: 'onboarding.player_team.settings_desc',
+    placement: 'right',
   },
 ];
 
@@ -244,11 +298,15 @@ export const ADMIN_STEPS: TourStep[] = [
 /** Map role strings to their tour steps */
 export function getStepsForRole(role: string): TourStep[] {
   switch (role?.toUpperCase()) {
-    case 'PLAYER': return PLAYER_STEPS;
+    case 'PLAYER_FREE_AGENT':
+    case 'PLAYER':
+      return PLAYER_FREE_AGENT_STEPS;
+    case 'PLAYER_TEAM':
+      return PLAYER_TEAM_STEPS;
     case 'COACH': return COACH_STEPS;
     case 'TEAM_MANAGER': return COACH_STEPS;
     case 'STAFF': return STAFF_STEPS;
     case 'ADMIN': return ADMIN_STEPS;
-    default: return PLAYER_STEPS;
+    default: return PLAYER_FREE_AGENT_STEPS;
   }
 }

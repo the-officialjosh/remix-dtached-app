@@ -23,6 +23,7 @@ export function useOnboarding(): OnboardingContextValue {
       replayTour: () => {},
       dismissWelcome: () => {},
       showWelcome: false,
+      setUserRole: () => {},
     };
   }
   return ctx;

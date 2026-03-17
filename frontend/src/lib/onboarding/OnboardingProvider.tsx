@@ -6,12 +6,14 @@ import { getStepsForRole } from './tourSteps';
  * Bump this number whenever the tour content changes significantly.
  * Any user whose stored tourVersion < TOUR_VERSION will see the welcome modal again.
  */
-const TOUR_VERSION = 2;
+const TOUR_VERSION = 3;
 
 const STORAGE_PREFIX = 'dtached_onboarding_';
 
-function getStorageKey(userId: number | string): string {
-  return `${STORAGE_PREFIX}${userId}`;
+function getStorageKey(userId: number | string, role?: string): string {
+  // Per-role keys so free-agent and team-member tours are tracked independently
+  const suffix = role ? `_${role.toLowerCase()}` : '';
+  return `${STORAGE_PREFIX}${userId}${suffix}`;
 }
 
 const DEFAULT_STATE: OnboardingState = {
@@ -23,9 +25,9 @@ const DEFAULT_STATE: OnboardingState = {
   tourVersion: 0,
 };
 
-function loadState(userId: number | string): OnboardingState {
+function loadState(userId: number | string, role?: string): OnboardingState {
   try {
-    const raw = localStorage.getItem(getStorageKey(userId));
+    const raw = localStorage.getItem(getStorageKey(userId, role));
     if (raw) {
       const parsed: OnboardingState = JSON.parse(raw);
       // Version mismatch → reset so existing users see the new tour
@@ -38,9 +40,9 @@ function loadState(userId: number | string): OnboardingState {
   return { ...DEFAULT_STATE };
 }
 
-function saveState(userId: number | string, state: OnboardingState): void {
+function saveState(userId: number | string, state: OnboardingState, role?: string): void {
   try {
-    localStorage.setItem(getStorageKey(userId), JSON.stringify(state));
+    localStorage.setItem(getStorageKey(userId, role), JSON.stringify(state));
   } catch { /* ignore */ }
 }
 
@@ -53,42 +55,60 @@ interface Props {
 }
 
 export default function OnboardingProvider({ children, userId, userRole }: Props) {
+  const [activeRole, setActiveRole] = useState(userRole || '');
   const [state, setState] = useState<OnboardingState>(() =>
-    userId ? loadState(userId) : { ...DEFAULT_STATE }
+    userId ? loadState(userId, userRole) : { ...DEFAULT_STATE }
   );
   const [isActive, setIsActive] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
-  const welcomeTriggered = useRef(false);
+  const welcomeTriggered = useRef<string>('');
 
   const steps: TourStep[] = state.role ? getStepsForRole(state.role) : [];
   const currentStepDef = isActive && steps[state.currentStep] ? steps[state.currentStep] : null;
 
-  // Persist state changes
+  // Persist state changes — use activeRole for per-role storage
   useEffect(() => {
-    if (userId) saveState(userId, state);
-  }, [state, userId]);
+    if (userId) saveState(userId, state, activeRole);
+  }, [state, userId, activeRole]);
 
   // Re-load state when userId changes (e.g. login/logout)
   useEffect(() => {
     if (userId) {
-      setState(loadState(userId));
-      welcomeTriggered.current = false;
+      setState(loadState(userId, userRole));
+      setActiveRole(userRole || '');
+      welcomeTriggered.current = '';
     }
   }, [userId]);
+
+  // Dynamic role switch (e.g. PlayerDashboard detects team → PLAYER_TEAM)
+  const setUserRole = useCallback((newRole: string) => {
+    if (!userId || newRole === activeRole) return;
+    setActiveRole(newRole);
+    const loaded = loadState(userId, newRole);
+    setState({ ...loaded, role: newRole });
+    // Check if this role's tour needs to show
+    if (loaded.status === 'never_started' || !loaded.tourVersion || loaded.tourVersion < TOUR_VERSION) {
+      if (welcomeTriggered.current !== newRole) {
+        welcomeTriggered.current = newRole;
+        setState(prev => ({ ...prev, role: newRole, status: 'never_started', tourVersion: 0 }));
+        setTimeout(() => setShowWelcome(true), 1500);
+      }
+    }
+  }, [userId, activeRole]);
 
   // Auto-show welcome for:
   // - New users (status === 'never_started')
   // - Existing users with outdated tour version
-  // Only once per session.
+  // Only once per role per session.
   useEffect(() => {
-    if (!userId || !userRole || welcomeTriggered.current) return;
+    if (!userId || !userRole || welcomeTriggered.current === userRole) return;
 
     const shouldShow =
       state.status === 'never_started' ||
       (!state.tourVersion || state.tourVersion < TOUR_VERSION);
 
     if (shouldShow) {
-      welcomeTriggered.current = true;
+      welcomeTriggered.current = userRole;
       // Update role in state for the welcome modal to use
       setState(prev => ({ ...prev, role: userRole, status: 'never_started', tourVersion: 0 }));
       const timer = setTimeout(() => setShowWelcome(true), 2000);
@@ -142,10 +162,10 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   }, []);
 
   const replayTour = useCallback(() => {
-    if (userRole) {
-      startTour(userRole);
+    if (activeRole) {
+      startTour(activeRole);
     }
-  }, [userRole, startTour]);
+  }, [activeRole, startTour]);
 
   const dismissWelcome = useCallback(() => {
     setShowWelcome(false);
@@ -164,6 +184,7 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
     replayTour,
     dismissWelcome,
     showWelcome,
+    setUserRole,
   };
 
   return (

@@ -6,6 +6,7 @@ import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API, uploadImage } from '../../lib/api';
+import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 import DigitalPlayerCard from '../player/DigitalPlayerCard';
 import SecuritySettings from '../shared/SecuritySettings';
@@ -17,6 +18,7 @@ type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings
 export default function PlayerDashboard() {
   const { user, token } = useAuth();
   const { t } = useLanguage();
+  const { setUserRole } = useOnboarding();
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
@@ -154,6 +156,12 @@ export default function PlayerDashboard() {
     return <ProfileSetupForm onComplete={() => setRefreshKey(k => k + 1)} />;
   }
 
+  // Dynamically set the onboarding role based on team status
+  const playerTeamName = player.teamName || player.teamName;
+  const effectiveRole = playerTeamName ? 'PLAYER_TEAM' : 'PLAYER_FREE_AGENT';
+  // Use requestAnimationFrame to defer state update out of render
+  requestAnimationFrame(() => setUserRole(effectiveRole));
+
   return (
     <div className="space-y-6">
       {/* Payment Success Banner */}
@@ -222,7 +230,7 @@ export default function PlayerDashboard() {
       </div>
 
       {/* Team Switcher Bar */}
-      <div data-tour="player-team" className="flex items-center gap-3 bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
+      <div data-tour="player-team-switcher" className="flex items-center gap-3 bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
         <TeamSwitcher
           selectedTeamId={selectedTeamId}
           onTeamChange={(team) => {

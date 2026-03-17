@@ -51,4 +51,6 @@ export interface OnboardingContextValue {
   dismissWelcome: () => void;
   /** Whether to show the welcome modal */
   showWelcome: boolean;
+  /** Dynamically update the user role (e.g. PLAYER_FREE_AGENT → PLAYER_TEAM) */
+  setUserRole: (role: string) => void;
 }
