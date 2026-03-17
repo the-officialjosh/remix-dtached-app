@@ -8,6 +8,8 @@ export interface OnboardingState {
   role: string;
   completedAt: string | null;
   skippedAt: string | null;
+  /** Tour content version — when this mismatches TOUR_VERSION the welcome modal re-shows */
+  tourVersion?: number;
 }
 
 export interface TourStep {

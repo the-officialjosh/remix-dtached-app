@@ -52,7 +52,15 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.sidebar_desc',
     placement: 'right',
   },
-  // 2  Overview – stats grid
+  // 2  Invite hero (visible only for empty-roster teams)
+  {
+    id: 'coach-invite-hero',
+    targetSelector: '[data-tour="coach-invite-hero"]',
+    titleKey: 'onboarding.coach.invite_hero_title',
+    descriptionKey: 'onboarding.coach.invite_hero_desc',
+    placement: 'bottom',
+  },
+  // 3  Overview – stats grid
   {
     id: 'coach-stats',
     targetSelector: '[data-tour="coach-stats"]',

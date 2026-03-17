@@ -44,7 +44,9 @@ export default function OnboardingOverlay() {
     if (!isActive || !currentStepDef) { setRect(null); return; }
 
     let attempts = 0;
+    let cancelled = false;
     const tryMeasure = () => {
+      if (cancelled) return;
       const el = document.querySelector(currentStepDef.targetSelector);
       if (el) {
         measure();
@@ -53,14 +55,15 @@ export default function OnboardingOverlay() {
         attempts++;
         setTimeout(tryMeasure, 100);
       } else {
-        setRect(null); // Give up — element doesn't exist
+        // Element doesn't exist at all (e.g. invite hero when roster > 0) — auto-skip
+        nextStep();
       }
     };
 
     // First attempt after one animation frame
     const id = requestAnimationFrame(tryMeasure);
-    return () => { cancelAnimationFrame(id); attempts = 999; };
-  }, [isActive, currentStepDef, measure]);
+    return () => { cancelAnimationFrame(id); cancelled = true; };
+  }, [isActive, currentStepDef, measure, nextStep]);
 
   // Resize handler — instant remeasure
   useEffect(() => {
@@ -192,6 +195,11 @@ export default function OnboardingOverlay() {
             <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
               {t(currentStepDef.descriptionKey)}
             </p>
+            {isLastStep && (
+              <p className="text-[10px] text-yellow-500/70 mt-2 leading-relaxed italic">
+                💡 {t('onboarding.settings_hint')}
+              </p>
+            )}
           </div>
           <div className="space-y-1">
             <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">

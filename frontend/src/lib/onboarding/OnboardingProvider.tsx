@@ -2,18 +2,40 @@ import React, { createContext, useState, useCallback, useEffect, useRef } from '
 import type { OnboardingState, OnboardingContextValue, TourStep } from './types';
 import { getStepsForRole } from './tourSteps';
 
+/**
+ * Bump this number whenever the tour content changes significantly.
+ * Any user whose stored tourVersion < TOUR_VERSION will see the welcome modal again.
+ */
+const TOUR_VERSION = 1;
+
 const STORAGE_PREFIX = 'dtached_onboarding_';
 
 function getStorageKey(userId: number | string): string {
   return `${STORAGE_PREFIX}${userId}`;
 }
 
+const DEFAULT_STATE: OnboardingState = {
+  status: 'never_started',
+  currentStep: 0,
+  role: '',
+  completedAt: null,
+  skippedAt: null,
+  tourVersion: 0,
+};
+
 function loadState(userId: number | string): OnboardingState {
   try {
     const raw = localStorage.getItem(getStorageKey(userId));
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed: OnboardingState = JSON.parse(raw);
+      // Version mismatch → reset so existing users see the new tour
+      if (!parsed.tourVersion || parsed.tourVersion < TOUR_VERSION) {
+        return { ...DEFAULT_STATE, tourVersion: 0 };
+      }
+      return parsed;
+    }
   } catch { /* ignore */ }
-  return { status: 'never_started', currentStep: 0, role: '', completedAt: null, skippedAt: null };
+  return { ...DEFAULT_STATE };
 }
 
 function saveState(userId: number | string, state: OnboardingState): void {
@@ -32,7 +54,7 @@ interface Props {
 
 export default function OnboardingProvider({ children, userId, userRole }: Props) {
   const [state, setState] = useState<OnboardingState>(() =>
-    userId ? loadState(userId) : { status: 'never_started', currentStep: 0, role: '', completedAt: null, skippedAt: null }
+    userId ? loadState(userId) : { ...DEFAULT_STATE }
   );
   const [isActive, setIsActive] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
@@ -54,15 +76,25 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
     }
   }, [userId]);
 
-  // Auto-show welcome for new users — but only once per session
+  // Auto-show welcome for:
+  // - New users (status === 'never_started')
+  // - Existing users with outdated tour version
+  // Only once per session.
   useEffect(() => {
-    if (userId && userRole && state.status === 'never_started' && !welcomeTriggered.current) {
+    if (!userId || !userRole || welcomeTriggered.current) return;
+
+    const shouldShow =
+      state.status === 'never_started' ||
+      (!state.tourVersion || state.tourVersion < TOUR_VERSION);
+
+    if (shouldShow) {
       welcomeTriggered.current = true;
-      // Delay so dashboard renders first
+      // Update role in state for the welcome modal to use
+      setState(prev => ({ ...prev, role: userRole, status: 'never_started', tourVersion: 0 }));
       const timer = setTimeout(() => setShowWelcome(true), 2000);
       return () => clearTimeout(timer);
     }
-  }, [userId, userRole, state.status]);
+  }, [userId, userRole, state.status, state.tourVersion]);
 
   const startTour = useCallback((role: string) => {
     // Snap scroll to top so first step targets are visible
@@ -75,6 +107,7 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
       role,
       completedAt: null,
       skippedAt: null,
+      tourVersion: TOUR_VERSION,
     };
     setState(newState);
     setIsActive(true);
@@ -86,7 +119,7 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
     if (state.currentStep < roleSteps.length - 1) {
       setState(prev => ({ ...prev, currentStep: prev.currentStep + 1 }));
     } else {
-      setState(prev => ({ ...prev, status: 'completed', completedAt: new Date().toISOString() }));
+      setState(prev => ({ ...prev, status: 'completed', completedAt: new Date().toISOString(), tourVersion: TOUR_VERSION }));
       setIsActive(false);
     }
   }, [state.role, state.currentStep]);
@@ -98,13 +131,13 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   }, [state.currentStep]);
 
   const skipTour = useCallback(() => {
-    setState(prev => ({ ...prev, status: 'skipped', skippedAt: new Date().toISOString() }));
+    setState(prev => ({ ...prev, status: 'skipped', skippedAt: new Date().toISOString(), tourVersion: TOUR_VERSION }));
     setIsActive(false);
     setShowWelcome(false);
   }, []);
 
   const finishTour = useCallback(() => {
-    setState(prev => ({ ...prev, status: 'completed', completedAt: new Date().toISOString() }));
+    setState(prev => ({ ...prev, status: 'completed', completedAt: new Date().toISOString(), tourVersion: TOUR_VERSION }));
     setIsActive(false);
   }, []);
 

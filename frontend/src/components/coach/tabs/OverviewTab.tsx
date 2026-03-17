@@ -84,6 +84,40 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   return (
     <div className="space-y-6">
 
+      {/* ── First-time Invite Hero (empty roster) ── */}
+      {rosterCount === 0 && (
+        <motion.div
+          data-tour="coach-invite-hero"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative overflow-hidden rounded-2xl border border-yellow-500/20 bg-gradient-to-br from-yellow-500/10 via-zinc-900 to-zinc-900 p-6 sm:p-8"
+        >
+          <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+            <div className="w-14 h-14 rounded-2xl bg-yellow-500/15 border border-yellow-500/20 flex items-center justify-center flex-shrink-0">
+              <UserPlus className="w-7 h-7 text-yellow-500" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="text-base font-black text-white uppercase tracking-tight">
+                Start Building Your Roster
+              </h3>
+              <p className="text-xs text-zinc-400 mt-1 leading-relaxed max-w-md">
+                Your team is approved! Invite players into your divisions using invite codes or search by player tag.
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigate('divisions')}
+              className="flex items-center gap-2 px-6 py-3 bg-yellow-500 text-black font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all whitespace-nowrap"
+            >
+              <UserPlus className="w-4 h-4" />
+              Invite Players
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+          {/* Decorative glow */}
+          <div className="absolute -top-12 -right-12 w-40 h-40 bg-yellow-500/5 rounded-full blur-3xl" />
+        </motion.div>
+      )}
+
       {/* Stats Grid — 4 columns */}
       <motion.div data-tour="coach-stats" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
@@ -115,7 +149,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
         className="flex flex-wrap gap-3 items-center"
       >
         <InfoPill label="Team Tag" value={team.teamTag || '—'} mono />
-        <InfoPill label="Division" value={divEntries.length > 0 ? divEntries.map(([d]) => d).join(', ') : (team.division || 'N/A')} />
+        <InfoPill label="Division" value={divEntries.length > 0 ? divEntries.map(([d]) => d).join(', ') : '—'} />
         <InfoPill label="Location" value={[team.city, team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
         <button
           onClick={() => onNavigate('divisions')}

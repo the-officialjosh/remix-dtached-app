@@ -16,7 +16,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
     bio: team?.bio || '',
     city: team?.city || '',
     provinceState: team?.provinceState || '',
-    division: team?.division || 'Elite',
+    division: team?.division || '',
     logoUrl: team?.logo || team?.logoUrl || '',
   });
 
@@ -77,7 +77,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
       bio: team?.bio || '',
       city: team?.city || '',
       provinceState: team?.provinceState || '',
-      division: team?.division || 'Elite',
+      division: team?.division || '',
       logoUrl: team?.logo || team?.logoUrl || '',
     });
   }, [team]);

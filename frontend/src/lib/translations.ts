@@ -1167,6 +1167,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   // ─── Onboarding: Coach Tour Steps ───
   'onboarding.coach.sidebar_title': { fr: 'Navigation', en: 'Navigation' },
   'onboarding.coach.sidebar_desc': { fr: 'Utilisez le menu latéral pour accéder à toutes les fonctions de gestion d\'équipe.', en: 'Use the sidebar to access all team management features.' },
+  'onboarding.coach.invite_hero_title': { fr: 'Invitez Vos Joueurs', en: 'Invite Your Players' },
+  'onboarding.coach.invite_hero_desc': { fr: 'Commencez par inviter des joueurs dans vos divisions. Utilisez les codes d\'invitation ou recherchez par tag joueur.', en: 'Start by inviting players into your divisions. Use invite codes or search by player tag.' },
   'onboarding.coach.overview_title': { fr: 'Vue d\'Ensemble', en: 'Overview' },
   'onboarding.coach.overview_desc': { fr: 'Vos stats d\'équipe en un coup d\'œil : effectif, demandes, staff et événements.', en: 'Your team stats at a glance: roster, pending joins, staff, and events.' },
   'onboarding.coach.teaminfo_title': { fr: 'Info Équipe & Invitations', en: 'Team Info & Invites' },
@@ -1224,5 +1226,6 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'onboarding.completed_msg': { fr: 'Vous avez terminé le tutoriel. Rejouez-le à tout moment.', en: 'You completed the tour. Replay anytime.' },
   'onboarding.skipped_msg': { fr: 'Vous avez ignoré le tutoriel. Lancez-le quand vous voulez.', en: 'You skipped the tour. Start it anytime.' },
   'onboarding.not_started_msg': { fr: 'Découvrez votre tableau de bord avec un tour guidé.', en: 'Take a guided tour of your dashboard.' },
+  'onboarding.settings_hint': { fr: 'Vous pouvez rejouer ce tutoriel à tout moment depuis Paramètres.', en: 'You can replay this tutorial anytime from Settings.' },
 
 };
