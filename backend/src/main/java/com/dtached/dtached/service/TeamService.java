@@ -32,7 +32,9 @@ public class TeamService {
 
     @Cacheable(value = "teams", key = "#type")
     public List<TeamDTO> getTeamsByType(String type) {
-        return teamMapper.toDTOList(teamRepository.findByType(type));
+        List<TeamDTO> teams = teamMapper.toDTOList(teamRepository.findByType(type));
+        teams.forEach(this::enrichRosterDivisions);
+        return teams;
     }
 
     // Teams are now provisioned by admin via TeamOnboardingService.provisionTeam()
