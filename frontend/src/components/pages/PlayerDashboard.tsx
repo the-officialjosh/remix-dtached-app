@@ -448,39 +448,8 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
         </div>
       </motion.div>
 
-      {/* Alerts */}
-      {alerts.length > 0 ? (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className="space-y-2">
-          {alerts.map((alert, i) => {
-            const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
-            const Wrapper = alert.action ? 'button' : 'div';
-            return (
-              <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.14 + i * 0.05 }}>
-                <Wrapper
-                  onClick={alert.action}
-                  className={cn("w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all", s.bg, s.border, alert.action && "hover:brightness-110 cursor-pointer")}
-                >
-                  <span className={cn("text-sm font-bold flex items-center gap-2", s.text)}>
-                    <alert.icon className="w-4 h-4" />
-                    {alert.text}
-                  </span>
-                  {alert.action && <ArrowRight className={cn("w-4 h-4", s.text)} />}
-                </Wrapper>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-      ) : (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.14 }}
-          className="flex items-center gap-2 bg-green-500/5 border border-green-500/20 px-4 py-3 rounded-xl"
-        >
-          <CheckCircle className="w-4 h-4 text-green-400" />
-          <span className="text-sm text-green-400 font-bold">{t('player.verified_eligible')}</span>
-        </motion.div>
-      )}
-
       {/* Digital Player Card */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }}>
         <div className="flex items-center gap-2 mb-4">
           <Shield className="w-4 h-4 text-yellow-500" />
           <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('player.player_card')}</h4>
@@ -490,6 +459,33 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
           teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
         />
       </motion.div>
+
+      {/* Alerts — compact inline pills */}
+      {alerts.length > 0 ? (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex flex-wrap gap-2">
+          {alerts.map((alert, i) => {
+            const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
+            const Wrapper = alert.action ? 'button' : 'div';
+            return (
+              <Wrapper
+                key={i}
+                onClick={alert.action}
+                className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-all", s.bg, s.border, s.text, alert.action && "hover:brightness-110 cursor-pointer")}
+              >
+                <alert.icon className="w-3 h-3 shrink-0" />
+                {alert.text}
+              </Wrapper>
+            );
+          })}
+        </motion.div>
+      ) : (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
+          className="flex items-center gap-2 bg-green-500/5 border border-green-500/20 px-3 py-1.5 rounded-lg"
+        >
+          <CheckCircle className="w-3 h-3 text-green-400" />
+          <span className="text-[11px] text-green-400 font-bold">{t('player.verified_eligible')}</span>
+        </motion.div>
+      )}
 
       {/* Quick Actions */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.26 }}>

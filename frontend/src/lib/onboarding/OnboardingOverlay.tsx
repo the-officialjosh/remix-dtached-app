@@ -41,8 +41,13 @@ export default function OnboardingOverlay() {
     if (!currentStepDef) { setRect(null); return; }
     const el = document.querySelector(currentStepDef.targetSelector);
     if (el) {
+      // Temporarily unlock scroll to allow scrollIntoView
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = '';
       el.scrollIntoView({ behavior: 'instant', block: 'center' });
       setRect(el.getBoundingClientRect());
+      // Re-lock scroll after measurement
+      document.body.style.overflow = prev || 'hidden';
     } else {
       setRect(null);
     }
