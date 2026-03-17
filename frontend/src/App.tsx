@@ -254,7 +254,7 @@ function AppContent() {
         setTournamentType={setTournamentType}
       />
 
-      <main className="max-w-7xl mx-auto px-4 py-12">
+      <main className="max-w-7xl mx-auto px-4 py-4 md:py-12">
         <Suspense fallback={<PageSpinner />}>
         <AnimatePresence mode="wait">
           {/* Force role selection if needed */}
