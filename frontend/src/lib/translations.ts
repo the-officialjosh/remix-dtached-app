@@ -491,6 +491,24 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'player.browse_events': { fr: 'Parcourir les événements à venir →', en: 'Browse upcoming events →' },
   'player.card_payment_required': { fr: "Le paiement de la Carte de Joueur est toujours requis avant d'être pleinement éligible.", en: 'Player Card payment is still required before you are fully eligible.' },
   'player.go_payments': { fr: 'Aller aux Paiements →', en: 'Go to Payments →' },
+  'player.pending': { fr: 'en attente', en: 'pending' },
+
+  // ─── Player Home: Status & Next Steps ───
+  'player.next_steps': { fr: 'Prochaines Étapes', en: 'Next Steps' },
+  'player.next_activate': { fr: 'Activer la Carte', en: 'Activate Card' },
+  'player.next_activate_desc': { fr: 'Complétez le paiement pour vérifier votre carte de joueur.', en: 'Complete payment to verify your player card.' },
+  'player.next_join': { fr: 'Rejoindre une Équipe', en: 'Join a Team' },
+  'player.next_join_desc': { fr: "Utilisez un code d'invitation ou parcourez les équipes disponibles.", en: 'Use an invite code or browse available teams.' },
+  'player.next_photo': { fr: 'Ajouter une Photo', en: 'Add Photo' },
+  'player.next_photo_desc': { fr: 'Téléversez une photo de profil pour votre carte de joueur.', en: 'Upload a profile photo for your player card.' },
+  'player.next_register': { fr: "S'inscrire à un Événement", en: 'Register for Event' },
+  'player.next_register_desc': { fr: "Inscrivez-vous à un prochain événement ou tournoi.", en: 'Sign up for an upcoming event or tournament.' },
+  'player.check_team': { fr: 'Équipe rejointe', en: 'Team joined' },
+  'player.check_verified': { fr: 'Carte vérifiée', en: 'Card verified' },
+  'player.check_photo': { fr: 'Photo téléversée', en: 'Photo uploaded' },
+  'player.check_event': { fr: 'Événement inscrit', en: 'Event registered' },
+  'player.all_set': { fr: 'Tout est prêt !', en: "You're all set!" },
+  'player.all_set_desc': { fr: 'Votre profil est complet. Vous êtes prêt à compétitionner.', en: "Your profile is complete. You're ready to compete." },
 
   // ─── Player Dashboard: Team Tab ───
   'player.join_team': { fr: 'Rejoindre une Équipe', en: 'Join a Team' },

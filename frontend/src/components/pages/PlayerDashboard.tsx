@@ -426,16 +426,13 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
               {teamName || (t('player.free_agent') || 'Free Agent')}
             </div>
 
-            {/* Card Status */}
-            <div className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold",
-              isVerified
-                ? "bg-green-500/8 border-green-500/20 text-green-400"
-                : "bg-amber-500/8 border-amber-500/20 text-amber-400"
-            )}>
-              <Shield className="w-3 h-3 shrink-0" />
-              {isVerified ? (t('player.card_active') || 'Verified') : (t('player.card_unverified') || 'Unverified')}
-            </div>
+            {/* Card Status — only shown when verified (unverified state is covered by Next Steps) */}
+            {isVerified && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold bg-green-500/8 border-green-500/20 text-green-400">
+                <Shield className="w-3 h-3 shrink-0" />
+                {t('player.card_active') || 'Verified'}
+              </div>
+            )}
 
             {/* Pending requests */}
             {pendingRequests.length > 0 && (
