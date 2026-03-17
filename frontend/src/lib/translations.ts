@@ -1210,5 +1210,9 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'onboarding.admin.settings_title': { fr: 'Paramètres', en: 'Settings' },
   'onboarding.admin.settings_desc': { fr: 'Feature flags, invitations du personnel et configuration de la plateforme.', en: 'Feature flags, staff invites, and platform configuration.' },
 
+  // ─── Onboarding Status Messages ───
+  'onboarding.completed_msg': { fr: 'Vous avez terminé le tutoriel. Rejouez-le à tout moment.', en: 'You completed the tour. Replay anytime.' },
+  'onboarding.skipped_msg': { fr: 'Vous avez ignoré le tutoriel. Lancez-le quand vous voulez.', en: 'You skipped the tour. Start it anytime.' },
+  'onboarding.not_started_msg': { fr: 'Découvrez votre tableau de bord avec un tour guidé.', en: 'Take a guided tour of your dashboard.' },
 
 };

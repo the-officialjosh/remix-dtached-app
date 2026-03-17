@@ -173,7 +173,7 @@ export default function PlayerDashboard() {
       )}
 
       {/* Header Overview */}
-      <div className="flex items-center gap-6 bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
+      <div data-tour="player-header" className="flex items-center gap-6 bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
         <div className="w-16 h-16 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
           {user?.photoUrl || player.photoUrl || player.photoUrl ? (
             <img
@@ -222,7 +222,7 @@ export default function PlayerDashboard() {
       </div>
 
       {/* Team Switcher Bar */}
-      <div className="flex items-center gap-3 bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
+      <div data-tour="player-team" className="flex items-center gap-3 bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
         <TeamSwitcher
           selectedTeamId={selectedTeamId}
           onTeamChange={(team) => {
@@ -265,6 +265,7 @@ export default function PlayerDashboard() {
                     return (
                       <button
                         key={item.key}
+                        data-tour={`player-${item.key}`}
                         onClick={() => { setActiveTab(item.key); setSidebarOpen(false); }}
                         className={cn(
                           "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all",
@@ -285,7 +286,7 @@ export default function PlayerDashboard() {
         </aside>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+        <div data-tour="player-card" className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
           {activeTab === 'home' && (
             <div className="space-y-6">
               <PendingInvites />

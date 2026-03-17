@@ -121,7 +121,7 @@ export default function StaffDashboard() {
       {ToastOverlay}
 
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
+      <div data-tour="staff-header" className="flex items-center justify-between flex-wrap gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
         <div className="flex items-center gap-4">
           <h2 className="text-4xl font-black text-white tracking-tighter italic uppercase">{t('staff.console')}</h2>
           <span className="px-3 py-1 bg-cyan-500/10 text-cyan-400 rounded-full text-[10px] font-black uppercase tracking-widest border border-cyan-500/20 inline-flex items-center gap-1">
@@ -160,6 +160,7 @@ export default function StaffDashboard() {
                     return (
                       <button
                         key={item.key}
+                        data-tour={`staff-${item.key}-nav`}
                         onClick={() => { setTab(item.key); setSearch(''); setSidebarOpen(false); }}
                         className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${active ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent'}`}
                       >
@@ -329,7 +330,7 @@ export default function StaffDashboard() {
 
           {/* Access Level — compact two-column instead of full permission matrix */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
-            <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+            <div data-tour="staff-permissions" className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <ShieldCheck className="w-4 h-4 text-cyan-400" />
                 <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.permission_model')}</h4>

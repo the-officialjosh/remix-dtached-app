@@ -169,6 +169,7 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse }: {
                   return (
                     <button
                       key={item.key}
+                      data-tour={`admin-${item.key}-nav`}
                       onClick={() => { onNavigate(item.key); onCollapse(true); }}
                       className={cn(
                         "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all",
@@ -552,7 +553,7 @@ export default function AdminPage({
   const currentItem = allItems.find(i => i.key === currentTab);
 
   return (
-    <div className="flex gap-6 min-h-[calc(100vh-200px)]">
+    <div data-tour="admin-header" className="flex gap-6 min-h-[calc(100vh-200px)]">
       {/* Sidebar — visible on desktop, toggle on mobile */}
       <Sidebar
         groups={navGroups}

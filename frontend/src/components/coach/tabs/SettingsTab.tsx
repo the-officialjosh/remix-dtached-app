@@ -1,10 +1,12 @@
 import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
-import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers } from 'lucide-react';
+import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
 import { formatRole } from '../../../lib/utils';
 import SecuritySettings from '../../shared/SecuritySettings';
+import { useOnboarding } from '../../../lib/onboarding/useOnboarding';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 /* ─── Shared UI Components ─── */
 const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) => (
@@ -153,6 +155,8 @@ function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: str
 /* ─── Main Settings Tab ─── */
 export default function SettingsTab({ team }: { team: Team }) {
   const { user, token, refreshUser, changePassword } = useAuth();
+  const { t } = useLanguage();
+  const { replayTour, state: onboardingState } = useOnboarding();
 
   // ─── Notification State ───
   const [notifications, setNotifications] = useState({
@@ -267,6 +271,29 @@ export default function SettingsTab({ team }: { team: Team }) {
 
       {/* ─── Two-Factor Auth & Passkeys ─── */}
       <SecuritySettings />
+
+      {/* ─── Replay Tutorial ─── */}
+      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-4">
+        <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-zinc-400">
+              {onboardingState.status === 'completed'
+                ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
+                : onboardingState.status === 'skipped'
+                  ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
+                  : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
+            </p>
+          </div>
+          <button
+            onClick={replayTour}
+            className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all flex items-center gap-2"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            {t('onboarding.start_tour')}
+          </button>
+        </div>
+      </section>
 
       {/* ─── Notifications ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">

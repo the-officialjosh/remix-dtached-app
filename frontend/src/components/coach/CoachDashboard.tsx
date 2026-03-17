@@ -165,7 +165,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
         {/* Notification + Mobile Menu */}
         <div className="flex items-center gap-3">
-          <NotificationBell token={token} />
+          <span data-tour="coach-notifications"><NotificationBell token={token} /></span>
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
             <Menu className="w-5 h-5" />
           </button>
@@ -180,7 +180,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
         )}
 
         {/* Sidebar */}
-        <aside className={`fixed top-0 left-0 bottom-0 z-50 w-56 bg-zinc-950 border-r border-zinc-800/50 flex flex-col py-4 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100vh-73px)] lg:bg-zinc-900 lg:border lg:border-zinc-800 lg:rounded-3xl ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+        <aside data-tour="coach-sidebar" className={`fixed top-0 left-0 bottom-0 z-50 w-56 bg-zinc-950 border-r border-zinc-800/50 flex flex-col py-4 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100vh-73px)] lg:bg-zinc-900 lg:border lg:border-zinc-800 lg:rounded-3xl ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
             <X className="w-4 h-4" />
           </button>
@@ -220,6 +220,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                     return (
                       <button
                         key={item.key}
+                        data-tour={`coach-${item.key}-nav`}
                         onClick={() => { setTab(item.key); setSidebarOpen(false); }}
                         className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${active ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent'}`}
                       >
@@ -240,7 +241,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
         </aside>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 min-h-[500px]">
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 min-h-[500px]" data-tour="coach-overview">
           {tab === 'overview' && (user?.role === 'TEAM_MANAGER'
             ? <ManagerOverviewTab team={team} onNavigate={setTab} />
             : <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />
