@@ -143,6 +143,28 @@ public class MembershipController {
         return ResponseEntity.ok(membershipService.getPlayersInDivision(divisionId));
     }
 
+    @GetMapping("/divisions/{divisionId}/coaches")
+    public ResponseEntity<?> getCoachesForDivision(@PathVariable Long divisionId) {
+        return ResponseEntity.ok(membershipService.getCoachesForDivision(divisionId));
+    }
+
+    @SuppressWarnings("unchecked")
+    @PutMapping("/staff/{staffId}/managed-divisions")
+    public ResponseEntity<?> updateStaffManagedDivisions(
+            @PathVariable Long staffId,
+            @RequestBody Map<String, Object> body
+    ) {
+        List<Long> divisionIds = ((List<Number>) body.getOrDefault("divisionIds", List.of()))
+                .stream().map(Number::longValue).toList();
+        membershipService.updateManagedDivisions(staffId, divisionIds);
+        return ResponseEntity.ok(Map.of("message", "Staff divisions updated"));
+    }
+
+    @GetMapping("/staff/{staffId}/managed-divisions")
+    public ResponseEntity<?> getStaffManagedDivisions(@PathVariable Long staffId) {
+        return ResponseEntity.ok(membershipService.getManagedDivisions(staffId));
+    }
+
     // ─── Player Division Reassignment ────────────────────────────
 
     @PutMapping("/api/players/{playerId}/division")

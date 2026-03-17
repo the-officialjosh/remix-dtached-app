@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, ChevronRight, Loader2, Copy, Check, Send, UserPlus, Briefcase, Link2, Search } from 'lucide-react';
+import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Send, UserPlus, Briefcase, Link2, Search, ArrowRightLeft } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 
@@ -19,6 +19,12 @@ interface DivisionPlayer {
   number?: number;
 }
 
+interface DivisionCoach {
+  staffId: number;
+  name: string;
+  role: string;
+}
+
 interface DivisionManagerProps {
   teamId: number;
   staffRole?: string;
@@ -26,26 +32,28 @@ interface DivisionManagerProps {
 
 const DIV_ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u': 3 };
 
-/**
- * Division management — lists divisions with auto-generated invite codes,
- * player roster per division, invite by player tag, and code regeneration.
- */
 export default function DivisionManager({ teamId, staffRole = '' }: DivisionManagerProps) {
   const [divisions, setDivisions] = useState<Division[]>([]);
+  const [allDivisions, setAllDivisions] = useState<Division[]>([]);
   const [selectedDiv, setSelectedDiv] = useState<Division | null>(null);
   const [players, setPlayers] = useState<DivisionPlayer[]>([]);
+  const [coaches, setCoaches] = useState<DivisionCoach[]>([]);
+  const [coachMap, setCoachMap] = useState<Record<number, DivisionCoach[]>>({});
   const [loading, setLoading] = useState(true);
   const [loadingPlayers, setLoadingPlayers] = useState(false);
   const { token } = useAuth();
 
-  // Invite by player tag state
+  // Accordion — which player is expanded for reassignment
+  const [expandedPlayerId, setExpandedPlayerId] = useState<number | null>(null);
+  const [reassigning, setReassigning] = useState(false);
+
+  // Invite by player tag
   const [playerTag, setPlayerTag] = useState('');
   const [tagLooking, setTagLooking] = useState(false);
   const [tagPlayer, setTagPlayer] = useState<{ id: number; name: string; position?: string; city?: string } | null>(null);
   const [tagError, setTagError] = useState('');
   const [sendingInvite, setSendingInvite] = useState(false);
   const [inviteMsg, setInviteMsg] = useState('');
-
 
   // Copy state
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -58,7 +66,14 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   const loadDivisions = async () => {
     setLoading(true);
     try {
-      // First try managed divisions (coach's selected set)
+      // Fetch ALL divisions (for reassignment dropdown)
+      const allRes = await fetch(`${API}/teams/${teamId}/divisions`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const allDivs: Division[] = allRes.ok ? await allRes.json() : [];
+      setAllDivisions(allDivs);
+
+      // Fetch managed divisions (coach's selected set)
       let data: Division[] = [];
       const managedRes = await fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -66,31 +81,30 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
       if (managedRes.ok) {
         const managed = await managedRes.json();
         if (Array.isArray(managed) && managed.length > 0) {
-          // Fetch full division details (with invite codes) for each managed division
-          const fullRes = await fetch(`${API}/teams/${teamId}/divisions`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (fullRes.ok) {
-            const allDivs: Division[] = await fullRes.json();
-            const managedIds = new Set(managed.map((m: { id: number }) => m.id));
-            data = allDivs.filter(d => managedIds.has(d.id));
-          }
+          const managedIds = new Set(managed.map((m: { id: number }) => m.id));
+          data = allDivs.filter(d => managedIds.has(d.id));
         }
       }
-      // Fallback: if no managed set, show all (first-time coaches)
-      if (data.length === 0) {
-        const res = await fetch(`${API}/teams/${teamId}/divisions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) data = await res.json();
-      }
+      if (data.length === 0) data = allDivs;
+
       data.sort((a, b) => (DIV_ORDER[a.name.toLowerCase()] ?? 99) - (DIV_ORDER[b.name.toLowerCase()] ?? 99));
       setDivisions(data);
+
+      // Fetch coaches per division for tab labels
+      const cMap: Record<number, DivisionCoach[]> = {};
+      await Promise.all(data.map(async (d) => {
+        try {
+          const r = await fetch(`${API}/divisions/${d.id}/coaches`, { headers: { Authorization: `Bearer ${token}` } });
+          cMap[d.id] = r.ok ? await r.json() : [];
+        } catch { cMap[d.id] = []; }
+      }));
+      setCoachMap(cMap);
+
       if (data.length > 0 && !selectedDiv) {
         selectDivision(data[0]);
       }
     } catch {
-      // Silently handle
+      // silent
     } finally {
       setLoading(false);
     }
@@ -99,22 +113,28 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   const selectDivision = async (div: Division) => {
     setSelectedDiv(div);
     setLoadingPlayers(true);
+    setExpandedPlayerId(null);
     setInviteMsg('');
     setTagError('');
     setTagPlayer(null);
     setPlayerTag('');
+    // Load coaches for the selected division detail
+    try {
+      const cRes = await fetch(`${API}/divisions/${div.id}/coaches`, { headers: { Authorization: `Bearer ${token}` } });
+      setCoaches(cRes.ok ? await cRes.json() : []);
+    } catch { setCoaches([]); }
     try {
       const res = await fetch(`${API}/divisions/${div.id}/players`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        const data = await res.json();
+        const d = await res.json();
         setPlayers(
-          data.map((p: Record<string, unknown>) => ({
+          d.map((p: Record<string, unknown>) => ({
             id: p.id as number,
-            name: ((p.name || `${p.firstName || p.firstName || ''} ${p.lastName || p.lastName || ''}`) as string).trim(),
+            name: ((p.name || `${p.firstName || ''} ${p.lastName || ''}`) as string).trim(),
             position: (p.position || '') as string,
-            number: (p.number || p.jersey_number || 0) as number,
+            number: (p.number || 0) as number,
           }))
         );
       }
@@ -123,6 +143,22 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     } finally {
       setLoadingPlayers(false);
     }
+  };
+
+  const reassignPlayer = async (playerId: number, targetDivId: number) => {
+    setReassigning(true);
+    try {
+      const res = await fetch(`${API}/players/${playerId}/division`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ divisionId: targetDivId }),
+      });
+      if (res.ok && selectedDiv) {
+        setExpandedPlayerId(null);
+        selectDivision(selectedDiv);
+      }
+    } catch { /* silent */ }
+    setReassigning(false);
   };
 
   const copyCode = async (code: string) => {
@@ -140,12 +176,12 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     try {
       const res = await fetch(`${API}/players/by-tag/${encodeURIComponent(playerTag.trim().toUpperCase())}`);
       if (!res.ok) throw new Error('Player not found');
-      const data = await res.json();
+      const d = await res.json();
       setTagPlayer({
-        id: data.id,
-        name: data.name || `${data.firstName || data.firstName || ''} ${data.lastName || data.lastName || ''}`.trim(),
-        position: data.position,
-        city: data.city,
+        id: d.id,
+        name: d.name || `${d.firstName || ''} ${d.lastName || ''}`.trim(),
+        position: d.position,
+        city: d.city,
       });
     } catch {
       setTagError('No player found with that tag.');
@@ -168,9 +204,9 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
           divisionId: selectedDiv.id,
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || data.error || 'Failed to send invite');
-      setInviteMsg(data.message || `Invite sent to ${tagPlayer.name}!`);
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.message || d.error || 'Failed to send invite');
+      setInviteMsg(d.message || `Invite sent to ${tagPlayer.name}!`);
       setTagPlayer(null);
       setPlayerTag('');
     } catch (err: unknown) {
@@ -179,7 +215,6 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
       setSendingInvite(false);
     }
   };
-
 
   if (loading) {
     return (
@@ -201,21 +236,27 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
 
   return (
     <div className="space-y-4">
-      {/* Division Tabs */}
+      {/* Division Tabs — coach name under each */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {divisions.map((div) => {
           const active = selectedDiv?.id === div.id;
+          const divCoaches = coachMap[div.id] || [];
           return (
             <button
               key={div.id}
               onClick={() => selectDivision(div)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+              className={`flex flex-col items-center px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
                 active
                   ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
                   : 'bg-zinc-800/50 text-zinc-400 border border-zinc-800 hover:text-white hover:border-zinc-700'
               }`}
             >
-              {div.name}
+              <span>{div.name}</span>
+              {divCoaches.length > 0 && (
+                <span className={`text-[8px] mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
+                  {divCoaches.map(c => c.name.split(' ')[0]).join(', ')}
+                </span>
+              )}
             </button>
           );
         })}
@@ -223,19 +264,33 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
 
       {selectedDiv && (
         <div className="space-y-4">
+          {/* Coach(es) managing this division */}
+          {coaches.length > 0 && (
+            <div className="flex items-center gap-2 px-3 py-2 bg-zinc-800/30 border border-zinc-800 rounded-xl">
+              <Briefcase className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+              <span className="text-[10px] text-zinc-400">
+                Managed by:{' '}
+                {coaches.map((c, i) => (
+                  <span key={c.staffId}>
+                    <span className="text-white font-bold">{c.name}</span>
+                    <span className="text-zinc-600 ml-0.5">({c.role.replace('_', ' ')})</span>
+                    {i < coaches.length - 1 && ', '}
+                  </span>
+                ))}
+              </span>
+            </div>
+          )}
+
           {/* Invite Codes Card */}
           <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-yellow-500" />
-                <h4 className="text-xs font-black text-white uppercase tracking-tight">
-                  {selectedDiv.name} Invite Codes
-                </h4>
-              </div>
+            <div className="flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-yellow-500" />
+              <h4 className="text-xs font-black text-white uppercase tracking-tight">
+                {selectedDiv.name} Invite Codes
+              </h4>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Player Code */}
               {selectedDiv.playerInviteCode && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 space-y-2">
                   <div className="flex items-center gap-2">
@@ -258,7 +313,6 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                 </div>
               )}
 
-              {/* Coach Code */}
               {selectedDiv.coachInviteCode && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 space-y-2">
                   <div className="flex items-center gap-2">
@@ -291,14 +345,11 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
           <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5 space-y-3">
             <div className="flex items-center gap-2 mb-1">
               <Send className="w-4 h-4 text-yellow-500" />
-              <h4 className="text-xs font-black text-white uppercase tracking-tight">
-                Invite by Player Tag
-              </h4>
+              <h4 className="text-xs font-black text-white uppercase tracking-tight">Invite by Player Tag</h4>
             </div>
             <p className="text-[10px] text-zinc-500">
               Look up a player by their tag and invite them directly to {selectedDiv.name}.
             </p>
-
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
@@ -320,8 +371,6 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                 Find
               </button>
             </div>
-
-            {/* Player found */}
             {tagPlayer && (
               <div className="flex items-center justify-between bg-zinc-900 border border-zinc-700 rounded-xl p-3">
                 <div>
@@ -338,7 +387,6 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                 </button>
               </div>
             )}
-
             {inviteMsg && (
               <div className="flex items-center gap-2 p-2.5 bg-green-500/10 border border-green-500/20 rounded-lg">
                 <Check className="w-3.5 h-3.5 text-green-400" />
@@ -352,7 +400,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
             )}
           </div>
 
-          {/* Player Roster */}
+          {/* Player Roster — clickable accordion rows */}
           <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -373,23 +421,57 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
               </div>
             ) : (
               <div className="space-y-1.5">
-                {players.map((player) => (
-                  <div
-                    key={player.id}
-                    className="flex items-center gap-3 px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-xl hover:border-zinc-700 transition-colors"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-xs font-bold text-yellow-500">
-                      {player.number || '—'}
+                {players.map((player) => {
+                  const isExpanded = expandedPlayerId === player.id;
+                  const otherDivs = allDivisions.filter(d => d.id !== selectedDiv?.id);
+                  return (
+                    <div key={player.id}>
+                      <button
+                        onClick={() => setExpandedPlayerId(isExpanded ? null : player.id)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 bg-zinc-900 border rounded-xl transition-colors text-left ${
+                          isExpanded ? 'border-yellow-500/30 bg-zinc-900/80' : 'border-zinc-800 hover:border-zinc-700'
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-xs font-bold text-yellow-500">
+                          {player.number || '—'}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-white truncate">{player.name}</p>
+                          <p className="text-[10px] text-zinc-500 uppercase tracking-widest">{player.position || 'Unset'}</p>
+                        </div>
+                        {isExpanded
+                          ? <ChevronDown className="w-4 h-4 text-yellow-500" />
+                          : <ChevronRight className="w-4 h-4 text-zinc-600" />}
+                      </button>
+
+                      {/* Accordion — reassign to another division */}
+                      {isExpanded && (
+                        <div className="ml-11 mt-1 mb-2 p-3 bg-zinc-800/50 border border-zinc-700/50 rounded-xl space-y-2">
+                          <div className="flex items-center gap-2 text-[10px] text-zinc-400">
+                            <ArrowRightLeft className="w-3.5 h-3.5" />
+                            <span className="font-bold uppercase tracking-widest">Move to another division</span>
+                          </div>
+                          {otherDivs.length === 0 ? (
+                            <p className="text-[10px] text-zinc-500">No other divisions available</p>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {otherDivs.map(d => (
+                                <button
+                                  key={d.id}
+                                  onClick={() => reassignPlayer(player.id, d.id)}
+                                  disabled={reassigning}
+                                  className="px-3 py-1.5 bg-zinc-700 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-500 hover:text-black transition-all disabled:opacity-50"
+                                >
+                                  {d.name}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-white truncate">{player.name}</p>
-                      <p className="text-[10px] text-zinc-500 uppercase tracking-widest">
-                        {player.position || 'Unset'}
-                      </p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-zinc-600" />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

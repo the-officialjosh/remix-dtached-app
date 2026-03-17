@@ -329,6 +329,24 @@ public class MembershipService {
     }
 
     /**
+     * Get coaches assigned to manage a specific division.
+     */
+    public List<Map<String, Object>> getCoachesForDivision(Long divisionId) {
+        return coachDivisionScopeRepository.findByDivisionId(divisionId)
+                .stream()
+                .map(scope -> {
+                    TeamStaff staff = scope.getTeamStaff();
+                    User user = staff.getUser();
+                    Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("staffId", staff.getId());
+                    m.put("name", user != null ? user.getFirstName() + " " + user.getLastName() : "Unknown");
+                    m.put("role", staff.getRole() != null ? staff.getRole().name() : "COACH");
+                    return m;
+                })
+                .collect(Collectors.toList());
+    }
+
+    /**
      * Replace the set of divisions a coach manages.
      */
     @Transactional
