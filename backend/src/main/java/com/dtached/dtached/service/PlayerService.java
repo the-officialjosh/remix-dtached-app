@@ -128,6 +128,7 @@ public class PlayerService {
     /**
      * Get the authenticated player's own team details (with roster + divisions).
      * Returns null if the player is not on a team.
+     * Roster is filtered to only include players in the same division(s) as the requesting player.
      */
     public com.dtached.dtached.dto.TeamDTO getMyTeam(String email) {
         User user = userRepository.findByEmail(email)
@@ -135,7 +136,25 @@ public class PlayerService {
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
         if (player.getTeam() == null) return null;
-        return teamService.getTeamWithRoster(player.getTeam());
+
+        com.dtached.dtached.dto.TeamDTO dto = teamService.getTeamWithRoster(player.getTeam());
+
+        // Get the requesting player's active division names
+        var myAssignments = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
+                player.getId(), com.dtached.dtached.model.enums.DivisionAssignmentStatus.ACTIVE);
+        if (!myAssignments.isEmpty() && dto.getRoster() != null) {
+            java.util.Set<String> myDivisions = myAssignments.stream()
+                    .map(a -> a.getDivision().getName())
+                    .collect(java.util.stream.Collectors.toSet());
+
+            // Filter roster: keep only players in the same division(s)
+            java.util.List<com.dtached.dtached.dto.PlayerDTO> filtered = dto.getRoster().stream()
+                    .filter(p -> p.getDivisionName() != null && myDivisions.contains(p.getDivisionName()))
+                    .collect(java.util.stream.Collectors.toList());
+            dto.setRoster(filtered);
+        }
+
+        return dto;
     }
 
     public PlayerDTO getPlayerByTag(String tag) {
