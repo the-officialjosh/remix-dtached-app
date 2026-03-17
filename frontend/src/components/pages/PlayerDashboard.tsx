@@ -345,165 +345,201 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
   const teamName = player.teamName || player.teamName;
   const hasRegistrations = registrations.length > 0;
   const pendingRequests = teamRequests.filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING');
+  const hasPhoto = !!(player.photoUrl || player.photo);
 
   // Profile completion
   const completionChecks = [
-    { label: 'Team joined', done: !!teamName },
-    { label: 'Card verified', done: !!isVerified },
-    { label: 'Photo uploaded', done: !!(player.photoUrl || player.photo) },
-    { label: 'Event registered', done: hasRegistrations },
+    { label: t('player.check_team') || 'Team joined', done: !!teamName },
+    { label: t('player.check_verified') || 'Card verified', done: !!isVerified },
+    { label: t('player.check_photo') || 'Photo uploaded', done: hasPhoto },
+    { label: t('player.check_event') || 'Event registered', done: hasRegistrations },
   ];
   const completionPct = Math.round((completionChecks.filter(c => c.done).length / completionChecks.length) * 100);
 
-  // Alerts
-  const alerts = [
-    !isVerified && { icon: AlertTriangle, text: t('player.card_payment_required'), color: 'amber', action: () => onNavigate('payments') },
-    pendingRequests.length > 0 && { icon: Bell, text: `${pendingRequests.length} ${t('player.team_requests_pending')}`, color: 'blue', action: undefined },
-    !hasRegistrations && { icon: Calendar, text: t('player.no_event_reg'), color: 'yellow', action: () => onNavigate('events') },
-  ].filter(Boolean) as { icon: React.ElementType; text: string; color: string; action?: () => void }[];
+  // Next-step actions — only show what's incomplete
+  const nextSteps = [
+    !isVerified && {
+      icon: Shield,
+      title: t('player.next_activate') || 'Activate Card',
+      desc: t('player.next_activate_desc') || 'Complete payment to verify your player card.',
+      color: 'amber' as const,
+      action: () => onNavigate('payments'),
+    },
+    !teamName && {
+      icon: Users,
+      title: t('player.next_join') || 'Join a Team',
+      desc: t('player.next_join_desc') || 'Use an invite code or browse available teams.',
+      color: 'blue' as const,
+      action: () => onNavigate('team'),
+    },
+    !hasPhoto && {
+      icon: Camera,
+      title: t('player.next_photo') || 'Add Photo',
+      desc: t('player.next_photo_desc') || 'Upload a profile photo for your player card.',
+      color: 'yellow' as const,
+      action: () => onNavigate('settings'),
+    },
+    !hasRegistrations && {
+      icon: Calendar,
+      title: t('player.next_register') || 'Register for Event',
+      desc: t('player.next_register_desc') || 'Sign up for an upcoming event or tournament.',
+      color: 'pink' as const,
+      action: () => onNavigate('events'),
+    },
+  ].filter(Boolean) as { icon: React.ElementType; title: string; desc: string; color: 'amber' | 'blue' | 'yellow' | 'pink'; action: () => void }[];
 
-  const ALERT_STYLES: Record<string, { bg: string; border: string; text: string }> = {
-    amber: { bg: 'bg-amber-500/5', border: 'border-amber-500/20', text: 'text-amber-400' },
-    blue: { bg: 'bg-blue-500/5', border: 'border-blue-500/20', text: 'text-blue-400' },
-    yellow: { bg: 'bg-yellow-500/5', border: 'border-yellow-500/20', text: 'text-yellow-400' },
+  const colorMap = {
+    amber: { bg: 'bg-amber-500/8', border: 'border-amber-500/20', text: 'text-amber-400', iconBg: 'bg-amber-500/10' },
+    blue: { bg: 'bg-blue-500/8', border: 'border-blue-500/20', text: 'text-blue-400', iconBg: 'bg-blue-500/10' },
+    yellow: { bg: 'bg-yellow-500/8', border: 'border-yellow-500/20', text: 'text-yellow-500', iconBg: 'bg-yellow-500/10' },
+    pink: { bg: 'bg-pink-500/8', border: 'border-pink-500/20', text: 'text-pink-400', iconBg: 'bg-pink-500/10' },
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
 
-      {/* Stats — 2 columns */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {/* Team Status */}
-        <div className={cn(
-          "rounded-2xl border p-5",
-          teamName ? "bg-blue-500/8 border-blue-500/15" : "bg-zinc-800/50 border-zinc-700/30"
-        )}>
-          <div className="flex items-center justify-between mb-3">
-            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", teamName ? "bg-blue-500/10" : "bg-zinc-800")}>
-              <Users className={cn("w-5 h-5", teamName ? "text-blue-400" : "text-zinc-500")} />
-            </div>
+      {/* ─── HERO: Player Card ─── */}
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="flex justify-center">
+          <div className="w-full max-w-sm">
+            <DigitalPlayerCard
+              player={player}
+              teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
+            />
           </div>
-          {teamName ? (
-            <>
-              <p className="text-2xl font-black text-white tracking-tight">{teamName}</p>
-              <p className="text-[10px] text-blue-400/80 uppercase font-bold tracking-widest mt-1 flex items-center gap-1">
-                <CheckCircle className="w-3 h-3" /> {t('player.active_member')}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-2xl font-black text-zinc-500">{t('common.none')}</p>
-              <p className="text-[10px] text-orange-400 uppercase font-bold tracking-widest mt-1">{t('player.free_agent_market')}</p>
-            </>
-          )}
-        </div>
-
-        {/* Card Status */}
-        <div className={cn(
-          "rounded-2xl border p-5",
-          isVerified ? "bg-green-500/8 border-green-500/15" : "bg-amber-500/8 border-amber-500/15"
-        )}>
-          <div className="flex items-center justify-between mb-3">
-            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", isVerified ? "bg-green-500/10" : "bg-amber-500/10")}>
-              <Shield className={cn("w-5 h-5", isVerified ? "text-green-400" : "text-amber-400")} />
-            </div>
-          </div>
-          <p className={cn("text-2xl font-black tracking-tight", isVerified ? "text-green-400" : "text-amber-400")}>
-            {isVerified ? t('player.card_active') : (t('player.card_unverified') || 'Unverified')}
-          </p>
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{t('player.player_card')}</p>
         </div>
       </motion.div>
 
-      {/* Profile Completion */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
-        <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-yellow-500" />
-              <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">Profile Completion</h4>
+      {/* ─── STATUS STRIP ─── */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }}>
+        <div className="space-y-3">
+          {/* Status indicators — single row */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Team */}
+            <div className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold",
+              teamName
+                ? "bg-blue-500/8 border-blue-500/20 text-blue-400"
+                : "bg-zinc-800/60 border-zinc-700/40 text-zinc-500"
+            )}>
+              <Users className="w-3 h-3 shrink-0" />
+              {teamName || (t('player.free_agent') || 'Free Agent')}
             </div>
-            <span className={cn("text-xs font-black", completionPct >= 80 ? 'text-green-400' : completionPct >= 50 ? 'text-yellow-500' : 'text-amber-400')}>{completionPct}%</span>
+
+            {/* Card Status */}
+            <div className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold",
+              isVerified
+                ? "bg-green-500/8 border-green-500/20 text-green-400"
+                : "bg-amber-500/8 border-amber-500/20 text-amber-400"
+            )}>
+              <Shield className="w-3 h-3 shrink-0" />
+              {isVerified ? (t('player.card_active') || 'Verified') : (t('player.card_unverified') || 'Unverified')}
+            </div>
+
+            {/* Pending requests */}
+            {pendingRequests.length > 0 && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-blue-500/8 border-blue-500/20 text-[11px] font-bold text-blue-400">
+                <Bell className="w-3 h-3 shrink-0" />
+                {pendingRequests.length} {t('player.pending') || 'pending'}
+              </div>
+            )}
+
+            {/* Profile completion badge */}
+            <div className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold ml-auto",
+              completionPct >= 100
+                ? "bg-green-500/8 border-green-500/20 text-green-400"
+                : completionPct >= 50
+                  ? "bg-yellow-500/8 border-yellow-500/20 text-yellow-500"
+                  : "bg-zinc-800/60 border-zinc-700/40 text-zinc-400"
+            )}>
+              <Sparkles className="w-3 h-3 shrink-0" />
+              {completionPct}%
+            </div>
           </div>
-          <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+
+          {/* Thin progress bar */}
+          <div className="h-1 bg-zinc-800/80 rounded-full overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${completionPct}%` }}
               transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className={cn("h-full rounded-full", completionPct >= 80 ? 'bg-green-500' : completionPct >= 50 ? 'bg-yellow-500' : 'bg-amber-500')}
+              className={cn(
+                "h-full rounded-full",
+                completionPct >= 100 ? 'bg-green-500' : completionPct >= 50 ? 'bg-yellow-500' : 'bg-amber-500'
+              )}
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            {completionChecks.map(check => (
-              <div key={check.label} className="flex items-center gap-2 text-xs">
-                {check.done ? (
-                  <CheckCircle className="w-3.5 h-3.5 text-green-400 shrink-0" />
-                ) : (
-                  <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-600 shrink-0" />
-                )}
-                <span className={check.done ? 'text-zinc-400' : 'text-zinc-600'}>{check.label}</span>
-              </div>
-            ))}
+        </div>
+      </motion.div>
+
+      {/* ─── NEXT STEPS (only if incomplete items exist) ─── */}
+      {nextSteps.length > 0 && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
+          <div className="space-y-3">
+            <h3 className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em]">
+              {t('player.next_steps') || 'Next Steps'}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {nextSteps.map((step, i) => {
+                const c = colorMap[step.color];
+                return (
+                  <button
+                    key={i}
+                    onClick={step.action}
+                    className={cn(
+                      "flex items-start gap-3 p-4 rounded-xl border text-left transition-all hover:brightness-110 group",
+                      c.bg, c.border
+                    )}
+                  >
+                    <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5", c.iconBg)}>
+                      <step.icon className={cn("w-4 h-4", c.text)} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={cn("text-xs font-black", c.text)}>{step.title}</p>
+                      <p className="text-[10px] text-zinc-500 mt-0.5 leading-relaxed">{step.desc}</p>
+                    </div>
+                    <ArrowRight className={cn("w-3.5 h-3.5 shrink-0 mt-1 opacity-40 group-hover:opacity-100 transition-opacity", c.text)} />
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </motion.div>
-
-      {/* Digital Player Card */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }}>
-        <div className="flex items-center gap-2 mb-4">
-          <Shield className="w-4 h-4 text-yellow-500" />
-          <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('player.player_card')}</h4>
-        </div>
-        <DigitalPlayerCard
-          player={player}
-          teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
-        />
-      </motion.div>
-
-      {/* Alerts — compact inline pills */}
-      {alerts.length > 0 ? (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex flex-wrap gap-2">
-          {alerts.map((alert, i) => {
-            const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
-            const Wrapper = alert.action ? 'button' : 'div';
-            return (
-              <Wrapper
-                key={i}
-                onClick={alert.action}
-                className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-all", s.bg, s.border, s.text, alert.action && "hover:brightness-110 cursor-pointer")}
-              >
-                <alert.icon className="w-3 h-3 shrink-0" />
-                {alert.text}
-              </Wrapper>
-            );
-          })}
-        </motion.div>
-      ) : (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
-          className="flex items-center gap-2 bg-green-500/5 border border-green-500/20 px-3 py-1.5 rounded-lg"
-        >
-          <CheckCircle className="w-3 h-3 text-green-400" />
-          <span className="text-[11px] text-green-400 font-bold">{t('player.verified_eligible')}</span>
         </motion.div>
       )}
 
-      {/* Quick Actions */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.26 }}>
-        <div className="flex flex-wrap gap-2 pt-2">
+      {/* ─── ALL COMPLETE ─── */}
+      {nextSteps.length === 0 && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.12 }}
+          className="flex items-center gap-3 p-4 bg-green-500/5 border border-green-500/20 rounded-xl"
+        >
+          <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center shrink-0">
+            <CheckCircle className="w-4 h-4 text-green-400" />
+          </div>
+          <div>
+            <p className="text-xs font-black text-green-400">{t('player.all_set') || 'You\'re all set!'}</p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">{t('player.all_set_desc') || 'Your profile is complete. You\'re ready to compete.'}</p>
+          </div>
+        </motion.div>
+      )}
+
+      {/* ─── QUICK NAV ─── */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
+        <div className="flex flex-wrap gap-2">
           {[
-            { label: t('player.profile') || 'Profile', icon: Settings, color: 'text-zinc-400', tab: 'settings' },
-            !teamName && { label: t('player.join_team') || 'Join Team', icon: Users, color: 'text-blue-400', tab: 'team' },
-            { label: t('common.events') || 'Events', icon: Calendar, color: 'text-pink-400', tab: 'events' },
-            { label: t('common.payments') || 'Payments', icon: CreditCard, color: 'text-green-400', tab: 'payments' },
+            { label: t('player.profile') || 'Profile', icon: Settings, tab: 'settings' },
+            { label: t('common.events') || 'Events', icon: Calendar, tab: 'events' },
+            { label: t('common.payments') || 'Payments', icon: CreditCard, tab: 'payments' },
+            teamName && { label: t('player.tab.team') || 'Team', icon: Users, tab: 'team' },
           ].filter(Boolean).map(action => action && (
             <button
               key={action.label}
               onClick={() => onNavigate(action.tab)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-zinc-800/50 border border-zinc-700/50 rounded-xl text-xs font-bold text-zinc-300 hover:border-zinc-600 hover:text-white transition-all group"
+              className="flex items-center gap-1.5 px-3 py-2 bg-zinc-800/40 border border-zinc-800/60 rounded-lg text-[11px] font-bold text-zinc-500 hover:text-zinc-300 hover:border-zinc-700 transition-all"
             >
-              <action.icon className={cn("w-3.5 h-3.5", action.color)} />
+              <action.icon className="w-3 h-3" />
               {action.label}
-              <ArrowRight className="w-3 h-3 text-zinc-700 group-hover:text-zinc-400 transition-colors" />
             </button>
           ))}
         </div>
