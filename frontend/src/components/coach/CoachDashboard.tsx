@@ -52,6 +52,13 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   const staffRole = teams.find(t => t.id === selectedTeamId)?.role || '';
   const isHeadCoach = staffRole === 'HEAD_COACH';
 
+  // When tour starts, switch to overview tab so overview-internal data-tour elements exist
+  useEffect(() => {
+    const handler = () => setTab('overview');
+    window.addEventListener('dtached-tour-start', handler);
+    return () => window.removeEventListener('dtached-tour-start', handler);
+  }, []);
+
   // Memoize auth headers so they don't cause infinite re-renders
   const authHeaders = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 

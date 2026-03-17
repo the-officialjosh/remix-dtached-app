@@ -33,21 +33,33 @@ export default function OnboardingOverlay() {
     const el = document.querySelector(currentStepDef.targetSelector);
     if (el) {
       el.scrollIntoView({ behavior: 'instant', block: 'nearest' });
-      // Read rect after instant scroll (synchronous)
       setRect(el.getBoundingClientRect());
     } else {
       setRect(null);
     }
   }, [currentStepDef]);
 
-  // On step change: scroll + measure instantly. One short RAF to let DOM settle.
+  // On step change: measure with retry (target may not exist yet after tab switch)
   useEffect(() => {
     if (!isActive || !currentStepDef) { setRect(null); return; }
-    // Use requestAnimationFrame so lazy-loaded components can render
-    const id = requestAnimationFrame(() => {
-      measure();
-    });
-    return () => cancelAnimationFrame(id);
+
+    let attempts = 0;
+    const tryMeasure = () => {
+      const el = document.querySelector(currentStepDef.targetSelector);
+      if (el) {
+        measure();
+      } else if (attempts < 5) {
+        // Element not in DOM yet — retry after React re-render
+        attempts++;
+        setTimeout(tryMeasure, 100);
+      } else {
+        setRect(null); // Give up — element doesn't exist
+      }
+    };
+
+    // First attempt after one animation frame
+    const id = requestAnimationFrame(tryMeasure);
+    return () => { cancelAnimationFrame(id); attempts = 999; };
   }, [isActive, currentStepDef, measure]);
 
   // Resize handler — instant remeasure

@@ -67,6 +67,8 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   const startTour = useCallback((role: string) => {
     // Snap scroll to top so first step targets are visible
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    // Notify dashboards to switch to overview tab (they listen for this event)
+    window.dispatchEvent(new CustomEvent('dtached-tour-start'));
     const newState: OnboardingState = {
       status: 'in_progress',
       currentStep: 0,
