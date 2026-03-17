@@ -4,7 +4,7 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 ---
 
-## [Unreleased] — 2026-03-16
+## [v1.1.0] — 2026-03-16
 
 ### Improvements
 
@@ -19,6 +19,10 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 - **Admin: User List** — Admin accounts no longer appear in the admin dashboard's user search results.
 - **Coach Dashboard: Dropdown Gap** — Fixed excessive spacing between the team selector dropdown and its indicator arrow.
+
+### Developer / Infrastructure
+
+- **Test Coverage Expansion** — Added 209 new automated tests across 25 test files, bringing total from 275 to 484. Covers backend services (56), controllers (99), and frontend components (54). All tests pass.
 
 ## [v1.0.3] — 2026-03-13
 
