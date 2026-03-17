@@ -233,10 +233,10 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
               const isLoading = actionLoading === staff.id;
 
               return (
-                <div key={staff.id} className={`bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
-                  <div className="flex items-center justify-between gap-4">
+                <div key={staff.id} className={`bg-zinc-800/50 border border-zinc-800 px-3 md:px-4 py-3 rounded-xl ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center shrink-0">
                         {staff.photoUrl ? (
                           <img src={staff.photoUrl} alt={`${staff.firstName} ${staff.lastName}`} className="w-full h-full object-cover" />
                         ) : (
@@ -248,10 +248,10 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                           {[staff.firstName, staff.lastName].filter(Boolean).join(' ') || staff.email}
                           {isCurrentUser && <span className="text-zinc-500 text-[9px] ml-1">(you)</span>}
                         </p>
-                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">{staff.email}</p>
+                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5 truncate">{staff.email}</p>
                       </div>
                     </div>
-                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg border ${roleColor}`}>
+                    <span className={`text-[9px] md:text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg border whitespace-nowrap shrink-0 ${roleColor}`}>
                       {roleLabel}
                     </span>
                   </div>
@@ -259,7 +259,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                   {/* Role management controls — visible only to Head Coach, not for themselves */}
                   {isHeadCoach && !isCurrentUser && (
                     <div className="mt-3 pt-3 border-t border-zinc-700/50 space-y-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <select
                           value={staff.role}
                           onChange={(e) => changeRole(staff.id, e.target.value)}
@@ -285,7 +285,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                           <button
                             onClick={() => setConfirmTransfer(staff.id)}
                             disabled={isLoading}
-                            className="px-2 py-1.5 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20 transition-all border border-yellow-500/20 disabled:opacity-50"
+                            className="px-2 py-1.5 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20 transition-all border border-yellow-500/20 disabled:opacity-50 whitespace-nowrap"
                             title="Transfer Head Coach role to this person"
                           >
                             Transfer Leadership
