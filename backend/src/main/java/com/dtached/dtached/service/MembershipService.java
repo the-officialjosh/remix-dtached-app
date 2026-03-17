@@ -329,6 +329,30 @@ public class MembershipService {
     }
 
     /**
+     * Replace the set of divisions a coach manages.
+     */
+    @Transactional
+    public List<TeamDivision> updateManagedDivisions(Long teamStaffId, List<Long> divisionIds) {
+        coachDivisionScopeRepository.deleteByTeamStaffId(teamStaffId);
+        coachDivisionScopeRepository.flush();
+
+        TeamStaff staff = teamStaffRepository.findById(teamStaffId)
+                .orElseThrow(() -> new RuntimeException("Staff not found"));
+
+        for (Long divId : divisionIds) {
+            TeamDivision div = teamDivisionRepository.findById(divId)
+                    .orElseThrow(() -> new RuntimeException("Division not found: " + divId));
+            coachDivisionScopeRepository.save(CoachDivisionScope.builder()
+                    .teamStaff(staff)
+                    .division(div)
+                    .build());
+        }
+
+        log.info("[DIVISION_SCOPE] Updated managed divisions for teamStaff {} -> {}", teamStaffId, divisionIds);
+        return getManagedDivisions(teamStaffId);
+    }
+
+    /**
      * Regenerate invite codes for a division. Only HEAD_COACH can do this.
      */
     @Transactional

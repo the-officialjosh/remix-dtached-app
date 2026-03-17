@@ -122,6 +122,22 @@ public class MembershipController {
         return ResponseEntity.ok(membershipService.getManagedDivisions(staff.getId()));
     }
 
+    @SuppressWarnings("unchecked")
+    @PutMapping("/coach/managed-divisions")
+    public ResponseEntity<?> updateManagedDivisions(Authentication auth, @RequestBody Map<String, Object> body) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Long teamId = Long.valueOf(body.get("teamId").toString());
+        List<Long> divisionIds = ((List<Number>) body.getOrDefault("divisionIds", List.of()))
+                .stream().map(Number::longValue).toList();
+        var staff = teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
+                .orElseThrow(() -> new RuntimeException("Not staff on this team"));
+        var updated = membershipService.updateManagedDivisions(staff.getId(), divisionIds);
+        return ResponseEntity.ok(updated.stream()
+                .map(d -> Map.of("id", d.getId(), "name", d.getName()))
+                .toList());
+    }
+
     @GetMapping("/divisions/{divisionId}/players")
     public ResponseEntity<?> getPlayersInDivision(@PathVariable Long divisionId) {
         return ResponseEntity.ok(membershipService.getPlayersInDivision(divisionId));

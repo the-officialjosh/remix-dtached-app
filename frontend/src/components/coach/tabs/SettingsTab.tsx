@@ -116,37 +116,97 @@ function ProfileSection({ user, token, onSaved }: { user: { firstName?: string; 
   );
 }
 
-/* ─── Managed Divisions ─── */
+/* ─── Managed Divisions (Toggleable) ─── */
 function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: string | null }) {
-  const [divs, setDivs] = useState<{ id: number; name: string }[]>([]);
+  const [allDivs, setAllDivs] = useState<{ id: number; name: string }[]>([]);
+  const [managedIds, setManagedIds] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!token || !teamId) return;
-    fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(r => r.ok ? r.json() : [])
-      .then((data: { id: number; name: string }[]) => setDivs(data))
-      .catch(() => setDivs([]))
-      .finally(() => setLoading(false));
+    setLoading(true);
+    Promise.all([
+      fetch(`${API}/teams/${teamId}/divisions`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.ok ? r.json() : []),
+      fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.ok ? r.json() : []),
+    ]).then(([all, managed]: [{ id: number; name: string }[], { id: number; name: string }[]]) => {
+      setAllDivs(all);
+      setManagedIds(new Set(managed.map(d => d.id)));
+    }).catch(() => {}).finally(() => setLoading(false));
   }, [teamId, token]);
+
+  const toggle = (divId: number) => {
+    setManagedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(divId)) next.delete(divId);
+      else next.add(divId);
+      return next;
+    });
+    setSaved(false);
+  };
+
+  const save = async () => {
+    if (!token) return;
+    setSaving(true); setSaved(false); setError('');
+    try {
+      const res = await fetch(`${API}/coach/managed-divisions`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ teamId, divisionIds: Array.from(managedIds) }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || 'Failed to save');
+      }
+      setSaved(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-      <SectionHeader icon={Layers} title="My Divisions" desc="Divisions you manage on this team" />
+      <SectionHeader icon={Layers} title="My Divisions" desc="Select which divisions you manage" />
       {loading ? (
         <p className="text-xs text-zinc-500 animate-pulse">Loading...</p>
-      ) : divs.length === 0 ? (
-        <p className="text-xs text-zinc-500">No divisions assigned. Head coaches see all divisions by default.</p>
+      ) : allDivs.length === 0 ? (
+        <p className="text-xs text-zinc-500">No divisions created for this team yet.</p>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          {divs.map(d => (
-            <span key={d.id} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-yellow-500/10 border-yellow-500/20 text-xs text-yellow-500 font-bold uppercase tracking-wider">
-              {d.name}
-            </span>
-          ))}
-        </div>
+        <>
+          <div className="flex flex-wrap gap-2">
+            {allDivs.map(d => {
+              const active = managedIds.has(d.id);
+              return (
+                <button
+                  key={d.id}
+                  onClick={() => toggle(d.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${
+                    active
+                      ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500'
+                      : 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
+                  }`}
+                >
+                  {d.name}
+                </button>
+              );
+            })}
+          </div>
+          {error && <ErrorBanner message={error} />}
+          {saved && <SuccessBanner message="Division preferences saved." />}
+          <button
+            onClick={save}
+            disabled={saving}
+            className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+          >
+            <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Divisions'}
+          </button>
+        </>
       )}
     </section>
   );
