@@ -331,7 +331,7 @@ export default function PlayerDashboard() {
               payments={payments}
             />
           )}
-          {activeTab === 'settings' && <SettingsTab player={player} token={token} onRefresh={refreshDashboard} />}
+          {activeTab === 'settings' && <SettingsTab player={player} token={token} onRefresh={refreshDashboard} onNavigate={(tab: string) => setActiveTab(tab as Tab)} />}
         </div>
       </div>
     </div>
@@ -1078,7 +1078,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: { p
 
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 
-function SettingsTab({ player, token, onRefresh }: { player: Player; token: string | null; onRefresh: () => void }) {
+function SettingsTab({ player, token, onRefresh, onNavigate }: { player: Player; token: string | null; onRefresh: () => void; onNavigate: (tab: string) => void }) {
   const { user, refreshUser, changePassword } = useAuth();
   const { t } = useLanguage();
   const { replayTour, state: onboardingState } = useOnboarding();
@@ -1548,7 +1548,7 @@ function SettingsTab({ player, token, onRefresh }: { player: Player; token: stri
               )}
             </div>
             <button
-              onClick={replayTour}
+              onClick={() => { onNavigate('home'); setTimeout(() => replayTour(), 100); }}
               className="flex items-center gap-2 px-4 py-2 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-xs font-bold text-yellow-500 hover:bg-yellow-500/20 transition-all"
             >
               <Sparkles className="w-3.5 h-3.5" /> {t('onboarding.replay')}
