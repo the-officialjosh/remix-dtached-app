@@ -1,11 +1,12 @@
 import type { Team, Notification } from '../../types';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X, Grid3X3, UserCheck, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X, Grid3X3, UserCheck, MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { useAuth } from '../../lib/AuthContext';
 import { formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
+import MobileTabBar from '../shared/MobileTabBar';
 
 // Import split tabs
 import OverviewTab from './tabs/OverviewTab';
@@ -170,27 +171,16 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           </div>
         </div>
 
-        {/* Notification + Mobile Menu */}
+        {/* Notification */}
         <div className="flex items-center gap-3">
           <span data-tour="coach-notifications"><NotificationBell token={token} /></span>
-          <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
-            <Menu className="w-5 h-5" />
-          </button>
         </div>
       </div>
 
-      {/* Sidebar + Content */}
+      {/* Sidebar (desktop) + Content */}
       <div className="flex gap-6">
-        {/* Mobile overlay */}
-        {sidebarOpen && (
-          <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
-        )}
-
-        {/* Sidebar */}
-        <aside data-tour="coach-sidebar" className={`fixed top-0 left-0 bottom-0 z-50 w-56 bg-zinc-950 border-r border-zinc-800/50 flex flex-col py-4 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100vh-73px)] lg:bg-zinc-900 lg:border lg:border-zinc-800 lg:rounded-3xl ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
-            <X className="w-4 h-4" />
-          </button>
+        {/* Desktop sidebar — hidden on mobile */}
+        <aside data-tour="coach-sidebar" className="hidden lg:flex sticky top-0 z-auto h-[calc(100vh-73px)] w-56 bg-zinc-900 border border-zinc-800 rounded-3xl flex-col py-4">
           <nav className="flex-1 overflow-y-auto px-3 space-y-5 mt-2">
             {[{
               label: '',
@@ -228,7 +218,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                       <button
                         key={item.key}
                         data-tour={`coach-${item.key}-nav`}
-                        onClick={() => { setTab(item.key); setSidebarOpen(false); }}
+                        onClick={() => setTab(item.key)}
                         className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${active ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent'}`}
                       >
                         <item.icon className="w-4 h-4 shrink-0" />
@@ -248,7 +238,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
         </aside>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 min-h-[500px]">
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-4 md:p-8 pb-24 lg:pb-8 min-h-[500px]">
           {tab === 'overview' && (user?.role === 'TEAM_MANAGER'
             ? <ManagerOverviewTab team={team} onNavigate={setTab} />
             : <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />
@@ -264,6 +254,27 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           {tab === 'settings' && <SettingsTab team={team} />}
         </div>
       </div>
+
+      {/* Mobile Bottom Tab Bar */}
+      <MobileTabBar
+        tabs={[
+          { key: 'overview', label: t('coach.overview'), icon: LayoutDashboard },
+          { key: 'team', label: t('coach.team'), icon: Shield },
+          { key: 'roster', label: t('coach.roster'), icon: Users },
+          { key: 'events', label: t('coach.events'), icon: CalendarCheck },
+        ]}
+        activeTab={tab}
+        onTabChange={(key) => setTab(key as CoachTab)}
+        moreItems={[
+          { key: 'requests', label: t('coach.requests'), icon: UserPlus, badge: pendingJoins.length },
+          { key: 'memberships', label: t('coach.approvals'), icon: UserCheck },
+          { key: 'divisions', label: t('coach.divisions'), icon: Grid3X3 },
+          { key: 'freeagents', label: t('coach.free_agents'), icon: Search },
+          { key: 'payments', label: t('coach.payments'), icon: CreditCard },
+          { key: 'settings', label: t('coach.settings'), icon: Settings },
+        ]}
+        moreLabel={t('coach.system') || 'More'}
+      />
     </div>
   );
 }

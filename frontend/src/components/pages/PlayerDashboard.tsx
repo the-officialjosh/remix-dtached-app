@@ -12,6 +12,7 @@ import DigitalPlayerCard from '../player/DigitalPlayerCard';
 import SecuritySettings from '../shared/SecuritySettings';
 import TeamSwitcher from '../shared/TeamSwitcher';
 import PendingInvites from '../shared/PendingInvites';
+import MobileTabBar from '../shared/MobileTabBar';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
@@ -244,9 +245,7 @@ export default function PlayerDashboard() {
           >
             <Bell className={`w-5 h-5 ${activeTab === 'notifications' ? 'text-yellow-500' : 'text-zinc-400'}`} />
           </button>
-          <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
-            <Menu className="w-5 h-5" />
-          </button>
+
         </div>
       </div>
 
@@ -261,22 +260,10 @@ export default function PlayerDashboard() {
         />
       </div>
 
-      {/* Sidebar + Content */}
+      {/* Sidebar (desktop) + Content */}
       <div className="flex gap-6">
-        {/* Mobile overlay */}
-        {sidebarOpen && (
-          <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
-        )}
-
-        {/* Sidebar */}
-        <aside className={cn(
-          "fixed top-0 left-0 bottom-0 z-50 w-56 bg-zinc-950 border-r border-zinc-800/50 flex flex-col py-4 transition-transform duration-200",
-          "lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100vh-73px)] lg:bg-zinc-900 lg:border lg:border-zinc-800 lg:rounded-3xl",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-        )}>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
-            <X className="w-4 h-4" />
-          </button>
+        {/* Desktop sidebar — hidden on mobile */}
+        <aside className="hidden lg:flex sticky top-0 z-auto h-[calc(100vh-73px)] w-56 bg-zinc-900 border border-zinc-800 rounded-3xl flex-col py-4">
           <nav className="flex-1 overflow-y-auto px-3 space-y-5 mt-2">
             {NAV_GROUPS.map((group, gi) => (
               <div key={gi}>
@@ -290,7 +277,7 @@ export default function PlayerDashboard() {
                       <button
                         key={item.key}
                         data-tour={`player-${item.key}`}
-                        onClick={() => { setActiveTab(item.key); setSidebarOpen(false); }}
+                        onClick={() => setActiveTab(item.key)}
                         className={cn(
                           "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all",
                           active
@@ -310,7 +297,7 @@ export default function PlayerDashboard() {
         </aside>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-4 md:p-8 pb-24 lg:pb-8">
           {activeTab === 'home' && (
             <div className="space-y-6">
               <PendingInvites />
@@ -347,6 +334,19 @@ export default function PlayerDashboard() {
           {activeTab === 'settings' && <SettingsTab player={player} token={token} onRefresh={refreshDashboard} onNavigate={(tab: string) => setActiveTab(tab as Tab)} />}
         </div>
       </div>
+
+      {/* Mobile Bottom Tab Bar */}
+      <MobileTabBar
+        tabs={[
+          { key: 'home', label: t('player.tab.home'), icon: LayoutDashboard },
+          { key: 'team', label: t('player.tab.team'), icon: Users },
+          { key: 'events', label: t('player.tab.events'), icon: Calendar },
+          { key: 'payments', label: t('player.tab.payments'), icon: CreditCard },
+          { key: 'settings', label: t('player.tab.settings'), icon: Settings },
+        ]}
+        activeTab={activeTab}
+        onTabChange={(key) => setActiveTab(key as Tab)}
+      />
     </div>
   );
 }

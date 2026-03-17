@@ -38,6 +38,7 @@ vi.mock('../lib/api', () => ({
 
 vi.mock('../lib/utils', () => ({
   formatRole: (r: string) => r || 'COACH',
+  cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
 vi.mock('../lib/timeAgo', () => ({

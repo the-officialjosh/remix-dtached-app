@@ -139,11 +139,11 @@ describe('PlayerDashboard', () => {
     render(<PlayerDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText('player.tab.home')).toBeTruthy();
-      expect(screen.getByText('player.tab.team')).toBeTruthy();
-      expect(screen.getByText('player.tab.events')).toBeTruthy();
-      expect(screen.getByText('player.tab.payments')).toBeTruthy();
-      expect(screen.getByText('player.tab.settings')).toBeTruthy();
+      expect(screen.getAllByText('player.tab.home').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('player.tab.team').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('player.tab.events').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('player.tab.payments').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('player.tab.settings').length).toBeGreaterThan(0);
     }, { timeout: 3000 });
   });
 
