@@ -651,7 +651,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
           <h5 className="text-sm font-bold text-white">Transfer Leadership</h5>
         </div>
         <p className="text-xs text-zinc-500">
-          Transfer the Head Coach role to another staff member. You will become an Assistant Coach.
+          Transfer the Head Coach role to another staff member. You will become a Coach.
         </p>
 
         {staffList.length > 0 ? (

@@ -138,7 +138,7 @@ const faqData: Record<string, FAQCategory[]> = {
       items: [
         { q: 'How do I apply to become a coach?', a: 'Submit a coach application through the Contact page or the dedicated Coach Application form when logged in. An admin will review and approve your application.' },
         { q: 'How do invite codes work now?', a: 'Invite codes are managed per division, not per team. Go to your Coach Dashboard → Divisions tab to view, copy, or regenerate invite codes for each division.' },
-        { q: 'How do I add staff to my team?', a: 'Share your Team Tag (found in your dashboard) with assistant coaches. They can use it to join your team staff. You can then assign them roles.' },
+        { q: 'How do I add staff to my team?', a: 'Share your Team Tag (found in your dashboard) with coaches. They can use it to join your team staff. You can then assign them roles.' },
         { q: 'Can I lock my roster?', a: 'Yes. From your Coach Dashboard, you can lock the roster to prevent new join requests. Unlock it anytime to accept new players.' },
         { q: 'How do I manage player payments?', a: 'The Payments tab in your Coach Dashboard shows outstanding balances per player. Players pay through Stripe when registering for events.' },
       ],

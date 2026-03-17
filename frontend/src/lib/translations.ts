@@ -313,7 +313,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'role.staff': { fr: 'Personnel', en: 'Staff' },
   'role.coach': { fr: 'Entraîneur', en: 'Coach' },
   'role.head_coach': { fr: 'Entraîneur-Chef', en: 'Head Coach' },
-  'role.assistant_coach': { fr: 'Entraîneur Adjoint', en: 'Assistant Coach' },
+  'role.assistant_coach': { fr: 'Entraîneur', en: 'Coach' },
   'role.team_manager': { fr: "Gérant d'Équipe", en: 'Team Manager' },
   'role.player': { fr: 'Joueur', en: 'Player' },
 
