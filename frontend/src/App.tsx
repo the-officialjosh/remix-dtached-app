@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Player, TeamStandings, Game } from './types';
 import { API_URL, fetchTournamentData } from './lib/api';
@@ -13,31 +13,42 @@ import Footer from './components/layout/Footer';
 import LanguagePicker from './components/layout/LanguagePicker';
 import { LanguageProvider } from './lib/LanguageContext';
 
-// --- Pages ---
-import LeaderboardPage from './components/pages/LeaderboardPage';
+// --- Critical-path pages (eager) ---
 import HomePage from './components/pages/HomePage';
+import LeaderboardPage from './components/pages/LeaderboardPage';
 import StandingsPage from './components/pages/StandingsPage';
 import SchedulePage from './components/pages/SchedulePage';
-import MediaPage from './components/pages/MediaPage';
 import LivePage from './components/pages/LivePage';
-import AdminPage from './components/pages/AdminPage';
 import LoginPage from './components/pages/LoginPage';
-import RegisterPage from './components/pages/RegisterPage';
-import RoleSelectionPage from './components/pages/RoleSelectionPage';
-import DashboardPage from './components/pages/DashboardPage';
 import ForgotPasswordPage from './components/pages/ForgotPasswordPage';
 import ResetPasswordPage from './components/pages/ResetPasswordPage';
 import ForceResetPasswordPage from './components/pages/ForceResetPasswordPage';
-import EventsPage from './components/pages/EventsPage';
-import ContactPage from './components/pages/ContactPage';
-import PrivacyPage from './components/pages/PrivacyPage';
-import TermsPage from './components/pages/TermsPage';
+import RoleSelectionPage from './components/pages/RoleSelectionPage';
+import AccountTypeSelection from './components/pages/AccountTypeSelection';
+
+// --- Heavy / role-gated pages (lazy) ---
+const AdminPage = React.lazy(() => import('./components/pages/AdminPage'));
+const DashboardPage = React.lazy(() => import('./components/pages/DashboardPage'));
+const EventsPage = React.lazy(() => import('./components/pages/EventsPage'));
+const ContactPage = React.lazy(() => import('./components/pages/ContactPage'));
+const MediaPage = React.lazy(() => import('./components/pages/MediaPage'));
+const RegisterPage = React.lazy(() => import('./components/pages/RegisterPage'));
+const InviteRedeemPage = React.lazy(() => import('./components/pages/InviteRedeemPage'));
+const PrivacyPage = React.lazy(() => import('./components/pages/PrivacyPage'));
+const TermsPage = React.lazy(() => import('./components/pages/TermsPage'));
 
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
 import PreferencesModal from './components/shared/PreferencesModal';
 import { useFeatureFlags } from './lib/useFeatureFlags';
+
+// --- Page loading spinner ---
+const PageSpinner = () => (
+  <div className="flex items-center justify-center py-32">
+    <div className="w-10 h-10 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
+  </div>
+);
 
 // ─── URL ↔ Tab mapping ───
 const TAB_TO_PATH: Record<string, string> = {
@@ -55,6 +66,7 @@ const TAB_TO_PATH: Record<string, string> = {
   'forgot-password': '/forgot-password',
   'reset-password': '/reset-password',
   'role-select': '/role-select',
+  'invite': '/invite',
   privacy: '/privacy',
   terms: '/terms',
 };
@@ -223,6 +235,8 @@ function AppContent() {
   // Intercept: if logged in but needs role, force role selection
   const showForceReset = isAuthenticated && user?.mustResetPassword;
   const showRoleSelection = isAuthenticated && user?.needsRole;
+  const showAccountTypeSelection = isAuthenticated && user && !user.needsRole && !user.mustResetPassword
+    && !user.accountType && user.role !== 'ADMIN' && user.role !== 'STAFF';
 
   return (
     <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-black">
@@ -236,6 +250,7 @@ function AppContent() {
       />
 
       <main className="max-w-7xl mx-auto px-4 py-12">
+        <Suspense fallback={<PageSpinner />}>
         <AnimatePresence mode="wait">
           {/* Force role selection if needed */}
           {showForceReset ? (
@@ -245,6 +260,10 @@ function AppContent() {
           ) : showRoleSelection ? (
             <motion.div key="role-select" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <RoleSelectionPage />
+            </motion.div>
+          ) : showAccountTypeSelection ? (
+            <motion.div key="account-type" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <AccountTypeSelection />
             </motion.div>
           ) : (
             <>
@@ -320,6 +339,12 @@ function AppContent() {
                 </motion.div>
               )}
 
+              {activeTab === 'invite' && (
+                <motion.div key="invite" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                  <InviteRedeemPage />
+                </motion.div>
+              )}
+
               {activeTab === 'live' && (
                 <motion.div key="live" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.05 }}>
                   <LivePage games={games} tournamentType={tournamentType} />
@@ -364,6 +389,7 @@ function AppContent() {
             </>
           )}
         </AnimatePresence>
+        </Suspense>
       </main>
       <Footer publishedEvents={publishedEvents} />
 

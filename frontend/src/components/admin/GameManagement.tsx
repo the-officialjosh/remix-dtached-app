@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Plus, Save, Edit2, Zap, Video, Camera, Link, Upload, Gamepad2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, Game } from '../../types';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useToast } from '../../hooks/useToast';
 
 type Section = 'matchups' | 'stats' | 'livestream';
 
@@ -11,18 +12,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const { t } = useLanguage();
   const [editingGame, setEditingGame] = useState<Partial<Game> | null>(null);
   const [section, setSection] = useState<Section>('matchups');
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-  const token = localStorage.getItem('dtached_token');
-
-  const authHeaders = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  };
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
+  const { showToast, ToastOverlay } = useToast();
 
   // ── Stats state ──
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | ''>('');
@@ -52,26 +42,21 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const handleSaveGame = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API}/admin/games`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({
-          id: editingGame?.id || null,
-          homeTeamId: editingGame?.home_team_id,
-          awayTeamId: editingGame?.away_team_id,
-          field: editingGame?.field,
-          type: editingGame?.type,
-          status: editingGame?.status,
-          homeScore: editingGame?.home_score || 0,
-          awayScore: editingGame?.away_score || 0,
-        })
+      await api.admin.createGame({
+        id: editingGame?.id || null,
+        homeTeamId: editingGame?.homeTeamId,
+        awayTeamId: editingGame?.awayTeamId,
+        field: editingGame?.field,
+        type: editingGame?.type,
+        status: editingGame?.status,
+        homeScore: editingGame?.homeScore || 0,
+        awayScore: editingGame?.awayScore || 0,
       });
-      if (!res.ok) throw new Error('Failed to save game');
       showToast(editingGame?.id ? 'Game updated' : 'Game created');
       setEditingGame(null);
       onUpdate();
-    } catch (e: any) {
-      showToast(e.message || 'Failed to save game', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to save game', 'error');
     }
   };
 
@@ -80,17 +65,12 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
     if (!selectedPlayerId) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/stats/update`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ playerId: selectedPlayerId, stats })
-      });
-      if (!res.ok) throw new Error('Failed to update stats');
+      await api.admin.updateStats({ playerId: selectedPlayerId, stats });
       showToast('Stats updated successfully');
       setStats({ totalYards: 0, totalTouchdowns: 0, totalCatches: 0, totalInterceptions: 0, totalPassYards: 0, totalPassAttempts: 0, totalPassCompletions: 0, totalSacks: 0 });
       onUpdate();
-    } catch (e: any) {
-      showToast(e.message || 'Failed to update stats', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to update stats', 'error');
     }
     setSaving(false);
   };
@@ -99,33 +79,23 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
     e.preventDefault();
     if (!selectedGameId) return;
     try {
-      const res = await fetch(`${API}/staff/games/${selectedGameId}/livestream`, {
-        method: 'PUT',
-        headers: authHeaders,
-        body: JSON.stringify({ streamUrl, homeScore, awayScore, currentDown, yardLine }),
-      });
-      if (!res.ok) throw new Error('Failed to update stream');
+      await api.staff.updateLivestream(selectedGameId as number, { streamUrl, homeScore, awayScore, currentDown, yardLine });
       showToast('Livestream updated');
       onUpdate();
-    } catch (e: any) {
-      showToast(e.message || 'Failed to update stream', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to update stream', 'error');
     }
   };
 
   const handleMediaUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API}/staff/media`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ url: mediaUrl, type: mediaType }),
-      });
-      if (!res.ok) throw new Error('Failed to upload media');
+      await api.staff.uploadMedia({ url: mediaUrl, type: mediaType });
       showToast('Media uploaded');
       setMediaUrl('');
       onUpdate();
-    } catch (e: any) {
-      showToast(e.message || 'Upload failed', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Upload failed', 'error');
     }
   };
 
@@ -134,14 +104,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={cn(
-          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl",
-          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
-        )}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Section toggle */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -172,9 +135,9 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
           <div className="flex justify-end">
             <button
               onClick={() => setEditingGame({
-                home_team_id: teams[0]?.id, away_team_id: teams[1]?.id,
+                homeTeamId: teams[0]?.id, awayTeamId: teams[1]?.id,
                 field: 'Field 1', type: '7v7', status: 'scheduled',
-                home_score: 0, away_score: 0, start_time: new Date().toISOString()
+                homeScore: 0, awayScore: 0, startTime: new Date().toISOString()
               })}
               className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 transition-all"
             >
@@ -185,11 +148,11 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
           {editingGame && (
             <form onSubmit={handleSaveGame} className="bg-zinc-800/50 p-6 rounded-3xl border border-zinc-700 space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.home_team_id || ''} onChange={e => setEditingGame({...editingGame, home_team_id: parseInt(e.target.value)})}>
+                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.homeTeamId || ''} onChange={e => setEditingGame({...editingGame, homeTeamId: parseInt(e.target.value)})}>
                   <option value="">{t('game.home_team')}</option>
                   {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.away_team_id || ''} onChange={e => setEditingGame({...editingGame, away_team_id: parseInt(e.target.value)})}>
+                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.awayTeamId || ''} onChange={e => setEditingGame({...editingGame, awayTeamId: parseInt(e.target.value)})}>
                   <option value="">{t('game.away_team')}</option>
                   {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
@@ -197,20 +160,20 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                   <option value="">{t('game.select_field')}</option>
                   {['Field 1','Field 2','Field 3','Field 4','Field 5'].map(f => <option key={f} value={f}>{f}</option>)}
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.type || '7v7'} onChange={e => setEditingGame({...editingGame, type: e.target.value as any})}>
+                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.type || '7v7'} onChange={e => setEditingGame({...editingGame, type: e.target.value as Game['type']})}>
                   <option value="7v7">7v7</option>
                   <option value="Flag">{t('game.flag')}</option>
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.status || 'scheduled'} onChange={e => setEditingGame({...editingGame, status: e.target.value as any})}>
+                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.status || 'scheduled'} onChange={e => setEditingGame({...editingGame, status: e.target.value as Game['type']})}>
                   <option value="scheduled">{t('game.scheduled')}</option>
                   <option value="live">{t('game.live')}</option>
                   <option value="finished">{t('game.finished')}</option>
                 </select>
-                <input type="datetime-local" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.start_time?.slice(0, 16) || ''} onChange={e => setEditingGame({...editingGame, start_time: e.target.value})} />
+                <input type="datetime-local" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.startTime?.slice(0, 16) || ''} onChange={e => setEditingGame({...editingGame, startTime: e.target.value})} />
                 <div className="flex items-center gap-2">
-                  <input type="number" placeholder="Home" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.home_score ?? 0} onChange={e => setEditingGame({...editingGame, home_score: parseInt(e.target.value)})} />
+                  <input type="number" placeholder="Home" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.homeScore ?? 0} onChange={e => setEditingGame({...editingGame, homeScore: parseInt(e.target.value)})} />
                   <span className="text-zinc-500">-</span>
-                  <input type="number" placeholder="Away" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.away_score ?? 0} onChange={e => setEditingGame({...editingGame, away_score: parseInt(e.target.value)})} />
+                  <input type="number" placeholder="Away" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.awayScore ?? 0} onChange={e => setEditingGame({...editingGame, awayScore: parseInt(e.target.value)})} />
                 </div>
               </div>
               <div className="flex justify-end gap-3">
@@ -232,9 +195,9 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                     <span className="text-[8px] text-zinc-500 font-bold uppercase">{game.field}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <div className="text-center"><p className="text-xs font-bold text-white">{game.home_team}</p><p className="text-lg font-mono font-black text-yellow-500">{game.home_score}</p></div>
+                    <div className="text-center"><p className="text-xs font-bold text-white">{game.homeTeam}</p><p className="text-lg font-mono font-black text-yellow-500">{game.homeScore}</p></div>
                     <span className="text-zinc-700 font-black italic">VS</span>
-                    <div className="text-center"><p className="text-xs font-bold text-white">{game.away_team}</p><p className="text-lg font-mono font-black text-yellow-500">{game.away_score}</p></div>
+                    <div className="text-center"><p className="text-xs font-bold text-white">{game.awayTeam}</p><p className="text-lg font-mono font-black text-yellow-500">{game.awayScore}</p></div>
                   </div>
                 </div>
                 <button onClick={() => setEditingGame(game)} className="p-2 text-zinc-500 hover:text-yellow-500 transition-colors ml-4"><Edit2 className="w-4 h-4" /></button>
@@ -254,7 +217,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
             required
           >
             <option value="">{t('game.select_player')}</option>
-            {allPlayers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.team_name})</option>)}
+            {allPlayers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.teamName})</option>)}
           </select>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -282,10 +245,10 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               const id = parseInt(e.target.value);
               setSelectedGameId(id || '');
               const game = games.find(g => g.id === id);
-              if (game) { setStreamUrl(game.stream_url || ''); setHomeScore(game.home_score || 0); setAwayScore(game.away_score || 0); }
+              if (game) { setStreamUrl(game.streamUrl || ''); setHomeScore(game.homeScore || 0); setAwayScore(game.awayScore || 0); }
             }} required>
               <option value="">{t('game.select_game')}</option>
-              {games.map(g => <option key={g.id} value={g.id}>{g.home_team} vs {g.away_team} — {g.field} ({g.status})</option>)}
+              {games.map(g => <option key={g.id} value={g.id}>{g.homeTeam} vs {g.awayTeam} — {g.field} ({g.status})</option>)}
             </select>
 
             {selectedGameId && (
@@ -296,11 +259,11 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">{selectedGame?.home_team || 'Home'} Score</label>
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">{selectedGame?.homeTeam || 'Home'} Score</label>
                     <input type="number" value={homeScore} onChange={e => setHomeScore(parseInt(e.target.value) || 0)} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white font-mono" />
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">{selectedGame?.away_team || 'Away'} Score</label>
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">{selectedGame?.awayTeam || 'Away'} Score</label>
                     <input type="number" value={awayScore} onChange={e => setAwayScore(parseInt(e.target.value) || 0)} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white font-mono" />
                   </div>
                   <div>

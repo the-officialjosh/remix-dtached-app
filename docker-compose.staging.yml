@@ -1,0 +1,36 @@
+# docker-compose.staging.yml — staging override with seeded data
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.staging.yml up --build -d
+#
+# TEST ACCOUNTS (password: Test123!)
+# ┌──────────────────────────────────┬─────────┬────────────────────────────┐
+# │ Email                            │ Role    │ Purpose                    │
+# ├──────────────────────────────────┼─────────┼────────────────────────────┤
+# │ admin@dtached.com                │ ADMIN   │ Platform admin             │
+# │ coach.carter@dtached.com         │ COACH   │ Head Coach (Blitz + Rush)  │
+# │ coach.williams@dtached.com       │ COACH   │ Head Coach (Rush)          │
+# │ coach.dubois@dtached.com         │ COACH   │ Assistant (Blitz, 14U/16U) │
+# │ player.james@dtached.com         │ PLAYER  │ QB on Blitz (16U)          │
+# │ player.singh@dtached.com         │ PLAYER  │ WR on Blitz (16U)          │
+# │ player.chen@dtached.com          │ PLAYER  │ DB on Blitz (18U)          │
+# │ player.brown@dtached.com         │ PLAYER  │ RB on Blitz (16U)          │
+# │ player.roy@dtached.com           │ PLAYER  │ WR on Rush (16U)           │
+# │ player.wilson@dtached.com        │ PLAYER  │ QB on Rush (16U)           │
+# │ player.tremblay@dtached.com      │ PLAYER  │ Multi-team (Blitz + Rush)  │
+# │ player.jackson@dtached.com       │ PLAYER  │ Pending approval (Blitz)   │
+# │ new.user@dtached.com             │ PLAYER  │ No accountType (tests sel) │
+# └──────────────────────────────────┴─────────┴────────────────────────────┘
+#
+# INVITE CODES:
+#   JOIN-BLITZ-PLAYER  — join Montreal Blitz as player
+#   JOIN-BLITZ-COACH   — join Montreal Blitz as assistant coach
+#   JOIN-RUSH-PLAYER   — join Ottawa Rush as player
+#   JOIN-TITAN-PLAYER  — join Toronto Titans as player
+
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: staging
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/dtacheddb
+      SPRING_DATASOURCE_USERNAME: dtached
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-dtached_dev_pass}
+      JWT_SECRET: ${JWT_SECRET:-dtached-dev-secret-key-change-in-production-min-256-bits-required}

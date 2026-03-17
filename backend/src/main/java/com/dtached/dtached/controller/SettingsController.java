@@ -2,6 +2,7 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.repository.PlatformSettingRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +22,7 @@ public class SettingsController {
     private final PlatformSettingRepository platformSettingRepository;
 
     /** Returns feature.* and nav.* settings as boolean map (no auth needed). */
+    @Cacheable("featureFlags")
     @GetMapping("/features")
     public ResponseEntity<Map<String, Boolean>> getFeatureFlags() {
         var settings = platformSettingRepository.findAll();

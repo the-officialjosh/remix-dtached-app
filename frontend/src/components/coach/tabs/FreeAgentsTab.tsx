@@ -1,9 +1,11 @@
+import type { Team, FreeAgent } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 
-export default function FreeAgentsTab({ team }: { team: any }) {
+export default function FreeAgentsTab({ team }: { team: Team }) {
   const { t } = useLanguage();
   const [agents, setAgents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -11,11 +13,12 @@ export default function FreeAgentsTab({ team }: { team: any }) {
   const [searchParams, setSearchParams] = useState({
     position: '',
     city: '',
+    division: '',
     verifiedOnly: true
   });
   const [hasSearched, setHasSearched] = useState(false);
   const [confirmInterestId, setConfirmInterestId] = useState<number | null>(null);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   // --- Add by Player Tag ---
   const [tagInput, setTagInput] = useState('');
@@ -56,8 +59,8 @@ export default function FreeAgentsTab({ team }: { team: any }) {
         throw new Error(data.message || 'Failed to send request');
       }
       setTagSent(true);
-    } catch (err: any) {
-      setTagError(err.message || 'Failed to send request');
+    } catch (err: unknown) {
+      setTagError(err instanceof Error ? err.message : 'Failed to send request');
     }
     setTagSending(false);
   };
@@ -76,10 +79,14 @@ export default function FreeAgentsTab({ team }: { team: any }) {
       }
 
       const allAgents = await res.json();
-      const filteredAgents = allAgents.filter((agent: any) => {
+      const filteredAgents = allAgents.filter((agent: FreeAgent) => {
         if (searchParams.city) {
           const agentCity = (agent.city || '').toLowerCase();
           if (!agentCity.includes(searchParams.city.toLowerCase())) return false;
+        }
+        if (searchParams.division) {
+          const agentDiv = (agent.divisionName || '').toLowerCase();
+          if (!agentDiv.includes(searchParams.division.toLowerCase())) return false;
         }
         return true;
       });
@@ -217,6 +224,19 @@ export default function FreeAgentsTab({ team }: { team: any }) {
             />
             <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           </div>
+        </div>
+        <div className="flex-1 w-full space-y-1">
+          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Division</label>
+          <select
+            className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 rounded-lg text-sm text-white focus:outline-none focus:border-yellow-500/50"
+            value={searchParams.division}
+            onChange={(e) => setSearchParams({ ...searchParams, division: e.target.value })}
+          >
+            <option value="">All Divisions</option>
+            {['Elite', '18U', '16U', '14U', 'Flag Girls'].map(d => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
         </div>
         <div className="flex items-center gap-2 mb-2">
           <input

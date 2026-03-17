@@ -1,20 +1,23 @@
+import type { Team, Player, PaymentTier, PaymentSummary, EventRegistration, Payment } from '../../../types';
 import React, { useEffect, useMemo, useState } from 'react';
+
 import { AlertCircle, CreditCard, Download, Receipt, CheckSquare, Square } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 import PaymentConfirmModal from '../../shared/PaymentConfirmModal';
 
 type PaymentTab = 'cards' | 'events' | 'history';
 
-export default function PaymentsTab({ team }: { team: any }) {
+export default function PaymentsTab({ team }: { team: Team }) {
   const [subTab, setSubTab] = useState<PaymentTab>('cards');
-  const [summary, setSummary] = useState<any>(null);
-  const [tiers, setTiers] = useState<any[]>([]);
-  const [registrations, setRegistrations] = useState<any[]>([]);
+  const [summary, setSummary] = useState<PaymentSummary | null>(null);
+  const [tiers, setTiers] = useState<PaymentTier[]>([]);
+  const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [payModal, setPayModal] = useState<{ type: 'player-card' | 'team-entry'; playerId?: number } | null>(null);
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
 
   // Bulk selection state
   const [selectedCardPlayerIds, setSelectedCardPlayerIds] = useState<Set<number>>(new Set());
@@ -42,9 +45,9 @@ export default function PaymentsTab({ team }: { team: any }) {
         setTiers(Array.isArray(tiersData) ? tiersData : []);
         setRegistrations(Array.isArray(regsData) ? regsData : []);
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err.message || 'Failed to load payment data');
+        setError(err instanceof Error ? err.message : 'Failed to load payment data');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -56,17 +59,17 @@ export default function PaymentsTab({ team }: { team: any }) {
   }, [team?.id, token]);
 
   const playerCardTier = useMemo(
-    () => tiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD'),
+    () => tiers.find((tier: PaymentTier) => (tier.name || '').toUpperCase() === 'PLAYER_CARD'),
     [tiers]
   );
 
   const roster = team?.roster || [];
-  const verifiedPlayerIds = new Set<number>((summary?.verifiedPlayerIds || []).map((id: any) => Number(id)));
-  const unverifiedPlayers = roster.filter((player: any) => {
+  const verifiedPlayerIds = new Set<number>((summary?.verifiedPlayerIds || []).map((id: number) => Number(id)));
+  const unverifiedPlayers = roster.filter((player: Player) => {
     const playerId = Number(player.id);
-    return !verifiedPlayerIds.has(playerId) && !(player.isVerified === 1 || player.is_verified === 1 || player.isVerified === true || player.is_verified === true);
+    return !verifiedPlayerIds.has(playerId) && !player.isVerified;
   });
-  const sortedPayments = [...(summary?.payments || [])].sort((a: any, b: any) =>
+  const sortedPayments = [...(summary?.payments || [])].sort((a: Payment, b: Payment) =>
     new Date(b.createdAt || b.created_at || 0).getTime() - new Date(a.createdAt || a.created_at || 0).getTime()
   );
 
@@ -89,8 +92,8 @@ export default function PaymentsTab({ team }: { team: any }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
       if (data.url) { window.location.href = data.url; return; }
-    } catch (err: any) {
-      setError(err.message || 'Unable to start checkout');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start checkout');
     } finally {
       setCheckoutLoading(false);
     }
@@ -103,7 +106,7 @@ export default function PaymentsTab({ team }: { team: any }) {
     total += selectedCardPlayerIds.size * cardPrice;
 
     for (const [regId, slots] of selectedEventEntries) {
-      const reg = registrations.find((r: any) => r.id === regId);
+      const reg = registrations.find((r: EventRegistration) => r.id === regId);
       if (reg) {
         const fee = reg.entryFee || 0;
         total += Math.round(fee * 100) * slots;
@@ -133,8 +136,8 @@ export default function PaymentsTab({ team }: { team: any }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
       if (data.url) { window.location.href = data.url; return; }
-    } catch (err: any) {
-      setError(err.message || 'Unable to start checkout');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start checkout');
     } finally {
       setCheckoutLoading(false);
     }
@@ -153,7 +156,7 @@ export default function PaymentsTab({ team }: { team: any }) {
     if (selectedCardPlayerIds.size === unverifiedPlayers.length) {
       setSelectedCardPlayerIds(new Set());
     } else {
-      setSelectedCardPlayerIds(new Set(unverifiedPlayers.map((p: any) => Number(p.id))));
+      setSelectedCardPlayerIds(new Set(unverifiedPlayers.map(( p: Player) => Number(p.id))));
     }
   };
 
@@ -235,13 +238,10 @@ export default function PaymentsTab({ team }: { team: any }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {roster.map((player: any) => {
+                    {roster.map((player: Player) => {
                       const playerId = Number(player.id);
                       const verified = verifiedPlayerIds.has(playerId)
-                        || player.isVerified === 1
-                        || player.is_verified === 1
-                        || player.isVerified === true
-                        || player.is_verified === true;
+                        || !!player.isVerified;
 
                       return (
                         <tr key={player.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
@@ -257,7 +257,7 @@ export default function PaymentsTab({ team }: { team: any }) {
                             )}
                           </td>
                           <td className="px-4 py-3 text-sm font-bold text-white">
-                            {player.name || [player.firstName, player.lastName].filter(Boolean).join(' ')}
+                            {player.name}
                           </td>
                           <td className="px-4 py-3">
                             <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${
@@ -292,7 +292,7 @@ export default function PaymentsTab({ team }: { team: any }) {
           )}
 
           {subTab === 'events' && (() => {
-            const teamEntryPayments = sortedPayments.filter((p: any) => (p.paymentType || p.payment_type) === 'TEAM_ENTRY');
+            const teamEntryPayments = sortedPayments.filter((p: Payment) => (p.paymentType || p.payment_type) === 'TEAM_ENTRY');
 
             return (
               <div className="space-y-4">
@@ -305,7 +305,7 @@ export default function PaymentsTab({ team }: { team: any }) {
                 {/* Per-Registration Cards */}
                 {registrations.length > 0 ? (
                   <div className="space-y-3">
-                    {registrations.map((reg: any) => {
+                    {registrations.map((reg: EventRegistration) => {
                       const purchased = reg.purchasedSlots || 0;
                       const paid = reg.paidSlots || 0;
                       const unpaid = purchased - paid;
@@ -354,8 +354,8 @@ export default function PaymentsTab({ team }: { team: any }) {
                                   const data = await res.json().catch(() => ({}));
                                   if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
                                   if (data.url) window.location.href = data.url;
-                                } catch (err: any) {
-                                  setError(err.message || 'Unable to start checkout');
+                                } catch (err: unknown) {
+                                  setError(err instanceof Error ? err.message : 'Unable to start checkout');
                                 } finally {
                                   setCheckoutLoading(false);
                                 }
@@ -391,7 +391,7 @@ export default function PaymentsTab({ team }: { team: any }) {
                         </tr>
                       </thead>
                       <tbody>
-                        {teamEntryPayments.map((payment: any) => (
+                        {teamEntryPayments.map((payment: Payment) => (
                           <tr key={payment.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
                             <td className="px-4 py-3 text-sm font-bold text-white">{payment.description || 'Team Entry'}</td>
                             <td className="px-4 py-3 text-sm text-white">{formatCurrency(payment.amountCents || payment.amount_cents || 0)}</td>
@@ -434,7 +434,7 @@ export default function PaymentsTab({ team }: { team: any }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {sortedPayments.map((payment: any) => (
+                    {sortedPayments.map((payment: Payment) => (
                       <tr key={payment.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
                         <td className="px-4 py-3 text-sm text-zinc-400">{formatDate(payment.createdAt || payment.created_at)}</td>
                         <td className="px-4 py-3 text-sm font-bold text-white">{payment.description || payment.paymentType || payment.payment_type}</td>

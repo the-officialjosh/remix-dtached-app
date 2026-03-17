@@ -1,50 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import type { Player, TeamStandings } from '../../types';
-import { API_URL as API } from '../../lib/api';
+import type { Player, TeamStandings, AdminPlayer } from '../../types';
+import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useToast } from '../../hooks/useToast';
 
 const STATUSES = ['', 'ON_TEAM', 'FREE_AGENT', 'PENDING_TRANSFER', 'PENDING_MATCH', 'INACTIVE'];
 const POSITIONS = ['', 'QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH'];
 
 const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
   const { t } = useLanguage();
-  const [editingPlayer, setEditingPlayer] = useState<any | null>(null);
-  const [allPlayers, setAllPlayers] = useState<any[]>([]);
+  const [editingPlayer, setEditingPlayer] = useState<AdminPlayer | null>(null);
+  const [allPlayers, setAllPlayers] = useState<AdminPlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
   const [positionFilter, setPositionFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [teamFilter, setTeamFilter] = useState('');
   const [verifiedFilter, setVerifiedFilter] = useState('');
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-  const [statsForm, setStatsForm] = useState<Record<string, number>>({}); 
+  const { showToast, ToastOverlay } = useToast();
+  const [statsForm, setStatsForm] = useState<Record<string, number>>({});
   const [savingStats, setSavingStats] = useState(false);
   const [expandedPlayerId, setExpandedPlayerId] = useState<number | null>(null);
-  const token = localStorage.getItem('dtached_token');
-
-  const authHeaders = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  };
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
 
   const loadPlayers = () => {
     setLoading(true);
-    let url = `${API}/admin/players`;
-    const params = new URLSearchParams();
-    if (statusFilter) params.set('status', statusFilter);
-    if (positionFilter) params.set('position', positionFilter);
-    if (params.toString()) url += '?' + params.toString();
-
-    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(data => { setAllPlayers(data); setLoading(false); })
+    api.admin.getPlayers({
+      status: statusFilter || undefined,
+      position: positionFilter || undefined,
+    })
+      .then((data: AdminPlayer[]) => { setAllPlayers(data); setLoading(false); })
       .catch(() => { setAllPlayers([]); setLoading(false); });
   };
 
@@ -53,10 +39,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   const deletePlayer = async (playerId: number) => {
     if (!confirm('Permanently delete this player?')) return;
     try {
-      const res = await fetch(`${API}/admin/players/${playerId}`, { method: 'DELETE', headers: authHeaders });
-      if (res.ok) { showToast('Player deleted'); loadPlayers(); onUpdate(); }
-      else showToast('Failed to delete player', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.deletePlayer(playerId);
+      showToast('Player deleted'); loadPlayers(); onUpdate();
+    } catch { showToast('Failed to delete player', 'error'); }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -68,24 +53,23 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       lastName: editingPlayer.lastName || '',
       position: editingPlayer.position || '',
       jerseyNumber: editingPlayer.number ?? null,
-      teamId: editingPlayer.team_id || editingPlayer.teamId || null,
+      teamId: editingPlayer.teamId || editingPlayer.teamId || null,
       dob: editingPlayer.dob || '',
       gender: editingPlayer.gender || '',
     };
 
     try {
-      const res = await fetch(editingPlayer.id ? `${API}/admin/players/${editingPlayer.id}` : `${API}/admin/players`, {
-        method: editingPlayer.id ? 'PUT' : 'POST',
-        headers: authHeaders,
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error('Failed to save player');
+      if (editingPlayer.id) {
+        await api.admin.updatePlayer(editingPlayer.id, payload);
+      } else {
+        await api.admin.createPlayer(payload);
+      }
       showToast(editingPlayer.id ? 'Player updated' : 'Player created');
       setEditingPlayer(null);
       onUpdate();
       loadPlayers();
-    } catch (e: any) {
-      showToast(e.message || 'Failed to save player', 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to save player', 'error');
     }
   };
 
@@ -104,13 +88,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     if (!editingPlayer?.id) return;
     setSavingStats(true);
     try {
-      const res = await fetch(`${API}/admin/stats/update`, {
-        method: 'POST', headers: authHeaders,
-        body: JSON.stringify({ playerId: editingPlayer.id, stats: statsForm }),
-      });
-      if (res.ok) showToast('Stats updated');
-      else showToast('Failed to save stats', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.updateStats({ playerId: editingPlayer.id, stats: statsForm });
+      showToast('Stats updated');
+    } catch { showToast('Failed to save stats', 'error'); }
     setSavingStats(false);
   };
 
@@ -122,7 +102,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       if (!name.toLowerCase().includes(q) && !(p.position || '').toLowerCase().includes(q)) return false;
     }
     if (teamFilter) {
-      const playerTeamId = String(p.team?.id || p.teamId || p.team_id || '');
+      const playerTeamId = String(p.team?.id || p.teamId || p.teamId || '');
       if (playerTeamId !== teamFilter) return false;
     }
     if (verifiedFilter === 'VERIFIED' && !p.isVerified) return false;
@@ -141,38 +121,31 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     return colors[status] || 'bg-zinc-500/10 text-zinc-400';
   };
 
-  const openEdit = (p: any) => {
+  const openEdit = (p: AdminPlayer) => {
     setEditingPlayer({
       ...p,
       firstName: p.firstName || p.name?.split(' ')[0] || '',
       lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
-      team_id: p.team?.id || p.teamId || p.team_id || null,
+      team_id: p.team?.id || p.teamId || p.teamId || null,
       gender: p.gender || 'Boy',
       dob: p.dob || '',
     });
     setStatsForm({
-      totalYards: p.totalYards || p.total_yards || 0,
-      totalCatches: p.totalCatches || p.total_catches || 0,
-      totalTouchdowns: p.totalTouchdowns || p.total_touchdowns || 0,
-      totalInterceptions: p.totalInterceptions || p.total_interceptions || 0,
-      totalPassYards: p.totalPassYards || p.total_pass_yards || 0,
-      totalPassAttempts: p.totalPassAttempts || p.total_pass_attempts || 0,
-      totalPassCompletions: p.totalPassCompletions || p.total_pass_completions || 0,
-      totalSacks: p.totalSacks || p.total_sacks || 0,
+      totalYards: p.totalYards || p.totalYards || 0,
+      totalCatches: p.totalCatches || p.totalCatches || 0,
+      totalTouchdowns: p.totalTouchdowns || p.totalTouchdowns || 0,
+      totalInterceptions: p.totalInterceptions || p.totalInterceptions || 0,
+      totalPassYards: p.totalPassYards || p.totalPassYards || 0,
+      totalPassAttempts: p.totalPassAttempts || p.totalPassAttempts || 0,
+      totalPassCompletions: p.totalPassCompletions || p.totalPassCompletions || 0,
+      totalSacks: p.totalSacks || p.totalSacks || 0,
     });
     setExpandedPlayerId(null);
   };
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={cn(
-          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl",
-          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
-        )}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       <div className="flex justify-between items-center flex-wrap gap-3">
         <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Player Management</h3>
@@ -269,7 +242,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
             </select>
             <select
               className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"
-              value={editingPlayer.team_id || editingPlayer.teamId || ''}
+              value={editingPlayer.teamId || editingPlayer.teamId || ''}
               onChange={e => {
                 const selectedId = parseInt(e.target.value);
                 const team = teams.find(t => t.id === selectedId);
@@ -346,7 +319,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
             <span>Card</span>
             <span></span>
           </div>
-          {displayPlayers.map((p: any) => {
+          {displayPlayers.map((p: AdminPlayer) => {
             const isExpanded = expandedPlayerId === p.id;
             const playerName = `${p.firstName || p.name?.split(' ')[0] || ''} ${p.lastName || p.name?.split(' ').slice(1).join(' ') || ''}`.trim();
             return (
@@ -362,8 +335,8 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                 >
                   {/* Avatar */}
                   <div className="w-8 h-8 rounded-lg bg-zinc-700 overflow-hidden flex items-center justify-center shrink-0">
-                    {(p.photoUrl || p.photo_url || p.photo) ? (
-                      <img src={p.photoUrl || p.photo_url || p.photo} className="w-full h-full object-cover" alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    {(p.photoUrl || p.photoUrl || p.photo) ? (
+                      <img src={p.photoUrl || p.photoUrl || p.photo} className="w-full h-full object-cover" alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     ) : (
                       <svg className="w-4 h-4 text-zinc-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
                     )}
@@ -375,7 +348,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   {/* Number */}
                   <span className="text-xs text-zinc-400 font-mono">{p.number != null ? `#${p.number}` : '—'}</span>
                   {/* Team */}
-                  <span className="text-xs text-zinc-400 truncate">{p.team?.name || p.team_name || '—'}</span>
+                  <span className="text-xs text-zinc-400 truncate">{p.team?.name || p.teamName || '—'}</span>
                   {/* Status */}
                   <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase text-center ${statusBadge(p.status)}`}>
                     {(p.status || 'N/A').replace(/_/g, ' ')}
@@ -416,12 +389,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                           <button
                             onClick={async () => {
                               try {
-                                const res = await fetch(`${API}/admin/players/${p.id}/verify`, {
-                                  method: 'POST', headers: authHeaders,
-                                });
-                                if (res.ok) { showToast('Player verified (grace)'); loadPlayers(); }
-                                else showToast('Failed to verify', 'error');
-                              } catch { showToast('Network error', 'error'); }
+                                await api.admin.verifyPlayer(p.id);
+                                showToast('Player verified (grace)'); loadPlayers();
+                              } catch { showToast('Failed to verify', 'error'); }
                             }}
                             className="flex items-center gap-1 px-3 py-1.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 transition-colors"
                           >

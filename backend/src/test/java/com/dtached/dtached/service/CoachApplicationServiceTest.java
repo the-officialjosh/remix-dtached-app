@@ -1,5 +1,7 @@
 package com.dtached.dtached.service;
 
+import com.dtached.dtached.dto.CoachApplicationSummaryDTO;
+import com.dtached.dtached.mapper.CoachApplicationMapper;
 import com.dtached.dtached.model.CoachApplication;
 import com.dtached.dtached.model.User;
 import com.dtached.dtached.model.enums.UserRole;
@@ -28,6 +30,7 @@ class CoachApplicationServiceTest {
     @Mock private AuditService auditService;
     @Mock private TeamOnboardingService teamOnboardingService;
     @Mock private NotificationService notificationService;
+    @Mock private CoachApplicationMapper coachApplicationMapper;
     @InjectMocks private CoachApplicationService service;
 
     private User buildUser(Long id, String email) {
@@ -108,16 +111,22 @@ class CoachApplicationServiceTest {
     @Test
     void getMyApplication_shouldReturnExisting() {
         User user = buildUser(1L, "coach@test.com");
+        CoachApplication app = CoachApplication.builder()
+                .id(5L).status("APPLIED").teamName("Lions")
+                .createdAt(LocalDateTime.of(2026, 3, 1, 12, 0)).build();
+        CoachApplicationSummaryDTO dto = CoachApplicationSummaryDTO.builder()
+                .id(5L).status("APPLIED").teamName("Lions")
+                .createdAt("2026-03-01T12:00").build();
         when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
-        when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L))
-                .thenReturn(Optional.of(CoachApplication.builder()
-                        .id(5L).status("APPLIED").teamName("Lions")
-                        .createdAt(LocalDateTime.of(2026, 3, 1, 12, 0)).build()));
+        when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.of(app));
+        when(coachApplicationMapper.toSummaryDTO(app)).thenReturn(dto);
 
-        Map<String, Object> result = service.getMyApplication("coach@test.com");
+        Object result = service.getMyApplication("coach@test.com");
 
-        assertEquals("APPLIED", result.get("status"));
-        assertEquals("Lions", result.get("teamName"));
+        assertInstanceOf(CoachApplicationSummaryDTO.class, result);
+        CoachApplicationSummaryDTO summaryResult = (CoachApplicationSummaryDTO) result;
+        assertEquals("APPLIED", summaryResult.getStatus());
+        assertEquals("Lions", summaryResult.getTeamName());
     }
 
     @Test
@@ -126,9 +135,10 @@ class CoachApplicationServiceTest {
         when(userRepo.findByEmail("new@test.com")).thenReturn(Optional.of(user));
         when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
 
-        Map<String, Object> result = service.getMyApplication("new@test.com");
+        Object result = service.getMyApplication("new@test.com");
 
-        assertEquals("NONE", result.get("status"));
+        assertInstanceOf(CoachApplicationSummaryDTO.class, result);
+        assertEquals("NONE", ((CoachApplicationSummaryDTO) result).getStatus());
     }
 
     // ─── approve() ───

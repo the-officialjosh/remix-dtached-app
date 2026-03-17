@@ -6,6 +6,7 @@ interface User {
   userId: number;
   email: string;
   role: string | null;
+  accountType: string | null;
   firstName: string;
   lastName: string;
   photoUrl?: string;
@@ -50,22 +51,44 @@ interface RegisterData {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-function parseUser(data: any): User {
+/** Shape of the raw JSON from /auth/* endpoints (login, register, me, select-role, etc.) */
+interface RawAuthResponse {
+  userId?: number;
+  email: string;
+  role?: string | null;
+  accountType?: string | null;
+  firstName?: string;
+  lastName?: string;
+  photoUrl?: string;
+  userTag?: string | null;
+  emailConfirmed?: boolean;
+  needsRole?: boolean;
+  mustResetPassword?: boolean;
+  notifyTeamRequests?: boolean;
+  notifyMatchUpdates?: boolean;
+  notifyEventEligibility?: boolean;
+  notifyRosterLocks?: boolean;
+  token?: string;
+  refreshToken?: string;
+}
+
+function parseUser(data: RawAuthResponse): User {
   return {
-    userId: data.user_id ?? data.userId,
+    userId: data.userId ?? 0,
     email: data.email,
     role: data.role ?? null,
-    firstName: data.first_name ?? data.firstName,
-    lastName: data.last_name ?? data.lastName,
-    photoUrl: data.photo_url ?? data.photoUrl ?? data.photo_url,
-    userTag: data.user_tag ?? data.userTag ?? null,
-    emailConfirmed: data.email_confirmed ?? data.emailConfirmed ?? false,
-    needsRole: data.needs_role ?? data.needsRole ?? false,
-    mustResetPassword: data.must_reset_password ?? data.mustResetPassword ?? false,
-    notifyTeamRequests: data.notify_team_requests ?? data.notifyTeamRequests ?? true,
-    notifyMatchUpdates: data.notify_match_updates ?? data.notifyMatchUpdates ?? true,
-    notifyEventEligibility: data.notify_event_eligibility ?? data.notifyEventEligibility ?? true,
-    notifyRosterLocks: data.notify_roster_locks ?? data.notifyRosterLocks ?? true,
+    accountType: data.accountType ?? null,
+    firstName: data.firstName ?? '',
+    lastName: data.lastName ?? '',
+    photoUrl: data.photoUrl,
+    userTag: data.userTag ?? null,
+    emailConfirmed: data.emailConfirmed ?? false,
+    needsRole: data.needsRole ?? false,
+    mustResetPassword: data.mustResetPassword ?? false,
+    notifyTeamRequests: data.notifyTeamRequests ?? true,
+    notifyMatchUpdates: data.notifyMatchUpdates ?? true,
+    notifyEventEligibility: data.notifyEventEligibility ?? true,
+    notifyRosterLocks: data.notifyRosterLocks ?? true,
   };
 }
 
@@ -261,7 +284,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const socialLogin = async (provider: 'google') => {
     try {
       // Load Google Identity Services
-      const google = (window as any).google;
+      const google = (window as unknown as { google?: { accounts: { id: { initialize: (opts: Record<string, unknown>) => void; prompt: (cb: (n: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => void) => void; renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void }; oauth2: { initCodeClient: (opts: Record<string, unknown>) => void } } } }).google;
       if (!google?.accounts?.id) {
         throw new Error('Google Sign-In SDK not loaded');
       }
@@ -291,13 +314,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
       });
 
-      const data = await api.auth.oauthGoogle({ idToken: response.credential }) as Record<string, unknown>;
+      const data = await api.auth.oauthGoogle({ idToken: response.credential }) as unknown as RawAuthResponse;
       const jwt = data.token as string;
       localStorage.setItem('dtached_token', jwt);
       setToken(jwt);
       setUser(parseUser(data));
-    } catch (err: any) {
-      throw new Error(err.message || 'Google sign-in failed');
+    } catch (err: unknown) {
+      throw new Error(err instanceof Error ? err.message : 'Google sign-in failed');
     }
   };
 

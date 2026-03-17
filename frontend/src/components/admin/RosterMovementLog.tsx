@@ -1,18 +1,17 @@
+import type { RosterMovement } from "../../types";
 import React, { useState, useEffect } from 'react';
 import { ArrowRightLeft, ArrowUpRight, ArrowDownRight, RefreshCw, User, Shield } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 
 export default function RosterMovementLog() {
-  const token = localStorage.getItem('dtached_token');
-  const [movements, setMovements] = useState<any[]>([]);
+  const [movements, setMovements] = useState<RosterMovement[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'ALL' | 'JOIN' | 'RELEASE'>('ALL');
 
   const load = () => {
     setLoading(true);
-    fetch(`${API}/admin/roster-movements`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(data => { setMovements(data); setLoading(false); })
+    api.admin.getRosterMovements()
+      .then((data: RosterMovement[]) => { setMovements(data); setLoading(false); })
       .catch(() => setLoading(false));
   };
 
@@ -85,7 +84,7 @@ export default function RosterMovementLog() {
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map((m: any) => (
+          {filtered.map((m: RosterMovement) => (
             <div key={m.id} className="bg-zinc-800/50 border border-zinc-800 p-4 rounded-xl flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-zinc-900 flex items-center justify-center shrink-0">

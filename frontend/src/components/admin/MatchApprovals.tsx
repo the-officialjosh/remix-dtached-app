@@ -1,26 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import { Heart, CheckCircle, XCircle, RefreshCw, Users, ArrowRightLeft, UserCheck, AlertTriangle, Sparkles } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
+import { useToast } from '../../hooks/useToast';
+
+interface MatchItem {
+  id: number;
+  direction?: string;
+  status?: string;
+  createdAt?: string;
+  playerId?: number;
+  playerName?: string;
+  playerPosition?: string;
+  teamId?: number;
+  teamName?: string;
+}
 
 export default function MatchApprovals() {
-  const token = localStorage.getItem('dtached_token');
-  const [matches, setMatches] = useState<any[]>([]);
+  const [matches, setMatches] = useState<MatchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
+  const { showToast, ToastOverlay } = useToast();
 
   const load = () => {
     setLoading(true);
-    fetch(`${API}/admin/matches`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(data => { setMatches(data); setLoading(false); })
+    api.admin.getMatches()
+      .then((data: MatchItem[]) => { setMatches(data); setLoading(false); })
       .catch(() => { setMatches([]); setLoading(false); });
   };
 
@@ -30,22 +36,18 @@ export default function MatchApprovals() {
     setActionLoading(id);
     setConfirmAction(null);
     try {
-      const res = await fetch(`${API}/admin/matches/${id}/${action}`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(`Failed to ${action} match`);
+      await (action === 'approve' ? api.admin.approveMatch(id) : api.admin.rejectMatch(id));
       showToast(action === 'approve' ? 'Player assigned to team!' : 'Match rejected');
       setMatches(matches.filter(m => m.id !== id));
-    } catch (e: any) {
-      showToast(e.message || `Failed to ${action} match`, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : `Failed to ${action} match`, 'error');
     }
     setActionLoading(null);
   };
 
   const pendingCount = matches.length;
-  const uniqueTeams = new Set(matches.map(m => m.team?.id)).size;
-  const uniquePlayers = new Set(matches.map(m => m.player?.id)).size;
+  const uniqueTeams = new Set(matches.map(m => m.teamId)).size;
+  const uniquePlayers = new Set(matches.map(m => m.playerId)).size;
 
   if (loading) {
     return (
@@ -57,14 +59,7 @@ export default function MatchApprovals() {
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={cn(
-          "fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl animate-pulse",
-          toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'
-        )}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Confirm Dialog Overlay */}
       {confirmAction && (
@@ -93,9 +88,9 @@ export default function MatchApprovals() {
               const m = matches.find(x => x.id === confirmAction.id);
               return m ? (
                 <div className="bg-zinc-800/50 rounded-xl p-3 text-xs text-zinc-300">
-                  <span className="text-white font-bold">{m.player?.firstName} {m.player?.lastName}</span>
+                  <span className="text-white font-bold">{m.playerName || 'Unknown Player'}</span>
                   <span className="text-zinc-500 mx-1.5">→</span>
-                  <span className="text-yellow-500 font-bold">{m.team?.name}</span>
+                  <span className="text-yellow-500 font-bold">{m.teamName || 'Unknown Team'}</span>
                 </div>
               ) : null;
             })()}
@@ -158,11 +153,11 @@ export default function MatchApprovals() {
       {/* Match Cards */}
       {matches.length > 0 ? (
         <div className="space-y-3">
-          {matches.map((match: any) => {
-            const playerName = `${match.player?.firstName || ''} ${match.player?.lastName || ''}`.trim() || 'Unknown Player';
-            const teamName = match.team?.name || 'Unknown Team';
-            const position = match.player?.position;
-            const playerPhoto = match.player?.photoUrl || match.player?.photo_url || match.player?.playerPhotoUrl;
+          {matches.map((match: MatchItem) => {
+            const playerName = match.playerName || 'Unknown Player';
+            const teamName = match.teamName || 'Unknown Team';
+            const position = match.playerPosition;
+            const initials = playerName.split(' ').map(n => n[0]).join('').slice(0, 2) || '?';
             const createdAt = match.createdAt ? new Date(match.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
             return (
@@ -170,15 +165,11 @@ export default function MatchApprovals() {
                 <div className="flex items-start justify-between gap-4">
                   {/* Left: Match info */}
                   <div className="flex items-center gap-4 flex-1 min-w-0">
-                    {/* Player Photo */}
+                    {/* Player Initials */}
                     <div className="w-12 h-12 rounded-xl bg-zinc-700 flex items-center justify-center overflow-hidden shrink-0 border border-zinc-600">
-                      {playerPhoto ? (
-                        <img src={playerPhoto} alt={playerName} className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-sm font-black text-zinc-500">
-                          {(match.player?.firstName?.[0] || '?')}{(match.player?.lastName?.[0] || '')}
-                        </span>
-                      )}
+                      <span className="text-sm font-black text-zinc-500">
+                        {initials}
+                      </span>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">

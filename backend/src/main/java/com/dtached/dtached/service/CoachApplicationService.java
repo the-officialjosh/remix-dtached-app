@@ -7,6 +7,8 @@ import com.dtached.dtached.repository.CoachApplicationRepository;
 import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.dto.OnboardingResultDTO;
 import com.dtached.dtached.dto.TeamOnboardingDTO;
+import com.dtached.dtached.dto.CoachApplicationSummaryDTO;
+import com.dtached.dtached.mapper.CoachApplicationMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,7 @@ public class CoachApplicationService {
     private final AuditService auditService;
     private final TeamOnboardingService teamOnboardingService;
     private final NotificationService notificationService;
+    private final CoachApplicationMapper coachApplicationMapper;
 
     /**
      * Submit a new coach/team-manager application.
@@ -83,19 +86,13 @@ public class CoachApplicationService {
     /**
      * Get a user's latest application.
      */
-    public Map<String, Object> getMyApplication(String email) {
+    public Object getMyApplication(String email) {
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         return applicationRepo.findByUserIdOrderByCreatedAtDesc(user.getId())
-                .map(app -> Map.<String, Object>of(
-                        "id", app.getId(),
-                        "status", app.getStatus(),
-                        "teamName", app.getTeamName() != null ? app.getTeamName() : "",
-                        "adminNotes", app.getAdminNotes() != null ? app.getAdminNotes() : "",
-                        "createdAt", app.getCreatedAt().toString()
-                ))
-                .orElse(Map.of("status", "NONE"));
+                .map(coachApplicationMapper::toSummaryDTO)
+                .orElse(CoachApplicationSummaryDTO.builder().status("NONE").build());
     }
 
     /**

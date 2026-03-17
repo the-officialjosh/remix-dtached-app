@@ -4,7 +4,7 @@ import { useTheme } from '../../lib/ThemeContext';
 import { cn } from '../../lib/utils';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 
-export default function Footer({ publishedEvents = [] }: { publishedEvents?: any[] }) {
+export default function Footer({ publishedEvents = [] }: { publishedEvents?: TournamentEvent[] }) {
   const { language, setLanguage, t } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
   const flags = useFeatureFlags();

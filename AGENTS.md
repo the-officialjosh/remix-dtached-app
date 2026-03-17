@@ -1,5 +1,7 @@
 # AGENTS Instructions
 
+refer to .agents folder for detailed instructions
+
 ## Project Overview
 
 - **Dtached**: Sports tournament management platform (players, teams, coaches, events)
@@ -15,7 +17,7 @@
 
 ## Rules Location
 
-**All detailed rules are in `agents/steering/` directory** — reference with `#` when relevant:
+**All detailed rules are in `.agents/steering/` directory** — reference with `#` when relevant:
 
 | Category         | Files                                                    |
 | ---------------- | -------------------------------------------------------- |
@@ -113,7 +115,7 @@ frontend/                              # React + Vite SPA
       LanguageContext.tsx               # i18n context (fr/en, t() function)
       translations.ts                  # All translation strings (fr + en)
       useFeatureFlags.ts               # Feature flags hook (fetches from backend)
-      tax.ts                           # Tax calculation utilities
+
       utils.ts                         # General utilities
     data/                              # Static data files
     hooks/                             # Custom React hooks

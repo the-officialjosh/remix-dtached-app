@@ -1,5 +1,7 @@
 package com.dtached.dtached.service;
 
+import com.dtached.dtached.dto.NotificationDTO;
+import com.dtached.dtached.mapper.NotificationMapper;
 import com.dtached.dtached.model.Notification;
 import com.dtached.dtached.model.User;
 import com.dtached.dtached.repository.NotificationRepository;
@@ -13,7 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,6 +26,7 @@ class NotificationServiceTest {
 
     @Mock private NotificationRepository notificationRepository;
     @Mock private UserRepository userRepository;
+    @Mock private NotificationMapper notificationMapper;
     @InjectMocks private NotificationService notificationService;
 
     private User buildUser(Long id, String email) {
@@ -91,13 +93,16 @@ class NotificationServiceTest {
     @Test
     void getNotifications_shouldReturnMapped() {
         Notification n = buildNotification(1L, "INFO", "Welcome", false);
-        when(notificationRepository.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(n));
+        List<Notification> notifications = List.of(n);
+        NotificationDTO dto = NotificationDTO.builder().id(1L).type("INFO").title("Welcome").isRead(false).build();
+        when(notificationRepository.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(notifications);
+        when(notificationMapper.toDTOList(notifications)).thenReturn(List.of(dto));
 
-        List<Map<String, Object>> result = notificationService.getNotifications(1L);
+        List<NotificationDTO> result = notificationService.getNotifications(1L);
 
         assertEquals(1, result.size());
-        assertEquals("Welcome", result.get(0).get("title"));
-        assertEquals(false, result.get(0).get("isRead"));
+        assertEquals("Welcome", result.get(0).getTitle());
+        assertEquals(false, result.get(0).getIsRead());
     }
 
     @Test
@@ -107,8 +112,14 @@ class NotificationServiceTest {
             big.add(buildNotification((long) i, "INFO", "N" + i, false));
         }
         when(notificationRepository.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(big);
+        List<Notification> subList = big.subList(0, 50);
+        List<NotificationDTO> fiftyDTOs = new java.util.ArrayList<>();
+        for (int i = 0; i < 50; i++) {
+            fiftyDTOs.add(NotificationDTO.builder().id((long) i).build());
+        }
+        when(notificationMapper.toDTOList(subList)).thenReturn(fiftyDTOs);
 
-        List<Map<String, Object>> result = notificationService.getNotifications(1L);
+        List<NotificationDTO> result = notificationService.getNotifications(1L);
 
         assertEquals(50, result.size());
     }

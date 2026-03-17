@@ -39,7 +39,7 @@ public class MatchingController {
     public ResponseEntity<?> playerLikesTeam(@PathVariable Long teamId, Authentication auth) {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         PlayerInterest interest = matchingService.playerLikesTeam(player.getId(), teamId);
@@ -55,7 +55,7 @@ public class MatchingController {
     public ResponseEntity<List<PlayerInterest>> getMyInterests(Authentication auth) {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         return ResponseEntity.ok(matchingService.getPlayerInterests(player.getId()));

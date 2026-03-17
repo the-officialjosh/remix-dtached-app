@@ -1,3 +1,4 @@
+import type { TournamentEvent } from '../../types';
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, MapPin, Users, Trophy, Clock, DollarSign, ChevronRight, ChevronLeft, Tent, Award, Camera, Shield, Check, Play } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -12,17 +13,17 @@ interface Event {
   city?: string; provinceState?: string; startDate: string; endDate: string;
   registrationDeadline?: string; format: string; status: string; maxTeams?: number;
   entryFee?: number; bannerUrl?: string; registeredTeams?: number; eventType?: string;
-  requiredFields?: string; divisions?: any[]; packages?: any[];
+  requiredFields?: string; divisions?: Division[]; packages?: EventPackage[];
 }
 
 export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?: number | null }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, token } = useAuth();
   const { t, language } = useLanguage();
 
   // Bilingual helper: pick FR version when available, fall back to EN
   const eventName = (e: Event) => (language === 'fr' && e.nameFr) ? e.nameFr : e.name;
   const eventDesc = (e: Event) => (language === 'fr' && e.descriptionFr) ? e.descriptionFr : e.description;
-  const token = localStorage.getItem('dtached_token');
+
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
@@ -103,7 +104,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
     setRegStep(5);
     setSubmitting(true);
     try {
-      const body: any = {
+      const body: Record<string, unknown> = {
         divisionId: form.divisionId ? parseInt(form.divisionId) : null,
         packageId: form.packageId ? parseInt(form.packageId) : null,
         hasTeam: form.hasTeam,
@@ -221,7 +222,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 <div>
                   <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">{t('events.reg.division')}</label>
                   <div className="grid grid-cols-2 gap-3">
-                    {selectedEvent.divisions.map((d: any) => (
+                    {selectedEvent.divisions.map((d: Division) => (
                       <button key={d.id} onClick={() => setForm({...form, divisionId: String(d.id)})}
                         className={cn("p-4 rounded-2xl border-2 transition-all text-left", form.divisionId === String(d.id) ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-700")}>
                         <p className="text-white font-bold">{language === 'fr' && d.nameFr ? d.nameFr : d.name}</p>
@@ -320,7 +321,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 <div className="px-4 py-3 rounded-xl text-sm font-bold bg-red-500/10 text-red-400 border border-red-500/20">{regMessage}</div>
               )}
               <div className={cn("grid gap-4", (selectedEvent.packages?.length ?? 0) > 2 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2")}>
-                {selectedEvent.packages?.map((pkg: any, i: number) => {
+                {selectedEvent.packages?.map((pkg: EventPackage, i: number) => {
                   let includes: string[] = [];
                   try { includes = JSON.parse(pkg.includes || '[]'); } catch {}
                   return (
@@ -422,7 +423,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           <div>
             <h3 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">{t('events.divisions')}</h3>
             <div className="flex flex-wrap gap-3">
-              {selectedEvent.divisions.map((d: any) => (
+              {selectedEvent.divisions.map((d: Division) => (
                 <div key={d.id} className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2">
                   <span className="text-white font-bold text-sm">{language === 'fr' && d.nameFr ? d.nameFr : d.name}</span>
                   {d.ageGroup && <span className="text-zinc-500 text-xs ml-2">({d.ageGroup})</span>}
@@ -437,7 +438,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           <div>
             <h3 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">{t('events.packages')}</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {selectedEvent.packages.map((pkg: any) => (
+              {selectedEvent.packages.map((pkg: EventPackage) => (
                 <div key={pkg.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-2">
                   <p className="text-2xl font-black text-yellow-400">${pkg.price}</p>
                   <p className="text-white font-bold">{language === 'fr' && pkg.nameFr ? pkg.nameFr : pkg.name}</p>

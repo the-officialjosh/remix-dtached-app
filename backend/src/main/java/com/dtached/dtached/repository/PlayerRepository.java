@@ -12,7 +12,11 @@ import java.util.Optional;
 @Repository
 public interface PlayerRepository extends JpaRepository<Player, Long> {
 
-    Optional<Player> findByUserId(Long userId);
+    List<Player> findByUserId(Long userId);
+
+    Optional<Player> findFirstByUserId(Long userId);
+
+    Optional<Player> findByUserIdAndTeamId(Long userId, Long teamId);
 
     List<Player> findByTeamId(Long teamId);
 

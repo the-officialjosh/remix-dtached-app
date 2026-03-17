@@ -13,9 +13,8 @@ interface Props {
 }
 
 export default function CoachApplicationPage({ onBack }: Props) {
-  const { user, refreshUser } = useAuth();
+  const { user, token, refreshUser } = useAuth();
   const { t } = useLanguage();
-  const token = localStorage.getItem('dtached_token');
   const [appStatus, setAppStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -238,7 +237,7 @@ export default function CoachApplicationPage({ onBack }: Props) {
 }
 
 function FormInput({ icon: Icon, label, value, onChange, type = 'text', required, placeholder }: {
-  icon: any; label: string; value: string; onChange: (v: string) => void;
+  icon: LucideIcon; label: string; value: string; onChange: (v: string) => void;
   type?: string; required?: boolean; placeholder?: string;
 }) {
   return (

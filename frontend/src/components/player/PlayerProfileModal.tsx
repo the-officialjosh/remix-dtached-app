@@ -66,13 +66,13 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {player.is_verified === 1 && (
+                {player.isVerified === 1 && (
                   <div className="flex items-center gap-1 bg-blue-500 px-3 py-1 rounded-full w-fit">
                     <Shield className="w-3 h-3 text-white" />
                     <span className="text-[9px] font-black text-white uppercase tracking-widest">Dtached Verified</span>
                   </div>
                 )}
-                {player.jersey_confirmed === 1 && (
+                {player.jerseyConfirmed === 1 && (
                   <div className="flex items-center gap-1 bg-yellow-500/20 border border-yellow-500/30 px-3 py-1 rounded-full w-fit">
                     <Shield className="w-3 h-3 text-yellow-500" />
                     <span className="text-[9px] font-black text-yellow-500 uppercase tracking-widest">Jersey Confirmed</span>
@@ -89,7 +89,7 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
           <div className="flex justify-between items-start mb-8">
             <div>
               <p className="text-zinc-500 text-xs font-bold uppercase tracking-[0.2em] mb-1">Team</p>
-              <p className="text-xl font-bold text-white">{player.team_name || 'Unassigned'}</p>
+              <p className="text-xl font-bold text-white">{player.teamName || 'Unassigned'}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-zinc-800 rounded-full transition-colors">
               <Zap className="w-6 h-6 text-zinc-500 rotate-45" />
@@ -107,7 +107,7 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
             </div>
             <div>
               <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mb-1">Hometown</p>
-              <p className="text-white font-medium">{player.city || 'N/A'}, {player.province_state || ''}</p>
+              <p className="text-white font-medium">{player.city || 'N/A'}, {player.provinceState || ''}</p>
             </div>
             <div>
               <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mb-1">Social</p>
@@ -124,10 +124,10 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
             {player.position === 'QB' && (
               <div className="grid grid-cols-4 gap-4 mb-4">
                 {[
-                  { label: 'Pass Yds', val: player.total_pass_yards },
-                  { label: 'Att', val: player.total_pass_attempts },
-                  { label: 'Cmp', val: player.total_pass_completions },
-                  { label: 'Cmp %', val: player.total_pass_attempts ? Math.round((player.total_pass_completions || 0) / player.total_pass_attempts * 100) : 0 },
+                  { label: 'Pass Yds', val: player.totalPassYards },
+                  { label: 'Att', val: player.totalPassAttempts },
+                  { label: 'Cmp', val: player.totalPassCompletions },
+                  { label: 'Cmp %', val: player.totalPassAttempts ? Math.round((player.totalPassCompletions || 0) / player.totalPassAttempts * 100) : 0 },
                 ].map(s => (
                   <div key={s.label} className="bg-blue-500/10 p-3 rounded-xl border border-blue-500/20 text-center">
                     <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">{s.label}</p>
@@ -139,10 +139,10 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
 
             <div className="grid grid-cols-4 gap-4">
               {[
-                { label: 'TDs', val: player.total_touchdowns },
-                { label: 'Rec Yds', val: player.total_yards },
-                { label: 'Catches', val: player.total_catches },
-                { label: 'INTs', val: player.total_interceptions },
+                { label: 'TDs', val: player.totalTouchdowns },
+                { label: 'Rec Yds', val: player.totalYards },
+                { label: 'Catches', val: player.totalCatches },
+                { label: 'INTs', val: player.totalInterceptions },
               ].map(s => (
                 <div key={s.label} className="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/50 text-center">
                   <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">{s.label}</p>

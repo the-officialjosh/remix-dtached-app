@@ -1,10 +1,18 @@
+import type { Team, Player, TeamStaffMember, EventRegistration, TournamentEvent, PaymentTier } from '../../../types';
 import React, { useState, useEffect } from 'react';
-import { CalendarCheck, ArrowRight, ShieldCheck, AlertTriangle, MapPin, DollarSign, Users, Check, ChevronLeft } from 'lucide-react';
+import { CalendarCheck, ArrowRight, ShieldCheck, AlertTriangle, MapPin, DollarSign, Users, Check, ChevronLeft, Layers } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 
-const STEPS = ['Roster', 'Coverage', 'Slots', 'Assign', 'Review'];
+const STEPS = ['Division', 'Roster', 'Coverage', 'Slots', 'Assign', 'Review'];
 
-export default function EventsTab({ team }: { team: any }) {
+interface TeamDivision {
+  id: number;
+  name: string;
+  playerInviteCode?: string;
+}
+
+export default function EventsTab({ team }: { team: Team }) {
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeEvent, setActiveEvent] = useState<any>(null);
@@ -14,12 +22,18 @@ export default function EventsTab({ team }: { team: any }) {
   const [tiers, setTiers] = useState<any[]>([]);
   const [regError, setRegError] = useState('');
 
+  // Division selection
+  const [divisions, setDivisions] = useState<TeamDivision[]>([]);
+  const [selectedDivisionId, setSelectedDivisionId] = useState<number | null>(null);
+
   // Coverage selections
   const [coveredPlayers, setCoveredPlayers] = useState<number[]>([]);
   const [slotCount, setSlotCount] = useState(0);
   const [assignedPlayers, setAssignedPlayers] = useState<number[]>([]);
 
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
+
+  const DIV_ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u': 3 };
 
   useEffect(() => {
     const load = async () => {
@@ -43,34 +57,63 @@ export default function EventsTab({ team }: { team: any }) {
     load();
   }, [token, team?.id]);
 
+  // Load divisions when team is available
+  useEffect(() => {
+    if (!token || !team?.id) return;
+    const loadDivisions = async () => {
+      try {
+        const res = await fetch(`${API}/teams/${team.id}/divisions`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data: TeamDivision[] = await res.json();
+          data.sort((a, b) => (DIV_ORDER[a.name.toLowerCase()] ?? 99) - (DIV_ORDER[b.name.toLowerCase()] ?? 99));
+          setDivisions(data);
+        }
+      } catch { /* ignore */ }
+    };
+    loadDivisions();
+  }, [team?.id, token]);
+
   if (!team) return null;
 
-  const roster = team.roster || [];
-  const unverified = roster.filter((p: any) => !p.is_verified && !p.isVerified);
-  const verified = roster.filter((p: any) => p.is_verified || p.isVerified);
+  const fullRoster = team.roster || [];
+  // Filter roster by selected division
+  const roster = selectedDivisionId
+    ? fullRoster.filter(( p: Player) => {
+        const divName = p.divisionName || p.division_name || '';
+        const selDiv = divisions.find(d => d.id === selectedDivisionId);
+        return selDiv && divName.toLowerCase() === selDiv.name.toLowerCase();
+      })
+    : fullRoster;
+
+  const unverified = roster.filter(( p: Player) => !p.isVerified && !p.isVerified);
+  const verified = roster.filter(( p: Player) => p.isVerified || p.isVerified);
 
   const getRegistration = (eventId: number) =>
-    registrations.find((r: any) => r.eventId === eventId || r.event_id === eventId);
+    registrations.find((r: EventRegistration) => r.eventId === eventId || r.event_id === eventId);
 
   const isRegistered = (eventId: number) => !!getRegistration(eventId);
 
-  const openRegistration = (ev: any) => {
+  const openRegistration = (ev: TournamentEvent) => {
     setActiveEvent(ev);
     setIsEditMode(false);
     setRegStep(0);
+    setSelectedDivisionId(null);
     setCoveredPlayers([]);
-    setSlotCount(roster.length);
+    setSlotCount(fullRoster.length);
     setAssignedPlayers([]);
   };
 
-  const openEditRegistration = (ev: any) => {
+  const openEditRegistration = (ev: TournamentEvent) => {
     const reg = getRegistration(ev.id);
     if (!reg) return;
     setActiveEvent(ev);
     setIsEditMode(true);
     setRegStep(0);
+    setSelectedDivisionId(reg.divisionId || null);
     setCoveredPlayers(reg.coveredPlayers || []);
-    setSlotCount(reg.purchasedSlots || roster.length);
+    setSlotCount(reg.purchasedSlots || fullRoster.length);
     setAssignedPlayers(reg.assignedPlayers || []);
   };
 
@@ -86,20 +129,23 @@ export default function EventsTab({ team }: { team: any }) {
     });
   };
 
-  const playerCardTier = tiers.find((t: any) => (t.name || '').toUpperCase() === 'PLAYER_CARD');
+  const playerCardTier = tiers.find((t: PaymentTier) => (t.name || '').toUpperCase() === 'PLAYER_CARD');
   const cardPriceCents = playerCardTier?.priceCents || playerCardTier?.price_cents || 0;
   const cardPriceDollars = cardPriceCents / 100;
 
   const handleRegister = async () => {
     if (!token || !team?.id || !activeEvent?.id) return;
     try {
-      const payload = {
+      const payload: Record<string, unknown> = {
         teamId: team.id,
         slotCount,
         coveredPlayers,
         assignedPlayers,
         notes: ''
       };
+      if (selectedDivisionId) {
+        payload.divisionId = selectedDivisionId;
+      }
       
       const method = isEditMode ? 'PUT' : 'POST';
       const res = await fetch(`${API}/events/${activeEvent.id}/register`, {
@@ -111,7 +157,7 @@ export default function EventsTab({ team }: { team: any }) {
         body: JSON.stringify(payload)
       });
       if (res.ok) {
-        setRegStep(5); // Show success step
+        setRegStep(6); // Show success step (6 because we added Division step)
         setRegError('');
         const newReg = await res.json();
         setRegistrations(prev => {
@@ -122,8 +168,26 @@ export default function EventsTab({ team }: { team: any }) {
         const d = await res.json().catch(() => ({}));
         setRegError(d.message || d.error || 'Failed to register/update team.');
       }
-    } catch (err) {
+    } catch {
       setRegError('Network error while registering team.');
+    }
+  };
+
+  // When division changes, reset slot count to filtered roster size
+  const handleDivisionSelect = (divId: number | null) => {
+    setSelectedDivisionId(divId);
+    // Reset dependent state
+    setCoveredPlayers([]);
+    setAssignedPlayers([]);
+    if (divId) {
+      const selDiv = divisions.find(d => d.id === divId);
+      const divRoster = fullRoster.filter(( p: Player) => {
+        const divName = p.divisionName || p.division_name || '';
+        return selDiv && divName.toLowerCase() === selDiv.name.toLowerCase();
+      });
+      setSlotCount(divRoster.length);
+    } else {
+      setSlotCount(fullRoster.length);
     }
   };
 
@@ -134,6 +198,8 @@ export default function EventsTab({ team }: { team: any }) {
       </div>
     );
   }
+
+  const selectedDivisionName = divisions.find(d => d.id === selectedDivisionId)?.name;
 
   return (
     <div className="space-y-6">
@@ -240,6 +306,7 @@ export default function EventsTab({ team }: { team: any }) {
                   <InfoRow label="Entry Fee" value={`$${activeEvent.entryFee?.toFixed(2) || 'N/A'}`} />
                   <InfoRow label="Slots Purchased" value={`${purchased}`} />
                   <InfoRow label="Slots Paid" value={`${paid} / ${purchased}`} />
+                  {reg?.divisionName && <InfoRow label="Division" value={reg.divisionName} />}
                   <InfoRow label="Format" value={activeEvent.format || 'N/A'} />
                   <InfoRow label="Status" value={reg?.status || 'PENDING'} />
                 </div>
@@ -286,33 +353,96 @@ export default function EventsTab({ team }: { team: any }) {
                 ))}
               </div>
 
-              {/* Step 0: Roster Snapshot */}
+              {/* Step 0: Division Selection */}
               {regStep === 0 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 1: Roster Snapshot</h4>
+                  <h4 className="font-bold text-white text-center">Step 1: Select Division</h4>
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
-                    Your current active roster has <span className="text-white font-bold">{roster.length}</span> players ({verified.length} verified, {unverified.length} unverified). Review before proceeding.
+                    Choose the division you're registering for this event. Only players assigned to this division will be shown.
+                  </p>
+                  {divisions.length === 0 ? (
+                    <div className="bg-yellow-500/5 border border-yellow-500/20 p-4 rounded-xl text-center">
+                      <p className="text-sm text-yellow-500 font-bold">No divisions found. Proceeding with full roster.</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {divisions.map(div => (
+                        <button
+                          key={div.id}
+                          onClick={() => handleDivisionSelect(div.id)}
+                          className={`p-4 rounded-xl border text-left transition-all ${
+                            selectedDivisionId === div.id
+                              ? 'bg-yellow-500/10 border-yellow-500/30 ring-1 ring-yellow-500/20'
+                              : 'bg-zinc-800/50 border-zinc-700 hover:border-zinc-600'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                              selectedDivisionId === div.id ? 'bg-yellow-500/20' : 'bg-zinc-700'
+                            }`}>
+                              <Layers className={`w-5 h-5 ${selectedDivisionId === div.id ? 'text-yellow-500' : 'text-zinc-400'}`} />
+                            </div>
+                            <div>
+                              <p className={`text-sm font-bold ${selectedDivisionId === div.id ? 'text-yellow-500' : 'text-white'}`}>{div.name}</p>
+                              <p className="text-[10px] text-zinc-500">
+                                {fullRoster.filter(( p: Player) => {
+                                  const dn = p.divisionName || p.division_name || '';
+                                  return dn.toLowerCase() === div.name.toLowerCase();
+                                }).length} players
+                              </p>
+                            </div>
+                            {selectedDivisionId === div.id && (
+                              <Check className="w-5 h-5 text-yellow-500 ml-auto" />
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <StepNav
+                    onBack={() => setActiveEvent(null)}
+                    onNext={() => setRegStep(1)}
+                    backLabel="Cancel"
+                    nextDisabled={divisions.length > 0 && !selectedDivisionId}
+                  />
+                </div>
+              )}
+
+              {/* Step 1: Roster Snapshot */}
+              {regStep === 1 && (
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
+                  <h4 className="font-bold text-white text-center">Step 2: Roster Snapshot</h4>
+                  <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
+                    {selectedDivisionName ? (
+                      <>Showing <span className="text-yellow-500 font-bold">{selectedDivisionName}</span> roster: </>
+                    ) : ''}
+                    <span className="text-white font-bold">{roster.length}</span> players ({verified.length} verified, {unverified.length} unverified).
                   </p>
                   {roster.length > 0 && (
                     <div className="max-h-48 overflow-y-auto space-y-1 bg-zinc-800/50 rounded-lg p-3">
-                      {roster.map((p: any) => (
+                      {roster.map(( p: Player) => (
                         <div key={p.id} className="flex items-center justify-between text-sm py-1 border-b border-zinc-800/30 last:border-0">
                           <span className="text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
-                          <span className={`text-[10px] font-bold uppercase ${(p.is_verified || p.isVerified) ? 'text-green-400' : 'text-red-400'}`}>
-                            {(p.is_verified || p.isVerified) ? 'Verified' : 'Not Verified'}
+                          <span className={`text-[10px] font-bold uppercase ${(p.isVerified || p.isVerified) ? 'text-green-400' : 'text-red-400'}`}>
+                            {(p.isVerified || p.isVerified) ? 'Verified' : 'Not Verified'}
                           </span>
                         </div>
                       ))}
                     </div>
                   )}
-                  <StepNav onBack={() => setActiveEvent(null)} onNext={() => setRegStep(1)} backLabel="Cancel" />
+                  {roster.length === 0 && (
+                    <div className="bg-red-500/5 border border-red-500/20 p-4 rounded-xl text-center">
+                      <p className="text-sm text-red-400 font-bold">No players found in this division. Go back and select a different division.</p>
+                    </div>
+                  )}
+                  <StepNav onBack={() => setRegStep(0)} onNext={() => setRegStep(2)} nextDisabled={roster.length === 0} />
                 </div>
               )}
 
-              {/* Step 1: Coverage Selection */}
-              {regStep === 1 && (
+              {/* Step 2: Coverage Selection */}
+              {regStep === 2 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 2: Player Card Coverage</h4>
+                  <h4 className="font-bold text-white text-center">Step 3: Player Card Coverage</h4>
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
                     Select unverified players whose card fee the team will cover{cardPriceDollars > 0 ? ` ($${cardPriceDollars.toFixed(2)} each)` : ''}.
                   </p>
@@ -322,7 +452,7 @@ export default function EventsTab({ team }: { team: any }) {
                     </div>
                   ) : (
                     <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3">
-                      {unverified.map((p: any) => (
+                      {unverified.map(( p: Player) => (
                         <label key={p.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800 cursor-pointer transition-colors">
                           <div className="flex items-center gap-3">
                             <input
@@ -341,14 +471,14 @@ export default function EventsTab({ team }: { team: any }) {
                   {coveredPlayers.length > 0 && cardPriceDollars > 0 && (
                     <p className="text-sm text-yellow-500 font-bold text-center">Card coverage total: ${(coveredPlayers.length * cardPriceDollars).toFixed(2)}</p>
                   )}
-                  <StepNav onBack={() => setRegStep(0)} onNext={() => setRegStep(2)} />
+                  <StepNav onBack={() => setRegStep(1)} onNext={() => setRegStep(3)} />
                 </div>
               )}
 
-              {/* Step 2: Slot Purchase */}
-              {regStep === 2 && (
+              {/* Step 3: Slot Purchase */}
+              {regStep === 3 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 3: Event Slots</h4>
+                  <h4 className="font-bold text-white text-center">Step 4: Event Slots</h4>
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
                     Choose how many event slots to reserve. You can buy more than your current roster if you expect new players to join.
                   </p>
@@ -360,49 +490,71 @@ export default function EventsTab({ team }: { team: any }) {
                     <span className="text-3xl font-black text-white w-16 text-center">{slotCount}</span>
                     <button onClick={() => setSlotCount(slotCount + 1)} className="w-10 h-10 bg-zinc-800 rounded-xl text-white font-bold text-lg hover:bg-zinc-700 border border-zinc-700">+</button>
                   </div>
-                  <p className="text-xs text-zinc-500 text-center">Current roster: {roster.length} players</p>
-                  <StepNav onBack={() => setRegStep(1)} onNext={() => setRegStep(3)} />
-                </div>
-              )}
-
-              {/* Step 3: Assign Players */}
-              {regStep === 3 && (
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 4: Assign Players to Event</h4>
-                  <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
-                    Select which players from your roster will participate ({assignedPlayers.length}/{slotCount} slots assigned). Remaining slots can be filled later.
+                  <p className="text-xs text-zinc-500 text-center">
+                    {selectedDivisionName ? `${selectedDivisionName} roster` : 'Current roster'}: {roster.length} players
                   </p>
-                  <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3 max-h-64 overflow-y-auto">
-                    {roster.map((p: any) => (
-                      <label key={p.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800 cursor-pointer transition-colors">
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="checkbox"
-                            checked={assignedPlayers.includes(p.id)}
-                            onChange={() => toggleAssignedPlayer(p.id)}
-                            disabled={!assignedPlayers.includes(p.id) && assignedPlayers.length >= slotCount}
-                            className="w-4 h-4 accent-yellow-500"
-                          />
-                          <span className="text-sm text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
-                        </div>
-                        <span className={`text-[10px] font-bold uppercase ${(p.is_verified || p.isVerified) ? 'text-green-400' : coveredPlayers.includes(p.id) ? 'text-yellow-500' : 'text-orange-400'}`}>
-                          {(p.is_verified || p.isVerified) ? 'Verified' : coveredPlayers.includes(p.id) ? 'Team Covered' : 'Needs Card'}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  {assignedPlayers.length < slotCount && (
-                    <p className="text-xs text-zinc-500 text-center">{slotCount - assignedPlayers.length} slot(s) will remain open for future players.</p>
-                  )}
                   <StepNav onBack={() => setRegStep(2)} onNext={() => setRegStep(4)} />
                 </div>
               )}
 
-              {/* Step 4: Review & Confirm */}
+              {/* Step 4: Assign Players */}
               {regStep === 4 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 5: Review & Confirm</h4>
+                  <h4 className="font-bold text-white text-center">Step 5: Assign Players to Event</h4>
+                  <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
+                    Select which players from your {selectedDivisionName || ''} roster will participate ({assignedPlayers.length}/{slotCount} slots assigned).
+                  </p>
+                  <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3 max-h-64 overflow-y-auto">
+                    {roster.map(( p: Player) => {
+                      // Clash detection: check if player is assigned to another event registration
+                      const otherEvents = registrations.filter(( r: EventRegistration) =>
+                        (r.eventId || r.event_id) !== activeEvent?.id &&
+                        (r.assignedPlayers || []).includes(p.id)
+                      );
+                      const clashEventNames = otherEvents.map(( r: EventRegistration) => {
+                        const ev = events.find((e: TournamentEvent) => e.id === (r.eventId || r.event_id));
+                        return ev?.name || 'another event';
+                      });
+
+                      return (
+                        <label key={p.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800 cursor-pointer transition-colors">
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={assignedPlayers.includes(p.id)}
+                              onChange={() => toggleAssignedPlayer(p.id)}
+                              disabled={!assignedPlayers.includes(p.id) && assignedPlayers.length >= slotCount}
+                              className="w-4 h-4 accent-yellow-500"
+                            />
+                            <div>
+                              <span className="text-sm text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
+                              {clashEventNames.length > 0 && (
+                                <p className="text-[9px] text-orange-400 mt-0.5">
+                                  ⚠ Already assigned to: {clashEventNames.join(', ')}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className={`text-[10px] font-bold uppercase ${(p.isVerified || p.isVerified) ? 'text-green-400' : coveredPlayers.includes(p.id) ? 'text-yellow-500' : 'text-orange-400'}`}>
+                            {(p.isVerified || p.isVerified) ? 'Verified' : coveredPlayers.includes(p.id) ? 'Team Covered' : 'Needs Card'}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {assignedPlayers.length < slotCount && (
+                    <p className="text-xs text-zinc-500 text-center">{slotCount - assignedPlayers.length} slot(s) will remain open for future players.</p>
+                  )}
+                  <StepNav onBack={() => setRegStep(3)} onNext={() => setRegStep(5)} />
+                </div>
+              )}
+
+              {/* Step 5: Review & Confirm */}
+              {regStep === 5 && (
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
+                  <h4 className="font-bold text-white text-center">Step 6: Review & Confirm</h4>
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-4">
+                    {selectedDivisionName && <InfoRow label="Division" value={selectedDivisionName} />}
                     <InfoRow label="Slots Purchased" value={`${slotCount}`} />
                     <InfoRow label="Players Assigned" value={`${assignedPlayers.length} / ${slotCount}`} />
                     <InfoRow label="Card Coverage" value={`${coveredPlayers.length} players`} />
@@ -415,7 +567,7 @@ export default function EventsTab({ team }: { team: any }) {
                       💳 <span className="font-bold">Payment is handled separately</span> in the <span className="font-bold text-white">Payments → Team Entry</span> tab after registration.
                     </p>
                   </div>
-                  <StepNav onBack={() => setRegStep(3)} onNext={handleRegister} nextLabel="Confirm Registration" />
+                  <StepNav onBack={() => setRegStep(4)} onNext={handleRegister} nextLabel="Confirm Registration" />
                   {regError && (
                     <div className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl mt-3">
                       <p className="text-xs text-red-400 font-bold text-center">{regError}</p>
@@ -424,8 +576,8 @@ export default function EventsTab({ team }: { team: any }) {
                 </div>
               )}
 
-              {/* Step 5: Confirmation */}
-              {regStep === 5 && (
+              {/* Step 6: Confirmation */}
+              {regStep === 6 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center space-y-4">
                   <ShieldCheck className="w-12 h-12 text-green-400 mx-auto" />
                   <h4 className="text-xl font-black text-white uppercase tracking-tighter">Registration Complete</h4>
@@ -433,6 +585,7 @@ export default function EventsTab({ team }: { team: any }) {
                     Your team has been registered for <span className="text-white font-bold">{activeEvent.name}</span>.
                   </p>
                   <div className="space-y-1 bg-zinc-800/50 rounded-lg p-4 text-left max-w-sm mx-auto">
+                    {selectedDivisionName && <p className="text-xs text-zinc-400">Division: <span className="text-yellow-500 font-bold">{selectedDivisionName}</span></p>}
                     <p className="text-xs text-zinc-400">Slots purchased: <span className="text-white font-bold">{slotCount}</span></p>
                     <p className="text-xs text-zinc-400">Players assigned: <span className="text-green-400 font-bold">{assignedPlayers.length}</span></p>
                     <p className="text-xs text-zinc-400">Open slots (for future players): <span className="text-yellow-500 font-bold">{slotCount - assignedPlayers.length}</span></p>
@@ -459,13 +612,17 @@ export default function EventsTab({ team }: { team: any }) {
   );
 }
 
-function StepNav({ onBack, onNext, backLabel, nextLabel }: { onBack: () => void; onNext: () => void; backLabel?: string; nextLabel?: string }) {
+function StepNav({ onBack, onNext, backLabel, nextLabel, nextDisabled }: { onBack: () => void; onNext: () => void; backLabel?: string; nextLabel?: string; nextDisabled?: boolean }) {
   return (
     <div className="pt-4 flex justify-center gap-3">
       <button onClick={onBack} className="px-6 py-2 rounded-xl text-xs font-bold uppercase tracking-widest bg-zinc-800 text-zinc-300 hover:bg-zinc-700 flex items-center gap-1">
         <ChevronLeft className="w-3 h-3" /> {backLabel || 'Back'}
       </button>
-      <button onClick={onNext} className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-yellow-500 text-black hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 flex items-center gap-1">
+      <button
+        onClick={onNext}
+        disabled={nextDisabled}
+        className="px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-yellow-500 text-black hover:bg-yellow-400 shadow-lg shadow-yellow-500/20 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
         {nextLabel || 'Continue'} <ArrowRight className="w-3 h-3" />
       </button>
     </div>

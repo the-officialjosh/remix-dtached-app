@@ -1,0 +1,393 @@
+package com.dtached.dtached.service;
+
+import com.dtached.dtached.model.*;
+import com.dtached.dtached.model.enums.*;
+import com.dtached.dtached.repository.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Manages player and coach team memberships, division assignments,
+ * player cards, and the approval workflow.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class MembershipService {
+
+    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
+    private final PlayerCardRepository playerCardRepository;
+    private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
+    private final TeamStaffRepository teamStaffRepository;
+    private final CoachDivisionScopeRepository coachDivisionScopeRepository;
+    private final TeamDivisionRepository teamDivisionRepository;
+    private final TeamRepository teamRepository;
+    private final AuditService auditService;
+
+    // ─── Account Type Guard ─────────────────────────────────────
+
+    /**
+     * Set account type on a user. Can only be set once — irreversible.
+     */
+    @Transactional
+    public void setAccountType(Long userId, AccountType accountType) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (user.getAccountType() != null) {
+            throw new IllegalStateException("Account type is already set to " + user.getAccountType() + " and cannot be changed.");
+        }
+        user.setAccountType(accountType);
+        userRepository.save(user);
+        log.info("[ACCOUNT_TYPE] User {} set to {}", user.getEmail(), accountType);
+    }
+
+    // ─── Player Membership ──────────────────────────────────────
+
+    /**
+     * Get all teams a player belongs to.
+     */
+    public List<Map<String, Object>> getPlayerTeams(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        List<Player> players = playerRepository.findByUserId(user.getId());
+        return players.stream().map(p -> {
+            var card = playerCardRepository.findByPlayerId(p.getId()).orElse(null);
+            var divs = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
+                    p.getId(), DivisionAssignmentStatus.ACTIVE);
+            return Map.<String, Object>of(
+                    "playerId", p.getId(),
+                    "teamId", p.getTeam().getId(),
+                    "teamName", p.getTeam().getName(),
+                    "membershipStatus", p.getMembershipStatus(),
+                    "playerStatus", p.getStatus(),
+                    "hasCard", card != null,
+                    "cardPaymentStatus", card != null ? card.getPaymentStatus() : "NONE",
+                    "divisionCount", divs.size()
+            );
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * Create a pending player membership for a team.
+     * If player already belongs to the team, only add division assignments.
+     */
+    @Transactional
+    public Player joinTeamAsPlayer(Long userId, Long teamId, List<Long> divisionIds) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        // Check account type
+        if (user.getAccountType() == AccountType.COACH) {
+            throw new IllegalStateException("Coach accounts cannot join teams as players.");
+        }
+
+        // Check if already on this team
+        var existing = playerRepository.findByUserIdAndTeamId(userId, teamId);
+        if (existing.isPresent()) {
+            // Reuse membership — just add divisions
+            Player player = existing.get();
+            addDivisionAssignments(player, divisionIds);
+            log.info("[MEMBERSHIP] Player {} already on team {} — added divisions only", user.getEmail(), team.getName());
+            return player;
+        }
+
+        // New team membership
+        Player player = playerRepository.save(Player.builder()
+                .user(user)
+                .team(team)
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .status("FREE_AGENT")
+                .membershipStatus("PENDING_APPROVAL")
+                .build());
+
+        // Create player card
+        playerCardRepository.save(PlayerCard.builder()
+                .player(player)
+                .cardNumber("PC-" + String.format("%06d", player.getId()))
+                .status("PENDING")
+                .paymentStatus("PENDING")
+                .build());
+
+        addDivisionAssignments(player, divisionIds);
+
+        auditService.logAction("PLAYERS", player.getId(), "JOIN_REQUEST", null, null,
+                "Player " + user.getEmail() + " requested to join " + team.getName());
+
+        log.info("[MEMBERSHIP] Player {} requested to join team {}", user.getEmail(), team.getName());
+        return player;
+    }
+
+    /**
+     * Head coach approves a pending player membership.
+     */
+    @Transactional
+    public void approvePlayerMembership(Long playerId, Long approverUserId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        if (!"PENDING_APPROVAL".equals(player.getMembershipStatus())) {
+            throw new IllegalStateException("Player is not pending approval");
+        }
+        player.setMembershipStatus("APPROVED_PENDING_PAYMENT");
+        player.setStatus("ON_TEAM");
+        playerRepository.save(player);
+
+        // Activate division assignments
+        var divAssignments = playerDivisionAssignmentRepository.findByPlayerId(playerId);
+        divAssignments.forEach(da -> {
+            if (da.getStatus() == DivisionAssignmentStatus.PENDING) {
+                da.setStatus(DivisionAssignmentStatus.ACTIVE);
+                da.setApprovedBy(userRepository.findById(approverUserId).orElse(null));
+            }
+        });
+        playerDivisionAssignmentRepository.saveAll(divAssignments);
+
+        // Update card status
+        playerCardRepository.findByPlayerId(playerId).ifPresent(card -> {
+            card.setStatus("ACTIVE");
+            playerCardRepository.save(card);
+        });
+
+        auditService.logAction("PLAYERS", playerId, "MEMBERSHIP_APPROVED", null, null,
+                "Membership approved by user " + approverUserId);
+        log.info("[MEMBERSHIP] Player {} approved", playerId);
+    }
+
+    /**
+     * Reject a pending player membership.
+     */
+    @Transactional
+    public void rejectPlayerMembership(Long playerId, Long rejecterUserId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setMembershipStatus("REJECTED");
+        playerRepository.save(player);
+
+        var divAssignments = playerDivisionAssignmentRepository.findByPlayerId(playerId);
+        divAssignments.forEach(da -> da.setStatus(DivisionAssignmentStatus.REJECTED));
+        playerDivisionAssignmentRepository.saveAll(divAssignments);
+
+        auditService.logAction("PLAYERS", playerId, "MEMBERSHIP_REJECTED", null, null,
+                "Membership rejected by user " + rejecterUserId);
+    }
+
+    /**
+     * Activate membership after payment is completed.
+     */
+    @Transactional
+    public void activateAfterPayment(Long playerId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        if (!"APPROVED_PENDING_PAYMENT".equals(player.getMembershipStatus())) {
+            throw new IllegalStateException("Player is not in APPROVED_PENDING_PAYMENT state");
+        }
+        player.setMembershipStatus("ACTIVE");
+        playerRepository.save(player);
+
+        playerCardRepository.findByPlayerId(playerId).ifPresent(card -> {
+            card.setPaymentStatus("PAID");
+            playerCardRepository.save(card);
+        });
+
+        log.info("[MEMBERSHIP] Player {} activated after payment", playerId);
+    }
+
+    // ─── Coach Membership ───────────────────────────────────────
+
+    /**
+     * Get all teams a coach belongs to.
+     */
+    public List<Map<String, Object>> getCoachTeams(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        List<TeamStaff> staffEntries = teamStaffRepository.findByUserId(user.getId());
+        return staffEntries.stream()
+                .filter(s -> "ACTIVE".equals(s.getStatus()))
+                .map(s -> {
+                    var scopes = coachDivisionScopeRepository.findByTeamStaffId(s.getId());
+                    return Map.<String, Object>of(
+                            "teamStaffId", s.getId(),
+                            "teamId", s.getTeam().getId(),
+                            "teamName", s.getTeam().getName(),
+                            "role", s.getRole().name(),
+                            "status", s.getStatus(),
+                            "managedDivisions", scopes.stream()
+                                    .map(sc -> Map.of("id", sc.getDivision().getId(), "name", sc.getDivision().getName()))
+                                    .collect(Collectors.toList())
+                    );
+                }).collect(Collectors.toList());
+    }
+
+    /**
+     * Create a pending coach membership for a team.
+     */
+    @Transactional
+    public TeamStaff joinTeamAsCoach(Long userId, Long teamId, TeamStaffRole role, List<Long> divisionIds) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        if (user.getAccountType() == AccountType.PLAYER) {
+            throw new IllegalStateException("Player accounts cannot join teams as coaches.");
+        }
+
+        // Check if already staff on this team
+        var existing = teamStaffRepository.findByUserIdAndTeamId(userId, teamId);
+        if (existing.isPresent()) {
+            throw new IllegalStateException("Already staff on this team");
+        }
+
+        TeamStaff staff = teamStaffRepository.save(TeamStaff.builder()
+                .user(user)
+                .team(team)
+                .role(role)
+                .status("PENDING_APPROVAL")
+                .build());
+
+        // Set division scope
+        for (Long divId : divisionIds) {
+            TeamDivision div = teamDivisionRepository.findById(divId)
+                    .orElseThrow(() -> new RuntimeException("Division not found: " + divId));
+            coachDivisionScopeRepository.save(CoachDivisionScope.builder()
+                    .teamStaff(staff)
+                    .division(div)
+                    .build());
+        }
+
+        auditService.logAction("TEAM_STAFF", staff.getId(), "JOIN_REQUEST", null, null,
+                "Coach " + user.getEmail() + " requested to join " + team.getName() + " as " + role);
+        return staff;
+    }
+
+    /**
+     * Head coach approves a pending coach membership.
+     */
+    @Transactional
+    public void approveCoachMembership(Long teamStaffId, Long approverUserId) {
+        TeamStaff staff = teamStaffRepository.findById(teamStaffId)
+                .orElseThrow(() -> new RuntimeException("Staff record not found"));
+        if (!"PENDING_APPROVAL".equals(staff.getStatus())) {
+            throw new IllegalStateException("Staff is not pending approval");
+        }
+        staff.setStatus("ACTIVE");
+        staff.setApprovedByUserId(approverUserId);
+        teamStaffRepository.save(staff);
+
+        auditService.logAction("TEAM_STAFF", teamStaffId, "MEMBERSHIP_APPROVED", null, null,
+                "Coach membership approved by user " + approverUserId);
+    }
+
+    // ─── Division Management ────────────────────────────────────
+
+    /**
+     * Create a new division with auto-generated invite codes.
+     */
+    @Transactional
+    public TeamDivision createDivision(Long teamId, String name, String nameFr) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        TeamDivision div = TeamDivision.builder()
+                .team(team)
+                .name(name)
+                .nameFr(nameFr)
+                .status("ACTIVE")
+                .build();
+        div.generateInviteCodes(team.getTeamTag());
+
+        div = teamDivisionRepository.save(div);
+        log.info("[DIVISION] Created: {} for team {} (playerCode={}, coachCode={})",
+                name, team.getName(), div.getPlayerInviteCode(), div.getCoachInviteCode());
+        return div;
+    }
+
+    /**
+     * Get all divisions for a team.
+     */
+    public List<TeamDivision> getTeamDivisions(Long teamId) {
+        return teamDivisionRepository.findByTeamIdAndStatus(teamId, "ACTIVE");
+    }
+
+    /**
+     * Get divisions a coach can manage (based on their scope).
+     */
+    public List<TeamDivision> getManagedDivisions(Long teamStaffId) {
+        return coachDivisionScopeRepository.findByTeamStaffId(teamStaffId)
+                .stream()
+                .map(CoachDivisionScope::getDivision)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Regenerate invite codes for a division. Only HEAD_COACH can do this.
+     */
+    @Transactional
+    public void regenerateDivisionInviteCodes(Long divisionId, String coachEmail) {
+        User user = userRepository.findByEmail(coachEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        TeamDivision div = teamDivisionRepository.findById(divisionId)
+                .orElseThrow(() -> new RuntimeException("Division not found"));
+        TeamStaff staff = teamStaffRepository.findByUserId(user.getId())
+                .stream()
+                .filter(s -> s.getTeam().getId().equals(div.getTeam().getId()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("You are not staff on this team"));
+        if (staff.getRole() != TeamStaffRole.HEAD_COACH) {
+            throw new IllegalStateException("Only the Head Coach can regenerate invite codes");
+        }
+        div.generateInviteCodes(div.getTeam().getTeamTag());
+        teamDivisionRepository.save(div);
+        log.info("[DIVISION] Regenerated invite codes for {} (team {})", div.getName(), div.getTeam().getName());
+    }
+
+    /**
+     * Check if a coach has access to a specific division.
+     */
+    public boolean coachHasDivisionAccess(Long teamStaffId, Long divisionId) {
+        // Head coaches always have access
+        TeamStaff staff = teamStaffRepository.findById(teamStaffId).orElse(null);
+        if (staff != null && staff.getRole() == TeamStaffRole.HEAD_COACH) {
+            return true;
+        }
+        return coachDivisionScopeRepository.existsByTeamStaffIdAndDivisionId(teamStaffId, divisionId);
+    }
+
+    /**
+     * Get players in a specific division.
+     */
+    public List<Player> getPlayersInDivision(Long divisionId) {
+        var assignments = playerDivisionAssignmentRepository.findByDivisionId(divisionId);
+        return assignments.stream()
+                .filter(a -> a.getStatus() == DivisionAssignmentStatus.ACTIVE)
+                .map(PlayerDivisionAssignment::getPlayer)
+                .collect(Collectors.toList());
+    }
+
+    // ─── Helper ─────────────────────────────────────────────────
+
+    private void addDivisionAssignments(Player player, List<Long> divisionIds) {
+        if (divisionIds == null || divisionIds.isEmpty()) return;
+        for (Long divId : divisionIds) {
+            if (playerDivisionAssignmentRepository.existsByPlayerIdAndDivisionId(player.getId(), divId)) {
+                continue; // Already assigned
+            }
+            TeamDivision div = teamDivisionRepository.findById(divId)
+                    .orElseThrow(() -> new RuntimeException("Division not found: " + divId));
+            playerDivisionAssignmentRepository.save(PlayerDivisionAssignment.builder()
+                    .player(player)
+                    .division(div)
+                    .status(DivisionAssignmentStatus.PENDING)
+                    .build());
+        }
+    }
+}

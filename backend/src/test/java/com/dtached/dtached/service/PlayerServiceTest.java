@@ -56,7 +56,7 @@ class PlayerServiceTest {
         dto.setName("Test Player");
 
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
         when(playerMapper.toDTO(player)).thenReturn(dto);
 
         PlayerDTO result = playerService.getMyPlayer("player@test.com");
@@ -68,7 +68,7 @@ class PlayerServiceTest {
     void getMyPlayer_shouldThrowIfNoProfile() {
         User user = User.builder().id(1L).email("noprofile@test.com").build();
         when(userRepository.findByEmail("noprofile@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class, () -> playerService.getMyPlayer("noprofile@test.com"));
     }
@@ -108,7 +108,7 @@ class PlayerServiceTest {
         Player player = Player.builder().id(1L).user(user).isVerified(true).openToOffers(false).build();
 
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
         when(playerRepository.save(any(Player.class))).thenReturn(player);
 
         boolean result = playerService.toggleFreeAgentVisibility("player@test.com");
@@ -122,7 +122,7 @@ class PlayerServiceTest {
         Player player = Player.builder().id(1L).user(user).isVerified(false).build();
 
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         assertThrows(IllegalStateException.class,
                 () -> playerService.toggleFreeAgentVisibility("player@test.com"));
@@ -135,7 +135,7 @@ class PlayerServiceTest {
         Player player = Player.builder().id(1L).user(user).isVerified(true).team(team).build();
 
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         assertThrows(IllegalStateException.class,
                 () -> playerService.toggleFreeAgentVisibility("player@test.com"));

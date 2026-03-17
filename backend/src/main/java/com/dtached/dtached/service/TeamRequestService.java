@@ -6,12 +6,16 @@ import com.dtached.dtached.model.TeamRequest;
 import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.model.User;
 import com.dtached.dtached.model.RosterMovement;
+import com.dtached.dtached.model.enums.DivisionAssignmentStatus;
+import com.dtached.dtached.model.enums.TeamStaffRole;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +24,7 @@ public class TeamRequestService {
     private final TeamRequestRepository teamRequestRepository;
     private final TeamStaffRepository teamStaffRepository;
     private final PlayerRepository playerRepository;
+    private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final RosterMovementRepository rosterMovementRepository;
@@ -67,7 +72,7 @@ public class TeamRequestService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         return teamRequestRepository.findByPlayerIdAndStatus(player.getId(), "PENDING");
@@ -81,7 +86,7 @@ public class TeamRequestService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         TeamRequest request = teamRequestRepository.findById(requestId)
@@ -131,7 +136,7 @@ public class TeamRequestService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         TeamRequest request = teamRequestRepository.findById(requestId)
@@ -149,8 +154,9 @@ public class TeamRequestService {
 
     /**
      * Coach views pending join requests for their team (from invite codes).
+     * Enriched with division info for each player.
      */
-    public List<TeamRequest> getCoachPendingRequests(String coachEmail) {
+    public List<Map<String, Object>> getCoachPendingRequests(String coachEmail) {
         User coach = userRepository.findByEmail(coachEmail)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -158,11 +164,36 @@ public class TeamRequestService {
                 .stream().findFirst()
                 .orElseThrow(() -> new RuntimeException("You are not on any team's staff"));
 
-        return teamRequestRepository.findByTeamIdAndStatus(staff.getTeam().getId(), "PENDING");
+        List<TeamRequest> requests = teamRequestRepository.findByTeamIdAndStatus(staff.getTeam().getId(), "PENDING");
+
+        return requests.stream().map(req -> {
+            Player player = req.getPlayer();
+            // Get division names for this player
+            List<String> divisionNames = playerDivisionAssignmentRepository
+                    .findByPlayerId(player.getId())
+                    .stream()
+                    .filter(da -> da.getStatus() == DivisionAssignmentStatus.PENDING
+                            || da.getStatus() == DivisionAssignmentStatus.ACTIVE)
+                    .map(da -> da.getDivision().getName())
+                    .collect(Collectors.toList());
+
+            Map<String, Object> result = new java.util.HashMap<>();
+            result.put("id", req.getId());
+            result.put("userName", player.getFirstName() + " " + player.getLastName());
+            result.put("userEmail", player.getUser() != null ? player.getUser().getEmail() : "");
+            result.put("requestType", req.getRequestType());
+            result.put("direction", req.getDirection());
+            result.put("status", req.getStatus());
+            result.put("createdAt", req.getCreatedAt().toString());
+            result.put("divisions", divisionNames);
+            result.put("position", player.getTeamPosition() != null ? player.getTeamPosition() : "");
+            return result;
+        }).collect(Collectors.toList());
     }
 
     /**
-     * Coach approves a join request — player joins the team.
+     * Head Coach approves a join request — player joins the team.
+     * Only HEAD_COACH can approve.
      */
     @Transactional
     public void coachApproveRequest(String coachEmail, Long requestId) {
@@ -172,6 +203,10 @@ public class TeamRequestService {
         TeamStaff staff = teamStaffRepository.findByUserId(coach.getId())
                 .stream().findFirst()
                 .orElseThrow(() -> new RuntimeException("You are not on any team's staff"));
+
+        if (staff.getRole() != TeamStaffRole.HEAD_COACH) {
+            throw new IllegalStateException("Only the Head Coach can approve join requests");
+        }
 
         TeamRequest request = teamRequestRepository.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
@@ -222,7 +257,7 @@ public class TeamRequestService {
     }
 
     /**
-     * Coach rejects a join request.
+     * Head Coach rejects a join request. Only HEAD_COACH can reject.
      */
     @Transactional
     public void coachRejectRequest(String coachEmail, Long requestId) {
@@ -232,6 +267,10 @@ public class TeamRequestService {
         TeamStaff staff = teamStaffRepository.findByUserId(coach.getId())
                 .stream().findFirst()
                 .orElseThrow(() -> new RuntimeException("You are not on any team's staff"));
+
+        if (staff.getRole() != TeamStaffRole.HEAD_COACH) {
+            throw new IllegalStateException("Only the Head Coach can reject join requests");
+        }
 
         TeamRequest request = teamRequestRepository.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));

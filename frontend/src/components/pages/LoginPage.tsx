@@ -6,6 +6,17 @@ import { LogIn, UserPlus, Mail, Lock, AlertCircle, Fingerprint, Shield } from 'l
 import { api } from '../../lib/apiService';
 import { API_URL } from '../../lib/api';
 
+interface PasskeyLoginOptions {
+  challenge: string;
+  rpId: string;
+  timeout?: number;
+}
+
+interface AuthResult {
+  token?: string;
+  message?: string;
+}
+
 interface LoginPageProps {
   onSwitchToRegister: () => void;
   onForgotPassword?: () => void;
@@ -30,8 +41,8 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     setLoading(true);
     try {
       await socialLogin('google');
-    } catch (err: any) {
-      setError(err.message || 'Google sign-in failed');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed');
     } finally {
       setLoading(false);
     }
@@ -66,25 +77,25 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
 
       // Normal login — use AuthContext
       await login(email, password);
-    } catch (err: any) {
-      setError(err.message || t('auth.login_failed'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('auth.login_failed'));
     } finally {
       setLoading(false);
     }
   };
 
-  const handle2faVerify = async () => {
+    const handle2faVerify = async () => {
     setTfaLoading(true);
     setError('');
     try {
-      const data = await api.twoFactor.authenticate({ email: tfaEmail, code: tfaCode });
+      const data = await api.twoFactor.authenticate({ email: tfaEmail, code: tfaCode }) as AuthResult;
       // Got a token — complete login
-      if ((data as any).token) {
-        localStorage.setItem('dtached_token', (data as any).token);
+      if (data.token) {
+        localStorage.setItem('dtached_token', data.token);
         window.location.reload();
       }
-    } catch (err: any) {
-      setError(err.message || 'Invalid 2FA code');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid 2FA code');
     } finally {
       setTfaLoading(false);
     }
@@ -95,15 +106,15 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     setLoading(true);
     try {
       // Get authentication options
-      const options = await api.passkeys.loginBegin();
+      const options = await api.passkeys.loginBegin() as PasskeyLoginOptions;
 
       const publicKeyOptions: PublicKeyCredentialRequestOptions = {
         challenge: Uint8Array.from(
-          atob((options as any).challenge.replace(/-/g, '+').replace(/_/g, '/')),
+          atob(options.challenge.replace(/-/g, '+').replace(/_/g, '/')),
           c => c.charCodeAt(0)
         ),
-        rpId: (options as any).rpId,
-        timeout: (options as any).timeout || 60000,
+        rpId: options.rpId,
+        timeout: options.timeout || 60000,
         userVerification: 'required',
         allowCredentials: [],
       };
@@ -116,16 +127,16 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
       // Send to server
       const result = await api.passkeys.loginFinish({
         id: bufferToBase64Url(assertion.rawId),
-        challenge: (options as any).challenge,
+        challenge: options.challenge,
         signCount: new DataView(response.authenticatorData.slice(33, 37)).getUint32(0, false),
-      }) as any;
+      }) as AuthResult;
 
       if (result.token) {
         localStorage.setItem('dtached_token', result.token);
         window.location.reload();
       }
-    } catch (err: any) {
-      if (err.name !== 'NotAllowedError') {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name !== 'NotAllowedError') {
         setError(err.message || 'Passkey login failed');
       }
     } finally {

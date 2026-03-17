@@ -1,43 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
-import { formatStaffRole } from '../../lib/utils';
+import { api } from '../../lib/apiService';
+import { formatStaffRole, roleColor } from '../../lib/utils';
+import { timeAgo } from '../../lib/timeAgo';
+import type { AdminUser, TeamMembership } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
+import { useToast } from '../../hooks/useToast';
 
 export default function UsersManagement() {
   const { t } = useLanguage();
   const auth = useAuth();
-  const [users, setUsers] = useState<any[]>([]);
+  const token = auth.token;
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const { showToast, ToastOverlay } = useToast();
   const [editingName, setEditingName] = useState(false);
   const [nameForm, setNameForm] = useState({ firstName: '', lastName: '' });
   const [resetPwOpen, setResetPwOpen] = useState(false);
   const [tempPassword, setTempPassword] = useState('');
   const [resetPwSaving, setResetPwSaving] = useState(false);
-  const token = localStorage.getItem('dtached_token');
-  const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
-  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message: msg, type });
-    setTimeout(() => setToast(null), 3000);
-  };
 
   const loadUsers = () => {
-    let url = `${API}/admin/users`;
-    const params: string[] = [];
-    if (roleFilter) params.push(`role=${roleFilter}`);
-    if (searchQuery.trim()) params.push(`search=${encodeURIComponent(searchQuery.trim())}`);
-    if (params.length) url += '?' + params.join('&');
-
-    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
-      .then(setUsers)
+    api.admin.getUsers({
+      role: roleFilter || undefined,
+      search: searchQuery.trim() || undefined,
+    })
+      .then((data: AdminUser[]) => setUsers(data))
       .catch(() => setUsers([]))
       .finally(() => setLoading(false));
   };
@@ -45,9 +38,7 @@ export default function UsersManagement() {
   useEffect(() => { loadUsers(); }, [token, roleFilter]);
 
   const toggleActive = async (userId: number, isActive: boolean) => {
-    await fetch(`${API}/admin/users/${userId}/${isActive ? 'deactivate' : 'activate'}`, {
-      method: 'PUT', headers: authHeaders,
-    });
+    await (isActive ? api.admin.deactivateUser(userId) : api.admin.activateUser(userId));
     loadUsers();
     showToast(isActive ? 'User suspended' : 'User activated');
   };
@@ -55,17 +46,16 @@ export default function UsersManagement() {
   const deleteUser = async (userId: number) => {
     if (!confirm('Permanently delete this user? This cannot be undone.')) return;
     try {
-      const res = await fetch(`${API}/admin/users/${userId}`, { method: 'DELETE', headers: authHeaders });
-      if (res.ok) { showToast('User deleted'); loadUsers(); setSelectedUser(null); }
-      else showToast('Failed to delete user', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.deleteUser(userId);
+      showToast('User deleted'); loadUsers(); setSelectedUser(null);
+    } catch { showToast('Failed to delete user', 'error'); }
   };
 
   const inspectUser = async (userId: number) => {
     setInspectLoading(true);
     try {
-      const res = await fetch(`${API}/admin/users/${userId}`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) setSelectedUser(await res.json());
+      const data: AdminUser = await api.admin.getUserDetail(userId);
+      setSelectedUser(data);
     } catch { showToast('Failed to load user', 'error'); }
     setInspectLoading(false);
   };
@@ -73,32 +63,21 @@ export default function UsersManagement() {
   const saveUserName = async () => {
     if (!selectedUser) return;
     try {
-      const res = await fetch(`${API}/admin/users/${selectedUser.id}`, {
-        method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ firstName: nameForm.firstName, lastName: nameForm.lastName }),
-      });
-      if (res.ok) {
-        const updated = await res.json();
-        setSelectedUser(updated);
-        setEditingName(false);
-        showToast('Name updated');
-        loadUsers();
-      } else showToast('Failed to update name', 'error');
-    } catch { showToast('Network error', 'error'); }
+      const updated: AdminUser = await api.admin.updateUser(selectedUser.id, { firstName: nameForm.firstName, lastName: nameForm.lastName });
+      setSelectedUser(updated);
+      setEditingName(false);
+      showToast('Name updated');
+      loadUsers();
+    } catch { showToast('Failed to update name', 'error'); }
   };
 
   const changeRole = async (userId: number, newRole: string) => {
     try {
-      const res = await fetch(`${API}/admin/users/${userId}/role`, {
-        method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ role: newRole }),
-      });
-      if (res.ok) {
-        showToast(`Role updated to ${newRole}`);
-        loadUsers();
-        if (selectedUser?.id === userId) inspectUser(userId);
-      } else showToast('Failed to change role', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.changeUserRole(userId, { role: newRole });
+      showToast(`Role updated to ${newRole}`);
+      loadUsers();
+      if (selectedUser?.id === userId) inspectUser(userId);
+    } catch { showToast('Failed to change role', 'error'); }
   };
 
   const resetPassword = async (userId: number) => {
@@ -108,33 +87,19 @@ export default function UsersManagement() {
     }
     setResetPwSaving(true);
     try {
-      const res = await fetch(`${API}/admin/users/${userId}/reset-password`, {
-        method: 'PUT', headers: authHeaders,
-        body: JSON.stringify({ tempPassword }),
-      });
-      if (res.ok) {
-        showToast('Password reset — user must change on next login');
-        setResetPwOpen(false);
-        setTempPassword('');
-        if (selectedUser?.id === userId) inspectUser(userId);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        showToast(data.message || 'Failed to reset password', 'error');
-      }
-    } catch { showToast('Network error', 'error'); }
+      await api.admin.adminResetPassword(userId, { newPassword: tempPassword });
+      showToast('Password reset — user must change on next login');
+      setResetPwOpen(false);
+      setTempPassword('');
+      if (selectedUser?.id === userId) inspectUser(userId);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Failed to reset password';
+      showToast(msg, 'error');
+    }
     setResetPwSaving(false);
   };
 
-  const roleColor = (role: string) => {
-    switch (role) {
-      case 'ADMIN': return 'text-red-400 bg-red-500/10';
-      case 'STAFF': return 'text-blue-400 bg-blue-500/10';
-      case 'COACH': return 'text-yellow-500 bg-yellow-500/10';
-      case 'TEAM_MANAGER': return 'text-orange-400 bg-orange-500/10';
-      case 'PLAYER': return 'text-green-400 bg-green-500/10';
-      default: return 'text-zinc-400 bg-zinc-500/10';
-    }
-  };
+
 
   if (loading) {
     return (
@@ -146,11 +111,7 @@ export default function UsersManagement() {
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ${toast.type === 'success' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}>
-          {toast.message}
-        </div>
-      )}
+      {ToastOverlay}
 
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h3 className="text-lg font-bold text-white italic uppercase tracking-tighter flex items-center gap-2">
@@ -259,7 +220,7 @@ export default function UsersManagement() {
             <div className="space-y-1">
               <p className="text-[9px] text-zinc-500 uppercase font-bold">Team Memberships</p>
               <div className="flex flex-wrap gap-2">
-                {selectedUser.teamMemberships.map((t: any) => (
+                {selectedUser.teamMemberships.map((t: TeamMembership) => (
                   <span key={t.teamId} className="px-2 py-1 bg-zinc-900 border border-zinc-700 rounded-lg text-[10px] text-white">
                     {t.teamName} <span className="text-zinc-500">({formatStaffRole(t.role)})</span>
                   </span>
@@ -277,6 +238,9 @@ export default function UsersManagement() {
                 <span className="text-zinc-300">Status: <span className="text-white font-bold">{selectedUser.playerProfile.status}</span></span>
                 <span className="text-zinc-300">Verified: <span className={selectedUser.playerProfile.isVerified ? 'text-green-400' : 'text-red-400'}>{selectedUser.playerProfile.isVerified ? 'Yes' : 'No'}</span></span>
                 {selectedUser.playerProfile.teamName && <span className="text-zinc-300">Team: <span className="text-yellow-500">{selectedUser.playerProfile.teamName}</span></span>}
+                {(selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division) && (
+                  <span className="text-zinc-300">Division: <span className="text-blue-400 font-bold">{selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division}</span></span>
+                )}
               </div>
             </div>
           )}
@@ -294,7 +258,7 @@ export default function UsersManagement() {
             {selectedUser.role !== 'ADMIN' && (
               <button
                 onClick={async () => {
-                  try { await auth.impersonate(selectedUser.id); } catch (e: any) { showToast(e.message || 'Impersonation failed', 'error'); }
+                  try { await auth.impersonate(selectedUser.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : 'Impersonation failed', 'error'); }
                 }}
                 className="flex items-center gap-1 px-3 py-1.5 bg-purple-500/10 text-purple-400 text-[10px] font-bold uppercase rounded-lg hover:bg-purple-500/20"
               >
@@ -334,11 +298,12 @@ export default function UsersManagement() {
               <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Role</th>
               <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Email</th>
               <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Status</th>
+              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Joined</th>
               <th className="text-right py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {users.map((u: any) => (
+            {users.map((u: AdminUser) => (
               <tr key={u.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                 <td className="py-3 px-4">
                   <div className="flex items-center gap-3">
@@ -346,7 +311,7 @@ export default function UsersManagement() {
                       <UserCircle className="w-4 h-4 text-zinc-500" />
                     </div>
                     <span className="text-sm font-bold text-white">
-                      {u.first_name || u.firstName} {u.last_name || u.lastName}
+                      {u.firstName} {u.lastName}
                     </span>
                   </div>
                 </td>
@@ -357,18 +322,21 @@ export default function UsersManagement() {
                 </td>
                 <td className="py-3 px-4">
                   <span className="text-xs text-zinc-400">{u.email}</span>
-                  {(u.email_confirmed || u.emailConfirmed) && (
+                  {u.emailConfirmed && (
                     <CheckCircle className="w-3 h-3 text-green-400 inline ml-1" />
                   )}
                 </td>
                 <td className="py-3 px-4">
                   <span className={`text-[10px] font-bold uppercase ${
-                    (u.is_active !== false && u.isActive !== false)
+                    (u.isActive !== false)
                       ? 'text-green-400'
                       : 'text-red-400'
                   }`}>
-                    {(u.is_active !== false && u.isActive !== false) ? 'Active' : 'Suspended'}
+                    {(u.isActive !== false) ? 'Active' : 'Suspended'}
                   </span>
+                </td>
+                <td className="py-3 px-4">
+                  <span className="text-[10px] text-zinc-500">{u.createdAt ? timeAgo(u.createdAt) : '—'}</span>
                 </td>
                 <td className="py-3 px-4 text-right">
                   <div className="flex gap-1 justify-end">
@@ -379,14 +347,14 @@ export default function UsersManagement() {
                       <Eye className="w-3 h-3 inline mr-0.5" /> Inspect
                     </button>
                     <button
-                      onClick={() => toggleActive(u.id, u.is_active !== false && u.isActive !== false)}
+                      onClick={() => toggleActive(u.id, u.isActive !== false)}
                       className={`px-2 py-1 text-[9px] font-bold uppercase rounded-lg transition-all ${
-                        (u.is_active !== false && u.isActive !== false)
+                        (u.isActive !== false)
                           ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
                           : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
                       }`}
                     >
-                      {(u.is_active !== false && u.isActive !== false) ? (
+                      {(u.isActive !== false) ? (
                         <><Ban className="w-3 h-3 inline mr-0.5" />Suspend</>
                       ) : (
                         <><CheckCircle className="w-3 h-3 inline mr-0.5" />Activate</>
@@ -401,7 +369,7 @@ export default function UsersManagement() {
                     {u.role !== 'ADMIN' && (
                       <button
                         onClick={async () => {
-                          try { await auth.impersonate(u.id); } catch (e: any) { showToast(e.message || 'Failed', 'error'); }
+                          try { await auth.impersonate(u.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : 'Failed', 'error'); }
                         }}
                         className="px-2 py-1 text-[9px] font-bold uppercase rounded-lg bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 transition-all"
                         title="Impersonate this user"

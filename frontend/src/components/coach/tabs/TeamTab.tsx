@@ -1,33 +1,30 @@
+import type { Team } from '../../../types';
 import React, { useEffect, useState } from 'react';
-import { Edit3, Save, Shield, Check, Copy, AlertTriangle, Users, Trash2, ArrowRightLeft } from 'lucide-react';
+import { Edit3, Save, Shield, AlertTriangle, Users, Trash2, ArrowRightLeft } from 'lucide-react';
 import { API_URL as API, uploadImage } from '../../../lib/api';
 import { formatStaffRole } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 
-export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () => void }) {
+export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () => void }) {
   const { t } = useLanguage();
   const [editing, setEditing] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
   const [profileForm, setProfileForm] = useState({
     name: team?.name || '',
     bio: team?.bio || '',
     city: team?.city || '',
-    provinceState: team?.provinceState || team?.province_state || '',
+    provinceState: team?.provinceState || '',
     division: team?.division || 'Elite',
     logoUrl: team?.logo || team?.logoUrl || '',
   });
 
-  const teamTag = team?.teamTag || team?.team_tag || '';
-  const inviteCode = team?.inviteCode || team?.invite_code || '';
-  const isLocked = team?.rosterLocked || false;
+  const teamTag = team?.teamTag || '';
   const staffMembers = team?.staffMembers || [];
-  const token = localStorage.getItem('dtached_token');
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const currentUserEmail = user?.email;
-  const myStaff = staffMembers.find((s: any) => s.email === currentUserEmail);
+  const myStaff = staffMembers.find((s: TeamStaffMember) => s.email === currentUserEmail);
   const isHeadCoach = myStaff?.role === 'HEAD_COACH';
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
@@ -79,19 +76,11 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
       name: team?.name || '',
       bio: team?.bio || '',
       city: team?.city || '',
-      provinceState: team?.provinceState || team?.province_state || '',
+      provinceState: team?.provinceState || '',
       division: team?.division || 'Elite',
       logoUrl: team?.logo || team?.logoUrl || '',
     });
   }, [team]);
-
-  const copyCode = () => {
-    if (inviteCode) {
-      navigator.clipboard.writeText(inviteCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
 
   const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -101,7 +90,7 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
       const url = await uploadImage(file);
       setProfileForm((prev) => ({ ...prev, logoUrl: url }));
       setSaveMessage('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSaveMessage(err.message || 'Failed to upload logo');
     }
   };
@@ -129,7 +118,7 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
       setEditing(false);
       setSaveMessage('Team profile updated.');
       onUpdate();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSaveMessage(err.message || 'Failed to update team profile');
     } finally {
       setSaving(false);
@@ -217,34 +206,6 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
         )}
       </section>
 
-      {/* Invite Code Section */}
-      <section className="space-y-6 pt-6 border-t border-zinc-800">
-        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Invite Code</h3>
-        <p className="text-sm text-zinc-400">Share this code with players so they can send join requests to your team.</p>
-
-        <div className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-8 text-center space-y-4">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Your Team Invite Code</p>
-          <p className="text-4xl font-mono font-black text-yellow-500 tracking-[0.3em]">{inviteCode || 'N/A'}</p>
-          <div className="flex justify-center gap-3">
-            <button
-              onClick={copyCode}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase transition-all ${
-                copied ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-zinc-700 text-white hover:bg-zinc-600'
-              }`}
-            >
-              {copied ? <><Check className="w-3.5 h-3.5" /> Copied!</> : <><Copy className="w-3.5 h-3.5" /> Copy Code</>}
-            </button>
-          </div>
-        </div>
-
-        {isLocked && (
-          <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl">
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-            <p className="text-sm text-red-400">Your roster is locked. New joins are currently blocked.</p>
-          </div>
-        )}
-      </section>
-
       {/* Team Staff & Role Management */}
       <section className="space-y-6 pt-6 border-t border-zinc-800">
         <div className="flex items-center justify-between">
@@ -263,7 +224,7 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
                 <span className="text-xs text-red-400">{actionError}</span>
               </div>
             )}
-            {staffMembers.map((staff: any) => {
+            {staffMembers.map((staff: TeamStaffMember) => {
               const isCurrentUser = staff.email === currentUserEmail;
               const roleLabel = formatStaffRole(staff.role);
               const roleColor = staff.role === 'HEAD_COACH' ? 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20'
@@ -305,8 +266,8 @@ export default function TeamTab({ team, onUpdate }: { team: any, onUpdate: () =>
                           disabled={isLoading}
                           className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-[10px] text-white font-bold uppercase outline-none cursor-pointer disabled:opacity-50"
                         >
-                          <option value="ASSISTANT_COACH">{t('role.assistant_coach')}</option>
-                          <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
+                          <option value="ASSISTANT_COACH">Coach</option>
+                          <option value="TEAM_MANAGER">Team Manager</option>
                         </select>
 
                         {/* Transfer Leadership — with inline confirm */}

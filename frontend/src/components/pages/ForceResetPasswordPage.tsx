@@ -29,8 +29,8 @@ export default function ForceResetPasswordPage({ onLogout }: { onLogout: () => v
     setLoading(true);
     try {
       await forceResetPassword(password);
-    } catch (err: any) {
-      setError(err.message || t('auth.password_reset_failed'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('auth.password_reset_failed'));
     } finally {
       setLoading(false);
     }

@@ -1,13 +1,16 @@
+import type { Team, Player, TeamStaffMember } from '../../../types';
 import React, { useState } from 'react';
 import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
+import { useToast } from '../../../hooks/useToast';
 
-export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
+export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
   if (!team) return null;
 
   const rosterCount = team.roster?.length || 0;
   const isLocked = team.rosterLocked || false;
-  const token = localStorage.getItem('dtached_token');
+  const { token } = useAuth();
   const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
   // Inline edit state
@@ -15,14 +18,9 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
   const [editPosition, setEditPosition] = useState('');
   const [editNumber, setEditNumber] = useState('');
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null);
+  const { showToast, ToastOverlay } = useToast();
   const [confirmLock, setConfirmLock] = useState(false);
   const [confirmReleaseId, setConfirmReleaseId] = useState<number | null>(null);
-
-  const showToast = (msg: string, type: 'ok' | 'err' = 'ok') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
-  };
 
   const toggleRosterLock = async () => {
     const endpoint = isLocked ? 'unlock' : 'lock';
@@ -37,10 +35,10 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
       showToast('Player released to free agency');
       setConfirmReleaseId(null);
       onUpdate();
-    } else showToast('Failed to release player', 'err');
+    } else showToast('Failed to release player', 'error');
   };
 
-  const startEdit = (p: any) => {
+  const startEdit = ( p: Player) => {
     setEditingId(p.id);
     setEditPosition(p.teamPosition || p.team_position || p.position || '');
     setEditNumber(p.number?.toString() || '');
@@ -56,10 +54,10 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
     // Duplicate jersey number check
     if (editNumber) {
       const num = parseInt(editNumber);
-      const dup = (team.roster || []).find((p: any) => p.id !== playerId && p.number === num);
+      const dup = (team.roster || []).find(( p: Player) => p.id !== playerId && p.number === num);
       if (dup) {
-        const dupName = dup.name || `${dup.firstName || dup.first_name || ''} ${dup.lastName || dup.last_name || ''}`.trim();
-        showToast(`#${num} is already assigned to ${dupName}`, 'err');
+        const dupName = dup.name || `${dup.firstName || dup.firstName || ''} ${dup.lastName || dup.lastName || ''}`.trim();
+        showToast(`#${num} is already assigned to ${dupName}`, 'error');
         return;
       }
     }
@@ -79,21 +77,35 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
         onUpdate();
       } else {
         const data = await res.json().catch(() => ({}));
-        showToast(data.message || 'Failed to update', 'err');
+        showToast(data.message || 'Failed to update', 'error');
       }
-    } catch { showToast('Network error', 'err'); }
+    } catch { showToast('Network error', 'error'); }
     setSaving(false);
   };
 
+  const [sortBy, setSortBy] = useState<'division' | 'position' | 'alpha'>('division');
+
   const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'ATH'];
+
+  const sortedRoster = [...(team.roster || [])].sort((a: Player, b: Player) => {
+    if (sortBy === 'division') {
+      const divA = (a.divisionName || a.division_name || 'ZZZ').toLowerCase();
+      const divB = (b.divisionName || b.division_name || 'ZZZ').toLowerCase();
+      return divA.localeCompare(divB);
+    }
+    if (sortBy === 'position') {
+      const posA = (a.teamPosition || a.team_position || a.position || 'ZZZ').toUpperCase();
+      const posB = (b.teamPosition || b.team_position || b.position || 'ZZZ').toUpperCase();
+      return posA.localeCompare(posB);
+    }
+    const nameA = (a.name || `${a.firstName || a.firstName || ''} ${a.lastName || a.lastName || ''}`).toLowerCase();
+    const nameB = (b.name || `${b.firstName || b.firstName || ''} ${b.lastName || b.lastName || ''}`).toLowerCase();
+    return nameA.localeCompare(nameB);
+  });
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ${toast.type === 'ok' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}>
-          {toast.msg}
-        </div>
-      )}
+      {ToastOverlay}
 
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
@@ -121,6 +133,24 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
         </div>
       </div>
 
+      {/* Sort Controls */}
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Sort by:</span>
+        {(['division', 'position', 'alpha'] as const).map(s => (
+          <button
+            key={s}
+            onClick={() => setSortBy(s)}
+            className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+              sortBy === s
+                ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
+                : 'bg-zinc-800 text-zinc-500 border border-zinc-800 hover:text-white'
+            }`}
+          >
+            {s === 'alpha' ? 'A–Z' : s === 'division' ? 'Division' : 'Position'}
+          </button>
+        ))}
+      </div>
+
       {isLocked && (
         <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl">
           <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
@@ -140,6 +170,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
               <thead>
                 <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
                   <th className="px-4 py-3">Player</th>
+                  <th className="px-4 py-3">Division</th>
                   <th className="px-4 py-3">Position</th>
                   <th className="px-4 py-3">Jersey #</th>
                   <th className="px-4 py-3">Player Card</th>
@@ -147,11 +178,16 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
                 </tr>
               </thead>
               <tbody>
-                {(team.roster || []).map((p: any) => (
+                {sortedRoster.map(( p: Player) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.first_name || ''} ${p.lastName || p.last_name || ''}`}</p>
+                      <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.firstName || ''} ${p.lastName || p.lastName || ''}`}</p>
                       <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || p.player_tag || ''}</span>
+                    </td>
+
+                    {/* Division */}
+                    <td className="px-4 py-3">
+                      <span className="text-xs text-zinc-300">{p.divisionName || p.division_name || '—'}</span>
                     </td>
 
                     {/* Position — shows teamPosition (coach-assigned) with fallback to self-declared */}
@@ -196,7 +232,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: any, o
 
                     {/* Player Card Status */}
                     <td className="px-4 py-3">
-                      {(p.is_verified || p.isVerified) ? (
+                      {(p.isVerified || p.isVerified) ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20">
                           <ShieldCheck className="w-3 h-3" /> Active
                         </span>

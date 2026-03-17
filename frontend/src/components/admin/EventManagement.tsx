@@ -1,15 +1,19 @@
+import type { Division, Field, EventPackage, EventRegistration } from "../../types";
+import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, ChevronUp, Check, X, Image, Copy, Tent, Award } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { api } from '../../lib/apiService';
 import { API_URL as API } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useToast } from '../../hooks/useToast';
 
 interface TournamentEvent {
   id: number; name: string; nameFr?: string; description?: string; descriptionFr?: string; location?: string; address?: string;
   city?: string; provinceState?: string; startDate: string; endDate: string;
   registrationDeadline?: string; format: string; status: string; maxTeams?: number;
   entryFee?: number; bannerUrl?: string; createdAt: string; eventType?: string;
-  divisions?: any[]; fields?: any[]; packages?: any[]; registrations?: any[]; playerRegistrations?: any[]; registeredTeams?: number; registeredPlayers?: number;
+  divisions?: Division[]; fields?: Field[]; packages?: EventPackage[]; registrations?: EventRegistration[]; playerRegistrations?: EventRegistration[]; registeredTeams?: number; registeredPlayers?: number;
 }
 
 // Pre-built event templates
@@ -36,7 +40,6 @@ const EMPTY_FORM = { name: '', nameFr: '', description: '', descriptionFr: '', l
 
 export default function EventManagement() {
   const { t } = useLanguage();
-  const token = localStorage.getItem('dtached_token');
   const [events, setEvents] = useState<TournamentEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -52,14 +55,14 @@ export default function EventManagement() {
   const [editForm, setEditForm] = useState({ name: '', nameFr: '', description: '', descriptionFr: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '' });
   const bannerRef = useRef<HTMLInputElement>(null);
   const editBannerRef = useRef<HTMLInputElement>(null);
-  const [toast, setToast] = useState('');
+  const { showToast, ToastOverlay } = useToast();
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const fetchEvents = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/events`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) setEvents(await res.json());
+      const data: TournamentEvent[] = await api.events.getAll();
+      setEvents(data);
     } catch {}
     setLoading(false);
   };
@@ -68,11 +71,8 @@ export default function EventManagement() {
 
   const fetchEventDetail = async (id: number) => {
     try {
-      const res = await fetch(`${API}/events/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) {
-        const detail = await res.json();
-        setEvents(prev => prev.map(e => e.id === id ? { ...e, ...detail } : e));
-      }
+      const detail: TournamentEvent = await api.events.getById(id);
+      setEvents(prev => prev.map(e => e.id === id ? { ...e, ...detail } : e));
     } catch {}
   };
 
@@ -89,58 +89,41 @@ export default function EventManagement() {
 
   const handleBannerUpload = async (file: File | undefined, isEdit?: boolean, eventId?: number) => {
     if (!file) return;
-    // Upload to bucket via the upload API
     const formData = new FormData();
     formData.append('file', file);
     try {
-      const uploadRes = await fetch(`${API}/uploads/image`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      });
-      if (!uploadRes.ok) throw new Error('Upload failed');
-      const { url } = await uploadRes.json();
+      const { url } = await api.uploads.image(formData);
       // Prepend backend base for presigned/proxy URLs
       const baseUrl = API?.replace('/api', '') || '';
       const bannerUrl = url.startsWith('/api/') ? `${baseUrl}${url}` : url;
 
       if (isEdit && eventId) {
-        await fetch(`${API}/events/${eventId}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ bannerUrl })
-        });
+        await api.events.update(eventId, { bannerUrl });
         fetchEventDetail(eventId);
         fetchEvents();
       } else {
         setForm(prev => ({ ...prev, bannerUrl }));
       }
     } catch (e) {
-      setToast('Failed to upload banner image');
-      setTimeout(() => setToast(''), 3000);
+      showToast('Failed to upload banner image', 'error');
     }
   };
 
   const handleCreate = async () => {
     setSaving(true);
     try {
-      const res = await fetch(`${API}/events`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          ...form,
-          maxTeams: form.maxTeams ? parseInt(form.maxTeams) : null,
-          entryFee: form.entryFee ? parseFloat(form.entryFee) : null,
-        })
+      await api.events.create({
+        ...form,
+        maxTeams: form.maxTeams ? parseInt(form.maxTeams) : null,
+        entryFee: form.entryFee ? parseFloat(form.entryFee) : null,
       });
-      if (res.ok) { setShowCreate(false); setForm({ ...EMPTY_FORM }); setToast('Event created'); setTimeout(() => setToast(''), 3000); fetchEvents(); }
+      setShowCreate(false); setForm({ ...EMPTY_FORM }); showToast('Event created'); fetchEvents();
     } catch {}
     setSaving(false);
   };
 
   const updateStatus = async (id: number, status: string) => {
-    await fetch(`${API}/events/${id}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status })
-    });
+    await api.events.update(id, { status });
     fetchEvents();
   };
 
@@ -149,7 +132,7 @@ export default function EventManagement() {
     setEditForm({
       name: event.name || '', nameFr: event.nameFr || '', description: event.description || '', descriptionFr: event.descriptionFr || '',
       location: event.location || '',
-      address: (event as any).address || '', city: event.city || '', provinceState: event.provinceState || '', startDate: event.startDate || '',
+      address: event.address || '', city: event.city || '', provinceState: event.provinceState || '', startDate: event.startDate || '',
       endDate: event.endDate || '', registrationDeadline: event.registrationDeadline || '',
       format: event.format || '7v7', eventType: event.eventType || 'TOURNAMENT',
       maxTeams: event.maxTeams?.toString() || '', entryFee: event.entryFee?.toString() || '',
@@ -158,18 +141,14 @@ export default function EventManagement() {
 
   const saveEventEdit = async (id: number) => {
     setSaving(true);
-    const payload: any = { ...editForm };
-    if (payload.maxTeams) payload.maxTeams = parseInt(payload.maxTeams);
+    const payload: Record<string, unknown> = { ...editForm };
+    if (payload.maxTeams) payload.maxTeams = parseInt(payload.maxTeams as string);
     else delete payload.maxTeams;
-    if (payload.entryFee) payload.entryFee = parseFloat(payload.entryFee);
+    if (payload.entryFee) payload.entryFee = parseFloat(payload.entryFee as string);
     else delete payload.entryFee;
-    await fetch(`${API}/events/${id}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(payload)
-    });
+    await api.events.update(id, payload);
     setEditingEventId(null);
-    setToast('Changes saved');
-    setTimeout(() => setToast(''), 3000);
+    showToast('Changes saved');
     fetchEvents();
     const expanded = id;
     setTimeout(() => { setExpandedId(expanded); fetchEventDetail(expanded); }, 300);
@@ -177,126 +156,95 @@ export default function EventManagement() {
   };
 
   const deleteEvent = async (id: number) => {
-    await fetch(`${API}/events/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    await api.events.delete(id);
     setExpandedId(null);
     setConfirmDeleteId(null);
-    setToast('Event deleted');
-    setTimeout(() => setToast(''), 3000);
+    showToast('Event deleted');
     fetchEvents();
   };
 
   const addDivision = async (eventId: number) => {
-    await fetch(`${API}/events/${eventId}/divisions`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ ...divForm, maxTeams: divForm.maxTeams ? parseInt(divForm.maxTeams) : null })
-    });
+    await api.events.addDivision(eventId, { ...divForm, maxTeams: divForm.maxTeams ? parseInt(divForm.maxTeams) : null });
     setDivForm({ name: '', nameFr: '', ageGroup: '', maxTeams: '', format: '' });
     fetchEventDetail(eventId);
   };
 
   const deleteDivision = async (divisionId: number, eventId: number) => {
-    await fetch(`${API}/events/divisions/${divisionId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    await api.events.deleteDivision(divisionId);
     fetchEventDetail(eventId);
   };
 
   const addField = async (eventId: number) => {
-    await fetch(`${API}/events/${eventId}/fields`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ ...fieldForm, capacity: fieldForm.capacity ? parseInt(fieldForm.capacity) : null })
-    });
+    await api.events.addField(eventId, { ...fieldForm, capacity: fieldForm.capacity ? parseInt(fieldForm.capacity) : null });
     setFieldForm({ name: '', location: '', capacity: '', surfaceType: 'GRASS' });
     fetchEventDetail(eventId);
   };
 
   const deleteField = async (fieldId: number, eventId: number) => {
-    await fetch(`${API}/events/fields/${fieldId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    await api.events.deleteField(fieldId);
     fetchEventDetail(eventId);
   };
 
   const updateRegStatus = async (regId: number, status: string, eventId: number) => {
-    await fetch(`${API}/events/registrations/${regId}/status`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status })
-    });
+    await api.events.updateRegistrationStatus(regId, { status });
     fetchEventDetail(eventId);
   };
 
   const updatePlayerRegStatus = async (regId: number, status: string, eventId: number) => {
-    await fetch(`${API}/events/player-registrations/${regId}/status`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status })
-    });
+    await api.events.updatePlayerRegistrationStatus(regId, { status });
     fetchEventDetail(eventId);
   };
 
   const addPackage = async (eventId: number) => {
-    await fetch(`${API}/events/${eventId}/packages`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ ...pkgForm, price: pkgForm.price ? parseFloat(pkgForm.price) : 0 })
-    });
+    await api.events.addPackage(eventId, { ...pkgForm, price: pkgForm.price ? parseFloat(pkgForm.price) : 0 });
     setPkgForm({ name: '', nameFr: '', price: '', description: '', descriptionFr: '' });
     fetchEventDetail(eventId);
   };
 
-  const startEditPackage = (pkg: any) => {
+  const startEditPackage = (pkg: EventPackage) => {
     setEditingPkgId(pkg.id);
     setEditPkgForm({ name: pkg.name || '', nameFr: pkg.nameFr || '', price: String(pkg.price || ''), description: pkg.description || '', descriptionFr: pkg.descriptionFr || '' });
   };
 
   const saveEditPackage = async (packageId: number, eventId: number) => {
-    await fetch(`${API}/events/packages/${packageId}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ ...editPkgForm, price: editPkgForm.price ? parseFloat(editPkgForm.price) : 0 })
-    });
+    await api.events.updatePackage(packageId, { ...editPkgForm, price: editPkgForm.price ? parseFloat(editPkgForm.price) : 0 });
     setEditingPkgId(null);
     fetchEventDetail(eventId);
   };
 
   const deletePackage = async (pkgId: number, eventId: number) => {
-    await fetch(`${API}/events/packages/${pkgId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    await api.events.deletePackage(pkgId);
     fetchEventDetail(eventId);
   };
 
   const duplicateEvent = async (event: TournamentEvent) => {
     setSaving(true);
     try {
-      const res = await fetch(`${API}/events`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          name: `${event.name} (Copy)`,
-          nameFr: event.nameFr ? `${event.nameFr} (Copie)` : undefined,
-          description: event.description, descriptionFr: event.descriptionFr,
-          location: event.location,
-          city: event.city, provinceState: event.provinceState,
-          startDate: event.startDate, endDate: event.endDate,
-          registrationDeadline: event.registrationDeadline,
-          format: event.format, status: 'DRAFT',
-          eventType: event.eventType, maxTeams: event.maxTeams,
-          entryFee: event.entryFee, bannerUrl: event.bannerUrl,
-        })
+      const newEvent: TournamentEvent = await api.events.create({
+        name: `${event.name} (Copy)`,
+        nameFr: event.nameFr ? `${event.nameFr} (Copie)` : undefined,
+        description: event.description, descriptionFr: event.descriptionFr,
+        location: event.location,
+        city: event.city, provinceState: event.provinceState,
+        startDate: event.startDate, endDate: event.endDate,
+        registrationDeadline: event.registrationDeadline,
+        format: event.format, status: 'DRAFT',
+        eventType: event.eventType, maxTeams: event.maxTeams,
+        entryFee: event.entryFee, bannerUrl: event.bannerUrl,
       });
-      if (res.ok) {
-        const newEvent = await res.json();
-        // Clone divisions
-        if (event.divisions) {
-          for (const d of event.divisions) {
-            await fetch(`${API}/events/${newEvent.id}/divisions`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ name: d.name, ageGroup: d.ageGroup, maxTeams: d.maxTeams })
-            });
-          }
+      // Clone divisions
+      if (event.divisions) {
+        for (const d of event.divisions) {
+          await api.events.addDivision(newEvent.id, { name: d.name, ageGroup: d.ageGroup, maxTeams: d.maxTeams });
         }
-        // Clone packages
-        if (event.packages) {
-          for (const p of event.packages) {
-            await fetch(`${API}/events/${newEvent.id}/packages`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ name: p.name, price: p.price, description: p.description, includes: p.includes })
-            });
-          }
-        }
-        fetchEvents();
       }
+      // Clone packages
+      if (event.packages) {
+        for (const p of event.packages) {
+          await api.events.addPackage(newEvent.id, { name: p.name, price: p.price, description: p.description, includes: p.includes });
+        }
+      }
+      fetchEvents();
     } catch {}
     setSaving(false);
   };
@@ -310,7 +258,7 @@ export default function EventManagement() {
     CANCELLED: 'bg-red-500/20 text-red-400 border border-red-500/30',
   };
 
-  const typeIcons: Record<string, any> = { CAMP: Tent, TOURNAMENT: Trophy, SHOWCASE: Award, COMBINE: Users };
+  const typeIcons: Record<string, LucideIcon> = { CAMP: Tent, TOURNAMENT: Trophy, SHOWCASE: Award, COMBINE: Users };
 
   if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>;
 
@@ -323,11 +271,7 @@ export default function EventManagement() {
         </button>
       </div>
 
-      {toast && (
-        <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-3 rounded-xl text-sm text-green-400">
-          <Check className="w-4 h-4 shrink-0" /> {toast}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Create Form */}
       {showCreate && (
@@ -371,7 +315,7 @@ export default function EventManagement() {
             <input placeholder="Nom de l'événement (optionnel)" value={form.nameFr} onChange={e => setForm({ ...form, nameFr: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none placeholder:text-blue-400/40" />
             <input placeholder="Location" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             <input placeholder="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
-            <input placeholder="Address" value={(form as any).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as any)} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
+            <input placeholder="Address" value={(form as Record<string, unknown>).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as Record<string, unknown>)} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             <input placeholder="Province/State" value={form.provinceState} onChange={e => setForm({ ...form, provinceState: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
             <div>
               <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Start Date *</label>
@@ -573,7 +517,7 @@ export default function EventManagement() {
                   <div>
                     <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Divisions</h5>
                     <div className="space-y-2">
-                      {event.divisions?.map((d: any) => (
+                      {event.divisions?.map((d: Division) => (
                         <div key={d.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2">
                           <span className="text-white text-sm font-bold">{d.name} {d.ageGroup && <span className="text-zinc-500 font-normal">({d.ageGroup})</span>}</span>
                           <button onClick={() => deleteDivision(d.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
@@ -592,7 +536,7 @@ export default function EventManagement() {
                   <div>
                     <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Fields</h5>
                     <div className="space-y-2">
-                      {event.fields?.map((f: any) => (
+                      {event.fields?.map((f: Field) => (
                         <div key={f.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2">
                           <span className="text-white text-sm font-bold">{f.name} <span className="text-zinc-500 font-normal">{f.surfaceType} · Cap: {f.capacity ?? '—'}</span></span>
                           <button onClick={() => deleteField(f.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
@@ -610,7 +554,7 @@ export default function EventManagement() {
                   <div>
                     <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Packages</h5>
                     <div className="space-y-2">
-                      {event.packages?.map((p: any) => (
+                      {event.packages?.map(( p: EventPackage) => (
                         editingPkgId === p.id ? (
                           <div key={p.id} className="bg-zinc-900 rounded-xl px-4 py-3 space-y-2">
                             <div className="flex gap-2 flex-wrap">
@@ -655,7 +599,7 @@ export default function EventManagement() {
                       <p className="text-zinc-600 text-xs">No teams registered yet.</p>
                     ) : (
                       <div className="space-y-2">
-                        {event.registrations.map((r: any) => (
+                        {event.registrations.map((r: EventRegistration) => (
                           <div key={r.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-3">
                             <div>
                               <span className="text-white font-bold text-sm">{r.teamName}</span>
@@ -681,7 +625,7 @@ export default function EventManagement() {
                       <p className="text-zinc-600 text-xs">No players registered yet.</p>
                     ) : (
                       <div className="space-y-2">
-                        {event.playerRegistrations.map((r: any) => (
+                        {event.playerRegistrations.map((r: EventRegistration) => (
                           <div key={r.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-3">
                             <div>
                               <span className="text-white font-bold text-sm">{r.userName}</span>

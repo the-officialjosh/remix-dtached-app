@@ -15,7 +15,7 @@ import {
 import PlayerDashboard from './PlayerDashboard';
 import AdminPage from './AdminPage';
 import StaffDashboard from './StaffDashboard';
-import CoachDashboardRefactored from '../coach/CoachDashboardRefactored';
+import CoachDashboard from '../coach/CoachDashboard';
 import type { Player, TeamStandings, Game } from '../../types';
 import { API_URL as API, fetchTournamentData } from '../../lib/api';
 
@@ -24,7 +24,7 @@ interface DashboardPageProps {
 }
 
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const { user, isAuthenticated, resendConfirmation, isAdmin, isCoach, isStaff } = useAuth();
+  const { user, token, isAuthenticated, resendConfirmation, isAdmin, isCoach, isStaff } = useAuth();
   const { t } = useLanguage();
   const [resending, setResending] = React.useState(false);
   const [resent, setResent] = React.useState(false);
@@ -41,7 +41,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const isPlayer = user?.role === 'PLAYER';
 
   const loadData = useCallback(async () => {
-    const token = localStorage.getItem('dtached_token');
+
 
     if (isAdmin && token) {
       try {
@@ -55,30 +55,30 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
         const adminTeams = adminTeamsRes.ok ? await adminTeamsRes.json() : [];
         const adminGames = adminGamesRes.ok ? await adminGamesRes.json() : [];
 
-        setPlayers(adminPlayers.map((player: any) => ({
+        setPlayers(adminPlayers.map((player: AdminPlayer) => ({
           id: player.id,
           name: [player.firstName, player.lastName].filter(Boolean).join(' '),
-          team_name: player.team?.name || '',
+          teamName: player.team?.name || '',
           number: player.number || 0,
           position: player.position || '',
-          photo: player.photoUrl || player.photo_url,
+          photo: player.photoUrl,
           height: player.height,
           weight: player.weight,
           city: player.city,
-          province_state: player.provinceState || player.province_state,
-          total_yards: player.totalYards || player.total_yards || 0,
-          total_catches: player.totalCatches || player.total_catches || 0,
-          total_interceptions: player.totalInterceptions || player.total_interceptions || 0,
-          total_touchdowns: player.totalTouchdowns || player.total_touchdowns || 0,
-          total_pass_yards: player.totalPassYards || player.total_pass_yards || 0,
-          total_pass_attempts: player.totalPassAttempts || player.total_pass_attempts || 0,
-          total_pass_completions: player.totalPassCompletions || player.total_pass_completions || 0,
-          total_sacks: player.totalSacks || player.total_sacks || 0,
+          provinceState: player.provinceState,
+          totalYards: player.totalYards || 0,
+          totalCatches: player.totalCatches || 0,
+          totalInterceptions: player.totalInterceptions || 0,
+          totalTouchdowns: player.totalTouchdowns || 0,
+          totalPassYards: player.totalPassYards || 0,
+          totalPassAttempts: player.totalPassAttempts || 0,
+          totalPassCompletions: player.totalPassCompletions || 0,
+          totalSacks: player.totalSacks || 0,
           dob: player.dob,
           gender: player.gender,
           status: player.status,
-          is_verified: player.isVerified ? 1 : player.is_verified ? 1 : 0,
-          jersey_confirmed: player.jerseyConfirmed ? 1 : player.jersey_confirmed ? 1 : 0,
+          isVerified: player.isVerified ? 1 : 0,
+          jerseyConfirmed: player.jerseyConfirmed ? 1 : 0,
         })));
         setTeams(adminTeams);
         setGames(adminGames);
@@ -137,20 +137,6 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
 
 
 
-      {/* Welcome header */}
-      <div>
-        <h1 className="text-4xl font-black text-white tracking-tighter italic uppercase">
-          {t('dashboard.welcome')} {user?.firstName}
-        </h1>
-        <div className="flex items-center gap-3 mt-2">
-          <span className="px-3 py-1 bg-yellow-500/10 text-yellow-500 rounded-full text-[10px] font-black uppercase tracking-widest border border-yellow-500/20 inline-flex items-center gap-1">
-            <Shield className="w-3 h-3" />
-            {formatRole(user?.role)}
-          </span>
-          <span className="text-sm text-zinc-500">{user?.email}</span>
-        </div>
-      </div>
-
       {/* Player-specific dashboard */}
       {isPlayer && (
         <div className="mt-4">
@@ -168,7 +154,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       {/* Coach gets focused team dashboard */}
       {isCoach && !isAdmin && !isStaff && (
         <div className="mt-4">
-          <CoachDashboardRefactored onUpdate={loadData} />
+          <CoachDashboard onUpdate={loadData} />
         </div>
       )}
 

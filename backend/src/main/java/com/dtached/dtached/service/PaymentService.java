@@ -63,7 +63,7 @@ public class PaymentService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
 
         if (Boolean.TRUE.equals(player.getIsVerified())) {
@@ -75,6 +75,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(email)
@@ -147,6 +148,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(coachEmail)
@@ -226,6 +228,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(email)
@@ -277,7 +280,7 @@ public class PaymentService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
 
         EventRegistration registration = registrationRepository.findById(eventRegistrationId)
@@ -302,6 +305,7 @@ public class PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(email)
@@ -360,6 +364,7 @@ public class PaymentService {
 
         SessionCreateParams.Builder builder = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(coachEmail)
@@ -597,6 +602,7 @@ public class PaymentService {
     /**
      * Get pricing tiers.
      */
+    @org.springframework.cache.annotation.Cacheable("paymentTiers")
     public List<PricingTier> getPricingTiers() {
         return pricingTierRepository.findAll();
     }

@@ -33,7 +33,7 @@ describe('formatStaffRole', () => {
   });
 
   it('uses canonical label for ASSISTANT_COACH', () => {
-    expect(formatStaffRole('ASSISTANT_COACH')).toBe('Assistant Coach');
+    expect(formatStaffRole('ASSISTANT_COACH')).toBe('Coach');
   });
 
   it('uses canonical label for TEAM_MANAGER', () => {

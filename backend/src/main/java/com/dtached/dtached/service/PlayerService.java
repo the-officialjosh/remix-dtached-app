@@ -16,6 +16,7 @@ import com.dtached.dtached.repository.TeamRepository;
 import com.dtached.dtached.repository.TeamRequestRepository;
 import com.dtached.dtached.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +37,7 @@ public class PlayerService {
     private final TeamRepository teamRepository;
     private final TeamRequestRepository teamRequestRepository;
 
+    @Cacheable(value = "leaderboard", key = "#type")
     public List<PlayerDTO> getLeaderboard(String type) {
         return playerMapper.toDTOList(playerRepository.findByTeamType(type));
     }
@@ -46,7 +48,7 @@ public class PlayerService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         // Check if user already has a player profile
-        if (playerRepository.findByUserId(user.getId()).isPresent()) {
+        if (playerRepository.findFirstByUserId(user.getId()).isPresent()) {
             throw new IllegalStateException("You already have a player profile");
         }
 
@@ -105,7 +107,7 @@ public class PlayerService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found. Register as a player first."));
 
         return playerMapper.toDTO(player);
@@ -168,7 +170,7 @@ public class PlayerService {
                     .orElseThrow(() -> new RuntimeException("Player not found"));
         } else {
             // Self-verification
-            player = playerRepository.findByUserId(user.getId())
+            player = playerRepository.findFirstByUserId(user.getId())
                     .orElseThrow(() -> new RuntimeException("No player profile found"));
         }
 
@@ -185,7 +187,7 @@ public class PlayerService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findByUserId(user.getId())
+        Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
 
         if (!Boolean.TRUE.equals(player.getIsVerified())) {

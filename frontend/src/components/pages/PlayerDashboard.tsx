@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles, Menu, X, LayoutDashboard } from 'lucide-react';
+import { motion } from 'motion/react';
+import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
+import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles, Menu, X, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -7,15 +9,18 @@ import { API_URL as API, uploadImage } from '../../lib/api';
 
 import DigitalPlayerCard from '../player/DigitalPlayerCard';
 import SecuritySettings from '../shared/SecuritySettings';
+import TeamSwitcher from '../shared/TeamSwitcher';
+import PendingInvites from '../shared/PendingInvites';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
 export default function PlayerDashboard() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { t } = useLanguage();
-  const token = localStorage.getItem('dtached_token');
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const [activeTeamName, setActiveTeamName] = useState<string>('');
 
   const NAV_GROUPS = [
     {
@@ -38,12 +43,12 @@ export default function PlayerDashboard() {
       ],
     },
   ];
-  const [player, setPlayer] = useState<any>(null);
-  const [teamDetails, setTeamDetails] = useState<any>(null);
-  const [teamRequests, setTeamRequests] = useState<any[]>([]);
-  const [payments, setPayments] = useState<any[]>([]);
-  const [registrations, setRegistrations] = useState<any[]>([]);
-  const [pricingTiers, setPricingTiers] = useState<any[]>([]);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [teamDetails, setTeamDetails] = useState<Team | null>(null);
+  const [teamRequests, setTeamRequests] = useState<TeamJoinRequest[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
+  const [pricingTiers, setPricingTiers] = useState<PaymentTier[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
@@ -71,7 +76,7 @@ export default function PlayerDashboard() {
         const tiersData = tiersRes.ok ? await tiersRes.json() : [];
 
         let teamData = null;
-        const teamName = playerData?.teamName || playerData?.team_name;
+        const teamName = playerData?.teamName;
         if (teamName) {
           const [teams7v7Res, teamsFlagRes] = await Promise.all([
             fetch(`${API}/teams?type=7v7`),
@@ -80,7 +85,7 @@ export default function PlayerDashboard() {
           const teams7v7 = teams7v7Res.ok ? await teams7v7Res.json() : [];
           const teamsFlag = teamsFlagRes.ok ? await teamsFlagRes.json() : [];
           const allTeams = [...teams7v7, ...teamsFlag];
-          teamData = allTeams.find((team: any) => team.name === teamName) || null;
+          teamData = allTeams.find((team: Team) => team.name === teamName) || null;
         }
 
         if (cancelled) return;
@@ -119,7 +124,7 @@ export default function PlayerDashboard() {
           const res = await fetch(`${API}/players/me`, { headers: { Authorization: `Bearer ${token}` } });
           if (res.ok) {
             const data = await res.json();
-            if (data.isVerified || data.is_verified) {
+            if (data.isVerified || data.isVerified) {
               clearInterval(poll);
               setRefreshKey(k => k + 1);
             }
@@ -170,21 +175,21 @@ export default function PlayerDashboard() {
       {/* Header Overview */}
       <div className="flex items-center gap-6 bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
         <div className="w-16 h-16 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
-          {user?.photoUrl || player.photo_url || player.photoUrl ? (
+          {user?.photoUrl || player.photoUrl || player.photoUrl ? (
             <img
-              src={user?.photoUrl || player.photo_url || player.photoUrl}
+              src={user?.photoUrl || player.photoUrl || player.photoUrl}
               className="w-full h-full object-cover"
               alt="Profile"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-xl">
-              {player.first_name?.[0] || player.firstName?.[0]}{player.last_name?.[0] || player.lastName?.[0]}
+              {player.firstName?.[0] || player.firstName?.[0]}{player.lastName?.[0] || player.lastName?.[0]}
             </div>
           )}
         </div>
         <div className="flex-1">
           <h2 className="text-2xl font-black text-white tracking-tighter italic uppercase">
-            {player.name || `${player.first_name || player.firstName} ${player.last_name || player.lastName}`}
+            {player.name || `${player.firstName || player.firstName} ${player.lastName || player.lastName}`}
           </h2>
           <div className="flex items-center gap-2 mt-2">
             <button 
@@ -204,9 +209,9 @@ export default function PlayerDashboard() {
               </span>
             </button>
             <span className={`text-[10px] px-3 py-1 rounded-lg font-black uppercase tracking-wider ${
-              player.team_name || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
+              player.teamName || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             }`}>
-              {player.team_name || player.teamName ? t('player.on_team') : t('player.free_agent')}
+              {player.teamName || player.teamName ? t('player.on_team') : t('player.free_agent')}
             </span>
           </div>
         </div>
@@ -214,6 +219,22 @@ export default function PlayerDashboard() {
         <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
           <Menu className="w-5 h-5" />
         </button>
+      </div>
+
+      {/* Team Switcher Bar */}
+      <div className="flex items-center gap-3 bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
+        <TeamSwitcher
+          selectedTeamId={selectedTeamId}
+          onTeamChange={(team) => {
+            setSelectedTeamId(team.teamId);
+            setActiveTeamName(team.teamName);
+          }}
+        />
+        {activeTeamName && (
+          <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold hidden md:block">
+            Active Team Context
+          </span>
+        )}
       </div>
 
       {/* Sidebar + Content */}
@@ -266,14 +287,17 @@ export default function PlayerDashboard() {
         {/* Content */}
         <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
           {activeTab === 'home' && (
-            <HomeTab
-              player={player}
-              teamRequests={teamRequests}
-              registrations={registrations}
-              pricingTiers={pricingTiers}
-              teamDetails={teamDetails}
-              onNavigate={setActiveTab}
-            />
+            <div className="space-y-6">
+              <PendingInvites />
+              <HomeTab
+                player={player}
+                teamRequests={teamRequests}
+                registrations={registrations}
+                pricingTiers={pricingTiers}
+                teamDetails={teamDetails}
+                onNavigate={setActiveTab}
+              />
+            </div>
           )}
           {activeTab === 'team' && <TeamTab player={player} teamDetails={teamDetails} teamRequests={teamRequests} />}
           {activeTab === 'events' && <EventsTab registrations={registrations} token={token} />}
@@ -306,110 +330,187 @@ export default function PlayerDashboard() {
 // TABS
 // ----------------------------------------------------------------------------
 
-function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate }: any) {
+function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate }: { player: Player; teamRequests: TeamJoinRequest[]; registrations: EventRegistration[]; pricingTiers: PaymentTier[]; teamDetails: Team | null; onNavigate: (tab: string) => void }) {
   const { t } = useLanguage();
-  const isVerified = player.is_verified || player.isVerified;
-  const teamName = player.team_name || player.teamName;
-  const playerCardTier = pricingTiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
+  const isVerified = player.isVerified || player.isVerified;
+  const teamName = player.teamName || player.teamName;
   const hasRegistrations = registrations.length > 0;
-  const pendingRequests = teamRequests.filter((request: any) => (request.status || '').toUpperCase() === 'PENDING');
+  const pendingRequests = teamRequests.filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING');
+
+  // Profile completion
+  const completionChecks = [
+    { label: 'Team joined', done: !!teamName },
+    { label: 'Card verified', done: !!isVerified },
+    { label: 'Photo uploaded', done: !!(player.photoUrl || player.photo) },
+    { label: 'Event registered', done: hasRegistrations },
+  ];
+  const completionPct = Math.round((completionChecks.filter(c => c.done).length / completionChecks.length) * 100);
+
+  // Alerts
+  const alerts = [
+    !isVerified && { icon: AlertTriangle, text: t('player.card_payment_required'), color: 'amber', action: () => onNavigate('payments') },
+    pendingRequests.length > 0 && { icon: Bell, text: `${pendingRequests.length} ${t('player.team_requests_pending')}`, color: 'blue', action: undefined },
+    !hasRegistrations && { icon: Calendar, text: t('player.no_event_reg'), color: 'yellow', action: () => onNavigate('events') },
+  ].filter(Boolean) as { icon: React.ElementType; text: string; color: string; action?: () => void }[];
+
+  const ALERT_STYLES: Record<string, { bg: string; border: string; text: string }> = {
+    amber: { bg: 'bg-amber-500/5', border: 'border-amber-500/20', text: 'text-amber-400' },
+    blue: { bg: 'bg-blue-500/5', border: 'border-blue-500/20', text: 'text-blue-400' },
+    yellow: { bg: 'bg-yellow-500/5', border: 'border-yellow-500/20', text: 'text-yellow-400' },
+  };
 
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.overview')}</h3>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Team Status Card */}
-        <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">{t('player.current_team')}</p>
+
+      {/* Stats — 2 columns */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Team Status */}
+        <div className={cn(
+          "rounded-2xl border p-5",
+          teamName ? "bg-blue-500/8 border-blue-500/15" : "bg-zinc-800/50 border-zinc-700/30"
+        )}>
+          <div className="flex items-center justify-between mb-3">
+            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", teamName ? "bg-blue-500/10" : "bg-zinc-800")}>
+              <Users className={cn("w-5 h-5", teamName ? "text-blue-400" : "text-zinc-500")} />
+            </div>
+          </div>
           {teamName ? (
-            <div>
-              <p className="text-xl font-black text-white">{teamName}</p>
-              <p className="text-xs text-blue-400 mt-1 flex items-center gap-1">
+            <>
+              <p className="text-2xl font-black text-white tracking-tight">{teamName}</p>
+              <p className="text-[10px] text-blue-400/80 uppercase font-bold tracking-widest mt-1 flex items-center gap-1">
                 <CheckCircle className="w-3 h-3" /> {t('player.active_member')}
               </p>
-            </div>
+            </>
           ) : (
-            <div>
-              <p className="text-xl font-black text-zinc-500">{t('common.none')}</p>
-              <p className="text-xs text-orange-400 mt-1">{t('player.free_agent_market')}</p>
-            </div>
+            <>
+              <p className="text-2xl font-black text-zinc-500">{t('common.none')}</p>
+              <p className="text-[10px] text-orange-400 uppercase font-bold tracking-widest mt-1">{t('player.free_agent_market')}</p>
+            </>
           )}
         </div>
 
-        {/* Player Card Status */}
-        <div className={`p-5 rounded-2xl border ${isVerified ? 'bg-green-500/5 border-green-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">{t('player.player_card')}</p>
-          <div>
-            <p className={`text-xl font-black ${isVerified ? 'text-green-400' : 'text-amber-400'}`}>
-              {isVerified ? t('player.card_active') : (t('player.card_unverified') || 'Unverified')}
-            </p>
-            <p className="text-xs text-zinc-400 mt-1">
-              {isVerified ? t('player.card_covered') : (t('player.card_unverified_desc') || 'Your player card is not yet verified')}
-            </p>
+        {/* Card Status */}
+        <div className={cn(
+          "rounded-2xl border p-5",
+          isVerified ? "bg-green-500/8 border-green-500/15" : "bg-amber-500/8 border-amber-500/15"
+        )}>
+          <div className="flex items-center justify-between mb-3">
+            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", isVerified ? "bg-green-500/10" : "bg-amber-500/10")}>
+              <Shield className={cn("w-5 h-5", isVerified ? "text-green-400" : "text-amber-400")} />
+            </div>
+          </div>
+          <p className={cn("text-2xl font-black tracking-tight", isVerified ? "text-green-400" : "text-amber-400")}>
+            {isVerified ? t('player.card_active') : (t('player.card_unverified') || 'Unverified')}
+          </p>
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{t('player.player_card')}</p>
+        </div>
+      </motion.div>
+
+      {/* Profile Completion */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
+        <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-yellow-500" />
+              <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">Profile Completion</h4>
+            </div>
+            <span className={cn("text-xs font-black", completionPct >= 80 ? 'text-green-400' : completionPct >= 50 ? 'text-yellow-500' : 'text-amber-400')}>{completionPct}%</span>
+          </div>
+          <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${completionPct}%` }}
+              transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className={cn("h-full rounded-full", completionPct >= 80 ? 'bg-green-500' : completionPct >= 50 ? 'bg-yellow-500' : 'bg-amber-500')}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {completionChecks.map(check => (
+              <div key={check.label} className="flex items-center gap-2 text-xs">
+                {check.done ? (
+                  <CheckCircle className="w-3.5 h-3.5 text-green-400 shrink-0" />
+                ) : (
+                  <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-600 shrink-0" />
+                )}
+                <span className={check.done ? 'text-zinc-400' : 'text-zinc-600'}>{check.label}</span>
+              </div>
+            ))}
           </div>
         </div>
-      </div>
+      </motion.div>
+
+      {/* Alerts */}
+      {alerts.length > 0 ? (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className="space-y-2">
+          {alerts.map((alert, i) => {
+            const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
+            const Wrapper = alert.action ? 'button' : 'div';
+            return (
+              <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.14 + i * 0.05 }}>
+                <Wrapper
+                  onClick={alert.action}
+                  className={cn("w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all", s.bg, s.border, alert.action && "hover:brightness-110 cursor-pointer")}
+                >
+                  <span className={cn("text-sm font-bold flex items-center gap-2", s.text)}>
+                    <alert.icon className="w-4 h-4" />
+                    {alert.text}
+                  </span>
+                  {alert.action && <ArrowRight className={cn("w-4 h-4", s.text)} />}
+                </Wrapper>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+      ) : (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.14 }}
+          className="flex items-center gap-2 bg-green-500/5 border border-green-500/20 px-4 py-3 rounded-xl"
+        >
+          <CheckCircle className="w-4 h-4 text-green-400" />
+          <span className="text-sm text-green-400 font-bold">{t('player.verified_eligible')}</span>
+        </motion.div>
+      )}
 
       {/* Digital Player Card */}
-      <div className="py-2">
-        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter mb-5">{t('player.player_card')}</h3>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <div className="flex items-center gap-2 mb-4">
+          <Shield className="w-4 h-4 text-yellow-500" />
+          <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('player.player_card')}</h4>
+        </div>
         <DigitalPlayerCard
           player={player}
           teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
         />
-      </div>
+      </motion.div>
 
-      {/* Alerts / Next Event */}
-      <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30 space-y-3">
-        <h4 className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.action_items')}</h4>
-        {isVerified ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-3 text-sm text-zinc-300">
-              <CheckCircle className="w-4 h-4 text-green-400" />
-              <span>{t('player.verified_eligible')}</span>
-            </div>
-            {pendingRequests.length > 0 && (
-              <div className="flex items-center gap-3 text-sm text-blue-400">
-                <Bell className="w-4 h-4" />
-                <span>{pendingRequests.length} {t('player.team_requests_pending')}</span>
-              </div>
-            )}
-            {hasRegistrations ? (
-              <div className="flex items-center gap-3 text-sm text-zinc-300">
-                <Calendar className="w-4 h-4 text-yellow-500" />
-                <span>{registrations.length} {t('player.event_registrations_linked')}</span>
-              </div>
-            ) : (
-              <button onClick={() => onNavigate?.('events')} className="flex items-center gap-3 text-sm text-yellow-400 hover:text-yellow-300 transition-colors text-left cursor-pointer">
-                <Calendar className="w-4 h-4" />
-                <span>{t('player.no_event_reg')} <span className="underline">{t('player.browse_events')}</span></span>
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <button onClick={() => onNavigate?.('payments')} className="flex items-center gap-3 text-sm text-amber-400 hover:text-amber-300 transition-colors text-left cursor-pointer">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{t('player.card_payment_required')} <span className="underline">{t('player.go_payments')}</span></span>
+      {/* Quick Actions */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.26 }}>
+        <div className="flex flex-wrap gap-2 pt-2">
+          {[
+            { label: t('player.profile') || 'Profile', icon: Settings, color: 'text-zinc-400', tab: 'settings' },
+            !teamName && { label: t('player.join_team') || 'Join Team', icon: Users, color: 'text-blue-400', tab: 'team' },
+            { label: t('common.events') || 'Events', icon: Calendar, color: 'text-pink-400', tab: 'events' },
+            { label: t('common.payments') || 'Payments', icon: CreditCard, color: 'text-green-400', tab: 'payments' },
+          ].filter(Boolean).map(action => action && (
+            <button
+              key={action.label}
+              onClick={() => onNavigate(action.tab)}
+              className="flex items-center gap-2 px-4 py-2.5 bg-zinc-800/50 border border-zinc-700/50 rounded-xl text-xs font-bold text-zinc-300 hover:border-zinc-600 hover:text-white transition-all group"
+            >
+              <action.icon className={cn("w-3.5 h-3.5", action.color)} />
+              {action.label}
+              <ArrowRight className="w-3 h-3 text-zinc-700 group-hover:text-zinc-400 transition-colors" />
             </button>
-            {pendingRequests.length > 0 && (
-              <div className="flex items-center gap-3 text-sm text-blue-400">
-                <Bell className="w-4 h-4" />
-                <span>{pendingRequests.length} {t('player.team_requests_pending')}</span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+          ))}
+        </div>
+      </motion.div>
     </div>
   );
 }
 
-function TeamTab({ player, teamDetails, teamRequests }: any) {
+function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDetails: Team | null; teamRequests: TeamJoinRequest[] }) {
   const { t } = useLanguage();
-  const teamName = player.team_name || player.teamName;
-  const token = localStorage.getItem('dtached_token');
+  const teamName = player.teamName || player.teamName;
+  const { token } = useAuth();
   const [inviteCode, setInviteCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [joinMsg, setJoinMsg] = useState('');
@@ -436,8 +537,8 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
       }
       const data = await res.json();
       setJoinMsg(data.message || 'Joined team!');
-    } catch (err: any) {
-      setJoinError(err.message || 'Failed to join team');
+    } catch (err: unknown) {
+      setJoinError(err instanceof Error ? err.message : 'Failed to join team');
     }
     setJoining(false);
   };
@@ -456,8 +557,8 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || data.error || 'Invalid team tag');
       setStaffMsg(data.message || 'Joined as staff!');
-    } catch (err: any) {
-      setStaffError(err.message || 'Failed to join as staff');
+    } catch (err: unknown) {
+      setStaffError(err instanceof Error ? err.message : 'Failed to join as staff');
     }
     setStaffJoining(false);
   };
@@ -573,8 +674,8 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
               <CheckCircle className="w-3 h-3" /> {t('player.active_member')}
             </div>
             <div className="flex items-center justify-end gap-1 text-zinc-500 text-[10px] font-bold uppercase">
-              {(teamDetails?.rosterLocked || teamDetails?.roster_locked) ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-              {(teamDetails?.rosterLocked || teamDetails?.roster_locked) ? t('player.roster_locked') : t('player.roster_open')}
+              {(teamDetails?.rosterLocked) ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+              {(teamDetails?.rosterLocked) ? t('player.roster_locked') : t('player.roster_open')}
             </div>
           </div>
         </div>
@@ -583,22 +684,29 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
           <div className="space-y-2">
             <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.current_roster')}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {teamDetails.roster.map((rosterPlayer: any) => (
+              {teamDetails.roster.map((rosterPlayer: Player) => (
                 <div key={rosterPlayer.id} className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-white">
                       {rosterPlayer.name || [rosterPlayer.firstName, rosterPlayer.lastName].filter(Boolean).join(' ')}
                     </p>
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
-                      {rosterPlayer.position || 'N/A'} {rosterPlayer.number ? `• #${rosterPlayer.number}` : ''}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+                        {rosterPlayer.position || 'N/A'} {rosterPlayer.number ? `• #${rosterPlayer.number}` : ''}
+                      </p>
+                      {(rosterPlayer.divisionName || rosterPlayer.division) && (
+                        <span className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">
+                          {rosterPlayer.divisionName || rosterPlayer.division}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${
-                    rosterPlayer.isVerified === 1 || rosterPlayer.is_verified === 1
+                    rosterPlayer.isVerified === 1 || rosterPlayer.isVerified === 1
                       ? 'bg-green-500/10 text-green-400'
                       : 'bg-zinc-800 text-zinc-500'
                   }`}>
-                    {rosterPlayer.isVerified === 1 || rosterPlayer.is_verified === 1 ? t('common.verified') : t('player.pending_card')}
+                    {rosterPlayer.isVerified === 1 || rosterPlayer.isVerified === 1 ? t('common.verified') : t('player.pending_card')}
                   </span>
                 </div>
               ))}
@@ -614,7 +722,7 @@ function TeamTab({ player, teamDetails, teamRequests }: any) {
   );
 }
 
-function EventsTab({ registrations, token }: { registrations: any[]; token: string | null }) {
+function EventsTab({ registrations, token }: { registrations: EventRegistration[]; token: string | null }) {
   const { t } = useLanguage();
   const [payingId, setPayingId] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -632,8 +740,8 @@ function EventsTab({ registrations, token }: { registrations: any[]; token: stri
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
       if (data.url) { window.location.href = data.url; return; }
-    } catch (err: any) {
-      setError(err.message || 'Unable to start checkout');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start checkout');
     } finally {
       setPayingId(null);
     }
@@ -661,7 +769,7 @@ function EventsTab({ registrations, token }: { registrations: any[]; token: stri
         </div>
       ) : (
         <div className="space-y-3">
-          {registrations.map((reg: any) => {
+          {registrations.map((reg: EventRegistration) => {
             const isPaid = ['PAID', 'COVERED', 'TEAM_MANAGED', 'CONFIRMED'].includes((reg.paymentStatus || reg.status || '').toUpperCase());
             const isTeamCovered = reg.registeredVia === 'TEAM' && (reg.paidSlots >= reg.purchasedSlots);
             const entryFee = reg.entryFee || 0;
@@ -705,16 +813,16 @@ function EventsTab({ registrations, token }: { registrations: any[]; token: stri
   );
 }
 
-function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: any) {
+function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: { player: Player; token: string | null; payments: Payment[]; pricingTiers: PaymentTier[]; registrations?: EventRegistration[]; onRefresh: () => void }) {
   const { t } = useLanguage();
-  const isVerified = player.is_verified || player.isVerified;
+  const isVerified = player.isVerified || player.isVerified;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
-  const playerCardTier = pricingTiers.find((tier: any) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
-  const sortedPayments = [...payments].sort((a: any, b: any) =>
+  const playerCardTier = pricingTiers.find((tier: PaymentTier) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
+  const sortedPayments = [...payments].sort((a: Payment, b: Payment) =>
     new Date(b.createdAt || b.created_at || 0).getTime() - new Date(a.createdAt || a.created_at || 0).getTime()
   );
-  const hasCompletedCard = sortedPayments.some((payment: any) =>
+  const hasCompletedCard = sortedPayments.some((payment: Payment) =>
     (payment.paymentType || payment.payment_type) === 'PLAYER_CARD' && (payment.status || '').toUpperCase() === 'COMPLETED'
   );
   const totalDueCents = isVerified || hasCompletedCard ? 0 : (playerCardTier?.priceCents || playerCardTier?.price_cents || 0);
@@ -741,8 +849,8 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
         return;
       }
       onRefresh();
-    } catch (err: any) {
-      setError(err.message || 'Unable to start checkout');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to start checkout');
     } finally {
       setProcessing(false);
     }
@@ -796,7 +904,7 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
         <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30 space-y-4">
           <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.payment_history')}</p>
           {sortedPayments.length > 0 ? (
-            sortedPayments.slice(0, 4).map((payment: any) => (
+            sortedPayments.slice(0, 4).map((payment: Payment) => (
               <div key={payment.id} className="flex items-center justify-between text-sm">
                 <div>
                   <p className="text-white font-bold">{payment.description || payment.paymentType || payment.payment_type}</p>
@@ -848,11 +956,11 @@ function PaymentsTab({ player, token, payments, pricingTiers, registrations = []
   );
 }
 
-function NotificationsTab({ player, teamRequests, registrations, payments }: any) {
+function NotificationsTab({ player, teamRequests, registrations, payments }: { player: Player; teamRequests: TeamJoinRequest[]; registrations: EventRegistration[]; payments: Payment[] }) {
   const { t } = useLanguage();
   const items = [];
 
-  if (!(player.is_verified || player.isVerified)) {
+  if (!(player.isVerified || player.isVerified)) {
     items.push({
       id: 'player-card',
       icon: AlertTriangle,
@@ -863,8 +971,8 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
   }
 
   teamRequests
-    .filter((request: any) => (request.status || '').toUpperCase() === 'PENDING')
-    .forEach((request: any) => {
+    .filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING')
+    .forEach((request: TeamJoinRequest) => {
       items.push({
         id: `request-${request.id}`,
         icon: Bell,
@@ -874,7 +982,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
       });
     });
 
-  registrations.slice(0, 3).forEach((registration: any) => {
+  registrations.slice(0, 3).forEach((registration: EventRegistration) => {
     items.push({
       id: `registration-${registration.id}`,
       icon: Calendar,
@@ -885,9 +993,9 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
   });
 
   payments
-    .filter((payment: any) => (payment.status || '').toUpperCase() === 'PENDING')
+    .filter((payment: Payment) => (payment.status || '').toUpperCase() === 'PENDING')
     .slice(0, 2)
-    .forEach((payment: any) => {
+    .forEach((payment: Payment) => {
       items.push({
         id: `payment-${payment.id}`,
         icon: CreditCard,
@@ -906,7 +1014,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
         </div>
       ) : (
         <div className="space-y-3">
-          {items.map((item: any) => (
+          {items.map((item: { id: string; icon: LucideIcon; color: string; title: string; body: string }) => (
             <div key={item.id} className="p-4 rounded-xl border border-zinc-800 bg-zinc-800/30 flex items-start gap-4">
               <div className="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center shrink-0">
                 <item.icon className={`w-4 h-4 ${item.color}`} />
@@ -925,17 +1033,17 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: any
 
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 
-function SettingsTab({ player, token, onRefresh }: any) {
+function SettingsTab({ player, token, onRefresh }: { player: Player; token: string | null; onRefresh: () => void }) {
   const { user, refreshUser, changePassword } = useAuth();
   const { t } = useLanguage();
   const [form, setForm] = useState({
-    firstName: player?.firstName || player?.first_name || user?.firstName || '',
-    lastName: player?.lastName || player?.last_name || user?.lastName || '',
+    firstName: player?.firstName || user?.firstName || '',
+    lastName: player?.lastName || user?.lastName || '',
     position: player?.position || '',
     height: player?.height || '',
     weight: player?.weight || '',
     city: player?.city || '',
-    province: player?.provinceState || player?.province_state || player?.province || '',
+    province: player?.provinceState || player?.province || '',
     jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || player?.jersey_number?.toString() || '',
     bio: player?.bio || '',
     dob: player?.dob || '',
@@ -944,8 +1052,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
     notifyEventEligibility: user?.notifyEventEligibility ?? true,
     notifyRosterLocks: user?.notifyRosterLocks ?? true,
   });
-  const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photo_url || player?.photoUrl || user?.photoUrl || null);
-  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || player?.player_photo_url || null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photoUrl || user?.photoUrl || null);
+  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || player?.playerPhotoUrl || null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -960,13 +1068,13 @@ function SettingsTab({ player, token, onRefresh }: any) {
 
   useEffect(() => {
     setForm({
-      firstName: player?.firstName || player?.first_name || user?.firstName || '',
-      lastName: player?.lastName || player?.last_name || user?.lastName || '',
+      firstName: player?.firstName || user?.firstName || '',
+      lastName: player?.lastName || user?.lastName || '',
       position: player?.position || '',
       height: player?.height || '',
       weight: player?.weight || '',
       city: player?.city || '',
-      province: player?.provinceState || player?.province_state || player?.province || '',
+      province: player?.provinceState || player?.province || '',
       jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || player?.jersey_number?.toString() || '',
       bio: player?.bio || '',
       dob: player?.dob || '',
@@ -975,8 +1083,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       notifyEventEligibility: user?.notifyEventEligibility ?? true,
       notifyRosterLocks: user?.notifyRosterLocks ?? true,
     });
-    setPhotoPreview(player?.photo || player?.photo_url || player?.photoUrl || user?.photoUrl || null);
-    setPlayerPhotoPreview(player?.playerPhotoUrl || player?.player_photo_url || null);
+    setPhotoPreview(player?.photo || player?.photoUrl || user?.photoUrl || null);
+    setPlayerPhotoPreview(player?.playerPhotoUrl || player?.playerPhotoUrl || null);
   }, [player, user]);
 
   const update = (field: string, value: string) => {
@@ -995,8 +1103,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       try {
         const url = await uploadImage(file);
         setPhotoPreview(url);
-      } catch (err: any) {
-        setError(err.message || 'Failed to upload photo');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to upload photo');
       }
     }
   };
@@ -1007,8 +1115,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       try {
         const url = await uploadImage(file);
         setPlayerPhotoPreview(url);
-      } catch (err: any) {
-        setError(err.message || 'Failed to upload player photo');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to upload player photo');
       }
     }
   };
@@ -1050,8 +1158,8 @@ function SettingsTab({ player, token, onRefresh }: any) {
       setSaved(true);
       await refreshUser();
       onRefresh();
-    } catch (err: any) {
-      setError(err.message || 'Failed to save profile');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save profile');
     } finally {
       setSaving(false);
     }
@@ -1077,15 +1185,15 @@ function SettingsTab({ player, token, onRefresh }: any) {
       await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPasswordSaved(true);
-    } catch (err: any) {
-      setPasswordError(err.message || 'Failed to update password');
+    } catch (err: unknown) {
+      setPasswordError(err instanceof Error ? err.message : 'Failed to update password');
     } finally {
       setPasswordSaving(false);
     }
   };
 
   // ─── Reusable Components (matches admin style) ───
-  const SectionHeader = ({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) => (
+  const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) => (
     <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
       <Icon className="w-5 h-5 text-yellow-500" />
       <div>
@@ -1096,7 +1204,7 @@ function SettingsTab({ player, token, onRefresh }: any) {
   );
 
   const InputField = ({ label, value, onChange, type = 'text', placeholder, icon: Icon, disabled }: {
-    label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; icon?: any; disabled?: boolean;
+    label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; icon?: LucideIcon; disabled?: boolean;
   }) => (
     <div className="space-y-1">
       <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
@@ -1435,8 +1543,7 @@ const SETUP_POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P
 
 function ProfileSetupForm({ onComplete }: { onComplete: () => void }) {
   const { t } = useLanguage();
-  const { user } = useAuth();
-  const token = localStorage.getItem('dtached_token');
+  const { user, token } = useAuth();
   const [form, setForm] = useState({
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',
@@ -1472,8 +1579,8 @@ function ProfileSetupForm({ onComplete }: { onComplete: () => void }) {
         throw new Error(data.message || data.error || 'Failed to create profile');
       }
       onComplete();
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setSaving(false);
     }

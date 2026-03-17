@@ -1,47 +1,77 @@
+// ══════════════════════════════════════════════════════════
+// Domain types — camelCase only, matching backend DTOs/entities
+// Backend: Spring Boot + Jackson → always camelCase
+// ══════════════════════════════════════════════════════════
+
+// ── Public / Leaderboard ──────────────────────────────────
+
+/** Matches PlayerDTO.java */
 export interface Player {
   id: number;
   name: string;
-  team_name: string;
+  teamName: string;
   number: number;
   position: string;
+  teamPosition?: string;
   photo?: string;
   height?: string;
   weight?: string;
   city?: string;
-  province_state?: string;
+  provinceState?: string;
   instagram?: string;
-  total_yards: number;
-  total_catches: number;
-  total_interceptions: number;
-  total_touchdowns: number;
-  total_pass_yards?: number;
-  total_pass_attempts?: number;
-  total_pass_completions?: number;
-  total_sacks?: number;
-  linked_user_id?: string;
   dob?: string;
   gender?: string;
-  is_verified?: number;
-  registration_status?: string;
-  pending_team_name?: string;
-  pending_category?: string;
-  jersey_confirmed?: number;
+  totalYards: number;
+  totalCatches: number;
+  totalInterceptions: number;
+  totalTouchdowns: number;
+  totalPassYards?: number;
+  totalPassAttempts?: number;
+  totalPassCompletions?: number;
+  totalSacks?: number;
+  linkedUserId?: string;
+  isVerified?: number;
+  registrationStatus?: string;
+  pendingTeamName?: string;
+  pendingCategory?: string;
+  jerseyConfirmed?: number;
+  playerTag?: string;
+  playerPhotoUrl?: string;
+  videoUrl?: string;
   bio?: string;
-  school_club?: string;
-  open_to_offers?: boolean;
-  emergency_contact?: string;
-  emergency_phone?: string;
+  schoolClub?: string;
+  openToOffers?: boolean;
+  firstName?: string;
+  lastName?: string;
+  divisionName?: string;
+  division?: string;
+  province?: string;
+  jerseyNumber?: number;
+  photoUrl?: string;
+  emergencyContact?: string;
+  emergencyPhone?: string;
 }
 
-export interface TeamStandings {
+/** Matches TeamStaffMemberDTO.java */
+export interface TeamStaffMember {
+  id: number;
+  userId?: number;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  role: string;
+  photoUrl?: string;
+}
+
+/** Matches TeamDTO.java */
+export interface Team {
   id: number;
   name: string;
   type: '7v7' | 'Flag';
-  division: 'Elite' | '16U' | '14U';
+  division: string;
   logo?: string;
-  coach_name?: string;
-  coach_photo?: string;
-  roster?: Player[];
+  coachName?: string;
+  coachPhoto?: string;
   gp: number;
   wins: number;
   losses: number;
@@ -52,37 +82,370 @@ export interface TeamStandings {
   pd: number;
   l5: string;
   city?: string;
-  province_state?: string;
+  provinceState?: string;
   bio?: string;
-  banner_url?: string;
-  social_links?: string;
-  achievements?: string;
+  teamTag?: string;
+  inviteCode?: string;
+  rosterLocked?: boolean;
+  logoUrl?: string;
+  status?: string;
+  bannerUrl?: string;
+  roster?: Player[];
+  staffMembers?: TeamStaffMember[];
 }
 
+/**
+ * Legacy alias — many components still import TeamStandings.
+ * TODO: rename all usages to Team, then remove this alias.
+ */
+export type TeamStandings = Team;
+
+/** Matches GameDTO.java */
 export interface Game {
   id: number;
-  home_team: string;
-  away_team: string;
-  home_team_id: number;
-  away_team_id: number;
+  homeTeam: string;
+  awayTeam: string;
+  homeTeamId: number;
+  awayTeamId: number;
   field: string;
   type: '7v7' | 'Flag';
-  start_time: string;
+  startTime: string;
   status: 'scheduled' | 'live' | 'finished';
-  home_score: number;
-  away_score: number;
-  possession_team_id?: number;
-  current_down?: number;
+  homeScore: number;
+  awayScore: number;
+  possessionTeamId?: number;
+  currentDown?: number;
   distance?: string;
-  yard_line?: string;
-  stream_url?: string;
+  yardLine?: string;
+  streamUrl?: string;
 }
 
+/** Matches MediaDTO.java */
 export interface Media {
   id: number;
-  player_id?: number;
-  team_id?: number;
+  playerId?: number;
+  teamId?: number;
   url: string;
   type: 'photo' | 'video';
-  is_premium: boolean;
+  isPremium: boolean;
 }
+
+// ── Admin-specific types ──────────────────────────────────
+
+/** Matches UserProfileDTO.java + raw User entity shape from /admin/users */
+export interface AdminUser {
+  id: number;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  role: string;
+  accountType?: string;
+  isActive?: boolean;
+  emailConfirmed?: boolean;
+  mustResetPassword?: boolean;
+  userTag?: string;
+  createdAt?: string;
+  photoUrl?: string;
+  teamMemberships?: TeamMembership[];
+  playerProfile?: UserPlayerProfile;
+}
+
+export interface TeamMembership {
+  teamId: number;
+  teamName: string;
+  role: string;
+}
+
+export interface UserPlayerProfile {
+  position?: string;
+  status?: string;
+  isVerified?: boolean;
+  teamName?: string;
+  divisionName?: string;
+  division?: string;
+}
+
+/** Matches TeamOnboardingRequest entity (raw) from /admin/onboarding-requests */
+export interface OnboardRequest {
+  id: number;
+  teamName: string;
+  coachEmail?: string;
+  coachFirstName?: string;
+  coachLastName?: string;
+  coachPhone?: string;
+  status: string;
+  city?: string;
+  provinceState?: string;
+  type?: string;
+  division?: string;
+  notes?: string;
+  adminNotes?: string;
+  rejectionNotes?: string;
+  createdAt?: string;
+}
+
+/** Matches CoachApplication entity (raw) from /admin/coach-applications */
+export interface CoachApplication {
+  id: number;
+  userId?: number;
+  fullName?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  teamName?: string;
+  city?: string;
+  leagueOrOrg?: string;
+  socialOrWebsite?: string;
+  status: string;
+  experience?: string;
+  notes?: string;
+  adminNotes?: string;
+  rejectionNotes?: string;
+  createdAt?: string;
+}
+
+/** Matches OnboardingResultDTO.java */
+export interface ProvisionResult {
+  teamId: number;
+  teamName: string;
+  teamTag: string;
+  inviteCode: string;
+  coachEmail?: string;
+  coachTempPassword?: string;
+}
+
+/** Matches DashboardStatsDTO.java */
+export interface DashboardStats {
+  totalUsers: number;
+  totalTeams: number;
+  totalPlayers: number;
+  pendingTeams: number;
+  freeAgents: number;
+  activeGames: number;
+  pendingCoachApps: number;
+  unverifiedPlayers: number;
+  totalEvents: number;
+}
+
+/** Matches PlayerSummaryDTO.java */
+export interface PlayerSummary {
+  id: number;
+  firstName?: string;
+  lastName?: string;
+  position?: string;
+  height?: string;
+  weight?: string;
+  city?: string;
+  province?: string;
+  photoUrl?: string;
+}
+
+/**
+ * Player entity shape when returned raw from /admin/players.
+ * Extends Player with entity-level fields not in PlayerDTO.
+ * NOTE: Backend should use PlayerDTO mapper for this endpoint (flagged).
+ */
+export interface AdminPlayer extends Player {
+  firstName?: string;
+  lastName?: string;
+  middleName?: string;
+  team?: { id: number; name: string };
+  teamId?: number;
+  photoUrl?: string;
+  membershipStatus?: string;
+  jerseySize?: string;
+  playerCard?: { cardNumber?: string; status?: string; paymentStatus?: string };
+  divisionName?: string;
+  status?: string;
+}
+
+// ─── Payment domain ───
+
+export interface PaymentTier {
+  id: number;
+  name: string;
+  description?: string;
+  priceCents: number;
+  price_cents?: number; // backend may return either
+  active?: boolean;
+}
+
+export interface Payment {
+  id: number;
+  paymentType?: string;
+  payment_type?: string; // raw entity fallback
+  description?: string;
+  amountCents?: number;
+  amount_cents?: number; // raw entity fallback
+  status?: string;
+  stripeSessionId?: string;
+  createdAt?: string;
+  created_at?: string; // raw entity fallback
+}
+
+export interface PaymentSummary {
+  rosterCount: number;
+  verifiedRosterCount: number;
+  unverifiedRosterCount: number;
+  verifiedPlayerIds: number[];
+  payments: Payment[];
+}
+
+export interface EventRegistration {
+  id: number;
+  eventId?: number;
+  event_id?: number; // raw entity fallback
+  eventName?: string;
+  teamId?: number;
+  teamName?: string;
+  purchasedSlots?: number;
+  paidSlots?: number;
+  unpaidSlots?: number;
+  entryFee?: number;
+  status?: string;
+  paymentStatus?: string;
+  registeredVia?: string;
+  divisionName?: string;
+  packageName?: string;
+  userName?: string;
+  createdAt?: string;
+}
+
+// ─── Event domain ───
+
+export interface Division {
+  id: number;
+  name: string;
+  description?: string;
+  maxTeams?: number;
+  ageGroup?: string;
+}
+
+export interface Field {
+  id: number;
+  name: string;
+  location?: string;
+  capacity?: number;
+  surfaceType?: string;
+}
+
+export interface EventPackage {
+  id: number;
+  name: string;
+  nameFr?: string;
+  description?: string;
+  descriptionFr?: string;
+  price?: number;
+  priceCents?: number;
+  includes?: string;
+  maxSlots?: number;
+  active?: boolean;
+}
+
+export interface TournamentEvent {
+  id: number;
+  name: string;
+  nameFr?: string;
+  description?: string;
+  descriptionFr?: string;
+  location?: string;
+  address?: string;
+  city?: string;
+  provinceState?: string;
+  startDate: string;
+  endDate: string;
+  registrationDeadline?: string;
+  format?: string;
+  status?: string;
+  maxTeams?: number;
+  entryFee?: number;
+  bannerUrl?: string;
+  createdAt?: string;
+  eventType?: string;
+  divisions?: Division[];
+  fields?: Field[];
+  packages?: EventPackage[];
+  registrations?: EventRegistration[];
+  playerRegistrations?: EventRegistration[];
+  registeredTeams?: number;
+  registeredPlayers?: number;
+}
+
+// ─── Roster & team requests ───
+
+export interface TeamJoinRequest {
+  id: number;
+  playerId?: number;
+  playerName?: string;
+  firstName?: string;
+  lastName?: string;
+  position?: string;
+  message?: string;
+  status?: string;
+  requestType?: string;
+  team?: { id?: number; name?: string };
+  player?: { firstName?: string; lastName?: string; playerTag?: string; position?: string };
+  divisions?: string[];
+  createdAt?: string;
+}
+
+export interface FreeAgent {
+  id: number;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  position?: string;
+  city?: string;
+  provinceState?: string;
+  height?: string;
+  weight?: string;
+  photoUrl?: string;
+  divisionName?: string;
+  isVerified?: number | boolean;
+}
+
+export interface RosterMovement {
+  id: number;
+  playerId?: number;
+  playerName?: string;
+  teamId?: number;
+  teamName?: string;
+  movementType: string;
+  source?: string;
+  performedByUserId?: number;
+  performedByName?: string;
+  previousTeamId?: number;
+  previousTeamName?: string;
+  notes?: string;
+  createdAt?: string;
+}
+
+// ─── Notifications ───
+
+export interface Notification {
+  id: number;
+  title?: string;
+  message?: string;
+  type?: string;
+  isRead?: boolean;
+  createdAt?: string;
+}
+
+// ─── Support ───
+
+export interface SupportTicket {
+  id: number;
+  email: string;
+  fullName?: string;
+  phone?: string;
+  subject?: string;
+  notes?: string;
+  name?: string;
+  teamName?: string;
+  status?: string;
+  category?: string;
+  createdAt?: string;
+  resolved?: boolean;
+}
+

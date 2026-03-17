@@ -87,6 +87,10 @@ public class Player {
     @Builder.Default
     private Boolean isVerified = false;
 
+    @Column(name = "membership_status", nullable = false)
+    @Builder.Default
+    private String membershipStatus = "ACTIVE";
+
     @Column(name = "jersey_confirmed", nullable = false)
     @Builder.Default
     private Boolean jerseyConfirmed = false;

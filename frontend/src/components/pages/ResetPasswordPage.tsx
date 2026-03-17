@@ -43,8 +43,8 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
         throw new Error(data.message || 'Reset failed');
       }
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setLoading(false);
     }

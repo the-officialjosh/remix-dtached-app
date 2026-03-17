@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Shield, BadgeCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import type { Player } from '../../types';
 
 /**
  * Premium Digital Player Card — Tasks 1.2–1.9
@@ -14,36 +15,7 @@ import { QRCodeSVG } from 'qrcode.react';
  */
 
 interface DigitalPlayerCardProps {
-  player: {
-    firstName?: string;
-    lastName?: string;
-    first_name?: string;
-    last_name?: string;
-    name?: string;
-    position?: string;
-    number?: number;
-    jerseyNumber?: number;
-    jersey_number?: number;
-    teamName?: string;
-    team_name?: string;
-    photoUrl?: string;
-    photo_url?: string;
-    photo?: string;
-    playerPhotoUrl?: string;
-    player_photo_url?: string;
-    playerTag?: string;
-    player_tag?: string;
-    isVerified?: boolean;
-    is_verified?: boolean;
-    totalTouchdowns?: number;
-    total_touchdowns?: number;
-    totalYards?: number;
-    total_yards?: number;
-    totalCatches?: number;
-    total_catches?: number;
-    totalInterceptions?: number;
-    total_interceptions?: number;
-  };
+  player: Player;
   teamLogoUrl?: string;
 }
 
@@ -54,19 +26,19 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
   const [flipped, setFlipped] = useState(false);
   const touchStartRef = useRef({ x: 0, y: 0, time: 0 });
 
-  const firstName = player.firstName || player.first_name || player.name?.split(' ')[0] || '';
-  const lastName = player.lastName || player.last_name || player.name?.split(' ').slice(1).join(' ') || '';
+  const firstName = player.firstName || player.name?.split(' ')[0] || '';
+  const lastName = player.lastName || player.name?.split(' ').slice(1).join(' ') || '';
   const position = player.position || '';
-  const number = player.number ?? player.jerseyNumber ?? player.jersey_number ?? null;
-  const teamName = player.teamName || player.team_name || '';
-  const photo = player.playerPhotoUrl || player.player_photo_url || player.photoUrl || player.photo_url || player.photo || '';
-  const tag = player.playerTag || player.player_tag || '';
-  const isVerified = player.isVerified || player.is_verified;
+  const number = player.number ?? null;
+  const teamName = player.teamName || '';
+  const photo = player.playerPhotoUrl || player.photo || '';
+  const tag = player.playerTag || '';
+  const isVerified = !!player.isVerified;
 
-  const tds = player.totalTouchdowns ?? player.total_touchdowns ?? 0;
-  const yds = player.totalYards ?? player.total_yards ?? 0;
-  const rec = player.totalCatches ?? player.total_catches ?? 0;
-  const ints = player.totalInterceptions ?? player.total_interceptions ?? 0;
+  const tds = player.totalTouchdowns ?? 0;
+  const yds = player.totalYards ?? 0;
+  const rec = player.totalCatches ?? 0;
+  const ints = player.totalInterceptions ?? 0;
 
   // QR data — use the player tag which is the real scannable identifier
   const qrValue = tag || `dtached:player:${firstName.toLowerCase()}-${lastName.toLowerCase()}`;

@@ -1,37 +1,23 @@
 import React, { useState, useEffect } from 'react';
+// NOTE: Staff API returns different DTO shapes than main types — using inline casts
+import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
-import { formatRole } from '../../lib/utils';
+import { formatRole, roleColor } from '../../lib/utils';
 import {
   LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield, ShieldCheck,
   AlertTriangle, Search, Eye, TrendingUp, Activity, CheckCircle, XCircle,
-  Clock, Clipboard, Lock, Menu, X, Settings
+  Clock, Clipboard, Lock, Menu, X, Settings, ArrowRight,
+  type LucideIcon
 } from 'lucide-react';
 import SecuritySettings from '../shared/SecuritySettings';
+import { MetricCard, SectionHeader, AlertBanner, ActivityFeed, QuickActionGrid, DashboardPanel } from '../shared/DashboardWidgets';
+import { useToast } from '../../hooks/useToast';
 
 type StaffTab = 'overview' | 'players' | 'teams' | 'games' | 'settings';
 
-/* ─── Stat Card ─── */
-function StatCard({ label, value, icon: Icon, color, onClick }: {
-  label: string; value: number | string; icon: any; color: string; onClick?: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`bg-zinc-900 border border-zinc-800 rounded-2xl p-5 text-left transition-all ${onClick ? 'hover:border-zinc-700 cursor-pointer' : 'cursor-default'}`}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-zinc-800/80">
-          <Icon className={`w-5 h-5 ${color}`} />
-        </div>
-      </div>
-      <p className="text-3xl font-black text-white tracking-tight">{value ?? 0}</p>
-      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{label}</p>
-    </button>
-  );
-}
 
 export default function StaffDashboard() {
   const { user, token } = useAuth();
@@ -45,7 +31,7 @@ export default function StaffDashboard() {
   const [coachApps, setCoachApps] = useState<any[]>([]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [search, setSearch] = useState('');
-  const [toast, setToast] = useState('');
+  const { showToast, ToastOverlay } = useToast();
 
   const NAV_GROUPS = [
     {
@@ -79,15 +65,7 @@ export default function StaffDashboard() {
 
 
 
-  const roleColor = (role: string) => {
-    switch (role) {
-      case 'ADMIN': return 'text-red-400 bg-red-500/10';
-      case 'COACH': return 'text-yellow-500 bg-yellow-500/10';
-      case 'PLAYER': return 'text-green-400 bg-green-500/10';
-      case 'STAFF': return 'text-cyan-400 bg-cyan-500/10';
-      default: return 'text-zinc-400 bg-zinc-500/10';
-    }
-  };
+
 
   // ─── Permission Matrix Data ───
   const permissions = [
@@ -133,20 +111,14 @@ export default function StaffDashboard() {
     const res = await fetch(`${API}/staff/players/${id}/verify`, { method: 'PUT', headers });
     if (res.ok) {
       setPlayers(prev => prev.map(p => p.id === id ? { ...p, isVerified: true } : p));
-      setToast(t('staff.player_verified'));
+      showToast(t('staff.player_verified'));
       if (stats) setStats({ ...stats, unverifiedPlayers: Math.max(0, (stats.unverifiedPlayers ?? 1) - 1) });
-      setTimeout(() => setToast(''), 3000);
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Toast */}
-      {toast && (
-        <div className="fixed top-6 right-6 z-50 px-4 py-3 bg-green-500/10 border border-green-500/30 rounded-xl text-sm text-green-400 font-bold flex items-center gap-2 animate-pulse">
-          <CheckCircle className="w-4 h-4" /> {toast}
-        </div>
-      )}
+      {ToastOverlay}
 
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
@@ -207,61 +179,112 @@ export default function StaffDashboard() {
 
       {/* ═══ OVERVIEW ═══ */}
       {tab === 'overview' && (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {stats ? (
             <>
-              {/* Stats */}
-              <div>
-                <div className="flex items-center gap-2 mb-4">
-                  <TrendingUp className="w-4 h-4 text-cyan-400" />
-                  <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.platform_overview')}</h3>
-                </div>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <StatCard label={t('admin.total_users')} value={stats.totalUsers} icon={Users} color="text-blue-400" onClick={() => setTab('players')} />
-                  <StatCard label={t('admin.total_teams')} value={stats.totalTeams} icon={Trophy} color="text-yellow-500" onClick={() => setTab('teams')} />
-                  <StatCard label={t('admin.total_players')} value={stats.totalPlayers} icon={UserCheck} color="text-green-400" onClick={() => setTab('players')} />
-                  <StatCard label={t('admin.games')} value={stats.totalGames} icon={Gamepad2} color="text-pink-400" onClick={() => setTab('games')} />
-                </div>
-              </div>
+              {/* Stats Grid */}
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+              >
+                <MetricCard label={t('admin.total_users')} value={stats.totalUsers} icon={Users} accentColor="blue" onClick={() => setTab('players')} delay={0} />
+                <MetricCard label={t('admin.total_teams')} value={stats.totalTeams} icon={Trophy} accentColor="yellow" onClick={() => setTab('teams')} delay={0.05} />
+                <MetricCard label={t('admin.total_players')} value={stats.totalPlayers} icon={UserCheck} accentColor="green" onClick={() => setTab('players')} delay={0.1} />
+                <MetricCard label={t('admin.games')} value={stats.totalGames} icon={Gamepad2} accentColor="pink" onClick={() => setTab('games')} delay={0.15} />
+              </motion.div>
 
-              {/* Attention */}
-              <div>
-                <div className="flex items-center gap-2 mb-4">
-                  <Activity className="w-4 h-4 text-orange-400" />
-                  <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.needs_attention')}</h3>
-                </div>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                  <StatCard label={t('staff.unverified_players')} value={stats.unverifiedPlayers ?? 0} icon={AlertTriangle} color="text-amber-400" onClick={() => setTab('players')} />
-                  <StatCard label={t('staff.pending_coach_apps')} value={pendingApps.length} icon={Clock} color="text-cyan-400" />
-                </div>
-              </div>
+              {/* Attention items */}
+              {(stats.unverifiedPlayers > 0 || pendingApps.length > 0) && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="flex flex-wrap gap-2">
+                  {stats.unverifiedPlayers > 0 && (
+                    <button
+                      onClick={() => setTab('players')}
+                      className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all hover:scale-[1.02] border-amber-500/20 bg-amber-500/5"
+                    >
+                      <AlertTriangle className="w-4 h-4 text-amber-400" />
+                      <span className="text-white text-sm font-black">{stats.unverifiedPlayers}</span>
+                      <span className="text-zinc-400 text-xs">{t('staff.unverified_players')}</span>
+                      <ArrowRight className="w-3 h-3 text-zinc-600 ml-1" />
+                    </button>
+                  )}
+                  {pendingApps.length > 0 && (
+                    <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-cyan-500/20 bg-cyan-500/5">
+                      <Clock className="w-4 h-4 text-cyan-400" />
+                      <span className="text-white text-sm font-black">{pendingApps.length}</span>
+                      <span className="text-zinc-400 text-xs">{t('staff.pending_coach_apps')}</span>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {/* Verification Queue */}
+              {stats.unverifiedPlayers > 0 && players.length > 0 && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }}>
+                  <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4 text-amber-400" />
+                        <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.unverified_players')}</h4>
+                      </div>
+                      <button onClick={() => setTab('players')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">View All <ArrowRight className="w-3 h-3" /></button>
+                    </div>
+                    <div className="space-y-0.5">
+                      {players.filter((p: { isVerified?: boolean }) => !p.isVerified).slice(0, 5).map((p: { id: number; firstName?: string; lastName?: string; team?: string; position?: string; isVerified?: boolean }) => (
+                        <div key={p.id} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-zinc-500 border border-zinc-700/50">
+                              {(p.firstName || '?')[0].toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs text-white font-bold truncate">{p.firstName} {p.lastName}</p>
+                              <p className="text-[10px] text-zinc-600 truncate">{p.team || 'No team'}{p.position ? ` · ${p.position}` : ''}</p>
+                            </div>
+                          </div>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); verifyPlayer(p.id); }}
+                            className="px-3 py-1.5 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-[9px] font-bold uppercase hover:bg-cyan-500/20 transition-all"
+                          >
+                            {t('common.verify')}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
             </>
           ) : (
             <div className="flex items-center justify-center py-20">
-              <div className="animate-pulse text-zinc-600 text-sm">Loading dashboard…</div>
+              <div className="w-8 h-8 border-2 border-cyan-500/20 border-t-cyan-500 rounded-full animate-spin" />
             </div>
           )}
 
           {/* Two-column: Recent Activity + Coach Apps */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
+            className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Recent Activity */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
-              <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2 mb-4">
-                <UserCheck className="w-3.5 h-3.5 text-green-400" /> {t('staff.recent_registrations')}
-              </h4>
+            <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <UserCheck className="w-4 h-4 text-green-400" />
+                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.recent_registrations')}</h4>
+              </div>
               {recentActivity.length === 0 ? (
-                <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_recent')}</p>
+                <p className="text-zinc-600 text-xs text-center py-8">{t('staff.no_recent')}</p>
               ) : (
-                <div className="space-y-2">
-                  {recentActivity.slice(0, 8).map((item: any, i: number) => (
-                    <div key={i} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
-                      <div className="min-w-0">
-                        <p className="text-xs text-white font-bold truncate">{item.name}</p>
-                        <p className="text-[9px] text-zinc-500 truncate">{item.email}</p>
+                <div className="space-y-0.5">
+                  {recentActivity.slice(0, 6).map((item: { name?: string; email?: string; role?: string; createdAt?: string }, i: number) => (
+                    <div key={i} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-zinc-500 border border-zinc-700/50">
+                          {(item.name || '?')[0].toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs text-white font-bold truncate">{item.name}</p>
+                          <p className="text-[10px] text-zinc-600 truncate">{item.email}</p>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${roleColor(item.role)}`}>{item.role}</span>
-                        <span className="text-[9px] text-zinc-600">{timeAgo(item.createdAt)}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${roleColor(item.role || '')}`}>{item.role}</span>
+                        <span className="text-[9px] text-zinc-700">{timeAgo(item.createdAt)}</span>
                       </div>
                     </div>
                   ))}
@@ -270,25 +293,31 @@ export default function StaffDashboard() {
             </div>
 
             {/* Coach Applications */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
-              <h4 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2 mb-4">
-                <Clipboard className="w-3.5 h-3.5 text-cyan-400" /> {t('staff.coach_applications')}
-              </h4>
+            <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <Clipboard className="w-4 h-4 text-cyan-400" />
+                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.coach_applications')}</h4>
+              </div>
               {coachApps.length === 0 ? (
-                <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_applications')}</p>
+                <p className="text-zinc-600 text-xs text-center py-8">{t('staff.no_applications')}</p>
               ) : (
-                <div className="space-y-2">
-                  {coachApps.slice(0, 8).map((app: any) => (
-                    <div key={app.id} className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-b-0">
-                      <div className="min-w-0">
-                        <p className="text-xs text-white font-bold truncate">{app.fullName}</p>
-                        <p className="text-[9px] text-zinc-500 truncate">{app.email}{app.teamName ? ` • ${app.teamName}` : ''}</p>
+                <div className="space-y-0.5">
+                  {coachApps.slice(0, 6).map((app: { id: number; fullName?: string; email?: string; teamName?: string; status?: string; createdAt?: string }) => (
+                    <div key={app.id} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-cyan-500/60 border border-cyan-500/20">
+                          {(app.fullName || app.email || '?')[0].toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs text-white font-bold truncate">{app.fullName}</p>
+                          <p className="text-[10px] text-zinc-600 truncate">{app.email}{app.teamName ? ` · ${app.teamName}` : ''}</p>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${app.status === 'APPLIED' ? 'bg-amber-500/10 text-amber-400' : app.status === 'APPROVED' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
                           {app.status}
                         </span>
-                        <span className="text-[9px] text-zinc-600">{timeAgo(app.createdAt)}</span>
+                        <span className="text-[9px] text-zinc-700">{timeAgo(app.createdAt)}</span>
                       </div>
                     </div>
                   ))}
@@ -296,27 +325,29 @@ export default function StaffDashboard() {
               )}
               <p className="text-[9px] text-zinc-600 mt-3">{t('staff.approval_admin')}</p>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Permission Matrix */}
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <ShieldCheck className="w-4 h-4 text-cyan-400" />
-              <h4 className="text-xs font-black text-white uppercase tracking-widest">{t('staff.permission_model')}</h4>
+          {/* Access Level — compact two-column instead of full permission matrix */}
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
+            <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.permission_model')}</h4>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-1">
+                {permissions.map((p, i) => (
+                  <div key={i} className="flex items-center gap-2.5 py-1.5 px-3 rounded-lg hover:bg-zinc-800/30 transition-colors">
+                    {p.allowed ? (
+                      <CheckCircle className="w-3.5 h-3.5 text-green-400 shrink-0" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
+                    )}
+                    <span className={`text-xs ${p.allowed ? 'text-zinc-300' : 'text-zinc-600'}`}>{p.action}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {permissions.map((p, i) => (
-                <div key={i} className="flex items-center gap-2.5 py-1.5 px-3 rounded-lg hover:bg-zinc-800/30 transition-colors">
-                  {p.allowed ? (
-                    <CheckCircle className="w-3.5 h-3.5 text-green-400 shrink-0" />
-                  ) : (
-                    <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
-                  )}
-                  <span className={`text-xs ${p.allowed ? 'text-zinc-300' : 'text-zinc-600'}`}>{p.action}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          </motion.div>
         </div>
       )}
 
@@ -340,6 +371,7 @@ export default function StaffDashboard() {
                 <tr className="border-b border-zinc-800 text-zinc-500 uppercase tracking-widest">
                   <th className="text-left py-3 px-2 font-bold">{t('common.name')}</th>
                   <th className="text-left py-3 px-2 font-bold">{t('staff.team')}</th>
+                  <th className="text-left py-3 px-2 font-bold">Division</th>
                   <th className="text-left py-3 px-2 font-bold">{t('player.position')}</th>
                   <th className="text-left py-3 px-2 font-bold">#</th>
                   <th className="text-left py-3 px-2 font-bold">{t('common.verified')}</th>
@@ -347,10 +379,11 @@ export default function StaffDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {filteredPlayers.map((p: any) => (
+                {filteredPlayers.map((p: Player) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-2 text-white font-medium">{p.firstName} {p.lastName}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.team || '—'}</td>
+                    <td className="py-3 px-2 text-zinc-400">{p.divisionName || p.division || '—'}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.position || '—'}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.number || '—'}</td>
                     <td className="py-3 px-2">
@@ -371,7 +404,7 @@ export default function StaffDashboard() {
                   </tr>
                 ))}
                 {filteredPlayers.length === 0 && (
-                  <tr><td colSpan={6} className="py-8 text-center text-zinc-600">{t('staff.no_players')}</td></tr>
+                  <tr><td colSpan={7} className="py-8 text-center text-zinc-600">{t('staff.no_players')}</td></tr>
                 )}
               </tbody>
             </table>
@@ -395,7 +428,7 @@ export default function StaffDashboard() {
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredTeams.map((tm: any) => (
+            {filteredTeams.map((tm: Team) => (
               <div key={tm.id} className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-4 space-y-3">
                 <div className="flex items-center gap-3">
                   {tm.logoUrl ? (
@@ -444,7 +477,7 @@ export default function StaffDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {games.map((g: any) => (
+                {games.map((g: Game) => (
                   <tr key={g.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-2 text-white font-medium">{g.homeTeam || '—'}</td>
                     <td className="py-3 px-2 text-center text-white font-black">{g.homeScore ?? 0} - {g.awayScore ?? 0}</td>

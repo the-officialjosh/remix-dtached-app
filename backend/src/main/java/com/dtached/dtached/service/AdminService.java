@@ -319,46 +319,46 @@ public class AdminService {
 
     // ─── User Detail ───
 
-    public Map<String, Object> getUserDetail(Long userId) {
+    public AdminUserDetailDTO getUserDetail(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Map<String, Object> detail = new LinkedHashMap<>();
-        detail.put("id", user.getId());
-        detail.put("email", user.getEmail());
-        detail.put("firstName", user.getFirstName());
-        detail.put("lastName", user.getLastName());
-        detail.put("role", user.getRole() != null ? user.getRole().name() : null);
-        detail.put("isActive", user.getIsActive());
-        detail.put("emailConfirmed", user.getEmailConfirmed());
-        detail.put("mustResetPassword", user.getMustResetPassword());
-        detail.put("userTag", user.getUserTag());
-        detail.put("photoUrl", user.getPhotoUrl());
-        detail.put("createdAt", user.getCreatedAt());
 
         // Team memberships
         var staffEntries = teamStaffRepository.findByUserId(userId);
-        List<Map<String, Object>> teams = new ArrayList<>();
-        for (var s : staffEntries) {
-            Map<String, Object> t = new LinkedHashMap<>();
-            t.put("teamId", s.getTeam().getId());
-            t.put("teamName", s.getTeam().getName());
-            t.put("role", s.getRole().name());
-            teams.add(t);
-        }
-        detail.put("teamMemberships", teams);
+        List<AdminUserDetailDTO.TeamMembershipDTO> teams = staffEntries.stream()
+                .map(s -> AdminUserDetailDTO.TeamMembershipDTO.builder()
+                        .teamId(s.getTeam().getId())
+                        .teamName(s.getTeam().getName())
+                        .role(s.getRole().name())
+                        .build())
+                .toList();
 
-        // Player profile if any
-        playerRepository.findByUser(user).ifPresent(p -> {
-            Map<String, Object> pp = new LinkedHashMap<>();
-            pp.put("playerId", p.getId());
-            pp.put("position", p.getPosition());
-            pp.put("status", p.getStatus());
-            pp.put("isVerified", p.getIsVerified());
-            pp.put("teamName", p.getTeam() != null ? p.getTeam().getName() : null);
-            detail.put("playerProfile", pp);
-        });
+        // Player profile
+        AdminUserDetailDTO.PlayerProfileDTO playerProfile = playerRepository.findByUser(user)
+                .map(p -> AdminUserDetailDTO.PlayerProfileDTO.builder()
+                        .playerId(p.getId())
+                        .position(p.getPosition())
+                        .status(p.getStatus())
+                        .isVerified(p.getIsVerified())
+                        .teamName(p.getTeam() != null ? p.getTeam().getName() : null)
+                        .build())
+                .orElse(null);
 
-        return detail;
+        return AdminUserDetailDTO.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .role(user.getRole() != null ? user.getRole().name() : null)
+                .isActive(user.getIsActive())
+                .emailConfirmed(user.getEmailConfirmed())
+                .mustResetPassword(user.getMustResetPassword())
+                .userTag(user.getUserTag())
+                .photoUrl(user.getPhotoUrl())
+                .createdAt(user.getCreatedAt())
+                .teamMemberships(teams)
+                .playerProfile(playerProfile)
+                .build();
     }
 
     // ─── Admin Role Management ───

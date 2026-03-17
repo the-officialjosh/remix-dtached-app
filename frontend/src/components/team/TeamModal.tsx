@@ -56,7 +56,7 @@ const TeamModal = ({ team, onClose, onPlayerClick }: { team: TeamStandings; onCl
                 <div className="bg-zinc-800/30 p-4 rounded-2xl border border-zinc-800 space-y-3">
                   <div>
                     <p className="text-[10px] text-zinc-500 uppercase font-bold">Location</p>
-                    <p className="text-white font-medium">{team.city || 'N/A'}, {team.province_state || ''}</p>
+                    <p className="text-white font-medium">{team.city || 'N/A'}, {team.provinceState || ''}</p>
                   </div>
                   <div>
                     <p className="text-[10px] text-zinc-500 uppercase font-bold">Bio</p>
@@ -68,9 +68,9 @@ const TeamModal = ({ team, onClose, onPlayerClick }: { team: TeamStandings; onCl
               <div>
                 <h3 className="text-sm font-bold text-white uppercase tracking-widest mb-4 border-b border-zinc-800 pb-2">Coaching Staff</h3>
                 <div className="flex items-center gap-4 bg-zinc-800/30 p-4 rounded-2xl border border-zinc-800">
-                  <img src={team.coach_photo || `https://picsum.photos/seed/coach-${team.id}/100/100`} className="w-12 h-12 rounded-full object-cover" />
+                  <img src={team.coachPhoto || `https://picsum.photos/seed/coach-${team.id}/100/100`} className="w-12 h-12 rounded-full object-cover" />
                   <div>
-                    <p className="text-white font-bold">{team.coach_name || 'Head Coach'}</p>
+                    <p className="text-white font-bold">{team.coachName || 'Head Coach'}</p>
                     <p className="text-zinc-500 text-[10px] uppercase font-bold">Head Coach</p>
                   </div>
                 </div>

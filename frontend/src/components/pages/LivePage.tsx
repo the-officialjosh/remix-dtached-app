@@ -186,7 +186,7 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
                   </div>
                   <div>
                     <h3 className="text-xl font-bold text-white tracking-tight">{game.field} {t('live.livestream')}</h3>
-                    <p className="text-zinc-500 text-sm">{game.home_team} vs {game.away_team}</p>
+                    <p className="text-zinc-500 text-sm">{game.homeTeam} vs {game.awayTeam}</p>
                   </div>
                 </div>
               </div>

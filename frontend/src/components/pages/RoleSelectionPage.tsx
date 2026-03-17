@@ -15,8 +15,8 @@ export default function RoleSelectionPage() {
     const assign = async () => {
       try {
         await selectRole('PLAYER');
-      } catch (err: any) {
-        setError(err.message || t('role.failed'));
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : t('role.failed'));
         setLoading(false);
       }
     };
@@ -36,7 +36,7 @@ export default function RoleSelectionPage() {
           </div>
           <p className="text-red-400 text-sm">{error}</p>
           <button
-            onClick={() => { setLoading(true); setError(''); selectRole('PLAYER').catch((e: any) => { setError(e.message); setLoading(false); }); }}
+            onClick={() => { setLoading(true); setError(''); selectRole('PLAYER').catch(( e: unknown) => { setError(e.message); setLoading(false); }); }}
             className="px-8 py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all"
           >
             {t('common.retry') || 'Retry'}

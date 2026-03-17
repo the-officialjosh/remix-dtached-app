@@ -4,6 +4,40 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 ---
 
+## [v1.1.0] — 2026-03-16
+
+### New Features
+
+- **Multi-Division Selection** — Players can now select multiple divisions (Elite, 18U, 16U, 14U) during registration instead of picking a single category. Applies to both team players and free agents.
+- **Coach: Managed Divisions** — Coaches can now see which divisions they manage in the Settings tab.
+- **Coach: Free Agent Division Filter** — Added a division filter dropdown to the free agent search, making it easier to find agents by division.
+- **Admin: User Join Date** — The Users Management table now includes a "Joined" column.
+
+### Improvements
+
+- **Coach Dashboard: Cleaner Header** — Removed duplicate "Team Approved" and "Roster Open/Locked" status badges from the header — this information is already visible in the overview section.
+- **Coach Dashboard: Streamlined Overview** — Reduced stat cards from 6 to 4 (Roster, Pending, Staff, Events). Removed redundant Lock Status and Approval Status cards.
+- **Coach Dashboard: Invite Codes Moved** — Invite codes are now managed per-division instead of per-team. The team-level invite code has been removed; a "View Invite Codes & Divisions" link directs coaches to the Divisions tab.
+- **Coach Dashboard: Division Column** — The team roster table now includes a Division column and sorting controls (by Division, Position, or Alphabetical).
+- **Coach Dashboard: Division Ordering** — Divisions now display in hierarchy order (Elite → 18U → 16U → 14U) instead of alphabetical.
+- **Coach Dashboard: Alert Chips** — Alert banners redesigned from full-width bars to compact inline chips.
+- **Coach Dashboard: Division Display** — Overview now shows all unique divisions in the roster instead of a single category.
+- **Staff Roles** — "Assistant Coach" is now displayed as "Coach" throughout the dashboard to align with the updated team structure.
+
+### Bug Fixes
+
+- **Admin: User List** — Admin accounts no longer appear in the admin dashboard's user search results.
+- **Coach Dashboard: Dropdown Gap** — Fixed excessive spacing between the team selector dropdown and its indicator arrow.
+- **Coach Dashboard: Chevron Alignment** — Fixed misaligned chevron icon in the team selector.
+- **Free Agent Search** — Fixed TypeScript error on division name property access.
+
+### Developer / Infrastructure
+
+- **Dashboard Widget Deduplication** — Consolidated inline stat cards, progress bars, alert banners, and quick actions across `StaffDashboard`, `ManagerOverviewTab`, and `OverviewTab` into shared `DashboardWidgets.tsx` components (`MetricCard`, `ProgressBar`, `AlertBanner`, `QuickActionGrid`, `DashboardPanel`). Eliminated ~80 lines of duplicated code.
+- **Dead Code Removal** — Removed unused `DivisionMultiSelect.tsx` (created but never imported).
+- **Test Coverage** — Added 31 new `DashboardWidgets` component tests covering all 9 shared widgets. Total test count: 131 frontend tests across 11 files. Previous 484 backend+frontend total expanded further.
+- **Test Coverage Expansion** — Added 209 new automated tests across 25 test files, bringing total from 275 to 484. Covers backend services (56), controllers (99), and frontend components (54). All tests pass.
+
 ## [v1.0.3] — 2026-03-13
 
 ### New Features
