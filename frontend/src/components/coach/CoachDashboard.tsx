@@ -6,6 +6,7 @@ import { timeAgo } from '../../lib/timeAgo';
 import { useAuth } from '../../lib/AuthContext';
 import { formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
+import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 import MobileTabBar from '../shared/MobileTabBar';
 
 // Import split tabs
@@ -37,8 +38,15 @@ const TABS: { key: CoachTab; label: string; icon: LucideIcon }[] = [
 export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   const { user, token } = useAuth();
   const { t } = useLanguage();
+  const { setUserRole } = useOnboarding();
   const [tab, setTab] = useState<CoachTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Tell onboarding system this is a Coach dashboard
+  useEffect(() => {
+    const role = user?.role === 'TEAM_MANAGER' ? 'TEAM_MANAGER' : 'COACH';
+    requestAnimationFrame(() => setUserRole(role));
+  }, [user?.role, setUserRole]);
 
   // Multi-team state
   const [teams, setTeams] = useState<Team[]>([]);

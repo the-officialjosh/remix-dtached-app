@@ -1163,6 +1163,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
 
   // ─── Onboarding System ───
   'onboarding.welcome_title': { fr: 'Bienvenue sur Dtached!', en: 'Welcome to Dtached!' },
+  'onboarding.welcome_hello': { fr: 'Bienvenue', en: 'Welcome' },
   'onboarding.welcome_desc': { fr: 'Faites un tour rapide pour découvrir les fonctionnalités de votre tableau de bord.', en: 'Take a quick tour to discover your dashboard features.' },
   'onboarding.start_tour': { fr: 'Commencer le Tour', en: 'Start Tour' },
   'onboarding.skip': { fr: 'Passer', en: 'Skip' },
@@ -1174,7 +1175,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'onboarding.replay_desc': { fr: 'Revoyez le guide de démarrage de votre tableau de bord.', en: 'Revisit the getting started guide for your dashboard.' },
 
   // ─── Onboarding: Player Free Agent Tour (Stage 1) ───
-  'onboarding.player_fa.header_title': { fr: '🎯 Bienvenue, Agent Libre!', en: '🎯 Welcome, Free Agent!' },
+  'onboarding.player_fa.header_title': { fr: '🎯 Votre Tableau de Bord', en: '🎯 Your Dashboard' },
   'onboarding.player_fa.header_desc': { fr: 'Voici votre tableau de bord. Votre tag joueur et votre statut sont affichés ici.', en: 'This is your dashboard. Your player tag and status are shown here.' },
   'onboarding.player_fa.card_title': { fr: 'Carte de Joueur', en: 'Player Card' },
   'onboarding.player_fa.card_desc': { fr: 'Votre carte d\'identité numérique — photo, numéro et position. Activez-la pour participer aux événements.', en: 'Your digital ID card — photo, number, and position. Activate it to participate in events.' },

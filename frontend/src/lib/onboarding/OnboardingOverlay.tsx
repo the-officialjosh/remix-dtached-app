@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useOnboarding } from './useOnboarding';
 import { useLanguage } from '../LanguageContext';
+import { useAuth } from '../AuthContext';
 import { ChevronRight, ChevronLeft, Sparkles, ArrowRight, SkipForward } from 'lucide-react';
 
 /**
@@ -26,6 +27,7 @@ export default function OnboardingOverlay() {
     dismissWelcome,
   } = useOnboarding();
   const { t } = useLanguage();
+  const { user } = useAuth();
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [activePlacement, setActivePlacement] = useState(currentStepDef?.placement || 'bottom');
 
@@ -136,7 +138,7 @@ export default function OnboardingOverlay() {
           </div>
           <div>
             <h2 className="text-2xl font-black text-white tracking-tight">
-              {t('onboarding.welcome_title')}
+              {user?.firstName ? `${t('onboarding.welcome_hello')}, ${user.firstName}!` : t('onboarding.welcome_title')}
             </h2>
             <p className="text-zinc-400 mt-2 text-sm">
               {t('onboarding.welcome_desc')}
