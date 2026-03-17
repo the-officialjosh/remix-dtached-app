@@ -14,14 +14,18 @@ export interface OnboardingState {
 
 export interface TourStep {
   id: string;
-  /** CSS selector for the element to highlight */
+  /** CSS selector for the element to highlight (desktop) */
   targetSelector: string;
+  /** Fallback selector for mobile — used when targetSelector element is not visible */
+  mobileSelector?: string;
   /** Translation key for the step title */
   titleKey: string;
   /** Translation key for the step description */
   descriptionKey: string;
   /** Tooltip placement relative to target */
   placement: 'top' | 'bottom' | 'left' | 'right';
+  /** Placement override when using mobileSelector */
+  mobilePlacement?: 'top' | 'bottom' | 'left' | 'right';
   /** Tab or route to navigate to before showing this step */
   navigateTo?: string;
 }

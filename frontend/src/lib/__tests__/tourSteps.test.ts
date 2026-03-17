@@ -89,6 +89,22 @@ describe('tourSteps', () => {
         expect(step.targetSelector).toMatch(/^\[data-tour="/);
       }
     });
+
+    it('every mobileSelector (if set) starts with [data-tour=', () => {
+      for (const step of allSteps) {
+        if (step.mobileSelector) {
+          expect(step.mobileSelector).toMatch(/^\[data-tour="/);
+        }
+      }
+    });
+
+    it('mobilePlacement (if set) is a valid placement', () => {
+      for (const step of allSteps) {
+        if (step.mobilePlacement) {
+          expect(['top', 'bottom', 'left', 'right']).toContain(step.mobilePlacement);
+        }
+      }
+    });
   });
 
   describe('step counts', () => {

@@ -27,6 +27,7 @@ export default function OnboardingOverlay() {
   } = useOnboarding();
   const { t } = useLanguage();
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [activePlacement, setActivePlacement] = useState(currentStepDef?.placement || 'bottom');
 
   // ─── Scroll lock — prevent background scroll while tour is active ───
   useEffect(() => {
@@ -37,21 +38,52 @@ export default function OnboardingOverlay() {
     }
   }, [isActive, showWelcome]);
 
+  /**
+   * Resolve the target element for the current step.
+   * Tries targetSelector first; falls back to mobileSelector if configured.
+   * Returns the element and the placement to use.
+   */
+  const resolveTarget = useCallback((): { el: Element | null; placement: 'top' | 'bottom' | 'left' | 'right' } => {
+    if (!currentStepDef) return { el: null, placement: 'bottom' };
+
+    // Try primary selector first
+    const primary = document.querySelector(currentStepDef.targetSelector);
+    if (primary) {
+      // Check if element is actually visible (not hidden lg:flex etc.)
+      const r = primary.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        return { el: primary, placement: currentStepDef.placement };
+      }
+    }
+
+    // Fall back to mobile selector
+    if (currentStepDef.mobileSelector) {
+      const mobile = document.querySelector(currentStepDef.mobileSelector);
+      if (mobile) {
+        const r = mobile.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          return { el: mobile, placement: currentStepDef.mobilePlacement || 'top' };
+        }
+      }
+    }
+
+    // Nothing visible
+    return { el: primary, placement: currentStepDef.placement };
+  }, [currentStepDef]);
+
   const measure = useCallback(() => {
-    if (!currentStepDef) { setRect(null); return; }
-    const el = document.querySelector(currentStepDef.targetSelector);
+    const { el, placement } = resolveTarget();
     if (el) {
-      // Temporarily unlock scroll to allow scrollIntoView
       const prev = document.body.style.overflow;
       document.body.style.overflow = '';
       el.scrollIntoView({ behavior: 'instant', block: 'center' });
       setRect(el.getBoundingClientRect());
-      // Re-lock scroll after measurement
+      setActivePlacement(placement);
       document.body.style.overflow = prev || 'hidden';
     } else {
       setRect(null);
     }
-  }, [currentStepDef]);
+  }, [resolveTarget]);
 
   // On step change: measure with retry (target may not exist yet after tab switch)
   useEffect(() => {
@@ -61,23 +93,21 @@ export default function OnboardingOverlay() {
     let cancelled = false;
     const tryMeasure = () => {
       if (cancelled) return;
-      const el = document.querySelector(currentStepDef.targetSelector);
+      const { el } = resolveTarget();
       if (el) {
         measure();
       } else if (attempts < 5) {
-        // Element not in DOM yet — retry after React re-render
         attempts++;
         setTimeout(tryMeasure, 100);
       } else {
-        // Element doesn't exist at all (e.g. invite hero when roster > 0) — auto-skip
+        // Element doesn't exist at all — auto-skip
         nextStep();
       }
     };
 
-    // First attempt after one animation frame
     const id = requestAnimationFrame(tryMeasure);
     return () => { cancelAnimationFrame(id); cancelled = true; };
-  }, [isActive, currentStepDef, measure, nextStep]);
+  }, [isActive, currentStepDef, measure, nextStep, resolveTarget]);
 
   // Resize handler — instant remeasure
   useEffect(() => {
@@ -167,7 +197,7 @@ export default function OnboardingOverlay() {
   const tooltipStyle: React.CSSProperties = { position: 'fixed', zIndex: 10000, width: tooltipW };
 
   if (rect) {
-    switch (currentStepDef.placement) {
+    switch (activePlacement) {
       case 'bottom':
         tooltipStyle.top = Math.min(rect.bottom + gap, vh - tooltipH - 8);
         tooltipStyle.left = Math.max(8, Math.min(rect.left + rect.width / 2 - tooltipW / 2, vw - tooltipW - 8));

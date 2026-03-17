@@ -9,6 +9,7 @@ import com.dtached.dtached.model.ReleaseRecord;
 import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.User;
 import com.dtached.dtached.repository.PlayerRepository;
+import com.dtached.dtached.repository.PlayerDivisionAssignmentRepository;
 import com.dtached.dtached.model.RosterMovement;
 import com.dtached.dtached.repository.ReleaseRecordRepository;
 import com.dtached.dtached.repository.RosterMovementRepository;
@@ -37,6 +38,7 @@ public class PlayerService {
     private final TeamRepository teamRepository;
     private final TeamRequestRepository teamRequestRepository;
     private final TeamService teamService;
+    private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
     @Cacheable(value = "leaderboard", key = "#type")
     public List<PlayerDTO> getLeaderboard(String type) {
@@ -111,7 +113,16 @@ public class PlayerService {
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found. Register as a player first."));
 
-        return playerMapper.toDTO(player);
+        PlayerDTO dto = playerMapper.toDTO(player);
+
+        // Enrich with active division name
+        var assignments = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
+                player.getId(), com.dtached.dtached.model.enums.DivisionAssignmentStatus.ACTIVE);
+        if (!assignments.isEmpty()) {
+            dto.setDivisionName(assignments.get(0).getDivision().getName());
+        }
+
+        return dto;
     }
 
     /**

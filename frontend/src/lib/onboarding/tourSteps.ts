@@ -3,6 +3,10 @@ import type { TourStep } from './types';
 /**
  * Role‑specific tour step definitions.
  * Each step references a CSS data‑attribute selector and translation keys.
+ *
+ * Steps targeting desktop-only elements (sidebar nav) include a `mobileSelector`
+ * fallback that points to the MobileTabBar equivalent. The OnboardingOverlay
+ * checks visibility of the primary selector first, then falls back to mobile.
  */
 
 /** Stage 1 — Free Agent (no team yet) */
@@ -24,30 +28,38 @@ export const PLAYER_FREE_AGENT_STEPS: TourStep[] = [
   {
     id: 'pfa-join',
     targetSelector: '[data-tour="player-team"]',
+    mobileSelector: '[data-tour="mobile-tab-team"]',
     titleKey: 'onboarding.player_fa.join_title',
     descriptionKey: 'onboarding.player_fa.join_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
   {
     id: 'pfa-events',
     targetSelector: '[data-tour="player-events"]',
+    mobileSelector: '[data-tour="mobile-tab-events"]',
     titleKey: 'onboarding.player_fa.events_title',
     descriptionKey: 'onboarding.player_fa.events_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
   {
     id: 'pfa-payments',
     targetSelector: '[data-tour="player-payments"]',
+    mobileSelector: '[data-tour="mobile-tab-payments"]',
     titleKey: 'onboarding.player_fa.payments_title',
     descriptionKey: 'onboarding.player_fa.payments_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
   {
     id: 'pfa-settings',
     targetSelector: '[data-tour="player-settings"]',
+    mobileSelector: '[data-tour="mobile-tab-settings"]',
     titleKey: 'onboarding.player_fa.settings_title',
     descriptionKey: 'onboarding.player_fa.settings_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
 ];
 
@@ -63,6 +75,7 @@ export const PLAYER_TEAM_STEPS: TourStep[] = [
   {
     id: 'pt-switcher',
     targetSelector: '[data-tour="player-team-switcher"]',
+    mobileSelector: '[data-tour="player-team-switcher-mobile"]',
     titleKey: 'onboarding.player_team.switcher_title',
     descriptionKey: 'onboarding.player_team.switcher_desc',
     placement: 'bottom',
@@ -70,36 +83,34 @@ export const PLAYER_TEAM_STEPS: TourStep[] = [
   {
     id: 'pt-team',
     targetSelector: '[data-tour="player-team"]',
+    mobileSelector: '[data-tour="mobile-tab-team"]',
     titleKey: 'onboarding.player_team.team_title',
     descriptionKey: 'onboarding.player_team.team_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
   {
     id: 'pt-events',
     targetSelector: '[data-tour="player-events"]',
+    mobileSelector: '[data-tour="mobile-tab-events"]',
     titleKey: 'onboarding.player_team.events_title',
     descriptionKey: 'onboarding.player_team.events_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
   {
     id: 'pt-settings',
     targetSelector: '[data-tour="player-settings"]',
+    mobileSelector: '[data-tour="mobile-tab-settings"]',
     titleKey: 'onboarding.player_team.settings_title',
     descriptionKey: 'onboarding.player_team.settings_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
 ];
 
 export const COACH_STEPS: TourStep[] = [
-  // 1  Sidebar nav — always visible, safe first step
-  {
-    id: 'coach-sidebar',
-    targetSelector: '[data-tour="coach-sidebar"]',
-    titleKey: 'onboarding.coach.sidebar_title',
-    descriptionKey: 'onboarding.coach.sidebar_desc',
-    placement: 'right',
-  },
-  // 2  Overview – stats grid
+  // 1  Overview – stats grid (visible on both mobile & desktop)
   {
     id: 'coach-stats',
     targetSelector: '[data-tour="coach-stats"]',
@@ -107,7 +118,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.overview_desc',
     placement: 'bottom',
   },
-  // 3  Team info row
+  // 2  Team info row
   {
     id: 'coach-teaminfo',
     targetSelector: '[data-tour="coach-teaminfo"]',
@@ -115,7 +126,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.teaminfo_desc',
     placement: 'bottom',
   },
-  // 4  Invite hero — may auto-skip if not visible (e.g. roster > 0)
+  // 3  Invite hero — may auto-skip if not visible (roster > 0)
   {
     id: 'coach-invite-hero',
     targetSelector: '[data-tour="coach-invite-hero"]',
@@ -123,7 +134,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.invite_hero_desc',
     placement: 'bottom',
   },
-  // 5  Roster intelligence
+  // 4  Roster intelligence
   {
     id: 'coach-rosterintel',
     targetSelector: '[data-tour="coach-rosterintel"]',
@@ -131,7 +142,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.rosterintel_desc',
     placement: 'top',
   },
-  // 6  Quick actions
+  // 5  Quick actions
   {
     id: 'coach-quickactions',
     targetSelector: '[data-tour="coach-quickactions"]',
@@ -139,53 +150,65 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.quickactions_desc',
     placement: 'top',
   },
-  // 7  Roster nav
+  // 6  Roster nav — desktop sidebar / mobile tab bar
   {
     id: 'coach-roster',
     targetSelector: '[data-tour="coach-roster-nav"]',
+    mobileSelector: '[data-tour="mobile-tab-roster"]',
     titleKey: 'onboarding.coach.roster_title',
     descriptionKey: 'onboarding.coach.roster_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
-  // 8  Divisions nav
+  // 7  Divisions nav
   {
     id: 'coach-divisions',
     targetSelector: '[data-tour="coach-divisions-nav"]',
+    mobileSelector: '[data-tour="mobile-tab-divisions"]',
     titleKey: 'onboarding.coach.divisions_title',
     descriptionKey: 'onboarding.coach.divisions_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
-  // 9  Requests nav
+  // 8  Requests nav
   {
     id: 'coach-requests',
     targetSelector: '[data-tour="coach-requests-nav"]',
+    mobileSelector: '[data-tour="mobile-tab-requests"]',
     titleKey: 'onboarding.coach.requests_title',
     descriptionKey: 'onboarding.coach.requests_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
-  // 10  Events nav
+  // 9  Events nav
   {
     id: 'coach-events',
     targetSelector: '[data-tour="coach-events-nav"]',
+    mobileSelector: '[data-tour="mobile-tab-events"]',
     titleKey: 'onboarding.coach.events_title',
     descriptionKey: 'onboarding.coach.events_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
-  // 11  Payments nav
+  // 10  Payments nav
   {
     id: 'coach-payments',
     targetSelector: '[data-tour="coach-payments-nav"]',
+    mobileSelector: '[data-tour="mobile-tab-payments"]',
     titleKey: 'onboarding.coach.payments_title',
     descriptionKey: 'onboarding.coach.payments_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
-  // 12  Settings nav
+  // 11  Settings nav
   {
     id: 'coach-settings',
     targetSelector: '[data-tour="coach-settings-nav"]',
+    mobileSelector: '[data-tour="mobile-tab-settings"]',
     titleKey: 'onboarding.coach.settings_title',
     descriptionKey: 'onboarding.coach.settings_desc',
     placement: 'right',
+    mobilePlacement: 'top',
   },
 ];
 
