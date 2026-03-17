@@ -4,39 +4,45 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 ---
 
-## [v1.1.0] — 2026-03-16
+## [v1.1.0] — 2026-03-17
 
 ### New Features
 
-- **Multi-Division Selection** — Players can now select multiple divisions (Elite, 18U, 16U, 14U) during registration instead of picking a single category. Applies to both team players and free agents.
-- **Coach: Managed Divisions** — Coaches can now see which divisions they manage in the Settings tab.
-- **Coach: Free Agent Division Filter** — Added a division filter dropdown to the free agent search, making it easier to find agents by division.
-- **Admin: User Join Date** — The Users Management table now includes a "Joined" column.
+- **Onboarding Tours** — Guided tour system for all roles (Player, Coach, Staff, Admin). Viewport-aware: steps are filtered at start time so mobile and desktop each get only reachable steps. Personalized welcome modal shows "Welcome, {name}!".
+- **Division Management** — Coaches can create divisions, assign/reassign players via accordion UI, toggle staff division scopes, and view invite codes per division.
+- **Mobile Bottom Tab Bar** — Player and Coach dashboards now have native mobile bottom navigation with a "More" overflow sheet for additional tabs.
+- **Player Home Redesign** — Hero card with status strip, next steps checklist, quick nav grid, profile completion tracking, and team logo display.
+- **Roster Privacy** — Players can only view teammates in their own division(s). New `/api/players/my-team` endpoint returns division-filtered roster.
+- **Multi-Division Registration** — Players can select multiple divisions during registration instead of a single category.
+- **Replay Tutorial** — Coaches and players can replay the onboarding tour from Settings.
 
 ### Improvements
 
-- **Coach Dashboard: Cleaner Header** — Removed duplicate "Team Approved" and "Roster Open/Locked" status badges from the header — this information is already visible in the overview section.
-- **Coach Dashboard: Streamlined Overview** — Reduced stat cards from 6 to 4 (Roster, Pending, Staff, Events). Removed redundant Lock Status and Approval Status cards.
-- **Coach Dashboard: Invite Codes Moved** — Invite codes are now managed per-division instead of per-team. The team-level invite code has been removed; a "View Invite Codes & Divisions" link directs coaches to the Divisions tab.
-- **Coach Dashboard: Division Column** — The team roster table now includes a Division column and sorting controls (by Division, Position, or Alphabetical).
-- **Coach Dashboard: Division Ordering** — Divisions now display in hierarchy order (Elite → 18U → 16U → 14U) instead of alphabetical.
-- **Coach Dashboard: Alert Chips** — Alert banners redesigned from full-width bars to compact inline chips.
-- **Coach Dashboard: Division Display** — Overview now shows all unique divisions in the roster instead of a single category.
-- **Staff Roles** — "Assistant Coach" is now displayed as "Coach" throughout the dashboard to align with the updated team structure.
+- **Mobile Dashboard Spacing** — Reduced excessive top padding on mobile dashboards (48px → 16px). Desktop unchanged.
+- **Responsive Headers** — Player and Coach dashboard headers redesigned for mobile: smaller avatars, inline notification bell, tighter padding.
+- **Staff Card Mobile** — Coach team tab staff cards truncate long emails, prevent badge wrapping on mobile.
+- **Roster Enrichment** — Coach roster and team endpoints now include each player's active division name.
+- **Public Roster Stripped** — Public team listing endpoint no longer leaks full roster data.
+- **Coach Dashboard** — Streamlined overview (4 stat cards), alert chips, division ordering (Elite → 18U → 16U → 14U), invite codes per division.
+- **Free Agent Division Filter** — Coaches can filter free agent search by division.
+- **Staff Roles** — "Assistant Coach" displayed as "Coach" throughout the dashboard.
 
 ### Bug Fixes
 
-- **Admin: User List** — Admin accounts no longer appear in the admin dashboard's user search results.
-- **Coach Dashboard: Dropdown Gap** — Fixed excessive spacing between the team selector dropdown and its indicator arrow.
-- **Coach Dashboard: Chevron Alignment** — Fixed misaligned chevron icon in the team selector.
-- **Free Agent Search** — Fixed TypeScript error on division name property access.
+- **Division Filtering** — Fixed players seeing rosters from all divisions; now restricted to their own.
+- **Coach Tour** — Coach dashboard now correctly identifies as COACH role for onboarding (was showing player tour).
+- **Tour Step Counter** — Steps are pre-filtered by viewport at tour start. No more auto-skip counter jumps.
+- **Stray 0 in Status Strip** — Fixed React rendering `isVerified=0` as visible text.
+- **Double API Prefix** — Removed double `/api/api` from player division reassignment endpoint.
+- **Missing Translations** — Added all missing i18n keys for player home redesign, profile completion, and onboarding.
+- **Onboarding Scroll Lock** — Tour no longer causes background scroll issues.
+- **Admin User List** — Admin accounts no longer appear in admin dashboard user search.
 
 ### Developer / Infrastructure
 
-- **Dashboard Widget Deduplication** — Consolidated inline stat cards, progress bars, alert banners, and quick actions across `StaffDashboard`, `ManagerOverviewTab`, and `OverviewTab` into shared `DashboardWidgets.tsx` components (`MetricCard`, `ProgressBar`, `AlertBanner`, `QuickActionGrid`, `DashboardPanel`). Eliminated ~80 lines of duplicated code.
-- **Dead Code Removal** — Removed unused `DivisionMultiSelect.tsx` (created but never imported).
-- **Test Coverage** — Added 31 new `DashboardWidgets` component tests covering all 9 shared widgets. Total test count: 131 frontend tests across 11 files. Previous 484 backend+frontend total expanded further.
-- **Test Coverage Expansion** — Added 209 new automated tests across 25 test files, bringing total from 275 to 484. Covers backend services (56), controllers (99), and frontend components (54). All tests pass.
+- **Dashboard Widget Deduplication** — Shared `DashboardWidgets.tsx` components eliminated ~80 lines of duplicated code.
+- **Test Coverage** — 150 frontend tests across 12 files, all passing. Cleaned 18 unused imports across backend tests.
+- **No Database Migrations** — All backend changes use existing tables/repositories. No Flyway migration files added. Deploy with `docker-compose up -d --build`.
 
 ## [v1.0.3] — 2026-03-13
 

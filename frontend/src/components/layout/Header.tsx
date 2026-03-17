@@ -255,8 +255,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               </div>
             )}
 
-            {/* Hamburger — mobile only, hidden on dashboard (admin has own nav) */}
-            {activeTab !== 'dashboard' && (
+            {/* Hamburger — mobile only */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden p-2 rounded-xl text-zinc-400 hover:text-white transition-colors"
@@ -264,7 +263,6 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
-            )}
           </div>
         </div>
       </header>

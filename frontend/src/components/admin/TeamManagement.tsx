@@ -136,7 +136,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     } else {
       text += `Coach (existing account): ${provisionResult.coachEmail}\n\n`;
     }
-    text += 'Share the Team Tag with assistant coaches and managers.\nShare the Player Invite Code with players to join the roster.';
+    text += 'Share the Team Tag with coaches and managers.\nShare the Player Invite Code with players to join the roster.';
     navigator.clipboard.writeText(text); showToast('Credentials copied to clipboard');
   };
 

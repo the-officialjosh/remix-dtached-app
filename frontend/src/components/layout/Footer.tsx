@@ -47,6 +47,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
   ];
 
   const supportLinks = [
+    { label: t('footer.help'), href: '/help' },
     { label: t('footer.privacy'), href: '/privacy' },
     { label: t('footer.terms'), href: '/terms' },
   ];

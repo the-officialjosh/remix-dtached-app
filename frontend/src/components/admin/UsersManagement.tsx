@@ -40,15 +40,15 @@ export default function UsersManagement() {
   const toggleActive = async (userId: number, isActive: boolean) => {
     await (isActive ? api.admin.deactivateUser(userId) : api.admin.activateUser(userId));
     loadUsers();
-    showToast(isActive ? 'User suspended' : 'User activated');
+    showToast(isActive ? t('admin.users.toast_suspended') : t('admin.users.toast_activated'));
   };
 
   const deleteUser = async (userId: number) => {
-    if (!confirm('Permanently delete this user? This cannot be undone.')) return;
+    if (!confirm(t('admin.users.delete_confirm'))) return;
     try {
       await api.admin.deleteUser(userId);
-      showToast('User deleted'); loadUsers(); setSelectedUser(null);
-    } catch { showToast('Failed to delete user', 'error'); }
+      showToast(t('admin.users.toast_deleted')); loadUsers(); setSelectedUser(null);
+    } catch { showToast(t('admin.users.toast_delete_failed'), 'error'); }
   };
 
   const inspectUser = async (userId: number) => {
@@ -56,7 +56,7 @@ export default function UsersManagement() {
     try {
       const data: AdminUser = await api.admin.getUserDetail(userId);
       setSelectedUser(data);
-    } catch { showToast('Failed to load user', 'error'); }
+    } catch { showToast(t('admin.users.toast_load_failed'), 'error'); }
     setInspectLoading(false);
   };
 
@@ -66,29 +66,29 @@ export default function UsersManagement() {
       const updated: AdminUser = await api.admin.updateUser(selectedUser.id, { firstName: nameForm.firstName, lastName: nameForm.lastName });
       setSelectedUser(updated);
       setEditingName(false);
-      showToast('Name updated');
+      showToast(t('admin.users.toast_name_updated'));
       loadUsers();
-    } catch { showToast('Failed to update name', 'error'); }
+    } catch { showToast(t('admin.users.toast_name_failed'), 'error'); }
   };
 
   const changeRole = async (userId: number, newRole: string) => {
     try {
       await api.admin.changeUserRole(userId, { role: newRole });
-      showToast(`Role updated to ${newRole}`);
+      showToast(t('admin.users.toast_role_updated'));
       loadUsers();
       if (selectedUser?.id === userId) inspectUser(userId);
-    } catch { showToast('Failed to change role', 'error'); }
+    } catch { showToast(t('admin.users.toast_role_failed'), 'error'); }
   };
 
   const resetPassword = async (userId: number) => {
     if (!tempPassword || tempPassword.length < 8) {
-      showToast('Temporary password must be at least 8 characters', 'error');
+      showToast(t('admin.users.toast_pw_min'), 'error');
       return;
     }
     setResetPwSaving(true);
     try {
       await api.admin.adminResetPassword(userId, { newPassword: tempPassword });
-      showToast('Password reset — user must change on next login');
+      showToast(t('admin.users.toast_pw_reset'));
       setResetPwOpen(false);
       setTempPassword('');
       if (selectedUser?.id === userId) inspectUser(userId);
@@ -115,9 +115,9 @@ export default function UsersManagement() {
 
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h3 className="text-lg font-bold text-white italic uppercase tracking-tighter flex items-center gap-2">
-          <Users className="w-4 h-4 text-yellow-500" /> User Management
+          <Users className="w-4 h-4 text-yellow-500" /> {t('admin.users.title')}
         </h3>
-        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{users.length} Users</span>
+        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{users.length} {t('admin.users.count')}</span>
       </div>
 
       {/* Filters */}
@@ -126,7 +126,7 @@ export default function UsersManagement() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
             type="text"
-            placeholder="Search by name or email..."
+            placeholder={t('admin.users.search_placeholder')}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && loadUsers()}
@@ -149,7 +149,7 @@ export default function UsersManagement() {
           onClick={loadUsers}
           className="flex items-center gap-1 px-4 py-2 bg-yellow-500 text-black font-bold text-xs uppercase rounded-xl hover:bg-yellow-400 transition-all"
         >
-          <Search className="w-3 h-3" /> Search
+          <Search className="w-3 h-3" /> {t('admin.users.search_btn')}
         </button>
       </div>
 
@@ -158,7 +158,7 @@ export default function UsersManagement() {
         <div className="bg-zinc-800/80 border border-zinc-700 rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
-              <Eye className="w-4 h-4 text-yellow-500" /> User Detail
+              <Eye className="w-4 h-4 text-yellow-500" /> {t('admin.users.user_detail')}
             </h4>
             <button onClick={() => setSelectedUser(null)} className="p-1 text-zinc-500 hover:text-white"><X className="w-4 h-4" /></button>
           </div>
@@ -166,15 +166,15 @@ export default function UsersManagement() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <p className="text-[9px] text-zinc-500 uppercase font-bold">Name</p>
+                <p className="text-[9px] text-zinc-500 uppercase font-bold">{t('admin.users.name')}</p>
                 <button onClick={() => { if (!editingName) { setNameForm({ firstName: selectedUser.firstName || '', lastName: selectedUser.lastName || '' }); } setEditingName(!editingName); }} className="p-0.5 text-zinc-600 hover:text-yellow-500">
                   {editingName ? <X className="w-3 h-3" /> : <Edit3 className="w-3 h-3" />}
                 </button>
               </div>
               {editingName ? (
                 <div className="flex items-center gap-2">
-                  <input className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24" value={nameForm.firstName} onChange={e => setNameForm({...nameForm, firstName: e.target.value})} placeholder="First" />
-                  <input className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24" value={nameForm.lastName} onChange={e => setNameForm({...nameForm, lastName: e.target.value})} placeholder="Last" />
+                  <input className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24" value={nameForm.firstName} onChange={e => setNameForm({...nameForm, firstName: e.target.value})} placeholder={t('admin.users.first')} />
+                  <input className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24" value={nameForm.lastName} onChange={e => setNameForm({...nameForm, lastName: e.target.value})} placeholder={t('admin.users.last')} />
                   <button onClick={saveUserName} className="p-1 text-yellow-500 hover:text-yellow-400"><Save className="w-3.5 h-3.5" /></button>
                 </div>
               ) : (
@@ -182,11 +182,11 @@ export default function UsersManagement() {
               )}
             </div>
             <div className="space-y-1">
-              <p className="text-[9px] text-zinc-500 uppercase font-bold">Email</p>
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">{t('admin.users.email')}</p>
               <p className="text-zinc-300">{selectedUser.email}</p>
             </div>
             <div className="space-y-1">
-              <p className="text-[9px] text-zinc-500 uppercase font-bold">Role</p>
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">{t('admin.users.role')}</p>
               <select
                 value={selectedUser.role || ''}
                 onChange={e => changeRole(selectedUser.id, e.target.value)}
@@ -200,13 +200,13 @@ export default function UsersManagement() {
               </select>
             </div>
             <div className="space-y-1">
-              <p className="text-[9px] text-zinc-500 uppercase font-bold">Status</p>
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">{t('admin.users.status')}</p>
               <div className="flex items-center gap-2">
                 <span className={`text-[10px] font-bold uppercase ${selectedUser.isActive !== false ? 'text-green-400' : 'text-red-400'}`}>
-                  {selectedUser.isActive !== false ? 'Active' : 'Suspended'}
+                  {selectedUser.isActive !== false ? t('admin.users.active') : t('admin.users.suspended')}
                 </span>
-                {selectedUser.emailConfirmed && <span className="text-[9px] text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded">✓ Email</span>}
-                {selectedUser.mustResetPassword && <span className="text-[9px] text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded">Reset PW</span>}
+                {selectedUser.emailConfirmed && <span className="text-[9px] text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded">✓ {t('admin.users.email')}</span>}
+                {selectedUser.mustResetPassword && <span className="text-[9px] text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded">{t('admin.users.reset_pw_required')}</span>}
               </div>
             </div>
           </div>
@@ -218,7 +218,7 @@ export default function UsersManagement() {
           {/* Team memberships */}
           {selectedUser.teamMemberships?.length > 0 && (
             <div className="space-y-1">
-              <p className="text-[9px] text-zinc-500 uppercase font-bold">Team Memberships</p>
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">{t('admin.users.team_memberships')}</p>
               <div className="flex flex-wrap gap-2">
                 {selectedUser.teamMemberships.map((t: TeamMembership) => (
                   <span key={t.teamId} className="px-2 py-1 bg-zinc-900 border border-zinc-700 rounded-lg text-[10px] text-white">
@@ -232,11 +232,11 @@ export default function UsersManagement() {
           {/* Player profile */}
           {selectedUser.playerProfile && (
             <div className="space-y-1">
-              <p className="text-[9px] text-zinc-500 uppercase font-bold">Player Profile</p>
+              <p className="text-[9px] text-zinc-500 uppercase font-bold">{t('admin.users.player_profile')}</p>
               <div className="flex gap-3 text-[10px]">
-                <span className="text-zinc-300">Position: <span className="text-white font-bold">{selectedUser.playerProfile.position || 'N/A'}</span></span>
-                <span className="text-zinc-300">Status: <span className="text-white font-bold">{selectedUser.playerProfile.status}</span></span>
-                <span className="text-zinc-300">Verified: <span className={selectedUser.playerProfile.isVerified ? 'text-green-400' : 'text-red-400'}>{selectedUser.playerProfile.isVerified ? 'Yes' : 'No'}</span></span>
+                <span className="text-zinc-300">{t('admin.users.position')}: <span className="text-white font-bold">{selectedUser.playerProfile.position || t('admin.users.na')}</span></span>
+                <span className="text-zinc-300">{t('admin.users.status')}: <span className="text-white font-bold">{selectedUser.playerProfile.status}</span></span>
+                <span className="text-zinc-300">{t('admin.users.verified')}: <span className={selectedUser.playerProfile.isVerified ? 'text-green-400' : 'text-red-400'}>{selectedUser.playerProfile.isVerified ? t('admin.users.yes') : t('admin.users.no')}</span></span>
                 {selectedUser.playerProfile.teamName && <span className="text-zinc-300">Team: <span className="text-yellow-500">{selectedUser.playerProfile.teamName}</span></span>}
                 {(selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division) && (
                   <span className="text-zinc-300">Division: <span className="text-blue-400 font-bold">{selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division}</span></span>
@@ -247,22 +247,22 @@ export default function UsersManagement() {
 
           <div className="flex flex-wrap gap-2 pt-2 border-t border-zinc-700">
             <button onClick={() => toggleActive(selectedUser.id, selectedUser.isActive !== false)} className={`flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg ${selectedUser.isActive !== false ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'}`}>
-              {selectedUser.isActive !== false ? <><Ban className="w-3 h-3" /> Suspend</> : <><CheckCircle className="w-3 h-3" /> Activate</>}
+              {selectedUser.isActive !== false ? <><Ban className="w-3 h-3" /> {t('admin.users.suspend')}</> : <><CheckCircle className="w-3 h-3" /> {t('admin.users.activate')}</>}
             </button>
             <button onClick={() => { setResetPwOpen(!resetPwOpen); setTempPassword(''); }} className="flex items-center gap-1 px-3 py-1.5 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase rounded-lg hover:bg-orange-500/20">
-              <Key className="w-3 h-3" /> Reset Password
+              <Key className="w-3 h-3" /> {t('admin.users.reset_password')}
             </button>
             <button onClick={() => deleteUser(selectedUser.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20">
-              <Trash2 className="w-3 h-3" /> Delete User
+              <Trash2 className="w-3 h-3" /> {t('admin.users.delete')}
             </button>
             {selectedUser.role !== 'ADMIN' && (
               <button
                 onClick={async () => {
-                  try { await auth.impersonate(selectedUser.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : 'Impersonation failed', 'error'); }
+                  try { await auth.impersonate(selectedUser.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : t('admin.users.impersonation_failed'), 'error'); }
                 }}
                 className="flex items-center gap-1 px-3 py-1.5 bg-purple-500/10 text-purple-400 text-[10px] font-bold uppercase rounded-lg hover:bg-purple-500/20"
               >
-                <LogIn className="w-3 h-3" /> Impersonate
+                <LogIn className="w-3 h-3" /> {t('admin.users.impersonate')}
               </button>
             )}
           </div>
@@ -272,7 +272,7 @@ export default function UsersManagement() {
               <Lock className="w-4 h-4 text-orange-400 shrink-0" />
               <input
                 type="text"
-                placeholder="Temporary password (min 8 chars)"
+                placeholder={t('admin.users.temp_password')}
                 value={tempPassword}
                 onChange={e => setTempPassword(e.target.value)}
                 className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-zinc-600"
@@ -282,7 +282,7 @@ export default function UsersManagement() {
                 disabled={resetPwSaving || tempPassword.length < 8}
                 className="px-3 py-1.5 bg-orange-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-orange-400 disabled:opacity-50 transition-all"
               >
-                {resetPwSaving ? 'Saving...' : 'Set Password'}
+                {resetPwSaving ? t('admin.users.saving') : t('admin.users.set_password')}
               </button>
             </div>
           )}
@@ -294,12 +294,12 @@ export default function UsersManagement() {
         <table className="w-full">
           <thead>
             <tr className="border-b border-zinc-800">
-              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">User</th>
-              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Role</th>
-              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Email</th>
-              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Status</th>
-              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Joined</th>
-              <th className="text-right py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Actions</th>
+              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.users.name')}</th>
+              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.users.role')}</th>
+              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.users.email')}</th>
+              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.users.status')}</th>
+              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.users.joined')}</th>
+              <th className="text-right py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.users.actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -332,7 +332,7 @@ export default function UsersManagement() {
                       ? 'text-green-400'
                       : 'text-red-400'
                   }`}>
-                    {(u.isActive !== false) ? 'Active' : 'Suspended'}
+                    {(u.isActive !== false) ? t('admin.users.active') : t('admin.users.suspended')}
                   </span>
                 </td>
                 <td className="py-3 px-4">
@@ -344,7 +344,7 @@ export default function UsersManagement() {
                       onClick={() => inspectUser(u.id)}
                       className="px-2 py-1 text-[9px] font-bold uppercase rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition-all"
                     >
-                      <Eye className="w-3 h-3 inline mr-0.5" /> Inspect
+                      <Eye className="w-3 h-3 inline mr-0.5" /> {t('admin.users.inspect')}
                     </button>
                     <button
                       onClick={() => toggleActive(u.id, u.isActive !== false)}
@@ -355,9 +355,9 @@ export default function UsersManagement() {
                       }`}
                     >
                       {(u.isActive !== false) ? (
-                        <><Ban className="w-3 h-3 inline mr-0.5" />Suspend</>
+                        <><Ban className="w-3 h-3 inline mr-0.5" />{t('admin.users.suspend')}</>
                       ) : (
-                        <><CheckCircle className="w-3 h-3 inline mr-0.5" />Activate</>
+                        <><CheckCircle className="w-3 h-3 inline mr-0.5" />{t('admin.users.activate')}</>
                       )}
                     </button>
                     <button
@@ -369,12 +369,12 @@ export default function UsersManagement() {
                     {u.role !== 'ADMIN' && (
                       <button
                         onClick={async () => {
-                          try { await auth.impersonate(u.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : 'Failed', 'error'); }
+                          try { await auth.impersonate(u.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : t('admin.users.impersonation_failed'), 'error'); }
                         }}
                         className="px-2 py-1 text-[9px] font-bold uppercase rounded-lg bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 transition-all"
                         title="Impersonate this user"
                       >
-                        <LogIn className="w-3 h-3 inline mr-0.5" />Login As
+                        <LogIn className="w-3 h-3 inline mr-0.5" />{t('admin.users.impersonate')}
                       </button>
                     )}
                   </div>
@@ -388,7 +388,7 @@ export default function UsersManagement() {
       {users.length === 0 && (
         <div className="p-12 text-center bg-zinc-900/30 rounded-3xl border border-zinc-800 border-dashed">
           <Users className="w-10 h-10 text-zinc-800 mx-auto mb-3" />
-          <p className="text-zinc-500 font-medium">No users found.</p>
+          <p className="text-zinc-500 font-medium">{t('admin.users.no_users')}</p>
         </div>
       )}
     </div>
