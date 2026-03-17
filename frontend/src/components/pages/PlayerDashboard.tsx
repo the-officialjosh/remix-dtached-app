@@ -363,11 +363,27 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
   const pendingRequests = teamRequests.filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING');
   const hasPhoto = !!(player.photoUrl || player.photo);
 
+  // Profile field completeness (excludes bio & highlight video)
+  const profileFields = [
+    player.firstName || player.firstName,
+    player.lastName || player.lastName,
+    player.position,
+    player.height,
+    player.weight,
+    player.city,
+    player.provinceState || player.province,
+    player.number || player.jerseyNumber,
+    player.dob,
+    player.gender,
+  ];
+  const profileComplete = profileFields.every(f => !!f);
+
   // Profile completion
   const completionChecks = [
     { label: t('player.check_team') || 'Team joined', done: !!teamName },
     { label: t('player.check_verified') || 'Card verified', done: !!isVerified },
     { label: t('player.check_photo') || 'Photo uploaded', done: hasPhoto },
+    { label: t('player.check_profile') || 'Profile complete', done: profileComplete },
     { label: t('player.check_event') || 'Event registered', done: hasRegistrations },
   ];
   const completionPct = Math.round((completionChecks.filter(c => c.done).length / completionChecks.length) * 100);
@@ -395,6 +411,13 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
       color: 'yellow' as const,
       action: () => onNavigate('settings'),
     },
+    !profileComplete && {
+      icon: User,
+      title: t('player.next_profile') || 'Complete Profile',
+      desc: t('player.next_profile_desc') || 'Fill in your details — position, height, weight, city, and more.',
+      color: 'green' as const,
+      action: () => onNavigate('settings'),
+    },
     !hasRegistrations && {
       icon: Calendar,
       title: t('player.next_register') || 'Register for Event',
@@ -402,13 +425,14 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
       color: 'pink' as const,
       action: () => onNavigate('events'),
     },
-  ].filter(Boolean) as { icon: React.ElementType; title: string; desc: string; color: 'amber' | 'blue' | 'yellow' | 'pink'; action: () => void }[];
+  ].filter(Boolean) as { icon: React.ElementType; title: string; desc: string; color: 'amber' | 'blue' | 'yellow' | 'pink' | 'green'; action: () => void }[];
 
   const colorMap = {
     amber: { bg: 'bg-amber-500/8', border: 'border-amber-500/20', text: 'text-amber-400', iconBg: 'bg-amber-500/10' },
     blue: { bg: 'bg-blue-500/8', border: 'border-blue-500/20', text: 'text-blue-400', iconBg: 'bg-blue-500/10' },
     yellow: { bg: 'bg-yellow-500/8', border: 'border-yellow-500/20', text: 'text-yellow-500', iconBg: 'bg-yellow-500/10' },
     pink: { bg: 'bg-pink-500/8', border: 'border-pink-500/20', text: 'text-pink-400', iconBg: 'bg-pink-500/10' },
+    green: { bg: 'bg-emerald-500/8', border: 'border-emerald-500/20', text: 'text-emerald-400', iconBg: 'bg-emerald-500/10' },
   };
 
   return (
