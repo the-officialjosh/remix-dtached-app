@@ -126,15 +126,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.teaminfo_desc',
     placement: 'bottom',
   },
-  // 3  Invite hero — may auto-skip if not visible (roster > 0)
-  {
-    id: 'coach-invite-hero',
-    targetSelector: '[data-tour="coach-invite-hero"]',
-    titleKey: 'onboarding.coach.invite_hero_title',
-    descriptionKey: 'onboarding.coach.invite_hero_desc',
-    placement: 'bottom',
-  },
-  // 4  Roster intelligence
+  // 3  Roster intelligence
   {
     id: 'coach-rosterintel',
     targetSelector: '[data-tour="coach-rosterintel"]',
