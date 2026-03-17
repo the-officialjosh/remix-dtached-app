@@ -80,14 +80,8 @@ export default function PlayerDashboard() {
         let teamData = null;
         const teamName = playerData?.teamName;
         if (teamName) {
-          const [teams7v7Res, teamsFlagRes] = await Promise.all([
-            fetch(`${API}/teams?type=7v7`),
-            fetch(`${API}/teams?type=Flag`),
-          ]);
-          const teams7v7 = teams7v7Res.ok ? await teams7v7Res.json() : [];
-          const teamsFlag = teamsFlagRes.ok ? await teamsFlagRes.json() : [];
-          const allTeams = [...teams7v7, ...teamsFlag];
-          teamData = allTeams.find((team: Team) => team.name === teamName) || null;
+          const teamRes = await fetch(`${API}/players/my-team`, { headers: { Authorization: `Bearer ${token}` } });
+          teamData = teamRes.ok ? await teamRes.json() : null;
         }
 
         if (cancelled) return;

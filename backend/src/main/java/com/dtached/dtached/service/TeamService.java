@@ -33,7 +33,8 @@ public class TeamService {
     @Cacheable(value = "teams", key = "#type")
     public List<TeamDTO> getTeamsByType(String type) {
         List<TeamDTO> teams = teamMapper.toDTOList(teamRepository.findByType(type));
-        teams.forEach(this::enrichRosterDivisions);
+        // Strip roster from public endpoint — roster is private to team members
+        teams.forEach(t -> t.setRoster(null));
         return teams;
     }
 
@@ -180,6 +181,16 @@ public class TeamService {
                 p.setDivisionName(assignments.get(0).getDivision().getName());
             }
         }
+    }
+
+    /**
+     * Map a Team entity to DTO with full roster and division enrichment.
+     * Used by PlayerService for the player's own team endpoint.
+     */
+    public TeamDTO getTeamWithRoster(Team team) {
+        TeamDTO dto = teamMapper.toDTO(team);
+        enrichRosterDivisions(dto);
+        return dto;
     }
 
     /**

@@ -36,6 +36,7 @@ public class PlayerService {
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
     private final TeamRequestRepository teamRequestRepository;
+    private final TeamService teamService;
 
     @Cacheable(value = "leaderboard", key = "#type")
     public List<PlayerDTO> getLeaderboard(String type) {
@@ -111,6 +112,19 @@ public class PlayerService {
                 .orElseThrow(() -> new RuntimeException("No player profile found. Register as a player first."));
 
         return playerMapper.toDTO(player);
+    }
+
+    /**
+     * Get the authenticated player's own team details (with roster + divisions).
+     * Returns null if the player is not on a team.
+     */
+    public com.dtached.dtached.dto.TeamDTO getMyTeam(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Player player = playerRepository.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("No player profile found"));
+        if (player.getTeam() == null) return null;
+        return teamService.getTeamWithRoster(player.getTeam());
     }
 
     public PlayerDTO getPlayerByTag(String tag) {
