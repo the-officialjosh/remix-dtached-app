@@ -59,7 +59,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     return diffDays < 7;
   })();
 
-  const showTutorialBanner = isNewUser && !tutorialDismissed;
+  const showTutorialBanner = isNewUser && !tutorialDismissed && !isAdmin;
 
   const dismissTutorial = () => {
     localStorage.setItem(tutorialDismissKey, 'true');
