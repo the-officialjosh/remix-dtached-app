@@ -1,11 +1,12 @@
 import type { PaymentTier } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, type LucideIcon } from 'lucide-react';
+import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, HelpCircle, type LucideIcon } from 'lucide-react';
 import { api } from '../../lib/apiService';
 
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import SecuritySettings from '../shared/SecuritySettings';
+import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 import { useToast } from '../../hooks/useToast';
 
 /* ─── Reusable sub-components (top-level to avoid re-mount on parent re-render) ─── */
@@ -54,6 +55,7 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
 export default function AdminSettings() {
   const { t } = useLanguage();
   const { user, token, refreshUser, changePassword } = useAuth();
+  const { replayTour, state: onboardingState } = useOnboarding();
   const { showToast, ToastOverlay } = useToast();
 
   // ─── Account / Profile ───
@@ -287,6 +289,29 @@ export default function AdminSettings() {
 
       {/* ─── Section: Two-Factor Auth & Passkeys ─── */}
       <SecuritySettings />
+
+      {/* ─── Replay Tutorial ─── */}
+      <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
+        <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-zinc-400">
+              {onboardingState.status === 'completed'
+                ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
+                : onboardingState.status === 'skipped'
+                  ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
+                  : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
+            </p>
+          </div>
+          <button
+            onClick={replayTour}
+            className="px-5 py-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all flex items-center gap-2"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            {t('onboarding.start_tour')}
+          </button>
+        </div>
+      </section>
 
       {/* ─── Section 1: Platform Configuration ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
