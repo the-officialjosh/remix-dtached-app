@@ -30,6 +30,8 @@ class PlayerServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private TeamRepository teamRepository;
     @Mock private TeamRequestRepository teamRequestRepository;
+    @Mock private TeamService teamService;
+    @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
     @InjectMocks private PlayerService playerService;
 
