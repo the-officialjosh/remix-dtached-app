@@ -1045,6 +1045,7 @@ const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'AT
 function SettingsTab({ player, token, onRefresh }: { player: Player; token: string | null; onRefresh: () => void }) {
   const { user, refreshUser, changePassword } = useAuth();
   const { t } = useLanguage();
+  const { replayTour, state: onboardingState } = useOnboarding();
   const [form, setForm] = useState({
     firstName: player?.firstName || user?.firstName || '',
     lastName: player?.lastName || user?.lastName || '',
@@ -1492,6 +1493,32 @@ function SettingsTab({ player, token, onRefresh }: { player: Player; token: stri
 
         {/* ─── Section: Two-Factor Auth & Passkeys ─── */}
         <SecuritySettings />
+
+        {/* ─── Section: Replay Tutorial ─── */}
+        <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-4">
+          <SectionHeader icon={Sparkles} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
+          <div className="flex items-center justify-between">
+            <div className="text-xs text-zinc-400">
+              {onboardingState.status === 'completed' && (
+                <span className="flex items-center gap-1.5 text-green-400">
+                  <CheckCircle className="w-3.5 h-3.5" /> {t('onboarding.finish')}
+                </span>
+              )}
+              {onboardingState.status === 'skipped' && (
+                <span className="text-zinc-500">{t('onboarding.skip')}</span>
+              )}
+              {(onboardingState.status === 'never_started' || onboardingState.status === 'in_progress') && (
+                <span className="text-yellow-500">{t('onboarding.start_tour')}</span>
+              )}
+            </div>
+            <button
+              onClick={replayTour}
+              className="flex items-center gap-2 px-4 py-2 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-xs font-bold text-yellow-500 hover:bg-yellow-500/20 transition-all"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> {t('onboarding.replay')}
+            </button>
+          </div>
+        </section>
 
         {/* ─── Section: Notifications ─── */}
         <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
