@@ -434,7 +434,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
             </div>
 
             {/* Card Status — only shown when verified (unverified state is covered by Next Steps) */}
-            {isVerified && (
+            {!!isVerified && (
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold bg-green-500/8 border-green-500/20 text-green-400">
                 <Shield className="w-3 h-3 shrink-0" />
                 {t('player.card_active') || 'Verified'}
@@ -456,7 +456,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
                 ? "bg-green-500/8 border-green-500/20 text-green-400"
                 : completionPct >= 50
                   ? "bg-yellow-500/8 border-yellow-500/20 text-yellow-500"
-                  : "bg-zinc-800/60 border-zinc-700/40 text-zinc-400"
+                  : "bg-zinc-800 border-zinc-700 text-zinc-400"
             )}>
               <Sparkles className="w-3 h-3 shrink-0" />
               {completionPct}%
