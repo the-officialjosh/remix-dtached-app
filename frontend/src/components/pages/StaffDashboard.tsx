@@ -47,9 +47,9 @@ export default function StaffDashboard() {
       ],
     },
     {
-      label: 'Account',
+      label: t('staff.nav_account'),
       items: [
-        { key: 'settings' as StaffTab, label: 'Settings', icon: Settings },
+        { key: 'settings' as StaffTab, label: t('staff.settings'), icon: Settings },
       ],
     },
   ];
@@ -69,20 +69,20 @@ export default function StaffDashboard() {
 
   // ─── Permission Matrix Data ───
   const permissions = [
-    { action: 'View platform statistics', allowed: true },
-    { action: 'View all players, teams, games', allowed: true },
-    { action: 'Verify player identity', allowed: true },
-    { action: 'View coach applications', allowed: true },
-    { action: 'View recent registrations', allowed: true },
-    { action: 'Update livestream URLs & scores', allowed: true },
-    { action: 'Upload media (photos/videos)', allowed: true },
-    { action: 'Create or delete teams', allowed: false },
-    { action: 'Approve/reject coach applications', allowed: false },
-    { action: 'Edit or delete players', allowed: false },
-    { action: 'Manage user roles', allowed: false },
-    { action: 'Access platform settings', allowed: false },
-    { action: 'Manage events or payments', allowed: false },
-    { action: 'Delete any resource', allowed: false },
+    { action: t('staff.perm.view_stats'), allowed: true },
+    { action: t('staff.perm.view_all'), allowed: true },
+    { action: t('staff.perm.verify_player'), allowed: true },
+    { action: t('staff.perm.view_coach_apps'), allowed: true },
+    { action: t('staff.perm.view_registrations'), allowed: true },
+    { action: t('staff.perm.update_livestream'), allowed: true },
+    { action: t('staff.perm.upload_media'), allowed: true },
+    { action: t('staff.perm.create_teams'), allowed: false },
+    { action: t('staff.perm.approve_coaches'), allowed: false },
+    { action: t('staff.perm.edit_players'), allowed: false },
+    { action: t('staff.perm.manage_roles'), allowed: false },
+    { action: t('staff.perm.access_settings'), allowed: false },
+    { action: t('staff.perm.manage_events'), allowed: false },
+    { action: t('staff.perm.delete_resources'), allowed: false },
   ];
 
   const headers = { Authorization: `Bearer ${token}` };
@@ -121,7 +121,7 @@ export default function StaffDashboard() {
       {ToastOverlay}
 
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
+      <div data-tour="staff-header" className="flex items-center justify-between flex-wrap gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
         <div className="flex items-center gap-4">
           <h2 className="text-4xl font-black text-white tracking-tighter italic uppercase">{t('staff.console')}</h2>
           <span className="px-3 py-1 bg-cyan-500/10 text-cyan-400 rounded-full text-[10px] font-black uppercase tracking-widest border border-cyan-500/20 inline-flex items-center gap-1">
@@ -160,6 +160,7 @@ export default function StaffDashboard() {
                     return (
                       <button
                         key={item.key}
+                        data-tour={`staff-${item.key}-nav`}
                         onClick={() => { setTab(item.key); setSearch(''); setSidebarOpen(false); }}
                         className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${active ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent'}`}
                       >
@@ -225,7 +226,7 @@ export default function StaffDashboard() {
                         <ShieldCheck className="w-4 h-4 text-amber-400" />
                         <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.unverified_players')}</h4>
                       </div>
-                      <button onClick={() => setTab('players')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">View All <ArrowRight className="w-3 h-3" /></button>
+                      <button onClick={() => setTab('players')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">{t('common.view_all')} <ArrowRight className="w-3 h-3" /></button>
                     </div>
                     <div className="space-y-0.5">
                       {players.filter((p: { isVerified?: boolean }) => !p.isVerified).slice(0, 5).map((p: { id: number; firstName?: string; lastName?: string; team?: string; position?: string; isVerified?: boolean }) => (
@@ -329,7 +330,7 @@ export default function StaffDashboard() {
 
           {/* Access Level — compact two-column instead of full permission matrix */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
-            <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+            <div data-tour="staff-permissions" className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <ShieldCheck className="w-4 h-4 text-cyan-400" />
                 <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.permission_model')}</h4>

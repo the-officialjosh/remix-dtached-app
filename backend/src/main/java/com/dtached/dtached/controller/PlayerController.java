@@ -3,6 +3,7 @@ package com.dtached.dtached.controller;
 import com.dtached.dtached.dto.PlayerDTO;
 import com.dtached.dtached.dto.PlayerRegistrationRequest;
 import com.dtached.dtached.dto.PlayerSummaryDTO;
+import com.dtached.dtached.dto.TeamDTO;
 import com.dtached.dtached.service.PlayerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,16 @@ public class PlayerController {
     @GetMapping("/me")
     public ResponseEntity<PlayerDTO> getMyPlayer(Authentication authentication) {
         return ResponseEntity.ok(playerService.getMyPlayer(authentication.getName()));
+    }
+
+    /**
+     * Get the authenticated player's own team with roster + division data.
+     */
+    @GetMapping("/my-team")
+    public ResponseEntity<TeamDTO> getMyTeam(Authentication authentication) {
+        TeamDTO team = playerService.getMyTeam(authentication.getName());
+        if (team == null) return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(team);
     }
 
     /**

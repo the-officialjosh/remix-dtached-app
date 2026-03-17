@@ -122,9 +122,60 @@ public class MembershipController {
         return ResponseEntity.ok(membershipService.getManagedDivisions(staff.getId()));
     }
 
+    @SuppressWarnings("unchecked")
+    @PutMapping("/coach/managed-divisions")
+    public ResponseEntity<?> updateManagedDivisions(Authentication auth, @RequestBody Map<String, Object> body) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Long teamId = Long.valueOf(body.get("teamId").toString());
+        List<Long> divisionIds = ((List<Number>) body.getOrDefault("divisionIds", List.of()))
+                .stream().map(Number::longValue).toList();
+        var staff = teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
+                .orElseThrow(() -> new RuntimeException("Not staff on this team"));
+        var updated = membershipService.updateManagedDivisions(staff.getId(), divisionIds);
+        return ResponseEntity.ok(updated.stream()
+                .map(d -> Map.of("id", d.getId(), "name", d.getName()))
+                .toList());
+    }
+
     @GetMapping("/divisions/{divisionId}/players")
     public ResponseEntity<?> getPlayersInDivision(@PathVariable Long divisionId) {
         return ResponseEntity.ok(membershipService.getPlayersInDivision(divisionId));
+    }
+
+    @GetMapping("/divisions/{divisionId}/coaches")
+    public ResponseEntity<?> getCoachesForDivision(@PathVariable Long divisionId) {
+        return ResponseEntity.ok(membershipService.getCoachesForDivision(divisionId));
+    }
+
+    @SuppressWarnings("unchecked")
+    @PutMapping("/staff/{staffId}/managed-divisions")
+    public ResponseEntity<?> updateStaffManagedDivisions(
+            @PathVariable Long staffId,
+            @RequestBody Map<String, Object> body
+    ) {
+        List<Long> divisionIds = ((List<Number>) body.getOrDefault("divisionIds", List.of()))
+                .stream().map(Number::longValue).toList();
+        membershipService.updateManagedDivisions(staffId, divisionIds);
+        return ResponseEntity.ok(Map.of("message", "Staff divisions updated"));
+    }
+
+    @GetMapping("/staff/{staffId}/managed-divisions")
+    public ResponseEntity<?> getStaffManagedDivisions(@PathVariable Long staffId) {
+        return ResponseEntity.ok(membershipService.getManagedDivisions(staffId));
+    }
+
+    // ─── Player Division Reassignment ────────────────────────────
+
+    @PutMapping("/players/{playerId}/division")
+    public ResponseEntity<?> reassignPlayerDivision(
+            @PathVariable Long playerId,
+            @RequestBody Map<String, Long> body
+    ) {
+        Long divisionId = body.get("divisionId");
+        if (divisionId == null) throw new IllegalArgumentException("divisionId is required");
+        membershipService.reassignPlayerDivision(playerId, divisionId);
+        return ResponseEntity.ok(Map.of("message", "Player reassigned to division"));
     }
 
     // ─── Player Card ────────────────────────────────────────────

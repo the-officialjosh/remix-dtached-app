@@ -70,7 +70,7 @@ describe('LoginPage', () => {
 
   it('should render Google login button', () => {
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
-    expect(screen.getByText('Continue with Google')).toBeTruthy();
+    expect(screen.getByText('auth.google_signin')).toBeTruthy();
   });
 
   it('should render register link', () => {
@@ -146,7 +146,7 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByText('auth.sign_in'));
 
     await waitFor(() => {
-      expect(screen.getByText('Two-Factor Auth')).toBeTruthy();
+      expect(screen.getByText('auth.2fa_title')).toBeTruthy();
       expect(screen.getByPlaceholderText('000000')).toBeTruthy();
     });
   });
@@ -163,8 +163,8 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByText('auth.sign_in'));
 
-    await waitFor(() => screen.getByText('Verify'));
-    expect(screen.getByText('Verify')).toBeDisabled();
+    await waitFor(() => screen.getByText('auth.2fa_verify'));
+    expect(screen.getByText('auth.2fa_verify')).toBeDisabled();
   });
 
   it('should go back from 2FA to login', async () => {
@@ -179,8 +179,8 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByText('auth.sign_in'));
 
-    await waitFor(() => screen.getByText('Back to login'));
-    fireEvent.click(screen.getByText('Back to login'));
+    await waitFor(() => screen.getByText('auth.2fa_back'));
+    fireEvent.click(screen.getByText('auth.2fa_back'));
 
     await waitFor(() => {
       expect(screen.getByText('auth.welcome_back')).toBeTruthy();
@@ -210,7 +210,7 @@ describe('LoginPage', () => {
     mockSocialLogin.mockResolvedValue(undefined);
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
-    fireEvent.click(screen.getByText('Continue with Google'));
+    fireEvent.click(screen.getByText('auth.google_signin'));
 
     await waitFor(() => {
       expect(mockSocialLogin).toHaveBeenCalledWith('google');

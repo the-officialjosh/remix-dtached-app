@@ -1,9 +1,7 @@
 package com.dtached.dtached.controller;
 
-import com.dtached.dtached.model.Payment;
 import com.dtached.dtached.model.PricingTier;
 import com.dtached.dtached.service.PaymentService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stripe.exception.StripeException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +26,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PaymentControllerTest {
 
     private MockMvc mockMvc;
-    private final ObjectMapper objectMapper = new ObjectMapper();
     private static final UsernamePasswordAuthenticationToken PLAYER_AUTH =
             new UsernamePasswordAuthenticationToken("player@test.com", null, List.of());
     private static final UsernamePasswordAuthenticationToken COACH_AUTH =

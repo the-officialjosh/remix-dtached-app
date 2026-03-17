@@ -84,8 +84,42 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   return (
     <div className="space-y-6">
 
+      {/* ── First-time Invite Hero (empty roster) ── */}
+      {rosterCount === 0 && (
+        <motion.div
+          data-tour="coach-invite-hero"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative overflow-hidden rounded-2xl border border-yellow-500/20 bg-gradient-to-br from-yellow-500/10 via-zinc-900 to-zinc-900 p-6 sm:p-8"
+        >
+          <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+            <div className="w-14 h-14 rounded-2xl bg-yellow-500/15 border border-yellow-500/20 flex items-center justify-center flex-shrink-0">
+              <UserPlus className="w-7 h-7 text-yellow-500" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="text-base font-black text-white uppercase tracking-tight">
+                Start Building Your Roster
+              </h3>
+              <p className="text-xs text-zinc-400 mt-1 leading-relaxed max-w-md">
+                Your team is approved! Invite players into your divisions using invite codes or search by player tag.
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigate('divisions')}
+              className="flex items-center gap-2 px-6 py-3 bg-yellow-500 text-black font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all whitespace-nowrap"
+            >
+              <UserPlus className="w-4 h-4" />
+              Invite Players
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+          {/* Decorative glow */}
+          <div className="absolute -top-12 -right-12 w-40 h-40 bg-yellow-500/5 rounded-full blur-3xl" />
+        </motion.div>
+      )}
+
       {/* Stats Grid — 4 columns */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <motion.div data-tour="coach-stats" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: 'Roster', value: rosterCount, icon: Users, color: 'text-blue-400', accent: 'bg-blue-500/8 border-blue-500/15' },
           { label: 'Pending', value: pendingJoins.length, icon: UserPlus, color: 'text-yellow-500', accent: 'bg-yellow-500/8 border-yellow-500/15' },
@@ -97,62 +131,61 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05, duration: 0.35 }}
-            className={cn("rounded-2xl border p-5", stat.accent)}
+            className={cn("rounded-2xl border p-3 md:p-5", stat.accent)}
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", `${stat.accent.split(' ')[0]}`)}>
-                <stat.icon className={cn("w-5 h-5", stat.color)} />
+            <div className="flex items-center justify-between mb-2 md:mb-3">
+              <div className={cn("w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center", `${stat.accent.split(' ')[0]}`)}>
+                <stat.icon className={cn("w-4 h-4 md:w-5 md:h-5", stat.color)} />
               </div>
             </div>
-            <p className="text-3xl font-black text-white tracking-tight">{stat.value}</p>
+            <p className="text-2xl md:text-3xl font-black text-white tracking-tight">{stat.value}</p>
             <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{stat.label}</p>
           </motion.div>
         ))}
       </motion.div>
 
-      {/* Quick Info Row */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-        className="flex flex-wrap gap-3 items-center"
+      {/* Quick Info + Alerts — single row */}
+      <motion.div data-tour="coach-teaminfo" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+        className="flex flex-wrap gap-2 items-center"
       >
         <InfoPill label="Team Tag" value={team.teamTag || '—'} mono />
-        <InfoPill label="Division" value={divEntries.length > 0 ? divEntries.map(([d]) => d).join(', ') : (team.division || 'N/A')} />
         <InfoPill label="Location" value={[team.city, team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
+        {/* Alerts inline */}
+        <span data-tour="coach-alerts" className="contents">
+          {alerts.length > 0 ? alerts.map((alert, i) => {
+            const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
+            const Wrapper = alert.tab ? 'button' : 'div';
+            return (
+              <Wrapper
+                key={i}
+                onClick={alert.tab ? () => onNavigate(alert.tab!) : undefined}
+                className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all", s.bg, s.border, s.text, alert.tab && "hover:brightness-125 cursor-pointer")}
+              >
+                <alert.icon className="w-3 h-3" />
+                {alert.text}
+              </Wrapper>
+            );
+          }) : (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-green-500/5 border-green-500/20 text-[10px] text-green-400 font-bold">
+              <CheckCircle className="w-3 h-3" />
+              All clear
+            </div>
+          )}
+        </span>
+        {/* Invite Players — primary CTA, last in row */}
         <button
           onClick={() => onNavigate('divisions')}
-          className="text-[10px] text-yellow-500 font-bold uppercase tracking-widest hover:text-yellow-400 transition-colors flex items-center gap-1"
+          className="ml-auto flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/20"
         >
-          Invite Codes & Divisions <ArrowRight className="w-3 h-3" />
+          <UserPlus className="w-3.5 h-3.5" />
+          Invite Players
+          <ArrowRight className="w-3 h-3" />
         </button>
-      </motion.div>
-
-      {/* Alerts — compact inline chips */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-        className="flex flex-wrap gap-2"
-      >
-        {alerts.length > 0 ? alerts.map((alert, i) => {
-          const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
-          const Wrapper = alert.tab ? 'button' : 'div';
-          return (
-            <Wrapper
-              key={i}
-              onClick={alert.tab ? () => onNavigate(alert.tab!) : undefined}
-              className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-all", s.bg, s.border, s.text, alert.tab && "hover:brightness-125 cursor-pointer")}
-            >
-              <alert.icon className="w-3 h-3" />
-              {alert.text}
-            </Wrapper>
-          );
-        }) : (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-green-500/5 border-green-500/20 text-[11px] text-green-400 font-bold">
-            <CheckCircle className="w-3 h-3" />
-            All clear — no items need attention
-          </div>
-        )}
       </motion.div>
 
       {/* Roster Intelligence — single full-width panel */}
       {rosterCount > 0 && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <motion.div data-tour="coach-rosterintel" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
           <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
             <div className="flex items-center gap-2 mb-5">
               <TrendingUp className="w-4 h-4 text-blue-400" />
@@ -286,7 +319,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
       </div>
 
       {/* Quick Actions */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+      <motion.div data-tour="coach-quickactions" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
         <div className="flex flex-wrap gap-2 pt-2">
           {[
             { label: 'View Roster', icon: Users, color: 'text-blue-400', tab: 'roster' },

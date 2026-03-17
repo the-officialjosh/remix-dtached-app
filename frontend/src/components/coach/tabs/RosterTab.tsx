@@ -1,5 +1,5 @@
 import type { Team, Player, TeamStaffMember } from '../../../types';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
@@ -21,6 +21,27 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
   const { showToast, ToastOverlay } = useToast();
   const [confirmLock, setConfirmLock] = useState(false);
   const [confirmReleaseId, setConfirmReleaseId] = useState<number | null>(null);
+
+  // Division reassignment
+  const [divisions, setDivisions] = useState<{ id: number; name: string }[]>([]);
+  useEffect(() => {
+    if (!token || !team?.id) return;
+    fetch(`${API}/teams/${team.id}/divisions`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : [])
+      .then((d: { id: number; name: string }[]) => setDivisions(d))
+      .catch(() => {});
+  }, [team?.id, token]);
+
+  const reassignDivision = async (playerId: number, divisionId: number) => {
+    try {
+      const res = await fetch(`${API}/players/${playerId}/division`, {
+        method: 'PUT', headers: authJson,
+        body: JSON.stringify({ divisionId }),
+      });
+      if (res.ok) { showToast('Division updated'); onUpdate(); }
+      else showToast('Failed to reassign', 'error');
+    } catch { showToast('Network error', 'error'); }
+  };
 
   const toggleRosterLock = async () => {
     const endpoint = isLocked ? 'unlock' : 'lock';
@@ -185,9 +206,20 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                       <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || p.player_tag || ''}</span>
                     </td>
 
-                    {/* Division */}
+                    {/* Division — dropdown for reassignment */}
                     <td className="px-4 py-3">
-                      <span className="text-xs text-zinc-300">{p.divisionName || p.division_name || '—'}</span>
+                      {divisions.length > 0 ? (
+                        <select
+                          value={divisions.find(d => d.name === (p.divisionName || p.division_name))?.id || ''}
+                          onChange={e => { if (e.target.value) reassignDivision(p.id, Number(e.target.value)); }}
+                          className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24 appearance-none cursor-pointer"
+                        >
+                          <option value="">—</option>
+                          {divisions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-zinc-300">{p.divisionName || p.division_name || '—'}</span>
+                      )}
                     </td>
 
                     {/* Position — shows teamPosition (coach-assigned) with fallback to self-declared */}

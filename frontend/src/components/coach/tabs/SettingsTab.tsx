@@ -1,10 +1,12 @@
 import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
-import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers } from 'lucide-react';
+import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
 import { formatRole } from '../../../lib/utils';
 import SecuritySettings from '../../shared/SecuritySettings';
+import { useOnboarding } from '../../../lib/onboarding/useOnboarding';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 /* ─── Shared UI Components ─── */
 const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) => (
@@ -114,38 +116,262 @@ function ProfileSection({ user, token, onSaved }: { user: { firstName?: string; 
   );
 }
 
-/* ─── Managed Divisions ─── */
+/* ─── Managed Divisions (Toggleable with player guards) ─── */
 function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: string | null }) {
-  const [divs, setDivs] = useState<{ id: number; name: string }[]>([]);
+  const [allDivs, setAllDivs] = useState<{ id: number; name: string }[]>([]);
+  const [managedIds, setManagedIds] = useState<Set<number>>(new Set());
+  const [playerCounts, setPlayerCounts] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+  const [blockedDiv, setBlockedDiv] = useState<{ id: number; name: string; count: number } | null>(null);
 
   useEffect(() => {
     if (!token || !teamId) return;
-    fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(r => r.ok ? r.json() : [])
-      .then((data: { id: number; name: string }[]) => setDivs(data))
-      .catch(() => setDivs([]))
-      .finally(() => setLoading(false));
+    setLoading(true);
+    Promise.all([
+      fetch(`${API}/teams/${teamId}/divisions`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.ok ? r.json() : []),
+      fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.ok ? r.json() : []),
+    ]).then(async ([all, managed]: [{ id: number; name: string }[], { id: number; name: string }[]]) => {
+      setAllDivs(all);
+      setManagedIds(new Set(managed.map(d => d.id)));
+      // Fetch player counts for each division
+      const counts: Record<number, number> = {};
+      await Promise.all(all.map(async (d: { id: number; name: string }) => {
+        try {
+          const r = await fetch(`${API}/divisions/${d.id}/players`, { headers: { Authorization: `Bearer ${token}` } });
+          const players = r.ok ? await r.json() : [];
+          counts[d.id] = Array.isArray(players) ? players.length : 0;
+        } catch { counts[d.id] = 0; }
+      }));
+      setPlayerCounts(counts);
+    }).catch(() => {}).finally(() => setLoading(false));
   }, [teamId, token]);
+
+  const toggle = (div: { id: number; name: string }) => {
+    const isCurrentlyOn = managedIds.has(div.id);
+    if (isCurrentlyOn && (playerCounts[div.id] || 0) > 0) {
+      // Block — show warning
+      setBlockedDiv({ id: div.id, name: div.name, count: playerCounts[div.id] });
+      return;
+    }
+    setBlockedDiv(null);
+    setManagedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(div.id)) next.delete(div.id);
+      else next.add(div.id);
+      return next;
+    });
+    setSaved(false);
+  };
+
+  const save = async () => {
+    if (!token) return;
+    setSaving(true); setSaved(false); setError('');
+    try {
+      const res = await fetch(`${API}/coach/managed-divisions`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ teamId, divisionIds: Array.from(managedIds) }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || 'Failed to save');
+      }
+      setSaved(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-      <SectionHeader icon={Layers} title="My Divisions" desc="Divisions you manage on this team" />
+      <SectionHeader icon={Layers} title="My Divisions" desc="Select which divisions you manage" />
       {loading ? (
         <p className="text-xs text-zinc-500 animate-pulse">Loading...</p>
-      ) : divs.length === 0 ? (
-        <p className="text-xs text-zinc-500">No divisions assigned. Head coaches see all divisions by default.</p>
+      ) : allDivs.length === 0 ? (
+        <p className="text-xs text-zinc-500">No divisions created for this team yet.</p>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          {divs.map(d => (
-            <span key={d.id} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-yellow-500/10 border-yellow-500/20 text-xs text-yellow-500 font-bold uppercase tracking-wider">
-              {d.name}
-            </span>
-          ))}
-        </div>
+        <>
+          <div className="flex flex-wrap gap-2">
+            {allDivs.map(d => {
+              const active = managedIds.has(d.id);
+              const count = playerCounts[d.id] || 0;
+              return (
+                <button
+                  key={d.id}
+                  onClick={() => toggle(d)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${
+                    active
+                      ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500'
+                      : 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
+                  }`}
+                >
+                  {d.name}
+                  {count > 0 && (
+                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                      active ? 'bg-yellow-500/20 text-yellow-400' : 'bg-zinc-700 text-zinc-400'
+                    }`}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Blocked warning */}
+          {blockedDiv && (
+            <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
+              <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+              <div className="text-xs text-red-400">
+                <p className="font-bold">Cannot disable {blockedDiv.name}</p>
+                <p className="mt-1 text-red-400/80">
+                  {blockedDiv.count} player{blockedDiv.count !== 1 ? 's' : ''} assigned to this division.
+                  Move them to another division in the <span className="font-bold">Roster</span> tab before disabling.
+                </p>
+                <button onClick={() => setBlockedDiv(null)} className="mt-2 text-[10px] text-red-400 underline">Dismiss</button>
+              </div>
+            </div>
+          )}
+
+          {error && <ErrorBanner message={error} />}
+          {saved && <SuccessBanner message="Division preferences saved." />}
+          <button
+            onClick={save}
+            disabled={saving}
+            className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+          >
+            <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Divisions'}
+          </button>
+        </>
       )}
+    </section>
+  );
+}
+
+/* ─── Staff Division Assignments (Accordion per coach) ─── */
+function StaffDivisionManager({ teamId, token }: { teamId: number; token: string | null }) {
+  const [staff, setStaff] = useState<{ id: number; firstName: string; lastName: string; role: string }[]>([]);
+  const [allDivs, setAllDivs] = useState<{ id: number; name: string }[]>([]);
+  const [staffDivs, setStaffDivs] = useState<Record<number, Set<number>>>({});
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!token || !teamId) return;
+    setLoading(true);
+    Promise.all([
+      fetch(`${API}/my/team/staff`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.ok ? r.json() : []),
+      fetch(`${API}/teams/${teamId}/divisions`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.ok ? r.json() : []),
+    ]).then(async ([staffData, divData]: [Record<string, unknown>[], { id: number; name: string }[]]) => {
+      setAllDivs(divData);
+      const parsed = staffData.map((s: Record<string, unknown>) => ({
+        id: s.id as number,
+        firstName: (s.firstName || '') as string,
+        lastName: (s.lastName || '') as string,
+        role: (s.role || 'COACH') as string,
+      }));
+      setStaff(parsed);
+
+      // Fetch managed divisions per staff member
+      const map: Record<number, Set<number>> = {};
+      await Promise.all(parsed.map(async (s) => {
+        try {
+          const r = await fetch(`${API}/staff/${s.id}/managed-divisions`, { headers: { Authorization: `Bearer ${token}` } });
+          const divs: { id: number }[] = r.ok ? await r.json() : [];
+          map[s.id] = new Set(divs.map(d => d.id));
+        } catch { map[s.id] = new Set(); }
+      }));
+      setStaffDivs(map);
+    }).catch(() => {}).finally(() => setLoading(false));
+  }, [teamId, token]);
+
+  const toggleDiv = async (staffId: number, divId: number) => {
+    const current = staffDivs[staffId] || new Set();
+    const next = new Set(current);
+    if (next.has(divId)) next.delete(divId);
+    else next.add(divId);
+
+    setStaffDivs(prev => ({ ...prev, [staffId]: next }));
+    setSavingId(staffId);
+
+    try {
+      await fetch(`${API}/staff/${staffId}/managed-divisions`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ divisionIds: Array.from(next) }),
+      });
+    } catch { /* revert on error would be ideal, but keeping simple */ }
+    setSavingId(null);
+  };
+
+  if (loading) return null;
+  if (staff.length === 0) return null;
+
+  return (
+    <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+      <SectionHeader icon={Users} title="Staff Division Assignments" desc="Assign divisions to each coach" />
+      <div className="space-y-2">
+        {staff.map(s => {
+          const isExpanded = expandedId === s.id;
+          const managed = staffDivs[s.id] || new Set();
+          const roleLabel = s.role.replace(/_/g, ' ');
+          return (
+            <div key={s.id} className="border border-zinc-700/50 rounded-xl overflow-hidden">
+              <button
+                onClick={() => setExpandedId(isExpanded ? null : s.id)}
+                className="w-full flex items-center gap-3 px-4 py-3 bg-zinc-800/30 hover:bg-zinc-800/50 transition-colors text-left"
+              >
+                <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center text-[10px] font-bold text-zinc-300">
+                  {s.firstName?.[0]}{s.lastName?.[0]}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-white truncate">{s.firstName} {s.lastName}</p>
+                  <p className="text-[9px] text-zinc-500 uppercase tracking-widest">{roleLabel}</p>
+                </div>
+                <span className="text-[9px] text-zinc-500 shrink-0">{managed.size} div{managed.size !== 1 ? 's' : ''}</span>
+                {isExpanded
+                  ? <ChevronDown className="w-4 h-4 text-yellow-500 shrink-0" />
+                  : <ChevronRight className="w-4 h-4 text-zinc-600 shrink-0" />}
+              </button>
+
+              {isExpanded && (
+                <div className="px-4 py-3 bg-zinc-900/50 border-t border-zinc-700/30 space-y-2">
+                  <p className="text-[10px] text-zinc-500">Toggle divisions this coach manages:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {allDivs.map(d => {
+                      const isOn = managed.has(d.id);
+                      return (
+                        <button
+                          key={d.id}
+                          onClick={() => toggleDiv(s.id, d.id)}
+                          disabled={savingId === s.id}
+                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-all disabled:opacity-50 ${
+                            isOn
+                              ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500'
+                              : 'bg-zinc-800 border-zinc-700 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
+                          }`}
+                        >
+                          {d.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -153,6 +379,8 @@ function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: str
 /* ─── Main Settings Tab ─── */
 export default function SettingsTab({ team }: { team: Team }) {
   const { user, token, refreshUser, changePassword } = useAuth();
+  const { t } = useLanguage();
+  const { replayTour, state: onboardingState } = useOnboarding();
 
   // ─── Notification State ───
   const [notifications, setNotifications] = useState({
@@ -247,6 +475,30 @@ export default function SettingsTab({ team }: { team: Team }) {
 
       {/* ─── Managed Divisions ─── */}
       {team && <ManagedDivisionsSection teamId={team.id} token={token} />}
+      {team && <StaffDivisionManager teamId={team.id} token={token} />}
+
+      {/* ─── Replay Tutorial ─── */}
+      <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
+        <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-zinc-400">
+              {onboardingState.status === 'completed'
+                ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
+                : onboardingState.status === 'skipped'
+                  ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
+                  : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
+            </p>
+          </div>
+          <button
+            onClick={replayTour}
+            className="px-5 py-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all flex items-center gap-2"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            {t('onboarding.start_tour')}
+          </button>
+        </div>
+      </section>
 
       {/* ─── Password ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
@@ -399,7 +651,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
           <h5 className="text-sm font-bold text-white">Transfer Leadership</h5>
         </div>
         <p className="text-xs text-zinc-500">
-          Transfer the Head Coach role to another staff member. You will become an Assistant Coach.
+          Transfer the Head Coach role to another staff member. You will become a Coach.
         </p>
 
         {staffList.length > 0 ? (

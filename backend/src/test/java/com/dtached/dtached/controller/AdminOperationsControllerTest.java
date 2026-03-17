@@ -1,11 +1,6 @@
 package com.dtached.dtached.controller;
 
-import com.dtached.dtached.dto.PlayerInterestDTO;
-import com.dtached.dtached.dto.RosterMovementDTO;
-import com.dtached.dtached.dto.TeamRequestDTO;
 import com.dtached.dtached.model.PlatformSetting;
-import com.dtached.dtached.model.PlayerInterest;
-import com.dtached.dtached.model.RosterMovement;
 import com.dtached.dtached.model.TeamRequest;
 import com.dtached.dtached.model.Player;
 import com.dtached.dtached.model.Team;

@@ -329,6 +329,48 @@ public class MembershipService {
     }
 
     /**
+     * Get coaches assigned to manage a specific division.
+     */
+    public List<Map<String, Object>> getCoachesForDivision(Long divisionId) {
+        return coachDivisionScopeRepository.findByDivisionId(divisionId)
+                .stream()
+                .map(scope -> {
+                    TeamStaff staff = scope.getTeamStaff();
+                    User user = staff.getUser();
+                    Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("staffId", staff.getId());
+                    m.put("name", user != null ? user.getFirstName() + " " + user.getLastName() : "Unknown");
+                    m.put("role", staff.getRole() != null ? staff.getRole().name() : "COACH");
+                    return m;
+                })
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Replace the set of divisions a coach manages.
+     */
+    @Transactional
+    public List<TeamDivision> updateManagedDivisions(Long teamStaffId, List<Long> divisionIds) {
+        coachDivisionScopeRepository.deleteByTeamStaffId(teamStaffId);
+        coachDivisionScopeRepository.flush();
+
+        TeamStaff staff = teamStaffRepository.findById(teamStaffId)
+                .orElseThrow(() -> new RuntimeException("Staff not found"));
+
+        for (Long divId : divisionIds) {
+            TeamDivision div = teamDivisionRepository.findById(divId)
+                    .orElseThrow(() -> new RuntimeException("Division not found: " + divId));
+            coachDivisionScopeRepository.save(CoachDivisionScope.builder()
+                    .teamStaff(staff)
+                    .division(div)
+                    .build());
+        }
+
+        log.info("[DIVISION_SCOPE] Updated managed divisions for teamStaff {} -> {}", teamStaffId, divisionIds);
+        return getManagedDivisions(teamStaffId);
+    }
+
+    /**
      * Regenerate invite codes for a division. Only HEAD_COACH can do this.
      */
     @Transactional
@@ -389,5 +431,31 @@ public class MembershipService {
                     .status(DivisionAssignmentStatus.PENDING)
                     .build());
         }
+    }
+
+    /**
+     * Reassign a player to a different division.
+     * Deactivates current assignments and creates a new ACTIVE one.
+     */
+    @Transactional
+    public void reassignPlayerDivision(Long playerId, Long divisionId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        TeamDivision div = teamDivisionRepository.findById(divisionId)
+                .orElseThrow(() -> new RuntimeException("Division not found"));
+
+        // Deactivate all existing assignments
+        var existing = playerDivisionAssignmentRepository.findByPlayerId(playerId);
+        existing.forEach(da -> da.setStatus(DivisionAssignmentStatus.REMOVED));
+        playerDivisionAssignmentRepository.saveAll(existing);
+
+        // Create new active assignment
+        playerDivisionAssignmentRepository.save(PlayerDivisionAssignment.builder()
+                .player(player)
+                .division(div)
+                .status(DivisionAssignmentStatus.ACTIVE)
+                .build());
+
+        log.info("[DIVISION] Reassigned player {} to division {}", playerId, div.getName());
     }
 }
