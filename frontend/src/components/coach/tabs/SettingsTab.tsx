@@ -477,6 +477,29 @@ export default function SettingsTab({ team }: { team: Team }) {
       {team && <ManagedDivisionsSection teamId={team.id} token={token} />}
       {team && <StaffDivisionManager teamId={team.id} token={token} />}
 
+      {/* ─── Replay Tutorial ─── */}
+      <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
+        <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-zinc-400">
+              {onboardingState.status === 'completed'
+                ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
+                : onboardingState.status === 'skipped'
+                  ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
+                  : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
+            </p>
+          </div>
+          <button
+            onClick={replayTour}
+            className="px-5 py-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all flex items-center gap-2"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            {t('onboarding.start_tour')}
+          </button>
+        </div>
+      </section>
+
       {/* ─── Password ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
         <SectionHeader icon={Lock} title="Password" desc="Update your security credentials" />
@@ -496,29 +519,6 @@ export default function SettingsTab({ team }: { team: Team }) {
 
       {/* ─── Two-Factor Auth & Passkeys ─── */}
       <SecuritySettings />
-
-      {/* ─── Replay Tutorial ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-4">
-        <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-zinc-400">
-              {onboardingState.status === 'completed'
-                ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
-                : onboardingState.status === 'skipped'
-                  ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
-                  : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
-            </p>
-          </div>
-          <button
-            onClick={replayTour}
-            className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all flex items-center gap-2"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            {t('onboarding.start_tour')}
-          </button>
-        </div>
-      </section>
 
       {/* ─── Notifications ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from '../../lib/LanguageContext';
 import {
   HelpCircle, Search, ChevronDown, Users, Shield, Trophy,
-  UserPlus, CreditCard, Calendar, Settings, KeyRound, Mail,
+  UserPlus, CreditCard, Calendar, KeyRound, Mail,
   ClipboardList, ArrowRight,
   type LucideIcon
 } from 'lucide-react';
@@ -56,17 +56,6 @@ const gettingStarted: Record<string, GettingStartedCard[]> = {
         'Manage your roster, divisions, and invite codes from the Divisions tab',
       ],
     },
-    {
-      icon: Settings,
-      title: 'For Admins',
-      description: 'Platform management essentials',
-      accent: 'purple',
-      steps: [
-        'Access the Admin Dashboard from the header when logged in as admin',
-        'Manage teams, users, events, and coach applications from the sidebar',
-        'Use Feature Visibility settings to control what visitors see',
-      ],
-    },
   ],
   fr: [
     {
@@ -89,17 +78,6 @@ const gettingStarted: Record<string, GettingStartedCard[]> = {
         'Postulez en tant qu\'entraîneur via la page Contact ou le formulaire de candidature',
         'Une fois approuvé, connectez-vous et accédez à votre tableau de bord',
         'Gérez votre effectif, divisions et codes d\'invitation depuis l\'onglet Divisions',
-      ],
-    },
-    {
-      icon: Settings,
-      title: 'Pour les administrateurs',
-      description: 'Gestion essentielle de la plateforme',
-      accent: 'purple',
-      steps: [
-        'Accédez au tableau de bord admin depuis l\'en-tête lorsque connecté en tant qu\'admin',
-        'Gérez les équipes, utilisateurs, événements et candidatures depuis la barre latérale',
-        'Utilisez les paramètres de visibilité pour contrôler ce que les visiteurs voient',
       ],
     },
   ],
@@ -127,7 +105,7 @@ const faqData: Record<string, FAQCategory[]> = {
         { q: 'How do I join a team?', a: 'Your coach will give you a division-specific invite code. Go to the Join Team page (or use the link your coach shares) and enter the code. Your request will be sent to the coach for approval.' },
         { q: 'What are divisions?', a: 'Divisions (Elite, 18U, 16U, 14U) are age/skill categories within a team. Each division has its own invite code. You can join multiple divisions if applicable.' },
         { q: 'How do I update my player profile?', a: 'Go to your Dashboard and click on your profile section. You can update your photo, position, jersey number, height, weight, and other details.' },
-        { q: 'Can I be on multiple teams?', a: 'Currently, players are assigned to one team. If you need to transfer, your coach or an admin can initiate a transfer request.' },
+        { q: 'Can I be on multiple teams?', a: 'Currently, players are assigned to one team. If you need to transfer, your coach can initiate a transfer request.' },
         { q: 'How do free agent listings work?', a: 'If you register without a team invite code, you\'re listed as a free agent. Coaches can browse free agents and send you match requests.' },
       ],
     },
@@ -136,7 +114,7 @@ const faqData: Record<string, FAQCategory[]> = {
       icon: ClipboardList,
       label: 'Coach & Team Management',
       items: [
-        { q: 'How do I apply to become a coach?', a: 'Submit a coach application through the Contact page or the dedicated Coach Application form when logged in. An admin will review and approve your application.' },
+        { q: 'How do I apply to become a coach?', a: 'Submit a coach application through the Contact page or the dedicated Coach Application form when logged in. Your application will be reviewed and you\'ll be notified once approved.' },
         { q: 'How do invite codes work now?', a: 'Invite codes are managed per division, not per team. Go to your Coach Dashboard → Divisions tab to view, copy, or regenerate invite codes for each division.' },
         { q: 'How do I add staff to my team?', a: 'Share your Team Tag (found in your dashboard) with coaches. They can use it to join your team staff. You can then assign them roles.' },
         { q: 'Can I lock my roster?', a: 'Yes. From your Coach Dashboard, you can lock the roster to prevent new join requests. Unlock it anytime to accept new players.' },
@@ -187,7 +165,7 @@ const faqData: Record<string, FAQCategory[]> = {
         { q: 'Comment rejoindre une équipe ?', a: 'Votre entraîneur vous donnera un code d\'invitation spécifique à la division. Allez sur la page Rejoindre une équipe et entrez le code. Votre demande sera envoyée à l\'entraîneur pour approbation.' },
         { q: 'Que sont les divisions ?', a: 'Les divisions (Élite, 18U, 16U, 14U) sont des catégories d\'âge/compétence au sein d\'une équipe. Chaque division a son propre code d\'invitation. Vous pouvez rejoindre plusieurs divisions.' },
         { q: 'Comment mettre à jour mon profil de joueur ?', a: 'Allez sur votre tableau de bord et cliquez sur votre section profil. Vous pouvez mettre à jour votre photo, position, numéro de maillot, taille, poids et autres détails.' },
-        { q: 'Puis-je être dans plusieurs équipes ?', a: 'Actuellement, les joueurs sont assignés à une équipe. Si vous devez transférer, votre entraîneur ou un admin peut initier une demande de transfert.' },
+        { q: 'Puis-je être dans plusieurs équipes ?', a: 'Actuellement, les joueurs sont assignés à une équipe. Si vous devez transférer, votre entraîneur peut initier une demande de transfert.' },
         { q: 'Comment fonctionnent les agents libres ?', a: 'Si vous vous inscrivez sans code d\'invitation, vous êtes listé comme agent libre. Les entraîneurs peuvent parcourir les agents libres et vous envoyer des demandes.' },
       ],
     },
@@ -196,7 +174,7 @@ const faqData: Record<string, FAQCategory[]> = {
       icon: ClipboardList,
       label: 'Gestion d\'équipe',
       items: [
-        { q: 'Comment devenir entraîneur ?', a: 'Soumettez une candidature via la page Contact ou le formulaire dédié lorsque connecté. Un administrateur examinera et approuvera votre candidature.' },
+        { q: 'Comment devenir entraîneur ?', a: 'Soumettez une candidature via la page Contact ou le formulaire dédié lorsque connecté. Votre candidature sera examinée et vous serez notifié une fois approuvé.' },
         { q: 'Comment fonctionnent les codes d\'invitation maintenant ?', a: 'Les codes d\'invitation sont gérés par division, pas par équipe. Allez dans votre tableau de bord → onglet Divisions pour voir, copier ou régénérer les codes pour chaque division.' },
         { q: 'Comment ajouter du personnel à mon équipe ?', a: 'Partagez votre Tag d\'équipe (trouvé dans votre tableau de bord) avec les entraîneurs adjoints. Ils peuvent l\'utiliser pour rejoindre votre personnel.' },
         { q: 'Puis-je verrouiller mon effectif ?', a: 'Oui. Depuis votre tableau de bord, vous pouvez verrouiller l\'effectif pour empêcher de nouvelles demandes. Déverrouillez-le à tout moment pour accepter de nouveaux joueurs.' },
@@ -305,7 +283,7 @@ export default function HelpPage() {
           <h2 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em] mb-5">
             {lang === 'fr' ? 'Commencer' : 'Getting Started'}
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {startCards.map((card, idx) => (
               <motion.div
                 key={idx}
