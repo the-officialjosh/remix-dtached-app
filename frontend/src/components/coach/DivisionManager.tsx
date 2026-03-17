@@ -58,16 +58,36 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   const loadDivisions = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/teams/${teamId}/divisions`, {
+      // First try managed divisions (coach's selected set)
+      let data: Division[] = [];
+      const managedRes = await fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
-        const data: Division[] = await res.json();
-        data.sort((a, b) => (DIV_ORDER[a.name.toLowerCase()] ?? 99) - (DIV_ORDER[b.name.toLowerCase()] ?? 99));
-        setDivisions(data);
-        if (data.length > 0 && !selectedDiv) {
-          selectDivision(data[0]);
+      if (managedRes.ok) {
+        const managed = await managedRes.json();
+        if (Array.isArray(managed) && managed.length > 0) {
+          // Fetch full division details (with invite codes) for each managed division
+          const fullRes = await fetch(`${API}/teams/${teamId}/divisions`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (fullRes.ok) {
+            const allDivs: Division[] = await fullRes.json();
+            const managedIds = new Set(managed.map((m: { id: number }) => m.id));
+            data = allDivs.filter(d => managedIds.has(d.id));
+          }
         }
+      }
+      // Fallback: if no managed set, show all (first-time coaches)
+      if (data.length === 0) {
+        const res = await fetch(`${API}/teams/${teamId}/divisions`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) data = await res.json();
+      }
+      data.sort((a, b) => (DIV_ORDER[a.name.toLowerCase()] ?? 99) - (DIV_ORDER[b.name.toLowerCase()] ?? 99));
+      setDivisions(data);
+      if (data.length > 0 && !selectedDiv) {
+        selectDivision(data[0]);
       }
     } catch {
       // Silently handle

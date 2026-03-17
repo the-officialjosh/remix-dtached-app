@@ -116,14 +116,16 @@ function ProfileSection({ user, token, onSaved }: { user: { firstName?: string; 
   );
 }
 
-/* ─── Managed Divisions (Toggleable) ─── */
+/* ─── Managed Divisions (Toggleable with player guards) ─── */
 function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: string | null }) {
   const [allDivs, setAllDivs] = useState<{ id: number; name: string }[]>([]);
   const [managedIds, setManagedIds] = useState<Set<number>>(new Set());
+  const [playerCounts, setPlayerCounts] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [blockedDiv, setBlockedDiv] = useState<{ id: number; name: string; count: number } | null>(null);
 
   useEffect(() => {
     if (!token || !teamId) return;
@@ -133,17 +135,34 @@ function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: str
         .then(r => r.ok ? r.json() : []),
       fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, { headers: { Authorization: `Bearer ${token}` } })
         .then(r => r.ok ? r.json() : []),
-    ]).then(([all, managed]: [{ id: number; name: string }[], { id: number; name: string }[]]) => {
+    ]).then(async ([all, managed]: [{ id: number; name: string }[], { id: number; name: string }[]]) => {
       setAllDivs(all);
       setManagedIds(new Set(managed.map(d => d.id)));
+      // Fetch player counts for each division
+      const counts: Record<number, number> = {};
+      await Promise.all(all.map(async (d: { id: number; name: string }) => {
+        try {
+          const r = await fetch(`${API}/divisions/${d.id}/players`, { headers: { Authorization: `Bearer ${token}` } });
+          const players = r.ok ? await r.json() : [];
+          counts[d.id] = Array.isArray(players) ? players.length : 0;
+        } catch { counts[d.id] = 0; }
+      }));
+      setPlayerCounts(counts);
     }).catch(() => {}).finally(() => setLoading(false));
   }, [teamId, token]);
 
-  const toggle = (divId: number) => {
+  const toggle = (div: { id: number; name: string }) => {
+    const isCurrentlyOn = managedIds.has(div.id);
+    if (isCurrentlyOn && (playerCounts[div.id] || 0) > 0) {
+      // Block — show warning
+      setBlockedDiv({ id: div.id, name: div.name, count: playerCounts[div.id] });
+      return;
+    }
+    setBlockedDiv(null);
     setManagedIds(prev => {
       const next = new Set(prev);
-      if (next.has(divId)) next.delete(divId);
-      else next.add(divId);
+      if (next.has(div.id)) next.delete(div.id);
+      else next.add(div.id);
       return next;
     });
     setSaved(false);
@@ -182,21 +201,45 @@ function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: str
           <div className="flex flex-wrap gap-2">
             {allDivs.map(d => {
               const active = managedIds.has(d.id);
+              const count = playerCounts[d.id] || 0;
               return (
                 <button
                   key={d.id}
-                  onClick={() => toggle(d.id)}
-                  className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${
+                  onClick={() => toggle(d)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${
                     active
                       ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500'
                       : 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
                   }`}
                 >
                   {d.name}
+                  {count > 0 && (
+                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                      active ? 'bg-yellow-500/20 text-yellow-400' : 'bg-zinc-700 text-zinc-400'
+                    }`}>
+                      {count}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
+
+          {/* Blocked warning */}
+          {blockedDiv && (
+            <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
+              <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+              <div className="text-xs text-red-400">
+                <p className="font-bold">Cannot disable {blockedDiv.name}</p>
+                <p className="mt-1 text-red-400/80">
+                  {blockedDiv.count} player{blockedDiv.count !== 1 ? 's' : ''} assigned to this division.
+                  Move them to another division in the <span className="font-bold">Roster</span> tab before disabling.
+                </p>
+                <button onClick={() => setBlockedDiv(null)} className="mt-2 text-[10px] text-red-400 underline">Dismiss</button>
+              </div>
+            </div>
+          )}
+
           {error && <ErrorBanner message={error} />}
           {saved && <SuccessBanner message="Division preferences saved." />}
           <button
