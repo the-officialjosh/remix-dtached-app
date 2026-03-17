@@ -241,7 +241,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
         </aside>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 min-h-[500px]" data-tour="coach-overview">
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 min-h-[500px]">
           {tab === 'overview' && (user?.role === 'TEAM_MANAGER'
             ? <ManagerOverviewTab team={team} onNavigate={setTab} />
             : <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />

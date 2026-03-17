@@ -85,7 +85,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
     <div className="space-y-6">
 
       {/* Stats Grid — 4 columns */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <motion.div data-tour="coach-stats" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: 'Roster', value: rosterCount, icon: Users, color: 'text-blue-400', accent: 'bg-blue-500/8 border-blue-500/15' },
           { label: 'Pending', value: pendingJoins.length, icon: UserPlus, color: 'text-yellow-500', accent: 'bg-yellow-500/8 border-yellow-500/15' },
@@ -111,7 +111,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
       </motion.div>
 
       {/* Quick Info Row */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+      <motion.div data-tour="coach-teaminfo" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
         className="flex flex-wrap gap-3 items-center"
       >
         <InfoPill label="Team Tag" value={team.teamTag || '—'} mono />
@@ -126,7 +126,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
       </motion.div>
 
       {/* Alerts — compact inline chips */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
+      <motion.div data-tour="coach-alerts" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
         className="flex flex-wrap gap-2"
       >
         {alerts.length > 0 ? alerts.map((alert, i) => {
@@ -152,7 +152,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
 
       {/* Roster Intelligence — single full-width panel */}
       {rosterCount > 0 && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <motion.div data-tour="coach-rosterintel" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
           <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
             <div className="flex items-center gap-2 mb-5">
               <TrendingUp className="w-4 h-4 text-blue-400" />
@@ -286,7 +286,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
       </div>
 
       {/* Quick Actions */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+      <motion.div data-tour="coach-quickactions" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
         <div className="flex flex-wrap gap-2 pt-2">
           {[
             { label: 'View Roster', icon: Users, color: 'text-blue-400', tab: 'roster' },

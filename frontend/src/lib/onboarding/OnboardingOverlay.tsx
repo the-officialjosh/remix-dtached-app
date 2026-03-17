@@ -105,7 +105,7 @@ export default function OnboardingOverlay() {
   // ─── Tour ───
   if (!isActive || !currentStepDef) return null;
 
-  // Spotlight — box-shadow cutout, NO transitions
+  // Spotlight — box-shadow cutout with subtle 200ms transition
   const pad = 10;
   const spotlightStyle: React.CSSProperties = rect
     ? {
@@ -119,6 +119,7 @@ export default function OnboardingOverlay() {
         border: '2px solid rgba(234,179,8,0.4)',
         zIndex: 9998,
         pointerEvents: 'none' as const,
+        transition: 'top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease',
       }
     : {
         position: 'fixed',

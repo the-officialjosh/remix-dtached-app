@@ -1,8 +1,8 @@
 import type { TourStep } from './types';
 
 /**
- * Role-specific tour step definitions.
- * Each step references a CSS data-attribute selector and translation keys.
+ * Role‑specific tour step definitions.
+ * Each step references a CSS data‑attribute selector and translation keys.
  */
 
 export const PLAYER_STEPS: TourStep[] = [
@@ -44,6 +44,7 @@ export const PLAYER_STEPS: TourStep[] = [
 ];
 
 export const COACH_STEPS: TourStep[] = [
+  // 1  Sidebar nav
   {
     id: 'coach-sidebar',
     targetSelector: '[data-tour="coach-sidebar"]',
@@ -51,14 +52,47 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.sidebar_desc',
     placement: 'right',
   },
+  // 2  Overview – stats grid
   {
-    id: 'coach-overview',
-    targetSelector: '[data-tour="coach-overview"]',
+    id: 'coach-stats',
+    targetSelector: '[data-tour="coach-stats"]',
     titleKey: 'onboarding.coach.overview_title',
     descriptionKey: 'onboarding.coach.overview_desc',
     placement: 'bottom',
-    navigateTo: 'overview',
   },
+  // 3  Team info row (team tag, division, invite codes)
+  {
+    id: 'coach-teaminfo',
+    targetSelector: '[data-tour="coach-teaminfo"]',
+    titleKey: 'onboarding.coach.teaminfo_title',
+    descriptionKey: 'onboarding.coach.teaminfo_desc',
+    placement: 'bottom',
+  },
+  // 4  Alerts
+  {
+    id: 'coach-alerts',
+    targetSelector: '[data-tour="coach-alerts"]',
+    titleKey: 'onboarding.coach.alerts_title',
+    descriptionKey: 'onboarding.coach.alerts_desc',
+    placement: 'bottom',
+  },
+  // 5  Roster intelligence
+  {
+    id: 'coach-rosterintel',
+    targetSelector: '[data-tour="coach-rosterintel"]',
+    titleKey: 'onboarding.coach.rosterintel_title',
+    descriptionKey: 'onboarding.coach.rosterintel_desc',
+    placement: 'top',
+  },
+  // 6  Quick actions
+  {
+    id: 'coach-quickactions',
+    targetSelector: '[data-tour="coach-quickactions"]',
+    titleKey: 'onboarding.coach.quickactions_title',
+    descriptionKey: 'onboarding.coach.quickactions_desc',
+    placement: 'top',
+  },
+  // 7  Team/profile nav
   {
     id: 'coach-team',
     targetSelector: '[data-tour="coach-team-nav"]',
@@ -66,6 +100,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.team_desc',
     placement: 'right',
   },
+  // 8  Roster nav
   {
     id: 'coach-roster',
     targetSelector: '[data-tour="coach-roster-nav"]',
@@ -73,6 +108,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.roster_desc',
     placement: 'right',
   },
+  // 9  Requests nav
   {
     id: 'coach-requests',
     targetSelector: '[data-tour="coach-requests-nav"]',
@@ -80,6 +116,15 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.requests_desc',
     placement: 'right',
   },
+  // 10  Divisions nav  ← NEW
+  {
+    id: 'coach-divisions',
+    targetSelector: '[data-tour="coach-divisions-nav"]',
+    titleKey: 'onboarding.coach.divisions_title',
+    descriptionKey: 'onboarding.coach.divisions_desc',
+    placement: 'right',
+  },
+  // 11  Events nav
   {
     id: 'coach-events',
     targetSelector: '[data-tour="coach-events-nav"]',
@@ -87,6 +132,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.events_desc',
     placement: 'right',
   },
+  // 12  Payments nav
   {
     id: 'coach-payments',
     targetSelector: '[data-tour="coach-payments-nav"]',
@@ -94,6 +140,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.payments_desc',
     placement: 'right',
   },
+  // 13  Notifications
   {
     id: 'coach-notifications',
     targetSelector: '[data-tour="coach-notifications"]',
@@ -101,6 +148,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.notifications_desc',
     placement: 'bottom',
   },
+  // 14  Settings nav
   {
     id: 'coach-settings',
     targetSelector: '[data-tour="coach-settings-nav"]',
@@ -198,7 +246,7 @@ export function getStepsForRole(role: string): TourStep[] {
   switch (role?.toUpperCase()) {
     case 'PLAYER': return PLAYER_STEPS;
     case 'COACH': return COACH_STEPS;
-    case 'TEAM_MANAGER': return COACH_STEPS; // Same tour as coach
+    case 'TEAM_MANAGER': return COACH_STEPS;
     case 'STAFF': return STAFF_STEPS;
     case 'ADMIN': return ADMIN_STEPS;
     default: return PLAYER_STEPS;
