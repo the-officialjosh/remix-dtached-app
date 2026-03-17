@@ -456,6 +456,10 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'dashboard.sending': { fr: 'Envoi…', en: 'Sending...' },
   'dashboard.sent': { fr: 'Envoyé!', en: 'Sent!' },
   'dashboard.email_confirmed': { fr: 'Courriel Confirmé', en: 'Email Confirmed' },
+  'dashboard.tutorial_banner_title': { fr: 'Découvrez la plateforme', en: 'Discover the platform' },
+  'dashboard.tutorial_banner_desc': { fr: 'Nouveau ici? Lancez le tutoriel pour explorer toutes les fonctionnalités de la plateforme.', en: 'New here? Start the tutorial to explore all the platform features.' },
+  'dashboard.tutorial_start': { fr: 'Lancer le tutoriel', en: 'Start Tutorial' },
+  'dashboard.tutorial_dismiss': { fr: 'Masquer le tutoriel', en: 'Dismiss tutorial' },
 
   // ─── Player Dashboard: Tabs ───
   'player.tab.home': { fr: 'Accueil', en: 'Home' },

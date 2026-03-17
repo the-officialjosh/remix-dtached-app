@@ -364,6 +364,7 @@ public class AuthService {
                 .notifyRosterLocks(Boolean.TRUE.equals(user.getNotifyRosterLocks()))
                 .twoFactorEnabled(Boolean.TRUE.equals(user.getTwoFactorEnabled()))
                 .accountType(user.getAccountType() != null ? user.getAccountType().name() : null)
+                .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().toString() : null)
                 .build();
     }
 
