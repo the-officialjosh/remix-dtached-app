@@ -1,4 +1,4 @@
-import React, { createContext, useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import React, { createContext, useState, useCallback, useEffect, useRef } from 'react';
 import type { OnboardingState, OnboardingContextValue, TourStep } from './types';
 import { getStepsForRole } from './tourSteps';
 

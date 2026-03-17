@@ -26,8 +26,6 @@ export interface TourStep {
   placement: 'top' | 'bottom' | 'left' | 'right';
   /** Placement override when using mobileSelector */
   mobilePlacement?: 'top' | 'bottom' | 'left' | 'right';
-  /** Tab or route to navigate to before showing this step */
-  navigateTo?: string;
 }
 
 export interface OnboardingContextValue {
