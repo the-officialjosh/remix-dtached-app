@@ -198,11 +198,10 @@ public class EmailService {
 
     /** Team provisioning credentials to a new or existing coach. */
     public void sendTeamProvisioningEmail(String coachEmail, String teamName, String teamTag,
-                                           String inviteCode, String tempPassword) {
+                                           String tempPassword) {
         Map<String, String> vars = new HashMap<>();
         vars.put("team_name", teamName);
         vars.put("team_tag", teamTag);
-        vars.put("invite_code", inviteCode);
         vars.put("coach_email", coachEmail);
         vars.put("temp_password", tempPassword != null ? tempPassword : "");
         vars.put("login_url", frontendUrl + "/login");
@@ -210,8 +209,8 @@ public class EmailService {
                 render("team-provisioning", vars));
     }
 
-    public void sendTeamAddedToExistingCoach(String coachEmail, String teamName, String teamTag, String inviteCode) {
-        sendTeamProvisioningEmail(coachEmail, teamName, teamTag, inviteCode, null);
+    public void sendTeamAddedToExistingCoach(String coachEmail, String teamName, String teamTag) {
+        sendTeamProvisioningEmail(coachEmail, teamName, teamTag, null);
     }
 
     /** Team interest form confirmation with account creation nudge. */

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn } from 'lucide-react';
 import { api } from '../../lib/apiService';
 import { formatStaffRole, roleColor } from '../../lib/utils';
+import { timeAgo } from '../../lib/timeAgo';
 import type { AdminUser, TeamMembership } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
@@ -297,6 +298,7 @@ export default function UsersManagement() {
               <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Role</th>
               <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Email</th>
               <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Status</th>
+              <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Joined</th>
               <th className="text-right py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Actions</th>
             </tr>
           </thead>
@@ -332,6 +334,9 @@ export default function UsersManagement() {
                   }`}>
                     {(u.isActive !== false) ? 'Active' : 'Suspended'}
                   </span>
+                </td>
+                <td className="py-3 px-4">
+                  <span className="text-[10px] text-zinc-500">{u.createdAt ? timeAgo(u.createdAt) : '—'}</span>
                 </td>
                 <td className="py-3 px-4 text-right">
                   <div className="flex gap-1 justify-end">

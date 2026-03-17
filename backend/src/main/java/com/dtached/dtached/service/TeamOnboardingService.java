@@ -112,12 +112,12 @@ public class TeamOnboardingService {
                 "Provisioned team: " + team.getName() + " for coach: " + coachEmail);
 
         // Send email to coach with credentials (logs if mail disabled)
-        emailService.sendTeamProvisioningEmail(coachEmail, team.getName(), teamTag, inviteCode, coachTempPassword);
+        emailService.sendTeamProvisioningEmail(coachEmail, team.getName(), teamTag, coachTempPassword);
 
         // Also send in-app notification
         notificationService.send(coachUser.getId(), "TEAM_PROVISIONED",
                 "You are the Head Coach of " + team.getName(),
-                "Team Tag: " + teamTag + " | Player Invite Code: " + inviteCode,
+                "Team Tag: " + teamTag + " | Manage player invite codes in the Divisions tab.",
                 null);
 
         return OnboardingResultDTO.builder()
@@ -142,7 +142,7 @@ public class TeamOnboardingService {
                 .orElseThrow(() -> new IllegalArgumentException("No head coach found for this team"));
 
         String coachEmail = headCoach.getUser().getEmail();
-        emailService.sendTeamAddedToExistingCoach(coachEmail, team.getName(), team.getTeamTag(), team.getInviteCode());
+        emailService.sendTeamAddedToExistingCoach(coachEmail, team.getName(), team.getTeamTag());
 
         log.info("📧 RESENT provisioning email for team {} to {}", team.getName(), coachEmail);
         auditService.logAction("TEAMS", team.getId(), "RESEND_EMAIL", null, null,

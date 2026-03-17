@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
 import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles, Menu, X, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
@@ -333,98 +334,175 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
   const { t } = useLanguage();
   const isVerified = player.isVerified || player.isVerified;
   const teamName = player.teamName || player.teamName;
-  const playerCardTier = pricingTiers.find((tier: PaymentTier) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
   const hasRegistrations = registrations.length > 0;
   const pendingRequests = teamRequests.filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING');
 
+  // Profile completion
+  const completionChecks = [
+    { label: 'Team joined', done: !!teamName },
+    { label: 'Card verified', done: !!isVerified },
+    { label: 'Photo uploaded', done: !!(player.photoUrl || player.photo) },
+    { label: 'Event registered', done: hasRegistrations },
+  ];
+  const completionPct = Math.round((completionChecks.filter(c => c.done).length / completionChecks.length) * 100);
+
+  // Alerts
+  const alerts = [
+    !isVerified && { icon: AlertTriangle, text: t('player.card_payment_required'), color: 'amber', action: () => onNavigate('payments') },
+    pendingRequests.length > 0 && { icon: Bell, text: `${pendingRequests.length} ${t('player.team_requests_pending')}`, color: 'blue', action: undefined },
+    !hasRegistrations && { icon: Calendar, text: t('player.no_event_reg'), color: 'yellow', action: () => onNavigate('events') },
+  ].filter(Boolean) as { icon: React.ElementType; text: string; color: string; action?: () => void }[];
+
+  const ALERT_STYLES: Record<string, { bg: string; border: string; text: string }> = {
+    amber: { bg: 'bg-amber-500/5', border: 'border-amber-500/20', text: 'text-amber-400' },
+    blue: { bg: 'bg-blue-500/5', border: 'border-blue-500/20', text: 'text-blue-400' },
+    yellow: { bg: 'bg-yellow-500/5', border: 'border-yellow-500/20', text: 'text-yellow-400' },
+  };
+
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('player.overview')}</h3>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Team Status Card */}
-        <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">{t('player.current_team')}</p>
+
+      {/* Stats — 2 columns */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Team Status */}
+        <div className={cn(
+          "rounded-2xl border p-5",
+          teamName ? "bg-blue-500/8 border-blue-500/15" : "bg-zinc-800/50 border-zinc-700/30"
+        )}>
+          <div className="flex items-center justify-between mb-3">
+            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", teamName ? "bg-blue-500/10" : "bg-zinc-800")}>
+              <Users className={cn("w-5 h-5", teamName ? "text-blue-400" : "text-zinc-500")} />
+            </div>
+          </div>
           {teamName ? (
-            <div>
-              <p className="text-xl font-black text-white">{teamName}</p>
-              <p className="text-xs text-blue-400 mt-1 flex items-center gap-1">
+            <>
+              <p className="text-2xl font-black text-white tracking-tight">{teamName}</p>
+              <p className="text-[10px] text-blue-400/80 uppercase font-bold tracking-widest mt-1 flex items-center gap-1">
                 <CheckCircle className="w-3 h-3" /> {t('player.active_member')}
               </p>
-            </div>
+            </>
           ) : (
-            <div>
-              <p className="text-xl font-black text-zinc-500">{t('common.none')}</p>
-              <p className="text-xs text-orange-400 mt-1">{t('player.free_agent_market')}</p>
-            </div>
+            <>
+              <p className="text-2xl font-black text-zinc-500">{t('common.none')}</p>
+              <p className="text-[10px] text-orange-400 uppercase font-bold tracking-widest mt-1">{t('player.free_agent_market')}</p>
+            </>
           )}
         </div>
 
-        {/* Player Card Status */}
-        <div className={`p-5 rounded-2xl border ${isVerified ? 'bg-green-500/5 border-green-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1">{t('player.player_card')}</p>
-          <div>
-            <p className={`text-xl font-black ${isVerified ? 'text-green-400' : 'text-amber-400'}`}>
-              {isVerified ? t('player.card_active') : (t('player.card_unverified') || 'Unverified')}
-            </p>
-            <p className="text-xs text-zinc-400 mt-1">
-              {isVerified ? t('player.card_covered') : (t('player.card_unverified_desc') || 'Your player card is not yet verified')}
-            </p>
+        {/* Card Status */}
+        <div className={cn(
+          "rounded-2xl border p-5",
+          isVerified ? "bg-green-500/8 border-green-500/15" : "bg-amber-500/8 border-amber-500/15"
+        )}>
+          <div className="flex items-center justify-between mb-3">
+            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", isVerified ? "bg-green-500/10" : "bg-amber-500/10")}>
+              <Shield className={cn("w-5 h-5", isVerified ? "text-green-400" : "text-amber-400")} />
+            </div>
+          </div>
+          <p className={cn("text-2xl font-black tracking-tight", isVerified ? "text-green-400" : "text-amber-400")}>
+            {isVerified ? t('player.card_active') : (t('player.card_unverified') || 'Unverified')}
+          </p>
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{t('player.player_card')}</p>
+        </div>
+      </motion.div>
+
+      {/* Profile Completion */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
+        <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-yellow-500" />
+              <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">Profile Completion</h4>
+            </div>
+            <span className={cn("text-xs font-black", completionPct >= 80 ? 'text-green-400' : completionPct >= 50 ? 'text-yellow-500' : 'text-amber-400')}>{completionPct}%</span>
+          </div>
+          <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${completionPct}%` }}
+              transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className={cn("h-full rounded-full", completionPct >= 80 ? 'bg-green-500' : completionPct >= 50 ? 'bg-yellow-500' : 'bg-amber-500')}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {completionChecks.map(check => (
+              <div key={check.label} className="flex items-center gap-2 text-xs">
+                {check.done ? (
+                  <CheckCircle className="w-3.5 h-3.5 text-green-400 shrink-0" />
+                ) : (
+                  <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-600 shrink-0" />
+                )}
+                <span className={check.done ? 'text-zinc-400' : 'text-zinc-600'}>{check.label}</span>
+              </div>
+            ))}
           </div>
         </div>
-      </div>
+      </motion.div>
+
+      {/* Alerts */}
+      {alerts.length > 0 ? (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className="space-y-2">
+          {alerts.map((alert, i) => {
+            const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
+            const Wrapper = alert.action ? 'button' : 'div';
+            return (
+              <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.14 + i * 0.05 }}>
+                <Wrapper
+                  onClick={alert.action}
+                  className={cn("w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all", s.bg, s.border, alert.action && "hover:brightness-110 cursor-pointer")}
+                >
+                  <span className={cn("text-sm font-bold flex items-center gap-2", s.text)}>
+                    <alert.icon className="w-4 h-4" />
+                    {alert.text}
+                  </span>
+                  {alert.action && <ArrowRight className={cn("w-4 h-4", s.text)} />}
+                </Wrapper>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+      ) : (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.14 }}
+          className="flex items-center gap-2 bg-green-500/5 border border-green-500/20 px-4 py-3 rounded-xl"
+        >
+          <CheckCircle className="w-4 h-4 text-green-400" />
+          <span className="text-sm text-green-400 font-bold">{t('player.verified_eligible')}</span>
+        </motion.div>
+      )}
 
       {/* Digital Player Card */}
-      <div className="py-2">
-        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter mb-5">{t('player.player_card')}</h3>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <div className="flex items-center gap-2 mb-4">
+          <Shield className="w-4 h-4 text-yellow-500" />
+          <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('player.player_card')}</h4>
+        </div>
         <DigitalPlayerCard
           player={player}
           teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
         />
-      </div>
+      </motion.div>
 
-      {/* Alerts / Next Event */}
-      <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-800/30 space-y-3">
-        <h4 className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.action_items')}</h4>
-        {isVerified ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-3 text-sm text-zinc-300">
-              <CheckCircle className="w-4 h-4 text-green-400" />
-              <span>{t('player.verified_eligible')}</span>
-            </div>
-            {pendingRequests.length > 0 && (
-              <div className="flex items-center gap-3 text-sm text-blue-400">
-                <Bell className="w-4 h-4" />
-                <span>{pendingRequests.length} {t('player.team_requests_pending')}</span>
-              </div>
-            )}
-            {hasRegistrations ? (
-              <div className="flex items-center gap-3 text-sm text-zinc-300">
-                <Calendar className="w-4 h-4 text-yellow-500" />
-                <span>{registrations.length} {t('player.event_registrations_linked')}</span>
-              </div>
-            ) : (
-              <button onClick={() => onNavigate?.('events')} className="flex items-center gap-3 text-sm text-yellow-400 hover:text-yellow-300 transition-colors text-left cursor-pointer">
-                <Calendar className="w-4 h-4" />
-                <span>{t('player.no_event_reg')} <span className="underline">{t('player.browse_events')}</span></span>
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <button onClick={() => onNavigate?.('payments')} className="flex items-center gap-3 text-sm text-amber-400 hover:text-amber-300 transition-colors text-left cursor-pointer">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{t('player.card_payment_required')} <span className="underline">{t('player.go_payments')}</span></span>
+      {/* Quick Actions */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.26 }}>
+        <div className="flex flex-wrap gap-2 pt-2">
+          {[
+            { label: t('player.profile') || 'Profile', icon: Settings, color: 'text-zinc-400', tab: 'settings' },
+            !teamName && { label: t('player.join_team') || 'Join Team', icon: Users, color: 'text-blue-400', tab: 'team' },
+            { label: t('common.events') || 'Events', icon: Calendar, color: 'text-pink-400', tab: 'events' },
+            { label: t('common.payments') || 'Payments', icon: CreditCard, color: 'text-green-400', tab: 'payments' },
+          ].filter(Boolean).map(action => action && (
+            <button
+              key={action.label}
+              onClick={() => onNavigate(action.tab)}
+              className="flex items-center gap-2 px-4 py-2.5 bg-zinc-800/50 border border-zinc-700/50 rounded-xl text-xs font-bold text-zinc-300 hover:border-zinc-600 hover:text-white transition-all group"
+            >
+              <action.icon className={cn("w-3.5 h-3.5", action.color)} />
+              {action.label}
+              <ArrowRight className="w-3 h-3 text-zinc-700 group-hover:text-zinc-400 transition-colors" />
             </button>
-            {pendingRequests.length > 0 && (
-              <div className="flex items-center gap-3 text-sm text-blue-400">
-                <Bell className="w-4 h-4" />
-                <span>{pendingRequests.length} {t('player.team_requests_pending')}</span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+          ))}
+        </div>
+      </motion.div>
     </div>
   );
 }

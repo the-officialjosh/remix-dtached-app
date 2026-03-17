@@ -304,6 +304,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'common.details': { fr: 'Détails', en: 'Details' },
   'common.close': { fr: 'Fermer', en: 'Close' },
   'common.verify': { fr: 'Vérifier', en: 'Verify' },
+  'common.events': { fr: 'Événements', en: 'Events' },
+  'common.payments': { fr: 'Paiements', en: 'Payments' },
 
   // ─── Roles ───
   'role.admin': { fr: 'Admin', en: 'Admin' },
@@ -463,6 +465,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'player.tab.settings': { fr: 'Paramètres', en: 'Settings' },
 
   // ─── Player Dashboard: Home Tab ───
+  'player.nav_activity': { fr: 'Activité', en: 'Activity' },
+  'player.nav_account': { fr: 'Compte', en: 'Account' },
   'player.overview': { fr: 'Aperçu', en: 'Overview' },
   'player.current_team': { fr: 'Équipe Actuelle', en: 'Current Team' },
   'player.active_member': { fr: 'Membre Actif', en: 'Active Member' },
@@ -471,6 +475,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'player.on_team': { fr: "Dans l'Équipe", en: 'On Team' },
   'player.player_card': { fr: 'Carte de Joueur', en: 'Player Card' },
   'player.card_active': { fr: 'Active ✓', en: 'Active ✓' },
+  'player.card_unverified': { fr: 'Non vérifiée', en: 'Unverified' },
   'player.card_required': { fr: 'Requise', en: 'Required' },
   'player.card_covered': { fr: 'Couverte (Auto-Payée)', en: 'Covered (Self-Paid)' },
   'player.payment_success_title': { fr: 'Paiement Réussi !', en: 'Payment Successful!' },
@@ -754,6 +759,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'player.notif_team_request_body': { fr: "vous a envoyé une demande. Examinez-la dans ce tableau de bord avant qu'elle n'expire.", en: 'has sent you a request. Review it in this dashboard before it expires.' },
   'player.notif_payment_body': { fr: 'Un paiement lié à votre compte est toujours en attente.', en: 'A payment linked to your account is still pending.' },
   'player.a_team': { fr: 'Une équipe', en: 'A team' },
+  'player.profile': { fr: 'Profil', en: 'Profile' },
   'player.profile_settings': { fr: 'Mon Profil & Paramètres', en: 'My Profile & Settings' },
   'player.profile_settings_desc': { fr: 'Gérez votre profil joueur et vos paramètres de compte.', en: 'Manage your player profile and account settings.' },
   'player.profile_photo': { fr: 'Photo de Profil', en: 'Profile Photo' },

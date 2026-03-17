@@ -57,7 +57,7 @@ class TeamOnboardingServiceTest {
         assertEquals("Lions", result.getTeamName());
         assertEquals("coach@test.com", result.getCoachEmail());
         assertNotNull(result.getCoachTempPassword());
-        verify(emailService).sendTeamProvisioningEmail(eq("coach@test.com"), eq("Lions"), anyString(), anyString(), anyString());
+        verify(emailService).sendTeamProvisioningEmail(eq("coach@test.com"), eq("Lions"), anyString(), anyString());
         verify(notificationService).send(eq(1L), eq("TEAM_PROVISIONED"), anyString(), anyString(), any());
     }
 

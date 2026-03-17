@@ -137,20 +137,6 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
 
 
 
-      {/* Welcome header */}
-      <div>
-        <h1 className="text-4xl font-black text-white tracking-tighter italic uppercase">
-          {t('dashboard.welcome')} {user?.firstName}
-        </h1>
-        <div className="flex items-center gap-3 mt-2">
-          <span className="px-3 py-1 bg-yellow-500/10 text-yellow-500 rounded-full text-[10px] font-black uppercase tracking-widest border border-yellow-500/20 inline-flex items-center gap-1">
-            <Shield className="w-3 h-3" />
-            {formatRole(user?.role)}
-          </span>
-          <span className="text-sm text-zinc-500">{user?.email}</span>
-        </div>
-      </div>
-
       {/* Player-specific dashboard */}
       {isPlayer && (
         <div className="mt-4">

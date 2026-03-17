@@ -191,8 +191,6 @@ export const api = {
       request('PUT', `/my/team/requests/${id}/reject`),
     updatePlayerProfile: (playerId: number, body: Record<string, unknown>) =>
       request('PUT', `/my/team/players/${playerId}/football-profile`, { body }),
-    regenerateInviteCode: () =>
-      request('POST', '/my/team/regenerate-invite-code'),
     getStaff: () =>
       request('GET', '/my/team/staff'),
     updateStaffRole: (staffId: number, body: { role: string }) =>

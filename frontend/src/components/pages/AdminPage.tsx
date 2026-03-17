@@ -196,6 +196,27 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse }: {
   );
 }
 
+// ── Health Bar (local to Admin) ──
+function HealthBar({ label, value }: { label: string; value: number }) {
+  const clamped = Math.max(0, Math.min(100, value));
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</span>
+        <span className={cn("text-xs font-black", clamped >= 80 ? 'text-green-400' : clamped >= 50 ? 'text-yellow-500' : 'text-amber-400')}>{clamped}%</span>
+      </div>
+      <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${clamped}%` }}
+          transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+          className={cn("h-full rounded-full", clamped >= 80 ? 'bg-green-500' : clamped >= 50 ? 'bg-yellow-500' : 'bg-amber-500')}
+        />
+      </div>
+    </div>
+  );
+}
+
 // ── Overview Dashboard ──
 function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStats: DashStats | null; onNavigate: (tab: SubTab) => void; t: (key: string) => string; onExpandApp: (id: number) => void }) {
   const { token } = useAuth();
@@ -229,8 +250,6 @@ function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStat
   const unverified = dashStats.unverified_players ?? dashStats.unverifiedPlayers ?? 0;
   const freeAgents = dashStats.free_agents ?? dashStats.freeAgents ?? 0;
   const activeGames = dashStats.active_games ?? dashStats.activeGames ?? 0;
-
-
 
   // Items that need action
   const actionItems = [
@@ -315,83 +334,98 @@ function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStat
         </motion.div>
       )}
 
-      {/* Registration Trend Chart */}
+      {/* Registration Chart + Health Stats */}
       {recentActivity.length > 0 && (() => {
-        // Aggregate activity by day for the last 7 days
-        const now = new Date();
-        const dayMap = new Map<string, number>();
-        for (let i = 6; i >= 0; i--) {
-          const d = new Date(now);
-          d.setDate(d.getDate() - i);
-          dayMap.set(d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }), 0);
-        }
-        recentActivity.forEach(item => {
-          if (!item.createdAt) return;
-          const label = new Date(item.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
-          if (dayMap.has(label)) dayMap.set(label, (dayMap.get(label) || 0) + 1);
-        });
-        const chartData = Array.from(dayMap.entries()).map(([day, count]) => ({ day, count }));
+          const now = new Date();
+          const dayMap = new Map<string, number>();
+          for (let i = 6; i >= 0; i--) {
+            const d = new Date(now);
+            d.setDate(d.getDate() - i);
+            dayMap.set(d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }), 0);
+          }
+          recentActivity.forEach(item => {
+            if (!item.createdAt) return;
+            const label = new Date(item.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+            if (dayMap.has(label)) dayMap.set(label, (dayMap.get(label) || 0) + 1);
+          });
+          const chartData = Array.from(dayMap.entries()).map(([day, count]) => ({ day, count }));
+          const verifyPct = totalPlayers > 0 ? Math.round(((totalPlayers - unverified) / totalPlayers) * 100) : 0;
+          const approvalPct = totalTeams > 0 ? Math.round(((totalTeams - pendingTeams) / totalTeams) * 100) : 0;
 
-        return (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
-            <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                  <TrendingUp className="w-3.5 h-3.5 text-green-400" /> Registration Trend (7 days)
-                </h4>
+          return (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
+              <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <TrendingUp className="w-4 h-4 text-green-400" />
+                  <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">Registration Trend (7 days)</h4>
+                </div>
+                <div className="h-36">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: 5 }}>
+                      <defs>
+                        <linearGradient id="regGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#22c55e" stopOpacity={0.3} />
+                          <stop offset="100%" stopColor="#22c55e" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis dataKey="day" tick={{ fontSize: 9, fill: '#52525b' }} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#18181b', border: '1px solid #27272a', borderRadius: 12, fontSize: 12 }}
+                        labelStyle={{ color: '#a1a1aa', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' as const }}
+                        itemStyle={{ color: '#22c55e' }}
+                      />
+                      <Area type="monotone" dataKey="count" stroke="#22c55e" strokeWidth={2} fill="url(#regGradient)" name="Registrations" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                {/* Compact health stats row */}
+                {totalPlayers > 0 && (
+                  <div className="flex gap-3 mt-4 pt-4 border-t border-zinc-800/50">
+                    <div className="flex items-center gap-2 bg-zinc-800/40 px-3 py-2 rounded-xl flex-1">
+                      <div className={cn("w-2 h-2 rounded-full", verifyPct >= 80 ? 'bg-green-400' : verifyPct >= 50 ? 'bg-yellow-500' : 'bg-red-400')} />
+                      <span className="text-[10px] text-zinc-500 font-bold uppercase">Verified</span>
+                      <span className="text-xs text-white font-black ml-auto">{totalPlayers - unverified}/{totalPlayers}</span>
+                    </div>
+                    <div className="flex items-center gap-2 bg-zinc-800/40 px-3 py-2 rounded-xl flex-1">
+                      <div className={cn("w-2 h-2 rounded-full", approvalPct >= 80 ? 'bg-green-400' : approvalPct >= 50 ? 'bg-yellow-500' : 'bg-red-400')} />
+                      <span className="text-[10px] text-zinc-500 font-bold uppercase">Teams Approved</span>
+                      <span className="text-xs text-white font-black ml-auto">{totalTeams - pendingTeams}/{totalTeams}</span>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="h-32">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: 5 }}>
-                    <defs>
-                      <linearGradient id="regGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#22c55e" stopOpacity={0.3} />
-                        <stop offset="100%" stopColor="#22c55e" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="day" tick={{ fontSize: 9, fill: '#52525b' }} axisLine={false} tickLine={false} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#18181b', border: '1px solid #27272a', borderRadius: 12, fontSize: 12 }}
-                      labelStyle={{ color: '#a1a1aa', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' as const }}
-                      itemStyle={{ color: '#22c55e' }}
-                    />
-                    <Area type="monotone" dataKey="count" stroke="#22c55e" strokeWidth={2} fill="url(#regGradient)" name="Registrations" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </motion.div>
-        );
-      })()}
+            </motion.div>
+          );
+        })()}
 
       {/* Two-column: Recent Activity + Pending Coach Apps */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
+        transition={{ delay: 0.16 }}
         className="grid grid-cols-1 lg:grid-cols-2 gap-4"
       >
         {/* Recent Registrations */}
         <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
-            <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em] flex items-center gap-2">
+            <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em] flex items-center gap-2">
               <UserCheck className="w-3.5 h-3.5 text-green-400" /> {t('admin.recent_registrations')}
             </h4>
-            <button onClick={() => onNavigate('users')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors">{t('common.view_all')} →</button>
+            <button onClick={() => onNavigate('users')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">{t('common.view_all')} <ArrowRight className="w-3 h-3" /></button>
           </div>
           {recentActivity.length === 0 ? (
             <p className="text-zinc-600 text-xs text-center py-8">{t('admin.no_recent')}</p>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {recentActivity.slice(0, 6).map((item, i) => (
-                <div key={i} className="flex items-center justify-between py-2 border-b border-zinc-800/30 last:border-b-0">
+                <div key={i} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-zinc-500">
+                    <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-zinc-500 border border-zinc-700/50">
                       {(item.name || '?')[0].toUpperCase()}
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs text-white font-bold truncate">{item.name}</p>
-                      <p className="text-[9px] text-zinc-600 truncate">{item.email}</p>
+                      <p className="text-[10px] text-zinc-600 truncate">{item.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -407,33 +441,37 @@ function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStat
         {/* Pending Coach Applications */}
         <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
-            <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em] flex items-center gap-2">
+            <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em] flex items-center gap-2">
               <Shield className="w-3.5 h-3.5 text-cyan-400" /> {t('admin.pending_coach_apps')}
             </h4>
             <button
               onClick={() => { onNavigate('teams'); setTimeout(() => document.querySelector<HTMLButtonElement>('[data-section="applications"]')?.click(), 100); }}
-              className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors"
+              className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1"
             >
-              {t('admin.review')} →
+              {t('admin.review')} <ArrowRight className="w-3 h-3" />
             </button>
           </div>
           {pendingApps.length === 0 ? (
             <p className="text-zinc-600 text-xs text-center py-8">{t('admin.no_pending')}</p>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {pendingApps.map((app) => (
                 <button
                   key={app.id}
                   onClick={() => onExpandApp(app.id)}
-                  className="w-full flex items-center justify-between py-2 border-b border-zinc-800/30 last:border-b-0 text-left hover:bg-zinc-800/30 px-2 rounded-lg transition-colors"
+                  className="w-full flex items-center justify-between py-2.5 px-2 rounded-lg text-left hover:bg-zinc-800/30 transition-colors"
                 >
-                  <div className="min-w-0">
-                    <p className="text-xs text-white font-bold truncate">{app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || app.email}</p>
-                    <p className="text-[9px] text-zinc-600 truncate">{app.email}{app.teamName ? ` · ${app.teamName}` : ''}{app.city ? ` · ${app.city}` : ''}</p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-cyan-500/60 border border-cyan-500/20">
+                      {(app.fullName || app.firstName || app.email || '?')[0].toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-white font-bold truncate">{app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || app.email}</p>
+                      <p className="text-[10px] text-zinc-600 truncate">{app.email}{app.teamName ? ` · ${app.teamName}` : ''}{app.city ? ` · ${app.city}` : ''}</p>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="shrink-0">
                     <span className="text-[9px] text-zinc-700">{timeAgo(app.createdAt)}</span>
-                    <ArrowRight className="w-3 h-3 text-zinc-700" />
                   </div>
                 </button>
               ))}
@@ -442,11 +480,11 @@ function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStat
         </div>
       </motion.div>
 
-      {/* Quick Actions — compact pill row instead of big cards */}
+      {/* Quick Actions */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
         <div className="flex items-center gap-2 mb-3">
           <Zap className="w-3.5 h-3.5 text-yellow-500" />
-          <h3 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">{t('admin.quick_actions')}</h3>
+          <h3 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('admin.quick_actions')}</h3>
         </div>
         <div className="flex flex-wrap gap-2">
           {[

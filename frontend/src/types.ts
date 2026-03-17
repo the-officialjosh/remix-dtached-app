@@ -401,6 +401,7 @@ export interface FreeAgent {
   height?: string;
   weight?: string;
   photoUrl?: string;
+  divisionName?: string;
   isVerified?: number | boolean;
 }
 

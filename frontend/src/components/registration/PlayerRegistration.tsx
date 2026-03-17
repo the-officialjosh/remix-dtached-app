@@ -341,29 +341,65 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
             </div>
 
             {formData.has_team && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <input placeholder={t('reg.team_name')} className="w-full bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" value={formData.team_name} onChange={e => setFormData({...formData, team_name: e.target.value})} />
-                <div>
-                  <select className={cn("w-full bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", formData.category ? "text-white" : "text-zinc-500")} value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})}>
-                    <option value="" disabled>{t('reg.category.select')}</option>
-                    <option value="Elite">Elite</option>
-                    <option value="16U">16U</option>
-                    <option value="14U">14U</option>
-                  </select>
+                <div className="space-y-2">
+                  <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest block">{t('reg.category.select')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {['Elite', '18U', '16U', '14U'].map(cat => {
+                      const cats = formData.category ? formData.category.split(',') : [];
+                      const active = cats.includes(cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => {
+                            const next = active ? cats.filter(c => c !== cat) : [...cats, cat];
+                            setFormData({...formData, category: next.join(',')});
+                          }}
+                          className={cn(
+                            "px-5 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider transition-all border",
+                            active ? "bg-yellow-500/15 text-yellow-500 border-yellow-500/30" : "bg-zinc-800/50 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700"
+                          )}
+                        >
+                          {active && '✓ '}{cat}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!formData.category && <p className="text-[10px] text-amber-500/80">Select at least one division</p>}
                 </div>
               </div>
             )}
 
             {!formData.has_team && (
               <div className="space-y-4">
-                {/* Category dropdown — same as "has team" path */}
-                <div>
-                  <select className={cn("w-full bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", formData.category ? "text-white" : "text-zinc-500")} value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})}>
-                    <option value="" disabled>{t('reg.category.select')}</option>
-                    <option value="Elite">Elite</option>
-                    <option value="16U">16U</option>
-                    <option value="14U">14U</option>
-                  </select>
+                {/* Division multi-select */}
+                <div className="space-y-2">
+                  <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest block">{t('reg.category.select')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {['Elite', '18U', '16U', '14U'].map(cat => {
+                      const cats = formData.category ? formData.category.split(',') : [];
+                      const active = cats.includes(cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => {
+                            const next = active ? cats.filter(c => c !== cat) : [...cats, cat];
+                            setFormData({...formData, category: next.join(',')});
+                          }}
+                          className={cn(
+                            "px-5 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider transition-all border",
+                            active ? "bg-yellow-500/15 text-yellow-500 border-yellow-500/30" : "bg-zinc-800/50 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700"
+                          )}
+                        >
+                          {active && '✓ '}{cat}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!formData.category && <p className="text-[10px] text-amber-500/80">Select at least one division</p>}
                 </div>
 
                 {/* Optional video upload */}

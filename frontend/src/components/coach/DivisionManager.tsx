@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, ChevronRight, Loader2, Copy, Check, Send, UserPlus, Briefcase, Link2, RefreshCw, Search } from 'lucide-react';
+import { Users, ChevronRight, Loader2, Copy, Check, Send, UserPlus, Briefcase, Link2, Search } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 
@@ -46,8 +46,6 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   const [sendingInvite, setSendingInvite] = useState(false);
   const [inviteMsg, setInviteMsg] = useState('');
 
-  // Code regeneration state
-  const [regenerating, setRegenerating] = useState(false);
 
   // Copy state
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -162,29 +160,6 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     }
   };
 
-  const regenerateCodes = async () => {
-    if (!selectedDiv || !token) return;
-    setRegenerating(true);
-    try {
-      const res = await fetch(`${API}/divisions/${selectedDiv.id}/regenerate-codes`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Failed to regenerate codes');
-      }
-      // Reload divisions to get new codes
-      await loadDivisions();
-      // Re-select the current division
-      const updated = divisions.find(d => d.id === selectedDiv.id);
-      if (updated) setSelectedDiv(updated);
-    } catch (err: unknown) {
-      setTagError(err instanceof Error ? err.message : 'Failed to regenerate codes');
-    } finally {
-      setRegenerating(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -237,15 +212,6 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                   {selectedDiv.name} Invite Codes
                 </h4>
               </div>
-              <button
-                onClick={regenerateCodes}
-                disabled={regenerating}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white hover:border-zinc-600 transition-all disabled:opacity-50"
-                title="Regenerate invite codes (Head Coach only)"
-              >
-                <RefreshCw className={`w-3 h-3 ${regenerating ? 'animate-spin' : ''}`} />
-                Regenerate
-              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

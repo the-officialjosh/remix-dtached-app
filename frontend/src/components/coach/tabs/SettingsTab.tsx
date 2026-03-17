@@ -1,6 +1,6 @@
 import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
-import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft } from 'lucide-react';
+import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
 import { formatRole } from '../../../lib/utils';
@@ -114,6 +114,42 @@ function ProfileSection({ user, token, onSaved }: { user: { firstName?: string; 
   );
 }
 
+/* ─── Managed Divisions ─── */
+function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: string | null }) {
+  const [divs, setDivs] = useState<{ id: number; name: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!token || !teamId) return;
+    fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(r => r.ok ? r.json() : [])
+      .then((data: { id: number; name: string }[]) => setDivs(data))
+      .catch(() => setDivs([]))
+      .finally(() => setLoading(false));
+  }, [teamId, token]);
+
+  return (
+    <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+      <SectionHeader icon={Layers} title="My Divisions" desc="Divisions you manage on this team" />
+      {loading ? (
+        <p className="text-xs text-zinc-500 animate-pulse">Loading...</p>
+      ) : divs.length === 0 ? (
+        <p className="text-xs text-zinc-500">No divisions assigned. Head coaches see all divisions by default.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {divs.map(d => (
+            <span key={d.id} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-yellow-500/10 border-yellow-500/20 text-xs text-yellow-500 font-bold uppercase tracking-wider">
+              {d.name}
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ─── Main Settings Tab ─── */
 export default function SettingsTab({ team }: { team: Team }) {
   const { user, token, refreshUser, changePassword } = useAuth();
@@ -208,6 +244,9 @@ export default function SettingsTab({ team }: { team: Team }) {
     <div className="space-y-6">
       {/* ─── Profile ─── */}
       <ProfileSection user={user} token={token} onSaved={refreshUser} />
+
+      {/* ─── Managed Divisions ─── */}
+      {team && <ManagedDivisionsSection teamId={team.id} token={token} />}
 
       {/* ─── Password ─── */}
       <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">

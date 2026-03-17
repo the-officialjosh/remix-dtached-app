@@ -8,6 +8,7 @@ import { formatRole } from '../../lib/utils';
 
 // Import split tabs
 import OverviewTab from './tabs/OverviewTab';
+import ManagerOverviewTab from './tabs/ManagerOverviewTab';
 import TeamTab from './tabs/TeamTab';
 import RosterTab from './tabs/RosterTab';
 import RequestsTab from './tabs/RequestsTab';
@@ -146,13 +147,13 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                 <select
                   value={selectedTeamId || ''}
                   onChange={(e) => setSelectedTeamId(Number(e.target.value))}
-                  className="appearance-none bg-zinc-800 border border-zinc-700 text-sm text-white font-bold px-3 py-1 pr-6 rounded-lg outline-none cursor-pointer hover:border-zinc-600 transition-colors"
+                  className="appearance-none bg-zinc-800 border border-zinc-700 text-sm text-white font-bold px-3 py-1.5 pr-8 rounded-lg outline-none cursor-pointer hover:border-zinc-600 transition-colors"
                 >
                   {teams.map(t => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
               </div>
             ) : (
               <p className="text-sm font-bold text-zinc-400 mt-1">{team?.name}</p>
@@ -238,7 +239,10 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
         {/* Content */}
         <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 min-h-[500px]">
-          {tab === 'overview' && <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />}
+          {tab === 'overview' && (user?.role === 'TEAM_MANAGER'
+            ? <ManagerOverviewTab team={team} onNavigate={setTab} />
+            : <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />
+          )}
           {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
           {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
           {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} isHeadCoach={isHeadCoach} />}
