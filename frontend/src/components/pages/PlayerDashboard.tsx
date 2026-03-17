@@ -40,7 +40,6 @@ export default function PlayerDashboard() {
       label: t('player.nav_account') || 'Account',
       items: [
         { key: 'payments' as Tab, label: t('player.tab.payments'), icon: CreditCard },
-        { key: 'notifications' as Tab, label: t('player.tab.notifications'), icon: Bell },
         { key: 'settings' as Tab, label: t('player.tab.settings'), icon: Settings },
       ],
     },
@@ -181,8 +180,8 @@ export default function PlayerDashboard() {
       )}
 
       {/* Header Overview */}
-      <div data-tour="player-header" className="flex items-center gap-6 bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
-        <div className="w-16 h-16 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
+      <div data-tour="player-header" className="flex items-center gap-4 bg-zinc-900 p-4 md:p-6 rounded-3xl border border-zinc-800">
+        <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
           {user?.photoUrl || player.photoUrl || player.photoUrl ? (
             <img
               src={user?.photoUrl || player.photoUrl || player.photoUrl}
@@ -190,16 +189,16 @@ export default function PlayerDashboard() {
               alt="Profile"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-xl">
+            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-lg">
               {player.firstName?.[0] || player.firstName?.[0]}{player.lastName?.[0] || player.lastName?.[0]}
             </div>
           )}
         </div>
-        <div className="flex-1">
-          <h2 className="text-2xl font-black text-white tracking-tighter italic uppercase">
+        <div className="flex-1 min-w-0">
+          <h2 className="text-xl md:text-2xl font-black text-white tracking-tighter italic uppercase truncate">
             {player.name || `${player.firstName || player.firstName} ${player.lastName || player.lastName}`}
           </h2>
-          <div className="flex items-center gap-2 mt-2">
+          <div className="flex items-center gap-2 mt-1">
             <button 
               onClick={(e) => {
                 const tag = player.player_tag || player.playerTag || 'NO-TAG';
@@ -209,14 +208,14 @@ export default function PlayerDashboard() {
                 setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
               }}
               title="Click to copy Player Tag"
-              className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+              className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2.5 py-0.5 rounded-lg transition-colors cursor-pointer"
             >
               <Hash className="w-3 h-3 text-yellow-500" />
               <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
                 {player.player_tag || player.playerTag || 'NO-TAG'}
               </span>
             </button>
-            <span className={`text-[10px] px-3 py-1 rounded-lg font-black uppercase tracking-wider flex items-center gap-1.5 ${
+            <span className={`text-[10px] px-2.5 py-0.5 rounded-lg font-black uppercase tracking-wider flex items-center gap-1.5 ${
               player.teamName || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             }`}>
               {(player.teamName || player.teamName) && teamDetails?.logo ? (
@@ -226,14 +225,33 @@ export default function PlayerDashboard() {
             </span>
           </div>
         </div>
-        {/* Mobile hamburger */}
-        <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
-          <Menu className="w-5 h-5" />
-        </button>
+
+        {/* Right side: Team Switcher + Bell + Hamburger */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div data-tour="player-team-switcher" className="hidden md:block">
+            <TeamSwitcher
+              selectedTeamId={selectedTeamId}
+              onTeamChange={(team) => {
+                setSelectedTeamId(team.teamId);
+                setActiveTeamName(team.teamName);
+              }}
+            />
+          </div>
+          <button
+            onClick={() => setActiveTab('notifications')}
+            className="w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700"
+            title="Notifications"
+          >
+            <Bell className={`w-5 h-5 ${activeTab === 'notifications' ? 'text-yellow-500' : 'text-zinc-400'}`} />
+          </button>
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
+            <Menu className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
-      {/* Team Switcher Bar */}
-      <div data-tour="player-team-switcher" className="flex items-center gap-3 bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
+      {/* Mobile Team Switcher */}
+      <div data-tour="player-team-switcher-mobile" className="md:hidden bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
         <TeamSwitcher
           selectedTeamId={selectedTeamId}
           onTeamChange={(team) => {
@@ -241,11 +259,6 @@ export default function PlayerDashboard() {
             setActiveTeamName(team.teamName);
           }}
         />
-        {activeTeamName && (
-          <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold hidden md:block">
-            Active Team Context
-          </span>
-        )}
       </div>
 
       {/* Sidebar + Content */}
