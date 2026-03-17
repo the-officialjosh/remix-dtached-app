@@ -65,6 +65,8 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   }, [userId, userRole, state.status]);
 
   const startTour = useCallback((role: string) => {
+    // Snap scroll to top so first step targets are visible
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     const newState: OnboardingState = {
       status: 'in_progress',
       currentStep: 0,

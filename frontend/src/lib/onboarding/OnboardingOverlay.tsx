@@ -1,14 +1,15 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useOnboarding } from './useOnboarding';
 import { useLanguage } from '../LanguageContext';
 import { ChevronRight, ChevronLeft, Sparkles, ArrowRight, SkipForward } from 'lucide-react';
 
 /**
- * OnboardingOverlay v3 — Lightweight, mobile-friendly.
+ * OnboardingOverlay v4 — Zero animations. Instant snap.
  *
- * Uses CSS box-shadow for the spotlight cutout (GPU-accelerated, no SVG).
- * Tooltip is positioned with simple CSS, no framer-motion animations on it.
+ * - CSS box-shadow spotlight (GPU-composited)
+ * - scrollIntoView behavior: 'instant' (no smooth scroll)
+ * - Zero timeouts, zero transitions, zero framer-motion
+ * - Tooltip viewport-clamped
  */
 export default function OnboardingOverlay() {
   const {
@@ -25,55 +26,37 @@ export default function OnboardingOverlay() {
     dismissWelcome,
   } = useOnboarding();
   const { t } = useLanguage();
-
-  // Rect of the highlighted element (viewport coords from getBoundingClientRect)
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const measureRef = useRef<ReturnType<typeof setTimeout>>();
-  const stepIdRef = useRef('');
 
-  const doMeasure = useCallback(() => {
+  const measure = useCallback(() => {
     if (!currentStepDef) { setRect(null); return; }
     const el = document.querySelector(currentStepDef.targetSelector);
     if (el) {
+      el.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+      // Read rect after instant scroll (synchronous)
       setRect(el.getBoundingClientRect());
     } else {
       setRect(null);
     }
   }, [currentStepDef]);
 
-  // On step change: scroll into view once, then measure
+  // On step change: scroll + measure instantly. One short RAF to let DOM settle.
   useEffect(() => {
     if (!isActive || !currentStepDef) { setRect(null); return; }
+    // Use requestAnimationFrame so lazy-loaded components can render
+    const id = requestAnimationFrame(() => {
+      measure();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [isActive, currentStepDef, measure]);
 
-    const id = currentStepDef.id;
-    const isNewStep = id !== stepIdRef.current;
-    stepIdRef.current = id;
-
-    if (isNewStep) {
-      // Wait for lazy-rendered content
-      const t1 = setTimeout(() => {
-        const el = document.querySelector(currentStepDef.targetSelector);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-        // Measure after scroll finishes
-        const t2 = setTimeout(doMeasure, 400);
-        measureRef.current = t2;
-      }, 150);
-      return () => { clearTimeout(t1); clearTimeout(measureRef.current); };
-    }
-
-    doMeasure();
-  }, [isActive, currentStepDef, doMeasure]);
-
-  // Debounced resize — 250ms
+  // Resize handler — instant remeasure
   useEffect(() => {
     if (!isActive) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const handler = () => { clearTimeout(timer); timer = setTimeout(doMeasure, 250); };
+    const handler = () => measure();
     window.addEventListener('resize', handler);
-    return () => { window.removeEventListener('resize', handler); clearTimeout(timer); };
-  }, [isActive, doMeasure]);
+    return () => window.removeEventListener('resize', handler);
+  }, [isActive, measure]);
 
   const isLastStep = state.currentStep >= totalSteps - 1;
   const progress = totalSteps > 0 ? ((state.currentStep + 1) / totalSteps) * 100 : 0;
@@ -119,59 +102,57 @@ export default function OnboardingOverlay() {
     );
   }
 
-  // ─── Tour Overlay ───
+  // ─── Tour ───
   if (!isActive || !currentStepDef) return null;
 
-  // Spotlight position (CSS box-shadow creates darkened overlay with a cutout)
-  const spotlightPad = 10;
+  // Spotlight — box-shadow cutout, NO transitions
+  const pad = 10;
   const spotlightStyle: React.CSSProperties = rect
     ? {
         position: 'fixed',
-        top: rect.top - spotlightPad,
-        left: rect.left - spotlightPad,
-        width: rect.width + spotlightPad * 2,
-        height: rect.height + spotlightPad * 2,
-        borderRadius: '14px',
+        top: rect.top - pad,
+        left: rect.left - pad,
+        width: rect.width + pad * 2,
+        height: rect.height + pad * 2,
+        borderRadius: 14,
         boxShadow: '0 0 0 9999px rgba(0,0,0,0.6)',
+        border: '2px solid rgba(234,179,8,0.4)',
         zIndex: 9998,
         pointerEvents: 'none' as const,
-        border: '2px solid rgba(234,179,8,0.4)',
-        transition: 'top 0.3s ease, left 0.3s ease, width 0.3s ease, height 0.3s ease',
       }
     : {
         position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
+        inset: 0,
         background: 'rgba(0,0,0,0.6)',
         zIndex: 9998,
         pointerEvents: 'none' as const,
       };
 
-  // Tooltip position — keep it in viewport
-  const tooltipStyle: React.CSSProperties = { position: 'fixed', zIndex: 10000 };
-  const pad = 16;
-  if (rect) {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+  // Tooltip — viewport-clamped, NO transitions
+  const tooltipW = 310;
+  const tooltipH = 180;
+  const gap = 14;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const tooltipStyle: React.CSSProperties = { position: 'fixed', zIndex: 10000, width: tooltipW };
 
+  if (rect) {
     switch (currentStepDef.placement) {
       case 'bottom':
-        tooltipStyle.top = Math.min(rect.bottom + pad, vh - 220);
-        tooltipStyle.left = Math.max(12, Math.min(rect.left + rect.width / 2 - 160, vw - 340));
+        tooltipStyle.top = Math.min(rect.bottom + gap, vh - tooltipH - 8);
+        tooltipStyle.left = Math.max(8, Math.min(rect.left + rect.width / 2 - tooltipW / 2, vw - tooltipW - 8));
         break;
       case 'top':
-        tooltipStyle.top = Math.max(12, rect.top - pad - 180);
-        tooltipStyle.left = Math.max(12, Math.min(rect.left + rect.width / 2 - 160, vw - 340));
+        tooltipStyle.top = Math.max(8, rect.top - gap - tooltipH);
+        tooltipStyle.left = Math.max(8, Math.min(rect.left + rect.width / 2 - tooltipW / 2, vw - tooltipW - 8));
         break;
       case 'left':
-        tooltipStyle.top = Math.max(12, Math.min(rect.top + rect.height / 2 - 90, vh - 220));
-        tooltipStyle.left = Math.max(12, rect.left - pad - 320);
+        tooltipStyle.top = Math.max(8, Math.min(rect.top + rect.height / 2 - tooltipH / 2, vh - tooltipH - 8));
+        tooltipStyle.left = Math.max(8, rect.left - gap - tooltipW);
         break;
       case 'right':
-        tooltipStyle.top = Math.max(12, Math.min(rect.top + rect.height / 2 - 90, vh - 220));
-        tooltipStyle.left = Math.min(rect.right + pad, vw - 340);
+        tooltipStyle.top = Math.max(8, Math.min(rect.top + rect.height / 2 - tooltipH / 2, vh - tooltipH - 8));
+        tooltipStyle.left = Math.min(rect.right + gap, vw - tooltipW - 8);
         break;
     }
   } else {
@@ -182,19 +163,15 @@ export default function OnboardingOverlay() {
 
   return (
     <>
-      {/* Backdrop overlay — click to skip */}
-      <div
-        className="fixed inset-0 z-[9997]"
-        onClick={skipTour}
-        style={{ cursor: 'pointer' }}
-      />
+      {/* Click-to-skip backdrop */}
+      <div className="fixed inset-0 z-[9997]" onClick={skipTour} />
 
-      {/* Spotlight cutout via box-shadow */}
+      {/* Spotlight */}
       <div style={spotlightStyle} />
 
       {/* Tooltip */}
       <div style={tooltipStyle}>
-        <div className="bg-zinc-900 border border-zinc-700 rounded-2xl p-5 shadow-2xl w-[320px] space-y-3">
+        <div className="bg-zinc-900 border border-zinc-700 rounded-2xl p-5 shadow-2xl space-y-3">
           <div>
             <h3 className="text-sm font-black text-white tracking-tight">
               {t(currentStepDef.titleKey)}
@@ -203,25 +180,18 @@ export default function OnboardingOverlay() {
               {t(currentStepDef.descriptionKey)}
             </p>
           </div>
-
-          {/* Progress */}
           <div className="space-y-1">
             <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-yellow-500 rounded-full"
-                style={{ width: `${progress}%`, transition: 'width 0.25s ease' }}
-              />
+              <div className="h-full bg-yellow-500 rounded-full" style={{ width: `${progress}%` }} />
             </div>
             <p className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">
               {state.currentStep + 1} {t('onboarding.step_of')} {totalSteps}
             </p>
           </div>
-
-          {/* Nav */}
           <div className="flex items-center justify-between">
             <button
               onClick={skipTour}
-              className="text-[10px] text-zinc-600 hover:text-zinc-400 font-bold uppercase tracking-widest flex items-center gap-1 transition-colors"
+              className="text-[10px] text-zinc-600 hover:text-zinc-400 font-bold uppercase tracking-widest flex items-center gap-1"
             >
               <SkipForward className="w-3 h-3" /> {t('onboarding.skip')}
             </button>
@@ -229,14 +199,14 @@ export default function OnboardingOverlay() {
               {state.currentStep > 0 && (
                 <button
                   onClick={prevStep}
-                  className="px-3 py-1.5 text-xs font-bold text-zinc-400 hover:text-white bg-zinc-800 rounded-lg transition-colors flex items-center gap-1"
+                  className="px-3 py-1.5 text-xs font-bold text-zinc-400 hover:text-white bg-zinc-800 rounded-lg flex items-center gap-1"
                 >
                   <ChevronLeft className="w-3 h-3" /> {t('onboarding.back')}
                 </button>
               )}
               <button
                 onClick={isLastStep ? finishTour : nextStep}
-                className="px-4 py-1.5 text-xs font-black text-black bg-yellow-500 rounded-lg hover:bg-yellow-400 transition-colors flex items-center gap-1 uppercase tracking-wider"
+                className="px-4 py-1.5 text-xs font-black text-black bg-yellow-500 rounded-lg hover:bg-yellow-400 flex items-center gap-1 uppercase tracking-wider"
               >
                 {isLastStep ? t('onboarding.finish') : t('onboarding.next')} <ChevronRight className="w-3 h-3" />
               </button>
