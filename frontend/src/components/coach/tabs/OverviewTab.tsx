@@ -149,13 +149,14 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
         className="flex flex-wrap gap-3 items-center"
       >
         <InfoPill label="Team Tag" value={team.teamTag || '—'} mono />
-        <InfoPill label="Division" value={divEntries.length > 0 ? divEntries.map(([d]) => d).join(', ') : '—'} />
         <InfoPill label="Location" value={[team.city, team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
         <button
           onClick={() => onNavigate('divisions')}
-          className="text-[10px] text-yellow-500 font-bold uppercase tracking-widest hover:text-yellow-400 transition-colors flex items-center gap-1"
+          className="flex items-center gap-2 px-4 py-2 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 hover:border-yellow-500/30 transition-all"
         >
-          Invite Codes & Divisions <ArrowRight className="w-3 h-3" />
+          <UserPlus className="w-3.5 h-3.5" />
+          Invite Players
+          <ArrowRight className="w-3 h-3" />
         </button>
       </motion.div>
 
