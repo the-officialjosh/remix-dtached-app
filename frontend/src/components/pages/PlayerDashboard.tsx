@@ -297,7 +297,7 @@ export default function PlayerDashboard() {
         </aside>
 
         {/* Content */}
-        <div data-tour="player-card" className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
           {activeTab === 'home' && (
             <div className="space-y-6">
               <PendingInvites />
@@ -404,7 +404,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
       {/* ─── HERO: Player Card ─── */}
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <div className="flex justify-center">
-          <div className="w-full max-w-sm">
+          <div data-tour="player-card" className="w-full max-w-sm">
             <DigitalPlayerCard
               player={player}
               teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
