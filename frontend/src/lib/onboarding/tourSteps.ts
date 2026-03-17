@@ -152,27 +152,31 @@ export const COACH_STEPS: TourStep[] = [
     placement: 'right',
     mobilePlacement: 'top',
   },
-  // 7  Divisions nav
+  // 6  "More" menu — mobile only (auto-skips on desktop since element doesn't exist there)
+  {
+    id: 'coach-more',
+    targetSelector: '[data-tour="mobile-tab-more"]',
+    titleKey: 'onboarding.coach.more_title',
+    descriptionKey: 'onboarding.coach.more_desc',
+    placement: 'top',
+  },
+  // 7  Divisions nav — desktop only (auto-skips on mobile, covered by "More" step)
   {
     id: 'coach-divisions',
     targetSelector: '[data-tour="coach-divisions-nav"]',
-    mobileSelector: '[data-tour="mobile-tab-divisions"]',
     titleKey: 'onboarding.coach.divisions_title',
     descriptionKey: 'onboarding.coach.divisions_desc',
     placement: 'right',
-    mobilePlacement: 'top',
   },
-  // 8  Requests nav
+  // 8  Requests — desktop only
   {
     id: 'coach-requests',
     targetSelector: '[data-tour="coach-requests-nav"]',
-    mobileSelector: '[data-tour="mobile-tab-requests"]',
     titleKey: 'onboarding.coach.requests_title',
     descriptionKey: 'onboarding.coach.requests_desc',
     placement: 'right',
-    mobilePlacement: 'top',
   },
-  // 9  Events nav
+  // 9  Events nav — primary mobile tab + desktop sidebar
   {
     id: 'coach-events',
     targetSelector: '[data-tour="coach-events-nav"]',
@@ -182,25 +186,21 @@ export const COACH_STEPS: TourStep[] = [
     placement: 'right',
     mobilePlacement: 'top',
   },
-  // 10  Payments nav
+  // 10  Payments — desktop only
   {
     id: 'coach-payments',
     targetSelector: '[data-tour="coach-payments-nav"]',
-    mobileSelector: '[data-tour="mobile-tab-payments"]',
     titleKey: 'onboarding.coach.payments_title',
     descriptionKey: 'onboarding.coach.payments_desc',
     placement: 'right',
-    mobilePlacement: 'top',
   },
-  // 11  Settings nav
+  // 11  Settings — desktop only
   {
     id: 'coach-settings',
     targetSelector: '[data-tour="coach-settings-nav"]',
-    mobileSelector: '[data-tour="mobile-tab-settings"]',
     titleKey: 'onboarding.coach.settings_title',
     descriptionKey: 'onboarding.coach.settings_desc',
     placement: 'right',
-    mobilePlacement: 'top',
   },
 ];
 

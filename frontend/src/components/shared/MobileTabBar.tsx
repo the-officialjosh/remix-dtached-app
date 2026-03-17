@@ -78,6 +78,7 @@ export default function MobileTabBar({
           {moreItems && moreItems.length > 0 && (
             <button
               onClick={handleMore}
+              data-tour="mobile-tab-more"
               className={cn(
                 "flex-1 flex flex-col items-center gap-0.5 py-2 pt-2.5 transition-colors relative",
                 isMoreActive ? "text-yellow-500" : "text-zinc-500"

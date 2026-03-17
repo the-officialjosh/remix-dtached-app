@@ -1217,6 +1217,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'onboarding.coach.rosterintel_desc': { fr: 'Répartition par poste, taux de vérification et status de l\'effectif par division.', en: 'Position breakdown, verification rates, and roster health by division.' },
   'onboarding.coach.quickactions_title': { fr: 'Actions Rapides', en: 'Quick Actions' },
   'onboarding.coach.quickactions_desc': { fr: 'Raccourcis vers l\'effectif, les agents libres, les événements, paiements et le profil.', en: 'Shortcuts to roster, free agents, events, payments, and team profile.' },
+  'onboarding.coach.more_title': { fr: 'Plus de Fonctionnalités', en: 'More Features' },
+  'onboarding.coach.more_desc': { fr: 'Accédez aux divisions, demandes, paiements et paramètres depuis ce menu.', en: 'Access divisions, requests, payments, and settings from this menu.' },
   'onboarding.coach.team_title': { fr: 'Info Équipe', en: 'Team Info' },
   'onboarding.coach.team_desc': { fr: 'Modifiez le nom, la bio, le logo et la bannière de votre équipe.', en: 'Edit your team name, bio, logo, and banner.' },
   'onboarding.coach.roster_title': { fr: 'Effectif', en: 'Roster' },
