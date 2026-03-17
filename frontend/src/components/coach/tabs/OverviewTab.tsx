@@ -144,45 +144,42 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
         ))}
       </motion.div>
 
-      {/* Quick Info Row */}
+      {/* Quick Info + Alerts — single row */}
       <motion.div data-tour="coach-teaminfo" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-        className="flex flex-wrap gap-3 items-center"
+        className="flex flex-wrap gap-2 items-center"
       >
         <InfoPill label="Team Tag" value={team.teamTag || '—'} mono />
         <InfoPill label="Location" value={[team.city, team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
         <button
           onClick={() => onNavigate('divisions')}
-          className="flex items-center gap-2 px-4 py-2 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 hover:border-yellow-500/30 transition-all"
+          className="flex items-center gap-2 px-3 py-1.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-500/20 hover:border-yellow-500/30 transition-all"
         >
           <UserPlus className="w-3.5 h-3.5" />
           Invite Players
           <ArrowRight className="w-3 h-3" />
         </button>
-      </motion.div>
-
-      {/* Alerts — compact inline chips */}
-      <motion.div data-tour="coach-alerts" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-        className="flex flex-wrap gap-2"
-      >
-        {alerts.length > 0 ? alerts.map((alert, i) => {
-          const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
-          const Wrapper = alert.tab ? 'button' : 'div';
-          return (
-            <Wrapper
-              key={i}
-              onClick={alert.tab ? () => onNavigate(alert.tab!) : undefined}
-              className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-all", s.bg, s.border, s.text, alert.tab && "hover:brightness-125 cursor-pointer")}
-            >
-              <alert.icon className="w-3 h-3" />
-              {alert.text}
-            </Wrapper>
-          );
-        }) : (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-green-500/5 border-green-500/20 text-[11px] text-green-400 font-bold">
-            <CheckCircle className="w-3 h-3" />
-            All clear — no items need attention
-          </div>
-        )}
+        {/* Alerts inline */}
+        <span data-tour="coach-alerts" className="contents">
+          {alerts.length > 0 ? alerts.map((alert, i) => {
+            const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
+            const Wrapper = alert.tab ? 'button' : 'div';
+            return (
+              <Wrapper
+                key={i}
+                onClick={alert.tab ? () => onNavigate(alert.tab!) : undefined}
+                className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-all", s.bg, s.border, s.text, alert.tab && "hover:brightness-125 cursor-pointer")}
+              >
+                <alert.icon className="w-3 h-3" />
+                {alert.text}
+              </Wrapper>
+            );
+          }) : (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-green-500/5 border-green-500/20 text-[11px] text-green-400 font-bold">
+              <CheckCircle className="w-3 h-3" />
+              All clear
+            </div>
+          )}
+        </span>
       </motion.div>
 
       {/* Roster Intelligence — single full-width panel */}
