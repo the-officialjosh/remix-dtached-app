@@ -216,9 +216,12 @@ export default function PlayerDashboard() {
                 {player.player_tag || player.playerTag || 'NO-TAG'}
               </span>
             </button>
-            <span className={`text-[10px] px-3 py-1 rounded-lg font-black uppercase tracking-wider ${
+            <span className={`text-[10px] px-3 py-1 rounded-lg font-black uppercase tracking-wider flex items-center gap-1.5 ${
               player.teamName || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             }`}>
+              {(player.teamName || player.teamName) && teamDetails?.logo ? (
+                <img src={teamDetails.logo} alt="" className="w-3.5 h-3.5 rounded-sm object-cover" referrerPolicy="no-referrer" />
+              ) : null}
               {player.teamName || player.teamName ? t('player.on_team') : t('player.free_agent')}
             </span>
           </div>
@@ -422,7 +425,11 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
                 ? "bg-blue-500/8 border-blue-500/20 text-blue-400"
                 : "bg-zinc-800/60 border-zinc-700/40 text-zinc-500"
             )}>
-              <Users className="w-3 h-3 shrink-0" />
+              {teamName && teamDetails?.logo ? (
+                <img src={teamDetails.logo} alt="" className="w-3.5 h-3.5 rounded-sm object-cover shrink-0" referrerPolicy="no-referrer" />
+              ) : (
+                <Users className="w-3 h-3 shrink-0" />
+              )}
               {teamName || (t('player.free_agent') || 'Free Agent')}
             </div>
 
