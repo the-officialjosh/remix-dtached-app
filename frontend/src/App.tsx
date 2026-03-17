@@ -36,12 +36,15 @@ const RegisterPage = React.lazy(() => import('./components/pages/RegisterPage'))
 const InviteRedeemPage = React.lazy(() => import('./components/pages/InviteRedeemPage'));
 const PrivacyPage = React.lazy(() => import('./components/pages/PrivacyPage'));
 const TermsPage = React.lazy(() => import('./components/pages/TermsPage'));
+const HelpPage = React.lazy(() => import('./components/pages/HelpPage'));
 
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
 import PreferencesModal from './components/shared/PreferencesModal';
 import { useFeatureFlags } from './lib/useFeatureFlags';
+import OnboardingProvider from './lib/onboarding/OnboardingProvider';
+import OnboardingOverlay from './lib/onboarding/OnboardingOverlay';
 
 // --- Page loading spinner ---
 const PageSpinner = () => (
@@ -69,6 +72,7 @@ const TAB_TO_PATH: Record<string, string> = {
   'invite': '/invite',
   privacy: '/privacy',
   terms: '/terms',
+  help: '/help',
 };
 
 const PATH_TO_TAB: Record<string, string> = Object.fromEntries(
@@ -239,6 +243,7 @@ function AppContent() {
     && !user.accountType && user.role !== 'ADMIN' && user.role !== 'STAFF';
 
   return (
+    <OnboardingProvider userId={user?.id} userRole={user?.role}>
     <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-black">
       <LanguagePicker />
       <PreferencesModal open={showPreferences} onClose={() => setShowPreferences(false)} />
@@ -386,6 +391,12 @@ function AppContent() {
                   <TermsPage />
                 </motion.div>
               )}
+
+              {activeTab === 'help' && (
+                <motion.div key="help" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                  <HelpPage />
+                </motion.div>
+              )}
             </>
           )}
         </AnimatePresence>
@@ -434,7 +445,9 @@ function AppContent() {
           ))}
         </AnimatePresence>
       </div>
-    </div>
+      </div>
+      <OnboardingOverlay />
+    </OnboardingProvider>
   );
 }
 

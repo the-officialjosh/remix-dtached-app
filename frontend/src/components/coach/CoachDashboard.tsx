@@ -5,6 +5,7 @@ import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { useAuth } from '../../lib/AuthContext';
 import { formatRole } from '../../lib/utils';
+import { useLanguage } from '../../lib/LanguageContext';
 
 // Import split tabs
 import OverviewTab from './tabs/OverviewTab';
@@ -34,6 +35,7 @@ const TABS: { key: CoachTab; label: string; icon: LucideIcon }[] = [
 
 export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   const { user, token } = useAuth();
+  const { t } = useLanguage();
   const [tab, setTab] = useState<CoachTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -115,9 +117,9 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
     return (
       <div className="max-w-xl mx-auto py-16 text-center space-y-4">
         <Shield className="w-16 h-16 text-zinc-700 mx-auto" />
-        <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">No Team Assigned</h2>
+        <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">{t('coach.no_team')}</h2>
         <p className="text-zinc-400">
-          Your account has been approved, but no team has been provisioned for you yet.
+          {t('coach.no_team_desc')}
         </p>
       </div>
     );
@@ -185,27 +187,27 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           <nav className="flex-1 overflow-y-auto px-3 space-y-5 mt-2">
             {[{
               label: '',
-              items: [{ key: 'overview' as CoachTab, label: 'Overview', icon: LayoutDashboard }],
+              items: [{ key: 'overview' as CoachTab, label: t('coach.overview'), icon: LayoutDashboard }],
             }, {
-              label: 'Team Management',
+              label: t('coach.team_management'),
               items: [
-                { key: 'team' as CoachTab, label: 'Team', icon: Shield },
-                { key: 'roster' as CoachTab, label: 'Roster', icon: Users },
-                { key: 'requests' as CoachTab, label: 'Requests', icon: UserPlus, badge: pendingJoins.length },
-                { key: 'memberships' as CoachTab, label: 'Approvals', icon: UserCheck },
-                { key: 'divisions' as CoachTab, label: 'Divisions', icon: Grid3X3 },
-                { key: 'freeagents' as CoachTab, label: 'Free Agents', icon: Search },
+                { key: 'team' as CoachTab, label: t('coach.team'), icon: Shield },
+                { key: 'roster' as CoachTab, label: t('coach.roster'), icon: Users },
+                { key: 'requests' as CoachTab, label: t('coach.requests'), icon: UserPlus, badge: pendingJoins.length },
+                { key: 'memberships' as CoachTab, label: t('coach.approvals'), icon: UserCheck },
+                { key: 'divisions' as CoachTab, label: t('coach.divisions'), icon: Grid3X3 },
+                { key: 'freeagents' as CoachTab, label: t('coach.free_agents'), icon: Search },
               ],
             }, {
-              label: 'Operations',
+              label: t('coach.operations'),
               items: [
-                { key: 'events' as CoachTab, label: 'Events', icon: CalendarCheck },
-                { key: 'payments' as CoachTab, label: 'Payments', icon: CreditCard },
+                { key: 'events' as CoachTab, label: t('coach.events'), icon: CalendarCheck },
+                { key: 'payments' as CoachTab, label: t('coach.payments'), icon: CreditCard },
               ],
             }, {
-              label: 'System',
+              label: t('coach.system'),
               items: [
-                { key: 'settings' as CoachTab, label: 'Settings', icon: Settings },
+                { key: 'settings' as CoachTab, label: t('coach.settings'), icon: Settings },
               ],
             }].map((group, gi) => (
               <div key={gi}>
@@ -260,6 +262,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
 /** Self-contained notification bell with dropdown */
 function NotificationBell({ token }: { token: string | null }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unread, setUnread] = useState(0);
@@ -327,9 +330,9 @@ function NotificationBell({ token }: { token: string | null }) {
       {open && (
         <div className="absolute right-0 top-12 w-80 max-h-96 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-            <span className="text-xs font-black text-white uppercase tracking-widest">Notifications</span>
+            <span className="text-xs font-black text-white uppercase tracking-widest">{t('coach.notifications')}</span>
             {unread > 0 && (
-              <button onClick={markAllRead} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">Mark all read</button>
+              <button onClick={markAllRead} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('coach.mark_all_read')}</button>
             )}
           </div>
           <div className="overflow-y-auto max-h-72">
@@ -338,7 +341,7 @@ function NotificationBell({ token }: { token: string | null }) {
                 <div className="w-5 h-5 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
               </div>
             ) : notifications.length === 0 ? (
-              <p className="text-center text-zinc-600 text-xs py-8">No notifications yet.</p>
+              <p className="text-center text-zinc-600 text-xs py-8">{t('coach.no_notifications')}</p>
             ) : (
               notifications.slice(0, 20).map(( n: Notification) => {
                 const read = n.isRead;

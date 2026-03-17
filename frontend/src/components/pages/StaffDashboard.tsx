@@ -47,9 +47,9 @@ export default function StaffDashboard() {
       ],
     },
     {
-      label: 'Account',
+      label: t('staff.nav_account'),
       items: [
-        { key: 'settings' as StaffTab, label: 'Settings', icon: Settings },
+        { key: 'settings' as StaffTab, label: t('staff.settings'), icon: Settings },
       ],
     },
   ];
@@ -69,20 +69,20 @@ export default function StaffDashboard() {
 
   // ─── Permission Matrix Data ───
   const permissions = [
-    { action: 'View platform statistics', allowed: true },
-    { action: 'View all players, teams, games', allowed: true },
-    { action: 'Verify player identity', allowed: true },
-    { action: 'View coach applications', allowed: true },
-    { action: 'View recent registrations', allowed: true },
-    { action: 'Update livestream URLs & scores', allowed: true },
-    { action: 'Upload media (photos/videos)', allowed: true },
-    { action: 'Create or delete teams', allowed: false },
-    { action: 'Approve/reject coach applications', allowed: false },
-    { action: 'Edit or delete players', allowed: false },
-    { action: 'Manage user roles', allowed: false },
-    { action: 'Access platform settings', allowed: false },
-    { action: 'Manage events or payments', allowed: false },
-    { action: 'Delete any resource', allowed: false },
+    { action: t('staff.perm.view_stats'), allowed: true },
+    { action: t('staff.perm.view_all'), allowed: true },
+    { action: t('staff.perm.verify_player'), allowed: true },
+    { action: t('staff.perm.view_coach_apps'), allowed: true },
+    { action: t('staff.perm.view_registrations'), allowed: true },
+    { action: t('staff.perm.update_livestream'), allowed: true },
+    { action: t('staff.perm.upload_media'), allowed: true },
+    { action: t('staff.perm.create_teams'), allowed: false },
+    { action: t('staff.perm.approve_coaches'), allowed: false },
+    { action: t('staff.perm.edit_players'), allowed: false },
+    { action: t('staff.perm.manage_roles'), allowed: false },
+    { action: t('staff.perm.access_settings'), allowed: false },
+    { action: t('staff.perm.manage_events'), allowed: false },
+    { action: t('staff.perm.delete_resources'), allowed: false },
   ];
 
   const headers = { Authorization: `Bearer ${token}` };
@@ -225,7 +225,7 @@ export default function StaffDashboard() {
                         <ShieldCheck className="w-4 h-4 text-amber-400" />
                         <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.unverified_players')}</h4>
                       </div>
-                      <button onClick={() => setTab('players')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">View All <ArrowRight className="w-3 h-3" /></button>
+                      <button onClick={() => setTab('players')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">{t('common.view_all')} <ArrowRight className="w-3 h-3" /></button>
                     </div>
                     <div className="space-y-0.5">
                       {players.filter((p: { isVerified?: boolean }) => !p.isVerified).slice(0, 5).map((p: { id: number; firstName?: string; lastName?: string; team?: string; position?: string; isVerified?: boolean }) => (
