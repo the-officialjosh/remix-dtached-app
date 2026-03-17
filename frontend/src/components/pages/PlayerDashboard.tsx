@@ -574,6 +574,25 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
   const [joinMsg, setJoinMsg] = useState('');
   const [joinError, setJoinError] = useState('');
 
+  // Division filtering state
+  const playerDivision = player.divisionName || player.division || '';
+  const [selectedDiv, setSelectedDiv] = useState<string>(playerDivision);
+
+  // Derive divisions from roster
+  const allDivisions = React.useMemo(() => {
+    if (!teamDetails?.roster) return [];
+    return Array.from(new Set(
+      teamDetails.roster.map((rp: Player) => rp.divisionName || rp.division).filter(Boolean)
+    )) as string[];
+  }, [teamDetails?.roster]);
+
+  // Filter roster by division
+  const filteredRoster = React.useMemo(() => {
+    if (!teamDetails?.roster) return [];
+    if (!selectedDiv) return teamDetails.roster;
+    return teamDetails.roster.filter((rp: Player) => (rp.divisionName || rp.division) === selectedDiv);
+  }, [teamDetails?.roster, selectedDiv]);
+
   // Staff join via team tag
   const [teamTag, setTeamTag] = useState('');
   const [staffJoining, setStaffJoining] = useState(false);
@@ -738,11 +757,42 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
           </div>
         </div>
 
-        {teamDetails?.roster?.length ? (
-          <div className="space-y-2">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.current_roster')}</p>
+        {filteredRoster.length > 0 ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.current_roster')}</p>
+              <p className="text-[10px] text-zinc-600">{filteredRoster.length} {filteredRoster.length === 1 ? 'player' : 'players'}</p>
+            </div>
+
+            {/* Division toggle */}
+            {allDivisions.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {allDivisions.map((div) => (
+                  <button
+                    key={div}
+                    onClick={() => setSelectedDiv(selectedDiv === div ? '' : div)}
+                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all ${
+                      selectedDiv === div
+                        ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500'
+                        : 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
+                    }`}
+                  >
+                    {div}
+                  </button>
+                ))}
+                {selectedDiv && (
+                  <button
+                    onClick={() => setSelectedDiv('')}
+                    className="px-3 py-1.5 rounded-lg text-[10px] font-bold text-zinc-600 hover:text-zinc-400 transition-colors"
+                  >
+                    Show All
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {teamDetails.roster.map((rosterPlayer: Player) => (
+              {filteredRoster.map((rosterPlayer: Player) => (
                 <div key={rosterPlayer.id} className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-white">
@@ -752,7 +802,7 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
                       <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
                         {rosterPlayer.position || 'N/A'} {rosterPlayer.number ? `• #${rosterPlayer.number}` : ''}
                       </p>
-                      {(rosterPlayer.divisionName || rosterPlayer.division) && (
+                      {!selectedDiv && (rosterPlayer.divisionName || rosterPlayer.division) && (
                         <span className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">
                           {rosterPlayer.divisionName || rosterPlayer.division}
                         </span>
@@ -770,6 +820,10 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
               ))}
             </div>
           </div>
+        ) : teamDetails?.roster?.length ? (
+          <p className="text-sm text-zinc-400 italic">
+            No players in this division yet.
+          </p>
         ) : (
           <p className="text-sm text-zinc-400 italic">
             {t('player.roster_not_available')}
