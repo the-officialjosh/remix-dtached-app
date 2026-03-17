@@ -98,18 +98,18 @@ export default function OnboardingOverlay() {
       const { el } = resolveTarget();
       if (el) {
         measure();
-      } else if (attempts < 5) {
+      } else if (attempts < 10) {
         attempts++;
-        setTimeout(tryMeasure, 100);
+        setTimeout(tryMeasure, 150);
       } else {
-        // Element doesn't exist at all — auto-skip
-        nextStep();
+        // Element truly not found — show centered tooltip (safety fallback)
+        setRect(null);
       }
     };
 
     const id = requestAnimationFrame(tryMeasure);
     return () => { cancelAnimationFrame(id); cancelled = true; };
-  }, [isActive, currentStepDef, measure, nextStep, resolveTarget]);
+  }, [isActive, currentStepDef, measure, resolveTarget]);
 
   // Resize handler — instant remeasure
   useEffect(() => {

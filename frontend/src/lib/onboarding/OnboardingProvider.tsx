@@ -1,4 +1,4 @@
-import React, { createContext, useState, useCallback, useEffect, useRef } from 'react';
+import React, { createContext, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import type { OnboardingState, OnboardingContextValue, TourStep } from './types';
 import { getStepsForRole } from './tourSteps';
 
@@ -6,7 +6,7 @@ import { getStepsForRole } from './tourSteps';
  * Bump this number whenever the tour content changes significantly.
  * Any user whose stored tourVersion < TOUR_VERSION will see the welcome modal again.
  */
-const TOUR_VERSION = 5;
+const TOUR_VERSION = 6;
 
 const STORAGE_PREFIX = 'dtached_onboarding_';
 
@@ -46,6 +46,22 @@ function saveState(userId: number | string, state: OnboardingState, role?: strin
   } catch { /* ignore */ }
 }
 
+/**
+ * Check whether a TourStep has at least one visible target in the DOM right now.
+ * Checks targetSelector first (visibility via bounding rect), then mobileSelector.
+ */
+function isStepReachable(step: TourStep): boolean {
+  const trySelector = (sel: string): boolean => {
+    const el = document.querySelector(sel);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  if (trySelector(step.targetSelector)) return true;
+  if (step.mobileSelector && trySelector(step.mobileSelector)) return true;
+  return false;
+}
+
 export const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
 interface Props {
@@ -63,7 +79,17 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   const [showWelcome, setShowWelcome] = useState(false);
   const welcomeTriggered = useRef<string>('');
 
-  const steps: TourStep[] = state.role ? getStepsForRole(state.role) : [];
+  /**
+   * effectiveSteps: the filtered list of steps that actually have visible targets
+   * on the current viewport. Computed once when the tour starts and stored in a ref
+   * so it stays stable throughout the tour session.
+   */
+  const effectiveStepsRef = useRef<TourStep[]>([]);
+
+  const allSteps: TourStep[] = state.role ? getStepsForRole(state.role) : [];
+
+  // During an active tour, use the filtered list. Otherwise use all steps.
+  const steps = isActive ? effectiveStepsRef.current : allSteps;
   const currentStepDef = isActive && steps[state.currentStep] ? steps[state.currentStep] : null;
 
   // Persist state changes — use activeRole for per-role storage
@@ -121,28 +147,37 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     // Notify dashboards to switch to overview tab (they listen for this event)
     window.dispatchEvent(new CustomEvent('dtached-tour-start'));
-    const newState: OnboardingState = {
-      status: 'in_progress',
-      currentStep: 0,
-      role,
-      completedAt: null,
-      skippedAt: null,
-      tourVersion: TOUR_VERSION,
-    };
-    setState(newState);
-    setIsActive(true);
-    setShowWelcome(false);
+
+    // Wait a tick for the tab switch to render, then filter steps
+    requestAnimationFrame(() => {
+      const roleSteps = getStepsForRole(role);
+      // Filter to only steps that have at least one visible target right now
+      const reachable = roleSteps.filter(isStepReachable);
+      effectiveStepsRef.current = reachable.length > 0 ? reachable : roleSteps;
+
+      const newState: OnboardingState = {
+        status: 'in_progress',
+        currentStep: 0,
+        role,
+        completedAt: null,
+        skippedAt: null,
+        tourVersion: TOUR_VERSION,
+      };
+      setState(newState);
+      setIsActive(true);
+      setShowWelcome(false);
+    });
   }, []);
 
   const nextStep = useCallback(() => {
-    const roleSteps = getStepsForRole(state.role);
-    if (state.currentStep < roleSteps.length - 1) {
+    const effectiveLen = effectiveStepsRef.current.length;
+    if (state.currentStep < effectiveLen - 1) {
       setState(prev => ({ ...prev, currentStep: prev.currentStep + 1 }));
     } else {
       setState(prev => ({ ...prev, status: 'completed', completedAt: new Date().toISOString(), tourVersion: TOUR_VERSION }));
       setIsActive(false);
     }
-  }, [state.role, state.currentStep]);
+  }, [state.currentStep]);
 
   const prevStep = useCallback(() => {
     if (state.currentStep > 0) {
