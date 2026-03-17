@@ -82,13 +82,6 @@ export const PLAYER_TEAM_STEPS: TourStep[] = [
     placement: 'right',
   },
   {
-    id: 'pt-notifications',
-    targetSelector: '[data-tour="player-notifications"]',
-    titleKey: 'onboarding.player_team.notifications_title',
-    descriptionKey: 'onboarding.player_team.notifications_desc',
-    placement: 'right',
-  },
-  {
     id: 'pt-settings',
     targetSelector: '[data-tour="player-settings"]',
     titleKey: 'onboarding.player_team.settings_title',

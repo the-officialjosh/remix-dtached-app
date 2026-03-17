@@ -42,6 +42,28 @@ vi.mock('../components/shared/PendingInvites', () => ({
   default: () => <div data-testid="pending-invites">PendingInvites</div>,
 }));
 
+vi.mock('../lib/onboarding/useOnboarding', () => ({
+  useOnboarding: () => ({
+    state: { status: 'completed', currentStep: 0, role: 'PLAYER', completedAt: null, skippedAt: null },
+    isActive: false,
+    currentStepDef: null,
+    totalSteps: 0,
+    startTour: vi.fn(),
+    nextStep: vi.fn(),
+    prevStep: vi.fn(),
+    skipTour: vi.fn(),
+    finishTour: vi.fn(),
+    replayTour: vi.fn(),
+    dismissWelcome: vi.fn(),
+    showWelcome: false,
+    setUserRole: vi.fn(),
+  }),
+}));
+
+vi.mock('../components/shared/NotificationBell', () => ({
+  default: () => <div data-testid="notification-bell">Bell</div>,
+}));
+
 import PlayerDashboard from '../components/pages/PlayerDashboard';
 
 describe('PlayerDashboard', () => {
@@ -159,7 +181,7 @@ describe('PlayerDashboard', () => {
     render(<PlayerDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('team-switcher')).toBeTruthy();
+      expect(screen.getAllByTestId('team-switcher').length).toBeGreaterThan(0);
     }, { timeout: 3000 });
   });
 
@@ -178,7 +200,8 @@ describe('PlayerDashboard', () => {
     render(<PlayerDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText('player.free_agent')).toBeTruthy();
+      const freeAgentElements = screen.getAllByText('player.free_agent');
+      expect(freeAgentElements.length).toBeGreaterThan(0);
     }, { timeout: 3000 });
   });
 

@@ -10,6 +10,28 @@ vi.mock('../lib/AuthContext', () => ({
   useAuth: mockUseAuth,
 }));
 
+vi.mock('../lib/LanguageContext', () => ({
+  useLanguage: () => ({ t: (key: string) => key, language: 'en' }),
+}));
+
+vi.mock('../lib/onboarding/useOnboarding', () => ({
+  useOnboarding: () => ({
+    state: { status: 'completed', currentStep: 0, role: 'COACH', completedAt: null, skippedAt: null },
+    isActive: false,
+    currentStepDef: null,
+    totalSteps: 0,
+    startTour: vi.fn(),
+    nextStep: vi.fn(),
+    prevStep: vi.fn(),
+    skipTour: vi.fn(),
+    finishTour: vi.fn(),
+    replayTour: vi.fn(),
+    dismissWelcome: vi.fn(),
+    showWelcome: false,
+    setUserRole: vi.fn(),
+  }),
+}));
+
 vi.mock('../lib/api', () => ({
   API_URL: 'http://localhost:8080/api',
 }));
@@ -85,7 +107,7 @@ describe('CoachDashboard', () => {
     render(<CoachDashboard onUpdate={onUpdate} />);
 
     await waitFor(() => {
-      expect(screen.getByText('No Team Assigned')).toBeTruthy();
+      expect(screen.getByText('coach.no_team')).toBeTruthy();
     });
   });
 
@@ -114,8 +136,8 @@ describe('CoachDashboard', () => {
     render(<CoachDashboard onUpdate={onUpdate} />);
 
     await waitFor(() => {
-      expect(screen.getAllByText('Overview').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Roster').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('coach.overview').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('coach.roster').length).toBeGreaterThan(0);
     }, { timeout: 3000 });
   });
 

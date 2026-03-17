@@ -156,7 +156,7 @@ export default function PlayerDashboard() {
   }
 
   // Dynamically set the onboarding role based on team status
-  const playerTeamName = player.teamName || player.teamName;
+  const playerTeamName = player.teamName;
   const effectiveRole = playerTeamName ? 'PLAYER_TEAM' : 'PLAYER_FREE_AGENT';
   // Use requestAnimationFrame to defer state update out of render
   requestAnimationFrame(() => setUserRole(effectiveRole));
@@ -182,26 +182,26 @@ export default function PlayerDashboard() {
       {/* Header Overview */}
       <div data-tour="player-header" className="flex items-center gap-4 bg-zinc-900 p-4 md:p-6 rounded-3xl border border-zinc-800">
         <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
-          {user?.photoUrl || player.photoUrl || player.photoUrl ? (
+          {user?.photoUrl || player.photoUrl ? (
             <img
-              src={user?.photoUrl || player.photoUrl || player.photoUrl}
+              src={user?.photoUrl || player.photoUrl}
               className="w-full h-full object-cover"
               alt="Profile"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-lg">
-              {player.firstName?.[0] || player.firstName?.[0]}{player.lastName?.[0] || player.lastName?.[0]}
+              {player.firstName?.[0]}{player.lastName?.[0]}
             </div>
           )}
         </div>
         <div className="flex-1 min-w-0">
           <h2 className="text-xl md:text-2xl font-black text-white tracking-tighter italic uppercase truncate">
-            {player.name || `${player.firstName || player.firstName} ${player.lastName || player.lastName}`}
+            {player.name || `${player.firstName} ${player.lastName}`}
           </h2>
           <div className="flex items-center gap-2 mt-1">
             <button 
               onClick={(e) => {
-                const tag = player.player_tag || player.playerTag || 'NO-TAG';
+                const tag = player.playerTag || 'NO-TAG';
                 navigator.clipboard.writeText(tag);
                 const btn = e.currentTarget;
                 btn.classList.add('ring-2', 'ring-green-500');
@@ -212,16 +212,16 @@ export default function PlayerDashboard() {
             >
               <Hash className="w-3 h-3 text-yellow-500" />
               <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
-                {player.player_tag || player.playerTag || 'NO-TAG'}
+                {player.playerTag || 'NO-TAG'}
               </span>
             </button>
             <span className={`text-[10px] px-2.5 py-0.5 rounded-lg font-black uppercase tracking-wider flex items-center gap-1.5 ${
-              player.teamName || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
+              player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             }`}>
-              {(player.teamName || player.teamName) && teamDetails?.logo ? (
+              {player.teamName && teamDetails?.logo ? (
                 <img src={teamDetails.logo} alt="" className="w-3.5 h-3.5 rounded-sm object-cover" referrerPolicy="no-referrer" />
               ) : null}
-              {player.teamName || player.teamName ? t('player.on_team') : t('player.free_agent')}
+              {player.teamName ? t('player.on_team') : t('player.free_agent')}
             </span>
           </div>
         </div>
@@ -357,16 +357,16 @@ export default function PlayerDashboard() {
 
 function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate }: { player: Player; teamRequests: TeamJoinRequest[]; registrations: EventRegistration[]; pricingTiers: PaymentTier[]; teamDetails: Team | null; onNavigate: (tab: string) => void }) {
   const { t } = useLanguage();
-  const isVerified = player.isVerified || player.isVerified;
-  const teamName = player.teamName || player.teamName;
+  const isVerified = player.isVerified;
+  const teamName = player.teamName;
   const hasRegistrations = registrations.length > 0;
   const pendingRequests = teamRequests.filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING');
   const hasPhoto = !!(player.photoUrl || player.photo);
 
   // Profile field completeness (excludes bio & highlight video)
   const profileFields = [
-    player.firstName || player.firstName,
-    player.lastName || player.lastName,
+    player.firstName,
+    player.lastName,
     player.position,
     player.height,
     player.weight,
@@ -591,7 +591,7 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
 
 function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDetails: Team | null; teamRequests: TeamJoinRequest[] }) {
   const { t } = useLanguage();
-  const teamName = player.teamName || player.teamName;
+  const teamName = player.teamName;
   const { token } = useAuth();
   const [inviteCode, setInviteCode] = useState('');
   const [joining, setJoining] = useState(false);
@@ -951,7 +951,7 @@ function EventsTab({ registrations, token }: { registrations: EventRegistration[
 
 function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: { player: Player; token: string | null; payments: Payment[]; pricingTiers: PaymentTier[]; registrations?: EventRegistration[]; onRefresh: () => void }) {
   const { t } = useLanguage();
-  const isVerified = player.isVerified || player.isVerified;
+  const isVerified = player.isVerified;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const playerCardTier = pricingTiers.find((tier: PaymentTier) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
@@ -1096,7 +1096,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: { p
   const { t } = useLanguage();
   const items = [];
 
-  if (!(player.isVerified || player.isVerified)) {
+  if (!player.isVerified) {
     items.push({
       id: 'player-card',
       icon: AlertTriangle,
@@ -1181,16 +1181,16 @@ function SettingsTab({ player, token, onRefresh, onNavigate }: { player: Player;
     weight: player?.weight || '',
     city: player?.city || '',
     province: player?.provinceState || player?.province || '',
-    jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || player?.jersey_number?.toString() || '',
+    jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || '',
     bio: player?.bio || '',
     dob: player?.dob || '',
     gender: player?.gender || '',
-    videoUrl: player?.videoUrl || player?.video_url || '',
+    videoUrl: player?.videoUrl || '',
     notifyEventEligibility: user?.notifyEventEligibility ?? true,
     notifyRosterLocks: user?.notifyRosterLocks ?? true,
   });
   const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photoUrl || user?.photoUrl || null);
-  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || player?.playerPhotoUrl || null);
+  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -1212,11 +1212,11 @@ function SettingsTab({ player, token, onRefresh, onNavigate }: { player: Player;
       weight: player?.weight || '',
       city: player?.city || '',
       province: player?.provinceState || player?.province || '',
-      jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || player?.jersey_number?.toString() || '',
+      jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || '',
       bio: player?.bio || '',
       dob: player?.dob || '',
       gender: player?.gender || '',
-      videoUrl: player?.videoUrl || player?.video_url || '',
+      videoUrl: player?.videoUrl || '',
       notifyEventEligibility: user?.notifyEventEligibility ?? true,
       notifyRosterLocks: user?.notifyRosterLocks ?? true,
     });
