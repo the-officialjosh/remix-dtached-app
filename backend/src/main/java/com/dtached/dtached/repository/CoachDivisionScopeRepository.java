@@ -9,6 +9,8 @@ import java.util.List;
 @Repository
 public interface CoachDivisionScopeRepository extends JpaRepository<CoachDivisionScope, Long> {
     List<CoachDivisionScope> findByTeamStaffId(Long teamStaffId);
+    List<CoachDivisionScope> findByDivisionId(Long divisionId);
     boolean existsByTeamStaffIdAndDivisionId(Long teamStaffId, Long divisionId);
     void deleteByTeamStaffId(Long teamStaffId);
+    void deleteByTeamStaffIdAndDivisionId(Long teamStaffId, Long divisionId);
 }

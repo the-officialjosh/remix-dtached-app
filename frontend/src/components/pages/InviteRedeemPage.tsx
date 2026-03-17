@@ -202,7 +202,7 @@ export default function InviteRedeemPage() {
                   <p className="text-xs text-zinc-500 uppercase tracking-wider">Joining As</p>
                   <p className="text-sm font-bold text-white">
                     {inviteInfo.targetAccountType === 'COACH'
-                      ? `Coach (${(inviteInfo.targetRole || 'ASSISTANT_COACH').replace(/_/g, ' ')})`
+                      ? (inviteInfo.targetRole === 'HEAD_COACH' ? 'Head Coach' : 'Coach')
                       : 'Player'}
                   </p>
                 </div>

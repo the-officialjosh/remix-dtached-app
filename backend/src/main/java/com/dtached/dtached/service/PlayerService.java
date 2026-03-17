@@ -3,13 +3,16 @@ package com.dtached.dtached.service;
 import com.dtached.dtached.dto.PlayerDTO;
 import com.dtached.dtached.dto.PlayerRegistrationRequest;
 import com.dtached.dtached.dto.PlayerSummaryDTO;
+import com.dtached.dtached.dto.TeamDTO;
 import com.dtached.dtached.mapper.PlayerMapper;
 import com.dtached.dtached.model.Player;
 import com.dtached.dtached.model.ReleaseRecord;
+import com.dtached.dtached.model.RosterMovement;
 import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.User;
+import com.dtached.dtached.model.enums.DivisionAssignmentStatus;
+import com.dtached.dtached.repository.PlayerDivisionAssignmentRepository;
 import com.dtached.dtached.repository.PlayerRepository;
-import com.dtached.dtached.model.RosterMovement;
 import com.dtached.dtached.repository.ReleaseRecordRepository;
 import com.dtached.dtached.repository.RosterMovementRepository;
 import com.dtached.dtached.repository.TeamRepository;
@@ -22,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -36,6 +40,8 @@ public class PlayerService {
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
     private final TeamRequestRepository teamRequestRepository;
+    private final TeamService teamService;
+    private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
     @Cacheable(value = "leaderboard", key = "#type")
     public List<PlayerDTO> getLeaderboard(String type) {
@@ -110,7 +116,48 @@ public class PlayerService {
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found. Register as a player first."));
 
-        return playerMapper.toDTO(player);
+        PlayerDTO dto = playerMapper.toDTO(player);
+
+        // Enrich with active division name
+        var assignments = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
+                player.getId(), DivisionAssignmentStatus.ACTIVE);
+        if (!assignments.isEmpty()) {
+            dto.setDivisionName(assignments.get(0).getDivision().getName());
+        }
+
+        return dto;
+    }
+
+    /**
+     * Get the authenticated player's own team details (with roster + divisions).
+     * Returns null if the player is not on a team.
+     * Roster is filtered to only include players in the same division(s) as the requesting player.
+     */
+    public TeamDTO getMyTeam(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Player player = playerRepository.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("No player profile found"));
+        if (player.getTeam() == null) return null;
+
+        TeamDTO dto = teamService.getTeamWithRoster(player.getTeam());
+
+        // Get the requesting player's active division names
+        var myAssignments = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
+                player.getId(), DivisionAssignmentStatus.ACTIVE);
+        if (!myAssignments.isEmpty() && dto.getRoster() != null) {
+            Set<String> myDivisions = myAssignments.stream()
+                    .map(a -> a.getDivision().getName())
+                    .collect(Collectors.toSet());
+
+            // Filter roster: keep only players in the same division(s)
+            List<PlayerDTO> filtered = dto.getRoster().stream()
+                    .filter(p -> p.getDivisionName() != null && myDivisions.contains(p.getDivisionName()))
+                    .collect(Collectors.toList());
+            dto.setRoster(filtered);
+        }
+
+        return dto;
     }
 
     public PlayerDTO getPlayerByTag(String tag) {

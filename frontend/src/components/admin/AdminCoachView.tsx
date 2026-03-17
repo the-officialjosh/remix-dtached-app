@@ -146,7 +146,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   };
 
   const transferLeadership = async (staffId: number) => {
-    if (!confirm('Transfer Head Coach role? You will become Assistant Coach.')) return;
+    if (!confirm('Transfer Head Coach role? You will become a Coach.')) return;
     try {
       await api.coach.promoteHeadCoach(staffId);
       loadStaff();
@@ -864,7 +864,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                     <Copy className="w-3 h-3" /> {copied ? 'Copied!' : 'Copy'}
                   </button>
                 </div>
-                <p className="text-[10px] text-zinc-600 mt-2">Share this tag with assistant coaches and managers to join your team.</p>
+                <p className="text-[10px] text-zinc-600 mt-2">Share this tag with coaches and managers to join your team.</p>
               </div>
             )}
 
@@ -973,7 +973,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               {/* Join Another Team */}
               <div className="bg-zinc-800/50 border border-zinc-800 rounded-xl p-5 space-y-3">
                 <p className="text-sm font-bold text-white">Join Another Team</p>
-                <p className="text-xs text-zinc-500">Enter a team tag to join an additional team as assistant coach.</p>
+                <p className="text-xs text-zinc-500">Enter a team tag to join an additional team as coach.</p>
                 <form onSubmit={joinByTag} className="flex gap-2">
                   <input
                     value={tagInput}

@@ -4,7 +4,6 @@ import com.dtached.dtached.dto.EventDTO;
 import com.dtached.dtached.dto.EventPackageDTO;
 import com.dtached.dtached.dto.EventRegistrationDTO;
 import com.dtached.dtached.service.EventService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,7 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class EventControllerTest {
 
     private MockMvc mockMvc;
-    private final ObjectMapper objectMapper = new ObjectMapper();
     private static final UsernamePasswordAuthenticationToken AUTH =
             new UsernamePasswordAuthenticationToken("coach@test.com", null, List.of());
 

@@ -1,9 +1,6 @@
 package com.dtached.dtached.controller;
 
-import com.dtached.dtached.dto.AdminTeamUpsertRequest;
-import com.dtached.dtached.dto.OnboardingResultDTO;
 import com.dtached.dtached.dto.TeamDTO;
-import com.dtached.dtached.dto.TeamOnboardingDTO;
 import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.repository.TeamStaffRepository;
@@ -11,14 +8,12 @@ import com.dtached.dtached.service.AdminService;
 import com.dtached.dtached.service.PaymentService;
 import com.dtached.dtached.service.TeamOnboardingService;
 import com.dtached.dtached.service.TeamService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -26,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -35,7 +29,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminTeamControllerTest {
 
     private MockMvc mockMvc;
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Mock private AdminService adminService;
     @Mock private TeamService teamService;

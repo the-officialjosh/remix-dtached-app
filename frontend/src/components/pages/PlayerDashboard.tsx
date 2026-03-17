@@ -6,17 +6,20 @@ import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API, uploadImage } from '../../lib/api';
+import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 import DigitalPlayerCard from '../player/DigitalPlayerCard';
 import SecuritySettings from '../shared/SecuritySettings';
 import TeamSwitcher from '../shared/TeamSwitcher';
 import PendingInvites from '../shared/PendingInvites';
+import MobileTabBar from '../shared/MobileTabBar';
 
 type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
 
 export default function PlayerDashboard() {
   const { user, token } = useAuth();
   const { t } = useLanguage();
+  const { setUserRole } = useOnboarding();
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
@@ -38,7 +41,6 @@ export default function PlayerDashboard() {
       label: t('player.nav_account') || 'Account',
       items: [
         { key: 'payments' as Tab, label: t('player.tab.payments'), icon: CreditCard },
-        { key: 'notifications' as Tab, label: t('player.tab.notifications'), icon: Bell },
         { key: 'settings' as Tab, label: t('player.tab.settings'), icon: Settings },
       ],
     },
@@ -78,14 +80,8 @@ export default function PlayerDashboard() {
         let teamData = null;
         const teamName = playerData?.teamName;
         if (teamName) {
-          const [teams7v7Res, teamsFlagRes] = await Promise.all([
-            fetch(`${API}/teams?type=7v7`),
-            fetch(`${API}/teams?type=Flag`),
-          ]);
-          const teams7v7 = teams7v7Res.ok ? await teams7v7Res.json() : [];
-          const teamsFlag = teamsFlagRes.ok ? await teamsFlagRes.json() : [];
-          const allTeams = [...teams7v7, ...teamsFlag];
-          teamData = allTeams.find((team: Team) => team.name === teamName) || null;
+          const teamRes = await fetch(`${API}/players/my-team`, { headers: { Authorization: `Bearer ${token}` } });
+          teamData = teamRes.ok ? await teamRes.json() : null;
         }
 
         if (cancelled) return;
@@ -154,6 +150,12 @@ export default function PlayerDashboard() {
     return <ProfileSetupForm onComplete={() => setRefreshKey(k => k + 1)} />;
   }
 
+  // Dynamically set the onboarding role based on team status
+  const playerTeamName = player.teamName;
+  const effectiveRole = playerTeamName ? 'PLAYER_TEAM' : 'PLAYER_FREE_AGENT';
+  // Use requestAnimationFrame to defer state update out of render
+  requestAnimationFrame(() => setUserRole(effectiveRole));
+
   return (
     <div className="space-y-6">
       {/* Payment Success Banner */}
@@ -173,56 +175,76 @@ export default function PlayerDashboard() {
       )}
 
       {/* Header Overview */}
-      <div className="flex items-center gap-6 bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
-        <div className="w-16 h-16 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
-          {user?.photoUrl || player.photoUrl || player.photoUrl ? (
+      <div data-tour="player-header" className="flex items-center gap-3 md:gap-4 bg-zinc-900 p-3 md:p-6 rounded-3xl border border-zinc-800">
+        <div className="w-10 h-10 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
+          {user?.photoUrl || player.photoUrl ? (
             <img
-              src={user?.photoUrl || player.photoUrl || player.photoUrl}
+              src={user?.photoUrl || player.photoUrl}
               className="w-full h-full object-cover"
               alt="Profile"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-xl">
-              {player.firstName?.[0] || player.firstName?.[0]}{player.lastName?.[0] || player.lastName?.[0]}
+            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-sm md:text-lg">
+              {player.firstName?.[0]}{player.lastName?.[0]}
             </div>
           )}
         </div>
-        <div className="flex-1">
-          <h2 className="text-2xl font-black text-white tracking-tighter italic uppercase">
-            {player.name || `${player.firstName || player.firstName} ${player.lastName || player.lastName}`}
+        <div className="flex-1 min-w-0">
+          <h2 className="text-lg md:text-2xl font-black text-white tracking-tighter italic uppercase truncate">
+            {player.name || `${player.firstName} ${player.lastName}`}
           </h2>
-          <div className="flex items-center gap-2 mt-2">
+          <div className="flex items-center gap-1.5 md:gap-2 mt-0.5 md:mt-1">
             <button 
               onClick={(e) => {
-                const tag = player.player_tag || player.playerTag || 'NO-TAG';
+                const tag = player.playerTag || 'NO-TAG';
                 navigator.clipboard.writeText(tag);
                 const btn = e.currentTarget;
                 btn.classList.add('ring-2', 'ring-green-500');
                 setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
               }}
               title="Click to copy Player Tag"
-              className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+              className="group flex items-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
             >
               <Hash className="w-3 h-3 text-yellow-500" />
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
-                {player.player_tag || player.playerTag || 'NO-TAG'}
+              <span className="text-[9px] md:text-[10px] font-mono font-bold uppercase tracking-wider">
+                {player.playerTag || 'NO-TAG'}
               </span>
             </button>
-            <span className={`text-[10px] px-3 py-1 rounded-lg font-black uppercase tracking-wider ${
-              player.teamName || player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
+            <span className={`text-[9px] md:text-[10px] px-2 py-0.5 rounded-lg font-black uppercase tracking-wider flex items-center gap-1 ${
+              player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             }`}>
-              {player.teamName || player.teamName ? t('player.on_team') : t('player.free_agent')}
+              {player.teamName && teamDetails?.logo ? (
+                <img src={teamDetails.logo} alt="" className="w-3 h-3 rounded-sm object-cover" referrerPolicy="no-referrer" />
+              ) : null}
+              {player.teamName ? t('player.on_team') : t('player.free_agent')}
             </span>
           </div>
         </div>
-        {/* Mobile hamburger */}
-        <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl border border-zinc-700 text-zinc-400 hover:text-white">
-          <Menu className="w-5 h-5" />
-        </button>
+
+        {/* Right side: Team Switcher + Bell */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div data-tour="player-team-switcher" className="hidden md:block">
+            <TeamSwitcher
+              selectedTeamId={selectedTeamId}
+              onTeamChange={(team) => {
+                setSelectedTeamId(team.teamId);
+                setActiveTeamName(team.teamName);
+              }}
+            />
+          </div>
+          <button
+            onClick={() => setActiveTab('notifications')}
+            className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700"
+            title="Notifications"
+          >
+            <Bell className={`w-4 h-4 md:w-5 md:h-5 ${activeTab === 'notifications' ? 'text-yellow-500' : 'text-zinc-400'}`} />
+          </button>
+
+        </div>
       </div>
 
-      {/* Team Switcher Bar */}
-      <div className="flex items-center gap-3 bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
+      {/* Mobile Team Switcher */}
+      <div data-tour="player-team-switcher-mobile" className="md:hidden bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
         <TeamSwitcher
           selectedTeamId={selectedTeamId}
           onTeamChange={(team) => {
@@ -230,29 +252,12 @@ export default function PlayerDashboard() {
             setActiveTeamName(team.teamName);
           }}
         />
-        {activeTeamName && (
-          <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold hidden md:block">
-            Active Team Context
-          </span>
-        )}
       </div>
 
-      {/* Sidebar + Content */}
+      {/* Sidebar (desktop) + Content */}
       <div className="flex gap-6">
-        {/* Mobile overlay */}
-        {sidebarOpen && (
-          <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
-        )}
-
-        {/* Sidebar */}
-        <aside className={cn(
-          "fixed top-0 left-0 bottom-0 z-50 w-56 bg-zinc-950 border-r border-zinc-800/50 flex flex-col py-4 transition-transform duration-200",
-          "lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100vh-73px)] lg:bg-zinc-900 lg:border lg:border-zinc-800 lg:rounded-3xl",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-        )}>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
-            <X className="w-4 h-4" />
-          </button>
+        {/* Desktop sidebar — hidden on mobile */}
+        <aside className="hidden lg:flex sticky top-0 z-auto h-[calc(100vh-73px)] w-56 bg-zinc-900 border border-zinc-800 rounded-3xl flex-col py-4">
           <nav className="flex-1 overflow-y-auto px-3 space-y-5 mt-2">
             {NAV_GROUPS.map((group, gi) => (
               <div key={gi}>
@@ -265,7 +270,8 @@ export default function PlayerDashboard() {
                     return (
                       <button
                         key={item.key}
-                        onClick={() => { setActiveTab(item.key); setSidebarOpen(false); }}
+                        data-tour={`player-${item.key}`}
+                        onClick={() => setActiveTab(item.key)}
                         className={cn(
                           "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all",
                           active
@@ -285,7 +291,7 @@ export default function PlayerDashboard() {
         </aside>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-4 md:p-8 pb-24 lg:pb-8">
           {activeTab === 'home' && (
             <div className="space-y-6">
               <PendingInvites />
@@ -319,9 +325,22 @@ export default function PlayerDashboard() {
               payments={payments}
             />
           )}
-          {activeTab === 'settings' && <SettingsTab player={player} token={token} onRefresh={refreshDashboard} />}
+          {activeTab === 'settings' && <SettingsTab player={player} token={token} onRefresh={refreshDashboard} onNavigate={(tab: string) => setActiveTab(tab as Tab)} />}
         </div>
       </div>
+
+      {/* Mobile Bottom Tab Bar */}
+      <MobileTabBar
+        tabs={[
+          { key: 'home', label: t('player.tab.home'), icon: LayoutDashboard },
+          { key: 'team', label: t('player.tab.team'), icon: Users },
+          { key: 'events', label: t('player.tab.events'), icon: Calendar },
+          { key: 'payments', label: t('player.tab.payments'), icon: CreditCard },
+          { key: 'settings', label: t('player.tab.settings'), icon: Settings },
+        ]}
+        activeTab={activeTab}
+        onTabChange={(key) => setActiveTab(key as Tab)}
+      />
     </div>
   );
 }
@@ -332,173 +351,230 @@ export default function PlayerDashboard() {
 
 function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate }: { player: Player; teamRequests: TeamJoinRequest[]; registrations: EventRegistration[]; pricingTiers: PaymentTier[]; teamDetails: Team | null; onNavigate: (tab: string) => void }) {
   const { t } = useLanguage();
-  const isVerified = player.isVerified || player.isVerified;
-  const teamName = player.teamName || player.teamName;
+  const isVerified = player.isVerified;
+  const teamName = player.teamName;
   const hasRegistrations = registrations.length > 0;
   const pendingRequests = teamRequests.filter((request: TeamJoinRequest) => (request.status || '').toUpperCase() === 'PENDING');
+  const hasPhoto = !!(player.photoUrl || player.photo);
+
+  // Profile field completeness (excludes bio & highlight video)
+  const profileFields = [
+    player.firstName,
+    player.lastName,
+    player.position,
+    player.height,
+    player.weight,
+    player.city,
+    player.provinceState || player.province,
+    player.number || player.jerseyNumber,
+    player.dob,
+    player.gender,
+  ];
+  const profileComplete = profileFields.every(f => !!f);
 
   // Profile completion
   const completionChecks = [
-    { label: 'Team joined', done: !!teamName },
-    { label: 'Card verified', done: !!isVerified },
-    { label: 'Photo uploaded', done: !!(player.photoUrl || player.photo) },
-    { label: 'Event registered', done: hasRegistrations },
+    { label: t('player.check_team') || 'Team joined', done: !!teamName },
+    { label: t('player.check_verified') || 'Card verified', done: !!isVerified },
+    { label: t('player.check_photo') || 'Photo uploaded', done: hasPhoto },
+    { label: t('player.check_profile') || 'Profile complete', done: profileComplete },
+    { label: t('player.check_event') || 'Event registered', done: hasRegistrations },
   ];
   const completionPct = Math.round((completionChecks.filter(c => c.done).length / completionChecks.length) * 100);
 
-  // Alerts
-  const alerts = [
-    !isVerified && { icon: AlertTriangle, text: t('player.card_payment_required'), color: 'amber', action: () => onNavigate('payments') },
-    pendingRequests.length > 0 && { icon: Bell, text: `${pendingRequests.length} ${t('player.team_requests_pending')}`, color: 'blue', action: undefined },
-    !hasRegistrations && { icon: Calendar, text: t('player.no_event_reg'), color: 'yellow', action: () => onNavigate('events') },
-  ].filter(Boolean) as { icon: React.ElementType; text: string; color: string; action?: () => void }[];
+  // Next-step actions — only show what's incomplete
+  const nextSteps = [
+    !isVerified && {
+      icon: Shield,
+      title: t('player.next_activate') || 'Activate Card',
+      desc: t('player.next_activate_desc') || 'Complete payment to verify your player card.',
+      color: 'amber' as const,
+      action: () => onNavigate('payments'),
+    },
+    !teamName && {
+      icon: Users,
+      title: t('player.next_join') || 'Join a Team',
+      desc: t('player.next_join_desc') || 'Use an invite code or browse available teams.',
+      color: 'blue' as const,
+      action: () => onNavigate('team'),
+    },
+    !hasPhoto && {
+      icon: Camera,
+      title: t('player.next_photo') || 'Add Photo',
+      desc: t('player.next_photo_desc') || 'Upload a profile photo for your player card.',
+      color: 'yellow' as const,
+      action: () => onNavigate('settings'),
+    },
+    !profileComplete && {
+      icon: User,
+      title: t('player.next_profile') || 'Complete Profile',
+      desc: t('player.next_profile_desc') || 'Fill in your details — position, height, weight, city, and more.',
+      color: 'green' as const,
+      action: () => onNavigate('settings'),
+    },
+    !hasRegistrations && {
+      icon: Calendar,
+      title: t('player.next_register') || 'Register for Event',
+      desc: t('player.next_register_desc') || 'Sign up for an upcoming event or tournament.',
+      color: 'pink' as const,
+      action: () => onNavigate('events'),
+    },
+  ].filter(Boolean) as { icon: React.ElementType; title: string; desc: string; color: 'amber' | 'blue' | 'yellow' | 'pink' | 'green'; action: () => void }[];
 
-  const ALERT_STYLES: Record<string, { bg: string; border: string; text: string }> = {
-    amber: { bg: 'bg-amber-500/5', border: 'border-amber-500/20', text: 'text-amber-400' },
-    blue: { bg: 'bg-blue-500/5', border: 'border-blue-500/20', text: 'text-blue-400' },
-    yellow: { bg: 'bg-yellow-500/5', border: 'border-yellow-500/20', text: 'text-yellow-400' },
+  const colorMap = {
+    amber: { bg: 'bg-amber-500/8', border: 'border-amber-500/20', text: 'text-amber-400', iconBg: 'bg-amber-500/10' },
+    blue: { bg: 'bg-blue-500/8', border: 'border-blue-500/20', text: 'text-blue-400', iconBg: 'bg-blue-500/10' },
+    yellow: { bg: 'bg-yellow-500/8', border: 'border-yellow-500/20', text: 'text-yellow-500', iconBg: 'bg-yellow-500/10' },
+    pink: { bg: 'bg-pink-500/8', border: 'border-pink-500/20', text: 'text-pink-400', iconBg: 'bg-pink-500/10' },
+    green: { bg: 'bg-emerald-500/8', border: 'border-emerald-500/20', text: 'text-emerald-400', iconBg: 'bg-emerald-500/10' },
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
 
-      {/* Stats — 2 columns */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {/* Team Status */}
-        <div className={cn(
-          "rounded-2xl border p-5",
-          teamName ? "bg-blue-500/8 border-blue-500/15" : "bg-zinc-800/50 border-zinc-700/30"
-        )}>
-          <div className="flex items-center justify-between mb-3">
-            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", teamName ? "bg-blue-500/10" : "bg-zinc-800")}>
-              <Users className={cn("w-5 h-5", teamName ? "text-blue-400" : "text-zinc-500")} />
-            </div>
+      {/* ─── HERO: Player Card ─── */}
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="flex justify-center">
+          <div data-tour="player-card" className="w-full max-w-sm">
+            <DigitalPlayerCard
+              player={player}
+              teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
+            />
           </div>
-          {teamName ? (
-            <>
-              <p className="text-2xl font-black text-white tracking-tight">{teamName}</p>
-              <p className="text-[10px] text-blue-400/80 uppercase font-bold tracking-widest mt-1 flex items-center gap-1">
-                <CheckCircle className="w-3 h-3" /> {t('player.active_member')}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-2xl font-black text-zinc-500">{t('common.none')}</p>
-              <p className="text-[10px] text-orange-400 uppercase font-bold tracking-widest mt-1">{t('player.free_agent_market')}</p>
-            </>
-          )}
-        </div>
-
-        {/* Card Status */}
-        <div className={cn(
-          "rounded-2xl border p-5",
-          isVerified ? "bg-green-500/8 border-green-500/15" : "bg-amber-500/8 border-amber-500/15"
-        )}>
-          <div className="flex items-center justify-between mb-3">
-            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", isVerified ? "bg-green-500/10" : "bg-amber-500/10")}>
-              <Shield className={cn("w-5 h-5", isVerified ? "text-green-400" : "text-amber-400")} />
-            </div>
-          </div>
-          <p className={cn("text-2xl font-black tracking-tight", isVerified ? "text-green-400" : "text-amber-400")}>
-            {isVerified ? t('player.card_active') : (t('player.card_unverified') || 'Unverified')}
-          </p>
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{t('player.player_card')}</p>
         </div>
       </motion.div>
 
-      {/* Profile Completion */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
-        <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-yellow-500" />
-              <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">Profile Completion</h4>
+      {/* ─── STATUS STRIP ─── */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }}>
+        <div className="space-y-3">
+          {/* Status indicators — single row */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Team */}
+            <div className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold",
+              teamName
+                ? "bg-blue-500/8 border-blue-500/20 text-blue-400"
+                : "bg-zinc-800/60 border-zinc-700/40 text-zinc-500"
+            )}>
+              {teamName && teamDetails?.logo ? (
+                <img src={teamDetails.logo} alt="" className="w-3.5 h-3.5 rounded-sm object-cover shrink-0" referrerPolicy="no-referrer" />
+              ) : (
+                <Users className="w-3 h-3 shrink-0" />
+              )}
+              {teamName || (t('player.free_agent') || 'Free Agent')}
             </div>
-            <span className={cn("text-xs font-black", completionPct >= 80 ? 'text-green-400' : completionPct >= 50 ? 'text-yellow-500' : 'text-amber-400')}>{completionPct}%</span>
+
+            {/* Card Status — only shown when verified (unverified state is covered by Next Steps) */}
+            {!!isVerified && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold bg-green-500/8 border-green-500/20 text-green-400">
+                <Shield className="w-3 h-3 shrink-0" />
+                {t('player.card_active') || 'Verified'}
+              </div>
+            )}
+
+            {/* Pending requests */}
+            {pendingRequests.length > 0 && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-blue-500/8 border-blue-500/20 text-[11px] font-bold text-blue-400">
+                <Bell className="w-3 h-3 shrink-0" />
+                {pendingRequests.length} {t('player.pending') || 'pending'}
+              </div>
+            )}
+
+            {/* Profile completion badge */}
+            <div className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold ml-auto",
+              completionPct >= 100
+                ? "bg-green-500/8 border-green-500/20 text-green-400"
+                : completionPct >= 50
+                  ? "bg-yellow-500/8 border-yellow-500/20 text-yellow-500"
+                  : "bg-zinc-800 border-zinc-700 text-zinc-400"
+            )}>
+              <Sparkles className="w-3 h-3 shrink-0" />
+              {completionPct}%
+            </div>
           </div>
-          <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+
+          {/* Thin progress bar */}
+          <div className="h-1 bg-zinc-800/80 rounded-full overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${completionPct}%` }}
               transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className={cn("h-full rounded-full", completionPct >= 80 ? 'bg-green-500' : completionPct >= 50 ? 'bg-yellow-500' : 'bg-amber-500')}
+              className={cn(
+                "h-full rounded-full",
+                completionPct >= 100 ? 'bg-green-500' : completionPct >= 50 ? 'bg-yellow-500' : 'bg-amber-500'
+              )}
             />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {completionChecks.map(check => (
-              <div key={check.label} className="flex items-center gap-2 text-xs">
-                {check.done ? (
-                  <CheckCircle className="w-3.5 h-3.5 text-green-400 shrink-0" />
-                ) : (
-                  <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-600 shrink-0" />
-                )}
-                <span className={check.done ? 'text-zinc-400' : 'text-zinc-600'}>{check.label}</span>
-              </div>
-            ))}
           </div>
         </div>
       </motion.div>
 
-      {/* Alerts */}
-      {alerts.length > 0 ? (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className="space-y-2">
-          {alerts.map((alert, i) => {
-            const s = ALERT_STYLES[alert.color] || ALERT_STYLES.amber;
-            const Wrapper = alert.action ? 'button' : 'div';
-            return (
-              <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.14 + i * 0.05 }}>
-                <Wrapper
-                  onClick={alert.action}
-                  className={cn("w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all", s.bg, s.border, alert.action && "hover:brightness-110 cursor-pointer")}
-                >
-                  <span className={cn("text-sm font-bold flex items-center gap-2", s.text)}>
-                    <alert.icon className="w-4 h-4" />
-                    {alert.text}
-                  </span>
-                  {alert.action && <ArrowRight className={cn("w-4 h-4", s.text)} />}
-                </Wrapper>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-      ) : (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.14 }}
-          className="flex items-center gap-2 bg-green-500/5 border border-green-500/20 px-4 py-3 rounded-xl"
-        >
-          <CheckCircle className="w-4 h-4 text-green-400" />
-          <span className="text-sm text-green-400 font-bold">{t('player.verified_eligible')}</span>
+      {/* ─── NEXT STEPS (only if incomplete items exist) ─── */}
+      {nextSteps.length > 0 && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
+          <div className="space-y-3">
+            <h3 className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em]">
+              {t('player.next_steps') || 'Next Steps'}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {nextSteps.map((step, i) => {
+                const c = colorMap[step.color];
+                return (
+                  <button
+                    key={i}
+                    onClick={step.action}
+                    className={cn(
+                      "flex items-start gap-3 p-4 rounded-xl border text-left transition-all hover:brightness-110 group",
+                      c.bg, c.border
+                    )}
+                  >
+                    <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5", c.iconBg)}>
+                      <step.icon className={cn("w-4 h-4", c.text)} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={cn("text-xs font-black", c.text)}>{step.title}</p>
+                      <p className="text-[10px] text-zinc-500 mt-0.5 leading-relaxed">{step.desc}</p>
+                    </div>
+                    <ArrowRight className={cn("w-3.5 h-3.5 shrink-0 mt-1 opacity-40 group-hover:opacity-100 transition-opacity", c.text)} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </motion.div>
       )}
 
-      {/* Digital Player Card */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-        <div className="flex items-center gap-2 mb-4">
-          <Shield className="w-4 h-4 text-yellow-500" />
-          <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('player.player_card')}</h4>
-        </div>
-        <DigitalPlayerCard
-          player={player}
-          teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
-        />
-      </motion.div>
+      {/* ─── ALL COMPLETE ─── */}
+      {nextSteps.length === 0 && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.12 }}
+          className="flex items-center gap-3 p-4 bg-green-500/5 border border-green-500/20 rounded-xl"
+        >
+          <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center shrink-0">
+            <CheckCircle className="w-4 h-4 text-green-400" />
+          </div>
+          <div>
+            <p className="text-xs font-black text-green-400">{t('player.all_set') || 'You\'re all set!'}</p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">{t('player.all_set_desc') || 'Your profile is complete. You\'re ready to compete.'}</p>
+          </div>
+        </motion.div>
+      )}
 
-      {/* Quick Actions */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.26 }}>
-        <div className="flex flex-wrap gap-2 pt-2">
+      {/* ─── QUICK NAV ─── */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
+        <div className="flex flex-wrap gap-2">
           {[
-            { label: t('player.profile') || 'Profile', icon: Settings, color: 'text-zinc-400', tab: 'settings' },
-            !teamName && { label: t('player.join_team') || 'Join Team', icon: Users, color: 'text-blue-400', tab: 'team' },
-            { label: t('common.events') || 'Events', icon: Calendar, color: 'text-pink-400', tab: 'events' },
-            { label: t('common.payments') || 'Payments', icon: CreditCard, color: 'text-green-400', tab: 'payments' },
+            { label: t('player.profile') || 'Profile', icon: Settings, tab: 'settings' },
+            { label: t('common.events') || 'Events', icon: Calendar, tab: 'events' },
+            { label: t('common.payments') || 'Payments', icon: CreditCard, tab: 'payments' },
+            teamName && { label: t('player.tab.team') || 'Team', icon: Users, tab: 'team' },
           ].filter(Boolean).map(action => action && (
             <button
               key={action.label}
               onClick={() => onNavigate(action.tab)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-zinc-800/50 border border-zinc-700/50 rounded-xl text-xs font-bold text-zinc-300 hover:border-zinc-600 hover:text-white transition-all group"
+              className="flex items-center gap-1.5 px-3 py-2 bg-zinc-800/40 border border-zinc-800/60 rounded-lg text-[11px] font-bold text-zinc-500 hover:text-zinc-300 hover:border-zinc-700 transition-all"
             >
-              <action.icon className={cn("w-3.5 h-3.5", action.color)} />
+              <action.icon className="w-3 h-3" />
               {action.label}
-              <ArrowRight className="w-3 h-3 text-zinc-700 group-hover:text-zinc-400 transition-colors" />
             </button>
           ))}
         </div>
@@ -509,12 +585,31 @@ function HomeTab({ player, teamRequests, registrations, pricingTiers, teamDetail
 
 function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDetails: Team | null; teamRequests: TeamJoinRequest[] }) {
   const { t } = useLanguage();
-  const teamName = player.teamName || player.teamName;
+  const teamName = player.teamName;
   const { token } = useAuth();
   const [inviteCode, setInviteCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [joinMsg, setJoinMsg] = useState('');
   const [joinError, setJoinError] = useState('');
+
+  // Division filtering state
+  const playerDivision = player.divisionName || player.division || '';
+  const [selectedDiv, setSelectedDiv] = useState<string>(playerDivision);
+
+  // Derive divisions from roster
+  const allDivisions = React.useMemo(() => {
+    if (!teamDetails?.roster) return [];
+    return Array.from(new Set(
+      teamDetails.roster.map((rp: Player) => rp.divisionName || rp.division).filter(Boolean)
+    )) as string[];
+  }, [teamDetails?.roster]);
+
+  // Filter roster by division
+  const filteredRoster = React.useMemo(() => {
+    if (!teamDetails?.roster) return [];
+    if (!selectedDiv) return teamDetails.roster;
+    return teamDetails.roster.filter((rp: Player) => (rp.divisionName || rp.division) === selectedDiv);
+  }, [teamDetails?.roster, selectedDiv]);
 
   // Staff join via team tag
   const [teamTag, setTeamTag] = useState('');
@@ -680,11 +775,42 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
           </div>
         </div>
 
-        {teamDetails?.roster?.length ? (
-          <div className="space-y-2">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.current_roster')}</p>
+        {filteredRoster.length > 0 ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.current_roster')}</p>
+              <p className="text-[10px] text-zinc-600">{filteredRoster.length} {filteredRoster.length === 1 ? 'player' : 'players'}</p>
+            </div>
+
+            {/* Division toggle */}
+            {allDivisions.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {allDivisions.map((div) => (
+                  <button
+                    key={div}
+                    onClick={() => setSelectedDiv(selectedDiv === div ? '' : div)}
+                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all ${
+                      selectedDiv === div
+                        ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500'
+                        : 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
+                    }`}
+                  >
+                    {div}
+                  </button>
+                ))}
+                {selectedDiv && (
+                  <button
+                    onClick={() => setSelectedDiv('')}
+                    className="px-3 py-1.5 rounded-lg text-[10px] font-bold text-zinc-600 hover:text-zinc-400 transition-colors"
+                  >
+                    Show All
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {teamDetails.roster.map((rosterPlayer: Player) => (
+              {filteredRoster.map((rosterPlayer: Player) => (
                 <div key={rosterPlayer.id} className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-white">
@@ -694,7 +820,7 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
                       <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
                         {rosterPlayer.position || 'N/A'} {rosterPlayer.number ? `• #${rosterPlayer.number}` : ''}
                       </p>
-                      {(rosterPlayer.divisionName || rosterPlayer.division) && (
+                      {!selectedDiv && (rosterPlayer.divisionName || rosterPlayer.division) && (
                         <span className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">
                           {rosterPlayer.divisionName || rosterPlayer.division}
                         </span>
@@ -712,6 +838,10 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
               ))}
             </div>
           </div>
+        ) : teamDetails?.roster?.length ? (
+          <p className="text-sm text-zinc-400 italic">
+            No players in this division yet.
+          </p>
         ) : (
           <p className="text-sm text-zinc-400 italic">
             {t('player.roster_not_available')}
@@ -815,7 +945,7 @@ function EventsTab({ registrations, token }: { registrations: EventRegistration[
 
 function PaymentsTab({ player, token, payments, pricingTiers, registrations = [], onRefresh }: { player: Player; token: string | null; payments: Payment[]; pricingTiers: PaymentTier[]; registrations?: EventRegistration[]; onRefresh: () => void }) {
   const { t } = useLanguage();
-  const isVerified = player.isVerified || player.isVerified;
+  const isVerified = player.isVerified;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const playerCardTier = pricingTiers.find((tier: PaymentTier) => (tier.name || '').toUpperCase() === 'PLAYER_CARD');
@@ -960,7 +1090,7 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: { p
   const { t } = useLanguage();
   const items = [];
 
-  if (!(player.isVerified || player.isVerified)) {
+  if (!player.isVerified) {
     items.push({
       id: 'player-card',
       icon: AlertTriangle,
@@ -1033,9 +1163,10 @@ function NotificationsTab({ player, teamRequests, registrations, payments }: { p
 
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 
-function SettingsTab({ player, token, onRefresh }: { player: Player; token: string | null; onRefresh: () => void }) {
+function SettingsTab({ player, token, onRefresh, onNavigate }: { player: Player; token: string | null; onRefresh: () => void; onNavigate: (tab: string) => void }) {
   const { user, refreshUser, changePassword } = useAuth();
   const { t } = useLanguage();
+  const { replayTour, state: onboardingState } = useOnboarding();
   const [form, setForm] = useState({
     firstName: player?.firstName || user?.firstName || '',
     lastName: player?.lastName || user?.lastName || '',
@@ -1044,16 +1175,16 @@ function SettingsTab({ player, token, onRefresh }: { player: Player; token: stri
     weight: player?.weight || '',
     city: player?.city || '',
     province: player?.provinceState || player?.province || '',
-    jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || player?.jersey_number?.toString() || '',
+    jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || '',
     bio: player?.bio || '',
     dob: player?.dob || '',
     gender: player?.gender || '',
-    videoUrl: player?.videoUrl || player?.video_url || '',
+    videoUrl: player?.videoUrl || '',
     notifyEventEligibility: user?.notifyEventEligibility ?? true,
     notifyRosterLocks: user?.notifyRosterLocks ?? true,
   });
   const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photoUrl || user?.photoUrl || null);
-  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || player?.playerPhotoUrl || null);
+  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -1075,11 +1206,11 @@ function SettingsTab({ player, token, onRefresh }: { player: Player; token: stri
       weight: player?.weight || '',
       city: player?.city || '',
       province: player?.provinceState || player?.province || '',
-      jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || player?.jersey_number?.toString() || '',
+      jerseyNumber: player?.number?.toString() || player?.jerseyNumber?.toString() || '',
       bio: player?.bio || '',
       dob: player?.dob || '',
       gender: player?.gender || '',
-      videoUrl: player?.videoUrl || player?.video_url || '',
+      videoUrl: player?.videoUrl || '',
       notifyEventEligibility: user?.notifyEventEligibility ?? true,
       notifyRosterLocks: user?.notifyRosterLocks ?? true,
     });
@@ -1234,7 +1365,7 @@ function SettingsTab({ player, token, onRefresh }: { player: Player; token: stri
         <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Profile Settings</h3>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6 max-w-3xl">
+      <form onSubmit={handleSave} className="space-y-6">
 
         {/* ─── Section: Photos ─── */}
         <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
@@ -1428,6 +1559,33 @@ function SettingsTab({ player, token, onRefresh }: { player: Player; token: stri
           {form.videoUrl && (
             <p className="text-[10px] text-green-400 font-bold uppercase tracking-widest">✓ Video link saved</p>
           )}
+        </section>
+
+
+        {/* ─── Section: Replay Tutorial ─── */}
+        <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
+          <SectionHeader icon={Sparkles} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
+          <div className="flex items-center justify-between">
+            <div className="text-xs text-zinc-400">
+              {onboardingState.status === 'completed' && (
+                <span className="flex items-center gap-1.5 text-green-400">
+                  <CheckCircle className="w-3.5 h-3.5" /> {t('onboarding.finish')}
+                </span>
+              )}
+              {onboardingState.status === 'skipped' && (
+                <span className="text-zinc-500">{t('onboarding.skip')}</span>
+              )}
+              {(onboardingState.status === 'never_started' || onboardingState.status === 'in_progress') && (
+                <span className="text-yellow-500">{t('onboarding.start_tour')}</span>
+              )}
+            </div>
+            <button
+              onClick={() => { onNavigate('home'); setTimeout(() => replayTour(), 100); }}
+              className="flex items-center gap-2 px-4 py-2 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-xs font-bold text-yellow-500 hover:bg-yellow-500/20 transition-all"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> {t('onboarding.replay')}
+            </button>
+          </div>
         </section>
 
         {/* ─── Section: Security ─── */}

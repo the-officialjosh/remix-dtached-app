@@ -2,8 +2,6 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.dto.PlayerSummaryDTO;
 import com.dtached.dtached.dto.TeamDTO;
-import com.dtached.dtached.model.TeamRequest;
-import com.dtached.dtached.model.User;
 import com.dtached.dtached.repository.TeamStaffRepository;
 import com.dtached.dtached.repository.UserRepository;
 import com.dtached.dtached.service.*;
@@ -19,7 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
