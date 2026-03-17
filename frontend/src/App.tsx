@@ -243,7 +243,7 @@ function AppContent() {
     && !user.accountType && user.role !== 'ADMIN' && user.role !== 'STAFF';
 
   return (
-    <OnboardingProvider userId={user?.id} userRole={user?.role}>
+    <OnboardingProvider userId={user?.userId} userRole={user?.role ?? undefined}>
     <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-black">
       <LanguagePicker />
       <PreferencesModal open={showPreferences} onClose={() => setShowPreferences(false)} />

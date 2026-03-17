@@ -18,6 +18,7 @@ interface User {
   notifyMatchUpdates: boolean;
   notifyEventEligibility: boolean;
   notifyRosterLocks: boolean;
+  createdAt: string | null;
 }
 
 interface AuthContextType {
@@ -68,6 +69,7 @@ interface RawAuthResponse {
   notifyMatchUpdates?: boolean;
   notifyEventEligibility?: boolean;
   notifyRosterLocks?: boolean;
+  createdAt?: string;
   token?: string;
   refreshToken?: string;
 }
@@ -89,6 +91,7 @@ function parseUser(data: RawAuthResponse): User {
     notifyMatchUpdates: data.notifyMatchUpdates ?? true,
     notifyEventEligibility: data.notifyEventEligibility ?? true,
     notifyRosterLocks: data.notifyRosterLocks ?? true,
+    createdAt: data.createdAt ?? null,
   };
 }
 

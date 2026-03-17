@@ -25,4 +25,5 @@ public class AuthResponse {
     private boolean twoFactorEnabled;  // whether user has 2FA set up
     private String refreshToken;       // refresh token for silent JWT renewal
     private String accountType;        // PLAYER or COACH — null if not yet chosen
+    private String createdAt;          // ISO-8601 timestamp of account creation
 }

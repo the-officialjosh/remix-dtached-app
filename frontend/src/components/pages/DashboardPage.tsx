@@ -11,6 +11,8 @@ import {
   UserCircle,
   MailWarning,
   Send,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import PlayerDashboard from './PlayerDashboard';
 import AdminPage from './AdminPage';
@@ -18,6 +20,7 @@ import StaffDashboard from './StaffDashboard';
 import CoachDashboard from '../coach/CoachDashboard';
 import type { Player, TeamStandings, Game } from '../../types';
 import { API_URL as API, fetchTournamentData } from '../../lib/api';
+import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 interface DashboardPageProps {
   onNavigate: (tab: string) => void;
@@ -26,6 +29,7 @@ interface DashboardPageProps {
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const { user, token, isAuthenticated, resendConfirmation, isAdmin, isCoach, isStaff } = useAuth();
   const { t } = useLanguage();
+  const { replayTour } = useOnboarding();
   const [resending, setResending] = React.useState(false);
   const [resent, setResent] = React.useState(false);
 
@@ -39,6 +43,28 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [games, setGames] = useState<Game[]>([]);
 
   const isPlayer = user?.role === 'PLAYER';
+
+  // Tutorial banner logic
+  const tutorialDismissKey = `dtached_tutorial_dismissed_${user.userId}`;
+  const [tutorialDismissed, setTutorialDismissed] = useState(() =>
+    localStorage.getItem(tutorialDismissKey) === 'true'
+  );
+
+  const isNewUser = (() => {
+    if (!user.createdAt) return false;
+    const created = new Date(user.createdAt);
+    const now = new Date();
+    const diffMs = now.getTime() - created.getTime();
+    const diffDays = diffMs / (1000 * 60 * 60 * 24);
+    return diffDays < 7;
+  })();
+
+  const showTutorialBanner = isNewUser && !tutorialDismissed && !isAdmin;
+
+  const dismissTutorial = () => {
+    localStorage.setItem(tutorialDismissKey, 'true');
+    setTutorialDismissed(true);
+  };
 
   const loadData = useCallback(async () => {
 
@@ -131,6 +157,31 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
           >
             <Send className="w-3 h-3" />
             {resent ? t('dashboard.sent') : resending ? t('dashboard.sending') : t('dashboard.resend')}
+          </button>
+        </div>
+      )}
+
+      {/* Tutorial banner — visible for new users (< 7 days) */}
+      {showTutorialBanner && (
+        <div className="flex items-center gap-4 px-6 py-4 bg-cyan-500/10 border border-cyan-500/30 rounded-2xl">
+          <Sparkles className="w-6 h-6 text-cyan-400 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-bold text-cyan-300">{t('dashboard.tutorial_banner_title')}</p>
+            <p className="text-xs text-zinc-400 mt-0.5">{t('dashboard.tutorial_banner_desc')}</p>
+          </div>
+          <button
+            onClick={() => replayTour()}
+            className="flex items-center gap-2 px-4 py-2 bg-cyan-500/20 border border-cyan-500/40 rounded-xl text-xs font-bold text-cyan-300 hover:bg-cyan-500/30 transition-all whitespace-nowrap"
+          >
+            <Sparkles className="w-3 h-3" />
+            {t('dashboard.tutorial_start')}
+          </button>
+          <button
+            onClick={dismissTutorial}
+            className="p-1.5 text-zinc-500 hover:text-zinc-300 transition-colors flex-shrink-0"
+            aria-label={t('dashboard.tutorial_dismiss')}
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
