@@ -175,8 +175,8 @@ export default function PlayerDashboard() {
       )}
 
       {/* Header Overview */}
-      <div data-tour="player-header" className="flex items-center gap-4 bg-zinc-900 p-4 md:p-6 rounded-3xl border border-zinc-800">
-        <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
+      <div data-tour="player-header" className="flex items-center gap-3 md:gap-4 bg-zinc-900 p-3 md:p-6 rounded-3xl border border-zinc-800">
+        <div className="w-10 h-10 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
           {user?.photoUrl || player.photoUrl ? (
             <img
               src={user?.photoUrl || player.photoUrl}
@@ -184,16 +184,16 @@ export default function PlayerDashboard() {
               alt="Profile"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-lg">
+            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-sm md:text-lg">
               {player.firstName?.[0]}{player.lastName?.[0]}
             </div>
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-xl md:text-2xl font-black text-white tracking-tighter italic uppercase truncate">
+          <h2 className="text-lg md:text-2xl font-black text-white tracking-tighter italic uppercase truncate">
             {player.name || `${player.firstName} ${player.lastName}`}
           </h2>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-center gap-1.5 md:gap-2 mt-0.5 md:mt-1">
             <button 
               onClick={(e) => {
                 const tag = player.playerTag || 'NO-TAG';
@@ -203,25 +203,25 @@ export default function PlayerDashboard() {
                 setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
               }}
               title="Click to copy Player Tag"
-              className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2.5 py-0.5 rounded-lg transition-colors cursor-pointer"
+              className="group flex items-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
             >
               <Hash className="w-3 h-3 text-yellow-500" />
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider">
+              <span className="text-[9px] md:text-[10px] font-mono font-bold uppercase tracking-wider">
                 {player.playerTag || 'NO-TAG'}
               </span>
             </button>
-            <span className={`text-[10px] px-2.5 py-0.5 rounded-lg font-black uppercase tracking-wider flex items-center gap-1.5 ${
+            <span className={`text-[9px] md:text-[10px] px-2 py-0.5 rounded-lg font-black uppercase tracking-wider flex items-center gap-1 ${
               player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             }`}>
               {player.teamName && teamDetails?.logo ? (
-                <img src={teamDetails.logo} alt="" className="w-3.5 h-3.5 rounded-sm object-cover" referrerPolicy="no-referrer" />
+                <img src={teamDetails.logo} alt="" className="w-3 h-3 rounded-sm object-cover" referrerPolicy="no-referrer" />
               ) : null}
               {player.teamName ? t('player.on_team') : t('player.free_agent')}
             </span>
           </div>
         </div>
 
-        {/* Right side: Team Switcher + Bell + Hamburger */}
+        {/* Right side: Team Switcher + Bell */}
         <div className="flex items-center gap-2 shrink-0">
           <div data-tour="player-team-switcher" className="hidden md:block">
             <TeamSwitcher
@@ -234,10 +234,10 @@ export default function PlayerDashboard() {
           </div>
           <button
             onClick={() => setActiveTab('notifications')}
-            className="w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700"
+            className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700"
             title="Notifications"
           >
-            <Bell className={`w-5 h-5 ${activeTab === 'notifications' ? 'text-yellow-500' : 'text-zinc-400'}`} />
+            <Bell className={`w-4 h-4 md:w-5 md:h-5 ${activeTab === 'notifications' ? 'text-yellow-500' : 'text-zinc-400'}`} />
           </button>
 
         </div>

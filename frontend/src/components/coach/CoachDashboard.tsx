@@ -136,19 +136,19 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   return (
     <div className="space-y-6">
       {/* Header & Multi-team Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900 border border-zinc-800 p-4 md:p-6 rounded-3xl">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center border border-zinc-700">
+      <div className="flex items-center justify-between gap-3 bg-zinc-900 border border-zinc-800 p-3 md:p-6 rounded-3xl">
+        <div className="flex items-center gap-3 md:gap-4 min-w-0">
+          <div className="w-10 h-10 md:w-12 md:h-12 bg-zinc-800 rounded-xl md:rounded-2xl flex items-center justify-center border border-zinc-700 shrink-0">
             {team?.logo || team?.logoUrl ? (
-              <img src={team.logo || team.logoUrl} alt="Team Logo" className="w-full h-full rounded-2xl object-cover" />
+              <img src={team.logo || team.logoUrl} alt="Team Logo" className="w-full h-full rounded-xl md:rounded-2xl object-cover" />
             ) : (
-              <Shield className="w-6 h-6 text-yellow-500/50" />
+              <Shield className="w-5 h-5 md:w-6 md:h-6 text-yellow-500/50" />
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-black text-white uppercase tracking-tighter">{user?.firstName} {user?.lastName}</h2>
-              <span className="bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest">
+              <h2 className="text-lg md:text-2xl font-black text-white uppercase tracking-tighter truncate">{user?.firstName} {user?.lastName}</h2>
+              <span className="bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest shrink-0">
                 {formatRole(user?.role)}
               </span>
             </div>
@@ -157,24 +157,22 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                 <select
                   value={selectedTeamId || ''}
                   onChange={(e) => setSelectedTeamId(Number(e.target.value))}
-                  className="appearance-none bg-zinc-800 border border-zinc-700 text-sm text-white font-bold px-3 py-1.5 pr-8 rounded-lg outline-none cursor-pointer hover:border-zinc-600 transition-colors"
+                  className="appearance-none bg-zinc-800 border border-zinc-700 text-xs md:text-sm text-white font-bold px-2.5 py-1 pr-7 rounded-lg outline-none cursor-pointer hover:border-zinc-600 transition-colors"
                 >
                   {teams.map(t => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-zinc-400 pointer-events-none" />
               </div>
             ) : (
-              <p className="text-sm font-bold text-zinc-400 mt-1">{team?.name}</p>
+              <p className="text-xs md:text-sm font-bold text-zinc-400 mt-0.5">{team?.name}</p>
             )}
           </div>
         </div>
 
-        {/* Notification */}
-        <div className="flex items-center gap-3">
-          <span data-tour="coach-notifications"><NotificationBell token={token} /></span>
-        </div>
+        {/* Notification — always inline */}
+        <span data-tour="coach-notifications" className="shrink-0"><NotificationBell token={token} /></span>
       </div>
 
       {/* Sidebar (desktop) + Content */}
