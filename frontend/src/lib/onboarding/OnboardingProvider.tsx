@@ -1,4 +1,4 @@
-import React, { createContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useState, useCallback, useEffect, useRef } from 'react';
 import type { OnboardingState, OnboardingContextValue, TourStep } from './types';
 import { getStepsForRole } from './tourSteps';
 
@@ -36,6 +36,7 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   );
   const [isActive, setIsActive] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
+  const welcomeTriggered = useRef(false);
 
   const steps: TourStep[] = state.role ? getStepsForRole(state.role) : [];
   const currentStepDef = isActive && steps[state.currentStep] ? steps[state.currentStep] : null;
@@ -45,11 +46,20 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
     if (userId) saveState(userId, state);
   }, [state, userId]);
 
-  // Auto-show welcome for new users
+  // Re-load state when userId changes (e.g. login/logout)
   useEffect(() => {
-    if (userId && userRole && state.status === 'never_started') {
-      // Small delay so dashboard renders first
-      const timer = setTimeout(() => setShowWelcome(true), 1500);
+    if (userId) {
+      setState(loadState(userId));
+      welcomeTriggered.current = false;
+    }
+  }, [userId]);
+
+  // Auto-show welcome for new users — but only once per session
+  useEffect(() => {
+    if (userId && userRole && state.status === 'never_started' && !welcomeTriggered.current) {
+      welcomeTriggered.current = true;
+      // Delay so dashboard renders first
+      const timer = setTimeout(() => setShowWelcome(true), 2000);
       return () => clearTimeout(timer);
     }
   }, [userId, userRole, state.status]);
@@ -72,7 +82,6 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
     if (state.currentStep < roleSteps.length - 1) {
       setState(prev => ({ ...prev, currentStep: prev.currentStep + 1 }));
     } else {
-      // Tour finished
       setState(prev => ({ ...prev, status: 'completed', completedAt: new Date().toISOString() }));
       setIsActive(false);
     }
