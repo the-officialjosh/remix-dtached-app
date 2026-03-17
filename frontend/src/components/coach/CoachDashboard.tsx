@@ -136,7 +136,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   return (
     <div className="space-y-6">
       {/* Header & Multi-team Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900 border border-zinc-800 p-4 md:p-6 rounded-3xl">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center border border-zinc-700">
             {team?.logo || team?.logoUrl ? (

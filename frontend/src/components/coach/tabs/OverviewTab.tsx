@@ -131,14 +131,14 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05, duration: 0.35 }}
-            className={cn("rounded-2xl border p-5", stat.accent)}
+            className={cn("rounded-2xl border p-3 md:p-5", stat.accent)}
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", `${stat.accent.split(' ')[0]}`)}>
-                <stat.icon className={cn("w-5 h-5", stat.color)} />
+            <div className="flex items-center justify-between mb-2 md:mb-3">
+              <div className={cn("w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center", `${stat.accent.split(' ')[0]}`)}>
+                <stat.icon className={cn("w-4 h-4 md:w-5 md:h-5", stat.color)} />
               </div>
             </div>
-            <p className="text-3xl font-black text-white tracking-tight">{stat.value}</p>
+            <p className="text-2xl md:text-3xl font-black text-white tracking-tight">{stat.value}</p>
             <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{stat.label}</p>
           </motion.div>
         ))}
