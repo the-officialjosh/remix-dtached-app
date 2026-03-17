@@ -28,11 +28,20 @@ export default function OnboardingOverlay() {
   const { t } = useLanguage();
   const [rect, setRect] = useState<DOMRect | null>(null);
 
+  // ─── Scroll lock — prevent background scroll while tour is active ───
+  useEffect(() => {
+    if (isActive || showWelcome) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => { document.body.style.overflow = prev; };
+    }
+  }, [isActive, showWelcome]);
+
   const measure = useCallback(() => {
     if (!currentStepDef) { setRect(null); return; }
     const el = document.querySelector(currentStepDef.targetSelector);
     if (el) {
-      el.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+      el.scrollIntoView({ behavior: 'instant', block: 'center' });
       setRect(el.getBoundingClientRect());
     } else {
       setRect(null);
@@ -144,8 +153,8 @@ export default function OnboardingOverlay() {
         pointerEvents: 'none' as const,
       };
 
-  // Tooltip — viewport-clamped, NO transitions
-  const tooltipW = 310;
+  // Tooltip — viewport-clamped, responsive width for mobile
+  const tooltipW = Math.min(310, window.innerWidth - 24);
   const tooltipH = 180;
   const gap = 14;
   const vw = window.innerWidth;

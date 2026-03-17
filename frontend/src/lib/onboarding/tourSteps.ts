@@ -98,15 +98,7 @@ export const PLAYER_TEAM_STEPS: TourStep[] = [
 ];
 
 export const COACH_STEPS: TourStep[] = [
-  // 1  Invite hero — THE main focus for new teams
-  {
-    id: 'coach-invite-hero',
-    targetSelector: '[data-tour="coach-invite-hero"]',
-    titleKey: 'onboarding.coach.invite_hero_title',
-    descriptionKey: 'onboarding.coach.invite_hero_desc',
-    placement: 'bottom',
-  },
-  // 2  Sidebar nav
+  // 1  Sidebar nav — always visible, safe first step
   {
     id: 'coach-sidebar',
     targetSelector: '[data-tour="coach-sidebar"]',
@@ -114,7 +106,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.sidebar_desc',
     placement: 'right',
   },
-  // 3  Overview – stats grid
+  // 2  Overview – stats grid
   {
     id: 'coach-stats',
     targetSelector: '[data-tour="coach-stats"]',
@@ -122,7 +114,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.overview_desc',
     placement: 'bottom',
   },
-  // 4  Team info row
+  // 3  Team info row
   {
     id: 'coach-teaminfo',
     targetSelector: '[data-tour="coach-teaminfo"]',
@@ -130,15 +122,15 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.teaminfo_desc',
     placement: 'bottom',
   },
-  // 5  Alerts
+  // 4  Invite hero — may auto-skip if not visible (e.g. roster > 0)
   {
-    id: 'coach-alerts',
-    targetSelector: '[data-tour="coach-alerts"]',
-    titleKey: 'onboarding.coach.alerts_title',
-    descriptionKey: 'onboarding.coach.alerts_desc',
+    id: 'coach-invite-hero',
+    targetSelector: '[data-tour="coach-invite-hero"]',
+    titleKey: 'onboarding.coach.invite_hero_title',
+    descriptionKey: 'onboarding.coach.invite_hero_desc',
     placement: 'bottom',
   },
-  // 6  Roster intelligence
+  // 5  Roster intelligence
   {
     id: 'coach-rosterintel',
     targetSelector: '[data-tour="coach-rosterintel"]',
@@ -146,7 +138,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.rosterintel_desc',
     placement: 'top',
   },
-  // 7  Quick actions
+  // 6  Quick actions
   {
     id: 'coach-quickactions',
     targetSelector: '[data-tour="coach-quickactions"]',
@@ -154,7 +146,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.quickactions_desc',
     placement: 'top',
   },
-  // 8  Roster nav
+  // 7  Roster nav
   {
     id: 'coach-roster',
     targetSelector: '[data-tour="coach-roster-nav"]',
@@ -162,7 +154,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.roster_desc',
     placement: 'right',
   },
-  // 9  Divisions nav — now emphasizes coach display + player reassignment
+  // 8  Divisions nav
   {
     id: 'coach-divisions',
     targetSelector: '[data-tour="coach-divisions-nav"]',
@@ -170,7 +162,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.divisions_desc',
     placement: 'right',
   },
-  // 10  Requests nav
+  // 9  Requests nav
   {
     id: 'coach-requests',
     targetSelector: '[data-tour="coach-requests-nav"]',
@@ -178,7 +170,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.requests_desc',
     placement: 'right',
   },
-  // 11  Events nav
+  // 10  Events nav
   {
     id: 'coach-events',
     targetSelector: '[data-tour="coach-events-nav"]',
@@ -186,7 +178,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.events_desc',
     placement: 'right',
   },
-  // 12  Payments nav
+  // 11  Payments nav
   {
     id: 'coach-payments',
     targetSelector: '[data-tour="coach-payments-nav"]',
@@ -194,15 +186,7 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.payments_desc',
     placement: 'right',
   },
-  // 13  Notifications
-  {
-    id: 'coach-notifications',
-    targetSelector: '[data-tour="coach-notifications"]',
-    titleKey: 'onboarding.coach.notifications_title',
-    descriptionKey: 'onboarding.coach.notifications_desc',
-    placement: 'bottom',
-  },
-  // 14  Settings nav — now mentions division toggles + staff assignments
+  // 12  Settings nav
   {
     id: 'coach-settings',
     targetSelector: '[data-tour="coach-settings-nav"]',
