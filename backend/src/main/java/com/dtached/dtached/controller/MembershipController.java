@@ -167,7 +167,7 @@ public class MembershipController {
 
     // ─── Player Division Reassignment ────────────────────────────
 
-    @PutMapping("/api/players/{playerId}/division")
+    @PutMapping("/players/{playerId}/division")
     public ResponseEntity<?> reassignPlayerDivision(
             @PathVariable Long playerId,
             @RequestBody Map<String, Long> body
