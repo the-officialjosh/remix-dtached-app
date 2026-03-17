@@ -37,4 +37,5 @@ public class PlayerDTO {
     private String playerTag;
     private String playerPhotoUrl;
     private String videoUrl;
+    private String divisionName;
 }

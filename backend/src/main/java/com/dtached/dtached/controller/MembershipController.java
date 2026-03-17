@@ -143,6 +143,19 @@ public class MembershipController {
         return ResponseEntity.ok(membershipService.getPlayersInDivision(divisionId));
     }
 
+    // ─── Player Division Reassignment ────────────────────────────
+
+    @PutMapping("/api/players/{playerId}/division")
+    public ResponseEntity<?> reassignPlayerDivision(
+            @PathVariable Long playerId,
+            @RequestBody Map<String, Long> body
+    ) {
+        Long divisionId = body.get("divisionId");
+        if (divisionId == null) throw new IllegalArgumentException("divisionId is required");
+        membershipService.reassignPlayerDivision(playerId, divisionId);
+        return ResponseEntity.ok(Map.of("message", "Player reassigned to division"));
+    }
+
     // ─── Player Card ────────────────────────────────────────────
 
     @GetMapping("/player/card")

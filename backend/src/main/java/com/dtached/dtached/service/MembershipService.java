@@ -414,4 +414,30 @@ public class MembershipService {
                     .build());
         }
     }
+
+    /**
+     * Reassign a player to a different division.
+     * Deactivates current assignments and creates a new ACTIVE one.
+     */
+    @Transactional
+    public void reassignPlayerDivision(Long playerId, Long divisionId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        TeamDivision div = teamDivisionRepository.findById(divisionId)
+                .orElseThrow(() -> new RuntimeException("Division not found"));
+
+        // Deactivate all existing assignments
+        var existing = playerDivisionAssignmentRepository.findByPlayerId(playerId);
+        existing.forEach(da -> da.setStatus(DivisionAssignmentStatus.REMOVED));
+        playerDivisionAssignmentRepository.saveAll(existing);
+
+        // Create new active assignment
+        playerDivisionAssignmentRepository.save(PlayerDivisionAssignment.builder()
+                .player(player)
+                .division(div)
+                .status(DivisionAssignmentStatus.ACTIVE)
+                .build());
+
+        log.info("[DIVISION] Reassigned player {} to division {}", playerId, div.getName());
+    }
 }

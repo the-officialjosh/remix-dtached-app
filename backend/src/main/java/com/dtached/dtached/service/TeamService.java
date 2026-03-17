@@ -1,10 +1,12 @@
 package com.dtached.dtached.service;
 
+import com.dtached.dtached.dto.PlayerDTO;
 import com.dtached.dtached.dto.TeamDTO;
 import com.dtached.dtached.mapper.TeamMapper;
 import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.model.User;
+import com.dtached.dtached.model.enums.DivisionAssignmentStatus;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -26,6 +28,7 @@ public class TeamService {
     private final TeamMapper teamMapper;
     private final PaymentService paymentService;
     private final StorageService storageService;
+    private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
     @Cacheable(value = "teams", key = "#type")
     public List<TeamDTO> getTeamsByType(String type) {
@@ -35,7 +38,9 @@ public class TeamService {
     // Teams are now provisioned by admin via TeamOnboardingService.provisionTeam()
 
     public TeamDTO getMyTeam(String email) {
-        return teamMapper.toDTO(getManagedTeam(email));
+        TeamDTO dto = teamMapper.toDTO(getManagedTeam(email));
+        enrichRosterDivisions(dto);
+        return dto;
     }
 
     @CacheEvict(value = "teams", allEntries = true)
@@ -159,7 +164,20 @@ public class TeamService {
     }
 
     public TeamDTO getTeamById(String email, Long teamId) {
-        return teamMapper.toDTO(getManagedTeam(email, teamId));
+        TeamDTO dto = teamMapper.toDTO(getManagedTeam(email, teamId));
+        enrichRosterDivisions(dto);
+        return dto;
+    }
+
+    private void enrichRosterDivisions(TeamDTO dto) {
+        if (dto.getRoster() == null) return;
+        for (PlayerDTO p : dto.getRoster()) {
+            var assignments = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
+                    p.getId(), DivisionAssignmentStatus.ACTIVE);
+            if (!assignments.isEmpty()) {
+                p.setDivisionName(assignments.get(0).getDivision().getName());
+            }
+        }
     }
 
     /**

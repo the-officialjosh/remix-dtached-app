@@ -150,14 +150,6 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
       >
         <InfoPill label="Team Tag" value={team.teamTag || '—'} mono />
         <InfoPill label="Location" value={[team.city, team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
-        <button
-          onClick={() => onNavigate('divisions')}
-          className="flex items-center gap-2 px-3 py-1.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-500/20 hover:border-yellow-500/30 transition-all"
-        >
-          <UserPlus className="w-3.5 h-3.5" />
-          Invite Players
-          <ArrowRight className="w-3 h-3" />
-        </button>
         {/* Alerts inline */}
         <span data-tour="coach-alerts" className="contents">
           {alerts.length > 0 ? alerts.map((alert, i) => {
@@ -167,19 +159,28 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
               <Wrapper
                 key={i}
                 onClick={alert.tab ? () => onNavigate(alert.tab!) : undefined}
-                className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-all", s.bg, s.border, s.text, alert.tab && "hover:brightness-125 cursor-pointer")}
+                className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all", s.bg, s.border, s.text, alert.tab && "hover:brightness-125 cursor-pointer")}
               >
                 <alert.icon className="w-3 h-3" />
                 {alert.text}
               </Wrapper>
             );
           }) : (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border bg-green-500/5 border-green-500/20 text-[11px] text-green-400 font-bold">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-green-500/5 border-green-500/20 text-[10px] text-green-400 font-bold">
               <CheckCircle className="w-3 h-3" />
               All clear
             </div>
           )}
         </span>
+        {/* Invite Players — primary CTA, last in row */}
+        <button
+          onClick={() => onNavigate('divisions')}
+          className="ml-auto flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/20"
+        >
+          <UserPlus className="w-3.5 h-3.5" />
+          Invite Players
+          <ArrowRight className="w-3 h-3" />
+        </button>
       </motion.div>
 
       {/* Roster Intelligence — single full-width panel */}
