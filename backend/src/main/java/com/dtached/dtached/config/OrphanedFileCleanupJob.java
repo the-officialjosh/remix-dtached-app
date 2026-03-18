@@ -4,6 +4,7 @@ import com.dtached.dtached.repository.PlayerRepository;
 import com.dtached.dtached.repository.TeamRepository;
 import com.dtached.dtached.repository.EventRepository;
 import com.dtached.dtached.repository.UserRepository;
+import com.dtached.dtached.repository.PlayerEventRegistrationRepository;
 import com.dtached.dtached.service.StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class OrphanedFileCleanupJob {
     private final PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
     private final EventRepository eventRepository;
+    private final PlayerEventRegistrationRepository playerEventRegistrationRepository;
 
     @Scheduled(cron = "0 0 3 * * *") // Every day at 3:00 AM
     public void cleanupOrphanedFiles() {
@@ -59,6 +61,10 @@ public class OrphanedFileCleanupJob {
 
         eventRepository.findAll().forEach(event -> {
             extractKey(event.getBannerUrl(), referencedKeys);
+        });
+
+        playerEventRegistrationRepository.findAll().forEach(reg -> {
+            extractKey(reg.getVideoUrl(), referencedKeys);
         });
 
         // 2. List all keys in the bucket

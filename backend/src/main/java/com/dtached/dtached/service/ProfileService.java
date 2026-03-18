@@ -69,8 +69,10 @@ public class ProfileService {
         if (request.getFirstName() != null) user.setFirstName(request.getFirstName().trim());
         if (request.getLastName() != null) user.setLastName(request.getLastName().trim());
         if (request.getPhotoUrl() != null) {
-            // Delete old photo from bucket if it was a bucket file
-            deleteOldBucketFile(user.getPhotoUrl());
+            // Only delete old photo if the URL is actually changing
+            if (!request.getPhotoUrl().equals(user.getPhotoUrl())) {
+                deleteOldBucketFile(user.getPhotoUrl());
+            }
             user.setPhotoUrl(request.getPhotoUrl());
         }
         if (request.getNotifyTeamRequests() != null) user.setNotifyTeamRequests(request.getNotifyTeamRequests());
@@ -98,7 +100,9 @@ public class ProfileService {
             if (request.getHeight() != null) player.setHeight(request.getHeight());
             if (request.getWeight() != null) player.setWeight(request.getWeight());
             if (request.getPhotoUrl() != null) {
-                deleteOldBucketFile(player.getPhotoUrl());
+                if (!request.getPhotoUrl().equals(player.getPhotoUrl())) {
+                    deleteOldBucketFile(player.getPhotoUrl());
+                }
                 player.setPhotoUrl(request.getPhotoUrl());
             }
             if (request.getCity() != null) player.setCity(request.getCity());
@@ -108,7 +112,9 @@ public class ProfileService {
             if (request.getGender() != null) player.setGender(request.getGender());
             if (request.getBio() != null) player.setBio(request.getBio());
             if (request.getPlayerPhotoUrl() != null) {
-                deleteOldBucketFile(player.getPlayerPhotoUrl());
+                if (!request.getPlayerPhotoUrl().equals(player.getPlayerPhotoUrl())) {
+                    deleteOldBucketFile(player.getPlayerPhotoUrl());
+                }
                 player.setPlayerPhotoUrl(request.getPlayerPhotoUrl());
             }
             if (request.getVideoUrl() != null) player.setVideoUrl(request.getVideoUrl());
