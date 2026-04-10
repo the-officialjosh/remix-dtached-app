@@ -13,8 +13,8 @@ Dedicated public rules hub for the event rulebook. This page gives players, coac
 - Includes a hero section for the core principles: Compete, Fun, and Respect
 - Organizes the full rulebook into readable section cards
 - Includes quick-jump links for long-form rules content
-- Switches the complete rulebook between French and English using the app language setting
 
 ## Notes
 
+- The rule text is displayed as official event copy provided by the organizers.
 - The page is public and does not require authentication.
