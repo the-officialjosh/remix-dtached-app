@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'motion/react';
+import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import {
@@ -257,4 +258,3 @@ function FormInput({ icon: Icon, label, value, onChange, type = 'text', required
     </div>
   );
 }
-

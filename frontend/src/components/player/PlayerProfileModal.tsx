@@ -8,7 +8,7 @@ import { API_URL } from '../../lib/api';
 const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () => void }) => {
   const [media, setMedia] = useState<Media[]>([]);
   const currentUserId = "user_123"; // Simulated current user ID
-  const isLinked = player.linked_user_id === currentUserId;
+  const isLinked = player.linkedUserId === currentUserId;
 
   useEffect(() => {
     fetch(`${API_URL}/media?player_id=${player.id}`)
@@ -60,8 +60,8 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
                 <h2 className="text-3xl font-black text-white italic uppercase tracking-tighter">{player.name}</h2>
                 {isLinked && (
                   <div className="flex items-center gap-1 bg-yellow-500 px-2 py-0.5 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.4)]" title="Owner Access">
-                    <Shield className="w-3 h-3 text-black" />
-                    <span className="text-[8px] font-black text-black uppercase tracking-tighter">Owner</span>
+                    <Shield className="w-3 h-3 text-zinc-950" />
+                    <span className="text-[8px] font-black text-zinc-950 uppercase tracking-tighter">Owner</span>
                   </div>
                 )}
               </div>

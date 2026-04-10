@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
+import type { TournamentEvent } from '../../types';
 import {
   Send, Users, Mail, Phone, MapPin, Globe, Trophy, ChevronDown,
   Plus, Minus, CheckCircle, MessageSquare, Flame, ArrowRight, Loader2
@@ -87,7 +88,7 @@ interface AchievementRowProps {
   t: (key: string) => string;
 }
 
-function AchievementRow({ index, achievement, onChange, t }: AchievementRowProps) {
+const AchievementRow: React.FC<AchievementRowProps> = ({ index, achievement, onChange, t }) => {
   return (
     <div className="flex gap-3 items-end">
       <div className="flex-1">
@@ -123,7 +124,7 @@ function AchievementRow({ index, achievement, onChange, t }: AchievementRowProps
       </div>
     </div>
   );
-}
+};
 
 export default function ContactPage({ publishedEvents }: ContactPageProps) {
   const { t } = useLanguage();
@@ -438,7 +439,7 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
               <button
                 type="submit"
                 disabled={contactSubmitting}
-                className="w-full flex items-center justify-center gap-2 px-8 py-4 bg-cyan-500 text-black font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-cyan-400 transition-all shadow-[0_0_60px_rgba(6,182,212,0.2)] hover:shadow-[0_0_80px_rgba(6,182,212,0.35)] hover:scale-[1.01] disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 px-8 py-4 bg-cyan-500 text-zinc-950 font-black uppercase tracking-widest text-sm rounded-2xl hover:bg-cyan-400 transition-all shadow-[0_0_60px_rgba(6,182,212,0.2)] hover:shadow-[0_0_80px_rgba(6,182,212,0.35)] hover:scale-[1.01] disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {contactSubmitting ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>

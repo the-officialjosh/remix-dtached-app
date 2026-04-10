@@ -1,13 +1,17 @@
 package com.dtached.dtached.service;
 
 import com.dtached.dtached.model.*;
+import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,7 +27,9 @@ class PaymentServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private UserRepository userRepository;
     @Mock private TeamRepository teamRepository;
+    @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private EventRegistrationRepository registrationRepository;
+    @Mock private EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
     @InjectMocks private PaymentService paymentService;
 
     // ─── isStripeConfigured ───
@@ -146,5 +152,71 @@ class PaymentServiceTest {
     @Test
     void createPlayerCardCheckout_shouldThrowWhenStripeNotConfigured() {
         assertThrows(IllegalStateException.class, () -> paymentService.createPlayerCardCheckout("test@test.com"));
+    }
+
+    @Test
+    void createTeamEntryCheckout_shouldRejectUnmanagedTeam() {
+        ReflectionTestUtils.setField(paymentService, "stripeSecretKey", "sk_test_configured");
+
+        User coach = User.builder().id(7L).email("coach@test.com").role(UserRole.COACH).build();
+        Team team = Team.builder().id(1L).name("Lions").build();
+        TournamentEvent event = TournamentEvent.builder().id(4L).name("Spring Cup").entryFee(BigDecimal.valueOf(25)).build();
+        EventRegistration registration = EventRegistration.builder()
+                .id(5L)
+                .team(team)
+                .event(event)
+                .purchasedSlots(2)
+                .paidSlots(0)
+                .build();
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+        when(teamStaffRepository.findByUserIdAndTeamId(7L, 1L)).thenReturn(Optional.empty());
+
+        assertThrows(AccessDeniedException.class,
+                () -> paymentService.createTeamEntryCheckout("coach@test.com", 1L, 5L, 1));
+    }
+
+    @Test
+    void fulfillTeamEntry_shouldOnlyVerifyCoveredPlayers() {
+        Team team = Team.builder().id(1L).name("Lions").build();
+        EventRegistration registration = EventRegistration.builder()
+                .id(9L)
+                .team(team)
+                .purchasedSlots(3)
+                .paidSlots(0)
+                .status("PENDING")
+                .build();
+        Player coveredPlayer = Player.builder().id(10L).isVerified(false).build();
+        Player uncoveredPlayer = Player.builder().id(11L).isVerified(false).build();
+        Payment payment = Payment.builder()
+                .teamId(1L)
+                .eventRegistrationId(9L)
+                .paymentType("TEAM_ENTRY")
+                .description("2 slot(s) — Spring Cup — Lions")
+                .build();
+
+        when(registrationRepository.findById(9L)).thenReturn(Optional.of(registration));
+        when(eventRegistrationPlayerRepository.findByEventRegistrationId(9L)).thenReturn(List.of(
+                EventRegistrationPlayer.builder()
+                        .eventRegistration(registration)
+                        .player(coveredPlayer)
+                        .cardCoveragePurchased(true)
+                        .build(),
+                EventRegistrationPlayer.builder()
+                        .eventRegistration(registration)
+                        .player(uncoveredPlayer)
+                        .cardCoveragePurchased(false)
+                        .build()
+        ));
+
+        ReflectionTestUtils.invokeMethod(paymentService, "fulfillTeamEntry", payment);
+
+        assertEquals(2, registration.getPaidSlots());
+        assertTrue(Boolean.TRUE.equals(coveredPlayer.getIsVerified()));
+        assertFalse(Boolean.TRUE.equals(uncoveredPlayer.getIsVerified()));
+        verify(registrationRepository).save(registration);
+        verify(playerRepository).save(coveredPlayer);
+        verify(playerRepository, never()).save(uncoveredPlayer);
     }
 }

@@ -152,7 +152,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
                       confirmAction?.id === req.id ? (
                         <>
                           <span className="text-[10px] text-zinc-400">{confirmAction.action === 'approve' ? 'Add to roster?' : 'Decline?'}</span>
-                          <button onClick={() => handleRequest(req.id, confirmAction.action)} disabled={processing} className="px-3 py-1.5 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg disabled:opacity-50">{processing ? '...' : 'Yes'}</button>
+                          <button onClick={() => handleRequest(req.id, confirmAction.action)} disabled={processing} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-[9px] font-bold uppercase rounded-lg disabled:opacity-50">{processing ? '...' : 'Yes'}</button>
                           <button onClick={() => setConfirmAction(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
                         </>
                       ) : (

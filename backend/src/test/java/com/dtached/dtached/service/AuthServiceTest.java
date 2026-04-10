@@ -153,15 +153,19 @@ class AuthServiceTest {
 
     @Test
     void changePassword_shouldSucceedWithCorrectCurrentPassword() {
+        testUser.setTokenVersion(2);
+
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("current", "hashed-password")).thenReturn(true);
         when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
         when(userRepository.save(any(User.class))).thenReturn(testUser);
-        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"), anyInt())).thenReturn("new-token");
+        when(jwtService.generateToken("player@test.com", "PLAYER", 3)).thenReturn("new-token");
 
         AuthResponse response = authService.changePassword("player@test.com", "current", "Newpass1ok");
 
         assertNotNull(response);
+        assertEquals(3, testUser.getTokenVersion());
+        verify(refreshTokenRepository).revokeAllByUser(testUser);
         verify(userRepository).save(any(User.class));
     }
 
@@ -290,5 +294,39 @@ class AuthServiceTest {
 
         assertThrows(BadCredentialsException.class,
                 () -> authService.verify2faLogin("nobody@test.com", "123456"));
+    }
+
+    @Test
+    void forceResetPassword_shouldInvalidateExistingSessions() {
+        testUser.setMustResetPassword(true);
+        testUser.setTokenVersion(4);
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
+        when(userRepository.save(any(User.class))).thenReturn(testUser);
+        when(jwtService.generateToken("player@test.com", "PLAYER", 5)).thenReturn("jwt-token");
+
+        AuthResponse response = authService.forceResetPassword("player@test.com", "Newpass1ok");
+
+        assertNotNull(response);
+        assertEquals(5, testUser.getTokenVersion());
+        verify(refreshTokenRepository).revokeAllByUser(testUser);
+    }
+
+    @Test
+    void resetPassword_shouldInvalidateExistingSessions() {
+        testUser.setPasswordResetToken("reset-token");
+        testUser.setPasswordResetExpiresAt(java.time.LocalDateTime.now().plusHours(1));
+        testUser.setTokenVersion(1);
+
+        when(userRepository.findByPasswordResetToken("reset-token")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
+
+        authService.resetPassword("reset-token", "Newpass1ok");
+
+        assertEquals(2, testUser.getTokenVersion());
+        assertNull(testUser.getPasswordResetToken());
+        verify(refreshTokenRepository).revokeAllByUser(testUser);
+        verify(userRepository).save(testUser);
     }
 }

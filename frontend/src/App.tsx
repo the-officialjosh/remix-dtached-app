@@ -37,6 +37,7 @@ const InviteRedeemPage = React.lazy(() => import('./components/pages/InviteRedee
 const PrivacyPage = React.lazy(() => import('./components/pages/PrivacyPage'));
 const TermsPage = React.lazy(() => import('./components/pages/TermsPage'));
 const HelpPage = React.lazy(() => import('./components/pages/HelpPage'));
+const RulesPage = React.lazy(() => import('./components/pages/RulesPage'));
 
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
@@ -73,6 +74,7 @@ const TAB_TO_PATH: Record<string, string> = {
   privacy: '/privacy',
   terms: '/terms',
   help: '/help',
+  rules: '/rules',
 };
 
 const PATH_TO_TAB: Record<string, string> = Object.fromEntries(
@@ -123,7 +125,7 @@ function AppContent() {
     // Replace the initial history entry with state so back works
     window.history.replaceState({ tab: activeTab }, '', window.location.pathname + window.location.search);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const toggleCategory = (key: string) => {
     setExpandedCategories(prev => ({ ...prev, [key]: !prev[key] }));
@@ -244,7 +246,7 @@ function AppContent() {
 
   return (
     <OnboardingProvider userId={user?.userId} userRole={user?.role ?? undefined}>
-    <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-black">
+    <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-zinc-950">
       <LanguagePicker />
       <PreferencesModal open={showPreferences} onClose={() => setShowPreferences(false)} />
       <Header
@@ -395,6 +397,12 @@ function AppContent() {
               {activeTab === 'help' && (
                 <motion.div key="help" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                   <HelpPage />
+                </motion.div>
+              )}
+
+              {activeTab === 'rules' && (
+                <motion.div key="rules" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                  <RulesPage />
                 </motion.div>
               )}
             </>

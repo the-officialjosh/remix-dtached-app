@@ -298,7 +298,7 @@ export default function EventManagement() {
               <div className="relative h-32 rounded-xl overflow-hidden group">
                 <img src={form.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center gap-3">
-                  <button onClick={() => bannerRef.current?.click()} className="px-3 py-1.5 bg-white/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">Change</button>
+                  <button onClick={() => bannerRef.current?.click()} className="px-3 py-1.5 bg-zinc-100/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">Change</button>
                   <button onClick={() => setForm({ ...form, bannerUrl: '' })} className="px-3 py-1.5 bg-red-500/20 backdrop-blur-md text-red-400 text-xs font-bold rounded-lg">Remove</button>
                 </div>
               </div>
@@ -419,7 +419,7 @@ export default function EventManagement() {
                       <div className="relative h-40 rounded-xl overflow-hidden group">
                         <img src={event.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center">
-                          <button onClick={() => editBannerRef.current?.click()} className="px-3 py-1.5 bg-white/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">Change Banner</button>
+                          <button onClick={() => editBannerRef.current?.click()} className="px-3 py-1.5 bg-zinc-100/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">Change Banner</button>
                         </div>
                       </div>
                     ) : (

@@ -1,14 +1,15 @@
 package com.dtached.dtached.service;
 
 import com.dtached.dtached.model.*;
+import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,8 @@ class MatchingServiceTest {
     @Mock private PlayerInterestRepository interestRepo;
     @Mock private PlayerRepository playerRepo;
     @Mock private TeamRepository teamRepo;
+    @Mock private UserRepository userRepository;
+    @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private RosterMovementRepository rosterMovementRepo;
     @InjectMocks private MatchingService matchingService;
 
@@ -38,15 +41,20 @@ class MatchingServiceTest {
 
     @Test
     void teamLikesPlayer_shouldCreateInterest() {
+        User coach = User.builder().id(99L).email("coach@test.com").role(UserRole.COACH).build();
         Team team = buildTeam(1L, "Team A");
         Player player = buildPlayer(10L, "FREE_AGENT", true);
+        TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
+        when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
         when(interestRepo.findByTeamIdAndPlayerIdAndDirection(1L, 10L, "TEAM_TO_PLAYER"))
                 .thenReturn(Optional.empty());
         when(interestRepo.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        PlayerInterest result = matchingService.teamLikesPlayer(1L, 10L);
+        PlayerInterest result = matchingService.teamLikesPlayer("coach@test.com", 1L, 10L);
 
         assertEquals("TEAM_TO_PLAYER", result.getDirection());
         assertEquals("PENDING", result.getStatus());
@@ -54,37 +62,65 @@ class MatchingServiceTest {
 
     @Test
     void teamLikesPlayer_shouldRejectNonFreeAgent() {
+        User coach = User.builder().id(99L).email("coach@test.com").role(UserRole.COACH).build();
         Team team = buildTeam(1L, "Team");
         Player player = buildPlayer(10L, "ON_TEAM", true);
+        TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
+        when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
 
         assertThrows(IllegalStateException.class,
-                () -> matchingService.teamLikesPlayer(1L, 10L));
+                () -> matchingService.teamLikesPlayer("coach@test.com", 1L, 10L));
     }
 
     @Test
     void teamLikesPlayer_shouldRejectUnverifiedPlayer() {
+        User coach = User.builder().id(99L).email("coach@test.com").role(UserRole.COACH).build();
         Team team = buildTeam(1L, "Team");
         Player player = buildPlayer(10L, "FREE_AGENT", false);
+        TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
+        when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
 
         assertThrows(IllegalStateException.class,
-                () -> matchingService.teamLikesPlayer(1L, 10L));
+                () -> matchingService.teamLikesPlayer("coach@test.com", 1L, 10L));
     }
 
     @Test
     void teamLikesPlayer_shouldRejectDuplicateInterest() {
+        User coach = User.builder().id(99L).email("coach@test.com").role(UserRole.COACH).build();
         Team team = buildTeam(1L, "Team");
         Player player = buildPlayer(10L, "FREE_AGENT", true);
+        TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
+        when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
         when(interestRepo.findByTeamIdAndPlayerIdAndDirection(1L, 10L, "TEAM_TO_PLAYER"))
                 .thenReturn(Optional.of(PlayerInterest.builder().build()));
 
         assertThrows(IllegalStateException.class,
-                () -> matchingService.teamLikesPlayer(1L, 10L));
+                () -> matchingService.teamLikesPlayer("coach@test.com", 1L, 10L));
+    }
+
+    @Test
+    void teamLikesPlayer_shouldRejectCoachForUnmanagedTeam() {
+        User coach = User.builder().id(99L).email("coach@test.com").role(UserRole.COACH).build();
+        Team team = buildTeam(1L, "Team");
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
+        when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.empty());
+
+        assertThrows(AccessDeniedException.class,
+                () -> matchingService.teamLikesPlayer("coach@test.com", 1L, 10L));
     }
 
     // ─── playerLikesTeam() ───
@@ -180,7 +216,14 @@ class MatchingServiceTest {
 
     @Test
     void getTeamInterests_shouldReturnList() {
+        User coach = User.builder().id(99L).email("coach@test.com").role(UserRole.COACH).build();
+        Team team = buildTeam(1L, "Team");
+        TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
+        when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(interestRepo.findByTeamId(1L)).thenReturn(List.of());
-        assertEquals(0, matchingService.getTeamInterests(1L).size());
+        assertEquals(0, matchingService.getTeamInterests("coach@test.com", 1L).size());
     }
 }

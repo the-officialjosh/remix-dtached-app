@@ -1,8 +1,10 @@
 package com.dtached.dtached.service;
 
 import com.dtached.dtached.model.*;
+import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,15 +17,16 @@ public class MatchingService {
     private final PlayerInterestRepository interestRepo;
     private final PlayerRepository playerRepo;
     private final TeamRepository teamRepo;
+    private final UserRepository userRepository;
+    private final TeamStaffRepository teamStaffRepository;
     private final RosterMovementRepository rosterMovementRepo;
 
     /**
      * Coach expresses interest in a free agent.
      */
     @Transactional
-    public PlayerInterest teamLikesPlayer(Long teamId, Long playerId) {
-        Team team = teamRepo.findById(teamId)
-                .orElseThrow(() -> new RuntimeException("Team not found"));
+    public PlayerInterest teamLikesPlayer(String coachEmail, Long teamId, Long playerId) {
+        Team team = requireManagedTeam(coachEmail, teamId);
         Player player = playerRepo.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
 
@@ -198,7 +201,24 @@ public class MatchingService {
     }
 
     /** Get interests sent by a team */
-    public List<PlayerInterest> getTeamInterests(Long teamId) {
+    public List<PlayerInterest> getTeamInterests(String coachEmail, Long teamId) {
+        requireManagedTeam(coachEmail, teamId);
         return interestRepo.findByTeamId(teamId);
+    }
+
+    private Team requireManagedTeam(String email, Long teamId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Team team = teamRepo.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        if (user.getRole() == UserRole.ADMIN) {
+            return team;
+        }
+
+        return teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
+                .filter(staff -> "ACTIVE".equals(staff.getStatus()))
+                .map(TeamStaff::getTeam)
+                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
     }
 }
