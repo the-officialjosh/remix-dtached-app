@@ -930,34 +930,45 @@ function EventsTab({ registrations, token }: { registrations: EventRegistration[
       ) : (
         <div className="space-y-3">
           {registrations.map((reg: EventRegistration) => {
-            const isPaid = ['PAID', 'COVERED', 'TEAM_MANAGED', 'CONFIRMED'].includes((reg.paymentStatus || reg.status || '').toUpperCase());
-            const isTeamCovered = reg.registeredVia === 'TEAM' && (reg.paidSlots >= reg.purchasedSlots);
-            const entryFee = reg.entryFee || 0;
+            const isConfirmed = reg.status === 'CONFIRMED' || reg.paymentStatus === 'PAID';
+            const hasTeam = !!player.teamName;
 
             return (
-              <div key={reg.id} className={`border rounded-2xl p-5 space-y-3 ${isPaid || isTeamCovered ? 'bg-green-500/5 border-green-500/20' : 'bg-zinc-800/30 border-zinc-800'}`}>
+              <div key={reg.id} className={`border rounded-2xl p-5 space-y-3 ${isConfirmed ? 'bg-green-500/5 border-green-500/20' : 'bg-zinc-800/30 border-zinc-800'}`}>
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-sm font-bold text-white">{reg.eventName || 'Event'}</p>
                     <p className="text-xs text-zinc-400 mt-0.5">
-                      {reg.divisionName || 'Open'} · {reg.packageName || 'Standard'}
+                      {reg.divisionName || 'Open'}
                       {reg.teamName && ` · ${reg.teamName}`}
                     </p>
                   </div>
-                  {isPaid || isTeamCovered ? (
+                  {isConfirmed ? (
                     <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded text-green-400 bg-green-500/10">
-                      {isTeamCovered ? 'Team Covered ✓' : 'Paid ✓'}
+                      Confirmed ✓
+                    </span>
+                  ) : !hasTeam ? (
+                    <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded text-yellow-500 bg-yellow-500/10">
+                      Join a Team
                     </span>
                   ) : (
                     <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded text-orange-400 bg-orange-500/10">
-                      {reg.status || 'PENDING'}
+                      Pending Payment
                     </span>
                   )}
                 </div>
 
-                {!isPaid && !isTeamCovered && (
-                  <div className="w-full py-2 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase tracking-widest rounded-lg text-center">
-                    Team Managed — Contact your coach
+                {!isConfirmed && (
+                  <div className={`w-full py-2.5 rounded-lg text-center text-[10px] font-bold uppercase tracking-widest ${!hasTeam ? 'bg-yellow-500/5 text-yellow-500 border border-yellow-500/10' : 'bg-zinc-800 text-zinc-400'}`}>
+                    {!hasTeam
+                      ? 'To participate, join a team using an invite code or contact a coach.'
+                      : 'Your team must complete payment to confirm your participation.'}
+                  </div>
+                )}
+
+                {isConfirmed && (
+                  <div className="w-full py-2 bg-green-500/5 text-green-400 text-[10px] font-bold uppercase tracking-widest rounded-lg text-center border border-green-500/10">
+                    You're in! Your team has confirmed your spot.
                   </div>
                 )}
               </div>

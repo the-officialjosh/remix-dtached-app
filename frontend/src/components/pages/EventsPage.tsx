@@ -101,18 +101,11 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
 
   const handleSubmit = async () => {
     if (!selectedEvent || !token) return;
-    setRegStep(5);
+    setRegStep(2);
     setSubmitting(true);
     try {
       const body: Record<string, unknown> = {
         divisionId: form.divisionId ? parseInt(form.divisionId) : null,
-        packageId: form.packageId ? parseInt(form.packageId) : null,
-        hasTeam: form.hasTeam,
-        teamName: form.teamName || null,
-        category: form.category || null,
-        videoUrl: form.videoUrl || null,
-        jerseySize: form.jerseySize || null,
-        shortsSize: form.shortsSize || null,
       };
       const res = await fetch(`${API}/events/${selectedEvent.id}/register/player`, {
         method: 'POST',
@@ -121,15 +114,15 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
       });
       const data = await res.json();
       if (res.ok) {
-        setTimeout(() => { setRegStep(6); setSubmitting(false); }, 2000);
+        setTimeout(() => { setRegStep(3); setSubmitting(false); }, 1500);
       } else {
-        setRegMessage(data.message || 'Registration failed');
-        setRegStep(4);
+        setRegMessage(data.message || data.error || 'Registration failed');
+        setRegStep(1);
         setSubmitting(false);
       }
     } catch {
       setRegMessage('Registration failed');
-      setRegStep(4);
+      setRegStep(1);
       setSubmitting(false);
     }
   };
@@ -156,71 +149,43 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
 
   if (loading) return <div className="flex justify-center py-24"><div className="w-10 h-10 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>;
 
-  // ============== REGISTRATION WIZARD ==============
+  // ============== REGISTRATION — DECLARE INTENT ==============
   if (selectedEvent && regStep > 0) {
-    const totalSteps = isCamp ? 3 : 4; // camp: info→photos→package, tourney: info→photos→team→package
-    const currentStep = regStep > totalSteps ? totalSteps : regStep;
-
     return (
       <div className="max-w-2xl mx-auto py-12">
-        {/* Progress */}
-        <div className="flex items-center gap-2 mb-8">
-          {Array.from({ length: totalSteps }).map((_, i) => (
-            <div key={i} className={cn("h-1.5 flex-1 rounded-full transition-all", i < currentStep ? "bg-yellow-500" : "bg-zinc-800")} />
-          ))}
-        </div>
-
         <AnimatePresence mode="wait">
-          {/* Step 1: Player Info */}
+          {/* Step 1: Declare Intent */}
           {regStep === 1 && (
-            <motion.div key="info" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
+            <motion.div key="intent" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
               <div className="text-center">
                 <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">
-                  {isCamp ? t('events.reg.camp') : t('events.reg.tournament')}
+                  Declare Intent
                 </h2>
                 <p className="text-zinc-500">{eventName(selectedEvent)}</p>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input placeholder={`${t('reg.first_name')} *`} value={form.firstName} onChange={e => setForm({...form, firstName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
-                <input placeholder={`${t('reg.last_name')} *`} value={form.lastName} onChange={e => setForm({...form, lastName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
-                <input type="date" placeholder="Date of Birth" value={form.dob} onChange={e => setForm({...form, dob: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.dob ? "text-white" : "text-zinc-500")} />
-                <select value={form.gender} onChange={e => setForm({...form, gender: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.gender ? "text-white" : "text-zinc-500")}>
-                  <option value="" disabled>{t('form.gender')}</option><option value="Boy">{t('form.boy')}</option><option value="Girl">{t('form.girl')}</option>
-                </select>
-                <select value={form.position} onChange={e => setForm({...form, position: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.position ? "text-white" : "text-zinc-500")}>
-                  <option value="" disabled>{t('form.position')}</option><option value="QB">QB</option><option value="WR">WR</option><option value="RB">RB</option><option value="DB">DB</option><option value="LB">LB</option>
-                </select>
-                {isTournament && (
-                  <>
-                    <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.height ? "text-white" : "text-zinc-500")} value={form.height} onChange={e => setForm({...form, height: e.target.value})}>
-                      <option value="" disabled>{t('reg.height')}</option>
-                      {Array.from({ length: 37 }, (_, i) => { const feet = Math.floor((i + 48) / 12); const inches = (i + 48) % 12; const val = `${feet}'${inches}"`; return <option key={val} value={val}>{val}</option>; })}
-                    </select>
-                    <select className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.weight ? "text-white" : "text-zinc-500")} value={form.weight} onChange={e => setForm({...form, weight: e.target.value})}>
-                      <option value="" disabled>{t('reg.weight')}</option>
-                      {Array.from({ length: 55 }, (_, i) => { const lbs = 80 + i * 5; const val = `${lbs} lbs`; return <option key={val} value={val}>{val}</option>; })}
-                    </select>
-                  </>
+
+              {/* Event summary */}
+              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-3">
+                <div className="flex items-center gap-3 text-sm text-zinc-400">
+                  <Calendar className="w-4 h-4 text-yellow-500" />
+                  <span>{formatDate(selectedEvent.startDate)}{selectedEvent.endDate && selectedEvent.endDate !== selectedEvent.startDate ? ` — ${formatDate(selectedEvent.endDate)}` : ''}</span>
+                </div>
+                {selectedEvent.city && (
+                  <div className="flex items-center gap-3 text-sm text-zinc-400">
+                    <MapPin className="w-4 h-4 text-yellow-500" />
+                    <span>{selectedEvent.city}{selectedEvent.provinceState ? `, ${selectedEvent.provinceState}` : ''}</span>
+                  </div>
                 )}
-                {isCamp && (
-                  <>
-                    <select value={form.jerseySize} onChange={e => setForm({...form, jerseySize: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.jerseySize ? "text-white" : "text-zinc-500")}>
-                      <option value="" disabled>{t('form.jersey_size')}</option>
-                      {['YS','YM','YL','S','M','L','XL','2XL','3XL'].map(s => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                    <select value={form.shortsSize} onChange={e => setForm({...form, shortsSize: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.shortsSize ? "text-white" : "text-zinc-500")}>
-                      <option value="" disabled>{t('form.shorts_size')}</option>
-                      {['YS','YM','YL','S','M','L','XL','2XL','3XL'].map(s => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                  </>
-                )}
-                <input placeholder={t('reg.city')} value={form.city} onChange={e => setForm({...form, city: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
-                <input placeholder={t('reg.province')} value={form.provinceState} onChange={e => setForm({...form, provinceState: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
+                <div className="flex items-center gap-3 text-sm text-zinc-400">
+                  <Users className="w-4 h-4 text-yellow-500" />
+                  <span>Registering as: <span className="text-white font-bold">{user?.firstName} {user?.lastName}</span></span>
+                </div>
               </div>
+
               {/* Division selector */}
               {selectedEvent.divisions && selectedEvent.divisions.length > 0 && (
                 <div>
-                  <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">{t('events.reg.division')}</label>
+                  <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">Division Preference</label>
                   <div className="grid grid-cols-2 gap-3">
                     {selectedEvent.divisions.map((d: Division) => (
                       <button key={d.id} onClick={() => setForm({...form, divisionId: String(d.id)})}
@@ -232,120 +197,30 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                   </div>
                 </div>
               )}
-              <div className="flex gap-4">
-                <button onClick={closeRegistration} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.cancel')}</button>
-                <button onClick={() => setRegStep(2)} disabled={!form.firstName || !form.lastName}
-                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.firstName && form.lastName ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>{t('common.next')}</button>
-              </div>
-            </motion.div>
-          )}
 
-          {/* Step 2: Photos */}
-          {regStep === 2 && (
-            <motion.div key="photos" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
-              <div className="text-center">
-                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.photos')}</h2>
-                <p className="text-zinc-500">{t('events.reg.photos_desc')}</p>
+              {/* Team notice */}
+              <div className="bg-yellow-500/5 border border-yellow-500/20 rounded-xl p-4">
+                <p className="text-xs text-yellow-500 text-center font-bold">
+                  To participate, you must be on a registered team. Your team's coach handles event payment.
+                </p>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-3">
-                  <p className="text-sm font-bold text-white">{t('events.reg.profile_photo')} <span className="text-zinc-500 font-normal">(1:1)</span></p>
-                  <div onClick={() => profilePhotoRef.current?.click()}
-                    className={cn("relative aspect-square rounded-full border-2 border-dashed cursor-pointer transition-all overflow-hidden flex items-center justify-center",
-                      form.photo ? "border-yellow-500/30 bg-yellow-500/5" : "border-zinc-700 bg-zinc-900 hover:border-zinc-600")}>
-                    <input ref={profilePhotoRef} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) setForm({...form, photo: URL.createObjectURL(f)}); }} />
-                    {form.photo ? <img src={form.photo} alt="Profile" className="w-full h-full object-cover" /> : <Camera className="w-8 h-8 text-zinc-600" />}
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <p className="text-sm font-bold text-white">{t('events.reg.player_photo')} <span className="text-zinc-500 font-normal">(9:16)</span></p>
-                  <div onClick={() => playerPhotoRef.current?.click()}
-                    className={cn("relative aspect-[4/5] rounded-2xl border-2 border-dashed cursor-pointer transition-all overflow-hidden flex items-center justify-center",
-                      form.playerPhoto ? "border-yellow-500/30 bg-yellow-500/5" : "border-zinc-700 bg-zinc-900 hover:border-zinc-600")}>
-                    <input ref={playerPhotoRef} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) setForm({...form, playerPhoto: URL.createObjectURL(f)}); }} />
-                    {form.playerPhoto ? <img src={form.playerPhoto} alt="Player" className="w-full h-full object-cover" /> : <Camera className="w-8 h-8 text-zinc-600" />}
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <button onClick={() => setRegStep(1)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.back')}</button>
-                <button onClick={() => setRegStep(isCamp ? 4 : 3)} className="flex-[2] py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">{t('common.next')}</button>
-              </div>
-            </motion.div>
-          )}
 
-          {/* Step 3: Team / Free Agent (Tournament only) */}
-          {regStep === 3 && isTournament && (
-            <motion.div key="team" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
-              <div className="text-center">
-                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.team_info')}</h2>
-                <p className="text-zinc-500">{t('events.reg.team_question')}</p>
-              </div>
-              <div className="flex gap-4">
-                <button onClick={() => setForm({...form, hasTeam: true})} className={cn("flex-1 p-6 rounded-3xl border-2 transition-all", form.hasTeam ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900")}>
-                  <p className="text-xl font-bold text-white">{t('events.reg.has_team')}</p>
-                </button>
-                <button onClick={() => setForm({...form, hasTeam: false})} className={cn("flex-1 p-6 rounded-3xl border-2 transition-all", !form.hasTeam ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900")}>
-                  <p className="text-xl font-bold text-white">{t('events.reg.free_agent')}</p>
-                </button>
-              </div>
-              {form.hasTeam && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <input placeholder={t('reg.team_name')} value={form.teamName} onChange={e => setForm({...form, teamName: e.target.value})} className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white" />
-                  <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={cn("bg-zinc-900 border border-zinc-800 p-4 rounded-2xl", form.category ? "text-white" : "text-zinc-500")}>
-                    <option value="" disabled>{t('form.category')}</option><option value="Elite">Elite</option><option value="16U">16U</option><option value="14U">14U</option>
-                  </select>
-                </div>
-              )}
-              {/* Video upload */}
-              <div>
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">{t('events.reg.video_link')}</label>
-                <input type="url" placeholder={t('events.reg.video_placeholder')} value={form.videoUrl} onChange={e => setForm({...form, videoUrl: e.target.value})}
-                  className="w-full bg-zinc-900 border border-zinc-800 p-4 rounded-2xl text-white placeholder:text-zinc-600" />
-              </div>
-              <div className="flex gap-4">
-                <button onClick={() => setRegStep(2)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.back')}</button>
-                <button onClick={() => setRegStep(4)} className="flex-[2] py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">{t('common.next')}</button>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Step 4 (or 3 for camp): Package Selection */}
-          {regStep === 4 && (
-            <motion.div key="package" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-8">
-              <div className="text-center">
-                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.select_plan')}</h2>
-                <p className="text-zinc-500">{t('events.reg.choose_package')}</p>
-              </div>
               {regMessage && (
                 <div className="px-4 py-3 rounded-xl text-sm font-bold bg-red-500/10 text-red-400 border border-red-500/20">{regMessage}</div>
               )}
-              <div className={cn("grid gap-4", (selectedEvent.packages?.length ?? 0) > 2 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2")}>
-                {selectedEvent.packages?.map((pkg: EventPackage, i: number) => {
-                  let includes: string[] = [];
-                  try { includes = JSON.parse(pkg.includes || '[]'); } catch {}
-                  return (
-                    <button key={pkg.id} onClick={() => setForm({...form, packageId: String(pkg.id)})}
-                      className={cn("p-5 rounded-3xl border-2 transition-all text-left space-y-2 relative overflow-hidden",
-                        form.packageId === String(pkg.id) ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-700")}>
-                      {pkg.isDefault && <div className="absolute top-2 right-2 px-2 py-0.5 bg-yellow-500 text-zinc-950 text-[8px] font-black uppercase tracking-widest rounded-full">{t('events.reg.best_value')}</div>}
-                      <p className="text-2xl font-black text-yellow-400">${pkg.price}</p>
-                      <p className="text-sm font-bold text-white">{language === 'fr' && pkg.nameFr ? pkg.nameFr : pkg.name}</p>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest leading-relaxed">{(language === 'fr' && pkg.descriptionFr ? pkg.descriptionFr : pkg.description) || includes.join(' + ')}</p>
-                    </button>
-                  );
-                })}
-              </div>
+
               <div className="flex gap-4">
-                <button onClick={() => setRegStep(isCamp ? 2 : 3)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.back')}</button>
-                <button onClick={handleSubmit} disabled={!form.packageId}
-                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.packageId ? "bg-yellow-500 text-zinc-950 hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>{t('events.reg.submit')}</button>
+                <button onClick={closeRegistration} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.cancel')}</button>
+                <button onClick={handleSubmit}
+                  className="flex-[2] py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">
+                  Declare Intent to Participate
+                </button>
               </div>
             </motion.div>
           )}
 
-          {/* Step 5: Submitting */}
-          {regStep === 5 && (
+          {/* Step 2: Submitting */}
+          {regStep === 2 && (
             <motion.div key="submitting" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-8 py-12">
               <div className="relative w-48 h-48 mx-auto">
                 <div className="absolute inset-0 border-4 border-yellow-500 rounded-full animate-ping opacity-20" />
@@ -354,23 +229,30 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               </div>
               <div>
                 <h2 className="text-3xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.processing')}</h2>
-                <p className="text-zinc-500">{t('events.reg.verifying')}</p>
+                <p className="text-zinc-500">Registering your intent...</p>
               </div>
               <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
-                <motion.div initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 2 }} className="bg-yellow-500 h-full" />
+                <motion.div initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 1.5 }} className="bg-yellow-500 h-full" />
               </div>
             </motion.div>
           )}
 
-          {/* Step 6: Success */}
-          {regStep === 6 && (
+          {/* Step 3: Success */}
+          {regStep === 3 && (
             <motion.div key="success" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-8 py-12">
               <div className="w-24 h-24 bg-yellow-500 rounded-full flex items-center justify-center mx-auto shadow-[0_0_50px_rgba(234,179,8,0.4)]">
                 <Check className="w-12 h-12 text-zinc-950" />
               </div>
               <div>
-                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.complete')}</h2>
-                <p className="text-zinc-500">{t('events.reg.registered_for')} {eventName(selectedEvent)}. {t('events.reg.complete_desc')}</p>
+                <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">Intent Registered</h2>
+                <p className="text-zinc-500 max-w-md mx-auto">
+                  You've declared intent to participate in <span className="text-white font-bold">{eventName(selectedEvent)}</span>.
+                </p>
+              </div>
+              <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 max-w-sm mx-auto space-y-2 text-left">
+                <p className="text-xs text-zinc-400">
+                  <span className="text-yellow-500 font-bold">Next step:</span> Join a team using an invite code from your coach. Your team's coach will handle event registration and payment.
+                </p>
               </div>
               <button onClick={closeRegistration} className="w-full py-4 bg-yellow-500 text-zinc-950 font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">{t('events.back_to_events')}</button>
             </motion.div>

@@ -331,7 +331,7 @@ public class EventService {
                 .category((String) body.get("category"))
                 .hasTeam(body.get("hasTeam") != null ? (Boolean) body.get("hasTeam") : false)
                 .videoUrl((String) body.get("videoUrl"))
-                .paymentStatus((String) body.getOrDefault("paymentStatus", "UNPAID"))
+                .paymentStatus("TEAM_MANAGED")
                 .notes((String) body.get("notes"))
                 .build();
 
