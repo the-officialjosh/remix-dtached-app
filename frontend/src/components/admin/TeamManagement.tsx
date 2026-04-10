@@ -149,6 +149,19 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
 
   useEffect(() => { loadOnboarding(); }, []);
 
+  const approveOnboarding = async (id: number) => {
+    try {
+      const data = await api.admin.approveOnboardingRequest(id) as ProvisionResult & { message?: string };
+      if (data.teamName) {
+        setProvisionResult(data);
+        showToast(`Approved & provisioned team "${data.teamName}"`);
+      } else {
+        showToast(data.message || 'Approved');
+      }
+      loadOnboarding(); refreshTeams(); onUpdate();
+    } catch { showToast('Failed to approve & provision', 'error'); }
+  };
+
   const rejectOnboarding = async (id: number) => {
     const notes = prompt('Rejection reason (optional):') || '';
     try {
@@ -530,6 +543,12 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                     {/* Actions */}
                     {req.status === 'APPLIED' && (
                       <div className="flex gap-2 pt-4 mt-4 border-t border-zinc-800/50">
+                        <button
+                          onClick={() => approveOnboarding(req.id)}
+                          className="flex items-center gap-1.5 px-4 py-2.5 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
+                        >
+                          <CheckCircle className="w-3.5 h-3.5" /> Approve & Provision
+                        </button>
                         <button
                           onClick={() => rejectOnboarding(req.id)}
                           className="flex items-center gap-1.5 px-4 py-2.5 bg-red-500/10 text-red-400 text-xs font-bold uppercase rounded-xl border border-red-500/20 hover:bg-red-500/20 transition-all"

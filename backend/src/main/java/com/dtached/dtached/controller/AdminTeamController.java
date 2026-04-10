@@ -25,6 +25,7 @@ public class AdminTeamController {
     private final TeamOnboardingService teamOnboardingService;
     private final PaymentService paymentService;
     private final com.dtached.dtached.repository.TeamStaffRepository teamStaffRepository;
+    private final com.dtached.dtached.repository.TeamRepository teamRepository;
 
     // ─── Team CRUD ───
 
@@ -116,6 +117,34 @@ public class AdminTeamController {
     public ResponseEntity<List<TeamOnboardingRequestDTO>> getOnboardingRequests() {
         return ResponseEntity.ok(teamOnboardingService.getAllRequests()
                 .stream().map(TeamOnboardingRequestDTO::from).toList());
+    }
+
+    @PutMapping("/onboarding-requests/{id}/approve")
+    public ResponseEntity<?> approveOnboardingRequest(@PathVariable Long id) {
+        var request = teamOnboardingService.getAllRequests().stream()
+                .filter(r -> r.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Onboarding request not found"));
+
+        if (!"APPLIED".equals(request.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Request is not pending"));
+        }
+
+        TeamOnboardingDTO dto = TeamOnboardingDTO.builder()
+                .teamName(request.getTeamName())
+                .city(request.getCity())
+                .provinceState(request.getProvinceState())
+                .coachEmail(request.getCoachEmail())
+                .build();
+
+        OnboardingResultDTO result = teamOnboardingService.provisionTeam(dto);
+
+        // Link the provisioned team to the request
+        var team = teamRepository.findById(result.getTeamId())
+                .orElseThrow(() -> new RuntimeException("Provisioned team not found"));
+        teamOnboardingService.markRequestApproved(id, team);
+
+        return ResponseEntity.ok(result);
     }
 
     @PutMapping("/onboarding-requests/{id}/reject")

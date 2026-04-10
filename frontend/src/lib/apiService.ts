@@ -450,6 +450,8 @@ export const api = {
       request('GET', '/admin/onboarding-requests'),
     provisionTeam: (body: Record<string, unknown>) =>
       request('POST', '/admin/teams/onboard', { body }),
+    approveOnboardingRequest: (id: number) =>
+      request('PUT', `/admin/onboarding-requests/${id}/approve`),
     rejectOnboardingRequest: (id: number, body?: Record<string, unknown>) =>
       request('PUT', `/admin/onboarding-requests/${id}/reject`, { body }),
 
