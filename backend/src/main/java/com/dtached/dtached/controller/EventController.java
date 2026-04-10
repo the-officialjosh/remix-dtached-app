@@ -36,6 +36,11 @@ public class EventController {
         return ResponseEntity.ok(eventService.getPackages(eventId));
     }
 
+    @GetMapping("/{eventId}/packages/team")
+    public ResponseEntity<?> getTeamPackages(@PathVariable Long eventId) {
+        return ResponseEntity.ok(eventService.getTeamPackages(eventId));
+    }
+
     // ========== ADMIN: EVENTS ==========
 
     @GetMapping

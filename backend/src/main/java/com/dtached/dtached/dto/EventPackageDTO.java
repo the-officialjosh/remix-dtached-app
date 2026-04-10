@@ -16,6 +16,7 @@ public class EventPackageDTO {
     private String description;
     private String descriptionFr;
     private String includes;
+    private String scope;
     private Boolean isDefault;
     private Integer sortOrder;
 }

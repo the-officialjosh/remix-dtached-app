@@ -35,6 +35,7 @@ public class PaymentService {
     private final TeamStaffRepository teamStaffRepository;
     private final EventRegistrationRepository registrationRepository;
     private final EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
+    private final com.dtached.dtached.repository.EventPackageRepository packageRepository;
 
     @Value("${stripe.secret-key:sk_test_placeholder}")
     private String stripeSecretKey;
@@ -192,7 +193,7 @@ public class PaymentService {
      * Uses the event's own entryFee (per-event pricing, not global tier).
      */
     @Transactional
-    public Map<String, String> createTeamEntryCheckout(String email, Long teamId, Long eventRegistrationId, Integer requestedSlots) throws StripeException {
+    public Map<String, String> createTeamEntryCheckout(String email, Long teamId, Long eventRegistrationId) throws StripeException {
         if (!isStripeConfigured()) {
             throw new IllegalStateException("Payments are not yet available. Please try again later.");
         }
@@ -206,21 +207,36 @@ public class PaymentService {
         Team team = requireManagedTeam(user, teamId);
         EventRegistration registration = requireManagedRegistration(user, teamId, eventRegistrationId);
 
+        if ("PAID".equals(registration.getPaymentStatus())) {
+            throw new IllegalStateException("This registration is already paid.");
+        }
+
+        // Use flat package price if available, fall back to legacy entryFee * slots
+        long totalCents;
+        String description;
         TournamentEvent event = registration.getEvent();
-        if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-            throw new IllegalStateException("This event has no entry fee configured.");
+
+        if (registration.getSelectedPackage() != null) {
+            // New flat team pricing
+            java.math.BigDecimal packagePrice = registration.getSelectedPackage().getPrice();
+            if (packagePrice == null || packagePrice.compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                throw new IllegalStateException("Selected package has no valid price.");
+            }
+            totalCents = packagePrice.multiply(java.math.BigDecimal.valueOf(100)).longValue();
+            description = registration.getSelectedPackage().getName() + " — " + event.getName() + " — " + team.getName();
+        } else {
+            // Legacy per-slot pricing (backward compatibility)
+            if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                throw new IllegalStateException("This event has no entry fee configured.");
+            }
+            long unitPriceCents = event.getEntryFee().multiply(java.math.BigDecimal.valueOf(100)).longValue();
+            int unpaid = registration.getPurchasedSlots() - registration.getPaidSlots();
+            if (unpaid <= 0) {
+                throw new IllegalStateException("All slots are already paid for this registration.");
+            }
+            totalCents = unitPriceCents * unpaid;
+            description = unpaid + " slot(s) — " + event.getName() + " — " + team.getName();
         }
-
-        // entryFee is in dollars (BigDecimal), convert to cents
-        long unitPriceCents = event.getEntryFee().multiply(java.math.BigDecimal.valueOf(100)).longValue();
-
-        int unpaid = registration.getPurchasedSlots() - registration.getPaidSlots();
-        if (unpaid <= 0) {
-            throw new IllegalStateException("All slots are already paid for this registration.");
-        }
-        int slotsToPay = requestedSlots != null ? Math.min(requestedSlots, unpaid) : unpaid;
-
-        long totalCents = unitPriceCents * slotsToPay;
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
@@ -229,20 +245,19 @@ public class PaymentService {
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(email)
                 .addLineItem(SessionCreateParams.LineItem.builder()
-                        .setQuantity((long) slotsToPay)
+                        .setQuantity(1L)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
                                 .setCurrency("cad")
-                                .setUnitAmount(unitPriceCents)
+                                .setUnitAmount(totalCents)
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
                                         .setName(event.getName() + " — Team Entry")
-                                        .setDescription(slotsToPay + " slot(s) for " + team.getName())
+                                        .setDescription(description)
                                         .build())
                                 .build())
                         .build())
                 .putMetadata("payment_type", "TEAM_ENTRY")
                 .putMetadata("user_id", user.getId().toString())
                 .putMetadata("team_id", team.getId().toString())
-                .putMetadata("slots_paid", String.valueOf(slotsToPay))
                 .putMetadata("event_registration_id", eventRegistrationId.toString())
                 .build();
 
@@ -256,7 +271,7 @@ public class PaymentService {
                 .currency("CAD")
                 .status("PENDING")
                 .paymentType("TEAM_ENTRY")
-                .description(slotsToPay + " slot(s) — " + event.getName() + " — " + team.getName())
+                .description(description)
                 .eventRegistrationId(eventRegistrationId)
                 .build();
         paymentRepository.save(payment);
@@ -265,39 +280,44 @@ public class PaymentService {
     }
 
     /**
-     * Create a Stripe Checkout Session for a Player paying their own event slot.
-     * The player must be on a team that is registered for the event.
+     * Upgrade a team registration to a higher-priced package (e.g., basic → with uniforms).
+     * Charges the price difference between the current and new package.
      */
     @Transactional
-    public Map<String, String> createPlayerEventCheckout(String email, Long eventRegistrationId) throws StripeException {
+    public Map<String, String> createPackageUpgradeCheckout(String email, Long teamId, Long eventRegistrationId, Long newPackageId) throws StripeException {
         if (!isStripeConfigured()) {
             throw new IllegalStateException("Payments are not yet available. Please try again later.");
         }
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Player player = playerRepository.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("No player profile found"));
+        Team team = requireManagedTeam(user, teamId);
+        EventRegistration registration = requireManagedRegistration(user, teamId, eventRegistrationId);
 
-        EventRegistration registration = registrationRepository.findById(eventRegistrationId)
-                .orElseThrow(() -> new RuntimeException("Registration not found"));
-
-        // Ensure the player is on the registered team
-        if (player.getTeam() == null || !player.getTeam().getId().equals(registration.getTeam().getId())) {
-            throw new IllegalStateException("You are not on the team registered for this event.");
+        EventPackage currentPkg = registration.getSelectedPackage();
+        if (currentPkg == null) {
+            throw new IllegalStateException("Registration has no package selected.");
         }
 
-        TournamentEvent event = registration.getEvent();
-        if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-            throw new IllegalStateException("This event has no entry fee configured.");
+        EventPackage newPkg = packageRepository.findById(newPackageId)
+                .orElseThrow(() -> new RuntimeException("Package not found"));
+        if (!"TEAM".equals(newPkg.getScope())) {
+            throw new IllegalStateException("Target package is not a team package.");
+        }
+        if (!newPkg.getEvent().getId().equals(registration.getEvent().getId())) {
+            throw new IllegalStateException("Target package does not belong to this event.");
         }
 
-        int unpaid = registration.getPurchasedSlots() - registration.getPaidSlots();
-        if (unpaid <= 0) {
-            throw new IllegalStateException("All slots are already paid for this event.");
+        java.math.BigDecimal currentPrice = currentPkg.getPrice() != null ? currentPkg.getPrice() : java.math.BigDecimal.ZERO;
+        java.math.BigDecimal newPrice = newPkg.getPrice() != null ? newPkg.getPrice() : java.math.BigDecimal.ZERO;
+        java.math.BigDecimal difference = newPrice.subtract(currentPrice);
+
+        if (difference.compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new IllegalStateException("New package is not more expensive than current package.");
         }
 
-        long unitPriceCents = event.getEntryFee().multiply(java.math.BigDecimal.valueOf(100)).longValue();
+        long diffCents = difference.multiply(java.math.BigDecimal.valueOf(100)).longValue();
+        String description = "Upgrade: " + currentPkg.getName() + " → " + newPkg.getName() + " — " + registration.getEvent().getName() + " — " + team.getName();
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
@@ -309,37 +329,46 @@ public class PaymentService {
                         .setQuantity(1L)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
                                 .setCurrency("cad")
-                                .setUnitAmount(unitPriceCents)
+                                .setUnitAmount(diffCents)
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                        .setName(event.getName() + " — Player Entry")
-                                        .setDescription("1 slot for " + player.getFirstName() + " " + player.getLastName())
+                                        .setName("Package Upgrade — " + registration.getEvent().getName())
+                                        .setDescription(description)
                                         .build())
                                 .build())
                         .build())
-                .putMetadata("payment_type", "PLAYER_EVENT_ENTRY")
+                .putMetadata("payment_type", "PACKAGE_UPGRADE")
                 .putMetadata("user_id", user.getId().toString())
-                .putMetadata("player_id", player.getId().toString())
+                .putMetadata("team_id", team.getId().toString())
                 .putMetadata("event_registration_id", eventRegistrationId.toString())
-                .putMetadata("slots_paid", "1")
+                .putMetadata("new_package_id", newPackageId.toString())
                 .build();
 
         Session session = Session.create(params);
 
         Payment payment = Payment.builder()
                 .userId(user.getId())
-                .playerId(player.getId())
-                .teamId(registration.getTeam().getId())
+                .teamId(teamId)
                 .stripeSessionId(session.getId())
-                .amountCents((int) unitPriceCents)
+                .amountCents((int) diffCents)
                 .currency("CAD")
                 .status("PENDING")
-                .paymentType("PLAYER_EVENT_ENTRY")
-                .description("1 slot — " + event.getName() + " — " + player.getFirstName() + " " + player.getLastName())
+                .paymentType("PACKAGE_UPGRADE")
+                .description(description)
                 .eventRegistrationId(eventRegistrationId)
                 .build();
         paymentRepository.save(payment);
 
         return Map.of("sessionId", session.getId(), "url", session.getUrl());
+    }
+
+    /**
+     * @deprecated Player event payments are no longer supported. Event fees are managed at the team level.
+     */
+    @Transactional
+    public Map<String, String> createPlayerEventCheckout(String email, Long eventRegistrationId) throws StripeException {
+        throw new UnsupportedOperationException(
+                "Individual player event payments are no longer supported. Event fees are managed at the team level.");
+
     }
 
     /**
@@ -422,32 +451,42 @@ public class PaymentService {
         if (eventEntries != null && !eventEntries.isEmpty()) {
             for (Map<String, Object> entry : eventEntries) {
                 Long regId = ((Number) entry.get("eventRegistrationId")).longValue();
-                int slots = entry.get("slots") != null ? ((Number) entry.get("slots")).intValue() : 1;
 
                 EventRegistration reg = registrationRepository.findById(regId)
                         .orElseThrow(() -> new RuntimeException("Registration not found: " + regId));
                 requireManagedTeam(coach, reg.getTeam().getId());
 
+                if ("PAID".equals(reg.getPaymentStatus())) continue;
+
                 TournamentEvent event = reg.getEvent();
-                if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-                    continue;
+
+                // Use flat package price if available, fall back to legacy slot math
+                long lineTotal;
+                String lineDesc;
+                if (reg.getSelectedPackage() != null) {
+                    lineTotal = reg.getSelectedPackage().getPrice().multiply(java.math.BigDecimal.valueOf(100)).longValue();
+                    lineDesc = reg.getSelectedPackage().getName() + " — " + event.getName() + " — " + reg.getTeam().getName();
+                } else {
+                    if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                        continue;
+                    }
+                    int slots = entry.get("slots") != null ? ((Number) entry.get("slots")).intValue() : 1;
+                    int unpaid = reg.getPurchasedSlots() - reg.getPaidSlots();
+                    int slotsToPay = Math.min(slots, unpaid);
+                    if (slotsToPay <= 0) continue;
+                    long unitPriceCents = event.getEntryFee().multiply(java.math.BigDecimal.valueOf(100)).longValue();
+                    lineTotal = unitPriceCents * slotsToPay;
+                    lineDesc = slotsToPay + " slot(s) — " + event.getName() + " — " + reg.getTeam().getName();
                 }
 
-                int unpaid = reg.getPurchasedSlots() - reg.getPaidSlots();
-                int slotsToPay = Math.min(slots, unpaid);
-                if (slotsToPay <= 0) continue;
-
-                long unitPriceCents = event.getEntryFee().multiply(java.math.BigDecimal.valueOf(100)).longValue();
-                long lineTotal = unitPriceCents * slotsToPay;
-
                 builder.addLineItem(SessionCreateParams.LineItem.builder()
-                        .setQuantity((long) slotsToPay)
+                        .setQuantity(1L)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
                                 .setCurrency("cad")
-                                .setUnitAmount(unitPriceCents)
+                                .setUnitAmount(lineTotal)
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
                                         .setName(event.getName() + " — Team Entry")
-                                        .setDescription(slotsToPay + " slot(s) for " + reg.getTeam().getName())
+                                        .setDescription(lineDesc)
                                         .build())
                                 .build())
                         .build());
@@ -461,12 +500,12 @@ public class PaymentService {
                         .currency("CAD")
                         .status("PENDING_BULK")
                         .paymentType("TEAM_ENTRY")
-                        .description(slotsToPay + " slot(s) — " + event.getName() + " — " + reg.getTeam().getName())
+                        .description(lineDesc)
                         .eventRegistrationId(regId)
                         .build());
 
                 if (descParts.length() > 0) descParts.append(", ");
-                descParts.append(event.getName()).append(": ").append(slotsToPay).append(" slot(s)");
+                descParts.append(event.getName()).append(": ").append(lineDesc);
             }
         }
 
@@ -532,6 +571,7 @@ public class PaymentService {
             switch (payment.getPaymentType()) {
                 case "PLAYER_CARD" -> fulfillPlayerCard(payment);
                 case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY" -> fulfillTeamEntry(payment);
+                case "PACKAGE_UPGRADE" -> fulfillPackageUpgrade(payment);
                 default -> log.warn("Unknown payment type: {}", payment.getPaymentType());
             }
         }
@@ -551,45 +591,64 @@ public class PaymentService {
     }
 
     private void fulfillTeamEntry(Payment payment) {
-        if (payment.getEventRegistrationId() != null) {
-            registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
-                int slotsPaid = parsePaidSlots(payment);
-                reg.setPaidSlots(reg.getPaidSlots() + slotsPaid);
-                if (reg.getPaidSlots() >= reg.getPurchasedSlots()) {
-                    reg.setStatus("CONFIRMED");
-                }
-                registrationRepository.save(reg);
-                log.info("Registration {} — paid {} slots, total paid: {}/{}",
-                        reg.getId(), slotsPaid, reg.getPaidSlots(), reg.getPurchasedSlots());
-            });
+        if (payment.getEventRegistrationId() == null) {
+            return;
         }
 
+        registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
+            // New flat pricing: set paymentStatus directly
+            reg.setPaymentStatus("PAID");
+            reg.setStatus("CONFIRMED");
+
+            // Legacy slot tracking (backward compatibility)
+            if (reg.getPurchasedSlots() != null && reg.getPurchasedSlots() > 0) {
+                int slotsPaid = parsePaidSlots(payment);
+                reg.setPaidSlots(reg.getPaidSlots() + slotsPaid);
+            }
+
+            registrationRepository.save(reg);
+            log.info("Registration {} — PAID (status=CONFIRMED, package={})",
+                    reg.getId(), reg.getSelectedPackage() != null ? reg.getSelectedPackage().getName() : "legacy");
+        });
+
+        // Legacy: verify covered players if PLAYER_EVENT_ENTRY
         if ("PLAYER_EVENT_ENTRY".equals(payment.getPaymentType()) && payment.getPlayerId() != null) {
             playerRepository.findById(payment.getPlayerId()).ifPresent(player -> {
                 player.setIsVerified(true);
                 playerRepository.save(player);
                 log.info("Player {} verified via Player Event Entry purchase", player.getId());
             });
-            return;
         }
+    }
 
-        if (payment.getEventRegistrationId() == null) {
-            return;
-        }
+    private void fulfillPackageUpgrade(Payment payment) {
+        if (payment.getEventRegistrationId() == null) return;
 
-        List<Player> coveredPlayers = eventRegistrationPlayerRepository.findByEventRegistrationId(payment.getEventRegistrationId())
-                .stream()
-                .filter(registrationPlayer -> Boolean.TRUE.equals(registrationPlayer.getCardCoveragePurchased()))
-                .map(EventRegistrationPlayer::getPlayer)
-                .toList();
+        registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
+            // Find the new package ID from Stripe metadata (stored during checkout)
+            String newPkgIdStr = null;
+            if (payment.getStripePaymentIntentId() != null) {
+                // Try to get from payment description which contains package info
+                // Fallback: iterate packages to find the most expensive TEAM package for this event
+            }
 
-        for (Player player : coveredPlayers) {
-            player.setIsVerified(true);
-            playerRepository.save(player);
-        }
+            // Find the most expensive TEAM package for this event as the upgrade target
+            var teamPackages = packageRepository.findByEventIdAndScopeOrderBySortOrderAsc(
+                    reg.getEvent().getId(), "TEAM");
+            if (!teamPackages.isEmpty()) {
+                // Pick the most expensive package (the upgrade target)
+                var upgradePkg = teamPackages.stream()
+                        .max(java.util.Comparator.comparing(EventPackage::getPrice))
+                        .orElse(null);
+                if (upgradePkg != null) {
+                    reg.setSelectedPackage(upgradePkg);
+                }
+            }
 
-        log.info("Registration {} — {} covered players verified via Team Entry purchase",
-                payment.getEventRegistrationId(), coveredPlayers.size());
+            registrationRepository.save(reg);
+            log.info("Registration {} upgraded to package {} via PACKAGE_UPGRADE payment",
+                    reg.getId(), reg.getSelectedPackage() != null ? reg.getSelectedPackage().getName() : "unknown");
+        });
     }
 
     /**

@@ -112,7 +112,7 @@ class PaymentControllerTest {
 
     @Test
     void checkoutTeamEntry_shouldReturn200() throws Exception {
-        when(paymentService.createTeamEntryCheckout(eq("coach@test.com"), eq(1L), any(), any()))
+        when(paymentService.createTeamEntryCheckout(eq("coach@test.com"), eq(1L), any()))
                 .thenReturn(Map.of("url", "https://stripe.com/pay"));
 
         mockMvc.perform(post("/api/payments/checkout/team-entry")

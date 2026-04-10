@@ -60,7 +60,7 @@ public class PlayerEventRegistration {
 
     @Column(name = "payment_status")
     @Builder.Default
-    private String paymentStatus = "UNPAID";
+    private String paymentStatus = "TEAM_MANAGED";
 
     private String notes;
 

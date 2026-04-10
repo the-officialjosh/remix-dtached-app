@@ -955,14 +955,10 @@ function EventsTab({ registrations, token }: { registrations: EventRegistration[
                   )}
                 </div>
 
-                {!isPaid && !isTeamCovered && entryFee > 0 && (
-                  <button
-                    onClick={() => handlePayEvent(reg.id)}
-                    disabled={payingId === reg.id}
-                    className="w-full py-2.5 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-yellow-400 disabled:opacity-60 transition-all"
-                  >
-                    {payingId === reg.id ? 'Starting checkout...' : `Pay $${Number(entryFee).toFixed(2)}`}
-                  </button>
+                {!isPaid && !isTeamCovered && (
+                  <div className="w-full py-2 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase tracking-widest rounded-lg text-center">
+                    Team Managed — Contact your coach
+                  </div>
                 )}
               </div>
             );

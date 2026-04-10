@@ -193,11 +193,23 @@ public class EventService {
         Long divisionId = body.get("divisionId") != null ? ((Number) body.get("divisionId")).longValue() : null;
         EventDivision division = divisionId != null ? divisionRepository.findById(divisionId).orElse(null) : null;
 
+        // Package-based pricing (flat team fee)
+        Long packageId = body.get("packageId") != null ? ((Number) body.get("packageId")).longValue() : null;
+        EventPackage selectedPackage = null;
+        if (packageId != null) {
+            selectedPackage = packageRepository.findById(packageId)
+                    .orElseThrow(() -> new RuntimeException("Package not found"));
+            if (!"TEAM".equals(selectedPackage.getScope())) {
+                throw new RuntimeException("Selected package is not a team package");
+            }
+            if (!selectedPackage.getEvent().getId().equals(eventId)) {
+                throw new RuntimeException("Package does not belong to this event");
+            }
+        }
+
+        // Legacy slot count (kept for backward compatibility)
         Integer slotCount = body.get("slotCount") != null ? ((Number) body.get("slotCount")).intValue() : 0;
-        
-        List<?> coveredRaw = (List<?>) body.get("coveredPlayers");
-        List<Long> coveredPlayers = coveredRaw != null ? coveredRaw.stream().map(n -> ((Number) n).longValue()).collect(Collectors.toList()) : List.of();
-        
+
         List<?> assignedRaw = (List<?>) body.get("assignedPlayers");
         List<Long> assignedPlayers = assignedRaw != null ? assignedRaw.stream().map(n -> ((Number) n).longValue()).collect(Collectors.toList()) : List.of();
 
@@ -205,7 +217,9 @@ public class EventService {
                 .event(event)
                 .division(division)
                 .team(team)
+                .selectedPackage(selectedPackage)
                 .status("PENDING")
+                .paymentStatus("UNPAID")
                 .purchasedSlots(slotCount)
                 .notes((String) body.get("notes"))
                 .build();
@@ -217,7 +231,6 @@ public class EventService {
                 players.add(EventRegistrationPlayer.builder()
                         .eventRegistration(reg)
                         .player(p)
-                        .cardCoveragePurchased(coveredPlayers.contains(pid))
                         .build());
             }
         }
@@ -238,16 +251,21 @@ public class EventService {
         EventRegistration reg = registrationRepository.findByEventIdAndTeamId(eventId, teamId)
                 .orElseThrow(() -> new RuntimeException("Registration not found for this event and team"));
 
-        Integer slotCount = body.get("slotCount") != null ? ((Number) body.get("slotCount")).intValue() : reg.getPurchasedSlots();
-        reg.setPurchasedSlots(slotCount);
-        
+        // Package-based pricing update
+        Long packageId = body.get("packageId") != null ? ((Number) body.get("packageId")).longValue() : null;
+        if (packageId != null) {
+            EventPackage selectedPackage = packageRepository.findById(packageId)
+                    .orElseThrow(() -> new RuntimeException("Package not found"));
+            if (!"TEAM".equals(selectedPackage.getScope())) {
+                throw new RuntimeException("Selected package is not a team package");
+            }
+            reg.setSelectedPackage(selectedPackage);
+        }
+
         if (body.containsKey("notes")) {
             reg.setNotes((String) body.get("notes"));
         }
 
-        List<?> coveredRaw = (List<?>) body.get("coveredPlayers");
-        List<Long> coveredPlayers = coveredRaw != null ? coveredRaw.stream().map(n -> ((Number) n).longValue()).collect(Collectors.toList()) : List.of();
-        
         List<?> assignedRaw = (List<?>) body.get("assignedPlayers");
         List<Long> assignedPlayers = assignedRaw != null ? assignedRaw.stream().map(n -> ((Number) n).longValue()).collect(Collectors.toList()) : List.of();
 
@@ -259,7 +277,6 @@ public class EventService {
                 reg.getRegistrationPlayers().add(EventRegistrationPlayer.builder()
                         .eventRegistration(reg)
                         .player(p)
-                        .cardCoveragePurchased(coveredPlayers.contains(pid))
                         .build());
             }
         }
@@ -387,6 +404,10 @@ public class EventService {
         return eventMapper.toPackageDTOList(packageRepository.findByEventIdOrderBySortOrderAsc(eventId));
     }
 
+    public List<EventPackageDTO> getTeamPackages(Long eventId) {
+        return eventMapper.toPackageDTOList(packageRepository.findByEventIdAndScopeOrderBySortOrderAsc(eventId, "TEAM"));
+    }
+
     @Transactional
     public EventPackageDTO addPackage(Long eventId, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(eventId)
@@ -399,6 +420,7 @@ public class EventService {
                 .description((String) body.get("description"))
                 .descriptionFr((String) body.get("descriptionFr"))
                 .includes((String) body.get("includes"))
+                .scope(body.get("scope") != null ? (String) body.get("scope") : "PLAYER")
                 .isDefault(body.get("isDefault") != null ? (Boolean) body.get("isDefault") : false)
                 .sortOrder(body.get("sortOrder") != null ? ((Number) body.get("sortOrder")).intValue() : 0)
                 .build();
