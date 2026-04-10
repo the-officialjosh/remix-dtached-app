@@ -31,9 +31,9 @@ export default function OnboardingOverlay() {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [activePlacement, setActivePlacement] = useState(currentStepDef?.placement || 'bottom');
 
-  // Only show onboarding on the dashboard page
-  const path = typeof window !== 'undefined' ? window.location.pathname : '';
-  if (path !== '/dashboard' && path !== '/') return null;
+  // Only show onboarding on the dashboard page (checked after all hooks)
+  const onDashboard = typeof window !== 'undefined'
+    && (window.location.pathname === '/dashboard' || window.location.pathname === '/');
 
   // ─── Scroll lock — prevent background scroll while tour is active ───
   useEffect(() => {
@@ -127,7 +127,7 @@ export default function OnboardingOverlay() {
   const progress = totalSteps > 0 ? ((state.currentStep + 1) / totalSteps) * 100 : 0;
 
   // ─── Welcome Modal ───
-  if (showWelcome) {
+  if (showWelcome && onDashboard) {
     return (
       <div
         className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70"
@@ -168,7 +168,7 @@ export default function OnboardingOverlay() {
   }
 
   // ─── Tour ───
-  if (!isActive || !currentStepDef) return null;
+  if (!isActive || !currentStepDef || !onDashboard) return null;
 
   // Spotlight — box-shadow cutout with subtle 200ms transition
   const pad = 10;
