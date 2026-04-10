@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
 const { mockLogout, mockExitImpersonation, mockUseAuth, mockUseFeatureFlags } = vi.hoisted(() => ({
   mockLogout: vi.fn(),
@@ -35,7 +36,7 @@ vi.mock('motion/react', () => ({
       return <div {...rest} />;
     },
   },
-  AnimatePresence: (props: { children: React.ReactNode }) => <>{props.children}</>,
+  AnimatePresence: (props: { children: ReactNode }) => <>{props.children}</>,
 }));
 
 import Header from '../components/layout/Header';
@@ -155,5 +156,12 @@ describe('Header', () => {
 
     render(<Header {...defaultProps} />);
     expect(screen.getAllByText('nav.contact').length).toBeGreaterThan(0);
+  });
+
+  it('should always show rules nav item', () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: false, user: null, isAdmin: false, isCoach: false, isImpersonating: false, logout: mockLogout, exitImpersonation: mockExitImpersonation });
+
+    render(<Header {...defaultProps} />);
+    expect(screen.getAllByText('nav.rules').length).toBeGreaterThan(0);
   });
 });

@@ -36,6 +36,7 @@ export interface Player {
   pendingCategory?: string;
   jerseyConfirmed?: number;
   playerTag?: string;
+  player_tag?: string;
   playerPhotoUrl?: string;
   videoUrl?: string;
   bio?: string;
@@ -44,10 +45,13 @@ export interface Player {
   firstName?: string;
   lastName?: string;
   divisionName?: string;
+  division_name?: string;
   division?: string;
   province?: string;
   jerseyNumber?: number;
   photoUrl?: string;
+  linked_user_id?: string;
+  team_position?: string;
   emergencyContact?: string;
   emergencyPhone?: string;
 }
@@ -88,8 +92,10 @@ export interface Team {
   inviteCode?: string;
   rosterLocked?: boolean;
   logoUrl?: string;
+  abbreviation?: string;
   status?: string;
   bannerUrl?: string;
+  playerCount?: number;
   roster?: Player[];
   staffMembers?: TeamStaffMember[];
 }
@@ -110,9 +116,10 @@ export interface Game {
   field: string;
   type: '7v7' | 'Flag';
   startTime: string;
-  status: 'scheduled' | 'live' | 'finished';
+  status: string;
   homeScore: number;
   awayScore: number;
+  gameDate?: string;
   possessionTeamId?: number;
   currentDown?: number;
   distance?: string;
@@ -299,6 +306,7 @@ export interface EventRegistration {
   eventName?: string;
   teamId?: number;
   teamName?: string;
+  divisionId?: number;
   purchasedSlots?: number;
   paidSlots?: number;
   unpaidSlots?: number;
@@ -309,6 +317,8 @@ export interface EventRegistration {
   divisionName?: string;
   packageName?: string;
   userName?: string;
+  coveredPlayers?: number[];
+  assignedPlayers?: number[];
   createdAt?: string;
 }
 
@@ -317,6 +327,7 @@ export interface EventRegistration {
 export interface Division {
   id: number;
   name: string;
+  nameFr?: string;
   description?: string;
   maxTeams?: number;
   ageGroup?: string;
@@ -341,6 +352,7 @@ export interface EventPackage {
   includes?: string;
   maxSlots?: number;
   active?: boolean;
+  isDefault?: boolean;
 }
 
 export interface TournamentEvent {
@@ -378,6 +390,8 @@ export interface TeamJoinRequest {
   id: number;
   playerId?: number;
   playerName?: string;
+  userName?: string;
+  userEmail?: string;
   firstName?: string;
   lastName?: string;
   position?: string;
@@ -385,7 +399,14 @@ export interface TeamJoinRequest {
   status?: string;
   requestType?: string;
   team?: { id?: number; name?: string };
-  player?: { firstName?: string; lastName?: string; playerTag?: string; position?: string };
+  player?: {
+    firstName?: string;
+    lastName?: string;
+    playerTag?: string;
+    position?: string;
+    photoUrl?: string;
+    city?: string;
+  };
   divisions?: string[];
   createdAt?: string;
 }
@@ -448,4 +469,3 @@ export interface SupportTicket {
   createdAt?: string;
   resolved?: boolean;
 }
-

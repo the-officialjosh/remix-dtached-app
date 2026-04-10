@@ -21,6 +21,7 @@ import {
   Moon,
   ShoppingBag,
   ExternalLink,
+  Shield,
 } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -79,6 +80,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
     {id: 'media', label: t('nav.media'), icon: ImageIcon, navFlag: 'navMedia' as keyof typeof flags},
     {id: 'live', label: t('nav.livestream'), icon: Play, navFlag: 'navLivestream' as keyof typeof flags},
     {id: 'register', label: t('nav.events'), icon: Plus, navFlag: 'navEvents' as keyof typeof flags},
+    {id: 'rules', label: t('nav.rules'), icon: Shield},
     {id: 'contact', label: t('nav.contact'), icon: MessageSquare},
   ];
 

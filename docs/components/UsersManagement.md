@@ -39,4 +39,5 @@ Admin interface for managing all platform users. Supports searching, filtering, 
 1. Admin clicks "Reset Password" in the user inspect drawer
 2. Admin enters a temporary password (min 8 characters)
 3. Backend encodes the password and sets `mustResetPassword = true`
-4. User logs in with the temp password and is forced to set a new one
+4. Existing refresh sessions are revoked immediately so older logins stop working
+5. User logs in with the temp password and is forced to set a new one

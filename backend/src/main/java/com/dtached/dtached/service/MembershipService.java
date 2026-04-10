@@ -5,6 +5,7 @@ import com.dtached.dtached.model.enums.*;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -132,11 +133,14 @@ public class MembershipService {
      */
     @Transactional
     public void approvePlayerMembership(Long playerId, Long approverUserId) {
+        User approver = requireUser(approverUserId);
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
         if (!"PENDING_APPROVAL".equals(player.getMembershipStatus())) {
             throw new IllegalStateException("Player is not pending approval");
         }
+        requireMembershipManager(approver, player.getTeam().getId());
+
         player.setMembershipStatus("APPROVED_PENDING_PAYMENT");
         player.setStatus("ON_TEAM");
         playerRepository.save(player);
@@ -167,8 +171,11 @@ public class MembershipService {
      */
     @Transactional
     public void rejectPlayerMembership(Long playerId, Long rejecterUserId) {
+        User rejecter = requireUser(rejecterUserId);
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
+        requireMembershipManager(rejecter, player.getTeam().getId());
+
         player.setMembershipStatus("REJECTED");
         playerRepository.save(player);
 
@@ -274,11 +281,14 @@ public class MembershipService {
      */
     @Transactional
     public void approveCoachMembership(Long teamStaffId, Long approverUserId) {
+        User approver = requireUser(approverUserId);
         TeamStaff staff = teamStaffRepository.findById(teamStaffId)
                 .orElseThrow(() -> new RuntimeException("Staff record not found"));
         if (!"PENDING_APPROVAL".equals(staff.getStatus())) {
             throw new IllegalStateException("Staff is not pending approval");
         }
+        requireMembershipManager(approver, staff.getTeam().getId());
+
         staff.setStatus("ACTIVE");
         staff.setApprovedByUserId(approverUserId);
         teamStaffRepository.save(staff);
@@ -321,7 +331,12 @@ public class MembershipService {
     /**
      * Get divisions a coach can manage (based on their scope).
      */
-    public List<TeamDivision> getManagedDivisions(Long teamStaffId) {
+    public List<TeamDivision> getManagedDivisions(Long actorUserId, Long teamStaffId) {
+        User actor = requireUser(actorUserId);
+        TeamStaff staff = teamStaffRepository.findById(teamStaffId)
+                .orElseThrow(() -> new RuntimeException("Staff not found"));
+        requireTeamViewer(actor, staff.getTeam().getId());
+
         return coachDivisionScopeRepository.findByTeamStaffId(teamStaffId)
                 .stream()
                 .map(CoachDivisionScope::getDivision)
@@ -350,16 +365,17 @@ public class MembershipService {
      * Replace the set of divisions a coach manages.
      */
     @Transactional
-    public List<TeamDivision> updateManagedDivisions(Long teamStaffId, List<Long> divisionIds) {
+    public List<TeamDivision> updateManagedDivisions(Long actorUserId, Long teamStaffId, List<Long> divisionIds) {
+        User actor = requireUser(actorUserId);
+        TeamStaff staff = teamStaffRepository.findById(teamStaffId)
+                .orElseThrow(() -> new RuntimeException("Staff not found"));
+        requireDivisionScopeManager(actor, staff.getTeam().getId());
+
         coachDivisionScopeRepository.deleteByTeamStaffId(teamStaffId);
         coachDivisionScopeRepository.flush();
 
-        TeamStaff staff = teamStaffRepository.findById(teamStaffId)
-                .orElseThrow(() -> new RuntimeException("Staff not found"));
-
         for (Long divId : divisionIds) {
-            TeamDivision div = teamDivisionRepository.findById(divId)
-                    .orElseThrow(() -> new RuntimeException("Division not found: " + divId));
+            TeamDivision div = requireDivisionOnTeam(divId, staff.getTeam().getId());
             coachDivisionScopeRepository.save(CoachDivisionScope.builder()
                     .teamStaff(staff)
                     .division(div)
@@ -367,7 +383,7 @@ public class MembershipService {
         }
 
         log.info("[DIVISION_SCOPE] Updated managed divisions for teamStaff {} -> {}", teamStaffId, divisionIds);
-        return getManagedDivisions(teamStaffId);
+        return getManagedDivisions(actorUserId, teamStaffId);
     }
 
     /**
@@ -438,11 +454,16 @@ public class MembershipService {
      * Deactivates current assignments and creates a new ACTIVE one.
      */
     @Transactional
-    public void reassignPlayerDivision(Long playerId, Long divisionId) {
+    public void reassignPlayerDivision(Long playerId, Long divisionId, Long actorUserId) {
+        User actor = requireUser(actorUserId);
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
-        TeamDivision div = teamDivisionRepository.findById(divisionId)
-                .orElseThrow(() -> new RuntimeException("Division not found"));
+        if (player.getTeam() == null) {
+            throw new IllegalStateException("Player is not currently assigned to a team");
+        }
+
+        TeamDivision div = requireDivisionOnTeam(divisionId, player.getTeam().getId());
+        requireDivisionAssignmentAccess(actor, player.getTeam().getId(), div.getId());
 
         // Deactivate all existing assignments
         var existing = playerDivisionAssignmentRepository.findByPlayerId(playerId);
@@ -457,5 +478,68 @@ public class MembershipService {
                 .build());
 
         log.info("[DIVISION] Reassigned player {} to division {}", playerId, div.getName());
+    }
+
+    private User requireUser(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    private void requireTeamViewer(User actor, Long teamId) {
+        if (actor.getRole() == UserRole.ADMIN) {
+            return;
+        }
+        requireActiveStaff(actor, teamId);
+    }
+
+    private void requireMembershipManager(User actor, Long teamId) {
+        if (actor.getRole() == UserRole.ADMIN) {
+            return;
+        }
+
+        TeamStaff staff = requireActiveStaff(actor, teamId);
+        if (staff.getRole() != TeamStaffRole.HEAD_COACH && staff.getRole() != TeamStaffRole.TEAM_MANAGER) {
+            throw new AccessDeniedException("Only head coaches or team managers can approve team memberships");
+        }
+    }
+
+    private void requireDivisionScopeManager(User actor, Long teamId) {
+        if (actor.getRole() == UserRole.ADMIN) {
+            return;
+        }
+
+        TeamStaff staff = requireActiveStaff(actor, teamId);
+        if (staff.getRole() != TeamStaffRole.HEAD_COACH && staff.getRole() != TeamStaffRole.TEAM_MANAGER) {
+            throw new AccessDeniedException("Only head coaches or team managers can update division assignments");
+        }
+    }
+
+    private void requireDivisionAssignmentAccess(User actor, Long teamId, Long divisionId) {
+        if (actor.getRole() == UserRole.ADMIN) {
+            return;
+        }
+
+        TeamStaff staff = requireActiveStaff(actor, teamId);
+        if (staff.getRole() == TeamStaffRole.HEAD_COACH || staff.getRole() == TeamStaffRole.TEAM_MANAGER) {
+            return;
+        }
+        if (!coachHasDivisionAccess(staff.getId(), divisionId)) {
+            throw new AccessDeniedException("You are not authorized to manage this division");
+        }
+    }
+
+    private TeamStaff requireActiveStaff(User actor, Long teamId) {
+        return teamStaffRepository.findByUserIdAndTeamId(actor.getId(), teamId)
+                .filter(staff -> "ACTIVE".equals(staff.getStatus()))
+                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
+    }
+
+    private TeamDivision requireDivisionOnTeam(Long divisionId, Long teamId) {
+        TeamDivision division = teamDivisionRepository.findById(divisionId)
+                .orElseThrow(() -> new RuntimeException("Division not found: " + divisionId));
+        if (!division.getTeam().getId().equals(teamId)) {
+            throw new IllegalArgumentException("Division does not belong to this team");
+        }
+        return division;
     }
 }

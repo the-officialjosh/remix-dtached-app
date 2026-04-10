@@ -727,7 +727,7 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
             <button
               onClick={handleStaffJoin}
               disabled={staffJoining || !teamTag.trim()}
-              className="px-6 py-3 bg-amber-500 text-black font-black text-xs uppercase rounded-xl hover:bg-amber-400 transition-all disabled:opacity-50"
+              className="px-6 py-3 bg-amber-500 text-zinc-950 font-black text-xs uppercase rounded-xl hover:bg-amber-400 transition-all disabled:opacity-50"
             >
               {staffJoining ? 'Joining...' : 'Join as Staff'}
             </button>

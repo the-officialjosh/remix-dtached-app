@@ -296,7 +296,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
 
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => setEditingPlayer(null)} className="px-6 py-2 text-zinc-500 font-bold text-xs uppercase">Cancel</button>
-            <button type="submit" className="px-6 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs uppercase flex items-center gap-2">
+            <button type="submit" className="px-6 py-2 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2">
               <Save className="w-4 h-4" /> Save Profile
             </button>
           </div>
@@ -346,7 +346,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   {/* Position */}
                   <span className="text-xs text-yellow-500 font-bold">{p.position || '—'}</span>
                   {/* Number */}
-                  <span className="text-xs text-zinc-400 font-mono">{p.number != null ? `#${p.number}` : '—'}</span>
+                  <span className="text-xs text-zinc-400 font-mono">{p.number !== null && p.number !== undefined ? `#${p.number}` : '—'}</span>
                   {/* Team */}
                   <span className="text-xs text-zinc-400 truncate">{p.team?.name || p.teamName || '—'}</span>
                   {/* Status */}

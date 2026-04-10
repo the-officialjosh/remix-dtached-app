@@ -22,6 +22,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'nav.log_in': { fr: 'Connexion', en: 'Log In' },
   'nav.sign_up': { fr: "S'inscrire", en: 'Sign Up' },
   'nav.tournament': { fr: 'Tournoi', en: 'Tournament' },
+  'nav.rules': { fr: 'Règlements', en: 'Rules' },
 
   // --- Header ---
   'header.7v7': { fr: 'Garçons 7c7', en: '7v7 Boys' },
@@ -267,11 +268,18 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'footer.help': { fr: 'Centre d\'aide', en: 'Help Center' },
   'footer.privacy': { fr: 'Politique de Confidentialité', en: 'Privacy Policy' },
   'footer.terms': { fr: "Conditions d'Utilisation", en: 'Terms of Service' },
+  'footer.rules': { fr: 'Règlements', en: 'Rules & Regulations' },
   'footer.home': { fr: 'Accueil', en: 'Home' },
   'footer.events': { fr: 'Événements', en: 'Events' },
   'footer.follow_us': { fr: 'Suivez-nous', en: 'Follow Us' },
   'footer.built_with': { fr: 'Conçu avec', en: 'Built with' },
   'footer.in_montreal': { fr: 'à Montréal', en: 'in Montréal' },
+  'rules.badge': { fr: 'Règles & Règlements', en: 'Rules & Regulations' },
+  'rules.title': { fr: 'Compétition, plaisir et respect', en: 'Compete, Fun & Respect' },
+  'rules.subtitle': { fr: 'Règles officielles pour le jeu, la conduite, l’admissibilité et les opérations de l’événement.', en: 'Official event rules for gameplay, conduct, eligibility, and event operations.' },
+  'rules.key_rules': { fr: '3 règles clés', en: '3 key rules' },
+  'rules.official_note': { fr: 'Texte officiel affiché tel que fourni par l’organisation.', en: 'Official text shown as provided by the organizers.' },
+  'rules.jump_to': { fr: 'Accès rapide', en: 'Quick jump' },
 
   // ─── Common / Shared ───
   'common.save': { fr: 'Enregistrer', en: 'Save' },

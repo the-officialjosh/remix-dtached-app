@@ -138,7 +138,7 @@ public class SecurityConfig {
                 auth.requestMatchers("/api/notifications/**").authenticated();
 
                 // Staff endpoints
-                auth.requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF", "COACH", "TEAM_MANAGER");
+                auth.requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF");
 
                 // Invite endpoints
                 auth.requestMatchers(HttpMethod.POST, "/api/teams/*/invite").hasAnyRole("COACH", "TEAM_MANAGER")

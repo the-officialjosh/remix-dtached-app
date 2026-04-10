@@ -280,7 +280,7 @@ export default function UsersManagement() {
               <button
                 onClick={() => resetPassword(selectedUser.id)}
                 disabled={resetPwSaving || tempPassword.length < 8}
-                className="px-3 py-1.5 bg-orange-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-orange-400 disabled:opacity-50 transition-all"
+                className="px-3 py-1.5 bg-orange-500 text-zinc-950 text-[10px] font-bold uppercase rounded-lg hover:bg-orange-400 disabled:opacity-50 transition-all"
               >
                 {resetPwSaving ? t('admin.users.saving') : t('admin.users.set_password')}
               </button>

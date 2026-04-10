@@ -112,7 +112,7 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
                 <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
                   <p className="text-lg font-black text-white uppercase tracking-wider drop-shadow-lg">Camp Retour à l'Origine 2026</p>
                 </div>
-                {formData.event_type === 'camp' && <div className="absolute top-4 right-4 w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center"><svg className="w-5 h-5 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg></div>}
+                {formData.event_type === 'camp' && <div className="absolute top-4 right-4 w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center"><svg className="w-5 h-5 text-zinc-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg></div>}
               </button>
               <button type="button" onClick={() => setFormData({...formData, event_type: 'tournament'})} className={cn("relative overflow-hidden rounded-3xl border-2 transition-all aspect-[4/3] group", formData.event_type === 'tournament' ? "border-yellow-500 shadow-[0_0_30px_rgba(234,179,8,0.25)]" : "border-zinc-800 hover:border-zinc-600")}>
                 <img src="/tournoi.png" alt="Tournoi Dtached 2026" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -120,7 +120,7 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
                 <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
                   <p className="text-lg font-black text-white uppercase tracking-wider drop-shadow-lg">Tournoi Dtached 2026</p>
                 </div>
-                {formData.event_type === 'tournament' && <div className="absolute top-4 right-4 w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center"><svg className="w-5 h-5 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg></div>}
+                {formData.event_type === 'tournament' && <div className="absolute top-4 right-4 w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center"><svg className="w-5 h-5 text-zinc-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg></div>}
               </button>
             </div>
             <button onClick={() => setStep(2)} disabled={!formData.event_type} className={cn("w-full py-4 font-black uppercase tracking-widest rounded-2xl transition-all", formData.event_type ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>{t('reg.next_step')}</button>
@@ -562,7 +562,7 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
                     formData.plan_package === '$90' ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-700"
                   )}
                 >
-                  <div className="absolute top-2 right-2 px-2 py-0.5 bg-yellow-500 text-black text-[8px] font-black uppercase tracking-widest rounded-full">Best Value</div>
+                  <div className="absolute top-2 right-2 px-2 py-0.5 bg-yellow-500 text-zinc-950 text-[8px] font-black uppercase tracking-widest rounded-full">Best Value</div>
                   <p className="text-2xl font-black text-yellow-400">$90</p>
                   <p className="text-sm font-bold text-white">Complete Pack</p>
                   <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest leading-relaxed">Team Uniform + Dtached Gloves + Admission</p>
@@ -616,8 +616,8 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
 
         {step === 7 && (
           <motion.div key="step5" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-8 py-12">
-            <div className="w-24 h-24 bg-yellow-500 rounded-full flex items-center justify-center mx-auto shadow-[0_0_50px_rgba(16,185,129,0.4)]">
-              <Shield className="w-12 h-12 text-black" />
+              <div className="w-24 h-24 bg-yellow-500 rounded-full flex items-center justify-center mx-auto shadow-[0_0_50px_rgba(16,185,129,0.4)]">
+              <Shield className="w-12 h-12 text-zinc-950" />
             </div>
             <div>
               <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('reg.success_title')}</h2>

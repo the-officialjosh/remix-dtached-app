@@ -25,8 +25,12 @@ public class MatchingController {
 
     /** Coach expresses interest in a free agent */
     @PostMapping("/team/{teamId}/player/{playerId}")
-    public ResponseEntity<?> teamLikesPlayer(@PathVariable Long teamId, @PathVariable Long playerId) {
-        PlayerInterest interest = matchingService.teamLikesPlayer(teamId, playerId);
+    public ResponseEntity<?> teamLikesPlayer(
+            @PathVariable Long teamId,
+            @PathVariable Long playerId,
+            Authentication auth
+    ) {
+        PlayerInterest interest = matchingService.teamLikesPlayer(auth.getName(), teamId, playerId);
         return ResponseEntity.ok(Map.of(
                 "message", "Interest expressed",
                 "status", interest.getStatus(),
@@ -63,7 +67,7 @@ public class MatchingController {
 
     /** Get interests for a team (coach view) */
     @GetMapping("/team/{teamId}")
-    public ResponseEntity<List<PlayerInterest>> getTeamInterests(@PathVariable Long teamId) {
-        return ResponseEntity.ok(matchingService.getTeamInterests(teamId));
+    public ResponseEntity<List<PlayerInterest>> getTeamInterests(@PathVariable Long teamId, Authentication auth) {
+        return ResponseEntity.ok(matchingService.getTeamInterests(auth.getName(), teamId));
     }
 }

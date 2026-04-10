@@ -203,10 +203,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
                           <Cell key={entry.name} fill={POS_COLORS[entry.name] || '#52525b'} />
                         ))}
                       </Pie>
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#18181b', border: '1px solid #27272a', borderRadius: 12, fontSize: 12 }}
-                        itemStyle={{ color: '#e4e4e7' }}
-                      />
+                      <Tooltip />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>

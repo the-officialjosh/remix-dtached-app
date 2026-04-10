@@ -178,7 +178,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               </div>
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={() => setEditingGame(null)} className="px-6 py-2 text-zinc-500 font-bold text-xs uppercase">Cancel</button>
-                <button type="submit" className="px-6 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs uppercase flex items-center gap-2"><Save className="w-4 h-4" /> Save</button>
+                <button type="submit" className="px-6 py-2 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2"><Save className="w-4 h-4" /> Save</button>
               </div>
             </form>
           )}

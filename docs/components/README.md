@@ -19,12 +19,25 @@ _Docs will be added as components are worked on._
 
 ## Coach Components
 
-_Docs will be added as components are worked on._
+| Component | File | Doc |
+|-----------|------|-----|
+| Coach Dashboard Tabs | `coach/tabs/*.tsx` | [CoachDashboardTabs](./CoachDashboardTabs.md) |
 
 ## Registration
 
-_Docs will be added as components are worked on._
+| Component | File | Doc |
+|-----------|------|-----|
+| Events Page | `pages/EventsPage.tsx` | [EventsPage](./EventsPage.md) |
+| Player Registration | `registration/PlayerRegistration.tsx` | [PlayerRegistration](./PlayerRegistration.md) |
 
 ## Shared / Layout
 
-_Docs will be added as components are worked on._
+| Component | File | Doc |
+|-----------|------|-----|
+| Security Settings | `shared/SecuritySettings.tsx` | [SecuritySettings](./SecuritySettings.md) |
+
+## Public Pages
+
+| Component | File | Doc |
+|-----------|------|-----|
+| Rules Page | `pages/RulesPage.tsx` | [RulesPage](./RulesPage.md) |

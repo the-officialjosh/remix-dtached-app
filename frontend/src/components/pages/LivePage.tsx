@@ -181,7 +181,7 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
                   <div className="relative">
                     <div className="absolute inset-0 bg-yellow-500 blur-2xl opacity-20 animate-pulse" />
                     <button className="relative w-20 h-20 bg-yellow-500 rounded-full flex items-center justify-center hover:scale-110 transition-transform group">
-                      <Play className="w-8 h-8 text-black fill-current ml-1" />
+                      <Play className="w-8 h-8 text-zinc-950 fill-current ml-1" />
                     </button>
                   </div>
                   <div>
@@ -192,7 +192,7 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
               </div>
               <div className="absolute top-6 left-6 flex items-center gap-3">
                 <div className="px-3 py-1 bg-red-500 text-white text-[10px] font-black uppercase tracking-widest rounded flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
+                  <span className="w-1.5 h-1.5 bg-zinc-100 rounded-full animate-pulse" />
                   Live
                 </div>
               </div>

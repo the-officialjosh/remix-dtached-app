@@ -1,4 +1,4 @@
-import React, { Component, type ErrorInfo, type ReactNode } from 'react';
+import React, { type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface Props {
@@ -14,22 +14,29 @@ interface State {
  * Global error boundary — catches unhandled React rendering errors
  * and displays a styled fallback UI instead of a white screen.
  */
-export default class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, error: null };
+export default class ErrorBoundary extends React.Component<Props, State> {
+  declare props: Props;
+  declare state: State;
+  declare setState: React.Component<Props, State>['setState'];
+
+  constructor(props: Props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
 
   static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[ErrorBoundary]', error, info.componentStack);
+    console.warn('[ErrorBoundary]', error, info.componentStack);
   }
 
   handleReset = () => {
     this.setState({ hasError: false, error: null });
   };
 
-  render() {
+  render(): ReactNode {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-6">

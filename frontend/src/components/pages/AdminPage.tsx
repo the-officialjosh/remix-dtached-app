@@ -370,11 +370,7 @@ function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStat
                         </linearGradient>
                       </defs>
                       <XAxis dataKey="day" tick={{ fontSize: 9, fill: '#52525b' }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#18181b', border: '1px solid #27272a', borderRadius: 12, fontSize: 12 }}
-                        labelStyle={{ color: '#a1a1aa', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' as const }}
-                        itemStyle={{ color: '#22c55e' }}
-                      />
+                      <Tooltip />
                       <Area type="monotone" dataKey="count" stroke="#22c55e" strokeWidth={2} fill="url(#regGradient)" name="Registrations" />
                     </AreaChart>
                   </ResponsiveContainer>
