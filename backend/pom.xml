@@ -72,11 +72,26 @@
             <artifactId>docusign-esign-java</artifactId>
             <version>6.3.0</version>
         </dependency>
-        <!-- JAX-RS API — required by DocuSign SDK at runtime -->
+        <!-- DocuSign SDK runtime dependencies (not pulled in transitively) -->
         <dependency>
             <groupId>jakarta.ws.rs</groupId>
             <artifactId>jakarta.ws.rs-api</artifactId>
             <version>4.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jersey.media</groupId>
+            <artifactId>jersey-media-multipart</artifactId>
+            <version>3.1.10</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jersey.core</groupId>
+            <artifactId>jersey-client</artifactId>
+            <version>3.1.10</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jersey.inject</groupId>
+            <artifactId>jersey-hk2</artifactId>
+            <version>3.1.10</version>
         </dependency>
 
         <!-- Security -->
