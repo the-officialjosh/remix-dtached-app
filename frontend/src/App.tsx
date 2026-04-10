@@ -42,7 +42,7 @@ const RulesPage = React.lazy(() => import('./components/pages/RulesPage'));
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
-import PreferencesModal from './components/shared/PreferencesModal';
+// PreferencesModal removed — LanguagePicker handles language + theme selection
 import { useFeatureFlags } from './lib/useFeatureFlags';
 import OnboardingProvider from './lib/onboarding/OnboardingProvider';
 import OnboardingOverlay from './lib/onboarding/OnboardingOverlay';
@@ -102,7 +102,7 @@ function AppContent() {
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [pendingEventId, setPendingEventId] = useState<number | null>(null);
-  const [showPreferences, setShowPreferences] = useState(false);
+  // showPreferences removed — LanguagePicker handles this
 
   // Wrap setActiveTab to also update the URL
   const setActiveTab = useCallback((tab: string) => {
@@ -200,10 +200,7 @@ function AppContent() {
       } else {
         setActiveTab('dashboard');
       }
-      // Show preferences modal on first login
-      if (!localStorage.getItem('dtached-preferences-set')) {
-        setShowPreferences(true);
-      }
+      // Language/theme selection handled by LanguagePicker component
     }
   }, [isAuthenticated, activeTab, user?.needsRole]);
 
@@ -248,7 +245,6 @@ function AppContent() {
     <OnboardingProvider userId={user?.userId} userRole={user?.role ?? undefined}>
     <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-zinc-950">
       <LanguagePicker />
-      <PreferencesModal open={showPreferences} onClose={() => setShowPreferences(false)} />
       <Header
         activeTab={activeTab}
         setActiveTab={setActiveTab}
