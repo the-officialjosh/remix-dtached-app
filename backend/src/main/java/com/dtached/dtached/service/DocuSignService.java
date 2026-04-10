@@ -84,17 +84,39 @@ public class DocuSignService {
             return cachedAccessToken;
         }
 
-        ApiClient apiClient = new ApiClient(baseUrl);
-        apiClient.setOAuthBasePath(authServer);
+        log.info("DocuSign requesting JWT token: authServer={}, integrationKey={}..., userId={}..., keyBytes={}",
+                authServer,
+                integrationKey.length() > 8 ? integrationKey.substring(0, 8) : integrationKey,
+                userId.length() > 8 ? userId.substring(0, 8) : userId,
+                rsaPrivateKeyBytes != null ? rsaPrivateKeyBytes.length : 0);
 
-        List<String> scopes = List.of(OAuth.Scope_SIGNATURE, OAuth.Scope_IMPERSONATION);
-        OAuth.OAuthToken oAuthToken = apiClient.requestJWTUserToken(
-                integrationKey, userId, scopes, rsaPrivateKeyBytes, 3600);
+        // Verify the RSA key has proper PEM format
+        String keyPreview = new String(rsaPrivateKeyBytes, StandardCharsets.UTF_8);
+        if (!keyPreview.contains("BEGIN RSA PRIVATE KEY")) {
+            log.error("DocuSign RSA key is missing PEM headers! First 30 chars: {}",
+                    keyPreview.substring(0, Math.min(30, keyPreview.length())));
+            throw new IllegalStateException("RSA private key must include -----BEGIN RSA PRIVATE KEY----- header");
+        }
 
-        cachedAccessToken = oAuthToken.getAccessToken();
-        tokenExpiry = Instant.now().plusSeconds(oAuthToken.getExpiresIn());
-        log.info("DocuSign access token obtained, expires in {}s", oAuthToken.getExpiresIn());
-        return cachedAccessToken;
+        try {
+            ApiClient apiClient = new ApiClient(baseUrl);
+            apiClient.setOAuthBasePath(authServer);
+
+            List<String> scopes = List.of(OAuth.Scope_SIGNATURE, OAuth.Scope_IMPERSONATION);
+            OAuth.OAuthToken oAuthToken = apiClient.requestJWTUserToken(
+                    integrationKey, userId, scopes, rsaPrivateKeyBytes, 3600);
+
+            cachedAccessToken = oAuthToken.getAccessToken();
+            tokenExpiry = Instant.now().plusSeconds(oAuthToken.getExpiresIn());
+            log.info("DocuSign access token obtained, expires in {}s", oAuthToken.getExpiresIn());
+            return cachedAccessToken;
+        } catch (ApiException e) {
+            log.error("DocuSign JWT token request FAILED: status={}, body={}", e.getCode(), e.getResponseBody(), e);
+            throw e;
+        } catch (Exception e) {
+            log.error("DocuSign JWT token request FAILED: {}", e.getMessage(), e);
+            throw e;
+        }
     }
 
     @Transactional
