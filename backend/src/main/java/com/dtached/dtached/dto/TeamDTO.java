@@ -11,7 +11,6 @@ public class TeamDTO {
     private Long id;
     private String name;
     private String type;
-    private String division;
     private String logo;
     private String coachName;
     private String coachPhoto;
@@ -23,7 +22,6 @@ public class TeamDTO {
     private Integer pf;
     private Integer pa;
     private Integer pd;
-    private String l5;
     private String city;
     private String provinceState;
     private String bio;

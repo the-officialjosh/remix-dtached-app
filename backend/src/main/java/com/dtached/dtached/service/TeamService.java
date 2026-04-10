@@ -63,9 +63,6 @@ public class TeamService {
         if (body.containsKey("provinceState")) {
             team.setProvinceState(body.get("provinceState") instanceof String province && !province.isBlank() ? province.trim() : null);
         }
-        if (body.containsKey("division") && body.get("division") instanceof String division && !division.isBlank()) {
-            team.setDivision(division.trim());
-        }
         if (body.containsKey("logoUrl")) {
             // Delete old logo from bucket if it was a bucket file
             String oldLogo = team.getLogoUrl();

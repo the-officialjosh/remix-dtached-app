@@ -31,9 +31,6 @@ public class Player {
     @Column(name = "first_name", nullable = false)
     private String firstName;
 
-    @Column(name = "middle_name")
-    private String middleName;
-
     @Column(name = "last_name", nullable = false)
     private String lastName;
 
@@ -56,9 +53,6 @@ public class Player {
     @Column(name = "player_photo_url")
     private String playerPhotoUrl;
 
-    @Column(name = "current_program")
-    private String currentProgram;
-
     @Column(name = "event_type")
     private String eventType;
 
@@ -79,9 +73,6 @@ public class Player {
     @Column(nullable = false)
     @Builder.Default
     private String status = "FREE_AGENT";
-
-    @Column(name = "registration_status")
-    private String registrationStatus;
 
     @Column(name = "is_verified", nullable = false)
     @Builder.Default
@@ -114,22 +105,8 @@ public class Player {
     @Column(name = "emergency_phone")
     private String emergencyPhone;
 
-    // Stats
-    @Column(name = "total_yards", nullable = false) @Builder.Default private Integer totalYards = 0;
-    @Column(name = "total_catches", nullable = false) @Builder.Default private Integer totalCatches = 0;
-    @Column(name = "total_interceptions", nullable = false) @Builder.Default private Integer totalInterceptions = 0;
-    @Column(name = "total_touchdowns", nullable = false) @Builder.Default private Integer totalTouchdowns = 0;
-    @Column(name = "total_pass_yards", nullable = false) @Builder.Default private Integer totalPassYards = 0;
-    @Column(name = "total_pass_attempts", nullable = false) @Builder.Default private Integer totalPassAttempts = 0;
-    @Column(name = "total_pass_completions", nullable = false) @Builder.Default private Integer totalPassCompletions = 0;
-    @Column(name = "total_sacks", nullable = false) @Builder.Default private Integer totalSacks = 0;
-
-    // Computed helper
     @Transient
     public String getFullName() {
-        if (middleName != null && !middleName.isBlank()) {
-            return firstName + " " + middleName + " " + lastName;
-        }
         return firstName + " " + lastName;
     }
 

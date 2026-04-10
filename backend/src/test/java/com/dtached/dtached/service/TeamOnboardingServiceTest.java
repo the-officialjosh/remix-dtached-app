@@ -32,6 +32,7 @@ class TeamOnboardingServiceTest {
     @Mock private NotificationService notificationService;
     @Mock private EmailService emailService;
     @Mock private AuditService auditService;
+    @Mock private MembershipService membershipService;
     @InjectMocks private TeamOnboardingService service;
 
     // ─── provisionTeam ───

@@ -30,6 +30,7 @@ public class TeamOnboardingService {
     private final NotificationService notificationService;
     private final EmailService emailService;
     private final AuditService auditService;
+    private final MembershipService membershipService;
 
     private static final String TEMP_PASSWORD_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -91,13 +92,15 @@ public class TeamOnboardingService {
         Team team = teamRepository.save(Team.builder()
                 .name(trimmedName)
                 .type("7v7")
-                .division("Elite")
                 .city(dto.getCity() != null ? dto.getCity().trim() : null)
                 .provinceState(dto.getProvinceState() != null ? dto.getProvinceState().trim() : null)
                 .teamTag(teamTag)
                 .inviteCode(inviteCode)
                 .status("APPROVED")
                 .build());
+
+        // Create default division for the new team
+        membershipService.createDivision(team.getId(), "Elite", null);
 
         // Link coach as HEAD_COACH
         teamStaffRepository.save(TeamStaff.builder()

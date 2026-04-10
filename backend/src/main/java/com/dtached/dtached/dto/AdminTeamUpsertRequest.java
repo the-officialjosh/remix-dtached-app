@@ -15,7 +15,6 @@ public class AdminTeamUpsertRequest {
     private String name;
 
     private String type;
-    private String division;
     private String city;
     private String provinceState;
     private String bio;
