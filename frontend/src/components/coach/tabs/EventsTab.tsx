@@ -87,8 +87,8 @@ export default function EventsTab({ team }: { team: Team }) {
       })
     : fullRoster;
 
-  const unverified = roster.filter(( p: Player) => !p.isVerified && !p.isVerified);
-  const verified = roster.filter(( p: Player) => p.isVerified || p.isVerified);
+  const unverified = roster.filter(( p: Player) => !p.isVerified);
+  const verified = roster.filter(( p: Player) => p.isVerified);
 
   const getRegistration = (eventId: number) =>
     registrations.find((r: EventRegistration) => r.eventId === eventId || r.event_id === eventId);
@@ -180,22 +180,11 @@ export default function EventsTab({ team }: { team: Team }) {
     }
   };
 
-  // When division changes, reset slot count to filtered roster size
+  // When division changes, reset selections
   const handleDivisionSelect = (divId: number | null) => {
     setSelectedDivisionId(divId);
-    // Reset dependent state
-    setCoveredPlayers([]);
     setAssignedPlayers([]);
-    if (divId) {
-      const selDiv = divisions.find(d => d.id === divId);
-      const divRoster = fullRoster.filter(( p: Player) => {
-        const divName = p.divisionName || '';
-        return selDiv && divName.toLowerCase() === selDiv.name.toLowerCase();
-      });
-      setSlotCount(divRoster.length);
-    } else {
-      setSlotCount(fullRoster.length);
-    }
+    setSelectedPackageId(null);
   };
 
   if (loading) {
@@ -454,8 +443,8 @@ export default function EventsTab({ team }: { team: Team }) {
                       {roster.map(( p: Player) => (
                         <div key={p.id} className="flex items-center justify-between text-sm py-1 border-b border-zinc-800/30 last:border-0">
                           <span className="text-white font-bold">{p.name || `${p.firstName || ''} ${p.lastName || ''}`}</span>
-                          <span className={`text-[10px] font-bold uppercase ${(p.isVerified || p.isVerified) ? 'text-green-400' : 'text-red-400'}`}>
-                            {(p.isVerified || p.isVerified) ? 'Verified' : 'Not Verified'}
+                          <span className={`text-[10px] font-bold uppercase ${(p.isVerified) ? 'text-green-400' : 'text-red-400'}`}>
+                            {(p.isVerified) ? 'Verified' : 'Not Verified'}
                           </span>
                         </div>
                       ))}
@@ -470,8 +459,7 @@ export default function EventsTab({ team }: { team: Team }) {
                 </div>
               )}
 
-              {/* Step 2: Coverage Selection */}
-              {/* Step 2: Package Selection (replaces Coverage + Slots) */}
+              {/* Step 2: Package Selection */}
               {regStep === 2 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
                   <h4 className="font-bold text-white text-center">Step 3: Select Package</h4>
@@ -521,7 +509,7 @@ export default function EventsTab({ team }: { team: Team }) {
               {/* Step 3: Assign Players */}
               {regStep === 3 && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-center">Step 5: Assign Players to Event</h4>
+                  <h4 className="font-bold text-white text-center">Step 4: Assign Players to Event</h4>
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
                     Select which players from your {selectedDivisionName || ''} roster will participate ({assignedPlayers.length}/{slotCount} slots assigned).
                   </p>
@@ -556,8 +544,8 @@ export default function EventsTab({ team }: { team: Team }) {
                               )}
                             </div>
                           </div>
-                          <span className={`text-[10px] font-bold uppercase ${(p.isVerified || p.isVerified) ? 'text-green-400' : 'text-zinc-500'}`}>
-                            {(p.isVerified || p.isVerified) ? 'Verified' : 'Unverified'}
+                          <span className={`text-[10px] font-bold uppercase ${(p.isVerified) ? 'text-green-400' : 'text-zinc-500'}`}>
+                            {(p.isVerified) ? 'Verified' : 'Unverified'}
                           </span>
                         </label>
                       );

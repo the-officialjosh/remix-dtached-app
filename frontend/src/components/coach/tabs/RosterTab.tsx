@@ -264,7 +264,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
 
                     {/* Player Card Status */}
                     <td className="px-4 py-3">
-                      {(p.isVerified || p.isVerified) ? (
+                      {p.isVerified ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20">
                           <ShieldCheck className="w-3 h-3" /> Active
                         </span>
