@@ -26,7 +26,9 @@ public class DocuSignController {
     private String frontendUrl;
 
     @PostMapping("/sign")
-    public ResponseEntity<?> initiateWaiverSigning(Authentication auth) {
+    public ResponseEntity<?> initiateWaiverSigning(
+            Authentication auth,
+            @RequestParam(value = "returnPath", defaultValue = "/registration") String returnPath) {
         try {
             String email = auth.getName();
             User user = userRepository.findByEmail(email)
@@ -34,7 +36,7 @@ public class DocuSignController {
             Player player = playerRepository.findFirstByUserId(user.getId())
                     .orElseThrow(() -> new RuntimeException("No player profile found"));
 
-            String returnUrl = frontendUrl + "/registration?event=signing_complete";
+            String returnUrl = frontendUrl + returnPath + "?event=signing_complete";
             String signingUrl = docuSignService.createEnvelopeAndGetSigningUrl(player, returnUrl);
 
             return ResponseEntity.ok(Map.of("signingUrl", signingUrl));
