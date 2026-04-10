@@ -72,6 +72,12 @@
             <artifactId>docusign-esign-java</artifactId>
             <version>6.3.0</version>
         </dependency>
+        <!-- JAX-RS API — required by DocuSign SDK at runtime -->
+        <dependency>
+            <groupId>jakarta.ws.rs</groupId>
+            <artifactId>jakarta.ws.rs-api</artifactId>
+            <version>4.0.0</version>
+        </dependency>
 
         <!-- Security -->
         <dependency>
