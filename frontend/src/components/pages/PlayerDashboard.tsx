@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
-import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles, Menu, X, LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { Home, Users, Calendar, CreditCard, Bell, Settings, Shield, AlertTriangle, CheckCircle, Info, Lock, Unlock, Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Plus, ArrowRight, Sparkles, Menu, X, LayoutDashboard, FileSignature, type LucideIcon } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -134,6 +134,20 @@ export default function PlayerDashboard() {
     }
   }, []);
 
+  // ── DocuSign waiver return detection ──
+  const [waiverSuccess, setWaiverSuccess] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const docusignEvent = params.get('event');
+    if (docusignEvent === 'signing_complete') {
+      window.history.replaceState({}, '', window.location.pathname);
+      setWaiverSuccess(true);
+      setActiveTab('settings');
+      setRefreshKey(k => k + 1);
+      setTimeout(() => setWaiverSuccess(false), 8000);
+    }
+  }, []);
+
   const refreshDashboard = () => {
     setRefreshKey((key) => key + 1);
   };
@@ -171,6 +185,20 @@ export default function PlayerDashboard() {
             </div>
           </div>
           <button onClick={() => setPaymentSuccess(false)} className="absolute top-3 right-3 text-green-500/50 hover:text-green-400 transition-colors">✕</button>
+        </div>
+      )}
+      {waiverSuccess && (
+        <div className="relative overflow-hidden bg-gradient-to-r from-green-500/20 via-green-500/10 to-green-500/20 border border-green-500/30 rounded-2xl p-5 animate-pulse">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
+              <FileSignature className="w-5 h-5 text-green-400" />
+            </div>
+            <div>
+              <p className="text-green-400 font-black text-sm uppercase tracking-wider">Medical Waiver Signed!</p>
+              <p className="text-green-300/70 text-xs mt-0.5">Your medical waiver and liability release have been completed.</p>
+            </div>
+          </div>
+          <button onClick={() => setWaiverSuccess(false)} className="absolute top-3 right-3 text-green-500/50 hover:text-green-400 transition-colors">✕</button>
         </div>
       )}
 
@@ -1570,6 +1598,53 @@ function SettingsTab({ player, token, onRefresh, onNavigate }: { player: Player;
           )}
         </section>
 
+
+        {/* ─── Section: Medical Waiver ─── */}
+        <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+          <SectionHeader icon={FileSignature} title="Medical Waiver" desc="Required medical and liability forms" />
+          {player.waiverStatus === 'SIGNED' ? (
+            <div className="flex items-center gap-3 p-4 bg-green-500/10 border border-green-500/20 rounded-xl">
+              <CheckCircle className="w-5 h-5 text-green-400 shrink-0" />
+              <div>
+                <p className="text-sm font-bold text-green-400 uppercase tracking-wider">Medical waiver signed</p>
+                <p className="text-xs text-zinc-500 mt-0.5">Your medical waiver and liability release are on file.</p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-xl">
+                <AlertTriangle className="w-5 h-5 text-yellow-500 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-yellow-500 uppercase tracking-wider">
+                    {player.waiverStatus === 'SENT' ? 'Waiver awaiting signature' : 'Medical waiver not signed'}
+                  </p>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    {player.waiverStatus === 'DECLINED'
+                      ? 'You previously declined the waiver. Please sign to participate in events.'
+                      : 'You must sign the medical waiver and liability release to participate in events.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={async () => {
+                  try {
+                    const res = await fetch(`${API}/docusign/sign?returnPath=/dashboard`, {
+                      method: 'POST',
+                      headers: { Authorization: `Bearer ${token}` }
+                    });
+                    const data = await res.json();
+                    if (data.signingUrl) {
+                      window.location.href = data.signingUrl;
+                    }
+                  } catch { /* silently fail */ }
+                }}
+                className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all text-sm"
+              >
+                {player.waiverStatus === 'SENT' ? 'Continue Signing' : 'Sign Now'}
+              </button>
+            </div>
+          )}
+        </section>
 
         {/* ─── Section: Replay Tutorial ─── */}
         <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
