@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw } from 'lucide-react';
+import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw, Download } from 'lucide-react';
 import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
 import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
 import { api } from '../../lib/apiService';
@@ -259,8 +259,9 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
       {/* ═══════ TEAMS MANAGE ═══════ */}
       {section === 'teams' && (
         <div className="space-y-6">
-          {/* Provision button — the ONLY way to create a team */}
-          <div className="flex justify-end">
+          {/* Provision button + Export */}
+          <div className="flex justify-end gap-2">
+            <button onClick={() => api.admin.exportTeams()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg transition-colors"><Download className="w-3.5 h-3.5" /> Export CSV</button>
             <button onClick={() => { setShowProvForm(!showProvForm); setProvisionResult(null); }} className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 transition-all">
               {showProvForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               {showProvForm ? 'Cancel' : 'Provision New Team'}

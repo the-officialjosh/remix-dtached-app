@@ -22,6 +22,8 @@ app:
   postmark:
     server-token: ${POSTMARK_SERVER_TOKEN:}
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  admin:
+    email: ${ADMIN_EMAIL:admin@dtached.com}
   webauthn:
     rp-id: ${WEBAUTHN_RP_ID:localhost}
     rp-name: ${WEBAUTHN_RP_NAME:Dtached}

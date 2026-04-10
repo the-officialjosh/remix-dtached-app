@@ -1,6 +1,6 @@
 import type { Player } from '../../types';
 import React, { useState, useEffect } from 'react';
-import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar } from 'lucide-react';
+import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar, Download } from 'lucide-react';
 import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
 
@@ -58,6 +58,9 @@ export default function RevenuePanel() {
 
   return (
     <div className="space-y-8">
+      <div className="flex justify-end">
+        <button onClick={() => api.admin.exportPayments()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg transition-colors"><Download className="w-3.5 h-3.5" /> Export Payments CSV</button>
+      </div>
       {/* Revenue Stats Cards */}
       {summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

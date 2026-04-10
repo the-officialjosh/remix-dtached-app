@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dtached — Daily Platform Digest</title>
+    <style>
+      @media only screen and (max-width: 480px) {
+        .wrapper { width: 100% !important; max-width: 100% !important; }
+        .px-24 { padding-left: 16px !important; padding-right: 16px !important; }
+      }
+    </style>
+  </head>
+  <body style="margin: 0; padding: 0; background: #f4f4f5">
+    <center style="width: 100%; background: #f4f4f5">
+      <table role="presentation" class="wrapper" width="600" cellpadding="0" cellspacing="0" style="margin: 0 auto; background: #18181b; border-radius: 12px; overflow: hidden; margin-top: 32px; margin-bottom: 32px;">
+        <!-- Header -->
+        <tr>
+          <td style="padding: 32px 0; text-align: center; background: #18181b; border-bottom: 1px solid #27272a;">
+            <img src="{{logo_url}}" alt="Dtached" width="140" style="display: inline-block;" />
+          </td>
+        </tr>
+        <!-- Content -->
+        <tr>
+          <td class="px-24" style="padding: 32px 40px;">
+            <h1 style="margin: 0 0 8px; font-size: 22px; font-weight: 900; color: #eab308; text-transform: uppercase; letter-spacing: 1px;">Daily Platform Digest</h1>
+            <p style="margin: 0 0 24px; font-size: 14px; color: #a1a1aa;">{{date}}</p>
+
+            <!-- Stats Table -->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">
+              <tr>
+                <td style="padding: 10px 12px; background: #27272a; border-radius: 8px 0 0 0; color: #a1a1aa; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Total Users</td>
+                <td style="padding: 10px 12px; background: #27272a; border-radius: 0 8px 0 0; color: #fff; font-size: 14px; font-weight: 900; text-align: right;">{{total_users}}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #a1a1aa; font-size: 12px;">Total Teams</td>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #fff; font-size: 14px; font-weight: 700; text-align: right;">{{total_teams}}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #a1a1aa; font-size: 12px;">Total Players</td>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #fff; font-size: 14px; font-weight: 700; text-align: right;">{{total_players}}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #eab308; font-size: 12px; font-weight: 700;">Pending Teams</td>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #eab308; font-size: 14px; font-weight: 700; text-align: right;">{{pending_teams}}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #a1a1aa; font-size: 12px;">Free Agents</td>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #fff; font-size: 14px; font-weight: 700; text-align: right;">{{free_agents}}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #eab308; font-size: 12px; font-weight: 700;">Pending Coach Apps</td>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #eab308; font-size: 14px; font-weight: 700; text-align: right;">{{pending_coach_apps}}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #a1a1aa; font-size: 12px;">Unverified Players</td>
+                <td style="padding: 10px 12px; border-bottom: 1px solid #333; color: #fff; font-size: 14px; font-weight: 700; text-align: right;">{{unverified_players}}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; background: #27272a; border-radius: 0 0 0 8px; color: #a1a1aa; font-size: 12px;">Total Events</td>
+                <td style="padding: 10px 12px; background: #27272a; border-radius: 0 0 8px 0; color: #fff; font-size: 14px; font-weight: 700; text-align: right;">{{total_events}}</td>
+              </tr>
+            </table>
+
+            <!-- Today's New Team Requests -->
+            {{#if new_requests_section}}
+            <h2 style="margin: 24px 0 12px; font-size: 14px; font-weight: 900; color: #eab308; text-transform: uppercase; letter-spacing: 1px;">New Team Interest ({{new_requests_count}} today)</h2>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">
+              <tr style="background: #27272a;">
+                <td style="padding: 8px 12px; color: #a1a1aa; font-size: 11px; font-weight: 700; text-transform: uppercase;">Team</td>
+                <td style="padding: 8px 12px; color: #a1a1aa; font-size: 11px; font-weight: 700; text-transform: uppercase;">Coach Email</td>
+                <td style="padding: 8px 12px; color: #a1a1aa; font-size: 11px; font-weight: 700; text-transform: uppercase;">Status</td>
+              </tr>
+              {{new_requests_section}}
+            </table>
+            {{/if}}
+
+            <!-- Today's Payments -->
+            {{#if new_payments_section}}
+            <h2 style="margin: 24px 0 12px; font-size: 14px; font-weight: 900; color: #eab308; text-transform: uppercase; letter-spacing: 1px;">Payments ({{new_payments_count}} today)</h2>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">
+              <tr style="background: #27272a;">
+                <td style="padding: 8px 12px; color: #a1a1aa; font-size: 11px; font-weight: 700; text-transform: uppercase;">Type</td>
+                <td style="padding: 8px 12px; color: #a1a1aa; font-size: 11px; font-weight: 700; text-transform: uppercase;">Amount</td>
+                <td style="padding: 8px 12px; color: #a1a1aa; font-size: 11px; font-weight: 700; text-transform: uppercase;">Status</td>
+              </tr>
+              {{new_payments_section}}
+            </table>
+            {{/if}}
+
+            <!-- CTA -->
+            <div style="text-align: center; margin-top: 32px;">
+              <a href="{{dashboard_url}}" style="display: inline-block; padding: 14px 40px; background: #eab308; color: #18181b; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; text-decoration: none; border-radius: 8px;">View Dashboard</a>
+            </div>
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td style="padding: 24px 40px; text-align: center; border-top: 1px solid #27272a;">
+            <p style="margin: 0; font-size: 11px; color: #52525b;">&copy; {{current_year}} Dtached Sports Inc. All rights reserved.</p>
+          </td>
+        </tr>
+      </table>
+    </center>
+  </body>
+</html>
