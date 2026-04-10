@@ -198,6 +198,19 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 </div>
               )}
 
+              {/* Requirements */}
+              <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
+                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest">Requirements</p>
+                <div className="flex items-center gap-2 text-xs text-zinc-400">
+                  <Shield className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
+                  <span>Government-issued photo ID required at check-in for age verification</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-zinc-400">
+                  <Shield className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
+                  <span>Medical waiver must be signed before participation (available in player settings)</span>
+                </div>
+              </div>
+
               {/* Team notice */}
               <div className="bg-yellow-500/5 border border-yellow-500/20 rounded-xl p-4">
                 <p className="text-xs text-yellow-500 text-center font-bold">

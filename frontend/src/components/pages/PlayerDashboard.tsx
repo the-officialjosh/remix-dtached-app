@@ -1655,6 +1655,25 @@ function SettingsTab({ player, token, onRefresh, onNavigate }: { player: Player;
           )}
         </section>
 
+        {/* ─── Section: Event Requirements ─── */}
+        <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
+          <SectionHeader icon={Shield} title="Event Requirements" desc="What you need to participate" />
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 p-3 bg-zinc-900/50 rounded-xl">
+              <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0" />
+              <p className="text-xs text-zinc-400">
+                <span className="text-white font-bold">Government-issued photo ID</span> — required at check-in for age verification. Bring it to every event.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 p-3 bg-zinc-900/50 rounded-xl">
+              <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0" />
+              <p className="text-xs text-zinc-400">
+                <span className="text-white font-bold">Medical waiver</span> — must be signed before participation. See the Medical Waiver section above.
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* ─── Section: Replay Tutorial ─── */}
         <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
           <SectionHeader icon={Sparkles} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
