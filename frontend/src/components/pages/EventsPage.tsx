@@ -1,4 +1,4 @@
-import type { TournamentEvent } from '../../types';
+import type { Division, EventPackage, TournamentEvent } from '../../types';
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, MapPin, Users, Trophy, Clock, DollarSign, ChevronRight, ChevronLeft, Tent, Award, Camera, Shield, Check, Play } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -328,7 +328,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                     <button key={pkg.id} onClick={() => setForm({...form, packageId: String(pkg.id)})}
                       className={cn("p-5 rounded-3xl border-2 transition-all text-left space-y-2 relative overflow-hidden",
                         form.packageId === String(pkg.id) ? "border-yellow-500 bg-yellow-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-700")}>
-                      {pkg.isDefault && <div className="absolute top-2 right-2 px-2 py-0.5 bg-yellow-500 text-black text-[8px] font-black uppercase tracking-widest rounded-full">{t('events.reg.best_value')}</div>}
+                      {pkg.isDefault && <div className="absolute top-2 right-2 px-2 py-0.5 bg-yellow-500 text-zinc-950 text-[8px] font-black uppercase tracking-widest rounded-full">{t('events.reg.best_value')}</div>}
                       <p className="text-2xl font-black text-yellow-400">${pkg.price}</p>
                       <p className="text-sm font-bold text-white">{language === 'fr' && pkg.nameFr ? pkg.nameFr : pkg.name}</p>
                       <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest leading-relaxed">{(language === 'fr' && pkg.descriptionFr ? pkg.descriptionFr : pkg.description) || includes.join(' + ')}</p>
@@ -339,7 +339,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               <div className="flex gap-4">
                 <button onClick={() => setRegStep(isCamp ? 2 : 3)} className="flex-1 py-4 text-zinc-500 font-bold uppercase">{t('common.back')}</button>
                 <button onClick={handleSubmit} disabled={!form.packageId}
-                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.packageId ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>{t('events.reg.submit')}</button>
+                  className={cn("flex-[2] py-4 font-black uppercase tracking-widest rounded-2xl transition-all", form.packageId ? "bg-yellow-500 text-zinc-950 hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed")}>{t('events.reg.submit')}</button>
               </div>
             </motion.div>
           )}
@@ -366,13 +366,13 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           {regStep === 6 && (
             <motion.div key="success" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-8 py-12">
               <div className="w-24 h-24 bg-yellow-500 rounded-full flex items-center justify-center mx-auto shadow-[0_0_50px_rgba(234,179,8,0.4)]">
-                <Check className="w-12 h-12 text-black" />
+                <Check className="w-12 h-12 text-zinc-950" />
               </div>
               <div>
                 <h2 className="text-4xl font-black text-white italic uppercase tracking-tighter mb-2">{t('events.reg.complete')}</h2>
                 <p className="text-zinc-500">{t('events.reg.registered_for')} {eventName(selectedEvent)}. {t('events.reg.complete_desc')}</p>
               </div>
-              <button onClick={closeRegistration} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">{t('events.back_to_events')}</button>
+              <button onClick={closeRegistration} className="w-full py-4 bg-yellow-500 text-zinc-950 font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all">{t('events.back_to_events')}</button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -452,7 +452,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
         {/* CTA */}
         <div className="pt-4">
           {isAuthenticated ? (
-            <button onClick={startRegistration} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all text-lg">
+            <button onClick={startRegistration} className="w-full py-4 bg-yellow-500 text-zinc-950 font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all text-lg">
               {t('events.register_now')}
             </button>
           ) : (
@@ -526,7 +526,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                       {event.city && <div className="flex items-center gap-2 text-zinc-400"><MapPin className="w-4 h-4 text-yellow-500/60" /><span>{event.city}{event.provinceState ? `, ${event.provinceState}` : ''}</span></div>}
                       <div className="flex items-center gap-2 text-zinc-400"><Users className="w-4 h-4 text-yellow-500/60" /><span>{event.format}</span></div>
                     </div>
-                    <div className="w-full py-3 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl flex items-center justify-center gap-2">
+                    <div className="w-full py-3 bg-yellow-500 text-zinc-950 font-black uppercase text-xs tracking-widest rounded-xl flex items-center justify-center gap-2">
                       {t('events.view_details')} <ChevronRight className="w-4 h-4" />
                     </div>
                   </div>

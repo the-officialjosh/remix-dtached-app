@@ -158,6 +158,7 @@ public class AuthService {
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setMustResetPassword(false);
+        invalidateUserSessions(user);
         userRepository.save(user);
 
         log.info("🔑 FORCE PASSWORD RESET completed for {}", email);
@@ -185,6 +186,7 @@ public class AuthService {
         com.dtached.dtached.util.PasswordValidator.requireStrong(newPassword);
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        invalidateUserSessions(user);
         userRepository.save(user);
 
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
@@ -310,6 +312,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setPasswordResetToken(null);
         user.setPasswordResetExpiresAt(null);
+        invalidateUserSessions(user);
         userRepository.save(user);
 
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
@@ -341,6 +344,11 @@ public class AuthService {
                 .build();
         refreshTokenRepository.save(refreshToken);
         return tokenStr;
+    }
+
+    private void invalidateUserSessions(User user) {
+        user.setTokenVersion((user.getTokenVersion() != null ? user.getTokenVersion() : 0) + 1);
+        refreshTokenRepository.revokeAllByUser(user);
     }
 
     private AuthResponse buildResponse(User user, String token) {

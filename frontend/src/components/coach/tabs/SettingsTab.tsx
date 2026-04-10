@@ -1,6 +1,7 @@
 import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
 import { formatRole } from '../../../lib/utils';
@@ -63,7 +64,7 @@ const ToggleRow = ({ label, desc, checked, onChange }: { label: string; desc?: s
 );
 
 /* ─── Profile Editor ─── */
-function ProfileSection({ user, token, onSaved }: { user: { firstName?: string; lastName?: string; email?: string; photoUrl?: string }; token: string | null; onSaved: () => void }) {
+function ProfileSection({ user, token, onSaved }: { user: { firstName?: string; lastName?: string; email?: string; photoUrl?: string; role?: string }; token: string | null; onSaved: () => void }) {
   const [form, setForm] = useState({ firstName: user?.firstName || '', lastName: user?.lastName || '' });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -624,7 +625,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
       setArchiveMsg({ text: 'Team archived. Contact an admin to restore it.', ok: true });
       setArchiveConfirm('');
     } catch (err: unknown) {
-      setArchiveMsg({ text: err.message || 'Failed to archive', ok: false });
+      setArchiveMsg({ text: err instanceof Error ? err.message : 'Failed to archive', ok: false });
     } finally {
       setArchiving(false);
     }
@@ -664,7 +665,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
               <option value="">Select a staff member...</option>
               {staffList.map((s: TeamStaffMember) => (
                 <option key={s.id} value={s.id}>
-                  {s.firstName || s.user?.firstName || ''} {s.lastName || s.user?.lastName || ''} — {(s.role || '').replace(/_/g, ' ')}
+                  {s.firstName || ''} {s.lastName || ''} — {(s.role || '').replace(/_/g, ' ')}
                 </option>
               ))}
             </select>
@@ -744,4 +745,3 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
     </section>
   );
 }
-

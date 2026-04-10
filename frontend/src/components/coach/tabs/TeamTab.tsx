@@ -1,4 +1,4 @@
-import type { Team } from '../../../types';
+import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { Edit3, Save, Shield, AlertTriangle, Users, Trash2, ArrowRightLeft } from 'lucide-react';
 import { API_URL as API, uploadImage } from '../../../lib/api';
@@ -91,7 +91,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
       setProfileForm((prev) => ({ ...prev, logoUrl: url }));
       setSaveMessage('');
     } catch (err: unknown) {
-      setSaveMessage(err.message || 'Failed to upload logo');
+      setSaveMessage(err instanceof Error ? err.message : 'Failed to upload logo');
     }
   };
 
@@ -119,7 +119,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
       setSaveMessage('Team profile updated.');
       onUpdate();
     } catch (err: unknown) {
-      setSaveMessage(err.message || 'Failed to update team profile');
+      setSaveMessage(err instanceof Error ? err.message : 'Failed to update team profile');
     } finally {
       setSaving(false);
     }
@@ -274,7 +274,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                         {confirmTransfer === staff.id ? (
                           <div className="flex items-center gap-1">
                             <span className="text-[9px] text-yellow-500">Are you sure?</span>
-                            <button onClick={() => transferLeadership(staff.id)} disabled={isLoading} className="px-2 py-1 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg">
+                            <button onClick={() => transferLeadership(staff.id)} disabled={isLoading} className="px-2 py-1 bg-yellow-500 text-zinc-950 text-[9px] font-bold uppercase rounded-lg">
                               Yes
                             </button>
                             <button onClick={() => setConfirmTransfer(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">

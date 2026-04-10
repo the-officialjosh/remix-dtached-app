@@ -6,6 +6,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { formatRole, roleColor } from '../../lib/utils';
+import type { Game, Player, Team } from '../../types';
 import {
   LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield, ShieldCheck,
   AlertTriangle, Search, Eye, TrendingUp, Activity, CheckCircle, XCircle,
@@ -383,7 +384,7 @@ export default function StaffDashboard() {
                 {filteredPlayers.map((p: Player) => (
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="py-3 px-2 text-white font-medium">{p.firstName} {p.lastName}</td>
-                    <td className="py-3 px-2 text-zinc-400">{p.team || '—'}</td>
+                    <td className="py-3 px-2 text-zinc-400">{p.teamName || '—'}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.divisionName || p.division || '—'}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.position || '—'}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.number || '—'}</td>

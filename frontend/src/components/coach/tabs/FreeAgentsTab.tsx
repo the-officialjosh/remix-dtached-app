@@ -300,7 +300,7 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
               ) : confirmInterestId === a.id ? (
                 <div className="flex items-center gap-2 justify-center">
                   <span className="text-[10px] text-zinc-400">Send interest?</span>
-                  <button onClick={() => sendInterest(a.id)} className="px-3 py-1.5 bg-yellow-500 text-black text-[9px] font-bold uppercase rounded-lg">Yes</button>
+                  <button onClick={() => sendInterest(a.id)} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-[9px] font-bold uppercase rounded-lg">Yes</button>
                   <button onClick={() => setConfirmInterestId(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
                 </div>
               ) : (

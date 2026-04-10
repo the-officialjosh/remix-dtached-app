@@ -81,7 +81,7 @@ export default function EventsTab({ team }: { team: Team }) {
   // Filter roster by selected division
   const roster = selectedDivisionId
     ? fullRoster.filter(( p: Player) => {
-        const divName = p.divisionName || p.division_name || '';
+        const divName = p.divisionName || '';
         const selDiv = divisions.find(d => d.id === selectedDivisionId);
         return selDiv && divName.toLowerCase() === selDiv.name.toLowerCase();
       })
@@ -182,7 +182,7 @@ export default function EventsTab({ team }: { team: Team }) {
     if (divId) {
       const selDiv = divisions.find(d => d.id === divId);
       const divRoster = fullRoster.filter(( p: Player) => {
-        const divName = p.divisionName || p.division_name || '';
+        const divName = p.divisionName || '';
         return selDiv && divName.toLowerCase() === selDiv.name.toLowerCase();
       });
       setSlotCount(divRoster.length);
@@ -239,7 +239,7 @@ export default function EventsTab({ team }: { team: Team }) {
                           <MapPin className="w-4 h-4" /> {ev.city || ev.location}{ev.provinceState ? `, ${ev.provinceState}` : ''}
                         </p>
                       )}
-                      {ev.entryFee != null && (
+                      {ev.entryFee !== null && ev.entryFee !== undefined && (
                         <p className="text-zinc-500 text-sm flex items-center gap-1.5">
                           <DollarSign className="w-4 h-4" /> ${ev.entryFee.toFixed(2)} per team
                         </p>
@@ -386,7 +386,7 @@ export default function EventsTab({ team }: { team: Team }) {
                               <p className={`text-sm font-bold ${selectedDivisionId === div.id ? 'text-yellow-500' : 'text-white'}`}>{div.name}</p>
                               <p className="text-[10px] text-zinc-500">
                                 {fullRoster.filter(( p: Player) => {
-                                  const dn = p.divisionName || p.division_name || '';
+                                  const dn = p.divisionName || '';
                                   return dn.toLowerCase() === div.name.toLowerCase();
                                 }).length} players
                               </p>
@@ -482,7 +482,7 @@ export default function EventsTab({ team }: { team: Team }) {
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
                     Choose how many event slots to reserve. You can buy more than your current roster if you expect new players to join.
                   </p>
-                  {activeEvent.entryFee != null && (
+                  {activeEvent.entryFee !== null && activeEvent.entryFee !== undefined && (
                     <p className="text-xs text-zinc-500 text-center">Entry fee: <span className="text-white font-bold">${activeEvent.entryFee.toFixed(2)}</span> per slot</p>
                   )}
                   <div className="flex items-center justify-center gap-4 py-4">
@@ -558,7 +558,7 @@ export default function EventsTab({ team }: { team: Team }) {
                     <InfoRow label="Slots Purchased" value={`${slotCount}`} />
                     <InfoRow label="Players Assigned" value={`${assignedPlayers.length} / ${slotCount}`} />
                     <InfoRow label="Card Coverage" value={`${coveredPlayers.length} players`} />
-                    {activeEvent.entryFee != null && (
+                    {activeEvent.entryFee !== null && activeEvent.entryFee !== undefined && (
                       <InfoRow label="Entry Fee" value={`$${activeEvent.entryFee.toFixed(2)} / slot`} />
                     )}
                   </div>

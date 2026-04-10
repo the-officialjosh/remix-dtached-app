@@ -7,7 +7,7 @@ import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
-import type { Player, TeamStandings } from '../../types';
+import type { Player, TeamStandings, TournamentEvent } from '../../types';
 
 interface HomePageProps {
   players: Player[];
@@ -249,7 +249,7 @@ export default function HomePage({
                       {/* Top — badges */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="inline-flex items-center gap-1.5 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full shadow-lg">
+                          <span className="inline-flex items-center gap-1.5 bg-yellow-500 text-zinc-950 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full shadow-lg">
                             <Calendar className="w-3 h-3" /> {eventDate}
                           </span>
                           <span className={cn(
@@ -285,7 +285,7 @@ export default function HomePage({
                               <span className="text-xs font-bold">{event.format}</span>
                             </div>
                           )}
-                          {event.entryFee != null && (
+                          {event.entryFee !== null && event.entryFee !== undefined && (
                             <div className="flex items-center gap-1.5 text-zinc-300">
                               <span className="text-xs font-bold text-yellow-500">${event.entryFee}</span>
                               <span className="text-xs font-bold text-zinc-500">{t('home.events.per_player')}</span>

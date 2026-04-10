@@ -21,7 +21,7 @@ export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
     const teams: TeamStandings[] = await tRes.json();
     return { players, games, teams };
   } catch (err) {
-    console.error("Fetch error:", err);
+    console.warn('Fetch error:', err);
     return { players: [] as Player[], games: [] as Game[], teams: [] as TeamStandings[] };
   }
 }
@@ -72,7 +72,7 @@ export async function uploadImage(file: File): Promise<string> {
     throw new Error(err.error || 'Upload failed');
   } catch (e: unknown) {
     // Network error — fall back to base64
-    if (e.message === 'Upload failed') throw e;
+    if (e instanceof Error && e.message === 'Upload failed') throw e;
     return fileToBase64(file);
   }
 }

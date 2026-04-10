@@ -119,7 +119,7 @@ public class MembershipController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         var staff = teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
                 .orElseThrow(() -> new RuntimeException("Not staff on this team"));
-        return ResponseEntity.ok(membershipService.getManagedDivisions(staff.getId()));
+        return ResponseEntity.ok(membershipService.getManagedDivisions(user.getId(), staff.getId()));
     }
 
     @SuppressWarnings("unchecked")
@@ -132,7 +132,7 @@ public class MembershipController {
                 .stream().map(Number::longValue).toList();
         var staff = teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
                 .orElseThrow(() -> new RuntimeException("Not staff on this team"));
-        var updated = membershipService.updateManagedDivisions(staff.getId(), divisionIds);
+        var updated = membershipService.updateManagedDivisions(user.getId(), staff.getId(), divisionIds);
         return ResponseEntity.ok(updated.stream()
                 .map(d -> Map.of("id", d.getId(), "name", d.getName()))
                 .toList());
@@ -151,30 +151,38 @@ public class MembershipController {
     @SuppressWarnings("unchecked")
     @PutMapping("/staff/{staffId}/managed-divisions")
     public ResponseEntity<?> updateStaffManagedDivisions(
+            Authentication auth,
             @PathVariable Long staffId,
             @RequestBody Map<String, Object> body
     ) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
         List<Long> divisionIds = ((List<Number>) body.getOrDefault("divisionIds", List.of()))
                 .stream().map(Number::longValue).toList();
-        membershipService.updateManagedDivisions(staffId, divisionIds);
+        membershipService.updateManagedDivisions(user.getId(), staffId, divisionIds);
         return ResponseEntity.ok(Map.of("message", "Staff divisions updated"));
     }
 
     @GetMapping("/staff/{staffId}/managed-divisions")
-    public ResponseEntity<?> getStaffManagedDivisions(@PathVariable Long staffId) {
-        return ResponseEntity.ok(membershipService.getManagedDivisions(staffId));
+    public ResponseEntity<?> getStaffManagedDivisions(Authentication auth, @PathVariable Long staffId) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return ResponseEntity.ok(membershipService.getManagedDivisions(user.getId(), staffId));
     }
 
     // ─── Player Division Reassignment ────────────────────────────
 
     @PutMapping("/players/{playerId}/division")
     public ResponseEntity<?> reassignPlayerDivision(
+            Authentication auth,
             @PathVariable Long playerId,
             @RequestBody Map<String, Long> body
     ) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
         Long divisionId = body.get("divisionId");
         if (divisionId == null) throw new IllegalArgumentException("divisionId is required");
-        membershipService.reassignPlayerDivision(playerId, divisionId);
+        membershipService.reassignPlayerDivision(playerId, divisionId, user.getId());
         return ResponseEntity.ok(Map.of("message", "Player reassigned to division"));
     }
 

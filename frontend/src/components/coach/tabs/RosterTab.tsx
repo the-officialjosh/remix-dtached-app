@@ -61,7 +61,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
 
   const startEdit = ( p: Player) => {
     setEditingId(p.id);
-    setEditPosition(p.teamPosition || p.team_position || p.position || '');
+    setEditPosition(p.teamPosition || p.position || '');
     setEditNumber(p.number?.toString() || '');
   };
 
@@ -110,13 +110,13 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
 
   const sortedRoster = [...(team.roster || [])].sort((a: Player, b: Player) => {
     if (sortBy === 'division') {
-      const divA = (a.divisionName || a.division_name || 'ZZZ').toLowerCase();
-      const divB = (b.divisionName || b.division_name || 'ZZZ').toLowerCase();
+      const divA = (a.divisionName || 'ZZZ').toLowerCase();
+      const divB = (b.divisionName || 'ZZZ').toLowerCase();
       return divA.localeCompare(divB);
     }
     if (sortBy === 'position') {
-      const posA = (a.teamPosition || a.team_position || a.position || 'ZZZ').toUpperCase();
-      const posB = (b.teamPosition || b.team_position || b.position || 'ZZZ').toUpperCase();
+      const posA = (a.teamPosition || a.position || 'ZZZ').toUpperCase();
+      const posB = (b.teamPosition || b.position || 'ZZZ').toUpperCase();
       return posA.localeCompare(posB);
     }
     const nameA = (a.name || `${a.firstName || a.firstName || ''} ${a.lastName || a.lastName || ''}`).toLowerCase();
@@ -136,7 +136,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
           {confirmLock ? (
             <div className="flex items-center gap-2">
               <span className="text-xs text-zinc-400">{isLocked ? 'Unlock roster?' : 'Lock roster?'}</span>
-              <button onClick={toggleRosterLock} className="px-3 py-1.5 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg">Yes</button>
+              <button onClick={toggleRosterLock} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-[10px] font-bold uppercase rounded-lg">Yes</button>
               <button onClick={() => setConfirmLock(false)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[10px] font-bold uppercase rounded-lg">No</button>
             </div>
           ) : (
@@ -203,14 +203,14 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="px-4 py-3">
                       <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.firstName || ''} ${p.lastName || p.lastName || ''}`}</p>
-                      <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || p.player_tag || ''}</span>
+                      <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || ''}</span>
                     </td>
 
                     {/* Division — dropdown for reassignment */}
                     <td className="px-4 py-3">
                       {divisions.length > 0 ? (
                         <select
-                          value={divisions.find(d => d.name === (p.divisionName || p.division_name))?.id || ''}
+                          value={divisions.find(d => d.name === p.divisionName)?.id || ''}
                           onChange={e => { if (e.target.value) reassignDivision(p.id, Number(e.target.value)); }}
                           className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24 appearance-none cursor-pointer"
                         >
@@ -218,7 +218,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                           {divisions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                         </select>
                       ) : (
-                        <span className="text-xs text-zinc-300">{p.divisionName || p.division_name || '—'}</span>
+                        <span className="text-xs text-zinc-300">{p.divisionName || '—'}</span>
                       )}
                     </td>
 
@@ -235,8 +235,8 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                         </select>
                       ) : (
                         <div>
-                          <span className="text-xs text-zinc-300">{p.teamPosition || p.team_position || p.position || '—'}</span>
-                          {(p.teamPosition || p.team_position) && p.position && (p.teamPosition || p.team_position) !== p.position && (
+                          <span className="text-xs text-zinc-300">{p.teamPosition || p.position || '—'}</span>
+                          {p.teamPosition && p.position && p.teamPosition !== p.position && (
                             <span className="block text-[9px] text-zinc-600" title="Player's self-declared position">Self: {p.position}</span>
                           )}
                         </div>

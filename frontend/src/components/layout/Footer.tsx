@@ -3,6 +3,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { useTheme } from '../../lib/ThemeContext';
 import { cn } from '../../lib/utils';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
+import type { TournamentEvent } from '../../types';
 
 export default function Footer({ publishedEvents = [] }: { publishedEvents?: TournamentEvent[] }) {
   const { language, setLanguage, t } = useLanguage();
@@ -47,6 +48,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
   ];
 
   const supportLinks = [
+    { label: t('footer.rules'), href: '/rules' },
     { label: t('footer.help'), href: '/help' },
     { label: t('footer.privacy'), href: '/privacy' },
     { label: t('footer.terms'), href: '/terms' },
@@ -72,7 +74,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
                   href="https://www.instagram.com/dtachedsports/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-black text-zinc-500 transition-all duration-200"
+                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-zinc-500 transition-all duration-200"
                 >
                   <Instagram className="w-4 h-4" />
                 </a>
@@ -80,13 +82,13 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
                   href="https://www.tiktok.com/@dtachedsports"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-black text-zinc-500 transition-all duration-200"
+                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-zinc-500 transition-all duration-200"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.73a8.19 8.19 0 004.76 1.52v-3.4a4.85 4.85 0 01-1-.16z"/></svg>
                 </a>
                 <a
                   href="mailto:info@dtachedsports.com"
-                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-black text-zinc-500 transition-all duration-200"
+                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-zinc-500 transition-all duration-200"
                 >
                   <Mail className="w-4 h-4" />
                 </a>

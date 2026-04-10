@@ -203,7 +203,7 @@ export default function SecuritySettings() {
                 Scan this QR code with Google Authenticator, Authy, or any TOTP app:
               </p>
               {setupData.qrCode && (
-                <div className="bg-white p-4 rounded-xl w-fit">
+                <div className="bg-zinc-100 p-4 rounded-xl w-fit">
                   <img src={setupData.qrCode} alt="QR Code" className="w-48 h-48" />
                 </div>
               )}

@@ -340,7 +340,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
               <textarea placeholder="Team Bio" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white h-20" value={editingTeam.bio || ''} onChange={e => setEditingTeam({...editingTeam, bio: e.target.value})} />
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={() => setEditingTeam(null)} className="px-6 py-2 text-zinc-500 font-bold text-xs uppercase">Cancel</button>
-                <button type="submit" className="px-6 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs uppercase flex items-center gap-2">Save</button>
+                <button type="submit" className="px-6 py-2 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2">Save</button>
               </div>
             </form>
           )}

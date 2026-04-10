@@ -198,7 +198,7 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                       </div>
                     )}
                   </div>
-                  {number != null && (
+                  {number !== null && number !== undefined && (
                     <div className="bg-black/60 backdrop-blur-xl border border-zinc-700/50 rounded-xl px-3 py-1.5">
                       <span className="text-xl font-black text-white italic tracking-tight">#{number}</span>
                     </div>
@@ -287,7 +287,7 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                 </div>
 
                 {/* QR Code */}
-                <div className="bg-white rounded-2xl p-3 shadow-2xl shadow-black/50">
+                <div className="bg-zinc-100 rounded-2xl p-3 shadow-2xl shadow-black/50">
                   <QRCodeSVG
                     value={qrValue}
                     size={112}
@@ -305,7 +305,7 @@ export default function DigitalPlayerCard({ player, teamLogoUrl }: DigitalPlayer
                   </p>
                   <div className="flex items-center justify-center gap-2 mt-1">
                     {position && <span className="text-[9px] text-yellow-500 font-bold uppercase">{position}</span>}
-                    {number != null && <span className="text-[9px] text-zinc-500 font-bold">#{number}</span>}
+                    {number !== null && number !== undefined && <span className="text-[9px] text-zinc-500 font-bold">#{number}</span>}
                   </div>
                   {tag && (
                     <p className="text-[8px] text-zinc-600 font-mono mt-1.5 uppercase tracking-widest">{tag}</p>

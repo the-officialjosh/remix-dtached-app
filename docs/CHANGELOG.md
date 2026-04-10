@@ -4,6 +4,22 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 
 ---
 
+## [Unreleased] — 2026-04-09
+
+### Bug Fixes
+
+- **Team permissions** — Coaches and team staff can now approve requests, update divisions, and manage recruiting only for teams they are actually assigned to.
+- **Staff-only tools** — Platform-wide staff dashboards and approval tools are now restricted to admin and staff accounts.
+- **Password safety** — Changing or resetting a password now signs out older sessions so outdated logins stop working.
+- **Event payments** — Team entry checkout now validates team ownership and applies paid coverage only to the players included in that purchase.
+- **Coach and event screens** — Fixed several frontend data-shape issues that could break roster, events, and dashboard flows while still allowing builds to pass.
+
+### Improvements
+
+- **Release checks** — Frontend lint and type validation are passing again, making broken UI contracts easier to catch before deployment.
+- **Coach registration flow** — Team event registration now keeps division, slot, and player assignment data aligned with the payment flow used after sign-up.
+- **Rules page** — Added a Rules & Regulations page to the site navigation so players, coaches, and families can review the event rulebook before game day.
+
 ## [v1.1.0] — 2026-03-17
 
 ### New Features

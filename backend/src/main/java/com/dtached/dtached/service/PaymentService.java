@@ -1,6 +1,7 @@
 package com.dtached.dtached.service;
 
 import com.dtached.dtached.model.*;
+import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
 import com.stripe.Stripe;
 import com.stripe.exception.SignatureVerificationException;
@@ -12,6 +13,7 @@ import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +32,9 @@ public class PaymentService {
     private final PlayerRepository playerRepository;
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
+    private final TeamStaffRepository teamStaffRepository;
     private final EventRegistrationRepository registrationRepository;
+    private final EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
 
     @Value("${stripe.secret-key:sk_test_placeholder}")
     private String stripeSecretKey;
@@ -136,12 +140,7 @@ public class PaymentService {
             throw new IllegalStateException("Player is not on a team");
         }
 
-        // Verify coach is on the same team
-        boolean isStaffOnTeam = player.getTeam().getStaff().stream()
-                .anyMatch(ts -> ts.getUser().getId().equals(coach.getId()));
-        if (!isStaffOnTeam) {
-            throw new IllegalStateException("You are not authorized to pay for this player");
-        }
+        requireManagedTeam(coach, player.getTeam().getId());
 
         PricingTier tier = pricingTierRepository.findByName("PLAYER_CARD")
                 .orElseThrow(() -> new RuntimeException("PLAYER_CARD tier not found"));
@@ -200,15 +199,12 @@ public class PaymentService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Team team = teamRepository.findById(teamId)
-                .orElseThrow(() -> new RuntimeException("Team not found"));
-
         if (eventRegistrationId == null) {
             throw new IllegalArgumentException("eventRegistrationId is required for team entry checkout.");
         }
 
-        EventRegistration registration = registrationRepository.findById(eventRegistrationId)
-                .orElseThrow(() -> new RuntimeException("Registration not found"));
+        Team team = requireManagedTeam(user, teamId);
+        EventRegistration registration = requireManagedRegistration(user, teamId, eventRegistrationId);
 
         TournamentEvent event = registration.getEvent();
         if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
@@ -384,6 +380,11 @@ public class PaymentService {
                         .orElseThrow(() -> new RuntimeException("Player not found: " + playerId));
 
                 if (Boolean.TRUE.equals(player.getIsVerified())) continue;
+                if (player.getTeam() == null) {
+                    throw new IllegalStateException("Player is not on a team");
+                }
+
+                requireManagedTeam(coach, player.getTeam().getId());
 
                 builder.addLineItem(SessionCreateParams.LineItem.builder()
                         .setQuantity(1L)
@@ -425,6 +426,7 @@ public class PaymentService {
 
                 EventRegistration reg = registrationRepository.findById(regId)
                         .orElseThrow(() -> new RuntimeException("Registration not found: " + regId));
+                requireManagedTeam(coach, reg.getTeam().getId());
 
                 TournamentEvent event = reg.getEvent();
                 if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
@@ -549,38 +551,45 @@ public class PaymentService {
     }
 
     private void fulfillTeamEntry(Payment payment) {
-        if (payment.getTeamId() != null) {
-            // Increment paidSlots on the linked registration
-            if (payment.getEventRegistrationId() != null) {
-                registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
-                    // Parse slots paid from stripe metadata stored on the payment description
-                    int slotsPaid = 1;
-                    try {
-                        // Description format: "X slot(s) — TeamName"
-                        String desc = payment.getDescription();
-                        if (desc != null && desc.contains(" slot")) {
-                            slotsPaid = Integer.parseInt(desc.split(" ")[0]);
-                        }
-                    } catch (Exception ignored) {}
+        if (payment.getEventRegistrationId() != null) {
+            registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
+                int slotsPaid = parsePaidSlots(payment);
+                reg.setPaidSlots(reg.getPaidSlots() + slotsPaid);
+                if (reg.getPaidSlots() >= reg.getPurchasedSlots()) {
+                    reg.setStatus("CONFIRMED");
+                }
+                registrationRepository.save(reg);
+                log.info("Registration {} — paid {} slots, total paid: {}/{}",
+                        reg.getId(), slotsPaid, reg.getPaidSlots(), reg.getPurchasedSlots());
+            });
+        }
 
-                    reg.setPaidSlots(reg.getPaidSlots() + slotsPaid);
-                    if (reg.getPaidSlots() >= reg.getPurchasedSlots()) {
-                        reg.setStatus("CONFIRMED");
-                    }
-                    registrationRepository.save(reg);
-                    log.info("Registration {} — paid {} slots, total paid: {}/{}",
-                            reg.getId(), slotsPaid, reg.getPaidSlots(), reg.getPurchasedSlots());
-                });
-            }
-
-            List<Player> teamPlayers = playerRepository.findByTeamId(payment.getTeamId());
-            for (Player player : teamPlayers) {
+        if ("PLAYER_EVENT_ENTRY".equals(payment.getPaymentType()) && payment.getPlayerId() != null) {
+            playerRepository.findById(payment.getPlayerId()).ifPresent(player -> {
                 player.setIsVerified(true);
                 playerRepository.save(player);
-            }
-            log.info("Team {} — {} players verified via Team Entry purchase",
-                    payment.getTeamId(), teamPlayers.size());
+                log.info("Player {} verified via Player Event Entry purchase", player.getId());
+            });
+            return;
         }
+
+        if (payment.getEventRegistrationId() == null) {
+            return;
+        }
+
+        List<Player> coveredPlayers = eventRegistrationPlayerRepository.findByEventRegistrationId(payment.getEventRegistrationId())
+                .stream()
+                .filter(registrationPlayer -> Boolean.TRUE.equals(registrationPlayer.getCardCoveragePurchased()))
+                .map(EventRegistrationPlayer::getPlayer)
+                .toList();
+
+        for (Player player : coveredPlayers) {
+            player.setIsVerified(true);
+            playerRepository.save(player);
+        }
+
+        log.info("Registration {} — {} covered players verified via Team Entry purchase",
+                payment.getEventRegistrationId(), coveredPlayers.size());
     }
 
     /**
@@ -666,5 +675,51 @@ public class PaymentService {
                 "unverifiedRosterCount", teamPlayers.size() - verifiedPlayerIds.size(),
                 "payments", teamPayments
         );
+    }
+
+    private int parsePaidSlots(Payment payment) {
+        if ("PLAYER_EVENT_ENTRY".equals(payment.getPaymentType())) {
+            return 1;
+        }
+
+        try {
+            String desc = payment.getDescription();
+            if (desc != null && desc.contains(" slot")) {
+                return Integer.parseInt(desc.split(" ")[0]);
+            }
+        } catch (Exception ignored) {
+            // Fall through to the default below.
+        }
+        return 1;
+    }
+
+    private Team requireManagedTeam(String email, Long teamId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return requireManagedTeam(user, teamId);
+    }
+
+    private Team requireManagedTeam(User user, Long teamId) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        if (user.getRole() == UserRole.ADMIN) {
+            return team;
+        }
+
+        return teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
+                .filter(staff -> "ACTIVE".equals(staff.getStatus()))
+                .map(TeamStaff::getTeam)
+                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
+    }
+
+    private EventRegistration requireManagedRegistration(User user, Long teamId, Long registrationId) {
+        EventRegistration registration = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new RuntimeException("Registration not found"));
+        Team team = requireManagedTeam(user, teamId);
+        if (!registration.getTeam().getId().equals(team.getId())) {
+            throw new IllegalArgumentException("Registration does not belong to this team");
+        }
+        return registration;
     }
 }

@@ -460,7 +460,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                                   key={d.id}
                                   onClick={() => reassignPlayer(player.id, d.id)}
                                   disabled={reassigning}
-                                  className="px-3 py-1.5 bg-zinc-700 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-500 hover:text-black transition-all disabled:opacity-50"
+                                  className="px-3 py-1.5 bg-zinc-700 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-500 hover:text-zinc-950 transition-all disabled:opacity-50"
                                 >
                                   {d.name}
                                 </button>

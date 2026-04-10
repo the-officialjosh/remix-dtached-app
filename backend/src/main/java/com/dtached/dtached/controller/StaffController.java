@@ -16,7 +16,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/staff")
-@PreAuthorize("hasAnyRole('ADMIN', 'STAFF', 'COACH', 'TEAM_MANAGER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
 @RequiredArgsConstructor
 public class StaffController {
 
