@@ -29,4 +29,5 @@ public class PlayerDTO {
     private String playerPhotoUrl;
     private String videoUrl;
     private String divisionName;
+    private String waiverStatus;
 }

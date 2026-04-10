@@ -1,0 +1,206 @@
+package com.dtached.dtached.service;
+
+import com.docusign.esign.api.EnvelopesApi;
+import com.docusign.esign.client.ApiClient;
+import com.docusign.esign.client.ApiException;
+import com.docusign.esign.client.auth.OAuth;
+import com.docusign.esign.model.*;
+import com.dtached.dtached.model.Player;
+import com.dtached.dtached.repository.PlayerRepository;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class DocuSignService {
+
+    private final PlayerRepository playerRepository;
+
+    @Value("${docusign.integration-key:placeholder}")
+    private String integrationKey;
+
+    @Value("${docusign.user-id:placeholder}")
+    private String userId;
+
+    @Value("${docusign.account-id:placeholder}")
+    private String accountId;
+
+    @Value("${docusign.template-id:placeholder}")
+    private String templateId;
+
+    @Value("${docusign.rsa-private-key-base64:}")
+    private String rsaPrivateKeyBase64;
+
+    @Value("${docusign.base-url:https://demo.docusign.net/restapi}")
+    private String baseUrl;
+
+    @Value("${docusign.auth-server:account-d.docusign.com}")
+    private String authServer;
+
+    @Value("${docusign.webhook-secret:}")
+    private String webhookSecret;
+
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
+    private byte[] rsaPrivateKeyBytes;
+    private String cachedAccessToken;
+    private Instant tokenExpiry = Instant.EPOCH;
+
+    @PostConstruct
+    public void init() {
+        if (rsaPrivateKeyBase64 != null && !rsaPrivateKeyBase64.isBlank()) {
+            rsaPrivateKeyBytes = Base64.getDecoder().decode(rsaPrivateKeyBase64);
+            log.info("DocuSign RSA private key loaded ({} bytes)", rsaPrivateKeyBytes.length);
+        }
+        log.info("DocuSign configured: {}", isConfigured());
+    }
+
+    public boolean isConfigured() {
+        return integrationKey != null && !integrationKey.isBlank() && !integrationKey.contains("placeholder")
+                && userId != null && !userId.isBlank() && !userId.contains("placeholder")
+                && accountId != null && !accountId.isBlank() && !accountId.contains("placeholder")
+                && templateId != null && !templateId.isBlank() && !templateId.contains("placeholder")
+                && rsaPrivateKeyBytes != null && rsaPrivateKeyBytes.length > 0;
+    }
+
+    private String getAccessToken() throws ApiException, IOException {
+        if (cachedAccessToken != null && Instant.now().isBefore(tokenExpiry.minusSeconds(300))) {
+            return cachedAccessToken;
+        }
+
+        ApiClient apiClient = new ApiClient(baseUrl);
+        apiClient.setOAuthBasePath(authServer);
+
+        List<String> scopes = List.of(OAuth.Scope_SIGNATURE, OAuth.Scope_IMPERSONATION);
+        OAuth.OAuthToken oAuthToken = apiClient.requestJWTUserToken(
+                integrationKey, userId, scopes, rsaPrivateKeyBytes, 3600);
+
+        cachedAccessToken = oAuthToken.getAccessToken();
+        tokenExpiry = Instant.now().plusSeconds(oAuthToken.getExpiresIn());
+        log.info("DocuSign access token obtained, expires in {}s", oAuthToken.getExpiresIn());
+        return cachedAccessToken;
+    }
+
+    @Transactional
+    public String createEnvelopeAndGetSigningUrl(Player player, String returnUrl)
+            throws ApiException, IOException {
+        if (!isConfigured()) {
+            throw new IllegalStateException("DocuSign is not configured");
+        }
+
+        String accessToken = getAccessToken();
+
+        ApiClient apiClient = new ApiClient(baseUrl);
+        apiClient.addDefaultHeader("Authorization", "Bearer " + accessToken);
+        EnvelopesApi envelopesApi = new EnvelopesApi(apiClient);
+
+        // Build envelope from template
+        TemplateRole signer = new TemplateRole();
+        signer.setEmail(player.getUser().getEmail());
+        signer.setName(player.getFullName());
+        signer.setRoleName("Player");
+        signer.setClientUserId(player.getId().toString());
+
+        EnvelopeDefinition envelope = new EnvelopeDefinition();
+        envelope.setTemplateId(templateId);
+        envelope.setTemplateRoles(List.of(signer));
+        envelope.setStatus("sent");
+
+        EnvelopeSummary envelopeSummary = envelopesApi.createEnvelope(accountId, envelope);
+        String envelopeId = envelopeSummary.getEnvelopeId();
+
+        // Update player record
+        player.setWaiverEnvelopeId(envelopeId);
+        player.setWaiverStatus("SENT");
+        playerRepository.save(player);
+
+        // Get embedded signing URL
+        RecipientViewRequest viewRequest = new RecipientViewRequest();
+        viewRequest.setReturnUrl(returnUrl);
+        viewRequest.setAuthenticationMethod("none");
+        viewRequest.setEmail(player.getUser().getEmail());
+        viewRequest.setUserName(player.getFullName());
+        viewRequest.setClientUserId(player.getId().toString());
+
+        ViewUrl viewUrl = envelopesApi.createRecipientView(accountId, envelopeId, viewRequest);
+
+        log.info("DocuSign envelope {} created for player {} ({})",
+                envelopeId, player.getId(), player.getFullName());
+        return viewUrl.getUrl();
+    }
+
+    @Transactional
+    public void handleWebhook(String payload, String hmacHeader) {
+        // Verify HMAC signature if webhook secret is configured
+        if (webhookSecret != null && !webhookSecret.isBlank()) {
+            String computed = computeHmac(payload, webhookSecret);
+            if (!computed.equals(hmacHeader)) {
+                throw new RuntimeException("Invalid DocuSign webhook signature");
+            }
+        }
+
+        // Parse the JSON payload (REST v2.1 format)
+        // Structure: { event, data: { envelopeId, envelopeSummary: { status } } }
+        try {
+            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            var root = mapper.readTree(payload);
+            var data = root.path("data");
+            String envelopeId = data.path("envelopeId").asText(null);
+            String status = data.path("envelopeSummary").path("status").asText(null);
+
+            if (envelopeId == null || envelopeId.isBlank()) {
+                log.warn("DocuSign webhook: missing envelopeId");
+                return;
+            }
+
+            playerRepository.findByWaiverEnvelopeId(envelopeId).ifPresentOrElse(player -> {
+                if ("completed".equalsIgnoreCase(status)) {
+                    player.setWaiverStatus("SIGNED");
+                    player.setWaiverSignedAt(LocalDateTime.now());
+                    log.info("DocuSign waiver SIGNED for player {} (envelope {})",
+                            player.getId(), envelopeId);
+                } else if ("declined".equalsIgnoreCase(status)) {
+                    player.setWaiverStatus("DECLINED");
+                    log.info("DocuSign waiver DECLINED for player {} (envelope {})",
+                            player.getId(), envelopeId);
+                } else if ("voided".equalsIgnoreCase(status)) {
+                    player.setWaiverStatus("VOIDED");
+                    log.info("DocuSign waiver VOIDED for player {} (envelope {})",
+                            player.getId(), envelopeId);
+                }
+                playerRepository.save(player);
+            }, () -> log.warn("DocuSign webhook: no player found for envelope {}", envelopeId));
+
+        } catch (Exception e) {
+            log.error("Failed to process DocuSign webhook: {}", e.getMessage());
+            throw new RuntimeException("Failed to process DocuSign webhook", e);
+        }
+    }
+
+    private String computeHmac(String payload, String secret) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] hash = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(hash);
+        } catch (Exception e) {
+            throw new RuntimeException("HMAC computation failed", e);
+        }
+    }
+}

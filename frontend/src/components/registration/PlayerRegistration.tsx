@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Shield, Play, Trophy, Tent } from 'lucide-react';
+import { FileSignature, Shield, Play, Trophy, Tent } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -17,12 +17,27 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
     jersey_size: '', shorts_size: '', current_program: '',
     order_number: '', purchase_email: '', paid_by: ''
   });
-  const [verifying, setVerifying] = useState(false);
+  const [waiverLoading, setWaiverLoading] = useState(false);
+  const [waiverError, setWaiverError] = useState('');
   const [videoDragging, setVideoDragging] = useState(false);
   const [videoFileName, setVideoFileName] = useState('');
   const videoInputRef = useRef<HTMLInputElement>(null);
   const profilePhotoRef = useRef<HTMLInputElement>(null);
   const playerPhotoRef = useRef<HTMLInputElement>(null);
+
+  // Handle DocuSign signing return redirect
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const docusignEvent = params.get('event');
+    if (docusignEvent === 'signing_complete') {
+      setStep(7);
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (docusignEvent === 'decline' || docusignEvent === 'exception') {
+      setWaiverError('The waiver was not completed. You can try again or skip for now.');
+      setStep(6);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
 
   // Autofill from profile if logged in — and auto-skip completed steps
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -56,23 +71,33 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
   const handleRegister = async () => {
     const res = await fetch(`${API}/players/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...formData, name: `${formData.first_name} ${formData.middle_name} ${formData.last_name}`.replace(/  +/g, ' ').trim(), linked_user_id: 'current-user-id' })
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ ...formData, name: `${formData.first_name} ${formData.last_name}`.trim(), linked_user_id: 'current-user-id' })
     });
     const data = await res.json();
-    if (data.success) {
-      setStep(6);
-      // Simulate Face Rec + ID Scan
-      setVerifying(true);
-      setTimeout(async () => {
-        await fetch(`${API}/players/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ player_id: data.playerId })
-        });
-        setVerifying(false);
-        setStep(7);
-      }, 3000);
+    if (data.success || res.ok) {
+      setStep(6); // Advance to waiver signing step
+    }
+  };
+
+  const handleSignWaiver = async () => {
+    setWaiverLoading(true);
+    setWaiverError('');
+    try {
+      const res = await fetch(`${API}/docusign/sign`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.signingUrl) {
+        window.location.href = data.signingUrl;
+      } else {
+        setWaiverError(data.error || 'Failed to start signing. Please try again.');
+        setWaiverLoading(false);
+      }
+    } catch {
+      setWaiverError('Failed to connect to signing service. Please try again.');
+      setWaiverLoading(false);
     }
   };
 
@@ -596,20 +621,34 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
         )}
 
         {step === 6 && (
-          <motion.div key="step4" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-8 py-12">
-            <div className="relative w-48 h-48 mx-auto">
-              <div className="absolute inset-0 border-4 border-yellow-500 rounded-full animate-ping opacity-20" />
-              <div className="absolute inset-0 border-4 border-yellow-500 rounded-full animate-pulse" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Camera className="w-16 h-16 text-yellow-500" />
-              </div>
+          <motion.div key="step-waiver" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-8 py-12">
+            <div className="w-24 h-24 bg-zinc-800 border-2 border-yellow-500 rounded-full flex items-center justify-center mx-auto">
+              <FileSignature className="w-12 h-12 text-yellow-500" />
             </div>
             <div>
-              <h2 className="text-3xl font-black text-white italic uppercase tracking-tighter mb-2">{t('reg.verifying_title')}</h2>
-              <p className="text-zinc-500">{t('reg.verifying_subtitle')}</p>
+              <h2 className="text-3xl font-black text-white italic uppercase tracking-tighter mb-2">Medical Waiver</h2>
+              <p className="text-zinc-500 max-w-md mx-auto">
+                Before you can participate, you need to sign the medical waiver and liability release forms.
+                You'll be redirected to DocuSign to complete the signing.
+              </p>
             </div>
-            <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
-              <motion.div initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 3 }} className="bg-yellow-500 h-full" />
+            {waiverError && (
+              <p className="text-red-400 text-sm">{waiverError}</p>
+            )}
+            <div className="space-y-3">
+              <button
+                onClick={handleSignWaiver}
+                disabled={waiverLoading}
+                className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {waiverLoading ? 'Redirecting...' : 'Sign Medical Waiver'}
+              </button>
+              <button
+                onClick={() => setStep(7)}
+                className="w-full py-3 text-zinc-500 font-bold uppercase text-sm hover:text-zinc-400 transition-colors"
+              >
+                Skip for now
+              </button>
             </div>
           </motion.div>
         )}

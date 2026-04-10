@@ -29,6 +29,16 @@ stripe:
   secret-key: ${STRIPE_SECRET_KEY:sk_test_placeholder}
   webhook-secret: ${STRIPE_WEBHOOK_SECRET:whsec_placeholder}
 
+docusign:
+  integration-key: ${DOCUSIGN_INTEGRATION_KEY:placeholder}
+  user-id: ${DOCUSIGN_USER_ID:placeholder}
+  account-id: ${DOCUSIGN_ACCOUNT_ID:placeholder}
+  template-id: ${DOCUSIGN_TEMPLATE_ID:placeholder}
+  rsa-private-key-base64: ${DOCUSIGN_RSA_PRIVATE_KEY_BASE64:}
+  base-url: ${DOCUSIGN_BASE_URL:https://demo.docusign.net/restapi}
+  auth-server: ${DOCUSIGN_AUTH_SERVER:account-d.docusign.com}
+  webhook-secret: ${DOCUSIGN_CONNECT_HMAC_KEY:}
+
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
   mail:

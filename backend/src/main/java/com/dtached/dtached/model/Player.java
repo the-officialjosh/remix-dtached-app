@@ -105,6 +105,16 @@ public class Player {
     @Column(name = "emergency_phone")
     private String emergencyPhone;
 
+    @Column(name = "waiver_status", nullable = false)
+    @Builder.Default
+    private String waiverStatus = "PENDING";
+
+    @Column(name = "waiver_envelope_id")
+    private String waiverEnvelopeId;
+
+    @Column(name = "waiver_signed_at")
+    private LocalDateTime waiverSignedAt;
+
     @Transient
     public String getFullName() {
         return firstName + " " + lastName;
