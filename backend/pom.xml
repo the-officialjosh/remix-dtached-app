@@ -66,6 +66,13 @@
             <version>26.8.0</version>
         </dependency>
 
+        <!-- DocuSign eSignature SDK -->
+        <dependency>
+            <groupId>com.docusign</groupId>
+            <artifactId>docusign-esign-java</artifactId>
+            <version>6.3.0</version>
+        </dependency>
+
         <!-- Security -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

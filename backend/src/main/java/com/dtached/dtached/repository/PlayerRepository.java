@@ -27,6 +27,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     List<Player> findByStatusAndIsVerifiedAndOpenToOffers(String status, Boolean isVerified, Boolean openToOffers);
     List<Player> findByStatusAndIsVerifiedAndOpenToOffersAndPosition(String status, Boolean isVerified, Boolean openToOffers, String position);
 
+    Optional<Player> findByWaiverEnvelopeId(String waiverEnvelopeId);
     Optional<Player> findByPlayerTag(String playerTag);
     Optional<Player> findByUser(com.dtached.dtached.model.User user);
 
