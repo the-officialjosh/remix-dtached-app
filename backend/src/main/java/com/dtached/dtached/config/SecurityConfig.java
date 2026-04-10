@@ -170,8 +170,10 @@ public class SecurityConfig {
                 auth.requestMatchers(HttpMethod.POST, "/api/uploads/**").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll();
 
-                // DocuSign Connect webhook
-                auth.requestMatchers(HttpMethod.POST, "/api/docusign/webhook").permitAll();
+                // DocuSign
+                auth.requestMatchers(HttpMethod.POST, "/api/docusign/webhook").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/docusign/sign").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/docusign/status").authenticated();
 
                 // Payments
                 auth.requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
