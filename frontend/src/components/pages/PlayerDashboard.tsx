@@ -1611,7 +1611,7 @@ function SettingsTab({ player, token, onRefresh, onNavigate }: { player: Player;
         {/* ─── Section: Medical Waiver ─── */}
         <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
           <SectionHeader icon={FileSignature} title="Medical Waiver" desc="Required medical and liability forms" />
-          {player.waiverStatus === 'SIGNED' || waiverSignedLocally ? (
+          {player.waiverStatus === 'SIGNED' ? (
             <div className="flex items-center gap-3 p-4 bg-green-500/10 border border-green-500/20 rounded-xl">
               <CheckCircle className="w-5 h-5 text-green-400 shrink-0" />
               <div>
