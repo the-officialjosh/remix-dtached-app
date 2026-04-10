@@ -62,16 +62,16 @@ public class MembershipService {
             var card = playerCardRepository.findByPlayerId(p.getId()).orElse(null);
             var divs = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                     p.getId(), DivisionAssignmentStatus.ACTIVE);
-            return Map.<String, Object>of(
-                    "playerId", p.getId(),
-                    "teamId", p.getTeam().getId(),
-                    "teamName", p.getTeam().getName(),
-                    "membershipStatus", p.getMembershipStatus(),
-                    "playerStatus", p.getStatus(),
-                    "hasCard", card != null,
-                    "cardPaymentStatus", card != null ? card.getPaymentStatus() : "NONE",
-                    "divisionCount", divs.size()
-            );
+            var map = new java.util.LinkedHashMap<String, Object>();
+            map.put("playerId", p.getId());
+            map.put("teamId", p.getTeam() != null ? p.getTeam().getId() : null);
+            map.put("teamName", p.getTeam() != null ? p.getTeam().getName() : null);
+            map.put("membershipStatus", p.getMembershipStatus());
+            map.put("playerStatus", p.getStatus());
+            map.put("hasCard", card != null);
+            map.put("cardPaymentStatus", card != null ? card.getPaymentStatus() : "NONE");
+            map.put("divisionCount", divs.size());
+            return (Map<String, Object>) map;
         }).collect(Collectors.toList());
     }
 
