@@ -26,10 +26,6 @@ public class Team {
     @Builder.Default
     private String type = "7v7";
 
-    @Column(nullable = false)
-    @Builder.Default
-    private String division = "Elite";
-
     @Column(name = "logo_url")
     private String logoUrl;
 
@@ -63,17 +59,8 @@ public class Team {
     @Column(nullable = false) @Builder.Default private Integer pa = 0;
     @Column(nullable = false) @Builder.Default private Integer pd = 0;
 
-    @Builder.Default
-    private String l5 = "";
-
     @Column(name = "banner_url")
     private String bannerUrl;
-
-    @Column(name = "social_links", columnDefinition = "TEXT")
-    private String socialLinks;
-
-    @Column(columnDefinition = "TEXT")
-    private String achievements;
 
     // Relationships
     @OneToMany(mappedBy = "team", cascade = CascadeType.ALL, fetch = FetchType.LAZY)

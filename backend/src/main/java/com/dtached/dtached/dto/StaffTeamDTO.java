@@ -9,7 +9,6 @@ public class StaffTeamDTO {
     private Long id;
     private String name;
     private String abbreviation;
-    private String division;
     private String status;
     private int playerCount;
     private String logoUrl;

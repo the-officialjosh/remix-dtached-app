@@ -36,21 +36,6 @@ class PlayerServiceTest {
     @InjectMocks private PlayerService playerService;
 
     @Test
-    void getLeaderboard_shouldReturnMappedPlayers() {
-        Player p = Player.builder().id(1L).firstName("John").lastName("Doe").build();
-        PlayerDTO dto = new PlayerDTO();
-        dto.setName("John Doe");
-
-        when(playerRepository.findByTeamType("7v7")).thenReturn(List.of(p));
-        when(playerMapper.toDTOList(List.of(p))).thenReturn(List.of(dto));
-
-        List<PlayerDTO> result = playerService.getLeaderboard("7v7");
-
-        assertEquals(1, result.size());
-        assertEquals("John Doe", result.get(0).getName());
-    }
-
-    @Test
     void getMyPlayer_shouldReturnPlayerForUser() {
         User user = User.builder().id(1L).email("player@test.com").build();
         Player player = Player.builder().id(1L).user(user).firstName("Test").build();

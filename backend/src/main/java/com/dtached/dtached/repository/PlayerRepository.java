@@ -2,8 +2,6 @@ package com.dtached.dtached.repository;
 
 import com.dtached.dtached.model.Player;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -28,10 +26,6 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     // Verified free agents only (for coach search)
     List<Player> findByStatusAndIsVerifiedAndOpenToOffers(String status, Boolean isVerified, Boolean openToOffers);
     List<Player> findByStatusAndIsVerifiedAndOpenToOffersAndPosition(String status, Boolean isVerified, Boolean openToOffers, String position);
-
-    // Leaderboard: players on teams of a given tournament type
-    @Query("SELECT p FROM Player p JOIN p.team t WHERE t.type = :type")
-    List<Player> findByTeamType(@Param("type") String type);
 
     Optional<Player> findByPlayerTag(String playerTag);
     Optional<Player> findByUser(com.dtached.dtached.model.User user);

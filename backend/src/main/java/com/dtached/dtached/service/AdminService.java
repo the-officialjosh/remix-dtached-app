@@ -38,6 +38,7 @@ public class AdminService {
     private final PlayerMapper playerMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
+    private final MembershipService membershipService;
 
     public DashboardStatsDTO getDashboardStats() {
         return DashboardStatsDTO.builder()
@@ -66,7 +67,6 @@ public class AdminService {
         Team team = Team.builder()
                 .name(requireText(data.getName(), "Team name"))
                 .type(defaultText(data.getType(), "7v7"))
-                .division(defaultText(data.getDivision(), "Elite"))
                 .city(blankToNull(data.getCity()))
                 .provinceState(blankToNull(data.getProvinceState()))
                 .bio(blankToNull(data.getBio()))
@@ -76,6 +76,7 @@ public class AdminService {
                 .build();
 
         Team saved = teamRepository.save(team);
+        membershipService.createDivision(saved.getId(), "Elite", null);
         auditService.logAction("TEAMS", saved.getId(), "CREATE", null, null,
                 "Admin created team: " + saved.getName());
         return teamMapper.toDTO(saved);
@@ -109,7 +110,6 @@ public class AdminService {
 
         if (data.getName() != null && !data.getName().isBlank()) team.setName(data.getName().trim());
         if (data.getType() != null && !data.getType().isBlank()) team.setType(data.getType().trim());
-        if (data.getDivision() != null && !data.getDivision().isBlank()) team.setDivision(data.getDivision().trim());
         if (data.getCity() != null) team.setCity(blankToNull(data.getCity()));
         if (data.getProvinceState() != null) team.setProvinceState(blankToNull(data.getProvinceState()));
         if (data.getBio() != null) team.setBio(blankToNull(data.getBio()));
@@ -216,29 +216,6 @@ public class AdminService {
         auditService.logAction("GAMES", saved.getId(), isNew ? "CREATE" : "UPDATE", null, null,
                 "Admin " + (isNew ? "created" : "updated") + " game #" + saved.getId());
         return gameMapper.toDTO(saved);
-    }
-
-    @Transactional
-    public void updatePlayerStats(Long playerId, java.util.Map<String, Integer> stats) {
-        Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new RuntimeException("Player not found"));
-
-        stats.forEach((key, value) -> {
-            switch (key) {
-                case "totalYards" -> player.setTotalYards(value);
-                case "totalCatches" -> player.setTotalCatches(value);
-                case "totalInterceptions" -> player.setTotalInterceptions(value);
-                case "totalTouchdowns" -> player.setTotalTouchdowns(value);
-                case "totalPassYards" -> player.setTotalPassYards(value);
-                case "totalPassAttempts" -> player.setTotalPassAttempts(value);
-                case "totalPassCompletions" -> player.setTotalPassCompletions(value);
-                case "totalSacks" -> player.setTotalSacks(value);
-            }
-        });
-
-        playerRepository.save(player);
-        auditService.logAction("PLAYERS", playerId, "UPDATE", null, null,
-                "Admin updated stats for: " + player.getFirstName() + " " + player.getLastName());
     }
 
     private Team resolveTeam(Long teamId) {

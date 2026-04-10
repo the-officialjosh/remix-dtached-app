@@ -14,7 +14,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -58,15 +57,4 @@ class AdminGameControllerTest {
                 .andExpect(jsonPath("$.id").value(1));
     }
 
-    @Test
-    @SuppressWarnings("unchecked")
-    void updateStats_shouldReturn200() throws Exception {
-        mockMvc.perform(post("/api/admin/stats/update")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"playerId\":1,\"stats\":{\"goals\":5,\"assists\":3}}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Stats updated"));
-
-        verify(adminService).updatePlayerStats(eq(1L), any(Map.class));
-    }
 }

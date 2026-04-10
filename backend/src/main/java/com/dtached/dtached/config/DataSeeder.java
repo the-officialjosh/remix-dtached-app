@@ -67,7 +67,7 @@ public class DataSeeder implements CommandLineRunner {
                 .firstName("Staff").lastName("Dtached").role(UserRole.STAFF).emailConfirmed(true).build());
 
         Team dtached = teamRepository.save(Team.builder()
-                .name("Dtached").type("7v7").division("Elite").status("APPROVED")
+                .name("Dtached").type("7v7").status("APPROVED")
                 .inviteCode("DTCH2026").teamTag("DTCH0001")
                 .city("Montréal").provinceState("QC")
                 .bio("The official Dtached football program.")
@@ -86,25 +86,25 @@ public class DataSeeder implements CommandLineRunner {
 
         // ── Additional Teams ────────────────────────────────────
         Team blitz = teamRepository.save(Team.builder()
-                .name("Montreal Blitz").type("7v7").division("Elite").status("APPROVED")
+                .name("Montreal Blitz").type("7v7").status("APPROVED")
                 .inviteCode("BLITZ-2026").teamTag("BLTZ0001")
                 .city("Montreal").provinceState("QC").bio("Elite Montreal 7v7 program.")
                 .gp(4).wins(3).losses(1).ties(0).pts(6).pf(120).pa(84).pd(36).build());
 
         Team rush = teamRepository.save(Team.builder()
-                .name("Ottawa Rush").type("7v7").division("Elite").status("APPROVED")
+                .name("Ottawa Rush").type("7v7").status("APPROVED")
                 .inviteCode("RUSH-2026").teamTag("RUSH0001")
                 .city("Ottawa").provinceState("ON").bio("Ottawa's premier 7v7 team.")
                 .gp(4).wins(2).losses(2).ties(0).pts(4).pf(96).pa(100).pd(-4).build());
 
         Team titans = teamRepository.save(Team.builder()
-                .name("Toronto Titans").type("7v7").division("Elite").status("APPROVED")
+                .name("Toronto Titans").type("7v7").status("APPROVED")
                 .inviteCode("TITAN-2026").teamTag("TITN0001")
                 .city("Toronto").provinceState("ON").bio("Toronto's rising 7v7 squad.")
                 .gp(0).wins(0).losses(0).ties(0).pts(0).pf(0).pa(0).pd(0).build());
 
         teamRepository.save(Team.builder()
-                .name("Laval Phoenix").type("7v7").division("Elite").status("PENDING")
+                .name("Laval Phoenix").type("7v7").status("PENDING")
                 .inviteCode("PHNX-2026").teamTag("PHNX0001")
                 .city("Laval").provinceState("QC").bio("Pending approval.")
                 .gp(0).wins(0).losses(0).ties(0).pts(0).pf(0).pa(0).pd(0).build());

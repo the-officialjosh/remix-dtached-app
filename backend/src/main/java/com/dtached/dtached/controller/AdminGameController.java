@@ -8,7 +8,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -26,14 +25,5 @@ public class AdminGameController {
     @PostMapping("/games")
     public ResponseEntity<GameDTO> createGame(@RequestBody GameDTO data) {
         return ResponseEntity.ok(adminService.createOrUpdateGame(data));
-    }
-
-    @PostMapping("/stats/update")
-    public ResponseEntity<Map<String, String>> updateStats(@RequestBody Map<String, Object> body) {
-        Long playerId = Long.valueOf(body.get("playerId").toString());
-        @SuppressWarnings("unchecked")
-        Map<String, Integer> stats = (Map<String, Integer>) body.get("stats");
-        adminService.updatePlayerStats(playerId, stats);
-        return ResponseEntity.ok(Map.of("message", "Stats updated"));
     }
 }
