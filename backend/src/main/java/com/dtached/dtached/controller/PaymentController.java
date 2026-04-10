@@ -108,6 +108,32 @@ public class PaymentController {
     }
 
     /**
+     * Upgrade a registration to a higher-priced package (pay the difference).
+     */
+    @PostMapping("/checkout/upgrade-package")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> checkoutPackageUpgrade(
+            Authentication auth,
+            @RequestBody Map<String, Object> body
+    ) {
+        Long teamId = body.get("teamId") != null ? ((Number) body.get("teamId")).longValue() : null;
+        Long eventRegistrationId = body.get("eventRegistrationId") != null ? ((Number) body.get("eventRegistrationId")).longValue() : null;
+        Long newPackageId = body.get("newPackageId") != null ? ((Number) body.get("newPackageId")).longValue() : null;
+        if (teamId == null || eventRegistrationId == null || newPackageId == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "teamId, eventRegistrationId, and newPackageId are required"));
+        }
+        try {
+            Map<String, String> result = paymentService.createPackageUpgradeCheckout(
+                    auth.getName(), teamId, eventRegistrationId, newPackageId);
+            return ResponseEntity.ok(result);
+        } catch (StripeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", "Payment service error: " + e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
      * Create checkout session for Player paying own event entry.
      */
     @PostMapping("/checkout/player-event")

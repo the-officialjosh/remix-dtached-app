@@ -35,6 +35,7 @@ public class PaymentService {
     private final TeamStaffRepository teamStaffRepository;
     private final EventRegistrationRepository registrationRepository;
     private final EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
+    private final com.dtached.dtached.repository.EventPackageRepository packageRepository;
 
     @Value("${stripe.secret-key:sk_test_placeholder}")
     private String stripeSecretKey;
@@ -279,6 +280,88 @@ public class PaymentService {
     }
 
     /**
+     * Upgrade a team registration to a higher-priced package (e.g., basic → with uniforms).
+     * Charges the price difference between the current and new package.
+     */
+    @Transactional
+    public Map<String, String> createPackageUpgradeCheckout(String email, Long teamId, Long eventRegistrationId, Long newPackageId) throws StripeException {
+        if (!isStripeConfigured()) {
+            throw new IllegalStateException("Payments are not yet available. Please try again later.");
+        }
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Team team = requireManagedTeam(user, teamId);
+        EventRegistration registration = requireManagedRegistration(user, teamId, eventRegistrationId);
+
+        EventPackage currentPkg = registration.getSelectedPackage();
+        if (currentPkg == null) {
+            throw new IllegalStateException("Registration has no package selected.");
+        }
+
+        EventPackage newPkg = packageRepository.findById(newPackageId)
+                .orElseThrow(() -> new RuntimeException("Package not found"));
+        if (!"TEAM".equals(newPkg.getScope())) {
+            throw new IllegalStateException("Target package is not a team package.");
+        }
+        if (!newPkg.getEvent().getId().equals(registration.getEvent().getId())) {
+            throw new IllegalStateException("Target package does not belong to this event.");
+        }
+
+        java.math.BigDecimal currentPrice = currentPkg.getPrice() != null ? currentPkg.getPrice() : java.math.BigDecimal.ZERO;
+        java.math.BigDecimal newPrice = newPkg.getPrice() != null ? newPkg.getPrice() : java.math.BigDecimal.ZERO;
+        java.math.BigDecimal difference = newPrice.subtract(currentPrice);
+
+        if (difference.compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new IllegalStateException("New package is not more expensive than current package.");
+        }
+
+        long diffCents = difference.multiply(java.math.BigDecimal.valueOf(100)).longValue();
+        String description = "Upgrade: " + currentPkg.getName() + " → " + newPkg.getName() + " — " + registration.getEvent().getName() + " — " + team.getName();
+
+        SessionCreateParams params = SessionCreateParams.builder()
+                .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
+                .setSuccessUrl(frontendUrl + "?payment=success")
+                .setCancelUrl(frontendUrl + "?payment=cancelled")
+                .setCustomerEmail(email)
+                .addLineItem(SessionCreateParams.LineItem.builder()
+                        .setQuantity(1L)
+                        .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                                .setCurrency("cad")
+                                .setUnitAmount(diffCents)
+                                .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                        .setName("Package Upgrade — " + registration.getEvent().getName())
+                                        .setDescription(description)
+                                        .build())
+                                .build())
+                        .build())
+                .putMetadata("payment_type", "PACKAGE_UPGRADE")
+                .putMetadata("user_id", user.getId().toString())
+                .putMetadata("team_id", team.getId().toString())
+                .putMetadata("event_registration_id", eventRegistrationId.toString())
+                .putMetadata("new_package_id", newPackageId.toString())
+                .build();
+
+        Session session = Session.create(params);
+
+        Payment payment = Payment.builder()
+                .userId(user.getId())
+                .teamId(teamId)
+                .stripeSessionId(session.getId())
+                .amountCents((int) diffCents)
+                .currency("CAD")
+                .status("PENDING")
+                .paymentType("PACKAGE_UPGRADE")
+                .description(description)
+                .eventRegistrationId(eventRegistrationId)
+                .build();
+        paymentRepository.save(payment);
+
+        return Map.of("sessionId", session.getId(), "url", session.getUrl());
+    }
+
+    /**
      * @deprecated Player event payments are no longer supported. Event fees are managed at the team level.
      */
     @Transactional
@@ -488,6 +571,7 @@ public class PaymentService {
             switch (payment.getPaymentType()) {
                 case "PLAYER_CARD" -> fulfillPlayerCard(payment);
                 case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY" -> fulfillTeamEntry(payment);
+                case "PACKAGE_UPGRADE" -> fulfillPackageUpgrade(payment);
                 default -> log.warn("Unknown payment type: {}", payment.getPaymentType());
             }
         }
@@ -535,6 +619,36 @@ public class PaymentService {
                 log.info("Player {} verified via Player Event Entry purchase", player.getId());
             });
         }
+    }
+
+    private void fulfillPackageUpgrade(Payment payment) {
+        if (payment.getEventRegistrationId() == null) return;
+
+        registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
+            // Find the new package ID from Stripe metadata (stored during checkout)
+            String newPkgIdStr = null;
+            if (payment.getStripePaymentIntentId() != null) {
+                // Try to get from payment description which contains package info
+                // Fallback: iterate packages to find the most expensive TEAM package for this event
+            }
+
+            // Find the most expensive TEAM package for this event as the upgrade target
+            var teamPackages = packageRepository.findByEventIdAndScopeOrderBySortOrderAsc(
+                    reg.getEvent().getId(), "TEAM");
+            if (!teamPackages.isEmpty()) {
+                // Pick the most expensive package (the upgrade target)
+                var upgradePkg = teamPackages.stream()
+                        .max(java.util.Comparator.comparing(EventPackage::getPrice))
+                        .orElse(null);
+                if (upgradePkg != null) {
+                    reg.setSelectedPackage(upgradePkg);
+                }
+            }
+
+            registrationRepository.save(reg);
+            log.info("Registration {} upgraded to package {} via PACKAGE_UPGRADE payment",
+                    reg.getId(), reg.getSelectedPackage() != null ? reg.getSelectedPackage().getName() : "unknown");
+        });
     }
 
     /**

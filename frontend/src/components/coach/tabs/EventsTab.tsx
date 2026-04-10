@@ -132,6 +132,15 @@ export default function EventsTab({ team }: { team: Team }) {
 
   const selectedPackage = teamPackages.find(p => p.id === selectedPackageId);
 
+  // Load team packages when viewing an event
+  useEffect(() => {
+    if (!activeEvent?.id) return;
+    fetch(`${API}/events/${activeEvent.id}/packages/team`)
+      .then(r => r.ok ? r.json() : [])
+      .then(setTeamPackages)
+      .catch(() => setTeamPackages([]));
+  }, [activeEvent?.id]);
+
   const handleRegister = async () => {
     if (!token || !team?.id || !activeEvent?.id) return;
     try {
@@ -306,7 +315,7 @@ export default function EventsTab({ team }: { team: Team }) {
                   <InfoRow label="Status" value={reg?.status || 'PENDING'} />
                 </div>
 
-                {unpaid > 0 && (
+                {!fullyPaid && (
                   <button
                     onClick={async () => {
                       if (!token || !team?.id || !reg?.id) return;
@@ -314,7 +323,7 @@ export default function EventsTab({ team }: { team: Team }) {
                         const res = await fetch(`${API}/payments/checkout/team-entry`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                          body: JSON.stringify({ teamId: team.id, eventRegistrationId: reg.id, slotsToPay: unpaid }),
+                          body: JSON.stringify({ teamId: team.id, eventRegistrationId: reg.id }),
                         });
                         const data = await res.json();
                         if (data.url) window.location.href = data.url;
@@ -323,9 +332,36 @@ export default function EventsTab({ team }: { team: Team }) {
                     }}
                     className="w-full py-3 rounded-xl text-xs font-black uppercase tracking-widest bg-yellow-500 text-black hover:bg-yellow-400 flex items-center justify-center gap-2 transition-all"
                   >
-                    <DollarSign className="w-4 h-4" /> Pay for {unpaid} Slot{unpaid > 1 ? 's' : ''} {activeEvent.entryFee ? `($${(unpaid * activeEvent.entryFee).toFixed(2)})` : ''}
+                    <DollarSign className="w-4 h-4" /> Pay Team Entry {reg?.packagePrice ? `($${reg.packagePrice.toFixed(2)})` : ''}
                   </button>
                 )}
+
+                {/* Upgrade package button — show if team has a cheaper package and there's a more expensive one */}
+                {fullyPaid && reg?.packageId && teamPackages.length > 0 && (() => {
+                  const higherPkg = teamPackages.find(p => p.price && reg.packagePrice && p.price > reg.packagePrice);
+                  if (!higherPkg) return null;
+                  const diff = (higherPkg.price || 0) - (reg.packagePrice || 0);
+                  return (
+                    <button
+                      onClick={async () => {
+                        if (!token || !team?.id || !reg?.id) return;
+                        try {
+                          const res = await fetch(`${API}/payments/checkout/upgrade-package`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                            body: JSON.stringify({ teamId: team.id, eventRegistrationId: reg.id, newPackageId: higherPkg.id }),
+                          });
+                          const data = await res.json();
+                          if (data.url) window.location.href = data.url;
+                          else setRegError(data.error || 'Upgrade unavailable');
+                        } catch { setRegError('Failed to start upgrade checkout'); }
+                      }}
+                      className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-green-500/10 text-green-400 hover:bg-green-500/20 border border-green-500/20 flex items-center justify-center gap-2 transition-all"
+                    >
+                      <ArrowRight className="w-4 h-4" /> Upgrade to {higherPkg.name} (+${diff.toFixed(2)})
+                    </button>
+                  );
+                })()}
 
                 <button
                   onClick={() => openEditRegistration(activeEvent)}
