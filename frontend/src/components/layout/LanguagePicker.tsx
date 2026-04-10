@@ -1,14 +1,17 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useTheme } from '../../lib/ThemeContext';
+import { useAuth } from '../../lib/AuthContext';
 import { cn } from '../../lib/utils';
 import { Sun, Moon } from 'lucide-react';
 
 export default function LanguagePicker() {
   const { language, setLanguage, hasChosen, setHasChosen, t } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
+  const { isAuthenticated } = useAuth();
 
-  if (hasChosen) return null;
+  // Only show after user is logged in and hasn't chosen yet
+  if (hasChosen || !isAuthenticated) return null;
 
   return (
     <AnimatePresence>
