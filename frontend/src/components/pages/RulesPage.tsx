@@ -636,6 +636,25 @@ const ruleSections: RuleSection[] = [
       },
     ],
   },
+  {
+    id: 'documents',
+    title: { fr: 'DOCUMENTS REQUIS & IDENTIFICATION', en: 'REQUIRED DOCUMENTS & IDENTIFICATION' },
+    icon: Shield,
+    groups: [
+      {
+        items: [
+          {
+            fr: 'Une piece d\'identite officielle avec photo delivree par le gouvernement est requise a l\'enregistrement pour verifier l\'age de chaque participant.',
+            en: 'A valid government-issued photo ID is required at check-in to verify the age of every participant.',
+          },
+          {
+            fr: 'La decharge medicale doit etre signee avant la participation. Disponible dans les parametres du joueur.',
+            en: 'The medical waiver must be signed before participation. Available in player settings.',
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 export default function RulesPage() {
