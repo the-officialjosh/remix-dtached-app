@@ -1426,6 +1426,15 @@ function SettingsTab({ player, token, onRefresh, onNavigate }: { player: Player;
               </div>
             </div>
           </div>
+
+          {/* Save reminder when photos changed */}
+          {((photoPreview !== (player?.photo || player?.photoUrl || user?.photoUrl || null)) ||
+            (playerPhotoPreview !== (player?.playerPhotoUrl || null))) && (
+            <div className="flex items-center gap-3 p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-xs text-amber-400">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <p>Photo uploaded — scroll down and hit <span className="font-black">Save All Settings</span> to apply.</p>
+            </div>
+          )}
         </section>
 
         {/* ─── Section: Account ─── */}
