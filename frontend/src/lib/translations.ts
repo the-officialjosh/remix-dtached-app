@@ -278,7 +278,6 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'rules.title': { fr: 'Compétition, plaisir et respect', en: 'Compete, Fun & Respect' },
   'rules.subtitle': { fr: 'Règles officielles pour le jeu, la conduite, l’admissibilité et les opérations de l’événement.', en: 'Official event rules for gameplay, conduct, eligibility, and event operations.' },
   'rules.key_rules': { fr: '3 règles clés', en: '3 key rules' },
-  'rules.official_note': { fr: 'Texte officiel affiché tel que fourni par l’organisation.', en: 'Official text shown as provided by the organizers.' },
   'rules.jump_to': { fr: 'Accès rapide', en: 'Quick jump' },
 
   // ─── Common / Shared ───

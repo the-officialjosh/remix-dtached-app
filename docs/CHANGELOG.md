@@ -19,6 +19,7 @@ All notable changes to **Dtached** are documented here. This changelog is user-f
 - **Release checks** — Frontend lint and type validation are passing again, making broken UI contracts easier to catch before deployment.
 - **Coach registration flow** — Team event registration now keeps division, slot, and player assignment data aligned with the payment flow used after sign-up.
 - **Rules page** — Added a Rules & Regulations page to the site navigation so players, coaches, and families can review the event rulebook before game day.
+- **Rules page localization** — The full rules page now switches between French and English, and the extra organizer note badge has been removed for a cleaner presentation.
 
 ## [v1.1.0] — 2026-03-17
 
