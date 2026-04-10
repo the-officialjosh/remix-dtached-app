@@ -312,11 +312,13 @@ export interface EventRegistration {
   paidSlots?: number;
   unpaidSlots?: number;
   entryFee?: number;
+  packageId?: number;
+  packageName?: string;
+  packagePrice?: number;
   status?: string;
   paymentStatus?: string;
   registeredVia?: string;
   divisionName?: string;
-  packageName?: string;
   userName?: string;
   coveredPlayers?: number[];
   assignedPlayers?: number[];
@@ -351,6 +353,7 @@ export interface EventPackage {
   price?: number;
   priceCents?: number;
   includes?: string;
+  scope?: 'TEAM' | 'PLAYER';
   maxSlots?: number;
   active?: boolean;
   isDefault?: boolean;

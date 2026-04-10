@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface EventPackageRepository extends JpaRepository<EventPackage, Long> {
     List<EventPackage> findByEventIdOrderBySortOrderAsc(Long eventId);
+    List<EventPackage> findByEventIdAndScopeOrderBySortOrderAsc(Long eventId, String scope);
 }

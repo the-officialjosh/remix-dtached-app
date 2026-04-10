@@ -33,9 +33,17 @@ public class EventRegistration {
     @JoinColumn(name = "payment_id")
     private Payment payment;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "package_id")
+    private EventPackage selectedPackage;
+
     @Column(nullable = false)
     @Builder.Default
     private String status = "PENDING";
+
+    @Column(name = "payment_status", nullable = false)
+    @Builder.Default
+    private String paymentStatus = "UNPAID";
 
     @Column(name = "roster_locked")
     @Builder.Default

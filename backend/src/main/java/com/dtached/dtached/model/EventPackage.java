@@ -36,6 +36,10 @@ public class EventPackage {
 
     private String includes;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private String scope = "PLAYER";
+
     @Column(name = "is_default")
     @Builder.Default
     private Boolean isDefault = false;

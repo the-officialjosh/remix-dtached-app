@@ -174,7 +174,7 @@ class PaymentServiceTest {
         when(teamStaffRepository.findByUserIdAndTeamId(7L, 1L)).thenReturn(Optional.empty());
 
         assertThrows(AccessDeniedException.class,
-                () -> paymentService.createTeamEntryCheckout("coach@test.com", 1L, 5L, 1));
+                () -> paymentService.createTeamEntryCheckout("coach@test.com", 1L, 5L));
     }
 
     @Test
@@ -197,26 +197,11 @@ class PaymentServiceTest {
                 .build();
 
         when(registrationRepository.findById(9L)).thenReturn(Optional.of(registration));
-        when(eventRegistrationPlayerRepository.findByEventRegistrationId(9L)).thenReturn(List.of(
-                EventRegistrationPlayer.builder()
-                        .eventRegistration(registration)
-                        .player(coveredPlayer)
-                        .cardCoveragePurchased(true)
-                        .build(),
-                EventRegistrationPlayer.builder()
-                        .eventRegistration(registration)
-                        .player(uncoveredPlayer)
-                        .cardCoveragePurchased(false)
-                        .build()
-        ));
 
         ReflectionTestUtils.invokeMethod(paymentService, "fulfillTeamEntry", payment);
 
-        assertEquals(2, registration.getPaidSlots());
-        assertTrue(Boolean.TRUE.equals(coveredPlayer.getIsVerified()));
-        assertFalse(Boolean.TRUE.equals(uncoveredPlayer.getIsVerified()));
+        assertEquals("PAID", registration.getPaymentStatus());
+        assertEquals("CONFIRMED", registration.getStatus());
         verify(registrationRepository).save(registration);
-        verify(playerRepository).save(coveredPlayer);
-        verify(playerRepository, never()).save(uncoveredPlayer);
     }
 }

@@ -79,7 +79,7 @@ public class PaymentController {
 
     /**
      * Create checkout session for Team Tournament Entry.
-     * Now slot-aware: accepts eventRegistrationId and optional slotsToPay.
+     * Uses flat package pricing — no more per-slot math.
      */
     @PostMapping("/checkout/team-entry")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
@@ -94,11 +94,9 @@ public class PaymentController {
         }
         Long eventRegistrationId = body.get("eventRegistrationId") != null
                 ? ((Number) body.get("eventRegistrationId")).longValue() : null;
-        Integer slotsToPay = body.get("slotsToPay") != null
-                ? ((Number) body.get("slotsToPay")).intValue() : null;
         try {
             Map<String, String> result = paymentService.createTeamEntryCheckout(
-                    auth.getName(), teamId, eventRegistrationId, slotsToPay);
+                    auth.getName(), teamId, eventRegistrationId);
             return ResponseEntity.ok(result);
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)

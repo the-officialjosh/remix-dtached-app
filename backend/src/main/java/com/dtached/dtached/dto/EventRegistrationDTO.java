@@ -21,6 +21,10 @@ public class EventRegistrationDTO {
     private Integer purchasedSlots;
     private Integer paidSlots;
     private BigDecimal entryFee;
+    private Long packageId;
+    private String packageName;
+    private BigDecimal packagePrice;
+    private String paymentStatus;
     private String notes;
     private String registeredAt;
     private List<Long> assignedPlayers;

@@ -306,11 +306,8 @@ export default function PaymentsTab({ team }: { team: Team }) {
                 {registrations.length > 0 ? (
                   <div className="space-y-3">
                     {registrations.map((reg: EventRegistration) => {
-                      const purchased = reg.purchasedSlots || 0;
-                      const paid = reg.paidSlots || 0;
-                      const unpaid = purchased - paid;
-                      const fullyPaid = unpaid <= 0;
-                      const eventEntryFee = reg.entryFee || 0;
+                      const fullyPaid = reg.paymentStatus === 'PAID' || (reg.paidSlots || 0) >= (reg.purchasedSlots || 0) && (reg.purchasedSlots || 0) > 0;
+                      const packagePrice = reg.packagePrice || reg.entryFee || 0;
                       const isSelected = selectedEventEntries.has(reg.id);
 
                       return (
@@ -318,7 +315,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-3">
                               {!fullyPaid && (
-                                <button onClick={() => toggleEventEntry(reg.id, unpaid)} className="mt-0.5 text-zinc-400 hover:text-white transition-colors">
+                                <button onClick={() => toggleEventEntry(reg.id, 1)} className="mt-0.5 text-zinc-400 hover:text-white transition-colors">
                                   {isSelected ? (
                                     <CheckSquare className="w-4 h-4 text-yellow-500" />
                                   ) : (
@@ -329,8 +326,8 @@ export default function PaymentsTab({ team }: { team: Team }) {
                               <div>
                                 <p className="text-sm font-bold text-white">{reg.eventName || 'Event'}</p>
                                 <p className="text-xs text-zinc-400 mt-0.5">
-                                  {purchased} slot{purchased !== 1 ? 's' : ''} purchased · {paid} paid
-                                  {fullyPaid ? ' · All paid ✓' : ` · ${unpaid} unpaid`}
+                                  {reg.packageName ? `${reg.packageName} — $${packagePrice.toFixed(2)}` : `$${packagePrice.toFixed(2)}`}
+                                  {fullyPaid ? ' · Paid ✓' : ' · Payment required'}
                                 </p>
                               </div>
                             </div>
@@ -339,7 +336,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                             </span>
                           </div>
 
-                          {unpaid > 0 && !isSelected && (
+                          {!fullyPaid && !isSelected && (
                             <button
                               onClick={async () => {
                                 if (!token || !team?.id) return;
@@ -349,7 +346,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                                   const res = await fetch(`${API}/payments/checkout/team-entry`, {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                                    body: JSON.stringify({ teamId: team.id, eventRegistrationId: reg.id, slotsToPay: unpaid }),
+                                    body: JSON.stringify({ teamId: team.id, eventRegistrationId: reg.id }),
                                   });
                                   const data = await res.json().catch(() => ({}));
                                   if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
@@ -363,7 +360,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                               disabled={checkoutLoading}
                               className="w-full py-2.5 bg-zinc-700 text-zinc-300 text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-zinc-600 disabled:opacity-60"
                             >
-                              {checkoutLoading ? 'Starting...' : `Pay Individually ($${(unpaid * eventEntryFee).toFixed(2)})`}
+                              {checkoutLoading ? 'Starting...' : `Pay Team Entry ($${packagePrice.toFixed(2)})`}
                             </button>
                           )}
                         </div>
