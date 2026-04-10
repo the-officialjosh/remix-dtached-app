@@ -31,6 +31,10 @@ export default function OnboardingOverlay() {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [activePlacement, setActivePlacement] = useState(currentStepDef?.placement || 'bottom');
 
+  // Only show onboarding on the dashboard page
+  const path = typeof window !== 'undefined' ? window.location.pathname : '';
+  if (path !== '/dashboard' && path !== '/') return null;
+
   // ─── Scroll lock — prevent background scroll while tour is active ───
   useEffect(() => {
     if (isActive || showWelcome) {

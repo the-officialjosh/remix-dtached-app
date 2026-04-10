@@ -129,6 +129,10 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   useEffect(() => {
     if (!userId || !userRole || welcomeTriggered.current === userRole) return;
 
+    // Only show onboarding on the dashboard page
+    const path = window.location.pathname;
+    if (path !== '/dashboard' && path !== '/') return;
+
     const shouldShow =
       state.status === 'never_started' ||
       (!state.tourVersion || state.tourVersion < TOUR_VERSION);
