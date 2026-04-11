@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw, Download, ClipboardList, Heart, ArrowRightLeft } from 'lucide-react';
+import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw, Download, ClipboardList, Heart, ArrowRightLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
 import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
 import { api } from '../../lib/apiService';
@@ -243,21 +244,48 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     <div className="space-y-6">
       {ToastOverlay}
 
-      {/* Section toggle */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Teams</h3>
-        <div className="overflow-x-auto">
-          <div className="flex gap-1 bg-zinc-800 p-1 rounded-xl flex-nowrap whitespace-nowrap">
+      {/* Section toggle — premium sub-tab bar */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
+            <Trophy className="w-5 h-5 text-yellow-500" />
+          </div>
+          <div>
+            <h3 className="text-xl font-black text-white uppercase tracking-tighter">Teams</h3>
+            <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Manage teams, approvals & roster</p>
+          </div>
+        </div>
+        <div className="overflow-x-auto scrollbar-none">
+          <div className="flex gap-1.5 bg-zinc-900/60 backdrop-blur-sm p-1.5 rounded-2xl border border-zinc-800/50 flex-nowrap whitespace-nowrap">
             {[
-              { key: 'teams' as Section, label: 'Manage', icon: Trophy },
-              { key: 'requests' as Section, label: `Team Requests${pendingOnboard ? ` (${pendingOnboard})` : ''}`, icon: ClipboardCheck },
-              { key: 'applications' as Section, label: `Coach Apps${pendingApps ? ` (${pendingApps})` : ''}`, icon: Shield },
-              { key: 'approvals' as Section, label: 'Approvals', icon: ClipboardList },
-              { key: 'matches' as Section, label: 'Interest Log', icon: Heart },
-              { key: 'movements' as Section, label: 'Movements', icon: ArrowRightLeft },
+              { key: 'teams' as Section, label: 'Manage', icon: Trophy, badge: 0 },
+              { key: 'requests' as Section, label: 'Requests', icon: ClipboardCheck, badge: pendingOnboard },
+              { key: 'applications' as Section, label: 'Coach Apps', icon: Shield, badge: pendingApps },
+              { key: 'approvals' as Section, label: 'Approvals', icon: ClipboardList, badge: 0 },
+              { key: 'matches' as Section, label: 'Interest', icon: Heart, badge: 0 },
+              { key: 'movements' as Section, label: 'Movements', icon: ArrowRightLeft, badge: 0 },
             ].map(s => (
-              <button key={s.key} onClick={() => setSection(s.key)} data-section={s.key} className={cn("flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all", section === s.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>
-                <s.icon className="w-3 h-3" /> {s.label}
+              <button
+                key={s.key}
+                onClick={() => setSection(s.key)}
+                data-section={s.key}
+                className={cn(
+                  "relative flex items-center gap-2 px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider rounded-xl transition-all duration-200",
+                  section === s.key
+                    ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20'
+                    : 'text-zinc-500 hover:text-white hover:bg-zinc-800/60'
+                )}
+              >
+                <s.icon className="w-3.5 h-3.5" />
+                {s.label}
+                {s.badge > 0 && (
+                  <span className={cn(
+                    "min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[9px] font-black",
+                    section === s.key ? 'bg-black/20 text-black' : 'bg-yellow-500/15 text-yellow-500'
+                  )}>
+                    {s.badge}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -267,21 +295,23 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
       {/* ═══════ TEAMS MANAGE ═══════ */}
       {section === 'teams' && (
         <div className="space-y-6">
-          {/* Provision button + Export */}
-          <div className="flex justify-end gap-2">
-            <button onClick={() => api.admin.exportTeams()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg transition-colors"><Download className="w-3.5 h-3.5" /> Export CSV</button>
-            <button onClick={() => { setShowProvForm(!showProvForm); setProvisionResult(null); }} className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 transition-all">
+          {/* Provision button + Export — premium action bar */}
+          <div className="flex justify-end gap-3">
+            <button onClick={() => api.admin.exportTeams()} className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-zinc-400 bg-zinc-900/60 hover:text-white hover:bg-zinc-800/80 border border-zinc-800/50 hover:border-zinc-700 rounded-xl transition-all group">
+              <Download className="w-3.5 h-3.5 text-zinc-600 group-hover:text-yellow-500 transition-colors" /> Export CSV
+            </button>
+            <button onClick={() => { setShowProvForm(!showProvForm); setProvisionResult(null); }} className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all">
               {showProvForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              {showProvForm ? 'Cancel' : 'Provision New Team'}
+              {showProvForm ? 'Cancel' : 'Provision Team'}
             </button>
           </div>
 
           {/* Provision Success */}
           {provisionResult && (
-            <div className="bg-green-500/10 border border-green-500/20 rounded-2xl p-8 space-y-6">
+            <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="bg-gradient-to-br from-green-500/10 to-emerald-600/5 border border-green-500/20 rounded-2xl p-8 space-y-6 shadow-xl shadow-green-500/5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 bg-green-500/20 rounded-xl"><Check className="w-6 h-6 text-green-400"/></div>
+                  <div className="p-3 bg-green-500/15 rounded-xl border border-green-500/20"><Sparkles className="w-6 h-6 text-green-400"/></div>
                   <div>
                     <h4 className="text-xl font-black text-green-400 uppercase italic">Team Provisioned</h4>
                     <p className="text-sm text-green-400/80">Team <strong className="text-white">{provisionResult.teamName}</strong> is now live.</p>
@@ -310,13 +340,13 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                   )}
                 </div>
               </div>
-              <button onClick={copyCredentials} className="flex items-center gap-2 px-4 py-3 bg-yellow-500 text-black text-xs font-bold uppercase rounded-xl hover:bg-yellow-400 w-full justify-center"><Copy className="w-4 h-4" /> Copy All Details</button>
-            </div>
+              <button onClick={copyCredentials} className="flex items-center gap-2 px-5 py-3.5 bg-yellow-500 text-black text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 w-full justify-center transition-all"><Copy className="w-4 h-4" /> Copy All Details</button>
+            </motion.div>
           )}
 
           {/* Provision Form — simplified to 3 fields */}
           {showProvForm && !provisionResult && (
-            <form onSubmit={submitProvisioning} className="bg-zinc-800/80 border border-zinc-700 rounded-2xl p-6 space-y-6">
+            <motion.form initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} onSubmit={submitProvisioning} className="bg-zinc-900/60 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-6">
               <div>
                 <h4 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-4 flex items-center gap-2"><Trophy className="w-3.5 h-3.5" /> Provision New Team</h4>
                 <p className="text-zinc-500 text-xs mb-4">Enter team name, city, and head coach email. The coach will receive the team tag to complete setup.</p>
@@ -339,8 +369,8 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                   </div>
                 </div>
               </div>
-              <button disabled={submitting} type="submit" className="w-full bg-yellow-500 text-black font-black uppercase tracking-widest py-4 rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all">{submitting ? 'Provisioning...' : 'Provision Team'}</button>
-            </form>
+              <button disabled={submitting} type="submit" className="w-full bg-yellow-500 text-black font-black uppercase tracking-widest py-4 rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 disabled:opacity-50 transition-all">{submitting ? 'Provisioning...' : 'Provision Team'}</button>
+            </motion.form>
           )}
 
           {/* Edit Team Form */}
@@ -370,57 +400,101 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
           {/* Team Cards */}
           {!showProvForm && !provisionResult && !editingTeam && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {adminTeams.map((team: Team) => (
-                <div key={team.id} className="bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800 group">
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <p className="text-white font-bold">{team.name}</p>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold">{team.type || '7V7'} • {team.division} • {team.city || 'No City'}{team.provinceState ? `, ${team.provinceState}` : ''}</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {statusIcon(team.status)}
-                      <span className={cn("text-[9px] font-black uppercase", approvalStatusTextColor(team.status))}>{team.status || 'PENDING'}</span>
-                    </div>
-                  </div>
-                  {team.teamTag && <p className="text-[10px] text-yellow-500/80 font-mono mb-0.5">Tag: {team.teamTag}</p>}
-                  {team.inviteCode && <p className="text-[10px] text-zinc-600 font-mono mb-1">Invite: {team.inviteCode}</p>}
-                  {team.coachName && <p className="text-[10px] text-zinc-500 mb-1">Coach: {team.coachName}</p>}
-                  {(!team.status || team.status === 'PENDING') && (
-                    <div className="flex gap-2 mt-2">
-                      <button onClick={() => handleApprove(team.id)} className="flex-1 py-1.5 bg-green-500/10 text-green-500 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20">Approve</button>
-                      <button onClick={() => handleReject(team.id)} className="flex-1 py-1.5 bg-red-500/10 text-red-500 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20">Reject</button>
-                    </div>
+              {adminTeams.map((team: Team, i: number) => {
+                const statusColor = team.status === 'APPROVED' ? 'border-l-emerald-500' : team.status === 'REJECTED' ? 'border-l-red-500' : 'border-l-yellow-500';
+                return (
+                <motion.div
+                  key={team.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.04 }}
+                  className={cn(
+                    "relative bg-zinc-900/40 backdrop-blur-sm rounded-2xl border border-zinc-800/50 overflow-hidden group",
+                    "hover:border-zinc-700/60 hover:shadow-xl hover:shadow-black/20 transition-all duration-300",
+                    "border-l-[3px]", statusColor
                   )}
-                  <div className="flex gap-1 mt-2">
-                    <button onClick={() => setEditingTeam(team)} className="flex-1 p-2 text-zinc-500 hover:text-yellow-500 flex items-center justify-center gap-1 text-[10px] uppercase font-bold"><Edit2 className="w-3 h-3" /> Edit</button>
-                    <button onClick={() => toggleStaff(team.id)} className="flex-1 p-2 text-zinc-500 hover:text-blue-400 flex items-center justify-center gap-1 text-[10px] uppercase font-bold">
+                >
+                  <div className="p-5 space-y-3">
+                    {/* Header */}
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className="text-white font-black text-sm">{team.name}</p>
+                        <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-0.5">{team.type || '7V7'} • {team.city || 'No City'}{team.provinceState ? `, ${team.provinceState}` : ''}</p>
+                      </div>
+                      <span className={cn("px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-wider", approvalStatusClasses(team.status))}>{team.status || 'PENDING'}</span>
+                    </div>
+
+                    {/* Credentials */}
+                    <div className="space-y-1.5">
+                      {team.teamTag && (
+                        <div className="flex items-center gap-2 bg-zinc-800/40 px-3 py-1.5 rounded-lg">
+                          <span className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Tag</span>
+                          <span className="text-[11px] text-yellow-500 font-mono font-bold ml-auto">{team.teamTag}</span>
+                        </div>
+                      )}
+                      {team.inviteCode && (
+                        <div className="flex items-center gap-2 bg-zinc-800/40 px-3 py-1.5 rounded-lg">
+                          <span className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Invite</span>
+                          <span className="text-[11px] text-zinc-400 font-mono ml-auto">{team.inviteCode}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Coach */}
+                    {team.coachName && (
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[9px] font-black text-zinc-500">
+                          {team.coachName[0]}
+                        </div>
+                        <span className="text-[10px] text-zinc-400 font-bold">{team.coachName}</span>
+                      </div>
+                    )}
+
+                    {/* Approve/Reject for pending */}
+                    {(!team.status || team.status === 'PENDING') && (
+                      <div className="flex gap-2 pt-1">
+                        <button onClick={() => handleApprove(team.id)} className="flex-1 py-2 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-xl hover:bg-emerald-500/20 border border-emerald-500/10 transition-all">Approve</button>
+                        <button onClick={() => handleReject(team.id)} className="flex-1 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-xl hover:bg-red-500/20 border border-red-500/10 transition-all">Reject</button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action bar */}
+                  <div className="flex border-t border-zinc-800/40">
+                    <button onClick={() => setEditingTeam(team)} className="flex-1 py-2.5 text-zinc-600 hover:text-yellow-500 hover:bg-zinc-800/30 flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold transition-all"><Edit2 className="w-3 h-3" /> Edit</button>
+                    <div className="w-px bg-zinc-800/40" />
+                    <button onClick={() => toggleStaff(team.id)} className="flex-1 py-2.5 text-zinc-600 hover:text-blue-400 hover:bg-zinc-800/30 flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold transition-all">
                       <Users className="w-3 h-3" /> Staff {expandedTeamId === team.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </button>
                     {team.status === 'APPROVED' && (
-                      <button onClick={() => resendProvisioningEmail(team.id)} className="p-2 text-zinc-500 hover:text-green-400 flex items-center justify-center gap-1 text-[10px] uppercase font-bold" title="Resend provisioning email to head coach">
-                        <Mail className="w-3 h-3" /> Resend
-                      </button>
+                      <>
+                        <div className="w-px bg-zinc-800/40" />
+                        <button onClick={() => resendProvisioningEmail(team.id)} className="py-2.5 px-3 text-zinc-600 hover:text-emerald-400 hover:bg-zinc-800/30 flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold transition-all" title="Resend provisioning email">
+                          <Mail className="w-3 h-3" />
+                        </button>
+                      </>
                     )}
-                    <button onClick={() => deleteTeam(team.id)} className="p-2 text-zinc-500 hover:text-red-400 flex items-center justify-center text-[10px] uppercase font-bold"><Trash2 className="w-3 h-3" /></button>
+                    <div className="w-px bg-zinc-800/40" />
+                    <button onClick={() => deleteTeam(team.id)} className="py-2.5 px-3 text-zinc-600 hover:text-red-400 hover:bg-zinc-800/30 flex items-center justify-center transition-all"><Trash2 className="w-3 h-3" /></button>
                   </div>
 
                   {/* Staff inspection panel */}
                   {expandedTeamId === team.id && (
-                    <div className="mt-3 pt-3 border-t border-zinc-800 space-y-2">
+                    <div className="px-5 pb-4 pt-2 border-t border-zinc-800/30 space-y-2">
                       {staffLoading ? (
                         <div className="flex justify-center py-3"><div className="w-4 h-4 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
                       ) : teamStaff.length === 0 ? (
-                        <p className="text-[10px] text-zinc-600 text-center py-2">No staff on this team.</p>
+                        <p className="text-[10px] text-zinc-600 text-center py-3">No staff on this team.</p>
                       ) : (
                         teamStaff.map((s: TeamStaffMember) => {
                           const rc = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
                           return (
-                            <div key={s.id} className="flex items-center justify-between bg-zinc-900/50 px-3 py-2 rounded-xl">
+                            <div key={s.id} className="flex items-center justify-between bg-zinc-800/30 px-3 py-2.5 rounded-xl border border-zinc-800/30">
                               <div>
                                 <p className="text-xs text-white font-bold">{s.firstName} {s.lastName}</p>
-                                <p className="text-[9px] text-zinc-500">{s.email} • <span className={`font-bold uppercase ${rc}`}>{formatStaffRole(s.role)}</span></p>
+                                <p className="text-[9px] text-zinc-500">{s.email} · <span className={`font-bold uppercase ${rc}`}>{formatStaffRole(s.role)}</span></p>
                               </div>
-                              <button onClick={() => removeStaff(team.id, s.id)} className="px-2 py-1 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20" title="Remove staff (admin override)">
+                              <button onClick={() => removeStaff(team.id, s.id)} className="p-1.5 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 transition-all" title="Remove staff">
                                 <Trash2 className="w-3 h-3" />
                               </button>
                             </div>
@@ -429,8 +503,9 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                       )}
                     </div>
                   )}
-                </div>
-              ))}
+                </motion.div>
+                );
+              })}
             </div>
           )}
         </div>
