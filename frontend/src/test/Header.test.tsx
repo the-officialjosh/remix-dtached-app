@@ -53,7 +53,6 @@ describe('Header', () => {
   };
 
   const defaultFlags = {
-    navLeaderboard: true,
     navStandings: true,
     navSchedule: true,
     navMedia: false,

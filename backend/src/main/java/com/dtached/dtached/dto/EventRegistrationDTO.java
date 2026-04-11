@@ -28,5 +28,4 @@ public class EventRegistrationDTO {
     private String notes;
     private String registeredAt;
     private List<Long> assignedPlayers;
-    private List<Long> coveredPlayers;
 }

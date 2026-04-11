@@ -3,7 +3,6 @@ import { API_URL as API } from './api';
 
 export interface FeatureFlags {
   /** Controls data vs "coming soon" placeholder */
-  leaderboard: boolean;
   standings: boolean;
   schedule: boolean;
   mediaGallery: boolean;
@@ -11,7 +10,6 @@ export interface FeatureFlags {
   events: boolean;
   tournamentToggle: boolean;
   /** Controls nav visibility (hidden entirely when false) */
-  navLeaderboard: boolean;
   navStandings: boolean;
   navSchedule: boolean;
   navMedia: boolean;
@@ -20,14 +18,12 @@ export interface FeatureFlags {
 }
 
 const DEFAULTS: FeatureFlags = {
-  leaderboard: false,
   standings: false,
   schedule: false,
   mediaGallery: false,
   livestream: false,
   events: true,
   tournamentToggle: false,
-  navLeaderboard: false,
   navStandings: false,
   navSchedule: false,
   navMedia: false,
@@ -46,14 +42,12 @@ export function useFeatureFlags(): FeatureFlags {
       .then(r => r.ok ? r.json() : {})
       .then((data: Record<string, boolean>) => {
         const merged: FeatureFlags = {
-          leaderboard: data.leaderboard ?? DEFAULTS.leaderboard,
           standings: data.standings ?? DEFAULTS.standings,
           schedule: data.schedule ?? DEFAULTS.schedule,
           mediaGallery: data.mediaGallery ?? DEFAULTS.mediaGallery,
           livestream: data.livestream ?? DEFAULTS.livestream,
           events: data.events ?? DEFAULTS.events,
           tournamentToggle: data.tournamentToggle ?? DEFAULTS.tournamentToggle,
-          navLeaderboard: data['nav.leaderboard'] ?? DEFAULTS.navLeaderboard,
           navStandings: data['nav.standings'] ?? DEFAULTS.navStandings,
           navSchedule: data['nav.schedule'] ?? DEFAULTS.navSchedule,
           navMedia: data['nav.media'] ?? DEFAULTS.navMedia,

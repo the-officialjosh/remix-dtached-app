@@ -306,7 +306,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                 {registrations.length > 0 ? (
                   <div className="space-y-3">
                     {registrations.map((reg: EventRegistration) => {
-                      const fullyPaid = reg.paymentStatus === 'PAID' || (reg.paidSlots || 0) >= (reg.purchasedSlots || 0) && (reg.purchasedSlots || 0) > 0;
+                      const fullyPaid = reg.paymentStatus === 'PAID';
                       const packagePrice = reg.packagePrice || reg.entryFee || 0;
                       const isSelected = selectedEventEntries.has(reg.id);
 

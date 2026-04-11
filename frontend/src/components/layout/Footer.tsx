@@ -41,7 +41,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
   const quickLinks = [
     { label: t('footer.home'), href: '/' },
     ...(flags.events ? [{ label: t('footer.events'), href: '/events' }] : []),
-    ...(flags.leaderboard ? [{ label: t('nav.leaderboard'), href: '/leaderboard' }] : []),
+    { label: t('nav.leaderboard'), href: '/leaderboard' },
     ...(flags.standings ? [{ label: t('nav.standings'), href: '/standings' }] : []),
     ...(flags.schedule ? [{ label: t('nav.schedule'), href: '/schedule' }] : []),
     { label: t('nav.dtached_store'), href: 'https://dtachedsports.com', external: true },

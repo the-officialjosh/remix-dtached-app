@@ -42,7 +42,6 @@ public interface EventMapper {
     @Mapping(source = "paymentStatus", target = "paymentStatus")
     @Mapping(target = "registeredAt", expression = "java(r.getRegisteredAt() != null ? r.getRegisteredAt().toString() : null)")
     @Mapping(target = "assignedPlayers", expression = "java(extractAssignedPlayers(r))")
-    @Mapping(target = "coveredPlayers", expression = "java(extractCoveredPlayers(r))")
     EventRegistrationDTO toRegistrationDTO(EventRegistration r);
 
     List<EventRegistrationDTO> toRegistrationDTOList(List<EventRegistration> registrations);
@@ -86,14 +85,4 @@ public interface EventMapper {
         return ids;
     }
 
-    default List<Long> extractCoveredPlayers(EventRegistration r) {
-        if (r.getRegistrationPlayers() == null) return List.of();
-        List<Long> ids = new ArrayList<>();
-        for (EventRegistrationPlayer p : r.getRegistrationPlayers()) {
-            if (Boolean.TRUE.equals(p.getCardCoveragePurchased())) {
-                ids.add(p.getPlayer().getId());
-            }
-        }
-        return ids;
-    }
 }

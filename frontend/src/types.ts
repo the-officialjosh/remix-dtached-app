@@ -223,32 +223,6 @@ export interface ProvisionResult {
   coachTempPassword?: string;
 }
 
-/** Matches DashboardStatsDTO.java */
-export interface DashboardStats {
-  totalUsers: number;
-  totalTeams: number;
-  totalPlayers: number;
-  pendingTeams: number;
-  freeAgents: number;
-  activeGames: number;
-  pendingCoachApps: number;
-  unverifiedPlayers: number;
-  totalEvents: number;
-}
-
-/** Matches PlayerSummaryDTO.java */
-export interface PlayerSummary {
-  id: number;
-  firstName?: string;
-  lastName?: string;
-  position?: string;
-  height?: string;
-  weight?: string;
-  city?: string;
-  province?: string;
-  photoUrl?: string;
-}
-
 /**
  * Player entity shape when returned raw from /admin/players.
  * Extends Player with entity-level fields not in PlayerDTO.

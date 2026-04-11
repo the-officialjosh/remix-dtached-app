@@ -74,7 +74,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
   }, [mobileMenuOpen]);
 
   const allNavItems = [
-    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy, navFlag: 'navLeaderboard' as keyof typeof flags},
+    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy},
     {id: 'standings', label: t('nav.standings'), icon: Users, navFlag: 'navStandings' as keyof typeof flags},
     {id: 'schedule', label: t('nav.schedule'), icon: Calendar, navFlag: 'navSchedule' as keyof typeof flags},
     {id: 'media', label: t('nav.media'), icon: ImageIcon, navFlag: 'navMedia' as keyof typeof flags},
