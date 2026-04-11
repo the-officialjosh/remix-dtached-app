@@ -3,7 +3,6 @@ import { Trophy, Zap, Shield, Star, Search, ArrowRight, TrendingUp, Target } fro
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
-import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import type { Player, TeamStandings } from '../../types';
 
 /** Safely access a dynamic stat key on a Player */
@@ -25,8 +24,7 @@ export default function LeaderboardPage({
   players, teams, expandedCategories, toggleCategory, onPlayerClick, onTeamClick
 }: LeaderboardPageProps) {
   const { t } = useLanguage();
-  const flags = useFeatureFlags();
-  const hasData = flags.leaderboard && players.length > 0;
+  const hasData = players.length > 0;
 
   if (!hasData) {
     const STAT_CATEGORIES = [

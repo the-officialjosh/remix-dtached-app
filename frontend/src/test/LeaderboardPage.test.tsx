@@ -43,7 +43,7 @@ describe('LeaderboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseLanguage.mockReturnValue({ t: (key: string) => key });
-    mockUseFeatureFlags.mockReturnValue({ leaderboard: true });
+    mockUseFeatureFlags.mockReturnValue({});
   });
 
   it('should show coming soon when no players', () => {
@@ -61,8 +61,8 @@ describe('LeaderboardPage', () => {
     expect(screen.getByText('leaderboard.coming_soon_desc')).toBeTruthy();
   });
 
-  it('should show coming soon when feature flag disabled', () => {
-    mockUseFeatureFlags.mockReturnValue({ leaderboard: false });
+  it('should show leaderboard data when players exist', () => {
+    mockUseFeatureFlags.mockReturnValue({});
 
     render(
       <LeaderboardPage
@@ -74,7 +74,7 @@ describe('LeaderboardPage', () => {
         onTeamClick={onTeamClick}
       />
     );
-    expect(screen.getByText('leaderboard.coming_soon')).toBeTruthy();
+    expect(screen.getByText('leaderboard.title')).toBeTruthy();
   });
 
   it('should render stat category cards in coming soon mode', () => {
