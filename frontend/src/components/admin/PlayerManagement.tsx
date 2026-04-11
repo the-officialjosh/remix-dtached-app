@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Save, Edit2, Search, Users, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, ChevronUp, Download } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, AdminPlayer } from '../../types';
 import { api } from '../../lib/apiService';
@@ -150,6 +150,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       <div className="flex justify-between items-center flex-wrap gap-3">
         <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Player Management</h3>
         <div className="flex items-center gap-2">
+          <button onClick={() => api.admin.exportPlayers()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg transition-colors"><Download className="w-3.5 h-3.5" /> Export CSV</button>
           <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{displayPlayers.length} players</span>
           <button
             onClick={() => setEditingPlayer({ firstName: '', lastName: '', number: 0, position: 'WR', team_id: null, dob: '', gender: 'Boy' })}

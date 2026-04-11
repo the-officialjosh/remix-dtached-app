@@ -90,6 +90,27 @@ async function request<T = any>(method: HttpMethod, path: string, options: Reque
   return res.json();
 }
 
+// ─── File Download Helper ──────────────────────────────────────────
+
+async function downloadFile(path: string, filename: string): Promise<void> {
+  const url = `${API_URL}${path}`;
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const res = await fetch(url, { headers });
+  if (!res.ok) throw new Error(`Export failed: HTTP ${res.status}`);
+
+  const blob = await res.blob();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
+}
+
 // ─── API Modules ───────────────────────────────────────────────────
 
 export const api = {
@@ -454,6 +475,12 @@ export const api = {
       request('PUT', `/admin/onboarding-requests/${id}/approve`),
     rejectOnboardingRequest: (id: number, body?: Record<string, unknown>) =>
       request('PUT', `/admin/onboarding-requests/${id}/reject`, { body }),
+
+    // Exports
+    exportPlayers: () => downloadFile('/admin/export/players', 'players-export.csv'),
+    exportTeams: () => downloadFile('/admin/export/teams', 'teams-export.csv'),
+    exportRegistrations: () => downloadFile('/admin/export/registrations', 'event-registrations-export.csv'),
+    exportPayments: () => downloadFile('/admin/export/payments', 'payments-export.csv'),
 
     // Games
     getGames: () =>

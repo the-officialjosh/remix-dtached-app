@@ -1,7 +1,7 @@
 import type { Division, Field, EventPackage, EventRegistration } from "../../types";
 import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, ChevronUp, Check, X, Image, Copy, Tent, Award } from 'lucide-react';
+import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, ChevronUp, Check, X, Image, Copy, Tent, Award, Download } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/apiService';
 import { API_URL as API } from '../../lib/api';
@@ -266,9 +266,12 @@ export default function EventManagement() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h3 className="text-xl font-black text-white uppercase tracking-tighter italic">Events & Tournaments</h3>
-        <button onClick={() => setShowCreate(!showCreate)} className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all">
-          <Plus className="w-4 h-4" /> New Event
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => api.admin.exportRegistrations()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg transition-colors"><Download className="w-3.5 h-3.5" /> Export Registrations</button>
+          <button onClick={() => setShowCreate(!showCreate)} className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all">
+            <Plus className="w-4 h-4" /> New Event
+          </button>
+        </div>
       </div>
 
       {ToastOverlay}

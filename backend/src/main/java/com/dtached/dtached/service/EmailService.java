@@ -48,7 +48,7 @@ public class EmailService {
         String[] templateNames = {
                 "welcome", "email-confirmation", "password-reset",
                 "password-changed", "team-provisioning", "team-interest-received",
-                "event-confirmation", "admin-reply"
+                "event-confirmation", "admin-reply", "admin-digest"
         };
         for (String name : templateNames) {
             try {
@@ -266,6 +266,11 @@ public class EmailService {
         vars.put("dashboard_url", frontendUrl);
         send(to, "Re: " + (originalSubject != null ? originalSubject : "Your Dtached Inquiry") + " — Dtached Support",
                 render("admin-reply", vars));
+    }
+
+    public void sendAdminDigest(String to, Map<String, String> digestVars) {
+        digestVars.put("dashboard_url", frontendUrl + "/admin");
+        send(to, "Daily Platform Digest — Dtached", render("admin-digest", digestVars));
     }
 
     // ─── Helpers ───

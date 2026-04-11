@@ -3,6 +3,7 @@ package com.dtached.dtached.repository;
 import com.dtached.dtached.model.Payment;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,4 +15,5 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByStatus(String status);
     List<Payment> findByPaymentType(String paymentType);
     List<Payment> findByUserIdAndStatus(Long userId, String status);
+    List<Payment> findByCreatedAtAfter(LocalDateTime since);
 }
