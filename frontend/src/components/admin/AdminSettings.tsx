@@ -1,6 +1,7 @@
 import type { PaymentTier } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, HelpCircle, type LucideIcon } from 'lucide-react';
+import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, HelpCircle, History, Wrench, type LucideIcon } from 'lucide-react';
+import { motion } from 'motion/react';
 import { api } from '../../lib/apiService';
 
 import { useAuth } from '../../lib/AuthContext';
@@ -8,18 +9,25 @@ import { useLanguage } from '../../lib/LanguageContext';
 import SecuritySettings from '../shared/SecuritySettings';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 import { useToast } from '../../hooks/useToast';
+import AuditLogPanel from './AuditLogPanel';
 
 /* ─── Reusable sub-components (top-level to avoid re-mount on parent re-render) ─── */
 
 function ToggleRow({ label, desc, value, onToggle }: { label: string; desc?: string; value: boolean; onToggle: () => void }) {
   return (
-    <div className="flex items-center justify-between py-3 border-b border-zinc-800/50 last:border-b-0">
+    <div className="flex items-center justify-between py-3.5 border-b border-zinc-800/30 last:border-b-0">
       <div>
-        <span className="text-sm text-zinc-300 font-medium">{label}</span>
-        {desc && <p className="text-[10px] text-zinc-600 mt-0.5">{desc}</p>}
+        <span className="text-sm text-zinc-200 font-medium">{label}</span>
+        {desc && <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>}
       </div>
-      <button onClick={onToggle} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${value ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-        {value ? <><Eye className="w-3 h-3" /> Enabled</> : <><EyeOff className="w-3 h-3" /> Disabled</>}
+      <button
+        onClick={onToggle}
+        className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none"
+        style={{ backgroundColor: value ? '#eab308' : '#3f3f46' }}
+      >
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${value ? 'translate-x-6' : 'translate-x-1'}`}
+        />
       </button>
     </div>
   );
@@ -27,10 +35,12 @@ function ToggleRow({ label, desc, value, onToggle }: { label: string; desc?: str
 
 function SectionHeader({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) {
   return (
-    <div className="flex items-center gap-3 pb-3 border-b border-zinc-700">
-      <Icon className="w-5 h-5 text-yellow-500" />
+    <div className="flex items-center gap-3 pb-4 border-b border-zinc-800/40">
+      <div className="w-9 h-9 bg-zinc-800/80 rounded-xl flex items-center justify-center">
+        <Icon className="w-4.5 h-4.5 text-yellow-500" />
+      </div>
       <div>
-        <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
+        <h4 className="text-sm font-bold text-white tracking-wide">{title}</h4>
         <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
       </div>
     </div>
@@ -39,24 +49,29 @@ function SectionHeader({ icon: Icon, title, desc }: { icon: LucideIcon; title: s
 
 function InputField({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) {
   return (
-    <div className="space-y-1">
-      <label className="text-[10px] text-zinc-500 uppercase font-bold">{label}</label>
+    <div className="space-y-1.5">
+      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{label}</label>
       <input
         type={type}
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500 transition-colors"
+        className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none"
       />
     </div>
   );
 }
+
+type SettingsSubTab = 'config' | 'audit';
 
 export default function AdminSettings() {
   const { t } = useLanguage();
   const { user, token, refreshUser, changePassword } = useAuth();
   const { replayTour, state: onboardingState } = useOnboarding();
   const { showToast, ToastOverlay } = useToast();
+
+  // ─── Sub-tab state ───
+  const [subTab, setSubTab] = useState<SettingsSubTab>('config');
 
   // ─── Account / Profile ───
   const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '' });
@@ -216,245 +231,302 @@ export default function AdminSettings() {
     setInviting(false);
   };
 
+  const SUB_TABS: { key: SettingsSubTab; label: string; icon: LucideIcon }[] = [
+    { key: 'config', label: 'Configuration', icon: Wrench },
+    { key: 'audit', label: 'Audit Log', icon: History },
+  ];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {ToastOverlay}
 
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Settings className="w-5 h-5 text-yellow-500" />
-        <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Platform Settings</h3>
+      {/* ═══ Premium Page Header ═══ */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="flex items-center gap-4"
+      >
+        <div className="w-10 h-10 bg-zinc-800/80 border border-zinc-700/50 rounded-xl flex items-center justify-center">
+          <Settings className="w-5 h-5 text-yellow-500" />
+        </div>
+        <div>
+          <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Platform Settings</h3>
+          <p className="text-xs text-zinc-500 mt-0.5">Configure platform behavior, features, and integrations</p>
+        </div>
+      </motion.div>
+
+      {/* ═══ Sub-tab Bar ═══ */}
+      <div className="flex gap-1 bg-zinc-900/60 backdrop-blur-sm p-1.5 rounded-2xl border border-zinc-800/50">
+        {SUB_TABS.map(t => (
+          <button
+            key={t.key}
+            onClick={() => setSubTab(t.key)}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
+              subTab === t.key ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800/40'
+            }`}
+          >
+            <t.icon className="w-3.5 h-3.5" />
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* ─── Section 0: Account Management ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={User} title="My Account" desc="Your admin profile and security" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="First Name" value={profileForm.firstName} onChange={v => setProfileForm(p => ({ ...p, firstName: v }))} placeholder="First name" />
-          <InputField label="Last Name" value={profileForm.lastName} onChange={v => setProfileForm(p => ({ ...p, lastName: v }))} placeholder="Last name" />
-        </div>
-        <div className="space-y-1">
-          <label className="text-[10px] text-zinc-500 uppercase font-bold">Email</label>
-          <input disabled value={user?.email || ''} className="w-full bg-zinc-800/50 border border-zinc-700/50 rounded-xl px-4 py-2.5 text-sm text-zinc-500 cursor-not-allowed" />
-        </div>
-        <button
-          onClick={async () => {
-            setProfileSaving(true);
-            try {
-              await api.profile.update({ firstName: profileForm.firstName.trim(), lastName: profileForm.lastName.trim() });
-              await refreshUser();
-              showToast('Profile saved');
-            } catch { showToast('Failed to save profile', 'error'); }
-            setProfileSaving(false);
-          }}
-          disabled={profileSaving}
-          className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
+      {/* ═══ Configuration Sub-tab ═══ */}
+      {subTab === 'config' && (
+        <motion.div
+          key="config"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="space-y-6"
         >
-          <Save className="w-3.5 h-3.5" /> {profileSaving ? 'Saving...' : 'Save Profile'}
-        </button>
-
-        <div className="border-t border-zinc-700 pt-5 space-y-4">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Change Password</p>
-          <InputField label="Current Password" type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwMsg(null); }} placeholder="Enter current password" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <InputField label="New Password" type="password" value={pw.next} onChange={v => { setPw(p => ({ ...p, next: v })); setPwMsg(null); }} placeholder="Min 8 characters" />
-            <InputField label="Confirm" type="password" value={pw.confirm} onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwMsg(null); }} placeholder="Re-enter new password" />
-          </div>
-          {pwMsg && (
-            <div className={`flex items-center gap-2 p-3 rounded-xl text-xs ${pwMsg.ok ? 'bg-green-500/10 border border-green-500/20 text-green-400' : 'bg-red-500/10 border border-red-500/20 text-red-400'}`}>
-              {pwMsg.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />} {pwMsg.text}
+          {/* ─── Section 0: Account Management ─── */}
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+            <SectionHeader icon={User} title="My Account" desc="Your admin profile and security" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <InputField label="First Name" value={profileForm.firstName} onChange={v => setProfileForm(p => ({ ...p, firstName: v }))} placeholder="First name" />
+              <InputField label="Last Name" value={profileForm.lastName} onChange={v => setProfileForm(p => ({ ...p, lastName: v }))} placeholder="Last name" />
             </div>
-          )}
-          <button
-            onClick={async () => {
-              if (pw.next.length < 8) { setPwMsg({ text: 'At least 8 characters', ok: false }); return; }
-              if (pw.next !== pw.confirm) { setPwMsg({ text: 'Passwords do not match', ok: false }); return; }
-              setPwSaving(true);
-              try {
-                await changePassword(pw.current, pw.next);
-                setPw({ current: '', next: '', confirm: '' });
-                setPwMsg({ text: 'Password updated', ok: true });
-              } catch (err: unknown) {
-                setPwMsg({ text: err instanceof Error ? err.message : 'Failed', ok: false });
-              }
-              setPwSaving(false);
-            }}
-            disabled={pwSaving}
-            className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60"
-          >
-            {pwSaving ? 'Saving...' : 'Update Password'}
-          </button>
-        </div>
-      </section>
+            <div className="space-y-1.5">
+              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Email</label>
+              <input disabled value={user?.email || ''} className="w-full bg-zinc-800/30 border border-zinc-800/40 rounded-xl px-4 py-2.5 text-sm text-zinc-500 cursor-not-allowed" />
+            </div>
+            <button
+              onClick={async () => {
+                setProfileSaving(true);
+                try {
+                  await api.profile.update({ firstName: profileForm.firstName.trim(), lastName: profileForm.lastName.trim() });
+                  await refreshUser();
+                  showToast('Profile saved');
+                } catch { showToast('Failed to save profile', 'error'); }
+                setProfileSaving(false);
+              }}
+              disabled={profileSaving}
+              className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60 shadow-lg shadow-yellow-500/10"
+            >
+              <Save className="w-3.5 h-3.5" /> {profileSaving ? 'Saving...' : 'Save Profile'}
+            </button>
 
-      {/* ─── Section: Two-Factor Auth & Passkeys ─── */}
-      <SecuritySettings />
-
-      {/* ─── Replay Tutorial ─── */}
-      <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
-        <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-zinc-400">
-              {onboardingState.status === 'completed'
-                ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
-                : onboardingState.status === 'skipped'
-                  ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
-                  : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
-            </p>
-          </div>
-          <button
-            onClick={replayTour}
-            className="px-5 py-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all flex items-center gap-2"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            {t('onboarding.start_tour')}
-          </button>
-        </div>
-      </section>
-
-      {/* ─── Section 1: Platform Configuration ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={Globe} title="Platform Configuration" desc="Core platform identity and preferences" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="Platform Name" value={platformConfig.name} onChange={v => setPlatformConfig(p => ({ ...p, name: v }))} placeholder="Dtached Football" />
-          <InputField label="Contact Email" value={platformConfig.contactEmail} onChange={v => setPlatformConfig(p => ({ ...p, contactEmail: v }))} type="email" placeholder="admin@dtached.com" />
-          <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold">Timezone</label>
-            <select value={platformConfig.timezone} onChange={e => setPlatformConfig(p => ({ ...p, timezone: e.target.value }))} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white">
-              <option value="America/Toronto">Eastern (America/Toronto)</option>
-              <option value="America/New_York">Eastern (America/New_York)</option>
-              <option value="America/Chicago">Central (America/Chicago)</option>
-              <option value="America/Denver">Mountain (America/Denver)</option>
-              <option value="America/Los_Angeles">Pacific (America/Los_Angeles)</option>
-              <option value="UTC">UTC</option>
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold">Currency</label>
-            <select value={platformConfig.currency} onChange={e => setPlatformConfig(p => ({ ...p, currency: e.target.value }))} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white">
-              <option value="CAD">CAD — Canadian Dollar</option>
-              <option value="USD">USD — US Dollar</option>
-            </select>
-          </div>
-        </div>
-        <button onClick={savePlatformConfig} disabled={savingPlatform} className="px-6 py-2.5 bg-yellow-500 text-black font-bold text-xs uppercase rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all flex items-center gap-2">
-          <Save className="w-3.5 h-3.5" /> {savingPlatform ? 'Saving...' : 'Save Platform Settings'}
-        </button>
-      </section>
-
-      {/* ─── Section 2: Registration Controls ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={Shield} title="Registration & Access" desc="Control who can register and how" />
-        <div className="space-y-0">
-          <ToggleRow label="Registration Open" desc="Master switch — disables all new signups when off" value={regControls.open} onToggle={() => toggleRegControl('open')} />
-          <ToggleRow label="Player Self-Signup" desc="Allow players to register accounts without an invitation" value={regControls.playerSelfSignup} onToggle={() => toggleRegControl('playerSelfSignup')} />
-          <ToggleRow label="Coach Approval Required" desc="New coach applications require admin approval before activation" value={regControls.coachApprovalRequired} onToggle={() => toggleRegControl('coachApprovalRequired')} />
-        </div>
-      </section>
-
-      {/* ─── Section 3: Feature Visibility ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={Eye} title="Feature Visibility" desc="Control which sections are publicly visible" />
-
-        {/* Column headers */}
-        <div className="flex items-center gap-4 px-0 pb-2 border-b border-zinc-700">
-          <span className="flex-1 text-[9px] font-black text-zinc-500 uppercase tracking-widest">Feature</span>
-          <span className="w-28 text-center text-[9px] font-black text-zinc-500 uppercase tracking-widest">Show in Nav</span>
-          <span className="w-28 text-center text-[9px] font-black text-zinc-500 uppercase tracking-widest">Enable Data</span>
-        </div>
-
-        {/* Feature rows with dual toggles */}
-        <div className="space-y-0">
-          {[
-            { label: 'Leaderboard', featureKey: 'leaderboard' as keyof typeof toggles, navKey: 'leaderboard' as keyof typeof navToggles },
-            { label: 'Standings', featureKey: 'standings' as keyof typeof toggles, navKey: 'standings' as keyof typeof navToggles },
-            { label: 'Schedule', featureKey: 'schedule' as keyof typeof toggles, navKey: 'schedule' as keyof typeof navToggles },
-            { label: 'Media Gallery', featureKey: 'mediaGallery' as keyof typeof toggles, navKey: 'media' as keyof typeof navToggles },
-            { label: 'Livestream', featureKey: 'livestream' as keyof typeof toggles, navKey: 'livestream' as keyof typeof navToggles },
-            { label: 'Events', featureKey: 'events' as keyof typeof toggles, navKey: 'events' as keyof typeof navToggles },
-          ].map(row => (
-            <div key={row.label} className="flex items-center gap-4 py-3 border-b border-zinc-800/50 last:border-b-0">
-              <span className="flex-1 text-sm text-zinc-300 font-medium">{row.label}</span>
-              <div className="w-28 flex justify-center">
-                <button onClick={() => toggleNav(row.navKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${navToggles[row.navKey] ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-                  {navToggles[row.navKey] ? <><Eye className="w-3 h-3" /> Visible</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
-                </button>
+            <div className="border-t border-zinc-800/40 pt-5 space-y-4">
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Change Password</p>
+              <InputField label="Current Password" type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwMsg(null); }} placeholder="Enter current password" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <InputField label="New Password" type="password" value={pw.next} onChange={v => { setPw(p => ({ ...p, next: v })); setPwMsg(null); }} placeholder="Min 8 characters" />
+                <InputField label="Confirm" type="password" value={pw.confirm} onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwMsg(null); }} placeholder="Re-enter new password" />
               </div>
-              <div className="w-28 flex justify-center">
-                <button onClick={() => toggleFeature(row.featureKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${toggles[row.featureKey] ? 'bg-blue-500/10 text-blue-400' : 'bg-amber-500/10 text-amber-400'}`}>
-                  {toggles[row.featureKey] ? 'Live' : 'Coming Soon'}
-                </button>
+              {pwMsg && (
+                <div className={`flex items-center gap-2 p-3 rounded-xl text-xs ${pwMsg.ok ? 'bg-green-500/10 border border-green-500/20 text-green-400' : 'bg-red-500/10 border border-red-500/20 text-red-400'}`}>
+                  {pwMsg.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />} {pwMsg.text}
+                </div>
+              )}
+              <button
+                onClick={async () => {
+                  if (pw.next.length < 8) { setPwMsg({ text: 'At least 8 characters', ok: false }); return; }
+                  if (pw.next !== pw.confirm) { setPwMsg({ text: 'Passwords do not match', ok: false }); return; }
+                  setPwSaving(true);
+                  try {
+                    await changePassword(pw.current, pw.next);
+                    setPw({ current: '', next: '', confirm: '' });
+                    setPwMsg({ text: 'Password updated', ok: true });
+                  } catch (err: unknown) {
+                    setPwMsg({ text: err instanceof Error ? err.message : 'Failed', ok: false });
+                  }
+                  setPwSaving(false);
+                }}
+                disabled={pwSaving}
+                className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60 shadow-lg shadow-yellow-500/10"
+              >
+                {pwSaving ? 'Saving...' : 'Update Password'}
+              </button>
+            </div>
+          </section>
+
+          {/* ─── Section: Two-Factor Auth & Passkeys ─── */}
+          <SecuritySettings />
+
+          {/* ─── Replay Tutorial ─── */}
+          <section className="bg-yellow-500/5 backdrop-blur-sm border border-yellow-500/20 rounded-2xl p-6 space-y-4">
+            <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-zinc-400">
+                  {onboardingState.status === 'completed'
+                    ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
+                    : onboardingState.status === 'skipped'
+                      ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
+                      : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
+                </p>
+              </div>
+              <button
+                onClick={replayTour}
+                className="px-5 py-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all flex items-center gap-2"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+                {t('onboarding.start_tour')}
+              </button>
+            </div>
+          </section>
+
+          {/* ─── Section 1: Platform Configuration ─── */}
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+            <SectionHeader icon={Globe} title="Platform Configuration" desc="Core platform identity and preferences" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <InputField label="Platform Name" value={platformConfig.name} onChange={v => setPlatformConfig(p => ({ ...p, name: v }))} placeholder="Dtached Football" />
+              <InputField label="Contact Email" value={platformConfig.contactEmail} onChange={v => setPlatformConfig(p => ({ ...p, contactEmail: v }))} type="email" placeholder="admin@dtached.com" />
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Timezone</label>
+                <select value={platformConfig.timezone} onChange={e => setPlatformConfig(p => ({ ...p, timezone: e.target.value }))} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none">
+                  <option value="America/Toronto">Eastern (America/Toronto)</option>
+                  <option value="America/New_York">Eastern (America/New_York)</option>
+                  <option value="America/Chicago">Central (America/Chicago)</option>
+                  <option value="America/Denver">Mountain (America/Denver)</option>
+                  <option value="America/Los_Angeles">Pacific (America/Los_Angeles)</option>
+                  <option value="UTC">UTC</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Currency</label>
+                <select value={platformConfig.currency} onChange={e => setPlatformConfig(p => ({ ...p, currency: e.target.value }))} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none">
+                  <option value="CAD">CAD -- Canadian Dollar</option>
+                  <option value="USD">USD -- US Dollar</option>
+                </select>
               </div>
             </div>
-          ))}
-        </div>
+            <button onClick={savePlatformConfig} disabled={savingPlatform} className="px-6 py-2.5 bg-yellow-500 text-black font-bold text-xs uppercase rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all flex items-center gap-2 shadow-lg shadow-yellow-500/10">
+              <Save className="w-3.5 h-3.5" /> {savingPlatform ? 'Saving...' : 'Save Platform Settings'}
+            </button>
+          </section>
 
-        {/* Tournament toggle — standalone */}
-        <div className="pt-3 border-t border-zinc-700">
-          <ToggleRow label="7v7 / Flag Toggle" desc="Show the 7v7 / Flag tournament type toggle in the header" value={toggles.tournamentToggle} onToggle={() => toggleFeature('tournamentToggle')} />
-        </div>
-      </section>
-
-      {/* ─── Section 4: Admin / Staff Invites ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={UserPlus} title="Invite Admin / Staff" desc="Promote existing users to admin or staff roles" />
-        <form onSubmit={inviteAdmin} className="flex items-end gap-3">
-          <div className="flex-1 space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold">Email</label>
-            <input type="email" required value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="user@example.com" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold">Role</label>
-            <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white">
-              <option value="ADMIN">Admin</option>
-              <option value="STAFF">Staff</option>
-            </select>
-          </div>
-          <button type="submit" disabled={inviting} className="px-6 py-3 bg-yellow-500 text-black font-bold text-xs uppercase rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all">
-            {inviting ? 'Promoting...' : 'Promote'}
-          </button>
-        </form>
-        <p className="text-[10px] text-zinc-600 italic">The user must already have an account. Use the Users tab to find and inspect them first.</p>
-      </section>
-
-      {/* ─── Section 5: Pricing Tiers ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={Lock} title="Pricing Tiers" desc="Set prices for Player Cards (event entry fees are set per-event)" />
-        <div className="flex items-center gap-2 bg-blue-500/5 border border-blue-500/20 px-4 py-2.5 rounded-xl text-xs text-blue-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          Team entry fees are now set per-event in the Events tab. The TEAM_ENTRY tier here only affects legacy payments.
-        </div>
-        <PricingTiersEditor showToast={showToast} />
-      </section>
-
-      {/* ─── Section 6: System Status ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={Server} title="System Status" desc="Platform health and integration status" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
-            <p className="text-[9px] text-zinc-500 uppercase font-bold">Stripe Payments</p>
-            <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${stripeStatus === 'configured' ? 'bg-green-500' : stripeStatus === 'not_configured' ? 'bg-red-500' : 'bg-yellow-500 animate-pulse'}`} />
-              <p className={`text-sm font-bold ${stripeStatus === 'configured' ? 'text-green-400' : stripeStatus === 'not_configured' ? 'text-red-400' : 'text-yellow-500'}`}>
-                {stripeStatus === 'configured' ? 'Connected' : stripeStatus === 'not_configured' ? 'Not Configured' : 'Checking...'}
-              </p>
+          {/* ─── Section 2: Registration Controls ─── */}
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+            <SectionHeader icon={Shield} title="Registration & Access" desc="Control who can register and how" />
+            <div className="space-y-0">
+              <ToggleRow label="Registration Open" desc="Master switch -- disables all new signups when off" value={regControls.open} onToggle={() => toggleRegControl('open')} />
+              <ToggleRow label="Player Self-Signup" desc="Allow players to register accounts without an invitation" value={regControls.playerSelfSignup} onToggle={() => toggleRegControl('playerSelfSignup')} />
+              <ToggleRow label="Coach Approval Required" desc="New coach applications require admin approval before activation" value={regControls.coachApprovalRequired} onToggle={() => toggleRegControl('coachApprovalRequired')} />
             </div>
-          </div>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
-            <p className="text-[9px] text-zinc-500 uppercase font-bold">Environment</p>
-            <p className="text-sm font-bold text-green-400">Production</p>
-          </div>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
-            <p className="text-[9px] text-zinc-500 uppercase font-bold">Roles</p>
-            <div className="flex flex-wrap gap-1">
-              {['ADMIN', 'STAFF', 'COACH', 'TEAM_MANAGER', 'PLAYER'].map(r => (
-                <span key={r} className="px-2 py-0.5 bg-zinc-800 border border-zinc-700 rounded-full text-[9px] text-zinc-400 font-bold">{r}</span>
+          </section>
+
+          {/* ─── Section 3: Feature Visibility ─── */}
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+            <SectionHeader icon={Eye} title="Feature Visibility" desc="Control which sections are publicly visible" />
+
+            {/* Column headers */}
+            <div className="flex items-center gap-4 px-0 pb-2 border-b border-zinc-800/40">
+              <span className="flex-1 text-[9px] font-black text-zinc-500 uppercase tracking-widest">Feature</span>
+              <span className="w-28 text-center text-[9px] font-black text-zinc-500 uppercase tracking-widest">Show in Nav</span>
+              <span className="w-28 text-center text-[9px] font-black text-zinc-500 uppercase tracking-widest">Enable Data</span>
+            </div>
+
+            {/* Feature rows with dual toggles */}
+            <div className="space-y-0">
+              {[
+                { label: 'Leaderboard', featureKey: 'leaderboard' as keyof typeof toggles, navKey: 'leaderboard' as keyof typeof navToggles },
+                { label: 'Standings', featureKey: 'standings' as keyof typeof toggles, navKey: 'standings' as keyof typeof navToggles },
+                { label: 'Schedule', featureKey: 'schedule' as keyof typeof toggles, navKey: 'schedule' as keyof typeof navToggles },
+                { label: 'Media Gallery', featureKey: 'mediaGallery' as keyof typeof toggles, navKey: 'media' as keyof typeof navToggles },
+                { label: 'Livestream', featureKey: 'livestream' as keyof typeof toggles, navKey: 'livestream' as keyof typeof navToggles },
+                { label: 'Events', featureKey: 'events' as keyof typeof toggles, navKey: 'events' as keyof typeof navToggles },
+              ].map(row => (
+                <div key={row.label} className="flex items-center gap-4 py-3.5 border-b border-zinc-800/30 last:border-b-0">
+                  <span className="flex-1 text-sm text-zinc-200 font-medium">{row.label}</span>
+                  <div className="w-28 flex justify-center">
+                    <button onClick={() => toggleNav(row.navKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${navToggles[row.navKey] ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                      {navToggles[row.navKey] ? <><Eye className="w-3 h-3" /> Visible</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
+                    </button>
+                  </div>
+                  <div className="w-28 flex justify-center">
+                    <button onClick={() => toggleFeature(row.featureKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${toggles[row.featureKey] ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}`}>
+                      {toggles[row.featureKey] ? 'Live' : 'Coming Soon'}
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
+
+            {/* Tournament toggle -- standalone */}
+            <div className="pt-3 border-t border-zinc-800/40">
+              <ToggleRow label="7v7 / Flag Toggle" desc="Show the 7v7 / Flag tournament type toggle in the header" value={toggles.tournamentToggle} onToggle={() => toggleFeature('tournamentToggle')} />
+            </div>
+          </section>
+
+          {/* ─── Section 4: Admin / Staff Invites ─── */}
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+            <SectionHeader icon={UserPlus} title="Invite Admin / Staff" desc="Promote existing users to admin or staff roles" />
+            <form onSubmit={inviteAdmin} className="flex items-end gap-3">
+              <div className="flex-1 space-y-1.5">
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Email</label>
+                <input type="email" required value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="user@example.com" className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Role</label>
+                <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none">
+                  <option value="ADMIN">Admin</option>
+                  <option value="STAFF">Staff</option>
+                </select>
+              </div>
+              <button type="submit" disabled={inviting} className="px-6 py-3 bg-yellow-500 text-black font-bold text-xs uppercase rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all shadow-lg shadow-yellow-500/10">
+                {inviting ? 'Promoting...' : 'Promote'}
+              </button>
+            </form>
+            <p className="text-[10px] text-zinc-600 italic">The user must already have an account. Use the Users tab to find and inspect them first.</p>
+          </section>
+
+          {/* ─── Section 5: Pricing Tiers ─── */}
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+            <SectionHeader icon={Lock} title="Pricing Tiers" desc="Set prices for Player Cards (event entry fees are set per-event)" />
+            <div className="flex items-center gap-2 bg-blue-500/5 border border-blue-500/20 px-4 py-2.5 rounded-xl text-xs text-blue-400">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              Team entry fees are now set per-event in the Events tab. The TEAM_ENTRY tier here only affects legacy payments.
+            </div>
+            <PricingTiersEditor showToast={showToast} />
+          </section>
+
+          {/* ─── Section 6: System Status ─── */}
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+            <SectionHeader icon={Server} title="System Status" desc="Platform health and integration status" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-zinc-900/60 border border-zinc-800/40 rounded-xl p-4 space-y-2">
+                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">Stripe Payments</p>
+                <div className="flex items-center gap-2">
+                  <div className={`w-2.5 h-2.5 rounded-full ring-2 ${stripeStatus === 'configured' ? 'bg-green-500 ring-green-500/20' : stripeStatus === 'not_configured' ? 'bg-red-500 ring-red-500/20' : 'bg-yellow-500 ring-yellow-500/20 animate-pulse'}`} />
+                  <p className={`text-sm font-bold ${stripeStatus === 'configured' ? 'text-green-400' : stripeStatus === 'not_configured' ? 'text-red-400' : 'text-yellow-500'}`}>
+                    {stripeStatus === 'configured' ? 'Connected' : stripeStatus === 'not_configured' ? 'Not Configured' : 'Checking...'}
+                  </p>
+                </div>
+              </div>
+              <div className="bg-zinc-900/60 border border-zinc-800/40 rounded-xl p-4 space-y-2">
+                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">Environment</p>
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-500/20" />
+                  <p className="text-sm font-bold text-green-400">Production</p>
+                </div>
+              </div>
+              <div className="bg-zinc-900/60 border border-zinc-800/40 rounded-xl p-4 space-y-2">
+                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">Roles</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {['ADMIN', 'STAFF', 'COACH', 'TEAM_MANAGER', 'PLAYER'].map(r => (
+                    <span key={r} className="px-2 py-0.5 bg-zinc-800/60 border border-zinc-700/40 rounded-full text-[9px] text-zinc-400 font-bold">{r}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        </motion.div>
+      )}
+
+      {/* ═══ Audit Log Sub-tab ═══ */}
+      {subTab === 'audit' && (
+        <motion.div
+          key="audit"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          <AuditLogPanel />
+        </motion.div>
+      )}
     </div>
   );
 }
@@ -488,22 +560,22 @@ function PricingTiersEditor({ showToast }: { showToast: (msg: string, type?: 'su
   if (tiers.length === 0) return <p className="text-sm text-zinc-500 italic">No pricing tiers found.</p>;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-1">
       {tiers.map(tier => {
         const isEditing = tier.id in editing;
         const displayPrice = isEditing ? editing[tier.id] : (tier.priceCents / 100).toFixed(2);
         const isTeamEntry = (tier.name || '').toUpperCase() === 'TEAM_ENTRY';
         return (
-          <div key={tier.id} className={`flex items-center justify-between gap-4 py-3 border-b border-zinc-800/50 last:border-b-0 ${isTeamEntry ? 'opacity-50' : ''}`}>
+          <div key={tier.id} className={`flex items-center justify-between gap-4 py-3.5 px-4 rounded-xl border border-transparent hover:border-zinc-800/40 hover:bg-zinc-800/20 transition-all ${isTeamEntry ? 'opacity-50' : ''}`}>
             <div className="flex-1">
               <p className="text-sm text-white font-bold">{tier.name.replace('_', ' ')}</p>
               <p className="text-[10px] text-zinc-500">{tier.description}{isTeamEntry ? ' (per-event pricing now)' : ''}</p>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-zinc-500 text-sm">$</span>
-              <input type="number" step="0.01" min="0" value={displayPrice} onChange={e => setEditing(prev => ({ ...prev, [tier.id]: e.target.value }))} className="w-24 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white text-right focus:border-yellow-500 transition-colors" />
+              <input type="number" step="0.01" min="0" value={displayPrice} onChange={e => setEditing(prev => ({ ...prev, [tier.id]: e.target.value }))} className="w-24 bg-zinc-900/60 border border-zinc-800/60 rounded-lg px-3 py-2 text-sm text-white text-right focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" />
               {isEditing && (
-                <button onClick={() => saveTier(tier)} disabled={saving === tier.id} className="px-3 py-2 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all">
+                <button onClick={() => saveTier(tier)} disabled={saving === tier.id} className="px-3 py-2 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all shadow-lg shadow-yellow-500/10">
                   {saving === tier.id ? '...' : 'Save'}
                 </button>
               )}

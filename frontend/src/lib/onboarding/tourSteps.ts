@@ -237,18 +237,18 @@ export const STAFF_STEPS: TourStep[] = [
 
 export const ADMIN_STEPS: TourStep[] = [
   {
-    id: 'admin-overview',
-    targetSelector: '[data-tour="admin-header"]',
-    titleKey: 'onboarding.admin.overview_title',
-    descriptionKey: 'onboarding.admin.overview_desc',
+    id: 'admin-stats',
+    targetSelector: '[data-tour="admin-stats-grid"]',
+    titleKey: 'onboarding.admin.stats_title',
+    descriptionKey: 'onboarding.admin.stats_desc',
     placement: 'bottom',
   },
   {
-    id: 'admin-users',
-    targetSelector: '[data-tour="admin-users-nav"]',
-    titleKey: 'onboarding.admin.users_title',
-    descriptionKey: 'onboarding.admin.users_desc',
-    placement: 'right',
+    id: 'admin-actions',
+    targetSelector: '[data-tour="admin-action-items"]',
+    titleKey: 'onboarding.admin.actions_title',
+    descriptionKey: 'onboarding.admin.actions_desc',
+    placement: 'bottom',
   },
   {
     id: 'admin-teams',
@@ -265,17 +265,17 @@ export const ADMIN_STEPS: TourStep[] = [
     placement: 'right',
   },
   {
-    id: 'admin-requests',
-    targetSelector: '[data-tour="admin-requests-nav"]',
-    titleKey: 'onboarding.admin.requests_title',
-    descriptionKey: 'onboarding.admin.requests_desc',
-    placement: 'right',
-  },
-  {
     id: 'admin-revenue',
     targetSelector: '[data-tour="admin-revenue-nav"]',
     titleKey: 'onboarding.admin.revenue_title',
     descriptionKey: 'onboarding.admin.revenue_desc',
+    placement: 'right',
+  },
+  {
+    id: 'admin-users',
+    targetSelector: '[data-tour="admin-users-nav"]',
+    titleKey: 'onboarding.admin.users_title',
+    descriptionKey: 'onboarding.admin.users_desc',
     placement: 'right',
   },
   {

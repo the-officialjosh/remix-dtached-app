@@ -6,7 +6,7 @@ import { getStepsForRole } from './tourSteps';
  * Bump this number whenever the tour content changes significantly.
  * Any user whose stored tourVersion < TOUR_VERSION will see the welcome modal again.
  */
-const TOUR_VERSION = 6;
+const TOUR_VERSION = 7;
 
 const STORAGE_PREFIX = 'dtached_onboarding_';
 

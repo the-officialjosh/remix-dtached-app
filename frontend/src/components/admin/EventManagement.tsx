@@ -2,6 +2,7 @@ import type { Division, Field, EventPackage, EventRegistration } from "../../typ
 import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, ChevronUp, Check, X, Image, Copy, Tent, Award, Download } from 'lucide-react';
+import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/apiService';
 import { API_URL as API } from '../../lib/api';
@@ -260,15 +261,24 @@ export default function EventManagement() {
 
   const typeIcons: Record<string, LucideIcon> = { CAMP: Tent, TOURNAMENT: Trophy, SHOWCASE: Award, COMBINE: Users };
 
-  if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>;
+  if (loading) return <div className="flex justify-center py-16"><div className="w-7 h-7 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>;
 
   return (
     <div className="space-y-6">
+      {/* Premium Page Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-xl font-black text-white uppercase tracking-tighter italic">Events & Tournaments</h3>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-pink-500/10 border border-pink-500/20 rounded-xl flex items-center justify-center">
+            <Calendar className="w-5 h-5 text-pink-400" />
+          </div>
+          <div>
+            <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Events & Tournaments</h3>
+            <p className="text-[10px] text-zinc-500 mt-0.5">Create, manage, and track event registrations</p>
+          </div>
+        </div>
         <div className="flex gap-2">
-          <button onClick={() => api.admin.exportRegistrations()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg transition-colors"><Download className="w-3.5 h-3.5" /> Export Registrations</button>
-          <button onClick={() => setShowCreate(!showCreate)} className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all">
+          <button onClick={() => api.admin.exportRegistrations()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-400 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800/60 rounded-xl transition-all hover:text-white hover:border-zinc-700"><Download className="w-3.5 h-3.5" /> Export</button>
+          <button onClick={() => setShowCreate(!showCreate)} className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all shadow-[0_0_20px_rgba(234,179,8,0.15)] hover:shadow-[0_0_30px_rgba(234,179,8,0.25)]">
             <Plus className="w-4 h-4" /> New Event
           </button>
         </div>
@@ -278,16 +288,21 @@ export default function EventManagement() {
 
       {/* Create Form */}
       {showCreate && (
-        <div className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-4">
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-4"
+        >
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-black text-white uppercase tracking-widest">Create Event</h4>
             {/* Template buttons */}
-            <div className="flex gap-2">
-              <span className="text-[10px] text-zinc-500 uppercase font-bold self-center mr-1">Templates:</span>
+            <div className="flex gap-2 items-center">
+              <span className="text-[10px] text-zinc-600 uppercase font-bold mr-1">Templates:</span>
               {Object.keys(EVENT_TEMPLATES).map(key => (
                 <button key={key} onClick={() => applyTemplate(key)}
-                  className={cn("px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all",
-                    form.eventType === key ? "bg-yellow-500 text-black" : "bg-zinc-800 text-zinc-500 hover:text-white")}>
+                  className={cn("px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all",
+                    form.eventType === key ? "bg-yellow-500 text-black shadow-[0_0_12px_rgba(234,179,8,0.2)]" : "bg-zinc-800/80 text-zinc-500 hover:text-white hover:bg-zinc-700/80 border border-zinc-700/50")}>
                   {key}
                 </button>
               ))}
@@ -307,60 +322,62 @@ export default function EventManagement() {
               </div>
             ) : (
               <button onClick={() => bannerRef.current?.click()}
-                className="w-full h-24 border-2 border-dashed border-zinc-700 rounded-xl flex items-center justify-center gap-2 text-zinc-500 hover:border-yellow-500/30 hover:text-yellow-500 transition-all">
+                className="w-full h-24 border-2 border-dashed border-zinc-700/60 rounded-xl flex items-center justify-center gap-2 text-zinc-500 hover:border-pink-500/30 hover:text-pink-400 transition-all bg-zinc-900/30">
                 <Image className="w-5 h-5" /> Upload Event Banner
               </button>
             )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input placeholder="Event Name *" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
-            <input placeholder="Nom de l'événement (optionnel)" value={form.nameFr} onChange={e => setForm({ ...form, nameFr: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none placeholder:text-blue-400/40" />
-            <input placeholder="Location" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
-            <input placeholder="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
-            <input placeholder="Address" value={(form as Record<string, unknown>).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as Record<string, unknown>)} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
-            <input placeholder="Province/State" value={form.provinceState} onChange={e => setForm({ ...form, provinceState: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
+            <input placeholder="Event Name *" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+            <input placeholder="Nom de l'événement (optionnel)" value={form.nameFr} onChange={e => setForm({ ...form, nameFr: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-blue-400/30" />
+            <input placeholder="Location" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+            <input placeholder="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+            <input placeholder="Address" value={(form as Record<string, unknown>).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as Record<string, unknown>)} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+            <input placeholder="Province/State" value={form.provinceState} onChange={e => setForm({ ...form, provinceState: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Start Date *</label>
-              <input type="date" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
+              <label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">Start Date *</label>
+              <input type="date" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
             </div>
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">End Date *</label>
-              <input type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
+              <label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">End Date *</label>
+              <input type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
             </div>
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Registration Deadline</label>
-              <input type="date" value={form.registrationDeadline} onChange={e => setForm({ ...form, registrationDeadline: e.target.value })} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
+              <label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">Registration Deadline</label>
+              <input type="date" value={form.registrationDeadline} onChange={e => setForm({ ...form, registrationDeadline: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
             </div>
-            <select value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none">
+            <select value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600">
               <option value="TOURNAMENT">{t('event_type.tournament')}</option>
               <option value="CAMP">{t('event_type.camp')}</option>
               <option value="SHOWCASE">{t('event_type.showcase')}</option>
               <option value="COMBINE">{t('event_type.combine')}</option>
             </select>
-            <select value={form.format} onChange={e => setForm({ ...form, format: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none">
+            <select value={form.format} onChange={e => setForm({ ...form, format: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600">
               <option value="7v7">7v7</option>
               <option value="5v5">5v5</option>
               <option value="11v11">11v11</option>
             </select>
-            <input type="number" placeholder="Max Teams (optional)" value={form.maxTeams} onChange={e => setForm({ ...form, maxTeams: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
-            <input type="number" step="0.01" placeholder="Entry Fee ($)" value={form.entryFee} onChange={e => setForm({ ...form, entryFee: e.target.value })} className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none" />
+            <input type="number" placeholder="Max Teams (optional)" value={form.maxTeams} onChange={e => setForm({ ...form, maxTeams: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+            <input type="number" step="0.01" placeholder="Entry Fee ($)" value={form.entryFee} onChange={e => setForm({ ...form, entryFee: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
           </div>
-          <textarea placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none resize-none" />
-          <textarea placeholder="Description en français (optionnel)" value={form.descriptionFr} onChange={e => setForm({ ...form, descriptionFr: e.target.value })} rows={2} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500 outline-none resize-none placeholder:text-blue-400/40" />
-          <div className="flex gap-3">
-            <button onClick={handleCreate} disabled={saving || !form.name || !form.startDate || !form.endDate} className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-40">
+          <textarea placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none resize-none transition-colors placeholder:text-zinc-600" />
+          <textarea placeholder="Description en français (optionnel)" value={form.descriptionFr} onChange={e => setForm({ ...form, descriptionFr: e.target.value })} rows={2} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none resize-none transition-colors placeholder:text-blue-400/30" />
+          <div className="flex gap-3 pt-2">
+            <button onClick={handleCreate} disabled={saving || !form.name || !form.startDate || !form.endDate} className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-40 shadow-[0_0_20px_rgba(234,179,8,0.15)] hover:shadow-[0_0_30px_rgba(234,179,8,0.25)]">
               {saving ? 'Creating...' : 'Create Event'}
             </button>
-            <button onClick={() => setShowCreate(false)} className="px-5 py-2 bg-zinc-800 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-xl hover:text-white transition-all">Cancel</button>
+            <button onClick={() => setShowCreate(false)} className="px-5 py-2 bg-zinc-800/60 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-xl hover:text-white hover:bg-zinc-700/60 border border-zinc-700/40 transition-all">Cancel</button>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* Event List — grouped by status */}
       {events.length === 0 ? (
-        <div className="text-center py-16">
-          <Calendar className="w-16 h-16 text-zinc-700 mx-auto mb-4" />
+        <div className="text-center py-20">
+          <div className="w-16 h-16 bg-zinc-800/50 border border-zinc-700/30 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <Calendar className="w-8 h-8 text-zinc-600" />
+          </div>
           <p className="text-zinc-500 text-sm">No events yet. Create your first tournament!</p>
         </div>
       ) : (
@@ -374,47 +391,60 @@ export default function EventManagement() {
             if (groupEvents.length === 0) return null;
             return (
               <div key={group.label}>
-                <div className="flex items-center gap-2 mb-3">
-                  <div className={`w-2 h-2 rounded-full ${group.dot}`} />
-                  <h4 className={`text-xs font-black uppercase tracking-widest ${group.color}`}>{group.label}</h4>
-                  <span className="text-[10px] text-zinc-600 font-bold">{groupEvents.length}</span>
+                <div className="flex items-center gap-2 mb-4">
+                  <div className={`w-1.5 h-1.5 rounded-full ${group.dot}`} />
+                  <h4 className={`text-[11px] font-black uppercase tracking-widest ${group.color}`}>{group.label}</h4>
+                  <span className="text-[10px] text-zinc-600 font-medium bg-zinc-800/50 px-2 py-0.5 rounded-full">{groupEvents.length}</span>
                 </div>
                 <div className="space-y-3">
-          {groupEvents.map(event => {
+          {groupEvents.map((event, eventIdx) => {
             const Icon = typeIcons[event.eventType || 'TOURNAMENT'] || Trophy;
+            const borderColor = event.status === 'PUBLISHED' || event.status === 'IN_PROGRESS' ? 'border-l-green-500/60' : event.status === 'DRAFT' ? 'border-l-yellow-500/40' : event.status === 'CANCELLED' ? 'border-l-red-500/40' : 'border-l-zinc-600/40';
             return (
-            <div key={event.id} className="bg-zinc-800/30 border border-zinc-700/50 rounded-2xl overflow-hidden">
+            <motion.div
+              key={event.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: eventIdx * 0.05 }}
+              className={cn("bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl overflow-hidden border-l-2 hover:shadow-lg hover:shadow-black/20 transition-shadow", borderColor)}
+            >
               {/* Event Header */}
-              <button onClick={() => toggleExpand(event.id)} className="w-full flex items-center justify-between p-5 text-left hover:bg-zinc-800/50 transition-all">
+              <button onClick={() => toggleExpand(event.id)} className="w-full flex items-center justify-between p-5 text-left hover:bg-zinc-800/30 transition-all">
                 <div className="flex items-center gap-4">
                   {event.bannerUrl ? (
-                    <div className="w-12 h-12 rounded-xl overflow-hidden border border-zinc-700">
+                    <div className="w-11 h-11 rounded-xl overflow-hidden border border-zinc-700/50 ring-1 ring-zinc-800">
                       <img src={event.bannerUrl} alt="" className="w-full h-full object-cover" />
                     </div>
                   ) : (
-                    <div className="w-12 h-12 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
-                      <Icon className="w-6 h-6 text-yellow-500" />
+                    <div className="w-11 h-11 rounded-xl bg-pink-500/8 border border-pink-500/15 flex items-center justify-center">
+                      <Icon className="w-5 h-5 text-pink-400" />
                     </div>
                   )}
                   <div>
-                    <h4 className="text-white font-black text-lg">{event.name}</h4>
-                    <div className="flex items-center gap-3 text-xs text-zinc-500 mt-1">
-                      <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {event.startDate} → {event.endDate}</span>
-                      {event.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {event.city}</span>}
-                      <span className="text-zinc-600">{event.format}</span>
+                    <h4 className="text-white font-bold text-[15px]">{event.name}</h4>
+                    <div className="flex items-center gap-3 text-[11px] text-zinc-500 mt-1">
+                      <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-zinc-600" /> {event.startDate} → {event.endDate}</span>
+                      {event.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-zinc-600" /> {event.city}</span>}
+                      <span className="text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.format}</span>
                       {event.eventType && <span className="text-zinc-600">· {event.eventType}</span>}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className={cn('px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest', statusColors[event.status] || 'bg-zinc-700 text-zinc-300')}>{event.status.replace(/_/g, ' ')}</span>
-                  {expandedId === event.id ? <ChevronUp className="w-5 h-5 text-zinc-500"/> : <ChevronDown className="w-5 h-5 text-zinc-500"/>}
+                  <span className={cn('px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase tracking-wider', statusColors[event.status] || 'bg-zinc-700 text-zinc-300')}>{event.status.replace(/_/g, ' ')}</span>
+                  <div className="w-6 h-6 rounded-lg bg-zinc-800/50 flex items-center justify-center">
+                    {expandedId === event.id ? <ChevronUp className="w-4 h-4 text-zinc-500"/> : <ChevronDown className="w-4 h-4 text-zinc-500"/>}
+                  </div>
                 </div>
               </button>
 
               {/* Expanded Detail */}
               {expandedId === event.id && (
-                <div className="border-t border-zinc-700/50 p-5 space-y-6">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.2 }}
+                  className="border-t border-zinc-800/40 p-5 space-y-6 bg-zinc-950/20">
                   {/* Banner preview/upload */}
                   <div>
                     <input ref={editBannerRef} type="file" accept="image/*" className="hidden" onChange={e => handleBannerUpload(e.target.files?.[0], true, event.id)} />
@@ -427,7 +457,7 @@ export default function EventManagement() {
                       </div>
                     ) : (
                       <button onClick={() => editBannerRef.current?.click()}
-                        className="w-full h-20 border-2 border-dashed border-zinc-700 rounded-xl flex items-center justify-center gap-2 text-zinc-500 hover:border-yellow-500/30 hover:text-yellow-500 transition-all text-xs">
+                        className="w-full h-20 border-2 border-dashed border-zinc-700/40 rounded-xl flex items-center justify-center gap-2 text-zinc-600 hover:border-pink-500/30 hover:text-pink-400 transition-all text-xs bg-zinc-900/20">
                         <Image className="w-4 h-4" /> Add Event Banner
                       </button>
                     )}
@@ -437,36 +467,36 @@ export default function EventManagement() {
                   <div className="flex flex-wrap gap-2 items-center">
                     {event.status === 'PUBLISHED' ? (
                       <button onClick={() => updateStatus(event.id, 'DRAFT')}
-                        className="px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition-all">
+                        className="px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 hover:shadow-[0_0_12px_rgba(249,115,22,0.1)] transition-all">
                         Unpublish
                       </button>
                     ) : (
                       <button onClick={() => updateStatus(event.id, 'PUBLISHED')}
-                        className="px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 transition-all">
+                        className="px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 hover:shadow-[0_0_12px_rgba(34,197,94,0.1)] transition-all">
                         Publish
                       </button>
                     )}
                     <button onClick={() => editingEventId === event.id ? setEditingEventId(null) : startEditEvent(event)}
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 hover:bg-yellow-500/20 transition-all flex items-center gap-1">
+                      className="px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 hover:bg-yellow-500/20 hover:shadow-[0_0_12px_rgba(234,179,8,0.1)] transition-all flex items-center gap-1">
                       <Edit3 className="w-3 h-3" /> {editingEventId === event.id ? 'Cancel Edit' : 'Edit Details'}
                     </button>
                     {['DRAFT', 'PUBLISHED', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map(s => (
                       <button key={s} onClick={() => updateStatus(event.id, s)} disabled={event.status === s}
-                        className={cn('px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all', event.status === s ? 'bg-yellow-500 text-black' : 'bg-zinc-800 text-zinc-500 hover:text-white')}
+                        className={cn('px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all', event.status === s ? 'bg-yellow-500 text-black shadow-[0_0_10px_rgba(234,179,8,0.15)]' : 'bg-zinc-800/60 text-zinc-500 hover:text-white border border-zinc-700/30')}
                       >{s.replace(/_/g, ' ')}</button>
                     ))}
                     <button onClick={() => duplicateEvent(event)} disabled={saving}
-                      className="px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-all flex items-center gap-1">
+                      className="px-3 py-1 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 hover:shadow-[0_0_12px_rgba(59,130,246,0.1)] transition-all flex items-center gap-1">
                       <Copy className="w-3 h-3" /> Duplicate
                     </button>
                     {confirmDeleteId === event.id ? (
-                      <div className="ml-auto flex items-center gap-2">
+                      <div className="ml-auto flex items-center gap-2 bg-red-500/5 border border-red-500/20 rounded-xl px-3 py-1.5">
                         <span className="text-[10px] text-red-400">Delete event?</span>
-                        <button onClick={() => deleteEvent(event.id)} className="px-3 py-1 bg-red-500 text-white text-[9px] font-bold uppercase rounded-lg">Yes</button>
-                        <button onClick={() => setConfirmDeleteId(null)} className="px-3 py-1 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
+                        <button onClick={() => deleteEvent(event.id)} className="px-3 py-1 bg-red-500 text-white text-[9px] font-bold uppercase rounded-lg hover:bg-red-600 transition-colors">Yes</button>
+                        <button onClick={() => setConfirmDeleteId(null)} className="px-3 py-1 bg-zinc-700/60 text-zinc-300 text-[9px] font-bold uppercase rounded-lg hover:bg-zinc-600/60 transition-colors">No</button>
                       </div>
                     ) : (
-                      <button onClick={() => setConfirmDeleteId(event.id)} className="ml-auto px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-all flex items-center gap-1">
+                      <button onClick={() => setConfirmDeleteId(event.id)} className="ml-auto px-3 py-1 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 hover:shadow-[0_0_12px_rgba(239,68,68,0.1)] transition-all flex items-center gap-1">
                         <Trash2 className="w-3 h-3" /> Delete
                       </button>
                     )}
@@ -474,149 +504,176 @@ export default function EventManagement() {
 
                   {/* Inline Edit Form */}
                   {editingEventId === event.id && (
-                    <div className="bg-zinc-900 border border-yellow-500/20 rounded-xl p-5 space-y-4">
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="bg-zinc-900/60 backdrop-blur-sm border border-yellow-500/15 rounded-2xl p-5 space-y-4"
+                    >
                       <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">Editing Event Details</p>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input placeholder="Event Name" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
-                        <input placeholder="Nom (français)" value={editForm.nameFr} onChange={e => setEditForm({ ...editForm, nameFr: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none placeholder:text-blue-400/40" />
-                        <input placeholder="Location" value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
-                        <input placeholder="City" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
-                        <input placeholder="Address" value={editForm.address} onChange={e => setEditForm({ ...editForm, address: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
-                        <input placeholder="Province/State" value={editForm.provinceState} onChange={e => setEditForm({ ...editForm, provinceState: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
-                        <div><label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Start Date</label><input type="date" value={editForm.startDate} onChange={e => setEditForm({ ...editForm, startDate: e.target.value })} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" /></div>
-                        <div><label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">End Date</label><input type="date" value={editForm.endDate} onChange={e => setEditForm({ ...editForm, endDate: e.target.value })} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" /></div>
-                        <div><label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Reg. Deadline</label><input type="date" value={editForm.registrationDeadline} onChange={e => setEditForm({ ...editForm, registrationDeadline: e.target.value })} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" /></div>
-                        <select value={editForm.eventType} onChange={e => setEditForm({ ...editForm, eventType: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none">
+                        <input placeholder="Event Name" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                        <input placeholder="Nom (français)" value={editForm.nameFr} onChange={e => setEditForm({ ...editForm, nameFr: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors placeholder:text-blue-400/30" />
+                        <input placeholder="Location" value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                        <input placeholder="City" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                        <input placeholder="Address" value={editForm.address} onChange={e => setEditForm({ ...editForm, address: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                        <input placeholder="Province/State" value={editForm.provinceState} onChange={e => setEditForm({ ...editForm, provinceState: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                        <div><label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">Start Date</label><input type="date" value={editForm.startDate} onChange={e => setEditForm({ ...editForm, startDate: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
+                        <div><label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">End Date</label><input type="date" value={editForm.endDate} onChange={e => setEditForm({ ...editForm, endDate: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
+                        <div><label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">Reg. Deadline</label><input type="date" value={editForm.registrationDeadline} onChange={e => setEditForm({ ...editForm, registrationDeadline: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
+                        <select value={editForm.eventType} onChange={e => setEditForm({ ...editForm, eventType: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors">
                           <option value="TOURNAMENT">{t('event_type.tournament')}</option><option value="CAMP">{t('event_type.camp')}</option><option value="SHOWCASE">{t('event_type.showcase')}</option><option value="COMBINE">{t('event_type.combine')}</option>
                         </select>
-                        <select value={editForm.format} onChange={e => setEditForm({ ...editForm, format: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none">
+                        <select value={editForm.format} onChange={e => setEditForm({ ...editForm, format: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors">
                           <option value="7v7">7v7</option><option value="5v5">5v5</option><option value="11v11">11v11</option>
                         </select>
-                        <input type="number" placeholder="Max Teams" value={editForm.maxTeams} onChange={e => setEditForm({ ...editForm, maxTeams: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
-                        <input type="number" step="0.01" placeholder="Entry Fee ($)" value={editForm.entryFee} onChange={e => setEditForm({ ...editForm, entryFee: e.target.value })} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none" />
+                        <input type="number" placeholder="Max Teams" value={editForm.maxTeams} onChange={e => setEditForm({ ...editForm, maxTeams: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                        <input type="number" step="0.01" placeholder="Entry Fee ($)" value={editForm.entryFee} onChange={e => setEditForm({ ...editForm, entryFee: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
                       </div>
-                      <textarea placeholder="Description" value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} rows={2} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none resize-none" />
-                      <textarea placeholder="Description (français)" value={editForm.descriptionFr} onChange={e => setEditForm({ ...editForm, descriptionFr: e.target.value })} rows={2} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-500 outline-none resize-none placeholder:text-blue-400/40" />
-                      <div className="flex gap-3">
+                      <textarea placeholder="Description" value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} rows={2} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none resize-none transition-colors" />
+                      <textarea placeholder="Description (français)" value={editForm.descriptionFr} onChange={e => setEditForm({ ...editForm, descriptionFr: e.target.value })} rows={2} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none resize-none transition-colors placeholder:text-blue-400/30" />
+                      <div className="flex gap-3 pt-1">
                         <button onClick={() => saveEventEdit(event.id)} disabled={saving || !editForm.name}
-                          className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-lg hover:bg-yellow-400 transition-all disabled:opacity-40">
+                          className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-40 shadow-[0_0_15px_rgba(234,179,8,0.15)] hover:shadow-[0_0_25px_rgba(234,179,8,0.25)]">
                           {saving ? 'Saving...' : 'Save Changes'}
                         </button>
-                        <button onClick={() => setEditingEventId(null)} className="px-5 py-2 bg-zinc-800 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-lg hover:text-white transition-all">Cancel</button>
+                        <button onClick={() => setEditingEventId(null)} className="px-5 py-2 bg-zinc-800/50 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-xl hover:text-white border border-zinc-700/30 transition-all">Cancel</button>
                       </div>
-                    </div>
+                    </motion.div>
                   )}
 
                   {/* Info */}
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm">
-                    <div className="bg-zinc-900 rounded-xl p-3"><p className="text-[9px] text-zinc-500 uppercase font-bold">Type</p><p className="text-white font-black text-lg">{event.eventType || 'EVENT'}</p></div>
-                    <div className="bg-zinc-900 rounded-xl p-3"><p className="text-[9px] text-zinc-500 uppercase font-bold">Teams</p><p className="text-white font-black text-lg">{event.registeredTeams ?? 0}{event.maxTeams ? `/${event.maxTeams}` : ''}</p></div>
-                    <div className="bg-zinc-900 rounded-xl p-3"><p className="text-[9px] text-zinc-500 uppercase font-bold">Players</p><p className="text-white font-black text-lg">{event.registeredPlayers ?? 0}</p></div>
-                    <div className="bg-zinc-900 rounded-xl p-3"><p className="text-[9px] text-zinc-500 uppercase font-bold">Packages</p><p className="text-white font-black text-lg">{event.packages?.length ?? 0}</p></div>
-                    <div className="bg-zinc-900 rounded-xl p-3"><p className="text-[9px] text-zinc-500 uppercase font-bold">Divisions</p><p className="text-white font-black text-lg">{event.divisions?.length ?? 0}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Type</p><p className="text-white font-bold text-base mt-0.5">{event.eventType || 'EVENT'}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Teams</p><p className="text-white font-bold text-base mt-0.5">{event.registeredTeams ?? 0}{event.maxTeams ? <span className="text-zinc-500">/{event.maxTeams}</span> : ''}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Players</p><p className="text-white font-bold text-base mt-0.5">{event.registeredPlayers ?? 0}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Packages</p><p className="text-white font-bold text-base mt-0.5">{event.packages?.length ?? 0}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Divisions</p><p className="text-white font-bold text-base mt-0.5">{event.divisions?.length ?? 0}</p></div>
                   </div>
 
                   {/* Divisions */}
                   <div>
-                    <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Divisions</h5>
-                    <div className="space-y-2">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-1 h-4 bg-yellow-500/40 rounded-full" />
+                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Divisions</h5>
+                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.divisions?.length ?? 0}</span>
+                    </div>
+                    <div className="space-y-1.5">
                       {event.divisions?.map((d: Division) => (
-                        <div key={d.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2">
-                          <span className="text-white text-sm font-bold">{d.name} {d.ageGroup && <span className="text-zinc-500 font-normal">({d.ageGroup})</span>}</span>
-                          <button onClick={() => deleteDivision(d.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
+                        <div key={d.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-2.5 group hover:border-zinc-700/40 transition-colors">
+                          <span className="text-white text-sm font-medium">{d.name} {d.ageGroup && <span className="text-zinc-500 font-normal text-xs">({d.ageGroup})</span>}</span>
+                          <button onClick={() => deleteDivision(d.id, event.id)} className="text-red-400/60 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"><Trash2 className="w-3.5 h-3.5"/></button>
                         </div>
                       ))}
                     </div>
                     <div className="flex gap-2 mt-3">
-                      <input placeholder="Division Name" value={divForm.name} onChange={e => setDivForm({...divForm, name: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                      <input placeholder="Nom (FR)" value={divForm.nameFr} onChange={e => setDivForm({...divForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
-                      <input placeholder="Age Group" value={divForm.ageGroup} onChange={e => setDivForm({...divForm, ageGroup: e.target.value})} className="w-28 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                      <button onClick={() => addDivision(event.id)} disabled={!divForm.name} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40"><Plus className="w-3.5 h-3.5"/></button>
+                      <input placeholder="Division Name" value={divForm.name} onChange={e => setDivForm({...divForm, name: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <input placeholder="Nom (FR)" value={divForm.nameFr} onChange={e => setDivForm({...divForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+                      <input placeholder="Age Group" value={divForm.ageGroup} onChange={e => setDivForm({...divForm, ageGroup: e.target.value})} className="w-28 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <button onClick={() => addDivision(event.id)} disabled={!divForm.name} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)] hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"><Plus className="w-3.5 h-3.5"/></button>
                     </div>
                   </div>
 
                   {/* Fields */}
                   <div>
-                    <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Fields</h5>
-                    <div className="space-y-2">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-1 h-4 bg-green-500/40 rounded-full" />
+                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Fields</h5>
+                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.fields?.length ?? 0}</span>
+                    </div>
+                    <div className="space-y-1.5">
                       {event.fields?.map((f: Field) => (
-                        <div key={f.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2">
-                          <span className="text-white text-sm font-bold">{f.name} <span className="text-zinc-500 font-normal">{f.surfaceType} · Cap: {f.capacity ?? '—'}</span></span>
-                          <button onClick={() => deleteField(f.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
+                        <div key={f.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-2.5 group hover:border-zinc-700/40 transition-colors">
+                          <span className="text-white text-sm font-medium">{f.name} <span className="text-zinc-500 font-normal text-xs">{f.surfaceType} · Cap: {f.capacity ?? '—'}</span></span>
+                          <button onClick={() => deleteField(f.id, event.id)} className="text-red-400/60 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"><Trash2 className="w-3.5 h-3.5"/></button>
                         </div>
                       ))}
                     </div>
                     <div className="flex gap-2 mt-3">
-                      <input placeholder="Field Name" value={fieldForm.name} onChange={e => setFieldForm({...fieldForm, name: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                      <input type="number" placeholder="Capacity" value={fieldForm.capacity} onChange={e => setFieldForm({...fieldForm, capacity: e.target.value})} className="w-24 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                      <button onClick={() => addField(event.id)} disabled={!fieldForm.name} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40"><Plus className="w-3.5 h-3.5"/></button>
+                      <input placeholder="Field Name" value={fieldForm.name} onChange={e => setFieldForm({...fieldForm, name: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <input type="number" placeholder="Capacity" value={fieldForm.capacity} onChange={e => setFieldForm({...fieldForm, capacity: e.target.value})} className="w-24 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <button onClick={() => addField(event.id)} disabled={!fieldForm.name} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)] hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"><Plus className="w-3.5 h-3.5"/></button>
                     </div>
                   </div>
 
                   {/* Packages */}
                   <div>
-                    <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Packages</h5>
-                    <div className="space-y-2">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-1 h-4 bg-blue-500/40 rounded-full" />
+                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Packages</h5>
+                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.packages?.length ?? 0}</span>
+                    </div>
+                    <div className="space-y-1.5">
                       {event.packages?.map(( p: EventPackage) => (
                         editingPkgId === p.id ? (
-                          <div key={p.id} className="bg-zinc-900 rounded-xl px-4 py-3 space-y-2">
+                          <div key={p.id} className="bg-zinc-900/50 border border-zinc-800/30 rounded-xl px-4 py-3 space-y-2">
                             <div className="flex gap-2 flex-wrap">
-                              <input value={editPkgForm.name} onChange={e => setEditPkgForm({...editPkgForm, name: e.target.value})} placeholder="Name" className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                              <input value={editPkgForm.nameFr} onChange={e => setEditPkgForm({...editPkgForm, nameFr: e.target.value})} placeholder="Nom (FR)" className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
-                              <input type="number" step="0.01" value={editPkgForm.price} onChange={e => setEditPkgForm({...editPkgForm, price: e.target.value})} placeholder="Price" className="w-24 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
+                              <input value={editPkgForm.name} onChange={e => setEditPkgForm({...editPkgForm, name: e.target.value})} placeholder="Name" className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
+                              <input value={editPkgForm.nameFr} onChange={e => setEditPkgForm({...editPkgForm, nameFr: e.target.value})} placeholder="Nom (FR)" className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+                              <input type="number" step="0.01" value={editPkgForm.price} onChange={e => setEditPkgForm({...editPkgForm, price: e.target.value})} placeholder="Price" className="w-24 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
                             </div>
                             <div className="flex gap-2 flex-wrap">
-                              <input value={editPkgForm.description} onChange={e => setEditPkgForm({...editPkgForm, description: e.target.value})} placeholder="Description" className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                              <input value={editPkgForm.descriptionFr} onChange={e => setEditPkgForm({...editPkgForm, descriptionFr: e.target.value})} placeholder="Description (FR)" className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
+                              <input value={editPkgForm.description} onChange={e => setEditPkgForm({...editPkgForm, description: e.target.value})} placeholder="Description" className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
+                              <input value={editPkgForm.descriptionFr} onChange={e => setEditPkgForm({...editPkgForm, descriptionFr: e.target.value})} placeholder="Description (FR)" className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
                             </div>
                             <div className="flex gap-2 justify-end">
-                              <button onClick={() => setEditingPkgId(null)} className="px-3 py-1 text-zinc-500 text-xs font-bold uppercase hover:text-white">Cancel</button>
-                              <button onClick={() => saveEditPackage(p.id, event.id)} className="px-3 py-1 bg-yellow-500 text-black text-xs font-bold rounded-lg hover:bg-yellow-400">Save</button>
+                              <button onClick={() => setEditingPkgId(null)} className="px-3 py-1 text-zinc-500 text-xs font-bold uppercase hover:text-white transition-colors">Cancel</button>
+                              <button onClick={() => saveEditPackage(p.id, event.id)} className="px-3 py-1 bg-yellow-500 text-black text-xs font-bold rounded-lg hover:bg-yellow-400 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)]">Save</button>
                             </div>
                           </div>
                         ) : (
-                          <div key={p.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-2 group">
-                            <span className="text-white text-sm font-bold">${p.price} — {p.name} {p.nameFr && <span className="text-blue-400/60 font-normal">({p.nameFr})</span>} <span className="text-zinc-500 font-normal">{p.description}</span></span>
+                          <div key={p.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-2.5 group hover:border-zinc-700/40 transition-colors">
                             <div className="flex items-center gap-2">
-                              <button onClick={() => startEditPackage(p)} className="text-zinc-500 hover:text-yellow-400 opacity-0 group-hover:opacity-100 transition-opacity"><Edit3 className="w-3.5 h-3.5"/></button>
-                              <button onClick={() => deletePackage(p.id, event.id)} className="text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5"/></button>
+                              <span className="text-yellow-500/80 font-bold text-sm">${p.price}</span>
+                              <span className="text-zinc-600">-</span>
+                              <span className="text-white text-sm font-medium">{p.name}</span>
+                              {p.nameFr && <span className="text-blue-400/50 text-xs font-normal">({p.nameFr})</span>}
+                              {p.description && <span className="text-zinc-500 font-normal text-xs ml-1">{p.description}</span>}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => startEditPackage(p)} className="text-zinc-600 hover:text-yellow-400 opacity-0 group-hover:opacity-100 transition-all"><Edit3 className="w-3.5 h-3.5"/></button>
+                              <button onClick={() => deletePackage(p.id, event.id)} className="text-red-400/60 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"><Trash2 className="w-3.5 h-3.5"/></button>
                             </div>
                           </div>
                         )
                       ))}
                     </div>
                     <div className="flex gap-2 mt-3 flex-wrap">
-                      <input placeholder="Package Name" value={pkgForm.name} onChange={e => setPkgForm({...pkgForm, name: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                      <input placeholder="Nom (FR)" value={pkgForm.nameFr} onChange={e => setPkgForm({...pkgForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
-                      <input type="number" step="0.01" placeholder="Price" value={pkgForm.price} onChange={e => setPkgForm({...pkgForm, price: e.target.value})} className="w-24 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                      <select value={pkgForm.scope} onChange={e => setPkgForm({...pkgForm, scope: e.target.value})} className="w-24 bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-white text-xs outline-none focus:border-yellow-500">
+                      <input placeholder="Package Name" value={pkgForm.name} onChange={e => setPkgForm({...pkgForm, name: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <input placeholder="Nom (FR)" value={pkgForm.nameFr} onChange={e => setPkgForm({...pkgForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+                      <input type="number" step="0.01" placeholder="Price" value={pkgForm.price} onChange={e => setPkgForm({...pkgForm, price: e.target.value})} className="w-24 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <select value={pkgForm.scope} onChange={e => setPkgForm({...pkgForm, scope: e.target.value})} className="w-24 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-2 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors">
                         <option value="TEAM">Team</option>
                         <option value="PLAYER">Player</option>
                       </select>
-                      <input placeholder="Description" value={pkgForm.description} onChange={e => setPkgForm({...pkgForm, description: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500" />
-                      <input placeholder="Description (FR)" value={pkgForm.descriptionFr} onChange={e => setPkgForm({...pkgForm, descriptionFr: e.target.value})} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500 placeholder:text-blue-400/40" />
-                      <button onClick={() => addPackage(event.id)} disabled={!pkgForm.name || !pkgForm.price} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40"><Plus className="w-3.5 h-3.5"/></button>
+                      <input placeholder="Description" value={pkgForm.description} onChange={e => setPkgForm({...pkgForm, description: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <input placeholder="Description (FR)" value={pkgForm.descriptionFr} onChange={e => setPkgForm({...pkgForm, descriptionFr: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+                      <button onClick={() => addPackage(event.id)} disabled={!pkgForm.name || !pkgForm.price} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)] hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"><Plus className="w-3.5 h-3.5"/></button>
                     </div>
                   </div>
 
                   {/* Team Registrations */}
                   <div>
-                    <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Team Registrations</h5>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-1 h-4 bg-purple-500/40 rounded-full" />
+                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Team Registrations</h5>
+                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.registrations?.length ?? 0}</span>
+                    </div>
                     {(!event.registrations || event.registrations.length === 0) ? (
-                      <p className="text-zinc-600 text-xs">No teams registered yet.</p>
+                      <p className="text-zinc-600 text-xs italic">No teams registered yet.</p>
                     ) : (
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         {event.registrations.map((r: EventRegistration) => (
-                          <div key={r.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-3">
-                            <div>
-                              <span className="text-white font-bold text-sm">{r.teamName}</span>
-                              {r.divisionName && <span className="text-zinc-500 text-xs ml-2">({r.divisionName})</span>}
-                              <span className={cn('ml-3 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase', r.status === 'APPROVED' ? 'bg-green-500/20 text-green-400' : r.status === 'REJECTED' ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400')}>{r.status}</span>
+                          <div key={r.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-3 hover:border-zinc-700/40 transition-colors">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-white font-medium text-sm">{r.teamName}</span>
+                              {r.divisionName && <span className="text-zinc-500 text-[11px]">({r.divisionName})</span>}
+                              <span className={cn('px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase', r.status === 'APPROVED' ? 'bg-green-500/15 text-green-400 border border-green-500/20' : r.status === 'REJECTED' ? 'bg-red-500/15 text-red-400 border border-red-500/20' : 'bg-amber-500/15 text-amber-400 border border-amber-500/20')}>{r.status}</span>
                             </div>
                             {r.status === 'PENDING' && (
-                              <div className="flex gap-2">
-                                <button onClick={() => updateRegStatus(r.id, 'APPROVED', event.id)} className="p-1.5 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30"><Check className="w-3.5 h-3.5"/></button>
-                                <button onClick={() => updateRegStatus(r.id, 'REJECTED', event.id)} className="p-1.5 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30"><X className="w-3.5 h-3.5"/></button>
+                              <div className="flex gap-1.5">
+                                <button onClick={() => updateRegStatus(r.id, 'APPROVED', event.id)} className="p-1.5 bg-green-500/10 text-green-400 rounded-lg hover:bg-green-500/20 border border-green-500/15 transition-all"><Check className="w-3.5 h-3.5"/></button>
+                                <button onClick={() => updateRegStatus(r.id, 'REJECTED', event.id)} className="p-1.5 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 border border-red-500/15 transition-all"><X className="w-3.5 h-3.5"/></button>
                               </div>
                             )}
                           </div>
@@ -627,23 +684,27 @@ export default function EventManagement() {
 
                   {/* Player Registrations */}
                   <div>
-                    <h5 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Player Registrations</h5>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-1 h-4 bg-cyan-500/40 rounded-full" />
+                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Player Registrations</h5>
+                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.playerRegistrations?.length ?? 0}</span>
+                    </div>
                     {(!event.playerRegistrations || event.playerRegistrations.length === 0) ? (
-                      <p className="text-zinc-600 text-xs">No players registered yet.</p>
+                      <p className="text-zinc-600 text-xs italic">No players registered yet.</p>
                     ) : (
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         {event.playerRegistrations.map((r: EventRegistration) => (
-                          <div key={r.id} className="flex items-center justify-between bg-zinc-900 rounded-xl px-4 py-3">
-                            <div>
-                              <span className="text-white font-bold text-sm">{r.userName}</span>
-                              {r.packageName && <span className="text-zinc-500 text-xs ml-2">({r.packageName})</span>}
-                              {r.divisionName && <span className="text-zinc-500 text-xs ml-2">· {r.divisionName}</span>}
-                              <span className={cn('ml-3 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase', r.status === 'APPROVED' ? 'bg-green-500/20 text-green-400' : r.status === 'REJECTED' ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400')}>{r.status}</span>
+                          <div key={r.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-3 hover:border-zinc-700/40 transition-colors">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-white font-medium text-sm">{r.userName}</span>
+                              {r.packageName && <span className="text-zinc-500 text-[11px]">({r.packageName})</span>}
+                              {r.divisionName && <span className="text-zinc-600 text-[11px]">· {r.divisionName}</span>}
+                              <span className={cn('px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase', r.status === 'APPROVED' ? 'bg-green-500/15 text-green-400 border border-green-500/20' : r.status === 'REJECTED' ? 'bg-red-500/15 text-red-400 border border-red-500/20' : 'bg-amber-500/15 text-amber-400 border border-amber-500/20')}>{r.status}</span>
                             </div>
                             {r.status === 'PENDING' && (
-                              <div className="flex gap-2">
-                                <button onClick={() => updatePlayerRegStatus(r.id, 'APPROVED', event.id)} className="p-1.5 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30"><Check className="w-3.5 h-3.5"/></button>
-                                <button onClick={() => updatePlayerRegStatus(r.id, 'REJECTED', event.id)} className="p-1.5 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30"><X className="w-3.5 h-3.5"/></button>
+                              <div className="flex gap-1.5">
+                                <button onClick={() => updatePlayerRegStatus(r.id, 'APPROVED', event.id)} className="p-1.5 bg-green-500/10 text-green-400 rounded-lg hover:bg-green-500/20 border border-green-500/15 transition-all"><Check className="w-3.5 h-3.5"/></button>
+                                <button onClick={() => updatePlayerRegStatus(r.id, 'REJECTED', event.id)} className="p-1.5 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 border border-red-500/15 transition-all"><X className="w-3.5 h-3.5"/></button>
                               </div>
                             )}
                           </div>
@@ -651,9 +712,9 @@ export default function EventManagement() {
                       </div>
                     )}
                   </div>
-                </div>
+                </motion.div>
               )}
-              </div>
+              </motion.div>
             );
           })}
                 </div>
