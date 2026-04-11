@@ -43,7 +43,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const refreshTeams = () => {
     api.admin.getTeams()
       .then((data: Team[]) => setAdminTeams(data))
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load teams:', err.message); });
   };
 
   useEffect(() => { refreshTeams(); }, []);
@@ -148,7 +148,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const loadOnboarding = () => {
     api.admin.getOnboardingRequests()
       .then((data: OnboardRequest[]) => setOnboardRequests(data))
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load onboarding requests:', err.message); });
   };
 
   useEffect(() => { loadOnboarding(); }, []);
@@ -171,14 +171,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     try {
       await api.admin.rejectOnboardingRequest(id, { notes });
       showToast('Request rejected'); loadOnboarding();
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to reject onboarding request:', (err as Error).message); }
   };
 
   // ── COACH APPLICATIONS ──
   const loadApplications = () => {
     api.admin.getCoachApplications()
       .then((data: CoachApplication[]) => setApplications(data))
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load coach applications:', err.message); });
   };
 
   useEffect(() => { loadApplications(); }, []);

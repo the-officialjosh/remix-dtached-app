@@ -58,7 +58,7 @@ export default function UsersManagement() {
       search: searchQuery.trim() || undefined,
     })
       .then((data: AdminUser[]) => setUsers(data))
-      .catch(() => setUsers([]))
+      .catch((err) => { console.warn('Failed to load users:', err.message); setUsers([]); })
       .finally(() => setLoading(false));
   };
 

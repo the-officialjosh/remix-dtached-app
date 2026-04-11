@@ -161,12 +161,12 @@ export default function AdminSettings() {
           playerSelfSignup: 'registration.playerSelfSignup' in data ? data['registration.playerSelfSignup'] === 'true' : prev.playerSelfSignup,
           coachApprovalRequired: 'registration.coachApprovalRequired' in data ? data['registration.coachApprovalRequired'] === 'true' : prev.coachApprovalRequired,
         }));
-      }).catch(() => {});
+      }).catch((err) => { console.warn('Failed to load settings:', err.message); });
 
     // Stripe status
     api.payments.getTiers()
       .then((data: PaymentTier[]) => setStripeStatus(data && Array.isArray(data) && data.length > 0 ? 'configured' : 'not_configured'))
-      .catch(() => setStripeStatus('not_configured'));
+      .catch((err) => { console.warn('Failed to load Stripe tiers:', err.message); setStripeStatus('not_configured'); });
   }, []);
 
   // ─── Helpers ───
@@ -540,7 +540,7 @@ function PricingTiersEditor({ showToast }: { showToast: (msg: string, type?: 'su
   useEffect(() => {
     api.payments.getTiers()
       .then((data: PaymentTier[]) => setTiers(data))
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load payment tiers:', err.message); });
   }, []);
 
   const saveTier = async (tier: PaymentTier) => {

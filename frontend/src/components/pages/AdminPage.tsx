@@ -245,7 +245,7 @@ export default function AdminPage({
       fetch(`${API}/admin/dashboard`, { headers: { Authorization: `Bearer ${token}` } })
         .then(res => res.ok ? res.json() : null)
         .then(setDashStats)
-        .catch(() => {});
+        .catch((err) => { console.warn('Failed to load admin dashboard:', err.message); });
     }
   }, [isAdmin, token]);
 

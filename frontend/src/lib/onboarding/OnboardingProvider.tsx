@@ -36,14 +36,14 @@ function loadState(userId: number | string, role?: string): OnboardingState {
       }
       return parsed;
     }
-  } catch { /* ignore */ }
+  } catch (err) { console.warn('Failed to load onboarding state:', (err as Error).message); }
   return { ...DEFAULT_STATE };
 }
 
 function saveState(userId: number | string, state: OnboardingState, role?: string): void {
   try {
     localStorage.setItem(getStorageKey(userId, role), JSON.stringify(state));
-  } catch { /* ignore */ }
+  } catch (err) { console.warn('Failed to save onboarding state:', (err as Error).message); }
 }
 
 /**
