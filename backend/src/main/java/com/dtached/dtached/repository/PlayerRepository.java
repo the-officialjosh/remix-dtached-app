@@ -2,6 +2,7 @@ package com.dtached.dtached.repository;
 
 import com.dtached.dtached.model.Player;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -30,6 +31,10 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     Optional<Player> findByWaiverEnvelopeId(String waiverEnvelopeId);
     Optional<Player> findByPlayerTag(String playerTag);
     Optional<Player> findByUser(com.dtached.dtached.model.User user);
+
+    // All players with linked user accounts (for reminder emails)
+    @Query("SELECT p FROM Player p JOIN FETCH p.user WHERE p.user IS NOT NULL")
+    List<Player> findAllWithUser();
 
     // Efficient count queries for dashboard stats
     long countByIsVerifiedFalse();

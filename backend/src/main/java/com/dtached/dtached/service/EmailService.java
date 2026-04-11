@@ -48,7 +48,8 @@ public class EmailService {
         String[] templateNames = {
                 "welcome", "email-confirmation", "password-reset",
                 "password-changed", "team-provisioning", "team-interest-received",
-                "event-confirmation", "admin-reply", "admin-digest"
+                "event-confirmation", "admin-reply", "admin-digest",
+                "player-reminder", "coach-reminder"
         };
         for (String name : templateNames) {
             try {
@@ -271,6 +272,16 @@ public class EmailService {
     public void sendAdminDigest(String to, Map<String, String> digestVars) {
         digestVars.put("dashboard_url", frontendUrl + "/admin");
         send(to, "Daily Platform Digest — Dtached", render("admin-digest", digestVars));
+    }
+
+    public void sendPlayerReminder(String to, Map<String, String> vars) {
+        vars.put("dashboard_url", frontendUrl + "/dashboard");
+        send(to, "Action Required — Complete Your Dtached Profile", render("player-reminder", vars));
+    }
+
+    public void sendCoachReminder(String to, Map<String, String> vars) {
+        vars.put("dashboard_url", frontendUrl + "/dashboard");
+        send(to, "Action Required — Your Team Needs Attention", render("coach-reminder", vars));
     }
 
     // ─── Helpers ───
