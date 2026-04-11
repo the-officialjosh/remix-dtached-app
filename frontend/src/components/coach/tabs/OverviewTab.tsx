@@ -34,10 +34,10 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/my/team/staff`, { headers: auth }).then(r => r.ok ? r.json() : []).then(d => { setStaffList(d); setStaffLoaded(true); }).catch(() => setStaffLoaded(true));
-    fetch(`${API}/events/my-registrations`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setMyRegistrations).catch(() => {});
-    fetch(`${API}/my/team/payment-summary`, { headers: auth }).then(r => r.ok ? r.json() : null).then(setPaymentSummary).catch(() => {});
-    fetch(`${API}/notifications/unread-count`, { headers: auth }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnreadNotifications(d.count ?? 0)).catch(() => {});
+    fetch(`${API}/my/team/staff`, { headers: auth }).then(r => r.ok ? r.json() : []).then(d => { setStaffList(d); setStaffLoaded(true); }).catch((err) => { console.warn('Failed to load staff:', err.message); setStaffLoaded(true); });
+    fetch(`${API}/events/my-registrations`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setMyRegistrations).catch((err) => { console.warn('Failed to load registrations:', err.message); });
+    fetch(`${API}/my/team/payment-summary`, { headers: auth }).then(r => r.ok ? r.json() : null).then(setPaymentSummary).catch((err) => { console.warn('Failed to load payment summary:', err.message); });
+    fetch(`${API}/notifications/unread-count`, { headers: auth }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnreadNotifications(d.count ?? 0)).catch((err) => { console.warn('Failed to load unread count:', err.message); });
   }, [token]);
 
   // Derived operational metrics

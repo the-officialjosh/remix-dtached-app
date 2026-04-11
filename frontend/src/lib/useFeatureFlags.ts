@@ -63,7 +63,7 @@ export function useFeatureFlags(): FeatureFlags {
         cachedFlags = merged;
         setFlags(merged);
       })
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load feature flags:', err.message); });
   }, []);
 
   return flags;

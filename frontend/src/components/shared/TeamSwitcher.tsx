@@ -43,7 +43,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
         }
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch((err) => { console.warn('Failed to load teams:', err.message); setLoading(false); });
   }, []);
 
   // Close dropdown on outside click

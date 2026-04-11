@@ -25,6 +25,8 @@ interface RequestOptions {
   formData?: FormData;
   params?: Record<string, string | number | boolean | undefined>;
   noAuth?: boolean;
+  /** @internal Used to prevent infinite retry loops on 401 */
+  _retried?: boolean;
 }
 
 // ─── Base Client ───────────────────────────────────────────────────
@@ -77,6 +79,33 @@ async function request<T = any>(method: HttpMethod, path: string, options: Reque
   const res = await fetch(url, { method, headers, body: fetchBody });
 
   if (!res.ok) {
+    // Auto-refresh on 401: silently obtain a new access token and retry once
+    if (res.status === 401 && !noAuth && !options._retried) {
+      const refreshTokenStr = localStorage.getItem('dtached_refresh_token');
+      if (refreshTokenStr) {
+        try {
+          const refreshRes = await fetch(`${API_URL}/auth/refresh`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: refreshTokenStr }),
+          });
+          if (refreshRes.ok) {
+            const data = await refreshRes.json();
+            if (data.token) {
+              localStorage.setItem('dtached_token', data.token);
+              if (data.refreshToken) {
+                localStorage.setItem('dtached_refresh_token', data.refreshToken);
+              }
+              // Retry the original request with the new token
+              return request(method, path, { ...options, _retried: true });
+            }
+          }
+        } catch {
+          // Refresh failed — fall through to throw the original 401
+        }
+      }
+    }
+
     const errorData = await res.json().catch(() => ({}));
     const error: ApiError = new Error(errorData.error || errorData.message || `HTTP ${res.status}`);
     error.status = res.status;

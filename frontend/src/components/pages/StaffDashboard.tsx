@@ -90,21 +90,21 @@ export default function StaffDashboard() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/staff/dashboard`, { headers }).then(r => r.ok ? r.json() : null).then(setStats).catch(() => {});
-    fetch(`${API}/staff/coach-applications`, { headers }).then(r => r.ok ? r.json() : []).then(setCoachApps).catch(() => {});
-    fetch(`${API}/staff/recent-activity`, { headers }).then(r => r.ok ? r.json() : []).then(setRecentActivity).catch(() => {});
+    fetch(`${API}/staff/dashboard`, { headers }).then(r => r.ok ? r.json() : null).then(setStats).catch((err) => { console.warn('Failed to load staff dashboard:', err.message); });
+    fetch(`${API}/staff/coach-applications`, { headers }).then(r => r.ok ? r.json() : []).then(setCoachApps).catch((err) => { console.warn('Failed to load coach applications:', err.message); });
+    fetch(`${API}/staff/recent-activity`, { headers }).then(r => r.ok ? r.json() : []).then(setRecentActivity).catch((err) => { console.warn('Failed to load recent activity:', err.message); });
   }, [token]);
 
   useEffect(() => {
     if (!token) return;
     if (tab === 'players' && players.length === 0) {
-      fetch(`${API}/staff/players`, { headers }).then(r => r.ok ? r.json() : []).then(setPlayers).catch(() => {});
+      fetch(`${API}/staff/players`, { headers }).then(r => r.ok ? r.json() : []).then(setPlayers).catch((err) => { console.warn('Failed to load players:', err.message); });
     }
     if (tab === 'teams' && teams.length === 0) {
-      fetch(`${API}/staff/teams`, { headers }).then(r => r.ok ? r.json() : []).then(setTeams).catch(() => {});
+      fetch(`${API}/staff/teams`, { headers }).then(r => r.ok ? r.json() : []).then(setTeams).catch((err) => { console.warn('Failed to load teams:', err.message); });
     }
     if (tab === 'games' && games.length === 0) {
-      fetch(`${API}/staff/games`, { headers }).then(r => r.ok ? r.json() : []).then(setGames).catch(() => {});
+      fetch(`${API}/staff/games`, { headers }).then(r => r.ok ? r.json() : []).then(setGames).catch((err) => { console.warn('Failed to load games:', err.message); });
     }
   }, [tab, token]);
 

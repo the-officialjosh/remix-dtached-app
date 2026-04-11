@@ -90,18 +90,54 @@ class RateLimitFilterTest {
         assertThat(resp.getStatus()).isEqualTo(200);
     }
 
-    // ─── X-Forwarded-For support ───
+    // ─── X-Forwarded-For support (uses LAST IP = trusted proxy hop) ───
 
     @Test
-    void shouldUseXForwardedForHeader() throws Exception {
+    void shouldUseLastIpFromXForwardedForHeader() throws Exception {
+        // All requests have the same last IP (10.0.0.1) — should share a bucket
         for (int i = 0; i < 5; i++) {
             var req = post("/api/auth/login");
-            req.addHeader("X-Forwarded-For", "203.0.113.1, 10.0.0.1");
+            req.addHeader("X-Forwarded-For", "203.0.113.99, 10.0.0.1");
             filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
         }
 
         var req = post("/api/auth/login");
-        req.addHeader("X-Forwarded-For", "203.0.113.1");
+        req.addHeader("X-Forwarded-For", "198.51.100.5, 10.0.0.1");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        // 6th request with same last IP should be rate-limited
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void shouldNotBeSpoofableViaFirstIpInXForwardedFor() throws Exception {
+        // Attacker spoofs different first IPs but same proxy (last) IP
+        for (int i = 0; i < 5; i++) {
+            var req = post("/api/auth/login");
+            req.addHeader("X-Forwarded-For", "spoofed-" + i + ", 172.16.0.1");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/auth/login");
+        req.addHeader("X-Forwarded-For", "spoofed-new, 172.16.0.1");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        // Should still be rate-limited because last IP (172.16.0.1) is the same
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void shouldHandleSingleIpInXForwardedFor() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            var req = post("/api/auth/login");
+            req.addHeader("X-Forwarded-For", "192.168.1.100");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/auth/login");
+        req.addHeader("X-Forwarded-For", "192.168.1.100");
         var resp = new MockHttpServletResponse();
         filter.doFilterInternal(req, resp, chain);
 
@@ -138,6 +174,56 @@ class RateLimitFilterTest {
 
         var req = post("/api/auth/forgot-password");
         req.setRemoteAddr("10.0.0.7");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    // ─── Payment/signing endpoints (5 per 60s) ───
+
+    @Test
+    void shouldBlockTeamEntryCheckoutAfterFiveAttempts() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            var req = post("/api/payments/checkout/team-entry");
+            req.setRemoteAddr("10.0.0.20");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/payments/checkout/team-entry");
+        req.setRemoteAddr("10.0.0.20");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void shouldBlockUpgradePackageCheckoutAfterFiveAttempts() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            var req = post("/api/payments/checkout/upgrade-package");
+            req.setRemoteAddr("10.0.0.21");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/payments/checkout/upgrade-package");
+        req.setRemoteAddr("10.0.0.21");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void shouldBlockDocusignSignAfterFiveAttempts() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            var req = post("/api/docusign/sign");
+            req.setRemoteAddr("10.0.0.22");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/docusign/sign");
+        req.setRemoteAddr("10.0.0.22");
         var resp = new MockHttpServletResponse();
         filter.doFilterInternal(req, resp, chain);
 

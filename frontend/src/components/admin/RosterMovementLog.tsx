@@ -12,7 +12,7 @@ export default function RosterMovementLog() {
     setLoading(true);
     api.admin.getRosterMovements()
       .then((data: RosterMovement[]) => { setMovements(data); setLoading(false); })
-      .catch(() => setLoading(false));
+      .catch((err) => { console.warn('Failed to load roster movements:', err.message); setLoading(false); });
   };
 
   useEffect(() => { load(); }, []);

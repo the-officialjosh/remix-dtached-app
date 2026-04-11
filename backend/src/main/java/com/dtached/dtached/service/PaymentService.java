@@ -562,6 +562,12 @@ public class PaymentService {
         }
 
         for (Payment payment : payments) {
+            // Idempotency: skip already-fulfilled payments (e.g. Stripe webhook retry)
+            if ("COMPLETED".equals(payment.getStatus())) {
+                log.info("Skipping already-completed payment {} for session {}", payment.getId(), session.getId());
+                continue;
+            }
+
             payment.setStatus("COMPLETED");
             payment.setStripePaymentIntentId(session.getPaymentIntent());
             payment.setCompletedAt(LocalDateTime.now());
@@ -595,7 +601,7 @@ public class PaymentService {
             return;
         }
 
-        registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
+        registrationRepository.findById(payment.getEventRegistrationId()).ifPresentOrElse(reg -> {
             // New flat pricing: set paymentStatus directly
             reg.setPaymentStatus("PAID");
             reg.setStatus("CONFIRMED");
@@ -609,6 +615,9 @@ public class PaymentService {
             registrationRepository.save(reg);
             log.info("Registration {} — PAID (status=CONFIRMED, package={})",
                     reg.getId(), reg.getSelectedPackage() != null ? reg.getSelectedPackage().getName() : "legacy");
+        }, () -> {
+            log.error("CRITICAL: Payment {} fulfilled but registration {} not found!",
+                    payment.getId(), payment.getEventRegistrationId());
         });
 
         // Legacy: verify covered players if PLAYER_EVENT_ENTRY

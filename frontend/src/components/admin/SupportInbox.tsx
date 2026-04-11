@@ -20,7 +20,7 @@ export default function SupportInbox() {
         (a: SupportTicket) => a.notes && a.notes.startsWith('[GENERAL CONTACT]')
       );
       setTickets(contacts);
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to load tickets:', (err as Error).message); }
     setLoading(false);
   }, []);
 
@@ -32,7 +32,7 @@ export default function SupportInbox() {
       const body = { notes: action === 'approve' ? 'Reviewed' : 'Dismissed' };
       await (action === 'approve' ? api.admin.approveCoachApplication(id, body) : api.admin.rejectCoachApplication(id, body));
       await loadTickets();
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to process ticket action:', (err as Error).message); }
     setProcessing(null);
   };
 
@@ -64,7 +64,7 @@ export default function SupportInbox() {
       setSentIds(prev => new Set([...prev, ticket.id]));
       setReplyText('');
       setReplyingTo(null);
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to send reply:', (err as Error).message); }
     setSending(false);
   };
 

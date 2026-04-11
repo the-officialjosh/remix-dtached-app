@@ -3,6 +3,7 @@ package com.dtached.dtached.service;
 import com.dtached.dtached.model.*;
 import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
+import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -12,11 +13,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +33,7 @@ class PaymentServiceTest {
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private EventRegistrationRepository registrationRepository;
     @Mock private EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
+    @Mock private com.dtached.dtached.repository.EventPackageRepository packageRepository;
     @InjectMocks private PaymentService paymentService;
 
     // ─── isStripeConfigured ───
@@ -203,5 +207,52 @@ class PaymentServiceTest {
         assertEquals("PAID", registration.getPaymentStatus());
         assertEquals("CONFIRMED", registration.getStatus());
         verify(registrationRepository).save(registration);
+    }
+
+    // ─── handleCheckoutComplete — idempotency ───
+
+    @Test
+    void handleCheckoutComplete_shouldSkipAlreadyCompletedPayments() {
+        // Simulate a Stripe webhook retry: one payment already COMPLETED, one still PENDING
+        Payment alreadyCompleted = Payment.builder()
+                .id(1L)
+                .status("COMPLETED")
+                .paymentType("PLAYER_CARD")
+                .playerId(10L)
+                .completedAt(LocalDateTime.now().minusMinutes(5))
+                .stripePaymentIntentId("pi_existing")
+                .build();
+
+        Payment pendingPayment = Payment.builder()
+                .id(2L)
+                .status("PENDING")
+                .paymentType("PLAYER_CARD")
+                .playerId(11L)
+                .build();
+
+        when(paymentRepository.findAllByStripeSessionId("cs_test_123"))
+                .thenReturn(List.of(alreadyCompleted, pendingPayment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Player player = Player.builder().id(11L).isVerified(false).build();
+        when(playerRepository.findById(11L)).thenReturn(Optional.of(player));
+
+        // Create a mock Stripe Session
+        Session session = mock(Session.class);
+        when(session.getId()).thenReturn("cs_test_123");
+        when(session.getPaymentIntent()).thenReturn("pi_new");
+
+        ReflectionTestUtils.invokeMethod(paymentService, "handleCheckoutComplete", session);
+
+        // Already-completed payment should NOT be saved again
+        verify(paymentRepository, never()).save(alreadyCompleted);
+        // The already-completed payment should retain its original values
+        assertEquals("COMPLETED", alreadyCompleted.getStatus());
+        assertEquals("pi_existing", alreadyCompleted.getStripePaymentIntentId());
+
+        // Pending payment SHOULD be fulfilled
+        verify(paymentRepository).save(pendingPayment);
+        assertEquals("COMPLETED", pendingPayment.getStatus());
+        assertEquals("pi_new", pendingPayment.getStripePaymentIntentId());
     }
 }

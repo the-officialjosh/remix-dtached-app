@@ -65,7 +65,7 @@ const PlayerRegistration = ({ onComplete, initialEventType }: { onComplete: () =
         }));
         setProfileLoaded(true);
       })
-      .catch(() => { setProfileLoaded(true); });
+      .catch((err) => { console.warn('Failed to load profile:', err.message); setProfileLoaded(true); });
   }, [isAuthenticated, token]);
 
   const handleRegister = async () => {

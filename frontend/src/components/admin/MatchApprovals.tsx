@@ -27,7 +27,7 @@ export default function MatchApprovals() {
     setLoading(true);
     api.admin.getMatches()
       .then((data: MatchItem[]) => { setMatches(data); setLoading(false); })
-      .catch(() => { setMatches([]); setLoading(false); });
+      .catch((err) => { console.warn('Failed to load matches:', err.message); setMatches([]); setLoading(false); });
   };
 
   useEffect(() => { load(); }, []);

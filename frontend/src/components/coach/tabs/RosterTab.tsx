@@ -29,7 +29,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
     fetch(`${API}/teams/${team.id}/divisions`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.ok ? r.json() : [])
       .then((d: { id: number; name: string }[]) => setDivisions(d))
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load divisions:', err.message); });
   }, [team?.id, token]);
 
   const reassignDivision = async (playerId: number, divisionId: number) => {

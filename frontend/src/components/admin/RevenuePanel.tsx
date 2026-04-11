@@ -30,15 +30,15 @@ export default function RevenuePanel() {
 
   useEffect(() => {
     Promise.all([
-      api.admin.getRevenue().catch(() => null),
-      api.admin.getAllPayments().catch(() => []),
-      api.admin.getPlayers().catch(() => []),
+      api.admin.getRevenue().catch((err) => { console.warn('Failed to load revenue:', err.message); return null; }),
+      api.admin.getAllPayments().catch((err) => { console.warn('Failed to load payments:', err.message); return []; }),
+      api.admin.getPlayers().catch((err) => { console.warn('Failed to load players:', err.message); return []; }),
     ]).then(([rev, pays, allPlayers]: [RevenueSummary | null, PaymentRecord[], Player[]]) => {
       setSummary(rev);
       setPayments(pays);
       setUnpaidPlayers((allPlayers || []).filter((p: Player) => !p.isVerified));
       setLoading(false);
-    }).catch(() => setLoading(false));
+    }).catch((err) => { console.warn('Failed to load revenue data:', err.message); setLoading(false); });
   }, []);
 
   const filtered = typeFilter

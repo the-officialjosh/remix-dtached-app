@@ -13,13 +13,13 @@ interface TeamDivision {
 }
 
 export default function EventsTab({ team }: { team: Team }) {
-  const [events, setEvents] = useState<any[]>([]);
+  const [events, setEvents] = useState<TournamentEvent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeEvent, setActiveEvent] = useState<any>(null);
-  const [registrations, setRegistrations] = useState<any[]>([]);
+  const [activeEvent, setActiveEvent] = useState<TournamentEvent | null>(null);
+  const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
   const [regStep, setRegStep] = useState(0);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [tiers, setTiers] = useState<any[]>([]);
+  const [tiers, setTiers] = useState<PaymentTier[]>([]);
   const [regError, setRegError] = useState('');
 
   // Division selection
@@ -51,7 +51,7 @@ export default function EventsTab({ team }: { team: Team }) {
           });
           if (regRes.ok) setRegistrations(await regRes.json());
         }
-      } catch { /* ignore */ }
+      } catch (err) { console.warn('Failed to load events/tiers:', (err as Error).message); }
       setLoading(false);
     };
     load();
@@ -70,7 +70,7 @@ export default function EventsTab({ team }: { team: Team }) {
           data.sort((a, b) => (DIV_ORDER[a.name.toLowerCase()] ?? 99) - (DIV_ORDER[b.name.toLowerCase()] ?? 99));
           setDivisions(data);
         }
-      } catch { /* ignore */ }
+      } catch (err) { console.warn('Failed to load divisions:', (err as Error).message); }
     };
     loadDivisions();
   }, [team?.id, token]);
@@ -511,7 +511,7 @@ export default function EventsTab({ team }: { team: Team }) {
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
                   <h4 className="font-bold text-white text-center">Step 4: Assign Players to Event</h4>
                   <p className="text-sm text-zinc-400 text-center max-w-md mx-auto">
-                    Select which players from your {selectedDivisionName || ''} roster will participate ({assignedPlayers.length}/{slotCount} slots assigned).
+                    Select which players from your {selectedDivisionName || ''} roster will participate ({assignedPlayers.length} players assigned).
                   </p>
                   <div className="space-y-2 bg-zinc-800/50 rounded-lg p-3 max-h-64 overflow-y-auto">
                     {roster.map(( p: Player) => {

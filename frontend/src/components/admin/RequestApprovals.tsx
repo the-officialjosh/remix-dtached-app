@@ -32,7 +32,7 @@ export default function RequestApprovals() {
     setLoading(true);
     api.admin.getRequests()
       .then((data: RequestItem[]) => { setRequests(data); setLoading(false); })
-      .catch(() => { setRequests([]); setLoading(false); });
+      .catch((err) => { console.warn('Failed to load requests:', err.message); setRequests([]); setLoading(false); });
   };
 
   useEffect(() => { load(); }, []);

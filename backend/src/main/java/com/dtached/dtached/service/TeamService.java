@@ -139,6 +139,7 @@ public class TeamService {
      * Regenerate the team's player invite code (coach action).
      * Old code immediately becomes invalid.
      */
+    @CacheEvict(value = "teams", allEntries = true)
     @Transactional
     public String regenerateInviteCode(String email) {
         Team team = getManagedTeam(email);
@@ -153,6 +154,7 @@ public class TeamService {
      * Regenerate a team's tag (admin action).
      * Old tag immediately becomes invalid for joining.
      */
+    @CacheEvict(value = "teams", allEntries = true)
     @Transactional
     public String regenerateTeamTag(Long teamId) {
         Team team = teamRepository.findById(teamId)
@@ -194,6 +196,7 @@ public class TeamService {
      * Soft-delete: sets team status to ARCHIVED.
      * Only HEAD_COACH can archive. Admin can restore later.
      */
+    @CacheEvict(value = "teams", allEntries = true)
     @Transactional
     public void archiveTeam(String email) {
         User user = userRepository.findByEmail(email)
@@ -215,6 +218,7 @@ public class TeamService {
     /**
      * Admin restores an archived team back to APPROVED status.
      */
+    @CacheEvict(value = "teams", allEntries = true)
     @Transactional
     public void restoreTeam(Long teamId) {
         Team team = teamRepository.findById(teamId)

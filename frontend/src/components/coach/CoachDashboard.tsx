@@ -96,7 +96,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
             }
           }
         }
-      } catch { /* ignore */ }
+      } catch (err) { console.warn('Failed to load teams:', (err as Error).message); }
       if (!cancelled) setLoading(false);
     };
 
@@ -114,7 +114,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
       const reqRes = await fetch(`${API}/my/team/requests`, { headers: authHeaders });
       if (reqRes.ok) setPendingJoins(await reqRes.json());
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to load team data:', (err as Error).message); }
   }, [selectedTeamId, token, authHeaders]);
 
   useEffect(() => {
@@ -298,7 +298,7 @@ function NotificationBell({ token }: { token: string | null }) {
 
   const loadUnread = React.useCallback(() => {
     if (!token) return;
-    fetch(`${API}/notifications/unread-count`, { headers }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnread(d.count ?? 0)).catch(() => {});
+    fetch(`${API}/notifications/unread-count`, { headers }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnread(d.count ?? 0)).catch((err) => { console.warn('Failed to load unread count:', err.message); });
   }, [token, headers]);
 
   const loadAll = React.useCallback(() => {
@@ -307,7 +307,7 @@ function NotificationBell({ token }: { token: string | null }) {
     fetch(`${API}/notifications`, { headers })
       .then(r => r.ok ? r.json() : [])
       .then(setNotifications)
-      .catch(() => {})
+      .catch((err) => { console.warn('Failed to load notifications:', err.message); })
       .finally(() => setLoading(false));
   }, [token, headers]);
 
@@ -322,13 +322,13 @@ function NotificationBell({ token }: { token: string | null }) {
   const toggle = () => { if (!open) loadAll(); setOpen(!open); };
 
   const markRead = async (id: number) => {
-    await fetch(`${API}/notifications/${id}/read`, { method: 'PUT', headers }).catch(() => {});
+    await fetch(`${API}/notifications/${id}/read`, { method: 'PUT', headers }).catch((err) => { console.warn('Failed to mark notification read:', err.message); });
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
     loadUnread();
   };
 
   const markAllRead = async () => {
-    await fetch(`${API}/notifications/read-all`, { method: 'PUT', headers }).catch(() => {});
+    await fetch(`${API}/notifications/read-all`, { method: 'PUT', headers }).catch((err) => { console.warn('Failed to mark all notifications read:', err.message); });
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     setUnread(0);
   };

@@ -47,7 +47,7 @@ public class AdminService {
                 .totalPlayers(playerRepository.count())
                 .pendingTeams(teamRepository.countByStatus("PENDING"))
                 .freeAgents(playerRepository.countByStatus("FREE_AGENT"))
-                .activeGames(gameRepository.findByStatus("live").size())
+                .activeGames(gameRepository.countByStatus("live"))
                 .pendingCoachApps(coachApplicationRepository.countByStatus("APPLIED"))
                 .unverifiedPlayers(playerRepository.countByIsVerifiedFalse())
                 .totalEvents(eventRepository.count())

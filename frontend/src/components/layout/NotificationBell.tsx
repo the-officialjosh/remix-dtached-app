@@ -31,7 +31,7 @@ export default function NotificationBell() {
         const data = await res.json();
         setUnreadCount(data.count ?? 0);
       }
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to load unread count:', (err as Error).message); }
   };
 
   const fetchNotifications = async () => {
@@ -39,7 +39,7 @@ export default function NotificationBell() {
     try {
       const res = await fetch(`${API}/notifications`, { headers: auth });
       if (res.ok) setNotifications(await res.json());
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to load notifications:', (err as Error).message); }
     setLoading(false);
   };
 

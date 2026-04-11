@@ -146,10 +146,10 @@ function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: str
           const r = await fetch(`${API}/divisions/${d.id}/players`, { headers: { Authorization: `Bearer ${token}` } });
           const players = r.ok ? await r.json() : [];
           counts[d.id] = Array.isArray(players) ? players.length : 0;
-        } catch { counts[d.id] = 0; }
+        } catch (err) { console.warn('Failed to load division player count:', (err as Error).message); counts[d.id] = 0; }
       }));
       setPlayerCounts(counts);
-    }).catch(() => {}).finally(() => setLoading(false));
+    }).catch((err) => { console.warn('Failed to load divisions:', err.message); }).finally(() => setLoading(false));
   }, [teamId, token]);
 
   const toggle = (div: { id: number; name: string }) => {
@@ -290,10 +290,10 @@ function StaffDivisionManager({ teamId, token }: { teamId: number; token: string
           const r = await fetch(`${API}/staff/${s.id}/managed-divisions`, { headers: { Authorization: `Bearer ${token}` } });
           const divs: { id: number }[] = r.ok ? await r.json() : [];
           map[s.id] = new Set(divs.map(d => d.id));
-        } catch { map[s.id] = new Set(); }
+        } catch (err) { console.warn('Failed to load staff divisions:', (err as Error).message); map[s.id] = new Set(); }
       }));
       setStaffDivs(map);
-    }).catch(() => {}).finally(() => setLoading(false));
+    }).catch((err) => { console.warn('Failed to load staff:', err.message); }).finally(() => setLoading(false));
   }, [teamId, token]);
 
   const toggleDiv = async (staffId: number, divId: number) => {
@@ -587,7 +587,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
     fetch(`${API}/my/team/staff`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json())
       .then((data: TeamStaffMember[]) => setStaffList(data.filter((s: TeamStaffMember) => s.role !== 'HEAD_COACH')))
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load staff list:', err.message); });
   }, [token]);
 
   const handleTransfer = async () => {

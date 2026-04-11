@@ -7,7 +7,7 @@ import { useLanguage } from '../../../lib/LanguageContext';
 
 export default function FreeAgentsTab({ team }: { team: Team }) {
   const { t } = useLanguage();
-  const [agents, setAgents] = useState<any[]>([]);
+  const [agents, setAgents] = useState<FreeAgent[]>([]);
   const [loading, setLoading] = useState(false);
   const [interestSent, setInterestSent] = useState<Set<number>>(new Set());
   const [searchParams, setSearchParams] = useState({

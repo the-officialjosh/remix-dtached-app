@@ -65,7 +65,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
         provinceState: t.provinceState || '',
         division: t.division || 'Elite',
       });
-    } catch { setTeam(null); }
+    } catch (err) { console.warn('Failed to load team:', (err as Error).message); setTeam(null); }
     setLoading(false);
   }, []);
 
@@ -73,25 +73,25 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     try {
       const data = await api.coach.getTeamRequests();
       setPendingJoins(data);
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to load pending joins:', (err as Error).message); }
   }, []);
 
   const loadEvents = useCallback(async () => {
     try {
       const [evData, regData] = await Promise.all([
-        api.events.getPublished().catch(() => []),
-        api.events.getMyRegistrations().catch(() => []),
+        api.events.getPublished().catch((err) => { console.warn('Failed to load published events:', err.message); return []; }),
+        api.events.getMyRegistrations().catch((err) => { console.warn('Failed to load registrations:', err.message); return []; }),
       ]);
       setEvents(evData);
       setMyRegistrations(regData);
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to load events:', (err as Error).message); }
   }, []);
 
   const loadMyTeams = useCallback(async () => {
     try {
       const data = await api.coach.getMyTeams();
       setMyTeams(data);
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to load teams:', (err as Error).message); }
   }, []);
 
   const loadStaff = useCallback(async () => {
@@ -99,7 +99,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     try {
       const data = await api.coach.getStaff();
       setStaffList(data);
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to load staff:', (err as Error).message); }
     setStaffLoading(false);
   }, []);
 
@@ -134,7 +134,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     try {
       await api.coach.updateStaffRole(staffId, { role: newRole });
       loadStaff();
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to change staff role:', (err as Error).message); }
   };
 
   const removeStaffMember = async (staffId: number) => {
@@ -142,7 +142,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     try {
       await api.coach.removeStaff(staffId);
       loadStaff();
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to remove staff member:', (err as Error).message); }
   };
 
   const transferLeadership = async (staffId: number) => {
@@ -151,7 +151,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
       await api.coach.promoteHeadCoach(staffId);
       loadStaff();
       loadTeam();
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to transfer leadership:', (err as Error).message); }
   };
 
   // --- Actions ---
@@ -1060,7 +1060,7 @@ function FreeAgentSearch({ teamId }: { teamId: number }) {
   useEffect(() => {
     api.players.getFreeAgents()
       .then((data: FreeAgent[]) => setAgents(data))
-      .catch(() => {})
+      .catch((err) => { console.warn('Failed to load free agents:', err.message); })
       .finally(() => setLoading(false));
   }, []);
 

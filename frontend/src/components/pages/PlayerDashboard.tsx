@@ -125,7 +125,7 @@ export default function PlayerDashboard() {
               setRefreshKey(k => k + 1);
             }
           }
-        } catch {}
+        } catch (err) { console.warn('Failed to poll verification status:', (err as Error).message); }
         if (attempts >= 10) clearInterval(poll); // stop after ~10s
       }, 1000);
       // Auto-dismiss success banner after 8s
