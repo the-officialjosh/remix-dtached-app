@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw, Download } from 'lucide-react';
+import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw, Download, ClipboardList, Heart, ArrowRightLeft } from 'lucide-react';
 import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
 import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
 import { api } from '../../lib/apiService';
 import { useToast } from '../../hooks/useToast';
+import RequestApprovals from './RequestApprovals';
+import MatchApprovals from './MatchApprovals';
+import RosterMovementLog from './RosterMovementLog';
 
-type Section = 'teams' | 'requests' | 'applications';
+type Section = 'teams' | 'requests' | 'applications' | 'approvals' | 'matches' | 'movements';
 
 const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamStandings[]; onUpdate: () => void; initialExpandAppId?: number }) => {
   const [section, setSection] = useState<Section>('teams');
@@ -39,7 +42,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const refreshTeams = () => {
     api.admin.getTeams()
       .then((data: Team[]) => setAdminTeams(data))
-      .catch((err) => { console.warn('Failed to load teams:', err.message); });
+      .catch(() => {});
   };
 
   useEffect(() => { refreshTeams(); }, []);
@@ -144,7 +147,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const loadOnboarding = () => {
     api.admin.getOnboardingRequests()
       .then((data: OnboardRequest[]) => setOnboardRequests(data))
-      .catch((err) => { console.warn('Failed to load onboarding requests:', err.message); });
+      .catch(() => {});
   };
 
   useEffect(() => { loadOnboarding(); }, []);
@@ -167,14 +170,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     try {
       await api.admin.rejectOnboardingRequest(id, { notes });
       showToast('Request rejected'); loadOnboarding();
-    } catch (err) { console.warn('Failed to reject onboarding request:', (err as Error).message); }
+    } catch { /* ignore */ }
   };
 
   // ── COACH APPLICATIONS ──
   const loadApplications = () => {
     api.admin.getCoachApplications()
       .then((data: CoachApplication[]) => setApplications(data))
-      .catch((err) => { console.warn('Failed to load coach applications:', err.message); });
+      .catch(() => {});
   };
 
   useEffect(() => { loadApplications(); }, []);
@@ -243,16 +246,21 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
       {/* Section toggle */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Teams</h3>
-        <div className="flex gap-1 bg-zinc-800 p-1 rounded-xl">
-          {[
-            { key: 'teams' as Section, label: 'Manage', icon: Trophy },
-            { key: 'requests' as Section, label: `Team Requests${pendingOnboard ? ` (${pendingOnboard})` : ''}`, icon: ClipboardCheck },
-            { key: 'applications' as Section, label: `Coach Apps${pendingApps ? ` (${pendingApps})` : ''}`, icon: Shield },
-          ].map(s => (
-            <button key={s.key} onClick={() => setSection(s.key)} data-section={s.key} className={cn("flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all", section === s.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>
-              <s.icon className="w-3 h-3" /> {s.label}
-            </button>
-          ))}
+        <div className="overflow-x-auto">
+          <div className="flex gap-1 bg-zinc-800 p-1 rounded-xl flex-nowrap whitespace-nowrap">
+            {[
+              { key: 'teams' as Section, label: 'Manage', icon: Trophy },
+              { key: 'requests' as Section, label: `Team Requests${pendingOnboard ? ` (${pendingOnboard})` : ''}`, icon: ClipboardCheck },
+              { key: 'applications' as Section, label: `Coach Apps${pendingApps ? ` (${pendingApps})` : ''}`, icon: Shield },
+              { key: 'approvals' as Section, label: 'Approvals', icon: ClipboardList },
+              { key: 'matches' as Section, label: 'Interest Log', icon: Heart },
+              { key: 'movements' as Section, label: 'Movements', icon: ArrowRightLeft },
+            ].map(s => (
+              <button key={s.key} onClick={() => setSection(s.key)} data-section={s.key} className={cn("flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all", section === s.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>
+                <s.icon className="w-3 h-3" /> {s.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -813,6 +821,15 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
           )}
         </div>
       )}
+
+      {/* ═══════ REQUEST APPROVALS ═══════ */}
+      {section === 'approvals' && <RequestApprovals />}
+
+      {/* ═══════ INTEREST LOG (MATCH APPROVALS) ═══════ */}
+      {section === 'matches' && <MatchApprovals />}
+
+      {/* ═══════ ROSTER MOVEMENTS ═══════ */}
+      {section === 'movements' && <RosterMovementLog />}
     </div>
   );
 };

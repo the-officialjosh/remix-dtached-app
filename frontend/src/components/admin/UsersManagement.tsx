@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn } from 'lucide-react';
+import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn, MessageSquare } from 'lucide-react';
 import { api } from '../../lib/apiService';
-import { formatStaffRole, roleColor } from '../../lib/utils';
+import { formatStaffRole, roleColor, cn } from '../../lib/utils';
+import SupportInbox from './SupportInbox';
 import { timeAgo } from '../../lib/timeAgo';
 import type { AdminUser, TeamMembership } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -25,13 +26,16 @@ export default function UsersManagement() {
   const [tempPassword, setTempPassword] = useState('');
   const [resetPwSaving, setResetPwSaving] = useState(false);
 
+  type UserSection = 'users' | 'support';
+  const [section, setSection] = useState<UserSection>('users');
+
   const loadUsers = () => {
     api.admin.getUsers({
       role: roleFilter || undefined,
       search: searchQuery.trim() || undefined,
     })
       .then((data: AdminUser[]) => setUsers(data))
-      .catch((err) => { console.warn('Failed to load users:', err.message); setUsers([]); })
+      .catch(() => setUsers([]))
       .finally(() => setLoading(false));
   };
 
@@ -113,6 +117,20 @@ export default function UsersManagement() {
     <div className="space-y-6">
       {ToastOverlay}
 
+      <div className="flex gap-2 mb-6 overflow-x-auto">
+        {([
+          { key: 'users' as UserSection, label: 'Manage Users', icon: Users },
+          { key: 'support' as UserSection, label: 'Support Inbox', icon: MessageSquare },
+        ]).map(tab => (
+          <button key={tab.key} onClick={() => setSection(tab.key)}
+            className={cn("flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+              section === tab.key ? "bg-yellow-500 text-black" : "bg-zinc-800 text-zinc-400 hover:text-white")}>
+            <tab.icon className="w-3.5 h-3.5" /> {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {section === 'users' && (<>
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h3 className="text-lg font-bold text-white italic uppercase tracking-tighter flex items-center gap-2">
           <Users className="w-4 h-4 text-yellow-500" /> {t('admin.users.title')}
@@ -391,6 +409,9 @@ export default function UsersManagement() {
           <p className="text-zinc-500 font-medium">{t('admin.users.no_users')}</p>
         </div>
       )}
+      </>)}
+
+      {section === 'support' && <SupportInbox />}
     </div>
   );
 }

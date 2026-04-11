@@ -1114,6 +1114,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.nav.system': { fr: 'Système', en: 'System' },
   'admin.nav.support': { fr: 'Support', en: 'Support' },
   'admin.nav.audit_log': { fr: 'Journal d\'Audit', en: 'Audit Log' },
+  'admin.nav_operations': { fr: 'Opérations', en: 'Operations' },
+  'admin.nav_platform': { fr: 'Plateforme', en: 'Platform' },
 
   // ─── Staff Dashboard ───
   'staff.nav_data': { fr: 'Données', en: 'Data' },
@@ -1258,20 +1260,20 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'onboarding.staff.permissions_desc': { fr: 'Votre niveau d\'accès — certaines actions nécessitent des droits admin.', en: 'Your access level — some actions require admin rights.' },
 
   // ─── Onboarding: Admin Tour Steps ───
-  'onboarding.admin.overview_title': { fr: 'Panneau Admin', en: 'Admin Dashboard' },
-  'onboarding.admin.overview_desc': { fr: 'Statistiques globales et vue d\'ensemble de la plateforme.', en: 'Global stats and platform overview.' },
+  'onboarding.admin.stats_title': { fr: 'Vue d\'Ensemble', en: 'Platform Overview' },
+  'onboarding.admin.stats_desc': { fr: 'Statistiques clés en un coup d\'oeil.', en: 'Key platform stats at a glance.' },
+  'onboarding.admin.actions_title': { fr: 'Actions Requises', en: 'Action Items' },
+  'onboarding.admin.actions_desc': { fr: 'Éléments nécessitant votre attention.', en: 'Items needing your attention.' },
   'onboarding.admin.users_title': { fr: 'Utilisateurs', en: 'Users' },
-  'onboarding.admin.users_desc': { fr: 'Gérez les comptes, rôles, suspensions et réinitialisations de mot de passe.', en: 'Manage accounts, roles, suspensions, and password resets.' },
+  'onboarding.admin.users_desc': { fr: 'Gérez les comptes et demandes de support.', en: 'Manage user accounts and support requests.' },
   'onboarding.admin.teams_title': { fr: 'Équipes', en: 'Teams' },
-  'onboarding.admin.teams_desc': { fr: 'Créez, modifiez et supervisez toutes les équipes de la plateforme.', en: 'Create, edit, and oversee all platform teams.' },
+  'onboarding.admin.teams_desc': { fr: 'Gérez les équipes, approbations et mouvements.', en: 'Manage teams, approvals, and roster movements.' },
   'onboarding.admin.events_title': { fr: 'Événements', en: 'Events' },
   'onboarding.admin.events_desc': { fr: 'Créez et gérez les tournois, forfaits et inscriptions.', en: 'Create and manage tournaments, packages, and registrations.' },
-  'onboarding.admin.requests_title': { fr: 'Demandes', en: 'Requests' },
-  'onboarding.admin.requests_desc': { fr: 'Approuvez les demandes d\'entraîneurs et les intérêts d\'équipes.', en: 'Approve coach applications and team interests.' },
   'onboarding.admin.revenue_title': { fr: 'Revenus', en: 'Revenue' },
   'onboarding.admin.revenue_desc': { fr: 'Suivez les paiements Stripe, revenus et transactions.', en: 'Track Stripe payments, revenue, and transactions.' },
   'onboarding.admin.settings_title': { fr: 'Paramètres', en: 'Settings' },
-  'onboarding.admin.settings_desc': { fr: 'Feature flags, invitations du personnel et configuration de la plateforme.', en: 'Feature flags, staff invites, and platform configuration.' },
+  'onboarding.admin.settings_desc': { fr: 'Configuration et journal d\'audit.', en: 'Platform configuration and audit log.' },
 
   // ─── Onboarding Status Messages ───
   'onboarding.completed_msg': { fr: 'Vous avez terminé le tutoriel. Rejouez-le à tout moment.', en: 'You completed the tour. Replay anytime.' },

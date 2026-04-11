@@ -6,7 +6,7 @@ import { getStepsForRole } from './tourSteps';
  * Bump this number whenever the tour content changes significantly.
  * Any user whose stored tourVersion < TOUR_VERSION will see the welcome modal again.
  */
-const TOUR_VERSION = 6;
+const TOUR_VERSION = 7;
 
 const STORAGE_PREFIX = 'dtached_onboarding_';
 
@@ -36,14 +36,14 @@ function loadState(userId: number | string, role?: string): OnboardingState {
       }
       return parsed;
     }
-  } catch (err) { console.warn('Failed to load onboarding state:', (err as Error).message); }
+  } catch { /* ignore */ }
   return { ...DEFAULT_STATE };
 }
 
 function saveState(userId: number | string, state: OnboardingState, role?: string): void {
   try {
     localStorage.setItem(getStorageKey(userId, role), JSON.stringify(state));
-  } catch (err) { console.warn('Failed to save onboarding state:', (err as Error).message); }
+  } catch { /* ignore */ }
 }
 
 /**

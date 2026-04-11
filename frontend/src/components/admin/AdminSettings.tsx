@@ -1,8 +1,9 @@
 import type { PaymentTier } from "../../types";
 import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, HelpCircle, type LucideIcon } from 'lucide-react';
+import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, HelpCircle, Activity, type LucideIcon } from 'lucide-react';
 import { api } from '../../lib/apiService';
-
+import { cn } from '../../lib/utils';
+import AuditLogPanel from './AuditLogPanel';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import SecuritySettings from '../shared/SecuritySettings';
@@ -57,6 +58,9 @@ export default function AdminSettings() {
   const { user, token, refreshUser, changePassword } = useAuth();
   const { replayTour, state: onboardingState } = useOnboarding();
   const { showToast, ToastOverlay } = useToast();
+
+  type SettingsSection = 'settings' | 'audit';
+  const [section, setSection] = useState<SettingsSection>('settings');
 
   // ─── Account / Profile ───
   const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '' });
@@ -146,12 +150,12 @@ export default function AdminSettings() {
           playerSelfSignup: 'registration.playerSelfSignup' in data ? data['registration.playerSelfSignup'] === 'true' : prev.playerSelfSignup,
           coachApprovalRequired: 'registration.coachApprovalRequired' in data ? data['registration.coachApprovalRequired'] === 'true' : prev.coachApprovalRequired,
         }));
-      }).catch((err) => { console.warn('Failed to load settings:', err.message); });
+      }).catch(() => {});
 
     // Stripe status
     api.payments.getTiers()
       .then((data: PaymentTier[]) => setStripeStatus(data && Array.isArray(data) && data.length > 0 ? 'configured' : 'not_configured'))
-      .catch((err) => { console.warn('Failed to load Stripe tiers:', err.message); setStripeStatus('not_configured'); });
+      .catch(() => setStripeStatus('not_configured'));
   }, []);
 
   // ─── Helpers ───
@@ -220,6 +224,20 @@ export default function AdminSettings() {
     <div className="space-y-8">
       {ToastOverlay}
 
+      <div className="flex gap-2 mb-6 overflow-x-auto">
+        {([
+          { key: 'settings' as SettingsSection, label: 'Configuration', icon: Settings },
+          { key: 'audit' as SettingsSection, label: 'Audit Log', icon: Activity },
+        ]).map(tab => (
+          <button key={tab.key} onClick={() => setSection(tab.key)}
+            className={cn("flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+              section === tab.key ? "bg-yellow-500 text-black" : "bg-zinc-800 text-zinc-400 hover:text-white")}>
+            <tab.icon className="w-3.5 h-3.5" /> {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {section === 'settings' && (<>
       {/* Header */}
       <div className="flex items-center gap-3">
         <Settings className="w-5 h-5 text-yellow-500" />
@@ -455,6 +473,9 @@ export default function AdminSettings() {
           </div>
         </div>
       </section>
+      </>)}
+
+      {section === 'audit' && <AuditLogPanel />}
     </div>
   );
 }
@@ -468,7 +489,7 @@ function PricingTiersEditor({ showToast }: { showToast: (msg: string, type?: 'su
   useEffect(() => {
     api.payments.getTiers()
       .then((data: PaymentTier[]) => setTiers(data))
-      .catch((err) => { console.warn('Failed to load payment tiers:', err.message); });
+      .catch(() => {});
   }, []);
 
   const saveTier = async (tier: PaymentTier) => {
