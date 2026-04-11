@@ -93,7 +93,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       ],
     },
     {
-      label: t('admin.operations') || 'Operations',
+      label: t('admin.nav_operations') || 'Operations',
       items: [
         { key: 'teams', label: t('admin.teams'), icon: Trophy, badge: pendingTeams + pendingApps },
         { key: 'players', label: t('admin.players'), icon: UserCheck },

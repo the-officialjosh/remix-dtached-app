@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Save, Edit2, Zap, Video, Camera, Link, Upload, Gamepad2 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, Game } from '../../types';
 import { api } from '../../lib/apiService';
@@ -7,6 +8,18 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../hooks/useToast';
 
 type Section = 'matchups' | 'stats' | 'livestream';
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.06, duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } }),
+};
+
+const sectionVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] } },
+};
+
+const inputClasses = 'bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm text-white focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500/20 focus:outline-none transition-all';
 
 const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandings[]; games: Game[]; players?: Player[]; onUpdate: () => void }) => {
   const { t } = useLanguage();
@@ -103,13 +116,23 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const allPlayers = players || [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {ToastOverlay}
 
-      {/* Section toggle */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Games & Stats</h3>
-        <div className="flex gap-1 bg-zinc-800 p-1 rounded-xl">
+      {/* ── Premium Section Header ── */}
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
+            <Gamepad2 className="w-5 h-5 text-yellow-500" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-white tracking-tight">Games & Stats</h3>
+            <p className="text-xs text-zinc-500">Manage matchups, player stats, and live streams</p>
+          </div>
+        </div>
+
+        {/* ── Sub-tab bar ── */}
+        <div className="flex gap-1 bg-zinc-900/60 backdrop-blur-sm p-1.5 rounded-2xl border border-zinc-800/50">
           {[
             { key: 'matchups' as Section, label: 'Matchups', icon: Plus },
             { key: 'stats' as Section, label: 'Stats', icon: Zap },
@@ -119,11 +142,13 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               key={s.key}
               onClick={() => setSection(s.key)}
               className={cn(
-                "flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all",
-                section === s.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white'
+                "flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase rounded-xl transition-all duration-200",
+                section === s.key
+                  ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20'
+                  : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50'
               )}
             >
-              <s.icon className="w-3 h-3" /> {s.label}
+              <s.icon className="w-3.5 h-3.5" /> {s.label}
             </button>
           ))}
         </div>
@@ -131,7 +156,13 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
 
       {/* ═══════ MATCHUPS ═══════ */}
       {section === 'matchups' && (
-        <div className="space-y-6">
+        <motion.div
+          key="matchups"
+          variants={sectionVariants}
+          initial="hidden"
+          animate="visible"
+          className="space-y-6"
+        >
           <div className="flex justify-end">
             <button
               onClick={() => setEditingGame({
@@ -139,109 +170,177 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 field: 'Field 1', type: '7v7', status: 'scheduled',
                 homeScore: 0, awayScore: 0, startTime: new Date().toISOString()
               })}
-              className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 transition-all"
+              className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all duration-200"
             >
               <Plus className="w-4 h-4" /> Create Matchup
             </button>
           </div>
 
           {editingGame && (
-            <form onSubmit={handleSaveGame} className="bg-zinc-800/50 p-6 rounded-3xl border border-zinc-700 space-y-4">
+            <motion.form
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              onSubmit={handleSaveGame}
+              className="bg-zinc-900/40 backdrop-blur-sm p-6 rounded-2xl border border-zinc-800/50 space-y-4"
+            >
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.homeTeamId || ''} onChange={e => setEditingGame({...editingGame, homeTeamId: parseInt(e.target.value)})}>
+                <select className={inputClasses} value={editingGame.homeTeamId || ''} onChange={e => setEditingGame({...editingGame, homeTeamId: parseInt(e.target.value)})}>
                   <option value="">{t('game.home_team')}</option>
                   {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.awayTeamId || ''} onChange={e => setEditingGame({...editingGame, awayTeamId: parseInt(e.target.value)})}>
+                <select className={inputClasses} value={editingGame.awayTeamId || ''} onChange={e => setEditingGame({...editingGame, awayTeamId: parseInt(e.target.value)})}>
                   <option value="">{t('game.away_team')}</option>
                   {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.field || ''} onChange={e => setEditingGame({...editingGame, field: e.target.value})}>
+                <select className={inputClasses} value={editingGame.field || ''} onChange={e => setEditingGame({...editingGame, field: e.target.value})}>
                   <option value="">{t('game.select_field')}</option>
                   {['Field 1','Field 2','Field 3','Field 4','Field 5'].map(f => <option key={f} value={f}>{f}</option>)}
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.type || '7v7'} onChange={e => setEditingGame({...editingGame, type: e.target.value as Game['type']})}>
+                <select className={inputClasses} value={editingGame.type || '7v7'} onChange={e => setEditingGame({...editingGame, type: e.target.value as Game['type']})}>
                   <option value="7v7">7v7</option>
                   <option value="Flag">{t('game.flag')}</option>
                 </select>
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.status || 'scheduled'} onChange={e => setEditingGame({...editingGame, status: e.target.value as Game['type']})}>
+                <select className={inputClasses} value={editingGame.status || 'scheduled'} onChange={e => setEditingGame({...editingGame, status: e.target.value as Game['type']})}>
                   <option value="scheduled">{t('game.scheduled')}</option>
                   <option value="live">{t('game.live')}</option>
                   <option value="finished">{t('game.finished')}</option>
                 </select>
-                <input type="datetime-local" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.startTime?.slice(0, 16) || ''} onChange={e => setEditingGame({...editingGame, startTime: e.target.value})} />
+                <input type="datetime-local" className={inputClasses} value={editingGame.startTime?.slice(0, 16) || ''} onChange={e => setEditingGame({...editingGame, startTime: e.target.value})} />
                 <div className="flex items-center gap-2">
-                  <input type="number" placeholder="Home" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.homeScore ?? 0} onChange={e => setEditingGame({...editingGame, homeScore: parseInt(e.target.value)})} />
-                  <span className="text-zinc-500">-</span>
-                  <input type="number" placeholder="Away" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingGame.awayScore ?? 0} onChange={e => setEditingGame({...editingGame, awayScore: parseInt(e.target.value)})} />
+                  <input type="number" placeholder="Home" className={cn(inputClasses, 'w-full font-mono')} value={editingGame.homeScore ?? 0} onChange={e => setEditingGame({...editingGame, homeScore: parseInt(e.target.value)})} />
+                  <span className="text-zinc-600 font-black text-lg">-</span>
+                  <input type="number" placeholder="Away" className={cn(inputClasses, 'w-full font-mono')} value={editingGame.awayScore ?? 0} onChange={e => setEditingGame({...editingGame, awayScore: parseInt(e.target.value)})} />
                 </div>
               </div>
-              <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => setEditingGame(null)} className="px-6 py-2 text-zinc-500 font-bold text-xs uppercase">Cancel</button>
-                <button type="submit" className="px-6 py-2 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2"><Save className="w-4 h-4" /> Save</button>
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setEditingGame(null)} className="px-6 py-2.5 text-zinc-500 hover:text-zinc-300 font-bold text-xs uppercase transition-colors">Cancel</button>
+                <button type="submit" className="px-6 py-2.5 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2 hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all duration-200"><Save className="w-4 h-4" /> Save</button>
               </div>
-            </form>
+            </motion.form>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {games.map(game => (
-              <div key={game.id} className="bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800 flex justify-between items-center group">
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={cn("text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full",
-                      game.status === 'live' ? "bg-red-500 text-white animate-pulse" :
-                      game.status === 'finished' ? "bg-zinc-700 text-zinc-300" : "bg-zinc-800 text-zinc-500"
-                    )}>{game.status}</span>
-                    <span className="text-[8px] text-zinc-500 font-bold uppercase">{game.field}</span>
+            {games.map((game, i) => (
+              <motion.div
+                key={game.id}
+                custom={i}
+                variants={cardVariants}
+                initial="hidden"
+                animate="visible"
+                className={cn(
+                  "bg-zinc-900/40 backdrop-blur-sm rounded-2xl border border-zinc-800/50 overflow-hidden flex group hover:border-zinc-700/60 transition-all duration-200"
+                )}
+              >
+                {/* Status-colored left border */}
+                <div className={cn(
+                  "w-1 flex-shrink-0",
+                  game.status === 'live' ? "bg-red-500 animate-pulse" :
+                  game.status === 'finished' ? "bg-emerald-500" :
+                  "bg-yellow-500"
+                )} />
+
+                <div className="flex-1 p-4 flex justify-between items-center">
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className={cn(
+                        "text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full",
+                        game.status === 'live' ? "bg-red-500/15 text-red-400 ring-1 ring-red-500/30" :
+                        game.status === 'finished' ? "bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30" :
+                        "bg-yellow-500/15 text-yellow-400 ring-1 ring-yellow-500/30"
+                      )}>{game.status}</span>
+                      <span className="text-[9px] text-zinc-600 font-bold uppercase tracking-wider">{game.field}</span>
+                    </div>
+                    <div className="flex items-center justify-between px-1">
+                      <div className="text-center">
+                        <p className="text-xs font-bold text-zinc-300 mb-1">{game.homeTeam}</p>
+                        <p className="text-2xl font-mono font-black text-white">{game.homeScore}</p>
+                      </div>
+                      <span className="text-zinc-700 font-black italic text-xs tracking-widest">VS</span>
+                      <div className="text-center">
+                        <p className="text-xs font-bold text-zinc-300 mb-1">{game.awayTeam}</p>
+                        <p className="text-2xl font-mono font-black text-white">{game.awayScore}</p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <div className="text-center"><p className="text-xs font-bold text-white">{game.homeTeam}</p><p className="text-lg font-mono font-black text-yellow-500">{game.homeScore}</p></div>
-                    <span className="text-zinc-700 font-black italic">VS</span>
-                    <div className="text-center"><p className="text-xs font-bold text-white">{game.awayTeam}</p><p className="text-lg font-mono font-black text-yellow-500">{game.awayScore}</p></div>
-                  </div>
+                  <button
+                    onClick={() => setEditingGame(game)}
+                    className="p-2.5 text-zinc-600 hover:text-yellow-500 hover:bg-yellow-500/10 rounded-xl transition-all duration-200 ml-3"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
                 </div>
-                <button onClick={() => setEditingGame(game)} className="p-2 text-zinc-500 hover:text-yellow-500 transition-colors ml-4"><Edit2 className="w-4 h-4" /></button>
-              </div>
+              </motion.div>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* ═══════ STATS ═══════ */}
       {section === 'stats' && (
-        <form onSubmit={handleUpdateStats} className="space-y-6">
-          <select
-            className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-4 text-sm text-white"
-            value={selectedPlayerId}
-            onChange={e => setSelectedPlayerId(parseInt(e.target.value))}
-            required
-          >
-            <option value="">{t('game.select_player')}</option>
-            {allPlayers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.teamName})</option>)}
-          </select>
+        <motion.form
+          key="stats"
+          variants={sectionVariants}
+          initial="hidden"
+          animate="visible"
+          onSubmit={handleUpdateStats}
+          className="space-y-6"
+        >
+          <div className="bg-zinc-900/40 backdrop-blur-sm rounded-2xl border border-zinc-800/50 p-6 space-y-6">
+            <select
+              className={cn(inputClasses, 'w-full p-4')}
+              value={selectedPlayerId}
+              onChange={e => setSelectedPlayerId(parseInt(e.target.value))}
+              required
+            >
+              <option value="">{t('game.select_player')}</option>
+              {allPlayers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.teamName})</option>)}
+            </select>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {Object.entries(stats).map(([key, val]) => (
-              <div key={key}>
-                <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">{statLabels[key] || key}</label>
-                <input type="number" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white font-mono" value={val} onChange={e => setStats({...stats, [key]: parseInt(e.target.value) || 0})} />
-              </div>
-            ))}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {Object.entries(stats).map(([key, val], i) => (
+                <motion.div
+                  key={key}
+                  custom={i}
+                  variants={cardVariants}
+                  initial="hidden"
+                  animate="visible"
+                >
+                  <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{statLabels[key] || key}</label>
+                  <input type="number" className={cn(inputClasses, 'w-full font-mono')} value={val} onChange={e => setStats({...stats, [key]: parseInt(e.target.value) || 0})} />
+                </motion.div>
+              ))}
+            </div>
           </div>
 
-          <button type="submit" disabled={saving} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+          <button type="submit" disabled={saving} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/25 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:hover:shadow-none">
             <Save className="w-5 h-5" /> {saving ? 'Updating...' : 'Submit Stats Update'}
           </button>
-        </form>
+        </motion.form>
       )}
 
       {/* ═══════ LIVESTREAM & MEDIA ═══════ */}
       {section === 'livestream' && (
-        <div className="space-y-10">
+        <motion.div
+          key="livestream"
+          variants={sectionVariants}
+          initial="hidden"
+          animate="visible"
+          className="space-y-8"
+        >
           {/* Livestream */}
-          <form onSubmit={handleStreamUpdate} className="space-y-4">
-            <h4 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2"><Video className="w-4 h-4 text-red-500" /> Livestream & Scores</h4>
-            <select className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-4 text-sm text-white" value={selectedGameId} onChange={e => {
+          <form onSubmit={handleStreamUpdate} className="bg-zinc-900/40 backdrop-blur-sm rounded-2xl border border-zinc-800/50 p-6 space-y-5">
+            <div className="flex items-center gap-3 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center">
+                <Video className="w-4 h-4 text-red-500" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white tracking-tight">Livestream & Scores</h4>
+                <p className="text-[10px] text-zinc-500">Update live game data in real-time</p>
+              </div>
+            </div>
+
+            <select className={cn(inputClasses, 'w-full p-4')} value={selectedGameId} onChange={e => {
               const id = parseInt(e.target.value);
               setSelectedGameId(id || '');
               const game = games.find(g => g.id === id);
@@ -252,54 +351,68 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
             </select>
 
             {selectedGameId && (
-              <>
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                transition={{ duration: 0.3 }}
+                className="space-y-4"
+              >
                 <div className="flex items-center gap-2">
-                  <Link className="w-4 h-4 text-zinc-500 flex-shrink-0" />
-                  <input placeholder="Stream URL (YouTube, Twitch, etc.)" value={streamUrl} onChange={e => setStreamUrl(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" />
+                  <Link className="w-4 h-4 text-zinc-600 flex-shrink-0" />
+                  <input placeholder="Stream URL (YouTube, Twitch, etc.)" value={streamUrl} onChange={e => setStreamUrl(e.target.value)} className={cn(inputClasses, 'flex-1')} />
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">{selectedGame?.homeTeam || 'Home'} Score</label>
-                    <input type="number" value={homeScore} onChange={e => setHomeScore(parseInt(e.target.value) || 0)} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white font-mono" />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.homeTeam || 'Home'} Score</label>
+                    <input type="number" value={homeScore} onChange={e => setHomeScore(parseInt(e.target.value) || 0)} className={cn(inputClasses, 'w-full font-mono text-lg font-black')} />
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">{selectedGame?.awayTeam || 'Away'} Score</label>
-                    <input type="number" value={awayScore} onChange={e => setAwayScore(parseInt(e.target.value) || 0)} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white font-mono" />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.awayTeam || 'Away'} Score</label>
+                    <input type="number" value={awayScore} onChange={e => setAwayScore(parseInt(e.target.value) || 0)} className={cn(inputClasses, 'w-full font-mono text-lg font-black')} />
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Down</label>
-                    <select value={currentDown} onChange={e => setCurrentDown(parseInt(e.target.value))} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white">
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">Down</label>
+                    <select value={currentDown} onChange={e => setCurrentDown(parseInt(e.target.value))} className={cn(inputClasses, 'w-full')}>
                       {[1,2,3,4].map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Yard Line</label>
-                    <input placeholder="e.g. OPP 35" value={yardLine} onChange={e => setYardLine(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">Yard Line</label>
+                    <input placeholder="e.g. OPP 35" value={yardLine} onChange={e => setYardLine(e.target.value)} className={cn(inputClasses, 'w-full')} />
                   </div>
                 </div>
-                <button type="submit" className="w-full py-3 bg-red-500 text-white font-black uppercase tracking-widest rounded-xl hover:bg-red-400 transition-all flex items-center justify-center gap-2">
+                <button type="submit" className="w-full py-3 bg-red-500 text-white font-black uppercase tracking-widest rounded-xl hover:bg-red-400 hover:shadow-lg hover:shadow-red-500/25 transition-all duration-200 flex items-center justify-center gap-2">
                   <Gamepad2 className="w-5 h-5" /> Update Livestream
                 </button>
-              </>
+              </motion.div>
             )}
           </form>
 
           {/* Media Upload */}
-          <form onSubmit={handleMediaUpload} className="space-y-4">
-            <h4 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2"><Camera className="w-4 h-4 text-yellow-500" /> Upload Media</h4>
-            <div className="flex items-center gap-2">
-              <Link className="w-4 h-4 text-zinc-500 flex-shrink-0" />
-              <input placeholder="Media URL (image or video link)" value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" required />
+          <form onSubmit={handleMediaUpload} className="bg-zinc-900/40 backdrop-blur-sm rounded-2xl border border-zinc-800/50 p-6 space-y-5">
+            <div className="flex items-center gap-3 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
+                <Camera className="w-4 h-4 text-yellow-500" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white tracking-tight">Upload Media</h4>
+                <p className="text-[10px] text-zinc-500">Add photos and video content</p>
+              </div>
             </div>
-            <select value={mediaType} onChange={e => setMediaType(e.target.value as 'photo' | 'video')} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white">
+
+            <div className="flex items-center gap-2">
+              <Link className="w-4 h-4 text-zinc-600 flex-shrink-0" />
+              <input placeholder="Media URL (image or video link)" value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} className={cn(inputClasses, 'flex-1')} required />
+            </div>
+            <select value={mediaType} onChange={e => setMediaType(e.target.value as 'photo' | 'video')} className={cn(inputClasses, 'w-full')}>
               <option value="photo">{t('game.photo')}</option>
               <option value="video">{t('game.video')}</option>
             </select>
-            <button type="submit" className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all flex items-center justify-center gap-2">
+            <button type="submit" className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/25 transition-all duration-200 flex items-center justify-center gap-2">
               <Upload className="w-5 h-5" /> Upload Media
             </button>
           </form>
-        </div>
+        </motion.div>
       )}
     </div>
   );
