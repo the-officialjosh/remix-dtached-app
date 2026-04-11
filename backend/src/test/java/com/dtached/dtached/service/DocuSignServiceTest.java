@@ -14,6 +14,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Optional;
 
@@ -147,6 +148,61 @@ class DocuSignServiceTest {
         docuSignService.handleWebhook(payload, hmac);
 
         assertEquals("SENT", player.getWaiverStatus()); // Unchanged
+    }
+
+    @Test
+    void handleWebhook_shouldSkipAlreadySignedPlayer() {
+        String envelopeId = "env-idempotent-signed";
+        String payload = "{\"event\":\"envelope-completed\",\"data\":{\"envelopeId\":\"" + envelopeId + "\",\"envelopeSummary\":{\"status\":\"completed\"}}}";
+        String hmac = computeHmac(payload, "test-secret");
+
+        LocalDateTime originalSignedAt = LocalDateTime.of(2025, 6, 1, 12, 0);
+        Player player = Player.builder().id(10L).firstName("Test").lastName("Player")
+                .waiverEnvelopeId(envelopeId).waiverStatus("SIGNED")
+                .waiverSignedAt(originalSignedAt).build();
+        when(playerRepository.findByWaiverEnvelopeId(envelopeId)).thenReturn(Optional.of(player));
+
+        docuSignService.handleWebhook(payload, hmac);
+
+        // Should NOT update waiverSignedAt or call save
+        assertEquals("SIGNED", player.getWaiverStatus());
+        assertEquals(originalSignedAt, player.getWaiverSignedAt());
+        verify(playerRepository, never()).save(any());
+    }
+
+    @Test
+    void handleWebhook_shouldSkipAlreadyDeclinedPlayer() {
+        String envelopeId = "env-idempotent-declined";
+        String payload = "{\"event\":\"envelope-completed\",\"data\":{\"envelopeId\":\"" + envelopeId + "\",\"envelopeSummary\":{\"status\":\"declined\"}}}";
+        String hmac = computeHmac(payload, "test-secret");
+
+        Player player = Player.builder().id(11L).firstName("Test").lastName("Player")
+                .waiverEnvelopeId(envelopeId).waiverStatus("DECLINED").build();
+        when(playerRepository.findByWaiverEnvelopeId(envelopeId)).thenReturn(Optional.of(player));
+
+        docuSignService.handleWebhook(payload, hmac);
+
+        // Should NOT call save
+        assertEquals("DECLINED", player.getWaiverStatus());
+        assertNull(player.getWaiverSignedAt());
+        verify(playerRepository, never()).save(any());
+    }
+
+    @Test
+    void createEnvelopeAndGetSigningUrl_throwsWhenPlayerHasNoUser() {
+        // Configure DocuSign as "active" so it doesn't fail the isConfigured() check
+        ReflectionTestUtils.setField(docuSignService, "integrationKey", "real-key-123");
+        ReflectionTestUtils.setField(docuSignService, "userId", "real-user-456");
+        ReflectionTestUtils.setField(docuSignService, "accountId", "real-account-789");
+        ReflectionTestUtils.setField(docuSignService, "templateId", "real-template-abc");
+        ReflectionTestUtils.setField(docuSignService, "rsaPrivateKeyBytes", new byte[]{1, 2, 3});
+
+        Player player = Player.builder().id(99L).firstName("Orphan").lastName("Player").build();
+        // player.getUser() is null
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> docuSignService.createEnvelopeAndGetSigningUrl(player, "http://localhost/callback"));
+        assertTrue(ex.getMessage().contains("no linked user"));
     }
 
     private String computeHmac(String payload, String secret) {

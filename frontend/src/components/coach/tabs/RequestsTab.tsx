@@ -29,7 +29,7 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) setDivisions(await res.json());
-      } catch { /* ignore */ }
+      } catch (err) { console.warn('Failed to load divisions:', (err as Error).message); }
     };
     loadDivisions();
   }, [team?.id, token, isHeadCoach]);

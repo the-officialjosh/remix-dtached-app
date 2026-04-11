@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import type { Player, TeamStandings, Game } from './types';
+import type { Player, TeamStandings, Game, TournamentEvent } from './types';
 import { API_URL, fetchTournamentData } from './lib/api';
 
 // --- Auth ---
@@ -42,7 +42,6 @@ const RulesPage = React.lazy(() => import('./components/pages/RulesPage'));
 // --- Feature Components ---
 import TeamModal from './components/team/TeamModal';
 import PlayerProfileModal from './components/player/PlayerProfileModal';
-// PreferencesModal removed — LanguagePicker handles language + theme selection
 import { useFeatureFlags } from './lib/useFeatureFlags';
 import OnboardingProvider from './lib/onboarding/OnboardingProvider';
 import OnboardingOverlay from './lib/onboarding/OnboardingOverlay';
@@ -94,7 +93,7 @@ function AppContent() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<TeamStandings[]>([]);
   const [games, setGames] = useState<Game[]>([]);
-  const [publishedEvents, setPublishedEvents] = useState<any[]>([]);
+  const [publishedEvents, setPublishedEvents] = useState<TournamentEvent[]>([]);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<TeamStandings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -102,7 +101,6 @@ function AppContent() {
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [pendingEventId, setPendingEventId] = useState<number | null>(null);
-  // showPreferences removed — LanguagePicker handles this
 
   // Wrap setActiveTab to also update the URL
   const setActiveTab = useCallback((tab: string) => {
@@ -134,7 +132,7 @@ function AppContent() {
   const loadData = useCallback(async () => {
     const [data, eventsRes] = await Promise.all([
       fetchTournamentData(tournamentType),
-      fetch(`${API_URL}/events/published`).then(r => r.ok ? r.json() : []).catch(() => [])
+      fetch(`${API_URL}/events/published`).then(r => r.ok ? r.json() : []).catch((err) => { console.warn('Failed to load published events:', err.message); return []; })
     ]);
     setPlayers(data.players);
     setGames(data.games);

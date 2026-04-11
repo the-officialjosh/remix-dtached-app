@@ -136,4 +136,41 @@ class CustomUserDetailsServiceTest {
 
         assertEquals("$2a$hashed", details.getPassword());
     }
+
+    // ─── OAuth user with null password ───
+
+    @Test
+    void loadUserByUsername_shouldHandleNullPasswordForOAuthUser() {
+        User user = User.builder()
+                .id(42L)
+                .email("oauth@test.com")
+                .passwordHash(null)
+                .role(UserRole.PLAYER)
+                .isActive(true)
+                .build();
+        when(userRepository.findByEmail("oauth@test.com")).thenReturn(Optional.of(user));
+
+        UserDetails details = service.loadUserByUsername("oauth@test.com");
+
+        assertNotNull(details.getPassword());
+        assertEquals("{noop}OAUTH_NO_PASSWORD_42", details.getPassword());
+        assertEquals("oauth@test.com", details.getUsername());
+        assertTrue(details.isEnabled());
+    }
+
+    @Test
+    void loadUserByUsername_shouldPreferRealPasswordOverOAuthPlaceholder() {
+        User user = User.builder()
+                .id(99L)
+                .email("hybrid@test.com")
+                .passwordHash("$2a$realHash")
+                .role(UserRole.COACH)
+                .isActive(true)
+                .build();
+        when(userRepository.findByEmail("hybrid@test.com")).thenReturn(Optional.of(user));
+
+        UserDetails details = service.loadUserByUsername("hybrid@test.com");
+
+        assertEquals("$2a$realHash", details.getPassword());
+    }
 }

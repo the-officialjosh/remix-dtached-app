@@ -25,9 +25,9 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/events/my-registrations`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setMyRegistrations).catch(() => {});
-    fetch(`${API}/my/team/payment-summary`, { headers: auth }).then(r => r.ok ? r.json() : null).then(setPaymentSummary).catch(() => {});
-    fetch(`${API}/notifications/unread-count`, { headers: auth }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnreadNotifications(d.count ?? 0)).catch(() => {});
+    fetch(`${API}/events/my-registrations`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setMyRegistrations).catch((err) => { console.warn('Failed to load registrations:', err.message); });
+    fetch(`${API}/my/team/payment-summary`, { headers: auth }).then(r => r.ok ? r.json() : null).then(setPaymentSummary).catch((err) => { console.warn('Failed to load payment summary:', err.message); });
+    fetch(`${API}/notifications/unread-count`, { headers: auth }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnreadNotifications(d.count ?? 0)).catch((err) => { console.warn('Failed to load unread count:', err.message); });
   }, [token]);
 
   const outstanding = paymentSummary?.outstandingBalance ?? paymentSummary?.outstanding_balance ?? 0;

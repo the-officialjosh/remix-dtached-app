@@ -320,7 +320,6 @@ export interface EventRegistration {
   registeredVia?: string;
   divisionName?: string;
   userName?: string;
-  coveredPlayers?: number[];
   assignedPlayers?: number[];
   createdAt?: string;
 }

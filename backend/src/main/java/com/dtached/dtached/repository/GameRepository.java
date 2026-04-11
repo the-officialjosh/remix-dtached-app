@@ -10,6 +10,7 @@ import java.util.List;
 public interface GameRepository extends JpaRepository<Game, Long> {
     List<Game> findByType(String type);
     List<Game> findByStatus(String status);
+    long countByStatus(String status);
     List<Game> findByTypeAndStatus(String type, String status);
     List<Game> findByHomeTeamIdOrAwayTeamId(Long homeTeamId, Long awayTeamId);
 }

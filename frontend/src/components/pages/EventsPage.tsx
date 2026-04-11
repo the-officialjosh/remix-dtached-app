@@ -44,7 +44,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
     fetch(`${API}/events/published`)
       .then(r => r.ok ? r.json() : [])
       .then(setEvents)
-      .catch(() => {})
+      .catch((err) => { console.warn('Failed to load events:', err.message); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -75,7 +75,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           gender: prev.gender || data.gender || '',
         }));
       })
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load profile:', err.message); });
   }, [isAuthenticated, token, regStep]);
 
   const selectEvent = async (event: Event) => {

@@ -31,9 +31,12 @@ public class CustomUserDetailsService implements UserDetailsService {
             authorities = Collections.emptyList();
         }
 
+        String password = user.getPasswordHash() != null
+                ? user.getPasswordHash()
+                : "{noop}OAUTH_NO_PASSWORD_" + user.getId();
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
-                user.getPasswordHash(),
+                password,
                 Boolean.TRUE.equals(user.getIsActive()),
                 true, true, true,
                 authorities

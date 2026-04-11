@@ -18,6 +18,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
@@ -125,6 +126,9 @@ public class DocuSignService {
         if (!isConfigured()) {
             throw new IllegalStateException("DocuSign is not configured");
         }
+        if (player.getUser() == null) {
+            throw new IllegalStateException("Player has no linked user account");
+        }
 
         String accessToken = getAccessToken();
 
@@ -169,12 +173,17 @@ public class DocuSignService {
 
     @Transactional
     public void handleWebhook(String payload, String hmacHeader) {
-        // Verify HMAC signature if webhook secret is configured
-        if (webhookSecret != null && !webhookSecret.isBlank()) {
-            String computed = computeHmac(payload, webhookSecret);
-            if (!computed.equals(hmacHeader)) {
-                throw new RuntimeException("Invalid DocuSign webhook signature");
-            }
+        // Always require webhook secret — reject if not configured
+        if (webhookSecret == null || webhookSecret.isBlank()) {
+            throw new IllegalStateException("DocuSign webhook secret not configured");
+        }
+
+        // Verify HMAC signature using constant-time comparison to prevent timing attacks
+        String computed = computeHmac(payload, webhookSecret);
+        byte[] computedBytes = Base64.getDecoder().decode(computed);
+        byte[] headerBytes = Base64.getDecoder().decode(hmacHeader);
+        if (!MessageDigest.isEqual(computedBytes, headerBytes)) {
+            throw new RuntimeException("Invalid DocuSign webhook signature");
         }
 
         // Parse the JSON payload (REST v2.1 format)
@@ -192,6 +201,16 @@ public class DocuSignService {
             }
 
             playerRepository.findByWaiverEnvelopeId(envelopeId).ifPresentOrElse(player -> {
+                // Idempotency: skip if already processed
+                if ("completed".equalsIgnoreCase(status) && "SIGNED".equals(player.getWaiverStatus())) {
+                    log.info("DocuSign webhook: envelope {} already SIGNED, skipping", envelopeId);
+                    return;
+                }
+                if ("declined".equalsIgnoreCase(status) && "DECLINED".equals(player.getWaiverStatus())) {
+                    log.info("DocuSign webhook: envelope {} already DECLINED, skipping", envelopeId);
+                    return;
+                }
+
                 if ("completed".equalsIgnoreCase(status)) {
                     player.setWaiverStatus("SIGNED");
                     player.setWaiverSignedAt(LocalDateTime.now());

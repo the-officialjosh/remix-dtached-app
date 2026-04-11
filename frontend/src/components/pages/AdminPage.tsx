@@ -227,11 +227,11 @@ function OverviewDashboard({ dashStats, onNavigate, t, onExpandApp }: { dashStat
   useEffect(() => {
     if (!token) return;
     fetch(`${API}/admin/recent-activity`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : []).then(setRecentActivity).catch(() => {});
+      .then(r => r.ok ? r.json() : []).then(setRecentActivity).catch((err) => { console.warn('Failed to load recent activity:', err.message); });
     fetch(`${API}/admin/coach-applications`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.ok ? r.json() : [])
       .then((apps: CoachApp[]) => setPendingApps((apps || []).filter(a => a.status === 'APPLIED').slice(0, 5)))
-      .catch(() => {});
+      .catch((err) => { console.warn('Failed to load coach applications:', err.message); });
   }, [token]);
 
   if (!dashStats) {
@@ -523,7 +523,7 @@ export default function AdminPage({
       fetch(`${API}/admin/dashboard`, { headers: { Authorization: `Bearer ${token}` } })
         .then(res => res.ok ? res.json() : null)
         .then(setDashStats)
-        .catch(() => {});
+        .catch((err) => { console.warn('Failed to load admin dashboard:', err.message); });
     }
   }, [isAdmin, token]);
 

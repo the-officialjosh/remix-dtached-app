@@ -43,6 +43,10 @@ public class RateLimitFilter extends OncePerRequestFilter implements Ordered {
             Map.entry("/api/auth/forgot-password",      new RateConfig(3,  60)),
             Map.entry("/api/auth/reset-password",       new RateConfig(5,  60)),
             Map.entry("/api/auth/resend-confirmation",  new RateConfig(3,  60)),
+            // Payment / signing endpoints
+            Map.entry("/api/payments/checkout/team-entry",       new RateConfig(5, 60)),
+            Map.entry("/api/payments/checkout/upgrade-package",  new RateConfig(5, 60)),
+            Map.entry("/api/docusign/sign",                      new RateConfig(5, 60)),
             // Public endpoints prone to abuse
             Map.entry("/api/coach-applications/public", new RateConfig(3,  60)),
             Map.entry("/api/teams/join-by-tag",         new RateConfig(10, 60)),
@@ -99,7 +103,9 @@ public class RateLimitFilter extends OncePerRequestFilter implements Ordered {
     private String getClientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+            String[] ips = forwarded.split(",");
+            // Use the last IP (set by the closest trusted proxy)
+            return ips[ips.length - 1].trim();
         }
         return request.getRemoteAddr();
     }

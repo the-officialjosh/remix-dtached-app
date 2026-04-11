@@ -31,7 +31,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       position: positionFilter || undefined,
     })
       .then((data: AdminPlayer[]) => { setAllPlayers(data); setLoading(false); })
-      .catch(() => { setAllPlayers([]); setLoading(false); });
+      .catch((err) => { console.warn('Failed to load players:', err.message); setAllPlayers([]); setLoading(false); });
   };
 
   useEffect(() => { loadPlayers(); }, [statusFilter, positionFilter]);

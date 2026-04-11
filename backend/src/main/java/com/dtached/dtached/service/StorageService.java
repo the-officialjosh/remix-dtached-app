@@ -20,6 +20,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequ
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -106,6 +107,20 @@ public class StorageService {
             throw new IllegalArgumentException("File too large. Maximum 5MB allowed.");
         }
 
+        // Validate magic bytes (first 4-8 bytes of file content)
+        byte[] header = new byte[8];
+        try (InputStream is = file.getInputStream()) {
+            is.read(header);
+        }
+        String hex = bytesToHex(header);
+        boolean validImage = hex.startsWith("FFD8FF")       // JPEG
+                || hex.startsWith("89504E47")  // PNG
+                || hex.startsWith("47494638")  // GIF
+                || hex.startsWith("52494646"); // WEBP (RIFF header)
+        if (!validImage) {
+            throw new IllegalArgumentException("File content does not match a valid image format");
+        }
+
         String ext = switch (contentType) {
             case "image/jpeg" -> ".jpg";
             case "image/png" -> ".png";
@@ -185,5 +200,11 @@ public class StorageService {
         } while (continuationToken != null);
 
         return keys;
+    }
+
+    private String bytesToHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : bytes) sb.append(String.format("%02X", b));
+        return sb.toString();
     }
 }

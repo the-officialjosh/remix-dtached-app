@@ -49,7 +49,7 @@ export default function CoachApplicationPage({ onBack }: Props) {
           return data;
         });
       }
-    } catch { /* ignore */ }
+    } catch (err) { console.warn('Failed to check application status:', (err as Error).message); }
   }, [token, refreshUser]);
 
   // Initial load

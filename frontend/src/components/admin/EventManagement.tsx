@@ -63,7 +63,7 @@ export default function EventManagement() {
     try {
       const data: TournamentEvent[] = await api.events.getAll();
       setEvents(data);
-    } catch {}
+    } catch (err) { console.warn('Failed to load events:', (err as Error).message); }
     setLoading(false);
   };
 
@@ -73,7 +73,7 @@ export default function EventManagement() {
     try {
       const detail: TournamentEvent = await api.events.getById(id);
       setEvents(prev => prev.map(e => e.id === id ? { ...e, ...detail } : e));
-    } catch {}
+    } catch (err) { console.warn('Failed to load event detail:', (err as Error).message); }
   };
 
   const toggleExpand = (id: number) => {
@@ -118,7 +118,7 @@ export default function EventManagement() {
         entryFee: form.entryFee ? parseFloat(form.entryFee) : null,
       });
       setShowCreate(false); setForm({ ...EMPTY_FORM }); showToast('Event created'); fetchEvents();
-    } catch {}
+    } catch (err) { console.warn('Failed to create event:', (err as Error).message); }
     setSaving(false);
   };
 
@@ -245,7 +245,7 @@ export default function EventManagement() {
         }
       }
       fetchEvents();
-    } catch {}
+    } catch (err) { console.warn('Failed to duplicate event:', (err as Error).message); }
     setSaving(false);
   };
 
