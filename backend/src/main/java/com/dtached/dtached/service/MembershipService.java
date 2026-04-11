@@ -404,6 +404,8 @@ public class MembershipService {
             throw new IllegalStateException("Only the Head Coach can regenerate invite codes");
         }
         div.generateInviteCodes(div.getTeam().getTeamTag());
+        div.setPlayerCodeUseCount(0);
+        div.setCoachCodeUseCount(0);
         teamDivisionRepository.save(div);
         log.info("[DIVISION] Regenerated invite codes for {} (team {})", div.getName(), div.getTeam().getName());
     }

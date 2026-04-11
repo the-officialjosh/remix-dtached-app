@@ -103,58 +103,14 @@ class TeamOnboardingServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.provisionTeam(dto));
     }
 
-    // ─── joinByTeamTag ───
+    // ─── joinByTeamTag (deprecated — always throws) ───
 
     @Test
-    void joinByTeamTag_shouldAssignHeadCoachWhenFirstJoiner() {
-        Team team = Team.builder().id(1L).name("Lions").status("APPROVED").build();
+    void joinByTeamTag_shouldThrowUnsupportedOperation() {
         User user = User.builder().id(1L).email("new@test.com").role(UserRole.PLAYER).build();
 
-        when(teamRepository.findByTeamTag("DTX-ABC123")).thenReturn(Optional.of(team));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 1L)).thenReturn(Optional.empty());
-        when(teamStaffRepository.findByTeamId(1L)).thenReturn(List.of());
-        when(teamStaffRepository.save(any(TeamStaff.class))).thenAnswer(i -> i.getArgument(0));
-
-        TeamStaff result = service.joinByTeamTag("DTX-ABC123", user);
-
-        assertEquals(TeamStaffRole.HEAD_COACH, result.getRole());
-        assertEquals(UserRole.COACH, user.getRole()); // upgraded
-    }
-
-    @Test
-    void joinByTeamTag_shouldAssignAssistantIfStaffExist() {
-        Team team = Team.builder().id(1L).name("Lions").status("APPROVED").build();
-        User user = User.builder().id(2L).email("new@test.com").role(UserRole.PLAYER).build();
-        TeamStaff existingHead = TeamStaff.builder().id(1L)
-                .user(User.builder().id(99L).build()).team(team).role(TeamStaffRole.HEAD_COACH).build();
-
-        when(teamRepository.findByTeamTag("DTX-ABC")).thenReturn(Optional.of(team));
-        when(teamStaffRepository.findByUserIdAndTeamId(2L, 1L)).thenReturn(Optional.empty());
-        when(teamStaffRepository.findByTeamId(1L)).thenReturn(List.of(existingHead));
-        when(teamStaffRepository.save(any(TeamStaff.class))).thenAnswer(i -> i.getArgument(0));
-
-        TeamStaff result = service.joinByTeamTag("DTX-ABC", user);
-
-        assertEquals(TeamStaffRole.ASSISTANT_COACH, result.getRole());
-    }
-
-    @Test
-    void joinByTeamTag_shouldRejectInactiveTeam() {
-        Team team = Team.builder().id(1L).status("PENDING").build();
-        User user = User.builder().id(1L).build();
-        when(teamRepository.findByTeamTag("TAG")).thenReturn(Optional.of(team));
-
-        assertThrows(IllegalArgumentException.class, () -> service.joinByTeamTag("TAG", user));
-    }
-
-    @Test
-    void joinByTeamTag_shouldRejectDuplicateMembership() {
-        Team team = Team.builder().id(1L).status("APPROVED").build();
-        User user = User.builder().id(1L).build();
-        when(teamRepository.findByTeamTag("TAG")).thenReturn(Optional.of(team));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 1L)).thenReturn(Optional.of(TeamStaff.builder().build()));
-
-        assertThrows(IllegalArgumentException.class, () -> service.joinByTeamTag("TAG", user));
+        assertThrows(UnsupportedOperationException.class,
+                () -> service.joinByTeamTag("DTX-ABC123", user));
     }
 
     // ─── changeStaffRole ───

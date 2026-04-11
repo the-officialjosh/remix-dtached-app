@@ -203,8 +203,6 @@ export const api = {
   teams: {
     list: (params?: { type?: string }) =>
       request('GET', '/teams', { params, noAuth: true }),
-    joinByTag: (body: { teamTag: string }) =>
-      request('POST', '/teams/join-by-tag', { body }),
   },
 
   // ── Coach / Team Management ──────────────────────────────────

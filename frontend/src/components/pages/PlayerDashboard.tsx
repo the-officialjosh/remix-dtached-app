@@ -641,20 +641,15 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
     return teamDetails.roster.filter((rp: Player) => (rp.divisionName || rp.division) === selectedDiv);
   }, [teamDetails?.roster, selectedDiv]);
 
-  // Staff join via team tag
-  const [teamTag, setTeamTag] = useState('');
-  const [staffJoining, setStaffJoining] = useState(false);
-  const [staffMsg, setStaffMsg] = useState('');
-  const [staffError, setStaffError] = useState('');
-
   const handleJoin = async () => {
     if (!inviteCode.trim() || !token) return;
     setJoining(true);
     setJoinError('');
     setJoinMsg('');
     try {
-      const res = await fetch(`${API}/invites/${encodeURIComponent(inviteCode.trim().toUpperCase())}/accept`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await fetch(`${API}/invites/${encodeURIComponent(inviteCode.trim().toUpperCase())}/redeem`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -666,26 +661,6 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
       setJoinError(err instanceof Error ? err.message : 'Failed to join team');
     }
     setJoining(false);
-  };
-
-  const handleStaffJoin = async () => {
-    if (!teamTag.trim() || !token) return;
-    setStaffJoining(true);
-    setStaffError('');
-    setStaffMsg('');
-    try {
-      const res = await fetch(`${API}/teams/join-by-tag`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ teamTag: teamTag.trim().toUpperCase() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || data.error || 'Invalid team tag');
-      setStaffMsg(data.message || 'Joined as staff!');
-    } catch (err: unknown) {
-      setStaffError(err instanceof Error ? err.message : 'Failed to join as staff');
-    }
-    setStaffJoining(false);
   };
 
   if (!teamName) {
@@ -723,54 +698,6 @@ function TeamTab({ player, teamDetails, teamRequests }: { player: Player; teamDe
           {joinError && (
             <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400">
               <AlertTriangle className="w-4 h-4 shrink-0" /> {joinError}
-            </div>
-          )}
-        </div>
-
-        {/* Divider */}
-        <div className="flex items-center gap-4">
-          <div className="flex-1 border-t border-zinc-800" />
-          <span className="text-[10px] text-zinc-600 uppercase font-bold tracking-widest">or</span>
-          <div className="flex-1 border-t border-zinc-800" />
-        </div>
-
-        {/* Option 2: Staff Team Tag */}
-        <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-6 space-y-4">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Staff Team Tag</p>
-          <p className="text-xs text-zinc-400">If you're joining as a coach or staff member, enter the <strong className="text-white">Team Tag</strong> shared by the Head Coach.</p>
-
-          <div className="flex items-start gap-2 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
-            <p className="text-xs text-amber-400">
-              <strong>This action is irreversible.</strong> Your account will be upgraded to a coaching role. You will no longer have a player profile.
-            </p>
-          </div>
-
-          <div className="flex gap-3">
-            <input
-              placeholder="e.g. DTX-9SYSMG"
-              value={teamTag}
-              onChange={e => setTeamTag(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleStaffJoin()}
-              className="flex-1 bg-zinc-900 border border-zinc-700 px-4 py-3 rounded-xl text-sm text-white font-mono uppercase tracking-widest placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/50"
-            />
-            <button
-              onClick={handleStaffJoin}
-              disabled={staffJoining || !teamTag.trim()}
-              className="px-6 py-3 bg-amber-500 text-zinc-950 font-black text-xs uppercase rounded-xl hover:bg-amber-400 transition-all disabled:opacity-50"
-            >
-              {staffJoining ? 'Joining...' : 'Join as Staff'}
-            </button>
-          </div>
-
-          {staffMsg && (
-            <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-xl text-sm text-green-400 font-bold">
-              {staffMsg}
-            </div>
-          )}
-          {staffError && (
-            <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400">
-              <AlertTriangle className="w-4 h-4 shrink-0" /> {staffError}
             </div>
           )}
         </div>

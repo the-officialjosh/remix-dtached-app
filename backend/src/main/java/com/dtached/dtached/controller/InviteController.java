@@ -101,7 +101,8 @@ public class InviteController {
             @PathVariable Long teamId,
             @RequestBody Map<String, Object> body
     ) {
-        String email = body.get("email").toString();
+        String email = body.containsKey("email") && body.get("email") != null
+                ? body.get("email").toString() : null;
         String targetAccountType = body.containsKey("targetAccountType")
                 ? body.get("targetAccountType").toString() : "PLAYER";
         Long divisionId = body.containsKey("divisionId")
@@ -110,12 +111,13 @@ public class InviteController {
         TeamInvite invite = inviteService.sendDirectInvite(
                 auth.getName(), teamId, divisionId, email, targetAccountType);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "message", "Invite sent to " + email,
-                "inviteId", invite.getId(),
-                "inviteCode", invite.getInviteCode(),
-                "status", invite.getStatus()
-        ));
+        Map<String, Object> response = new java.util.HashMap<>();
+        response.put("message", email != null ? "Invite sent to " + email : "Invite code created");
+        response.put("inviteId", invite.getId());
+        response.put("inviteCode", invite.getInviteCode());
+        response.put("status", invite.getStatus());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     /**

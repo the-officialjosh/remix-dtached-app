@@ -37,6 +37,22 @@ public class TeamDivision {
     @Column(name = "coach_invite_code", unique = true)
     private String coachInviteCode;
 
+    @Column(name = "player_code_max_uses")
+    @Builder.Default
+    private Integer playerCodeMaxUses = 50;
+
+    @Column(name = "player_code_use_count", nullable = false)
+    @Builder.Default
+    private Integer playerCodeUseCount = 0;
+
+    @Column(name = "coach_code_max_uses")
+    @Builder.Default
+    private Integer coachCodeMaxUses = 10;
+
+    @Column(name = "coach_code_use_count", nullable = false)
+    @Builder.Default
+    private Integer coachCodeUseCount = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

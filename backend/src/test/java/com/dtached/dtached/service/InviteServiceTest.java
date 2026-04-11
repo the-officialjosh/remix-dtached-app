@@ -81,15 +81,18 @@ class InviteServiceTest {
     }
 
     @Test
-    void sendInvite_shouldRejectIfTargetUserNotFound() {
+    void sendInvite_shouldCreateInviteEvenIfTargetUserNotFound() {
         User coach = buildUser(1L, "coach@test.com");
         Team team = buildTeam(1L, "Tigers", "APPROVED");
         when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(buildStaff(coach, team)));
         when(userRepository.findByEmail("unknown@test.com")).thenReturn(Optional.empty());
+        when(teamInviteRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        assertThrows(RuntimeException.class,
-                () -> inviteService.sendInvite("coach@test.com", 1L, "unknown@test.com"));
+        TeamInvite result = inviteService.sendInvite("coach@test.com", 1L, "unknown@test.com");
+
+        assertEquals("PENDING_ACCEPTANCE", result.getStatus());
+        assertNotNull(result.getInviteCode());
     }
 
     // ─── acceptInvite() → redeemInvite() ───

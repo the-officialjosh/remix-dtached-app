@@ -12,6 +12,8 @@ interface InviteInfo {
   inviteType: string;
   isActive: boolean;
   divisions: { id: number; name: string }[];
+  maxUses?: number;
+  useCount?: number;
 }
 
 interface RedeemResult {
@@ -227,6 +229,12 @@ export default function InviteRedeemPage() {
                       ))}
                     </div>
                   </div>
+                </div>
+              )}
+
+              {inviteInfo.maxUses && (
+                <div className="text-sm text-zinc-400">
+                  {inviteInfo.maxUses - (inviteInfo.useCount || 0)} of {inviteInfo.maxUses} spots remaining
                 </div>
               )}
 

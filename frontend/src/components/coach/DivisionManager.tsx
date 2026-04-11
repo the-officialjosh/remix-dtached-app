@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Send, UserPlus, Briefcase, Link2, Search, ArrowRightLeft } from 'lucide-react';
+import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Send, UserPlus, Briefcase, Link2, Search, ArrowRightLeft, Ticket } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 
@@ -10,6 +10,8 @@ interface Division {
   status: string;
   playerInviteCode?: string;
   coachInviteCode?: string;
+  playerCodeMaxUses?: number;
+  playerCodeUseCount?: number;
 }
 
 interface DivisionPlayer {
@@ -57,6 +59,10 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
 
   // Copy state
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  // Direct invite state
+  const [directCode, setDirectCode] = useState<string | null>(null);
+  const [generatingDirect, setGeneratingDirect] = useState(false);
 
   useEffect(() => {
     if (!token || !teamId) return;
@@ -310,6 +316,11 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                         : <Copy className="w-3.5 h-3.5 text-zinc-400" />}
                     </button>
                   </div>
+                  {selectedDiv.playerCodeMaxUses && (
+                    <p className="text-[9px] text-zinc-500 mt-1">
+                      {selectedDiv.playerCodeUseCount || 0} / {selectedDiv.playerCodeMaxUses} used
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -338,6 +349,58 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
 
             {!selectedDiv.playerInviteCode && !selectedDiv.coachInviteCode && (
               <p className="text-xs text-zinc-500">No invite codes generated for this division.</p>
+            )}
+          </div>
+
+          {/* Generate Direct Invite */}
+          <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5 space-y-3">
+            <div className="flex items-center gap-2 mb-1">
+              <Ticket className="w-4 h-4 text-yellow-500" />
+              <h4 className="text-xs font-black text-white uppercase tracking-tight">Generate Direct Invite</h4>
+            </div>
+            <p className="text-[10px] text-zinc-500">
+              Generate a one-time invite code for a player to join {selectedDiv.name}.
+            </p>
+            <button
+              onClick={async () => {
+                if (!token || !selectedDiv) return;
+                setGeneratingDirect(true);
+                setDirectCode(null);
+                try {
+                  const res = await fetch(`${API}/teams/${teamId}/invite`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ targetAccountType: 'PLAYER', divisionId: selectedDiv.id }),
+                  });
+                  const d = await res.json().catch(() => ({}));
+                  if (!res.ok) throw new Error(d.message || d.error || 'Failed to generate invite');
+                  setDirectCode(d.inviteCode);
+                } catch {
+                  setDirectCode(null);
+                } finally {
+                  setGeneratingDirect(false);
+                }
+              }}
+              disabled={generatingDirect}
+              className="px-4 py-2.5 bg-yellow-500 text-black font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {generatingDirect ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
+              Generate One-Time Code
+            </button>
+            {directCode && (
+              <div className="flex items-center gap-2 mt-2">
+                <code className="flex-1 text-xs font-mono text-white bg-zinc-800 px-3 py-2 rounded-lg truncate">
+                  {directCode}
+                </code>
+                <button
+                  onClick={() => copyCode(directCode)}
+                  className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 transition-colors"
+                >
+                  {copiedCode === directCode
+                    ? <Check className="w-3.5 h-3.5 text-green-400" />
+                    : <Copy className="w-3.5 h-3.5 text-zinc-400" />}
+                </button>
+              </div>
             )}
           </div>
 
