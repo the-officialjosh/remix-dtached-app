@@ -134,25 +134,6 @@ class CoachControllerTest {
     }
 
     @Test
-    void joinByTeamTag_shouldReturn400WhenEmpty() throws Exception {
-        mockMvc.perform(post("/api/teams/join-by-tag")
-                        .principal(AUTH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"teamTag\":\"\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Team tag is required"));
-    }
-
-    @Test
-    void regenerateInviteCode_shouldReturn200() throws Exception {
-        when(teamService.regenerateInviteCode("coach@test.com")).thenReturn("NEWCODE123");
-
-        mockMvc.perform(post("/api/my/team/regenerate-invite-code").principal(AUTH))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.inviteCode").value("NEWCODE123"));
-    }
-
-    @Test
     void archiveTeam_shouldReturn200() throws Exception {
         mockMvc.perform(put("/api/my/team/archive").principal(AUTH))
                 .andExpect(status().isOk())

@@ -50,30 +50,34 @@ public class InviteService {
         var divByPlayer = teamDivisionRepository.findByPlayerInviteCode(upperCode);
         if (divByPlayer.isPresent()) {
             TeamDivision div = divByPlayer.get();
-            return Map.of(
-                    "teamName", div.getTeam().getName(),
-                    "teamId", div.getTeam().getId(),
-                    "divisionId", div.getId(),
-                    "divisionName", div.getName(),
-                    "targetAccountType", "PLAYER",
-                    "inviteType", "DIVISION",
-                    "isActive", "ACTIVE".equals(div.getStatus())
-            );
+            Map<String, Object> info = new HashMap<>();
+            info.put("teamName", div.getTeam().getName());
+            info.put("teamId", div.getTeam().getId());
+            info.put("divisionId", div.getId());
+            info.put("divisionName", div.getName());
+            info.put("targetAccountType", "PLAYER");
+            info.put("inviteType", "DIVISION");
+            info.put("isActive", "ACTIVE".equals(div.getStatus()));
+            info.put("useCount", div.getPlayerCodeUseCount());
+            info.put("maxUses", div.getPlayerCodeMaxUses());
+            return info;
         }
 
         // 2. Try division coach invite code
         var divByCoach = teamDivisionRepository.findByCoachInviteCode(upperCode);
         if (divByCoach.isPresent()) {
             TeamDivision div = divByCoach.get();
-            return Map.of(
-                    "teamName", div.getTeam().getName(),
-                    "teamId", div.getTeam().getId(),
-                    "divisionId", div.getId(),
-                    "divisionName", div.getName(),
-                    "targetAccountType", "COACH",
-                    "inviteType", "DIVISION",
-                    "isActive", "ACTIVE".equals(div.getStatus())
-            );
+            Map<String, Object> info = new HashMap<>();
+            info.put("teamName", div.getTeam().getName());
+            info.put("teamId", div.getTeam().getId());
+            info.put("divisionId", div.getId());
+            info.put("divisionName", div.getName());
+            info.put("targetAccountType", "COACH");
+            info.put("inviteType", "DIVISION");
+            info.put("isActive", "ACTIVE".equals(div.getStatus()));
+            info.put("useCount", div.getCoachCodeUseCount());
+            info.put("maxUses", div.getCoachCodeMaxUses());
+            return info;
         }
 
         // 3. Try dynamic team invite (team_invites table)
@@ -101,18 +105,6 @@ public class InviteService {
             return info;
         }
 
-        // 4. Try static team invite code
-        Team team = teamRepository.findByInviteCode(upperCode).orElse(null);
-        if (team != null) {
-            return Map.of(
-                    "teamName", team.getName(),
-                    "teamId", team.getId(),
-                    "targetAccountType", "PLAYER",
-                    "isActive", true,
-                    "inviteType", "STATIC"
-            );
-        }
-
         throw new RuntimeException("Invalid invite code");
     }
 
@@ -132,9 +124,14 @@ public class InviteService {
         var divByPlayer = teamDivisionRepository.findByPlayerInviteCode(upperCode);
         if (divByPlayer.isPresent()) {
             TeamDivision div = divByPlayer.get();
+            if (div.getPlayerCodeMaxUses() != null && div.getPlayerCodeUseCount() >= div.getPlayerCodeMaxUses()) {
+                throw new IllegalStateException("Invite code has reached maximum uses");
+            }
             validateAccountType(user, "PLAYER");
             Player player = membershipService.joinTeamAsPlayer(
                     user.getId(), div.getTeam().getId(), List.of(div.getId()));
+            div.setPlayerCodeUseCount(div.getPlayerCodeUseCount() + 1);
+            teamDivisionRepository.save(div);
             return buildResult(div.getTeam(), "PLAYER", player.getMembershipStatus(),
                     Map.of("playerId", player.getId(), "divisionName", div.getName()));
         }
@@ -143,9 +140,14 @@ public class InviteService {
         var divByCoach = teamDivisionRepository.findByCoachInviteCode(upperCode);
         if (divByCoach.isPresent()) {
             TeamDivision div = divByCoach.get();
+            if (div.getCoachCodeMaxUses() != null && div.getCoachCodeUseCount() >= div.getCoachCodeMaxUses()) {
+                throw new IllegalStateException("Invite code has reached maximum uses");
+            }
             validateAccountType(user, "COACH");
             TeamStaff staff = membershipService.joinTeamAsCoach(
                     user.getId(), div.getTeam().getId(), TeamStaffRole.ASSISTANT_COACH, List.of(div.getId()));
+            div.setCoachCodeUseCount(div.getCoachCodeUseCount() + 1);
+            teamDivisionRepository.save(div);
             return buildResult(div.getTeam(), "COACH", staff.getStatus(),
                     Map.of("teamStaffId", staff.getId(), "divisionName", div.getName()));
         }
@@ -176,13 +178,7 @@ public class InviteService {
             return result;
         }
 
-        // 4. Try static team code
-        Team team = teamRepository.findByInviteCode(upperCode)
-                .orElseThrow(() -> new RuntimeException("Invalid invite code"));
-        validateAccountType(user, "PLAYER");
-        Player player = membershipService.joinTeamAsPlayer(user.getId(), team.getId(), List.of());
-        return buildResult(team, "PLAYER", player.getMembershipStatus(),
-                Map.of("playerId", player.getId()));
+        throw new RuntimeException("Invalid invite code");
     }
 
     /**
@@ -219,17 +215,18 @@ public class InviteService {
             throw new IllegalStateException("Team must be approved before sending invites");
         }
 
-        // Check target user exists
-        User targetUser = userRepository.findByEmail(targetEmail.trim().toLowerCase())
-                .orElseThrow(() -> new RuntimeException("No user found with email: " + targetEmail));
-
-        // Validate account type match
-        if (targetUser.getAccountType() != null) {
-            if (targetAccountType.equalsIgnoreCase("PLAYER") && targetUser.getAccountType() != AccountType.PLAYER) {
-                throw new IllegalStateException("That user has a coach account, not a player account.");
-            }
-            if (targetAccountType.equalsIgnoreCase("COACH") && targetUser.getAccountType() != AccountType.COACH) {
-                throw new IllegalStateException("That user has a player account, not a coach account.");
+        // If email provided, validate target user
+        String normalizedEmail = null;
+        if (targetEmail != null && !targetEmail.isBlank()) {
+            normalizedEmail = targetEmail.trim().toLowerCase();
+            User targetUser = userRepository.findByEmail(normalizedEmail).orElse(null);
+            if (targetUser != null && targetUser.getAccountType() != null) {
+                if (targetAccountType.equalsIgnoreCase("PLAYER") && targetUser.getAccountType() != AccountType.PLAYER) {
+                    throw new IllegalStateException("That user has a coach account, not a player account.");
+                }
+                if (targetAccountType.equalsIgnoreCase("COACH") && targetUser.getAccountType() != AccountType.COACH) {
+                    throw new IllegalStateException("That user has a player account, not a coach account.");
+                }
             }
         }
 
@@ -240,7 +237,7 @@ public class InviteService {
         TeamInvite invite = teamInviteRepository.save(TeamInvite.builder()
                 .team(team)
                 .inviteCode(code)
-                .email(targetEmail.trim().toLowerCase())
+                .email(normalizedEmail)
                 .status("PENDING_ACCEPTANCE")
                 .targetAccountType(targetAccountType != null ? targetAccountType.toUpperCase() : "PLAYER")
                 .allowedDivisionIds(allowedDivisionIds)
@@ -249,7 +246,7 @@ public class InviteService {
                 .build());
 
         log.info("[INVITE] Direct invite: code={}, team={}, to={}, type={}, division={}",
-                code, team.getName(), targetEmail, targetAccountType, divisionId);
+                code, team.getName(), normalizedEmail, targetAccountType, divisionId);
 
         return invite;
     }

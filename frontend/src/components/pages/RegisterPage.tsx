@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { UserPlus, LogIn, Mail, Lock, User, AlertCircle, Shield, Trophy, Zap, CheckCircle, ChevronDown, Clipboard } from 'lucide-react';
-import { API_URL } from '../../lib/api';
+import { UserPlus, LogIn, Mail, Lock, User, AlertCircle, Shield, Trophy, Zap, CheckCircle } from 'lucide-react';
 
 interface RegisterPageProps {
   onSwitchToLogin: () => void;
@@ -26,7 +25,7 @@ const strengthColors = ['', 'bg-red-500', 'bg-yellow-500', 'bg-green-500'];
 const strengthLabels = ['', 'Weak', 'Good', 'Strong'];
 
 export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
-  const { register, socialLogin, token } = useAuth();
+  const { register, socialLogin } = useAuth();
   const { t } = useLanguage();
   const [form, setForm] = useState({
     email: '',
@@ -38,10 +37,6 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-
-  // Coach fork state
-  const [isCoach, setIsCoach] = useState(false);
-  const [staffTag, setStaffTag] = useState('');
 
   const handleGoogleSignup = async () => {
     setError('');
@@ -68,22 +63,6 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
     setLoading(true);
     try {
       await register(form);
-
-      // If coach with team tag, try to join immediately after registration
-      if (isCoach && staffTag.trim()) {
-
-        if (token) {
-          try {
-            await fetch(`${API_URL}/teams/join-by-tag`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ teamTag: staffTag.trim().toUpperCase() }),
-            });
-          } catch {
-            // Team join failed — they can still do it from their dashboard
-          }
-        }
-      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t('auth.registration_failed'));
     } finally {
@@ -263,59 +242,6 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                   <CheckCircle className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />
                 )}
               </div>
-            </div>
-
-            {/* Coach Fork */}
-            <div className="border border-zinc-800 rounded-xl overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setIsCoach(!isCoach)}
-                className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-zinc-800/30 transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <Clipboard className="w-4 h-4 text-amber-500" />
-                  <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Are you a coach?</span>
-                </div>
-                <ChevronDown className={`w-4 h-4 text-zinc-500 transition-transform ${isCoach ? 'rotate-180' : ''}`} />
-              </button>
-              <AnimatePresence>
-                {isCoach && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="px-4 pb-4 space-y-3 border-t border-zinc-800 pt-3">
-                      <p className="text-xs text-zinc-400">
-                        If your team has been approved, enter the <strong className="text-white">Staff Team Tag</strong> shared by the Head Coach.
-                      </p>
-                      <div className="relative">
-                        <Clipboard className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                        <input
-                          type="text"
-                          value={staffTag}
-                          onChange={(e) => setStaffTag(e.target.value)}
-                          className="w-full pl-12 pr-4 py-3 bg-zinc-800/60 border border-zinc-700/50 rounded-xl text-white font-mono uppercase tracking-widest placeholder-zinc-600 focus:border-amber-500/50 focus:outline-none transition-colors"
-                          placeholder="e.g. DTX-9SYSMG"
-                        />
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="flex-1 border-t border-zinc-800" />
-                        <span className="text-[10px] text-zinc-600 uppercase font-bold tracking-widest">or</span>
-                        <div className="flex-1 border-t border-zinc-800" />
-                      </div>
-                      <p className="text-xs text-zinc-500">
-                        Don't have a team tag?{' '}
-                        <a href="/contact?type=team-interest" className="text-amber-400 hover:text-amber-300 underline transition-colors">
-                          Fill out the team interest form
-                        </a>{' '}
-                        and we'll get your team set up.
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
 
             <button

@@ -399,10 +399,6 @@ export default function SettingsTab({ team }: { team: Team }) {
   const [pwError, setPwError] = useState('');
 
   // ─── Join Team State ───
-  const [tagInput, setTagInput] = useState('');
-  const [joining, setJoining] = useState(false);
-  const [joinError, setJoinError] = useState('');
-  const [joinSuccess, setJoinSuccess] = useState('');
 
   useEffect(() => {
     setNotifications({
@@ -445,27 +441,6 @@ export default function SettingsTab({ team }: { team: Team }) {
       setPwError(err instanceof Error ? err.message : 'Failed to update password');
     } finally {
       setPwSaving(false);
-    }
-  };
-
-  const handleJoinTeam = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!token || !tagInput.trim()) return;
-    setJoining(true); setJoinError(''); setJoinSuccess('');
-    try {
-      const res = await fetch(`${API}/teams/join-by-tag`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ teamTag: tagInput.trim().toUpperCase() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'Failed to join team');
-      setJoinSuccess(data.message || 'Joined team! Reload to see it in your team switcher.');
-      setTagInput('');
-    } catch (err: unknown) {
-      setJoinError(err instanceof Error ? err.message : 'Failed to join team');
-    } finally {
-      setJoining(false);
     }
   };
 
@@ -544,25 +519,6 @@ export default function SettingsTab({ team }: { team: Team }) {
           </div>
         </section>
       )}
-
-      {/* ─── Join Another Team ─── */}
-      <section className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={Users} title="Join Another Team" desc="Enter a team tag to join an additional team" />
-        <form onSubmit={handleJoinTeam} className="flex gap-3">
-          <input
-            value={tagInput}
-            onChange={e => setTagInput(e.target.value)}
-            placeholder="e.g. DTX-A3K9YZ"
-            className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-white uppercase tracking-widest focus:border-yellow-500/50 focus:outline-none"
-            required
-          />
-          <button type="submit" disabled={joining} className="px-5 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all">
-            {joining ? 'Joining...' : 'Join'}
-          </button>
-        </form>
-        {joinError && <ErrorBanner message={joinError} />}
-        {joinSuccess && <SuccessBanner message={joinSuccess} />}
-      </section>
 
       {/* ─── DANGER ZONE ─── */}
       {team && <DangerZone team={team} token={token} />}

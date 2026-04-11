@@ -195,39 +195,7 @@ public class CoachController {
         return ResponseEntity.ok(Map.of("message", "Player football profile updated"));
     }
 
-    // ---- Team Tag Join ----
-
-    @PostMapping("/api/teams/join-by-tag")
-    public ResponseEntity<?> joinByTeamTag(
-            Authentication auth,
-            @RequestBody Map<String, String> body
-    ) {
-        String teamTag = body.get("teamTag");
-        if (teamTag == null || teamTag.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Team tag is required"));
-        }
-        try {
-            User user = userRepository.findByEmail(auth.getName())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-            var staff = teamOnboardingService.joinByTeamTag(teamTag, user);
-            return ResponseEntity.ok(Map.of(
-                    "message", "Joined team as " + staff.getRole().name().replace("_", " "),
-                    "teamId", staff.getTeam().getId().toString(),
-                    "role", staff.getRole().name()
-            ));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
-    }
-
     // ---- Invite Code Regeneration ----
-
-    @PostMapping("/api/my/team/regenerate-invite-code")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
-    public ResponseEntity<Map<String, String>> regenerateInviteCode(Authentication auth) {
-        String newCode = teamService.regenerateInviteCode(auth.getName());
-        return ResponseEntity.ok(Map.of("message", "Invite code regenerated", "inviteCode", newCode));
-    }
 
     @PostMapping("/api/divisions/{divisionId}/regenerate-codes")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")

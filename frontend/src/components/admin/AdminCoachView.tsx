@@ -37,12 +37,6 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   const [myRegistrations, setMyRegistrations] = useState<any[]>([]);
   const [copied, setCopied] = useState(false);
 
-  // Team-tag join state
-  const [tagInput, setTagInput] = useState('');
-  const [tagJoining, setTagJoining] = useState(false);
-  const [tagError, setTagError] = useState('');
-  const [tagSuccess, setTagSuccess] = useState('');
-
   // Multi-team + staff state
   const [myTeams, setMyTeams] = useState<any[]>([]);
   const [showTeamSwitcher, setShowTeamSwitcher] = useState(false);
@@ -113,21 +107,6 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   useEffect(() => {
     if ((tab === 'staff' || tab === 'overview') && team) loadStaff();
   }, [tab, team, loadStaff]);
-
-  // Team-tag join action
-  const joinByTag = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTagJoining(true); setTagError(''); setTagSuccess('');
-    try {
-      const data = await api.teams.joinByTag({ teamTag: tagInput.trim().toUpperCase() });
-      setTagSuccess((data as { message?: string }).message || 'Joined team!');
-      setTagInput('');
-      loadTeam(); loadMyTeams();
-    } catch (err: unknown) {
-      setTagError(err instanceof Error ? err.message : 'Failed to join team');
-    }
-    setTagJoining(false);
-  };
 
   // Staff management actions
   const changeStaffRole = async (staffId: number, newRole: string) => {
@@ -250,30 +229,11 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
         <Shield className="w-16 h-16 text-zinc-700 mx-auto" />
         <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">Join a Team</h2>
         <p className="text-zinc-400">
-          Enter your team tag to join as a coach or manager. The team's Head Coach shared this code with you.
+          Use an invite code shared by the Head Coach to join a team. Visit the <a href="/invite" className="text-yellow-500 hover:text-yellow-400 underline">invite page</a> to redeem your code.
         </p>
 
-        <form onSubmit={joinByTag} className="max-w-sm mx-auto space-y-3">
-          <input
-            value={tagInput}
-            onChange={e => setTagInput(e.target.value)}
-            placeholder="e.g. DTX-A3K9YZ"
-            className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-6 py-4 text-center text-lg font-mono font-bold text-white uppercase tracking-widest focus:border-yellow-500 transition-colors"
-            required
-          />
-          <button
-            type="submit"
-            disabled={tagJoining}
-            className="w-full bg-yellow-500 text-black font-black uppercase tracking-widest py-3 rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all"
-          >
-            {tagJoining ? 'Joining...' : 'Join Team'}
-          </button>
-          {tagError && <p className="text-red-400 text-sm">{tagError}</p>}
-          {tagSuccess && <p className="text-green-400 text-sm">{tagSuccess}</p>}
-        </form>
-
         <p className="text-[11px] text-zinc-600">
-          Don't have a team tag? Contact your platform administrator to provision a new team.
+          Don't have an invite code? Contact your platform administrator to provision a new team.
         </p>
       </div>
     );
@@ -970,29 +930,6 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                 </div>
               </div>
 
-              {/* Join Another Team */}
-              <div className="bg-zinc-800/50 border border-zinc-800 rounded-xl p-5 space-y-3">
-                <p className="text-sm font-bold text-white">Join Another Team</p>
-                <p className="text-xs text-zinc-500">Enter a team tag to join an additional team as coach.</p>
-                <form onSubmit={joinByTag} className="flex gap-2">
-                  <input
-                    value={tagInput}
-                    onChange={e => setTagInput(e.target.value)}
-                    placeholder="e.g. DTX-A3K9YZ"
-                    className="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-white uppercase tracking-widest focus:border-yellow-500 transition-colors outline-none"
-                    required
-                  />
-                  <button
-                    type="submit"
-                    disabled={tagJoining}
-                    className="px-5 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 disabled:opacity-50 transition-all"
-                  >
-                    {tagJoining ? '...' : 'Join'}
-                  </button>
-                </form>
-                {tagError && <p className="text-red-400 text-xs">{tagError}</p>}
-                {tagSuccess && <p className="text-green-400 text-xs">{tagSuccess}</p>}
-              </div>
             </div>
           </div>
         )}

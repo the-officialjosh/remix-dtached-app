@@ -159,54 +159,7 @@ public class TeamOnboardingService {
 
     @Transactional
     public TeamStaff joinByTeamTag(String teamTag, User user) {
-        Team team = teamRepository.findByTeamTag(teamTag.toUpperCase().trim())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid team tag"));
-
-        if (!"APPROVED".equals(team.getStatus())) {
-            throw new IllegalArgumentException("This team is not active");
-        }
-
-        // Check if user already belongs to this team
-        Optional<TeamStaff> existing = teamStaffRepository.findByUserIdAndTeamId(user.getId(), team.getId());
-        if (existing.isPresent()) {
-            throw new IllegalArgumentException("You are already a member of this team");
-        }
-
-        // Determine role: if team has no staff → HEAD_COACH, otherwise → ASSISTANT_COACH
-        List<TeamStaff> currentStaff = teamStaffRepository.findByTeamId(team.getId());
-        TeamStaffRole assignedRole = currentStaff.isEmpty()
-                ? TeamStaffRole.HEAD_COACH
-                : TeamStaffRole.ASSISTANT_COACH;
-
-        // Ensure user's platform role is at least COACH
-        if (user.getRole() == UserRole.PLAYER || user.getRole() == null) {
-            user.setRole(UserRole.COACH);
-            userRepository.save(user);
-        }
-
-        TeamStaff staff = teamStaffRepository.save(TeamStaff.builder()
-                .user(user)
-                .team(team)
-                .role(assignedRole)
-                .build());
-
-        log.info("✅ USER JOINED TEAM: {} → {} as {}", user.getEmail(), team.getName(), assignedRole);
-        auditService.logAction("TEAMS", team.getId(), "JOIN", user.getId(), null,
-                user.getEmail() + " joined team " + team.getName() + " as " + assignedRole);
-
-        // Notify head coach that someone joined
-        if (assignedRole != TeamStaffRole.HEAD_COACH) {
-            currentStaff.stream()
-                    .filter(s -> s.getRole() == TeamStaffRole.HEAD_COACH)
-                    .findFirst()
-                    .ifPresent(hc -> notificationService.send(
-                            hc.getUser().getId(), "TEAM_JOIN",
-                            user.getFirstName() + " joined your team",
-                            user.getEmail() + " joined " + team.getName() + " as " + assignedRole.name().replace('_', ' '),
-                            null));
-        }
-
-        return staff;
+        throw new UnsupportedOperationException("Team tag join is no longer supported. Use division invite codes.");
     }
 
     // ─── Staff Management (HEAD_COACH actions) ───

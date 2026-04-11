@@ -129,9 +129,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/team-requests/**").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/players/confirm-jersey").hasAnyRole("COACH", "TEAM_MANAGER");
 
-                // Team tag join + multi-team (any authenticated user)
-                auth.requestMatchers(HttpMethod.POST, "/api/teams/join-by-tag").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/my/teams").authenticated();
+                // Multi-team (any authenticated user)
+                auth.requestMatchers(HttpMethod.GET, "/api/my/teams").authenticated();
 
                 // Notifications (any authenticated user)
                 auth.requestMatchers("/api/notifications/**").authenticated();
