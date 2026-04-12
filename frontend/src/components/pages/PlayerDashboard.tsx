@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
-import { Users, CreditCard, Settings, Hash, Sparkles, LayoutDashboard, FileSignature, AlertTriangle, User, Bell } from 'lucide-react';
+import { Users, CreditCard, Settings, Hash, Sparkles, LayoutDashboard, FileSignature, AlertTriangle, User } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -8,6 +8,7 @@ import { API_URL as API } from '../../lib/api';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 import TeamSwitcher from '../shared/TeamSwitcher';
+import NotificationBell from '../layout/NotificationBell';
 import PendingInvites from '../shared/PendingInvites';
 import MobileTabBar from '../shared/MobileTabBar';
 
@@ -237,13 +238,9 @@ export default function PlayerDashboard() {
               onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
             />
           </div>
-          <button
-            onClick={() => setActiveTab('home')}
-            className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700"
-            title="Notifications"
-          >
-            <Bell className={cn('w-4 h-4 md:w-5 md:h-5', activeTab === 'home' ? 'text-yellow-500' : 'text-zinc-400')} />
-          </button>
+          <span data-tour="player-notifications">
+            <NotificationBell />
+          </span>
         </div>
       </div>
 
@@ -299,7 +296,6 @@ export default function PlayerDashboard() {
                 registrations={registrations}
                 pricingTiers={pricingTiers}
                 teamDetails={teamDetails}
-                payments={payments}
                 onNavigate={handleNavigate}
               />
             </div>

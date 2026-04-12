@@ -60,7 +60,7 @@ vi.mock('../lib/onboarding/useOnboarding', () => ({
   }),
 }));
 
-vi.mock('../components/shared/NotificationBell', () => ({
+vi.mock('../components/layout/NotificationBell', () => ({
   default: () => <div data-testid="notification-bell">Bell</div>,
 }));
 
