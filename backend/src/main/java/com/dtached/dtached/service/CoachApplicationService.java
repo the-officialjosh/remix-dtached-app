@@ -166,6 +166,7 @@ public class CoachApplicationService {
         TeamOnboardingDTO dto = new TeamOnboardingDTO();
         dto.setTeamName(app.getTeamName());
         dto.setCoachEmail(app.getEmail());
+        dto.setCoachName(app.getFullName());
         dto.setCity(app.getCity());
 
         try {
