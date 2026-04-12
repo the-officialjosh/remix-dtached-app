@@ -328,41 +328,125 @@ export default function EventManagement() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input placeholder="Event Name *" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
-            <input placeholder="Nom de l'événement (optionnel)" value={form.nameFr} onChange={e => setForm({ ...form, nameFr: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-blue-400/30" />
-            <input placeholder="Location" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
-            <input placeholder="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
-            <input placeholder="Address" value={(form as Record<string, unknown>).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as Record<string, unknown>)} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
-            <input placeholder="Province/State" value={form.provinceState} onChange={e => setForm({ ...form, provinceState: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
-            <div>
-              <label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">Start Date *</label>
-              <input type="date" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
+          {/* --- Section: Event Identity --- */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-4 bg-yellow-500/40 rounded-full" />
+              <div>
+                <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">{t('event.section.identity')}</h5>
+                <p className="text-[10px] text-zinc-600">{t('event.section.identity_desc')}</p>
+              </div>
             </div>
-            <div>
-              <label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">End Date *</label>
-              <input type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.name')} *</label>
+                <input placeholder={t('event.field.name')} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+              </div>
+              <div>
+                <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">optional</span></label>
+                <input placeholder={t('event.field.name_fr')} value={form.nameFr} onChange={e => setForm({ ...form, nameFr: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-blue-400/30" />
+              </div>
             </div>
-            <div>
-              <label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">Registration Deadline</label>
-              <input type="date" value={form.registrationDeadline} onChange={e => setForm({ ...form, registrationDeadline: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors">
+                <option value="TOURNAMENT">{t('event_type.tournament')}</option>
+                <option value="CAMP">{t('event_type.camp')}</option>
+                <option value="SHOWCASE">{t('event_type.showcase')}</option>
+                <option value="COMBINE">{t('event_type.combine')}</option>
+              </select>
+              <select value={form.format} onChange={e => setForm({ ...form, format: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors">
+                <option value="7v7">7v7</option>
+                <option value="5v5">5v5</option>
+                <option value="11v11">11v11</option>
+              </select>
             </div>
-            <select value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600">
-              <option value="TOURNAMENT">{t('event_type.tournament')}</option>
-              <option value="CAMP">{t('event_type.camp')}</option>
-              <option value="SHOWCASE">{t('event_type.showcase')}</option>
-              <option value="COMBINE">{t('event_type.combine')}</option>
-            </select>
-            <select value={form.format} onChange={e => setForm({ ...form, format: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600">
-              <option value="7v7">7v7</option>
-              <option value="5v5">5v5</option>
-              <option value="11v11">11v11</option>
-            </select>
-            <input type="number" placeholder="Max Teams (optional)" value={form.maxTeams} onChange={e => setForm({ ...form, maxTeams: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
-            <input type="number" step="0.01" placeholder="Entry Fee ($)" value={form.entryFee} onChange={e => setForm({ ...form, entryFee: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
           </div>
-          <textarea placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none resize-none transition-colors placeholder:text-zinc-600" />
-          <textarea placeholder="Description en français (optionnel)" value={form.descriptionFr} onChange={e => setForm({ ...form, descriptionFr: e.target.value })} rows={2} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none resize-none transition-colors placeholder:text-blue-400/30" />
+
+          <div className="border-t border-zinc-800/30" />
+
+          {/* --- Section: Location --- */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-4 bg-pink-500/40 rounded-full" />
+              <div>
+                <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">{t('event.section.location')}</h5>
+                <p className="text-[10px] text-zinc-600">{t('event.section.location_desc')}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input placeholder={t('event.field.location')} value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+              <input placeholder={t('event.field.address')} value={(form as Record<string, unknown>).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as Record<string, unknown>)} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+              <input placeholder={t('event.field.city')} value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+              <input placeholder={t('event.field.province')} value={form.provinceState} onChange={e => setForm({ ...form, provinceState: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+            </div>
+          </div>
+
+          <div className="border-t border-zinc-800/30" />
+
+          {/* --- Section: Dates & Schedule --- */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-4 bg-blue-500/40 rounded-full" />
+              <div>
+                <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">{t('event.section.schedule')}</h5>
+                <p className="text-[10px] text-zinc-600">{t('event.section.schedule_desc')}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.start_date')} *</label>
+                <input type="date" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
+              </div>
+              <div>
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.end_date')} *</label>
+                <input type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
+              </div>
+              <div>
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.reg_deadline')}</label>
+                <input type="date" value={form.registrationDeadline} onChange={e => setForm({ ...form, registrationDeadline: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors" />
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-zinc-800/30" />
+
+          {/* --- Section: Configuration --- */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-4 bg-emerald-500/40 rounded-full" />
+              <div>
+                <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">{t('event.section.details')}</h5>
+                <p className="text-[10px] text-zinc-600">{t('event.section.details_desc')}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="number" placeholder={t('event.field.max_teams')} value={form.maxTeams} onChange={e => setForm({ ...form, maxTeams: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+              <input type="number" step="0.01" placeholder={t('event.field.entry_fee')} value={form.entryFee} onChange={e => setForm({ ...form, entryFee: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+            </div>
+          </div>
+
+          <div className="border-t border-zinc-800/30" />
+
+          {/* --- Section: Description (bilingual) --- */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-4 bg-purple-500/40 rounded-full" />
+              <div>
+                <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">{t('event.section.description')}</h5>
+                <p className="text-[10px] text-zinc-600">{t('event.section.description_desc')}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">EN</label>
+                <textarea placeholder={t('event.field.description')} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none resize-none transition-colors placeholder:text-zinc-600" />
+              </div>
+              <div>
+                <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">optional</span></label>
+                <textarea placeholder={t('event.field.description_fr')} value={form.descriptionFr} onChange={e => setForm({ ...form, descriptionFr: e.target.value })} rows={3} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none resize-none transition-colors placeholder:text-blue-400/30" />
+              </div>
+            </div>
+          </div>
           <div className="flex gap-3 pt-2">
             <button onClick={handleCreate} disabled={saving || !form.name || !form.startDate || !form.endDate} className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-40 shadow-[0_0_20px_rgba(234,179,8,0.15)] hover:shadow-[0_0_30px_rgba(234,179,8,0.25)]">
               {saving ? 'Creating...' : 'Create Event'}
@@ -519,27 +603,70 @@ export default function EventManagement() {
                       className="bg-zinc-900/60 backdrop-blur-sm border border-yellow-500/15 rounded-2xl p-5 space-y-4"
                     >
                       <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">Editing Event Details</p>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input placeholder="Event Name" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
-                        <input placeholder="Nom (français)" value={editForm.nameFr} onChange={e => setEditForm({ ...editForm, nameFr: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors placeholder:text-blue-400/30" />
-                        <input placeholder="Location" value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
-                        <input placeholder="City" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
-                        <input placeholder="Address" value={editForm.address} onChange={e => setEditForm({ ...editForm, address: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
-                        <input placeholder="Province/State" value={editForm.provinceState} onChange={e => setEditForm({ ...editForm, provinceState: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
-                        <div><label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">Start Date</label><input type="date" value={editForm.startDate} onChange={e => setEditForm({ ...editForm, startDate: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
-                        <div><label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">End Date</label><input type="date" value={editForm.endDate} onChange={e => setEditForm({ ...editForm, endDate: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
-                        <div><label className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider mb-1 block">Reg. Deadline</label><input type="date" value={editForm.registrationDeadline} onChange={e => setEditForm({ ...editForm, registrationDeadline: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
-                        <select value={editForm.eventType} onChange={e => setEditForm({ ...editForm, eventType: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors">
-                          <option value="TOURNAMENT">{t('event_type.tournament')}</option><option value="CAMP">{t('event_type.camp')}</option><option value="SHOWCASE">{t('event_type.showcase')}</option><option value="COMBINE">{t('event_type.combine')}</option>
-                        </select>
-                        <select value={editForm.format} onChange={e => setEditForm({ ...editForm, format: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors">
-                          <option value="7v7">7v7</option><option value="5v5">5v5</option><option value="11v11">11v11</option>
-                        </select>
-                        <input type="number" placeholder="Max Teams" value={editForm.maxTeams} onChange={e => setEditForm({ ...editForm, maxTeams: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
-                        <input type="number" step="0.01" placeholder="Entry Fee ($)" value={editForm.entryFee} onChange={e => setEditForm({ ...editForm, entryFee: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+
+                      {/* Identity */}
+                      <div className="space-y-2">
+                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5"><span className="w-1 h-3 bg-yellow-500/40 rounded-full inline-block" /> {t('event.section.identity')}</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.name')} *</label>
+                            <input placeholder={t('event.field.name')} value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">optional</span></label>
+                            <input placeholder={t('event.field.name_fr')} value={editForm.nameFr} onChange={e => setEditForm({ ...editForm, nameFr: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors placeholder:text-blue-400/30" />
+                          </div>
+                          <select value={editForm.eventType} onChange={e => setEditForm({ ...editForm, eventType: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors">
+                            <option value="TOURNAMENT">{t('event_type.tournament')}</option><option value="CAMP">{t('event_type.camp')}</option><option value="SHOWCASE">{t('event_type.showcase')}</option><option value="COMBINE">{t('event_type.combine')}</option>
+                          </select>
+                          <select value={editForm.format} onChange={e => setEditForm({ ...editForm, format: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors">
+                            <option value="7v7">7v7</option><option value="5v5">5v5</option><option value="11v11">11v11</option>
+                          </select>
+                        </div>
                       </div>
-                      <textarea placeholder="Description" value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} rows={2} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none resize-none transition-colors" />
-                      <textarea placeholder="Description (français)" value={editForm.descriptionFr} onChange={e => setEditForm({ ...editForm, descriptionFr: e.target.value })} rows={2} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none resize-none transition-colors placeholder:text-blue-400/30" />
+
+                      <div className="border-t border-zinc-800/20" />
+
+                      {/* Location */}
+                      <div className="space-y-2">
+                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5"><span className="w-1 h-3 bg-pink-500/40 rounded-full inline-block" /> {t('event.section.location')}</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <input placeholder={t('event.field.location')} value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                          <input placeholder={t('event.field.address')} value={editForm.address} onChange={e => setEditForm({ ...editForm, address: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                          <input placeholder={t('event.field.city')} value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                          <input placeholder={t('event.field.province')} value={editForm.provinceState} onChange={e => setEditForm({ ...editForm, provinceState: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                        </div>
+                      </div>
+
+                      <div className="border-t border-zinc-800/20" />
+
+                      {/* Dates */}
+                      <div className="space-y-2">
+                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5"><span className="w-1 h-3 bg-blue-500/40 rounded-full inline-block" /> {t('event.section.schedule')}</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div><label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.start_date')}</label><input type="date" value={editForm.startDate} onChange={e => setEditForm({ ...editForm, startDate: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
+                          <div><label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.end_date')}</label><input type="date" value={editForm.endDate} onChange={e => setEditForm({ ...editForm, endDate: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
+                          <div><label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.reg_deadline')}</label><input type="date" value={editForm.registrationDeadline} onChange={e => setEditForm({ ...editForm, registrationDeadline: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" /></div>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-zinc-800/20" />
+
+                      {/* Config + Description */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="number" placeholder={t('event.field.max_teams')} value={editForm.maxTeams} onChange={e => setEditForm({ ...editForm, maxTeams: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                        <input type="number" step="0.01" placeholder={t('event.field.entry_fee')} value={editForm.entryFee} onChange={e => setEditForm({ ...editForm, entryFee: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">EN</label>
+                          <textarea placeholder={t('event.field.description')} value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} rows={3} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none resize-none transition-colors" />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">optional</span></label>
+                          <textarea placeholder={t('event.field.description_fr')} value={editForm.descriptionFr} onChange={e => setEditForm({ ...editForm, descriptionFr: e.target.value })} rows={3} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none resize-none transition-colors placeholder:text-blue-400/30" />
+                        </div>
+                      </div>
                       <div className="flex gap-3 pt-1">
                         <button onClick={() => saveEventEdit(event.id)} disabled={saving || !editForm.name}
                           className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-40 shadow-[0_0_15px_rgba(234,179,8,0.15)] hover:shadow-[0_0_25px_rgba(234,179,8,0.25)]">
