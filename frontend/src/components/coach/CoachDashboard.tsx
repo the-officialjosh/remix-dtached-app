@@ -1,13 +1,13 @@
 import type { Team, Notification } from '../../types';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Bell, Menu, X, Grid3X3, UserCheck, MoreHorizontal, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
-import { timeAgo } from '../../lib/timeAgo';
 import { useAuth } from '../../lib/AuthContext';
 import { formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 import MobileTabBar from '../shared/MobileTabBar';
+import NotificationBell from '../layout/NotificationBell';
 
 // Import split tabs
 import OverviewTab from './tabs/OverviewTab';
@@ -179,8 +179,8 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           </div>
         </div>
 
-        {/* Notification — always inline */}
-        <span data-tour="coach-notifications" className="shrink-0"><NotificationBell token={token} /></span>
+        {/* Notification — shared bell component */}
+        <span data-tour="coach-notifications" className="shrink-0"><NotificationBell /></span>
       </div>
 
       {/* Sidebar (desktop) + Content */}
@@ -285,115 +285,3 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   );
 }
 
-/** Self-contained notification bell with dropdown */
-function NotificationBell({ token }: { token: string | null }) {
-  const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unread, setUnread] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const ref = React.useRef<HTMLDivElement>(null);
-
-  const headers = React.useMemo(() => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }), [token]);
-
-  const loadUnread = React.useCallback(() => {
-    if (!token) return;
-    fetch(`${API}/notifications/unread-count`, { headers }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnread(d.count ?? 0)).catch((err) => { console.warn('Failed to load unread count:', err.message); });
-  }, [token, headers]);
-
-  const loadAll = React.useCallback(() => {
-    if (!token) return;
-    setLoading(true);
-    fetch(`${API}/notifications`, { headers })
-      .then(r => r.ok ? r.json() : [])
-      .then(setNotifications)
-      .catch((err) => { console.warn('Failed to load notifications:', err.message); })
-      .finally(() => setLoading(false));
-  }, [token, headers]);
-
-  useEffect(() => { loadUnread(); const iv = setInterval(loadUnread, 30000); return () => clearInterval(iv); }, [loadUnread]);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const toggle = () => { if (!open) loadAll(); setOpen(!open); };
-
-  const markRead = async (id: number) => {
-    await fetch(`${API}/notifications/${id}/read`, { method: 'PUT', headers }).catch((err) => { console.warn('Failed to mark notification read:', err.message); });
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
-    loadUnread();
-  };
-
-  const markAllRead = async () => {
-    await fetch(`${API}/notifications/read-all`, { method: 'PUT', headers }).catch((err) => { console.warn('Failed to mark all notifications read:', err.message); });
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    setUnread(0);
-  };
-
-
-
-  const typeColor: Record<string, string> = {
-    TEAM_PROVISIONED: 'text-green-400', TEAM_JOIN: 'text-blue-400', PLAYER_JOIN: 'text-cyan-400',
-    PAYMENT_REMINDER: 'text-red-400', EVENT_REMINDER: 'text-pink-400', ROLE_CHANGE: 'text-yellow-500',
-    SYSTEM: 'text-zinc-400',
-  };
-
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={toggle} className="relative w-10 h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700">
-        <Bell className={`w-5 h-5 ${unread > 0 ? 'text-yellow-500' : 'text-zinc-400'}`} />
-        {unread > 0 && (
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold flex items-center justify-center rounded-full border-2 border-zinc-900">
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-12 w-80 max-h-96 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-            <span className="text-xs font-black text-white uppercase tracking-widest">{t('coach.notifications')}</span>
-            {unread > 0 && (
-              <button onClick={markAllRead} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('coach.mark_all_read')}</button>
-            )}
-          </div>
-          <div className="overflow-y-auto max-h-72">
-            {loading ? (
-              <div className="flex justify-center py-8">
-                <div className="w-5 h-5 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
-              </div>
-            ) : notifications.length === 0 ? (
-              <p className="text-center text-zinc-600 text-xs py-8">{t('coach.no_notifications')}</p>
-            ) : (
-              notifications.slice(0, 20).map(( n: Notification) => {
-                const read = n.isRead;
-                return (
-                  <div
-                    key={n.id}
-                    onClick={() => !read && markRead(n.id)}
-                    className={`relative px-4 py-3 border-b border-zinc-800/50 transition-colors ${!read ? 'bg-zinc-800/20 cursor-pointer hover:bg-zinc-800/50' : ''}`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className={`text-xs font-bold truncate ${read ? 'text-zinc-500' : 'text-white'}`}>{n.title}</p>
-                        {n.message && <p className="text-[10px] text-zinc-500 mt-0.5 line-clamp-2">{n.message}</p>}
-                      </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        <span className={`text-[8px] font-black uppercase ${typeColor[n.type] || 'text-zinc-400'}`}>{(n.type || '').replace(/_/g, ' ')}</span>
-                        <span className="text-[9px] text-zinc-600">{timeAgo(n.createdAt)}</span>
-                      </div>
-                    </div>
-                    {!read && <div className="w-1.5 h-1.5 bg-yellow-500 rounded-full absolute right-3 top-1/2 -translate-y-1/2" />}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
