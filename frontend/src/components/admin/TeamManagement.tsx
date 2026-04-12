@@ -381,117 +381,253 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
             </motion.form>
           )}
 
-          {/* Edit Team Form */}
+          {/* Edit Team Modal */}
+          <AnimatePresence>
           {editingTeam && (
-            <form onSubmit={handleSave} className="bg-zinc-800/50 p-6 rounded-3xl border border-zinc-700 space-y-4">
-              <h4 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">Edit Team</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <input placeholder="Team Name" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.name || ''} onChange={e => setEditingTeam({...editingTeam, name: e.target.value})} required />
-                <select className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.type || '7v7'} onChange={e => setEditingTeam({...editingTeam, type: e.target.value})}>
-                  <option value="7v7">7v7</option>
-                  <option value="Flag">Flag</option>
-                  <option value="11v11">11v11</option>
-                  <option value="5v5">5v5</option>
-                </select>
-                <input placeholder="Division" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.division || ''} onChange={e => setEditingTeam({...editingTeam, division: e.target.value})} />
-                <input placeholder="City" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.city || ''} onChange={e => setEditingTeam({...editingTeam, city: e.target.value})} />
-                <input placeholder="Province / State" className="bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white" value={editingTeam.provinceState || ''} onChange={e => setEditingTeam({...editingTeam, provinceState: e.target.value})} />
-              </div>
-              <textarea placeholder="Team Bio" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white h-20" value={editingTeam.bio || ''} onChange={e => setEditingTeam({...editingTeam, bio: e.target.value})} />
-              <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => setEditingTeam(null)} className="px-6 py-2 text-zinc-500 font-bold text-xs uppercase">Cancel</button>
-                <button type="submit" className="px-6 py-2 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2">Save</button>
-              </div>
-            </form>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+              onClick={(e) => { if (e.target === e.currentTarget) setEditingTeam(null); }}
+            >
+              <motion.form
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+                onSubmit={handleSave}
+                className="w-full max-w-lg bg-zinc-900/90 backdrop-blur-xl border border-zinc-800/60 rounded-2xl shadow-2xl shadow-black/40 overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Modal header */}
+                <div className="px-6 pt-6 pb-4 border-b border-zinc-800/50">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      {(editingTeam.logo || editingTeam.logoUrl) ? (
+                        <img src={editingTeam.logo || editingTeam.logoUrl} alt="" className="w-10 h-10 rounded-xl object-cover border border-zinc-700/50" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700/50 flex items-center justify-center">
+                          <Shield className="w-5 h-5 text-zinc-600" />
+                        </div>
+                      )}
+                      <div>
+                        <h4 className="text-lg font-black text-white uppercase italic tracking-tighter">Edit Team</h4>
+                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">{editingTeam.teamTag || 'No tag'}</p>
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => setEditingTeam(null)} className="p-2 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-xl transition-all">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="px-6 py-5 space-y-6 max-h-[60vh] overflow-y-auto">
+                  {/* Section: Team Identity */}
+                  <div className="space-y-3">
+                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5">
+                      <Trophy className="w-3 h-3" /> Team Identity
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5 sm:col-span-2">
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">Team Name</label>
+                        <input placeholder="Team Name" className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.name || ''} onChange={e => setEditingTeam({...editingTeam, name: e.target.value})} required />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">Format</label>
+                        <select className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.type || '7v7'} onChange={e => setEditingTeam({...editingTeam, type: e.target.value})}>
+                          <option value="7v7">7v7</option>
+                          <option value="Flag">Flag</option>
+                          <option value="11v11">11v11</option>
+                          <option value="5v5">5v5</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">Division</label>
+                        <input placeholder="e.g. Division 1" className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.division || ''} onChange={e => setEditingTeam({...editingTeam, division: e.target.value})} />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section: Location */}
+                  <div className="space-y-3">
+                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5">
+                      <MapPin className="w-3 h-3" /> Location
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">City</label>
+                        <input placeholder="e.g. Montreal" className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.city || ''} onChange={e => setEditingTeam({...editingTeam, city: e.target.value})} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">Province / State</label>
+                        <input placeholder="e.g. QC" className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.provinceState || ''} onChange={e => setEditingTeam({...editingTeam, provinceState: e.target.value})} />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section: Details */}
+                  <div className="space-y-3">
+                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5">
+                      <Edit2 className="w-3 h-3" /> Details
+                    </p>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] text-zinc-400 uppercase font-bold">Team Bio</label>
+                      <textarea placeholder="Brief description of the team..." className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none h-24 resize-none" value={editingTeam.bio || ''} onChange={e => setEditingTeam({...editingTeam, bio: e.target.value})} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Modal footer */}
+                <div className="px-6 py-4 border-t border-zinc-800/50 flex justify-end gap-3 bg-zinc-900/50">
+                  <button type="button" onClick={() => setEditingTeam(null)} className="px-5 py-2.5 text-zinc-400 hover:text-white font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-zinc-800 transition-all">Cancel</button>
+                  <button type="submit" className="px-6 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5" /> Save Changes
+                  </button>
+                </div>
+              </motion.form>
+            </motion.div>
           )}
+          </AnimatePresence>
 
           {/* Team Cards */}
-          {!showProvForm && !provisionResult && !editingTeam && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {!showProvForm && !provisionResult && (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {adminTeams.map((team: Team, i: number) => {
-                const statusBg = team.status === 'APPROVED' ? 'bg-emerald-500/5' : team.status === 'REJECTED' ? 'bg-red-500/5' : 'bg-yellow-500/5';
+                const statusColor = team.status === 'APPROVED' ? 'text-emerald-400' : team.status === 'REJECTED' ? 'text-red-400' : 'text-yellow-500';
+                const statusDot = team.status === 'APPROVED' ? 'bg-emerald-400' : team.status === 'REJECTED' ? 'bg-red-400' : 'bg-yellow-500';
                 return (
                 <motion.div
                   key={team.id}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.04 }}
+                  transition={{ delay: i * 0.05, duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
                   className={cn(
                     "relative bg-zinc-900/40 backdrop-blur-sm rounded-2xl border border-zinc-800/50 overflow-hidden group",
-                    "hover:border-zinc-700/60 hover:shadow-xl hover:shadow-black/20 transition-all duration-300",
-                    statusBg
+                    "hover:border-zinc-700/80 hover:shadow-2xl hover:shadow-yellow-500/[0.03] hover:-translate-y-0.5 transition-all duration-300"
                   )}
                 >
-                  <div className="p-5 space-y-3">
-                    {/* Header */}
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <p className="text-white font-black text-sm">{team.name}</p>
-                        <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-0.5">{team.type || '7V7'} • {team.city || 'No City'}{team.provinceState ? `, ${team.provinceState}` : ''}</p>
+                  {/* Subtle top accent line */}
+                  <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-zinc-700/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                  <div className="p-5 space-y-4">
+                    {/* Team header — logo + name + status */}
+                    <div className="flex items-start gap-3.5">
+                      {/* Logo */}
+                      <div className="shrink-0">
+                        {(team.logo || team.logoUrl) ? (
+                          <img src={team.logo || team.logoUrl} alt="" className="w-12 h-12 rounded-xl object-cover border border-zinc-700/50 shadow-lg shadow-black/20" />
+                        ) : (
+                          <div className="w-12 h-12 rounded-xl bg-zinc-800/80 border border-zinc-700/40 flex items-center justify-center shadow-lg shadow-black/10">
+                            <span className="text-base font-black text-zinc-500 italic">{(team.abbreviation || team.name?.[0] || '?').slice(0, 2).toUpperCase()}</span>
+                          </div>
+                        )}
                       </div>
-                      <span className={cn("px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-wider", approvalStatusClasses(team.status))}>{team.status || 'PENDING'}</span>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-base font-black text-white uppercase italic tracking-tighter truncate leading-tight">{team.name}</h3>
+                        {team.teamTag && (
+                          <p className="text-[11px] text-yellow-500 font-mono font-bold mt-0.5">{team.teamTag}</p>
+                        )}
+                      </div>
+                      {/* Status indicator */}
+                      <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                        <div className={cn("w-1.5 h-1.5 rounded-full", statusDot)} />
+                        <span className={cn("text-[9px] font-bold uppercase tracking-wider", statusColor)}>{team.status || 'PENDING'}</span>
+                      </div>
                     </div>
 
-                    {/* Credentials */}
-                    <div className="space-y-1.5">
-                      {team.teamTag && (
-                        <div className="flex items-center gap-2 bg-zinc-800/40 px-3 py-1.5 rounded-lg">
-                          <span className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Tag</span>
-                          <span className="text-[11px] text-yellow-500 font-mono font-bold ml-auto">{team.teamTag}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Coach */}
-                    {team.coachName && (
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[9px] font-black text-zinc-500">
-                          {team.coachName[0]}
-                        </div>
-                        <span className="text-[10px] text-zinc-400 font-bold">{team.coachName}</span>
+                    {/* Meta info — clean inline text */}
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-4 text-[11px]">
+                        <span className="text-zinc-500 font-bold uppercase">{team.type || '7v7'}</span>
+                        {team.division && (
+                          <>
+                            <span className="text-zinc-700">|</span>
+                            <span className="text-zinc-400">{team.division}</span>
+                          </>
+                        )}
+                        {(team.city || team.provinceState) && (
+                          <>
+                            <span className="text-zinc-700">|</span>
+                            <span className="text-zinc-500 flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-zinc-600" />
+                              {team.city || ''}{team.city && team.provinceState ? ', ' : ''}{team.provinceState || ''}
+                            </span>
+                          </>
+                        )}
                       </div>
-                    )}
+
+                      {/* Coach + roster inline */}
+                      <div className="flex items-center gap-4 text-[11px]">
+                        {team.coachName && (
+                          <span className="text-zinc-400 flex items-center gap-1.5">
+                            <User className="w-3 h-3 text-zinc-600" />
+                            {team.coachName}
+                          </span>
+                        )}
+                        {typeof team.playerCount === 'number' && (
+                          <>
+                            {team.coachName && <span className="text-zinc-700">|</span>}
+                            <span className="text-zinc-500 flex items-center gap-1">
+                              <Users className="w-3 h-3 text-zinc-600" />
+                              {team.playerCount} players
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
 
                     {/* Approve/Reject for pending */}
                     {(!team.status || team.status === 'PENDING') && (
                       <div className="flex gap-2 pt-1">
-                        <button onClick={() => handleApprove(team.id)} className="flex-1 py-2 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase rounded-xl hover:bg-emerald-500/20 border border-emerald-500/10 transition-all">Approve</button>
-                        <button onClick={() => handleReject(team.id)} className="flex-1 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-xl hover:bg-red-500/20 border border-red-500/10 transition-all">Reject</button>
+                        <button onClick={() => handleApprove(team.id)} className="flex-1 py-2.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider rounded-xl hover:bg-emerald-500/20 border border-emerald-500/10 transition-all">Approve</button>
+                        <button onClick={() => handleReject(team.id)} className="flex-1 py-2.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase tracking-wider rounded-xl hover:bg-red-500/20 border border-red-500/10 transition-all">Reject</button>
                       </div>
                     )}
                   </div>
 
-                  {/* Action bar */}
+                  {/* Action bar — refined */}
                   <div className="flex border-t border-zinc-800/40">
-                    <button onClick={() => setEditingTeam(team)} className="flex-1 py-2.5 text-zinc-600 hover:text-yellow-500 hover:bg-zinc-800/30 flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold transition-all"><Edit2 className="w-3 h-3" /> Edit</button>
-                    <div className="w-px bg-zinc-800/40" />
-                    <button onClick={() => toggleStaff(team.id)} className="flex-1 py-2.5 text-zinc-600 hover:text-blue-400 hover:bg-zinc-800/30 flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold transition-all">
-                      <Users className="w-3 h-3" /> Staff {expandedTeamId === team.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    <button onClick={() => setEditingTeam(team)} className="flex-1 py-2.5 text-zinc-600 hover:text-yellow-500 hover:bg-yellow-500/[0.04] flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold tracking-wider transition-all"><Edit2 className="w-3 h-3" /> Edit</button>
+                    <div className="w-px bg-zinc-800/30" />
+                    <button onClick={() => toggleStaff(team.id)} className="flex-1 py-2.5 text-zinc-600 hover:text-blue-400 hover:bg-blue-500/[0.04] flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold tracking-wider transition-all">
+                      <Users className="w-3 h-3" /> Staff
+                      <motion.div animate={{ rotate: expandedTeamId === team.id ? 180 : 0 }} transition={{ duration: 0.2 }}>
+                        <ChevronDown className="w-3 h-3" />
+                      </motion.div>
                     </button>
                     {team.status === 'APPROVED' && (
                       <>
-                        <div className="w-px bg-zinc-800/40" />
-                        <button onClick={() => resendProvisioningEmail(team.id)} className="py-2.5 px-3 text-zinc-600 hover:text-emerald-400 hover:bg-zinc-800/30 flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold transition-all" title="Resend provisioning email">
+                        <div className="w-px bg-zinc-800/30" />
+                        <button onClick={() => resendProvisioningEmail(team.id)} className="py-2.5 px-3 text-zinc-600 hover:text-emerald-400 hover:bg-emerald-500/[0.04] flex items-center justify-center transition-all" title="Resend provisioning email">
                           <Mail className="w-3 h-3" />
                         </button>
                       </>
                     )}
-                    <div className="w-px bg-zinc-800/40" />
-                    <button onClick={() => deleteTeam(team.id)} className="py-2.5 px-3 text-zinc-600 hover:text-red-400 hover:bg-zinc-800/30 flex items-center justify-center transition-all"><Trash2 className="w-3 h-3" /></button>
+                    <div className="w-px bg-zinc-800/30" />
+                    <button onClick={() => deleteTeam(team.id)} className="py-2.5 px-3 text-zinc-600 hover:text-red-400 hover:bg-red-500/[0.04] flex items-center justify-center transition-all"><Trash2 className="w-3 h-3" /></button>
                   </div>
 
                   {/* Staff inspection panel */}
+                  <AnimatePresence initial={false}>
                   {expandedTeamId === team.id && (
-                    <div className="px-5 pb-4 pt-2 border-t border-zinc-800/30 space-y-2">
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+                      className="overflow-hidden"
+                    >
+                    <div className="px-5 pb-4 pt-3 border-t border-zinc-800/30 space-y-2">
                       {staffLoading ? (
-                        <div className="flex justify-center py-3"><div className="w-4 h-4 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
+                        <div className="flex justify-center py-4"><div className="w-4 h-4 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
                       ) : teamStaff.length === 0 ? (
-                        <p className="text-[10px] text-zinc-600 text-center py-3">No staff on this team.</p>
+                        <p className="text-[10px] text-zinc-600 text-center py-4">No staff on this team.</p>
                       ) : (
                         teamStaff.map((s: TeamStaffMember) => {
                           const rc = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
                           return (
-                            <div key={s.id} className="flex items-center justify-between bg-zinc-800/30 px-3 py-2.5 rounded-xl border border-zinc-800/30">
+                            <div key={s.id} className="flex items-center justify-between bg-zinc-800/30 px-3 py-2.5 rounded-xl border border-zinc-800/30 hover:border-zinc-700/40 transition-all">
                               <div>
                                 <p className="text-xs text-white font-bold">{s.firstName} {s.lastName}</p>
                                 <p className="text-[9px] text-zinc-500">{s.email} · <span className={`font-bold uppercase ${rc}`}>{formatStaffRole(s.role)}</span></p>
@@ -504,7 +640,9 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                         })
                       )}
                     </div>
+                    </motion.div>
                   )}
+                  </AnimatePresence>
                 </motion.div>
                 );
               })}
