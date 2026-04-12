@@ -35,7 +35,6 @@ public interface EventMapper {
     @Mapping(source = "division.name", target = "divisionName")
     @Mapping(source = "team.id", target = "teamId")
     @Mapping(source = "team.name", target = "teamName")
-    @Mapping(source = "event.entryFee", target = "entryFee")
     @Mapping(source = "selectedPackage.id", target = "packageId")
     @Mapping(source = "selectedPackage.name", target = "packageName")
     @Mapping(source = "selectedPackage.price", target = "packagePrice")

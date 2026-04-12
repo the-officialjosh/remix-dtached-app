@@ -12,7 +12,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -165,7 +164,7 @@ class PaymentServiceTest {
 
         User coach = User.builder().id(7L).email("coach@test.com").role(UserRole.COACH).build();
         Team team = Team.builder().id(1L).name("Lions").build();
-        TournamentEvent event = TournamentEvent.builder().id(4L).name("Spring Cup").entryFee(BigDecimal.valueOf(25)).build();
+        TournamentEvent event = TournamentEvent.builder().id(4L).name("Spring Cup").build();
         EventRegistration registration = EventRegistration.builder()
                 .id(5L)
                 .team(team)

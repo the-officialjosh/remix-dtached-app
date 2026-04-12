@@ -193,7 +193,7 @@ public class PaymentService {
 
     /**
      * Create a Stripe Checkout Session for a Team Tournament Entry.
-     * Uses the event's own entryFee (per-event pricing, not global tier).
+     * Uses the selected EventPackage for pricing.
      */
     @Transactional
     public Map<String, String> createTeamEntryCheckout(String email, Long teamId, Long eventRegistrationId) throws StripeException {
@@ -214,32 +214,19 @@ public class PaymentService {
             throw new IllegalStateException("This registration is already paid.");
         }
 
-        // Use flat package price if available, fall back to legacy entryFee * slots
-        long totalCents;
-        String description;
+        // Package-based pricing (flat team fee)
         TournamentEvent event = registration.getEvent();
 
-        if (registration.getSelectedPackage() != null) {
-            // New flat team pricing
-            java.math.BigDecimal packagePrice = registration.getSelectedPackage().getPrice();
-            if (packagePrice == null || packagePrice.compareTo(java.math.BigDecimal.ZERO) <= 0) {
-                throw new IllegalStateException("Selected package has no valid price.");
-            }
-            totalCents = packagePrice.multiply(java.math.BigDecimal.valueOf(100)).longValue();
-            description = registration.getSelectedPackage().getName() + " — " + event.getName() + " — " + team.getName();
-        } else {
-            // Legacy per-slot pricing (backward compatibility)
-            if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-                throw new IllegalStateException("This event has no entry fee configured.");
-            }
-            long unitPriceCents = event.getEntryFee().multiply(java.math.BigDecimal.valueOf(100)).longValue();
-            int unpaid = registration.getPurchasedSlots() - registration.getPaidSlots();
-            if (unpaid <= 0) {
-                throw new IllegalStateException("All slots are already paid for this registration.");
-            }
-            totalCents = unitPriceCents * unpaid;
-            description = unpaid + " slot(s) — " + event.getName() + " — " + team.getName();
+        if (registration.getSelectedPackage() == null) {
+            throw new IllegalStateException("No package selected for this registration. Please select a package first.");
         }
+
+        java.math.BigDecimal packagePrice = registration.getSelectedPackage().getPrice();
+        if (packagePrice == null || packagePrice.compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new IllegalStateException("Selected package has no valid price.");
+        }
+        long totalCents = packagePrice.multiply(java.math.BigDecimal.valueOf(100)).longValue();
+        String description = registration.getSelectedPackage().getName() + " — " + event.getName() + " — " + team.getName();
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)

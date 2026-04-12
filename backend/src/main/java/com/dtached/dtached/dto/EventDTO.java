@@ -3,8 +3,6 @@ package com.dtached.dtached.dto;
 import lombok.Builder;
 import lombok.Data;
 
-import java.math.BigDecimal;
-
 @Data
 @Builder
 public class EventDTO {
@@ -24,7 +22,6 @@ public class EventDTO {
     private String status;
     private String eventType;
     private Integer maxTeams;
-    private BigDecimal entryFee;
     private String bannerUrl;
     private String requiredFields;
     private String createdAt;
