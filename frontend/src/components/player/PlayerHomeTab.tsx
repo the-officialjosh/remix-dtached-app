@@ -140,8 +140,8 @@ export default function PlayerHomeTab({
   // ── Checklist tasks ──────────────────────────────────────────────────────
   const checklist: ChecklistTask[] = [
     { label: t('player.check_waiver'), done: waiverSigned, icon: FileCheck, tab: 'settings' },
-    { label: t('player.check_photo'), done: hasPhoto, icon: Camera, tab: 'settings' },
-    { label: t('player.check_profile'), done: profileComplete, icon: User, tab: 'settings' },
+    { label: t('player.check_photo'), done: hasPhoto, icon: Camera, tab: 'profile' },
+    { label: t('player.check_profile'), done: profileComplete, icon: User, tab: 'profile' },
     { label: t('player.check_team'), done: !!teamName, icon: Users, tab: 'team' },
     { label: t('player.check_event'), done: hasRegistrations, icon: Calendar, tab: 'team' },
   ];
@@ -210,7 +210,7 @@ export default function PlayerHomeTab({
         data-tour="player-card"
         className="flex justify-center"
       >
-        <div className="w-full max-w-[320px]">
+        <div className="w-full max-w-[360px]">
           <DigitalPlayerCard
             player={player}
             teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
