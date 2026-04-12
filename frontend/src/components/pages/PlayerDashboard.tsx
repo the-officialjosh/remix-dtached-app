@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
-import { Users, CreditCard, Settings, Hash, Sparkles, LayoutDashboard, FileSignature, AlertTriangle, User } from 'lucide-react';
+import { Users, CreditCard, Settings, Hash, Sparkles, LayoutDashboard, FileSignature, AlertTriangle, User, Bell } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -188,24 +188,21 @@ export default function PlayerDashboard() {
       )}
 
       {/* ─── Player Header ─────────────────────────────────────────────────── */}
-      <div data-tour="player-header" className="flex items-center gap-3 bg-zinc-900 p-3 rounded-2xl border border-zinc-800">
-        {/* Avatar */}
-        <div className="w-10 h-10 rounded-xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
+      <div data-tour="player-header" className="flex items-center gap-3 md:gap-4 bg-zinc-900 p-3 md:p-6 rounded-3xl border border-zinc-800">
+        <div className="w-10 h-10 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
           {user?.photoUrl || player.photoUrl ? (
             <img src={user?.photoUrl || player.photoUrl} className="w-full h-full object-cover" alt="Profile" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-sm">
+            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-sm md:text-lg">
               {player.firstName?.[0]}{player.lastName?.[0]}
             </div>
           )}
         </div>
-
-        {/* Name + tags */}
         <div className="flex-1 min-w-0">
-          <h2 className="text-base font-black text-white tracking-tighter italic uppercase truncate">
+          <h2 className="text-lg md:text-2xl font-black text-white tracking-tighter italic uppercase truncate">
             {player.name || `${player.firstName} ${player.lastName}`}
           </h2>
-          <div className="flex items-center gap-1.5 mt-0.5">
+          <div className="flex items-center gap-1.5 md:gap-2 mt-0.5 md:mt-1">
             <button
               onClick={(e) => {
                 const tag = player.playerTag || 'NO-TAG';
@@ -218,12 +215,12 @@ export default function PlayerDashboard() {
               className="group flex items-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2 py-0.5 rounded-lg transition-colors"
             >
               <Hash className="w-3 h-3 text-yellow-500" />
-              <span className="text-[9px] font-mono font-bold uppercase tracking-wider">
+              <span className="text-[9px] md:text-[10px] font-mono font-bold uppercase tracking-wider">
                 {player.playerTag || 'NO-TAG'}
               </span>
             </button>
             <span className={cn(
-              'text-[9px] px-2 py-0.5 rounded-lg font-black uppercase tracking-wider flex items-center gap-1',
+              'text-[9px] md:text-[10px] px-2 py-0.5 rounded-lg font-black uppercase tracking-wider flex items-center gap-1',
               player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
             )}>
               {player.teamName && teamDetails?.logo ? (
@@ -233,64 +230,110 @@ export default function PlayerDashboard() {
             </span>
           </div>
         </div>
-
-        {/* Team Switcher */}
-        <div data-tour="player-team-switcher" className="shrink-0">
-          <TeamSwitcher
-            selectedTeamId={selectedTeamId}
-            onTeamChange={(team) => {
-              setSelectedTeamId(team.teamId);
-              setActiveTeamName(team.teamName);
-            }}
-          />
+        <div className="flex items-center gap-2 shrink-0">
+          <div data-tour="player-team-switcher" className="hidden md:block">
+            <TeamSwitcher
+              selectedTeamId={selectedTeamId}
+              onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
+            />
+          </div>
+          <button
+            onClick={() => setActiveTab('home')}
+            className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700"
+            title="Notifications"
+          >
+            <Bell className={cn('w-4 h-4 md:w-5 md:h-5', activeTab === 'home' ? 'text-yellow-500' : 'text-zinc-400')} />
+          </button>
         </div>
       </div>
 
-      {/* ─── Content ───────────────────────────────────────────────────────── */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-        {activeTab === 'home' && (
-          <div className="space-y-6">
-            <PendingInvites />
-            <PlayerHomeTab
-              player={player}
-              teamRequests={teamRequests}
-              registrations={registrations}
-              pricingTiers={pricingTiers}
-              teamDetails={teamDetails}
-              payments={payments}
-              onNavigate={handleNavigate}
-            />
-          </div>
-        )}
-        {activeTab === 'team' && (
-          <PlayerTeamTab
-            player={player}
-            teamDetails={teamDetails}
-            teamRequests={teamRequests}
-            registrations={registrations}
-          />
-        )}
-        {activeTab === 'payments' && (
-          <PlayerPaymentsTab
-            player={player}
-            token={token}
-            payments={payments}
-            pricingTiers={pricingTiers}
-            registrations={registrations}
-            onRefresh={refreshDashboard}
-          />
-        )}
-        {activeTab === 'settings' && (
-          <PlayerSettingsTab
-            player={player}
-            token={token}
-            onRefresh={refreshDashboard}
-            onNavigate={handleNavigate}
-          />
-        )}
+      {/* Mobile Team Switcher */}
+      <div data-tour="player-team-switcher-mobile" className="md:hidden bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800">
+        <TeamSwitcher
+          selectedTeamId={selectedTeamId}
+          onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
+        />
       </div>
 
-      {/* ─── Bottom Tab Bar (always visible) ───────────────────────────────── */}
+      {/* ─── Sidebar + Content ─────────────────────────────────────────────── */}
+      <div className="flex gap-6">
+        {/* Desktop sidebar */}
+        <aside className="hidden lg:flex sticky top-0 z-auto h-[calc(100vh-73px)] w-56 bg-zinc-900 border border-zinc-800 rounded-3xl flex-col py-4">
+          <nav className="flex-1 overflow-y-auto px-3 space-y-5 mt-2">
+            {([
+              { key: 'home' as Tab, label: t('player.tab.home'), icon: LayoutDashboard },
+              { key: 'team' as Tab, label: t('player.tab.team'), icon: Users },
+              { key: 'payments' as Tab, label: t('player.tab.payments'), icon: CreditCard },
+              { key: 'settings' as Tab, label: t('player.tab.settings'), icon: Settings },
+            ]).map((item, ii) => {
+              const active = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  data-tour={`player-${item.key}`}
+                  onClick={() => setActiveTab(item.key)}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2 rounded-r-xl text-xs font-bold transition-all',
+                    active
+                      ? 'border-l-2 border-l-yellow-500 bg-zinc-800/70 text-white'
+                      : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border-l-2 border-l-transparent'
+                  )}
+                  style={{ animationDelay: `${ii * 60}ms` }}
+                >
+                  <item.icon className={cn('w-4 h-4 shrink-0', active && 'text-yellow-500')} />
+                  <span className="flex-1 text-left truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-4 md:p-8 pb-24 lg:pb-8">
+          {activeTab === 'home' && (
+            <div className="space-y-6">
+              <PendingInvites />
+              <PlayerHomeTab
+                player={player}
+                teamRequests={teamRequests}
+                registrations={registrations}
+                pricingTiers={pricingTiers}
+                teamDetails={teamDetails}
+                payments={payments}
+                onNavigate={handleNavigate}
+              />
+            </div>
+          )}
+          {activeTab === 'team' && (
+            <PlayerTeamTab
+              player={player}
+              teamDetails={teamDetails}
+              teamRequests={teamRequests}
+              registrations={registrations}
+            />
+          )}
+          {activeTab === 'payments' && (
+            <PlayerPaymentsTab
+              player={player}
+              token={token}
+              payments={payments}
+              pricingTiers={pricingTiers}
+              registrations={registrations}
+              onRefresh={refreshDashboard}
+            />
+          )}
+          {activeTab === 'settings' && (
+            <PlayerSettingsTab
+              player={player}
+              token={token}
+              onRefresh={refreshDashboard}
+              onNavigate={handleNavigate}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* ─── Mobile Bottom Tab Bar ─────────────────────────────────────────── */}
       <MobileTabBar
         tabs={[
           { key: 'home', label: t('player.tab.home'), icon: LayoutDashboard },
@@ -300,7 +343,6 @@ export default function PlayerDashboard() {
         ]}
         activeTab={activeTab}
         onTabChange={(key) => setActiveTab(key as Tab)}
-        alwaysShow
       />
     </div>
   );

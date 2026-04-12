@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { Player, Payment, PaymentTier, EventRegistration } from '../../types';
 import {
   CreditCard, Receipt, CheckCircle, AlertTriangle, Info, ArrowUpRight,
-  ShieldCheck, Clock, Zap, Banknote, CircleDollarSign, TrendingUp,
+  ShieldCheck, Clock, Banknote, CircleDollarSign,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -226,28 +226,11 @@ export default function PlayerPaymentsTab({
             )}
           </div>
 
-          {/* Quick stat pills */}
-          <div className="flex flex-wrap justify-center gap-2">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/30">
-              <TrendingUp className="w-3 h-3 text-zinc-500" />
-              <span className="text-[10px] text-zinc-400 font-bold">
-                Total paid: <span className="text-white">${(totalPaidCents / 100).toFixed(2)}</span>
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/30">
-              <Receipt className="w-3 h-3 text-zinc-500" />
-              <span className="text-[10px] text-zinc-400 font-bold">
-                Transactions: <span className="text-white">{sortedPayments.length}</span>
-              </span>
-            </div>
-            {registrations.length > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/30">
-                <Zap className="w-3 h-3 text-blue-400" />
-                <span className="text-[10px] text-zinc-400 font-bold">
-                  Events: <span className="text-blue-400">{registrations.length} active</span>
-                </span>
-              </div>
-            )}
+          {/* Summary line */}
+          <div className="flex items-center justify-center gap-6 text-[10px] text-zinc-500 font-bold">
+            <span>Paid: <span className="text-zinc-300">${(totalPaidCents / 100).toFixed(2)}</span></span>
+            <span className="text-zinc-700">|</span>
+            <span>{sortedPayments.length} transaction{sortedPayments.length !== 1 ? 's' : ''}</span>
           </div>
         </div>
       </motion.section>

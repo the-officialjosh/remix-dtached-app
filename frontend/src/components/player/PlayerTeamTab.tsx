@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, EventRegistration } from '../../types';
 import {
   Users, AlertTriangle, CheckCircle, Lock, Unlock, Calendar,
-  MapPin, Trophy, ChevronRight, Shield, UserPlus,
+  ChevronRight, Shield, UserPlus,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -392,36 +392,16 @@ export default function PlayerTeamTab({
             </div>
           </div>
 
-          {/* Quick team stats */}
-          <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-zinc-800/60">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/30">
-              <Users className="w-3 h-3 text-zinc-500" />
-              <span className="text-[10px] text-zinc-400 font-bold">
-                Roster: <span className="text-white">{teamDetails?.roster?.length || 0}</span>
-              </span>
-            </div>
+          {/* Team summary */}
+          <div className="flex items-center gap-6 mt-4 pt-4 border-t border-zinc-800/60 text-[10px] text-zinc-500 font-bold">
+            <span>{teamDetails?.roster?.length || 0} players</span>
             {teamDetails?.wins !== undefined && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/30">
-                <Trophy className="w-3 h-3 text-yellow-500" />
-                <span className="text-[10px] text-zinc-400 font-bold">
-                  Record: <span className="text-white">{teamDetails.wins}W-{teamDetails.losses}L</span>
-                </span>
-              </div>
+              <span>{teamDetails.wins}W-{teamDetails.losses}L</span>
             )}
             {(teamDetails?.city || teamDetails?.provinceState) && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/30">
-                <MapPin className="w-3 h-3 text-zinc-500" />
-                <span className="text-[10px] text-zinc-400 font-bold">
-                  {[teamDetails.city, teamDetails.provinceState].filter(Boolean).join(', ')}
-                </span>
-              </div>
+              <span>{[teamDetails.city, teamDetails.provinceState].filter(Boolean).join(', ')}</span>
             )}
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/30">
-              <Calendar className="w-3 h-3 text-zinc-500" />
-              <span className="text-[10px] text-zinc-400 font-bold">
-                Events: <span className="text-white">{registrations.length}</span>
-              </span>
-            </div>
+            <span>{registrations.length} event{registrations.length !== 1 ? 's' : ''}</span>
           </div>
         </div>
       </motion.section>
