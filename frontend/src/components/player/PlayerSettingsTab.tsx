@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import type { Player } from '../../types';
-import { Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Settings, Shield, AlertTriangle, CheckCircle, Lock, Bell, Users, Calendar, Sparkles, FileSignature, Video, KeyRound, type LucideIcon } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import type { Player, Team } from '../../types';
+import { Camera, Save, User, Mail, MapPin, Ruler, Weight, Hash, Settings, Shield, AlertTriangle, CheckCircle, Lock, Bell, Users, Calendar, Sparkles, FileSignature, Video, KeyRound, Download, type LucideIcon } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -8,6 +8,8 @@ import { API_URL as API, uploadImage } from '../../lib/api';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 import SecuritySettings from '../shared/SecuritySettings';
+import DigitalPlayerCard from './DigitalPlayerCard';
+import html2canvas from 'html2canvas';
 
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 
@@ -22,11 +24,12 @@ const SETTINGS_TABS: { key: SettingsSection; label: string; icon: LucideIcon }[]
 export interface PlayerSettingsTabProps {
   player: Player;
   token: string | null;
+  teamDetails?: Team | null;
   onRefresh: () => void;
   onNavigate: (tab: string) => void;
 }
 
-export default function PlayerSettingsTab({ player, token, onRefresh, onNavigate }: PlayerSettingsTabProps) {
+export default function PlayerSettingsTab({ player, token, teamDetails, onRefresh, onNavigate }: PlayerSettingsTabProps) {
   const { user, refreshUser, changePassword } = useAuth();
   const { t } = useLanguage();
   const { replayTour, state: onboardingState } = useOnboarding();
@@ -60,6 +63,29 @@ export default function PlayerSettingsTab({ player, token, onRefresh, onNavigate
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const cardDownloadRef = useRef<HTMLDivElement>(null);
+
+  const handleDownloadCard = async () => {
+    if (!cardDownloadRef.current) return;
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(cardDownloadRef.current, {
+        backgroundColor: '#000',
+        scale: 2,
+        useCORS: true,
+      });
+      const link = document.createElement('a');
+      link.download = `${player.firstName || 'player'}-${player.lastName || 'card'}-dtached.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.warn('Card download failed:', err);
+      setError(t('player.download_failed') || 'Failed to download card.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     setForm({
@@ -652,6 +678,24 @@ export default function PlayerSettingsTab({ player, token, onRefresh, onNavigate
                   </button>
                 </div>
               ))}
+            </div>
+          </section>
+
+          {/* Download Player Card */}
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-4">
+            <SectionHeader icon={Download} title={t('player.download_card_title')} desc={t('player.download_card_desc')} />
+            <button
+              type="button"
+              onClick={handleDownloadCard}
+              disabled={downloading}
+              className="w-full flex items-center justify-center gap-2 py-3 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all disabled:opacity-50"
+            >
+              <Download className="w-4 h-4" />
+              {downloading ? t('player.downloading') : t('player.download_card_btn')}
+            </button>
+            {/* Hidden render target for html2canvas */}
+            <div ref={cardDownloadRef} className="fixed -left-[9999px] top-0 w-[380px] z-[-1]" aria-hidden="true">
+              <DigitalPlayerCard player={player} teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl} />
             </div>
           </section>
 

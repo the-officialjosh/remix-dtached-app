@@ -801,6 +801,11 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'player.checklist_title': { fr: 'Pour Commencer', en: 'Getting Started' },
   'player.check_waiver': { fr: 'Signer le formulaire médical', en: 'Sign medical waiver' },
   'player.your_card': { fr: 'Votre Carte de Joueur', en: 'Your Player Card' },
+  'player.download_card_title': { fr: 'Carte de Joueur', en: 'Player Card' },
+  'player.download_card_desc': { fr: 'Téléchargez votre carte en image pour la partager', en: 'Download your card as an image to share' },
+  'player.download_card_btn': { fr: 'Télécharger la Carte', en: 'Download Player Card' },
+  'player.downloading': { fr: 'Génération en cours...', en: 'Generating...' },
+  'player.download_failed': { fr: 'Échec du téléchargement.', en: 'Failed to download card.' },
 
   // ─── Contact Page ───
   'nav.contact': { fr: 'Contact', en: 'Contact' },

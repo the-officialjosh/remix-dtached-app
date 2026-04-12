@@ -322,6 +322,7 @@ export default function PlayerDashboard() {
             <PlayerSettingsTab
               player={player}
               token={token}
+              teamDetails={teamDetails}
               onRefresh={refreshDashboard}
               onNavigate={handleNavigate}
             />
