@@ -236,7 +236,7 @@ export default function PlayerDashboard() {
       {/* ─── Player Header ─────────────────────────────────────────────────── */}
       <div data-tour="player-header" className="relative overflow-hidden bg-zinc-900 p-4 md:p-6 rounded-3xl border border-zinc-800">
         {/* Subtle ambient glow behind avatar */}
-        <div className="absolute top-1/2 left-6 -translate-y-1/2 w-24 h-24 rounded-full blur-[40px] opacity-8 bg-yellow-500 pointer-events-none" />
+        <div className="absolute top-1/2 left-6 -translate-y-1/2 w-24 h-24 rounded-full blur-[40px] opacity-[0.08] bg-yellow-500 pointer-events-none" />
 
         <div className="relative flex items-center gap-4 md:gap-5">
           {/* Avatar — larger, with accent ring */}

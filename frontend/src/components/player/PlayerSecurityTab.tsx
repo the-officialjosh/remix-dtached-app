@@ -9,11 +9,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 
 import SecuritySettings from '../shared/SecuritySettings';
 
-export interface PlayerSecurityTabProps {
-  /* no player-specific data needed yet, but keep interface for consistency */
-}
-
-export default function PlayerSecurityTab(_props: PlayerSecurityTabProps) {
+export default function PlayerSecurityTab() {
   const { changePassword } = useAuth();
   const { t } = useLanguage();
 

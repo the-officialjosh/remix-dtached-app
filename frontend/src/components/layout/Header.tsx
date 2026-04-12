@@ -223,9 +223,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                       <button
                         onClick={() => {
                           setDropdownOpen(false);
-                          setActiveTab('dashboard');
-                          window.history.replaceState({}, '', '/dashboard?tab=settings');
-                          window.dispatchEvent(new PopStateEvent('popstate'));
+                          window.location.href = '/dashboard?tab=settings';
                         }}
                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white transition-all"
                       >

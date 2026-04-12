@@ -59,7 +59,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       videoUrl: player?.videoUrl || '',
     });
     setPhotoPreview(player?.photo || player?.photoUrl || user?.photoUrl || null);
-    setPlayerPhotoPreview(player?.playerPhotoUrl || player?.playerPhotoUrl || null);
+    setPlayerPhotoPreview(player?.playerPhotoUrl || player?.photo || null);
   }, [player, user]);
 
   const update = (field: string, value: string) => {
