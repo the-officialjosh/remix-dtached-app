@@ -784,18 +784,23 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'team_mgmt.no_coach_apps': { fr: 'Aucune demande d\'entraîneur', en: 'No coach applications' },
   'team_mgmt.rejection_notes': { fr: 'Notes de rejet…', en: 'Rejection notes...' },
 
-  // ─── Missing Player Dashboard Keys ───
+  // ─── Player Dashboard Keys (redesign) ───
   'player.player_card_annual': { fr: 'Carte de Joueur (Annuelle)', en: 'Player Card (Annual)' },
   'player.pay_player_card': { fr: 'Payer la Carte de Joueur', en: 'Pay Player Card' },
   'player.payment_disclaimer': { fr: "Vous êtes responsable de vos propres frais de Carte de Joueur. Dans certains cas, votre équipe peut choisir de les couvrir en votre nom. Tous les paiements sont non remboursables selon la politique organisationnelle.", en: 'You are responsible for your own Player Card fee. In some cases, your team may choose to cover it on your behalf. All payments are non-refundable per organizational policy.' },
-  'player.notif_card_body': { fr: "Votre compte joueur n'est pas encore vérifié. Complétez le paiement de la carte de joueur pour devenir pleinement éligible.", en: 'Your player account is not verified yet. Complete the player card payment to become fully eligible.' },
-  'player.notif_team_request_body': { fr: "vous a envoyé une demande. Examinez-la dans ce tableau de bord avant qu'elle n'expire.", en: 'has sent you a request. Review it in this dashboard before it expires.' },
-  'player.notif_payment_body': { fr: 'Un paiement lié à votre compte est toujours en attente.', en: 'A payment linked to your account is still pending.' },
+  'player.notif_card_body': { fr: "Complétez le paiement pour activer votre carte de joueur.", en: 'Complete payment to activate your player card.' },
+  'player.notif_team_request_body': { fr: 'veut que vous rejoigniez.', en: 'wants you to join.' },
+  'player.notif_payment_body': { fr: 'Complétez votre paiement en attente.', en: 'Complete your outstanding payment.' },
   'player.a_team': { fr: 'Une équipe', en: 'A team' },
   'player.profile': { fr: 'Profil', en: 'Profile' },
   'player.profile_settings': { fr: 'Mon Profil & Paramètres', en: 'My Profile & Settings' },
   'player.profile_settings_desc': { fr: 'Gérez votre profil joueur et vos paramètres de compte.', en: 'Manage your player profile and account settings.' },
   'player.profile_photo': { fr: 'Photo de Profil', en: 'Profile Photo' },
+
+  // ─── Home Tab — Checklist & Notifications ───
+  'player.checklist_title': { fr: 'Pour Commencer', en: 'Getting Started' },
+  'player.check_waiver': { fr: 'Signer le formulaire médical', en: 'Sign medical waiver' },
+  'player.your_card': { fr: 'Votre Carte de Joueur', en: 'Your Player Card' },
 
   // ─── Contact Page ───
   'nav.contact': { fr: 'Contact', en: 'Contact' },

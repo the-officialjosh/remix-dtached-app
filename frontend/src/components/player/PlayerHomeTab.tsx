@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, EventRegistration, PaymentTier, Payment } from '../../types';
 import {
-  Users, Calendar, CreditCard, Bell, Settings, Shield, CheckCircle, Camera, User,
+  Users, Calendar, CreditCard, Bell, Shield, CheckCircle, Camera, User,
   ArrowRight, ClipboardCheck, FileCheck, Zap, ChevronRight, AlertTriangle,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -287,61 +287,7 @@ export default function PlayerHomeTab({
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          2. QUICK STATS STRIP
-          ═══════════════════════════════════════════════════════════════════════ */}
-      <motion.section
-        initial={sectionInitial}
-        animate={{ opacity: 1, y: 0 }}
-        transition={sectionDelay(1)}
-        className="flex flex-wrap gap-2"
-      >
-        {/* Team */}
-        <div className={cn(
-          'flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold',
-          glass,
-          teamName ? 'text-blue-400' : 'text-zinc-500'
-        )}>
-          {teamName && teamDetails?.logo ? (
-            <img src={teamDetails.logo} alt="" className="w-4 h-4 rounded-sm object-cover shrink-0" referrerPolicy="no-referrer" />
-          ) : (
-            <Users className="w-3.5 h-3.5 shrink-0" />
-          )}
-          {teamName || (t('player.free_agent') || 'Free Agent')}
-        </div>
-
-        {/* Division */}
-        <div className={cn(
-          'flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold',
-          glass,
-          divisionName ? 'text-zinc-300' : 'text-zinc-500'
-        )}>
-          <Shield className="w-3.5 h-3.5 shrink-0" />
-          {divisionName || 'None'}
-        </div>
-
-        {/* Waiver */}
-        <div className={cn(
-          'flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold',
-          glass,
-          waiverSigned ? 'text-emerald-400' : 'text-yellow-500'
-        )}>
-          <FileCheck className="w-3.5 h-3.5 shrink-0" />
-          Waiver: {waiverSigned ? 'Signed' : 'Pending'}
-        </div>
-
-        {/* Card verified */}
-        <div className={cn(
-          'flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold',
-          glass,
-          isVerified ? 'text-emerald-400' : 'text-yellow-500'
-        )}>
-          <CheckCircle className="w-3.5 h-3.5 shrink-0" />
-          Card: {isVerified ? 'Verified' : 'Pending'}
-        </div>
-      </motion.section>
-
-      {/* ═══════════════════════════════════════════════════════════════════════
-          3. NOTIFICATION FEED
+          2. NOTIFICATION FEED
           ═══════════════════════════════════════════════════════════════════════ */}
       <motion.section
         initial={sectionInitial}
@@ -392,7 +338,7 @@ export default function PlayerHomeTab({
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          4. PLAYER CARD (secondary, smaller)
+          3. PLAYER CARD
           ═══════════════════════════════════════════════════════════════════════ */}
       <motion.section
         initial={sectionInitial}
@@ -403,7 +349,7 @@ export default function PlayerHomeTab({
         <div className="flex items-center gap-2 mb-4">
           <Shield className="w-4 h-4 text-yellow-500" />
           <h3 className="text-sm font-black uppercase italic tracking-tighter text-white">
-            {t('player.your_card') || 'Your Player Card'}
+            {t('player.your_card')}
           </h3>
         </div>
         <div className="flex justify-center">
@@ -414,39 +360,6 @@ export default function PlayerHomeTab({
             />
           </div>
         </div>
-      </motion.section>
-
-      {/* ═══════════════════════════════════════════════════════════════════════
-          5. QUICK NAV
-          ═══════════════════════════════════════════════════════════════════════ */}
-      <motion.section
-        initial={sectionInitial}
-        animate={{ opacity: 1, y: 0 }}
-        transition={sectionDelay(4)}
-        className="flex flex-wrap gap-2"
-      >
-        {([
-          { label: t('player.profile') || 'Profile', icon: Settings, tab: 'settings' },
-          { label: t('common.events') || 'Events', icon: Calendar, tab: 'team' },
-          { label: t('common.payments') || 'Payments', icon: CreditCard, tab: 'payments' },
-          ...(teamName ? [{ label: t('player.tab.team') || 'Team', icon: Users, tab: 'team' }] : []),
-        ] as { label: string; icon: LucideIcon; tab: string }[]).map((action, i) => (
-          <motion.button
-            key={action.label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 + i * 0.05, duration: 0.3 }}
-            onClick={() => onNavigate(action.tab)}
-            className={cn(
-              'flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all',
-              glass,
-              'text-zinc-400 hover:text-white hover:border-zinc-700'
-            )}
-          >
-            <action.icon className="w-3.5 h-3.5" />
-            {action.label}
-          </motion.button>
-        ))}
       </motion.section>
     </div>
   );
