@@ -33,6 +33,7 @@ const TABS: { key: CoachTab; label: string; icon: LucideIcon }[] = [
   { key: 'freeagents', label: 'Free Agents', icon: Search },
   { key: 'events', label: 'Events', icon: CalendarCheck },
   { key: 'payments', label: 'Payments', icon: CreditCard },
+  { key: 'profile', label: 'Profile', icon: User },
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 

@@ -95,7 +95,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       ],
     },
     {
-      label: t('admin.nav_operations') || 'Operations',
+      label: t('admin.nav_management') || 'Management',
       items: [
         { key: 'teams', label: t('admin.teams'), icon: Trophy, badge: pendingApps },
         { key: 'players', label: t('admin.players'), icon: UserCheck },
@@ -104,14 +104,19 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       ],
     },
     {
-      label: 'Platform',
+      label: t('admin.nav_operations') || 'Operations',
       items: [
         { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
         { key: 'users', label: t('admin.users'), icon: Users },
         { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
-        { key: 'settings', label: t('admin.settings'), icon: Settings },
+      ],
+    },
+    {
+      label: t('admin.nav_account') || 'Account',
+      items: [
         { key: 'profile', label: t('admin.profile'), icon: User },
         { key: 'audit', label: t('admin.audit_log'), icon: ScrollText },
+        { key: 'settings', label: t('admin.settings'), icon: Settings },
       ],
     },
   ];
