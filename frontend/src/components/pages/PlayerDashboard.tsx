@@ -15,10 +15,9 @@ import PlayerHomeTab from '../player/PlayerHomeTab';
 import PlayerTeamTab from '../player/PlayerTeamTab';
 import PlayerEventsTab from '../player/PlayerEventsTab';
 import PlayerPaymentsTab from '../player/PlayerPaymentsTab';
-import PlayerNotificationsTab from '../player/PlayerNotificationsTab';
 import PlayerSettingsTab from '../player/PlayerSettingsTab';
 
-type Tab = 'home' | 'team' | 'events' | 'payments' | 'notifications' | 'settings';
+type Tab = 'home' | 'team' | 'events' | 'payments' | 'settings';
 
 export default function PlayerDashboard() {
   const { user, token } = useAuth();
@@ -267,11 +266,11 @@ export default function PlayerDashboard() {
             />
           </div>
           <button
-            onClick={() => setActiveTab('notifications')}
+            onClick={() => setActiveTab('home')}
             className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-colors border border-zinc-700"
             title="Notifications"
           >
-            <Bell className={`w-4 h-4 md:w-5 md:h-5 ${activeTab === 'notifications' ? 'text-yellow-500' : 'text-zinc-400'}`} />
+            <Bell className={`w-4 h-4 md:w-5 md:h-5 ${activeTab === 'home' ? 'text-yellow-500' : 'text-zinc-400'}`} />
           </button>
 
         </div>
@@ -296,10 +295,10 @@ export default function PlayerDashboard() {
             {NAV_GROUPS.map((group, gi) => (
               <div key={gi}>
                 {group.label && (
-                  <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2">{group.label}</p>
+                  <p className="text-[9px] font-black text-zinc-600 uppercase tracking-wider px-3 mb-2">{group.label}</p>
                 )}
                 <div className="space-y-0.5">
-                  {group.items.map((item) => {
+                  {group.items.map((item, ii) => {
                     const active = activeTab === item.key;
                     return (
                       <button
@@ -307,13 +306,14 @@ export default function PlayerDashboard() {
                         data-tour={`player-${item.key}`}
                         onClick={() => setActiveTab(item.key)}
                         className={cn(
-                          "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all",
+                          "w-full flex items-center gap-2.5 px-3 py-2 rounded-r-xl text-xs font-bold transition-all animate-[fadeSlideIn_0.25s_ease-out_both]",
                           active
-                            ? "bg-yellow-500/10 text-yellow-500 border border-yellow-500/20"
-                            : "text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent"
+                            ? "border-l-2 border-l-yellow-500 bg-zinc-800/70 text-white"
+                            : "text-zinc-500 hover:text-white hover:bg-zinc-800/50 border-l-2 border-l-transparent"
                         )}
+                        style={{ animationDelay: `${(gi * 3 + ii) * 60}ms` }}
                       >
-                        <item.icon className="w-4 h-4 shrink-0" />
+                        <item.icon className={cn("w-4 h-4 shrink-0", active && "text-yellow-500")} />
                         <span className="flex-1 text-left truncate">{item.label}</span>
                       </button>
                     );
@@ -335,6 +335,7 @@ export default function PlayerDashboard() {
                 registrations={registrations}
                 pricingTiers={pricingTiers}
                 teamDetails={teamDetails}
+                payments={payments}
                 onNavigate={setActiveTab}
               />
             </div>
@@ -349,14 +350,6 @@ export default function PlayerDashboard() {
               pricingTiers={pricingTiers}
               registrations={registrations}
               onRefresh={refreshDashboard}
-            />
-          )}
-          {activeTab === 'notifications' && (
-            <PlayerNotificationsTab
-              player={player}
-              teamRequests={teamRequests}
-              registrations={registrations}
-              payments={payments}
             />
           )}
           {activeTab === 'settings' && <PlayerSettingsTab player={player} token={token} onRefresh={refreshDashboard} onNavigate={(tab: string) => setActiveTab(tab as Tab)} />}
