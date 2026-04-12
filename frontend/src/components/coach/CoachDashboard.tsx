@@ -1,6 +1,6 @@
 import type { Team, Notification } from '../../types';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, User, type LucideIcon } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { formatRole } from '../../lib/utils';
@@ -18,11 +18,12 @@ import RequestsTab from './tabs/RequestsTab';
 import FreeAgentsTab from './tabs/FreeAgentsTab';
 import EventsTab from './tabs/EventsTab';
 import PaymentsTab from './tabs/PaymentsTab';
+import CoachProfileTab from './tabs/CoachProfileTab';
 import SettingsTab from './tabs/SettingsTab';
 import MembershipApprovals from './MembershipApprovals';
 import DivisionManager from './DivisionManager';
 
-export type CoachTab = 'overview' | 'team' | 'roster' | 'requests' | 'freeagents' | 'events' | 'payments' | 'settings' | 'memberships' | 'divisions';
+export type CoachTab = 'overview' | 'team' | 'roster' | 'requests' | 'freeagents' | 'events' | 'payments' | 'profile' | 'settings' | 'memberships' | 'divisions';
 
 const TABS: { key: CoachTab; label: string; icon: LucideIcon }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -208,8 +209,9 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                 { key: 'payments' as CoachTab, label: t('coach.payments'), icon: CreditCard },
               ],
             }, {
-              label: t('coach.system'),
+              label: t('coach.account'),
               items: [
+                { key: 'profile' as CoachTab, label: t('coach.profile'), icon: User },
                 { key: 'settings' as CoachTab, label: t('coach.settings'), icon: Settings },
               ],
             }].map((group, gi) => (
@@ -257,6 +259,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           {tab === 'freeagents' && <FreeAgentsTab team={team} />}
           {tab === 'events' && <EventsTab team={team} />}
           {tab === 'payments' && <PaymentsTab team={team} />}
+          {tab === 'profile' && <CoachProfileTab team={team} />}
           {tab === 'settings' && <SettingsTab team={team} />}
         </div>
       </div>
@@ -277,6 +280,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           { key: 'divisions', label: t('coach.divisions'), icon: Grid3X3 },
           { key: 'freeagents', label: t('coach.free_agents'), icon: Search },
           { key: 'payments', label: t('coach.payments'), icon: CreditCard },
+          { key: 'profile', label: t('coach.profile'), icon: User },
           { key: 'settings', label: t('coach.settings'), icon: Settings },
         ]}
         moreLabel={t('coach.system') || 'More'}

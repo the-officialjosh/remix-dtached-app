@@ -113,6 +113,28 @@ public class MembershipController {
         return ResponseEntity.ok(membershipService.getTeamDivisions(teamId));
     }
 
+    @PostMapping("/teams/{teamId}/divisions")
+    public ResponseEntity<?> createDivision(
+            Authentication auth,
+            @PathVariable Long teamId,
+            @RequestBody Map<String, String> body
+    ) {
+        String name = body.get("name");
+        String nameFr = body.get("nameFr");
+        if (name == null || name.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Division name is required"));
+        }
+        TeamDivision div = membershipService.createDivision(teamId, name.trim(), nameFr != null ? nameFr.trim() : null);
+        return ResponseEntity.ok(Map.of(
+                "id", div.getId(),
+                "name", div.getName(),
+                "nameFr", div.getNameFr() != null ? div.getNameFr() : "",
+                "playerInviteCode", div.getPlayerInviteCode(),
+                "coachInviteCode", div.getCoachInviteCode(),
+                "status", div.getStatus()
+        ));
+    }
+
     @GetMapping("/coach/managed-divisions")
     public ResponseEntity<?> getManagedDivisions(Authentication auth, @RequestParam Long teamId) {
         User user = userRepository.findByEmail(auth.getName())

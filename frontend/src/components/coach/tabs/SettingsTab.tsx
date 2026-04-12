@@ -1,12 +1,10 @@
 import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { User, Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react';
+import { Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
-import { formatRole } from '../../../lib/utils';
 import SecuritySettings from '../../shared/SecuritySettings';
 import { useOnboarding } from '../../../lib/onboarding/useOnboarding';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -77,65 +75,6 @@ const ToggleRow = ({ label, desc, checked, onChange }: { label: string; desc?: s
     </button>
   </div>
 );
-
-/* ─── Profile Editor ─── */
-function ProfileSection({ user, token, onSaved }: { user: { firstName?: string; lastName?: string; email?: string; photoUrl?: string; role?: string }; token: string | null; onSaved: () => void }) {
-  const { t } = useLanguage();
-  const [form, setForm] = useState({ firstName: user?.firstName || '', lastName: user?.lastName || '' });
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    setForm({ firstName: user?.firstName || '', lastName: user?.lastName || '' });
-  }, [user]);
-
-  const dirty = form.firstName !== (user?.firstName || '') || form.lastName !== (user?.lastName || '');
-
-  const saveProfile = async () => {
-    if (!token) return;
-    setSaving(true); setSaved(false); setError('');
-    try {
-      const res = await fetch(`${API}/my/profile`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ firstName: form.firstName.trim(), lastName: form.lastName.trim() }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Failed to save profile');
-      }
-      await onSaved();
-      setSaved(true);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to save profile');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-      <SectionHeader icon={User} title={t('coach.settings.profile_title')} desc={t('coach.settings.profile_desc')} />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <InputField label="First Name" value={form.firstName} onChange={v => { setForm(f => ({ ...f, firstName: v })); setSaved(false); }} placeholder="First name" />
-        <InputField label="Last Name" value={form.lastName} onChange={v => { setForm(f => ({ ...f, lastName: v })); setSaved(false); }} placeholder="Last name" />
-      </div>
-      <InputField label="Email Address" value={user?.email || ''} disabled />
-      <div className="flex items-center gap-2 text-xs text-zinc-500">
-        <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Role</span>
-        <span className="text-yellow-500 font-bold">{formatRole(user?.role)}</span>
-      </div>
-      {error && <ErrorBanner message={error} />}
-      {saved && <SuccessBanner message="Profile updated successfully." />}
-      {dirty && (
-        <button onClick={saveProfile} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60">
-          <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Profile'}
-        </button>
-      )}
-    </section>
-  );
-}
 
 /* ─── Managed Divisions (Toggleable with player guards) ─── */
 function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: string | null }) {
@@ -570,15 +509,13 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
 }
 
 /* ═══════════════════════════════════════════════
- * Main Settings Tab — Split into Profile + Settings
+ * Settings Tab — Notifications, Security, Divisions, Danger Zone
+ * Profile is now a separate sidebar item (CoachProfileTab)
  * ═══════════════════════════════════════════════ */
-type SettingsSection = 'profile' | 'settings';
-
-export default function SettingsTab({ team }: { team: Team }) {
+export default function SettingsTab({ team }: { team: Team | null }) {
   const { user, token, refreshUser, changePassword } = useAuth();
   const { t } = useLanguage();
   const { replayTour, state: onboardingState } = useOnboarding();
-  const [section, setSection] = useState<SettingsSection>('profile');
 
   // ─── Notification State ───
   const [notifications, setNotifications] = useState({
@@ -639,131 +576,86 @@ export default function SettingsTab({ team }: { team: Team }) {
     }
   };
 
-  const SECTIONS: { key: SettingsSection; label: string; icon: LucideIcon }[] = [
-    { key: 'profile', label: t('coach.settings.profile_tab'), icon: User },
-    { key: 'settings', label: t('coach.settings.settings_tab'), icon: Shield },
-  ];
-
   return (
-    <div className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="space-y-6"
+    >
+      {/* Notifications */}
+      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+        <SectionHeader icon={Bell} title={t('coach.settings.notifications_pref')} desc="Email alerts and platform notifications" />
+        <div className="space-y-0">
+          <ToggleRow label="Team Requests" desc="Get notified of join requests and roster changes" checked={notifications.notifyTeamRequests} onChange={v => { setNotifications(p => ({ ...p, notifyTeamRequests: v })); setNotifSaved(false); }} />
+          <ToggleRow label="Match & Recruiting" desc="Interest responses and recruiting updates" checked={notifications.notifyMatchUpdates} onChange={v => { setNotifications(p => ({ ...p, notifyMatchUpdates: v })); setNotifSaved(false); }} />
+        </div>
+        {notifError && <ErrorBanner message={notifError} />}
+        {notifSaved && <SuccessBanner message="Notification preferences saved." />}
+        <button onClick={saveNotifications} disabled={notifSaving} className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60">
+          {notifSaving ? 'Saving...' : 'Save Notifications'}
+        </button>
+      </section>
 
-      {/* ── Section Switcher ── */}
-      <div className="flex gap-1 bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-xl p-1">
-        {SECTIONS.map((s) => {
-          const active = section === s.key;
-          return (
-            <button
-              key={s.key}
-              onClick={() => setSection(s.key)}
-              className={cn(
-                "flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all",
-                active
-                  ? "bg-yellow-500/10 text-yellow-500 border border-yellow-500/20"
-                  : "text-zinc-500 hover:text-white hover:bg-zinc-800/50 border border-transparent"
-              )}
-            >
-              <s.icon className="w-3.5 h-3.5" />
-              {s.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Security — Password Change */}
+      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+        <SectionHeader icon={Lock} title={t('coach.settings.password_title')} desc={t('coach.settings.password_desc')} />
+        <form onSubmit={savePassword} className="space-y-4">
+          <InputField label="Current Password" type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwSaved(false); }} placeholder="Enter current password" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <InputField label="New Password" type="password" value={pw.new} onChange={v => { setPw(p => ({ ...p, new: v })); setPwSaved(false); }} placeholder="Min 8 characters" />
+            <InputField label="Confirm New Password" type="password" value={pw.confirm} onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwSaved(false); }} placeholder="Re-enter new password" />
+          </div>
+          {pwError && <ErrorBanner message={pwError} />}
+          {pwSaved && <SuccessBanner message="Password updated successfully." />}
+          <button type="submit" disabled={pwSaving} className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60">
+            {pwSaving ? 'Saving...' : 'Update Password'}
+          </button>
+        </form>
+      </section>
 
-      {/* ── Profile Section ── */}
-      {section === 'profile' && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="space-y-6"
-        >
-          <ProfileSection user={user} token={token} onSaved={refreshUser} />
+      {/* Two-Factor Auth & Passkeys */}
+      <SecuritySettings />
 
-          {/* Password */}
-          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-            <SectionHeader icon={Lock} title={t('coach.settings.password_title')} desc={t('coach.settings.password_desc')} />
-            <form onSubmit={savePassword} className="space-y-4">
-              <InputField label="Current Password" type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwSaved(false); }} placeholder="Enter current password" />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField label="New Password" type="password" value={pw.new} onChange={v => { setPw(p => ({ ...p, new: v })); setPwSaved(false); }} placeholder="Min 8 characters" />
-                <InputField label="Confirm New Password" type="password" value={pw.confirm} onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwSaved(false); }} placeholder="Re-enter new password" />
-              </div>
-              {pwError && <ErrorBanner message={pwError} />}
-              {pwSaved && <SuccessBanner message="Password updated successfully." />}
-              <button type="submit" disabled={pwSaving} className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60">
-                {pwSaving ? 'Saving...' : 'Update Password'}
-              </button>
-            </form>
-          </section>
+      {/* Managed Divisions */}
+      {team && <ManagedDivisionsSection teamId={team.id} token={token} />}
+      {team && <StaffDivisionManager teamId={team.id} token={token} />}
 
-          {/* Two-Factor Auth & Passkeys */}
-          <SecuritySettings />
-        </motion.div>
+      {/* Replay Tutorial */}
+      <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
+        <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-zinc-400">
+              {onboardingState.status === 'completed'
+                ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
+                : onboardingState.status === 'skipped'
+                  ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
+                  : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
+            </p>
+          </div>
+          <button
+            onClick={replayTour}
+            className="px-5 py-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all flex items-center gap-2"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            {t('onboarding.start_tour')}
+          </button>
+        </div>
+      </section>
+
+      {/* Team Settings redirect */}
+      {team && (
+        <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+          <SectionHeader icon={Shield} title={`${team.name} Settings`} desc="Team-scoped configurations" />
+          <div className="bg-blue-500/5 border border-blue-500/20 px-4 py-3 rounded-xl text-sm text-blue-400">
+            Team settings (name, logo, division, invite code, managers) are in the <span className="font-bold">Team Profile</span> tab.
+          </div>
+        </section>
       )}
 
-      {/* ── Settings Section ── */}
-      {section === 'settings' && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="space-y-6"
-        >
-          {/* Notifications */}
-          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-            <SectionHeader icon={Bell} title={t('coach.settings.notifications_pref')} desc="Email alerts and platform notifications" />
-            <div className="space-y-0">
-              <ToggleRow label="Team Requests" desc="Get notified of join requests and roster changes" checked={notifications.notifyTeamRequests} onChange={v => { setNotifications(p => ({ ...p, notifyTeamRequests: v })); setNotifSaved(false); }} />
-              <ToggleRow label="Match & Recruiting" desc="Interest responses and recruiting updates" checked={notifications.notifyMatchUpdates} onChange={v => { setNotifications(p => ({ ...p, notifyMatchUpdates: v })); setNotifSaved(false); }} />
-            </div>
-            {notifError && <ErrorBanner message={notifError} />}
-            {notifSaved && <SuccessBanner message="Notification preferences saved." />}
-            <button onClick={saveNotifications} disabled={notifSaving} className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60">
-              {notifSaving ? 'Saving...' : 'Save Notifications'}
-            </button>
-          </section>
-
-          {/* Managed Divisions */}
-          {team && <ManagedDivisionsSection teamId={team.id} token={token} />}
-          {team && <StaffDivisionManager teamId={team.id} token={token} />}
-
-          {/* Replay Tutorial */}
-          <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
-            <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-zinc-400">
-                  {onboardingState.status === 'completed'
-                    ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
-                    : onboardingState.status === 'skipped'
-                      ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
-                      : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
-                </p>
-              </div>
-              <button
-                onClick={replayTour}
-                className="px-5 py-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all flex items-center gap-2"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                {t('onboarding.start_tour')}
-              </button>
-            </div>
-          </section>
-
-          {/* Team Settings redirect */}
-          {team && (
-            <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-              <SectionHeader icon={Shield} title={`${team.name} Settings`} desc="Team-scoped configurations" />
-              <div className="bg-blue-500/5 border border-blue-500/20 px-4 py-3 rounded-xl text-sm text-blue-400">
-                Team settings (name, logo, division, invite code, managers) are in the <span className="font-bold">Team Profile</span> tab.
-              </div>
-            </section>
-          )}
-
-          {/* Danger Zone */}
-          {team && <DangerZone team={team} token={token} />}
-        </motion.div>
-      )}
-    </div>
+      {/* Danger Zone */}
+      {team && <DangerZone team={team} token={token} />}
+    </motion.div>
   );
 }

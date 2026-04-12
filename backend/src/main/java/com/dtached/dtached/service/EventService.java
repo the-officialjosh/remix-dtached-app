@@ -435,6 +435,7 @@ public class EventService {
         return eventMapper.toPackageDTOList(packageRepository.findByEventIdAndScopeOrderBySortOrderAsc(eventId, "TEAM"));
     }
 
+    @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public EventPackageDTO addPackage(Long eventId, Map<String, Object> body) {
         TournamentEvent event = eventRepository.findById(eventId)
@@ -454,11 +455,13 @@ public class EventService {
         return eventMapper.toPackageDTO(packageRepository.save(pkg));
     }
 
+    @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public void deletePackage(Long packageId) {
         packageRepository.deleteById(packageId);
     }
 
+    @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public EventPackageDTO updatePackage(Long packageId, Map<String, Object> body) {
         EventPackage pkg = packageRepository.findById(packageId)
