@@ -1,7 +1,7 @@
 import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Shield, Bell, CheckCircle, AlertTriangle, Lock, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react';
+import { Shield, Bell, CheckCircle, AlertTriangle, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { API_URL as API } from '../../../lib/api';
@@ -510,10 +510,10 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
 
 /* ═══════════════════════════════════════════════
  * Settings Tab — Notifications, Security, Divisions, Danger Zone
- * Profile is now a separate sidebar item (CoachProfileTab)
+ * Profile & Password are now in CoachProfileTab
  * ═══════════════════════════════════════════════ */
 export default function SettingsTab({ team }: { team: Team | null }) {
-  const { user, token, refreshUser, changePassword } = useAuth();
+  const { user, token, refreshUser } = useAuth();
   const { t } = useLanguage();
   const { replayTour, state: onboardingState } = useOnboarding();
 
@@ -525,12 +525,6 @@ export default function SettingsTab({ team }: { team: Team | null }) {
   const [notifSaving, setNotifSaving] = useState(false);
   const [notifSaved, setNotifSaved] = useState(false);
   const [notifError, setNotifError] = useState('');
-
-  // ─── Password State ───
-  const [pw, setPw] = useState({ current: '', new: '', confirm: '' });
-  const [pwSaving, setPwSaving] = useState(false);
-  const [pwSaved, setPwSaved] = useState(false);
-  const [pwError, setPwError] = useState('');
 
   useEffect(() => {
     setNotifications({
@@ -560,22 +554,6 @@ export default function SettingsTab({ team }: { team: Team | null }) {
     }
   };
 
-  const savePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPwSaving(true); setPwSaved(false); setPwError('');
-    if (pw.new.length < 8) { setPwSaving(false); setPwError('New password must be at least 8 characters.'); return; }
-    if (pw.new !== pw.confirm) { setPwSaving(false); setPwError('Passwords do not match.'); return; }
-    try {
-      await changePassword(pw.current, pw.new);
-      setPw({ current: '', new: '', confirm: '' });
-      setPwSaved(true);
-    } catch (err: unknown) {
-      setPwError(err instanceof Error ? err.message : 'Failed to update password');
-    } finally {
-      setPwSaving(false);
-    }
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -595,23 +573,6 @@ export default function SettingsTab({ team }: { team: Team | null }) {
         <button onClick={saveNotifications} disabled={notifSaving} className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60">
           {notifSaving ? 'Saving...' : 'Save Notifications'}
         </button>
-      </section>
-
-      {/* Security — Password Change */}
-      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={Lock} title={t('coach.settings.password_title')} desc={t('coach.settings.password_desc')} />
-        <form onSubmit={savePassword} className="space-y-4">
-          <InputField label="Current Password" type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwSaved(false); }} placeholder="Enter current password" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <InputField label="New Password" type="password" value={pw.new} onChange={v => { setPw(p => ({ ...p, new: v })); setPwSaved(false); }} placeholder="Min 8 characters" />
-            <InputField label="Confirm New Password" type="password" value={pw.confirm} onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwSaved(false); }} placeholder="Re-enter new password" />
-          </div>
-          {pwError && <ErrorBanner message={pwError} />}
-          {pwSaved && <SuccessBanner message="Password updated successfully." />}
-          <button type="submit" disabled={pwSaving} className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60">
-            {pwSaving ? 'Saving...' : 'Update Password'}
-          </button>
-        </form>
       </section>
 
       {/* Two-Factor Auth & Passkeys */}
