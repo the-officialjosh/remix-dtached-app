@@ -108,7 +108,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
     for (const [regId, slots] of selectedEventEntries) {
       const reg = registrations.find((r: EventRegistration) => r.id === regId);
       if (reg) {
-        const fee = reg.entryFee || 0;
+        const fee = reg.packagePrice || 0;
         total += Math.round(fee * 100) * slots;
       }
     }
@@ -307,7 +307,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                   <div className="space-y-3">
                     {registrations.map((reg: EventRegistration) => {
                       const fullyPaid = reg.paymentStatus === 'PAID';
-                      const packagePrice = reg.packagePrice || reg.entryFee || 0;
+                      const packagePrice = reg.packagePrice || 0;
                       const isSelected = selectedEventEntries.has(reg.id);
 
                       return (

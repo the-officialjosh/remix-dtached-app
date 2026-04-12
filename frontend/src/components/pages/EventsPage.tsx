@@ -19,7 +19,7 @@ interface Event {
   location?: string; city?: string; provinceState?: string;
   startDate: string; endDate: string;
   registrationDeadline?: string; format: string; status: string;
-  maxTeams?: number; entryFee?: number; bannerUrl?: string;
+  maxTeams?: number; bannerUrl?: string;
   registeredTeams?: number; eventType?: string;
   requiredFields?: string; divisions?: Division[]; packages?: EventPackage[];
 }
@@ -495,7 +495,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 </div>
                 {(() => {
                   const pkgs = selectedEvent.packages || [];
-                  const minPrice = pkgs.length > 0 ? Math.min(...pkgs.map(p => (p.priceCents || 0) / 100)) : selectedEvent.entryFee;
+                  const minPrice = pkgs.length > 0 ? Math.min(...pkgs.map(p => (p.priceCents || 0) / 100)) : undefined;
                   return minPrice != null && minPrice > 0 ? (
                     <div className="shrink-0 text-right">
                       <p className="text-2xl sm:text-3xl font-black text-yellow-500">${minPrice}</p>
@@ -805,10 +805,10 @@ function EventCard({
           <StatusIndicator status={regStatus} t={t} size="sm" />
         </div>
 
-        {/* Price — top right (from packages or fallback to entryFee) */}
+        {/* Price — top right (from packages) */}
         {(() => {
           const pkgs = event.packages || [];
-          const minPrice = pkgs.length > 0 ? Math.min(...pkgs.map(p => (p.priceCents || 0) / 100)) : event.entryFee;
+          const minPrice = pkgs.length > 0 ? Math.min(...pkgs.map(p => (p.priceCents || 0) / 100)) : undefined;
           return minPrice != null && minPrice > 0 ? (
             <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-md rounded-lg px-2.5 py-1 flex items-center gap-1">
               <DollarSign className="w-3 h-3 text-yellow-500" />

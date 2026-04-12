@@ -285,12 +285,6 @@ export default function HomePage({
                               <span className="text-xs font-bold">{event.format}</span>
                             </div>
                           )}
-                          {event.entryFee !== null && event.entryFee !== undefined && (
-                            <div className="flex items-center gap-1.5 text-zinc-300">
-                              <span className="text-xs font-bold text-yellow-500">${event.entryFee}</span>
-                              <span className="text-xs font-bold text-zinc-500">{t('home.events.per_player')}</span>
-                            </div>
-                          )}
                         </div>
 
                         {/* Capacity bar */}

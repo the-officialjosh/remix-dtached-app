@@ -20,7 +20,6 @@ public class EventRegistrationDTO {
     private Boolean rosterLocked;
     private Integer purchasedSlots;
     private Integer paidSlots;
-    private BigDecimal entryFee;
     private Long packageId;
     private String packageName;
     private BigDecimal packagePrice;

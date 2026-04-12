@@ -58,10 +58,8 @@ function registrationProgress(paymentDone: boolean, rosterDone: boolean): number
   return Math.round((done / 2) * 100);
 }
 
-function getEntryAmount(reg: EventRegistration, event: TournamentEvent): number {
+function getEntryAmount(reg: EventRegistration): number {
   if (reg.packagePrice != null) return reg.packagePrice;
-  if (reg.entryFee != null) return reg.entryFee;
-  if (event.entryFee != null) return event.entryFee;
   return 0;
 }
 
@@ -507,7 +505,7 @@ export default function RevenuePanel() {
                     <motion.tbody variants={containerVariants} initial="hidden" animate="show">
                       {filteredEventRegs.map(({ reg, event }, i) => {
                         const payStatus = derivePaymentStatus(reg, event);
-                        const amount = getEntryAmount(reg, event);
+                        const amount = getEntryAmount(reg);
                         return (
                           <motion.tr
                             key={reg.id}

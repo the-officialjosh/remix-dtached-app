@@ -396,13 +396,6 @@ export default function EventsTab({ team }: { team: Team }) {
                               <span>{ev.city || ev.location}{ev.provinceState ? `, ${ev.provinceState}` : ''}</span>
                             </div>
                           )}
-                          {ev.entryFee !== null && ev.entryFee !== undefined && (
-                            <div className="flex items-center gap-2 text-sm">
-                              <DollarSign className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                              <span className="text-yellow-500 font-bold">${ev.entryFee.toFixed(2)}</span>
-                              <span className="text-zinc-500 text-xs">per team</span>
-                            </div>
-                          )}
                         </div>
 
                         {/* CTA */}
@@ -587,9 +580,6 @@ function RegisteredView({
               label="Package"
               value={`${reg.packageName}${reg.packagePrice ? ` — $${reg.packagePrice.toFixed(2)}` : ''}`}
             />
-          )}
-          {!reg.packageName && activeEvent.entryFee && (
-            <SummaryRow icon={<DollarSign className="w-3.5 h-3.5" />} label="Entry Fee" value={`$${activeEvent.entryFee.toFixed(2)}`} />
           )}
           {reg.divisionName && (
             <SummaryRow icon={<Layers className="w-3.5 h-3.5" />} label="Division" value={reg.divisionName} />

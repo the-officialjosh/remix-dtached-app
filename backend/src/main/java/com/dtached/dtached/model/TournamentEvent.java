@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLRestriction;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -56,9 +55,6 @@ public class TournamentEvent {
 
     @Column(name = "max_teams")
     private Integer maxTeams;
-
-    @Column(name = "entry_fee")
-    private BigDecimal entryFee;
 
     @Column(name = "banner_url")
     private String bannerUrl;

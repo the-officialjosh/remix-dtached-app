@@ -68,7 +68,6 @@ public class EventService {
         map.put("status", dto.getStatus());
         map.put("eventType", dto.getEventType());
         map.put("maxTeams", dto.getMaxTeams());
-        map.put("entryFee", dto.getEntryFee());
         map.put("bannerUrl", dto.getBannerUrl());
         map.put("requiredFields", dto.getRequiredFields());
         map.put("createdAt", dto.getCreatedAt());
@@ -102,8 +101,6 @@ public class EventService {
                 .status((String) body.getOrDefault("status", "DRAFT"))
                 .eventType((String) body.getOrDefault("eventType", "TOURNAMENT"))
                 .maxTeams(body.get("maxTeams") != null ? ((Number) body.get("maxTeams")).intValue() : null)
-                .entryFee(body.get("entryFee") != null
-                        ? new java.math.BigDecimal(body.get("entryFee").toString()) : null)
                 .bannerUrl((String) body.get("bannerUrl"))
                 .requiredFields((String) body.get("requiredFields"))
                 .build();
@@ -132,8 +129,6 @@ public class EventService {
         if (body.containsKey("status")) event.setStatus((String) body.get("status"));
         if (body.containsKey("eventType")) event.setEventType((String) body.get("eventType"));
         if (body.containsKey("maxTeams")) event.setMaxTeams(body.get("maxTeams") != null ? ((Number) body.get("maxTeams")).intValue() : null);
-        if (body.containsKey("entryFee")) event.setEntryFee(body.get("entryFee") != null
-                ? new java.math.BigDecimal(body.get("entryFee").toString()) : null);
         if (body.containsKey("bannerUrl")) event.setBannerUrl((String) body.get("bannerUrl"));
         if (body.containsKey("requiredFields")) event.setRequiredFields((String) body.get("requiredFields"));
 
