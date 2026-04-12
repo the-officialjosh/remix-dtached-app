@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
-import { Users, CreditCard, ClipboardList, Hash, Sparkles, LayoutDashboard, FileSignature, User, Shield, Lock, X } from 'lucide-react';
+import { Users, CreditCard, ClipboardList, Hash, Sparkles, LayoutDashboard, FileSignature, User, Shield, Lock, X, Eye } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -138,6 +138,35 @@ export default function PlayerDashboard() {
     }
   }, []);
 
+  // ── Free agent visibility one-time prompt ──
+  const [showFaPrompt, setShowFaPrompt] = useState(false);
+
+  useEffect(() => {
+    if (!player || !user) return;
+    // Only prompt free agents (no team)
+    if (player.teamName) return;
+    const key = `dtached_fa_prompted_${user.id}`;
+    if (localStorage.getItem(key)) return;
+    setShowFaPrompt(true);
+  }, [player, user]);
+
+  const handleFaPrompt = useCallback(async (visible: boolean) => {
+    if (!token || !user) return;
+    try {
+      await fetch(`${API}/players/me/free-agent-visibility`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ visible }),
+      });
+    } catch { /* ignore */ }
+    localStorage.setItem(`dtached_fa_prompted_${user.id}`, 'true');
+    setShowFaPrompt(false);
+    setRefreshKey(k => k + 1);
+  }, [token, user]);
+
   const refreshDashboard = () => setRefreshKey(k => k + 1);
 
   // ── Navigation handler: maps legacy routes to current tabs ──────────────────
@@ -168,6 +197,50 @@ export default function PlayerDashboard() {
 
   return (
     <div className="space-y-4 pb-20">
+      {/* Free Agent Visibility Prompt */}
+      <AnimatePresence>
+        {showFaPrompt && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.95 }}
+              transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+              className="relative w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-8 space-y-6 shadow-2xl"
+            >
+              <div className="flex justify-center">
+                <div className="p-3 rounded-2xl bg-yellow-500/10 border border-yellow-500/20">
+                  <Eye className="w-8 h-8 text-yellow-500" />
+                </div>
+              </div>
+              <div className="text-center space-y-2">
+                <h3 className="text-lg font-black text-white uppercase tracking-tighter">{t('player.fa_prompt_title')}</h3>
+                <p className="text-sm text-zinc-400">{t('player.fa_prompt_desc')}</p>
+              </div>
+              <div className="flex flex-col gap-3">
+                <button
+                  onClick={() => handleFaPrompt(true)}
+                  className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all text-sm"
+                >
+                  {t('player.fa_prompt_yes')}
+                </button>
+                <button
+                  onClick={() => handleFaPrompt(false)}
+                  className="w-full py-3 bg-zinc-800 text-zinc-300 font-bold uppercase tracking-widest rounded-xl hover:bg-zinc-700 transition-all text-sm border border-zinc-700"
+                >
+                  {t('player.fa_prompt_no')}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Success Banners */}
       <AnimatePresence>
         {paymentSuccess && (

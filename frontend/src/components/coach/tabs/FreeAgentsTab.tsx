@@ -1,6 +1,6 @@
 import type { Team, FreeAgent } from '../../../types';
 import React, { useState, useEffect } from 'react';
-import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X } from 'lucide-react';
+import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -18,6 +18,8 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
   });
   const [hasSearched, setHasSearched] = useState(false);
   const [confirmInterestId, setConfirmInterestId] = useState<number | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
   const { token } = useAuth();
 
   // --- Add by Player Tag ---
@@ -92,6 +94,7 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
       });
 
       setAgents(filteredAgents);
+      setCurrentPage(1);
       setHasSearched(true);
     } catch {
       setAgents([]);
@@ -276,45 +279,67 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
       ) : (
         <div className="space-y-4">
           <p className="text-xs text-zinc-500">{agents.length} player{agents.length !== 1 ? 's' : ''} found</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {agents.map(a => (
-            <div key={a.id} className="bg-zinc-800/30 border border-zinc-800 p-5 rounded-2xl hover:border-zinc-700 transition-colors">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-zinc-700 rounded-xl overflow-hidden shrink-0">
-                    {a.photoUrl ? <img src={a.photoUrl} alt="P" className="w-full h-full object-cover"/> : <div className="w-full h-full flex items-center justify-center font-bold text-zinc-500">{a.firstName?.[0]}</div>}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-white text-lg">{a.firstName} {a.lastName}</h4>
-                    <span className="text-xs text-yellow-500 font-bold uppercase tracking-widest">{a.position}</span>
-                  </div>
-                </div>
-                <ShieldCheck className="w-5 h-5 text-green-400" title="Verified Player" />
+          <div className="space-y-2">
+          {agents.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map(a => (
+            <div key={a.id} className="bg-zinc-800/30 border border-zinc-800 px-5 py-4 rounded-xl hover:border-zinc-700 transition-colors flex items-center gap-4">
+              <div className="w-10 h-10 bg-zinc-700 rounded-xl overflow-hidden shrink-0">
+                {a.photoUrl ? <img src={a.photoUrl} alt="P" className="w-full h-full object-cover"/> : <div className="w-full h-full flex items-center justify-center font-bold text-zinc-500 text-xs">{a.firstName?.[0]}</div>}
               </div>
-              <div className="space-y-1 mb-4 text-xs text-zinc-400">
-                <p>Location: <span className="text-white font-bold">{a.city || 'Unknown'}</span></p>
-                <p>Height / Weight: <span className="italic">{a.height || 'N/A'} / {a.weight || 'N/A'}</span></p>
-              </div>
-              {interestSent.has(a.id) ? (
-                <span className="w-full py-2 bg-green-500/10 text-green-400 font-bold text-xs uppercase rounded-lg flex items-center justify-center gap-2 border border-green-500/20">Interest Sent ✓</span>
-              ) : confirmInterestId === a.id ? (
-                <div className="flex items-center gap-2 justify-center">
-                  <span className="text-[10px] text-zinc-400">Send interest?</span>
-                  <button onClick={() => sendInterest(a.id)} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-[9px] font-bold uppercase rounded-lg">Yes</button>
-                  <button onClick={() => setConfirmInterestId(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <h4 className="font-bold text-white text-sm truncate">{a.firstName} {a.lastName}</h4>
+                  <ShieldCheck className="w-3.5 h-3.5 text-green-400 shrink-0" title="Verified Player" />
                 </div>
-              ) : (
-                <button
-                  disabled={isLocked}
-                  onClick={() => setConfirmInterestId(a.id)}
-                  className="w-full py-2 bg-zinc-800 text-white font-bold text-xs uppercase rounded-lg hover:bg-zinc-700 flex items-center justify-center gap-2 border border-zinc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <MailPlus className="w-4 h-4" /> Send Interest
-                </button>
-              )}
+                <div className="flex items-center gap-3 mt-0.5 text-xs text-zinc-400">
+                  <span className="text-yellow-500 font-bold uppercase">{a.position}</span>
+                  {a.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{a.city}</span>}
+                  <span className="italic">{a.height || 'N/A'} / {a.weight || 'N/A'}</span>
+                </div>
+              </div>
+              <div className="shrink-0">
+                {interestSent.has(a.id) ? (
+                  <span className="px-3 py-1.5 bg-green-500/10 text-green-400 font-bold text-[10px] uppercase rounded-lg border border-green-500/20">Sent</span>
+                ) : confirmInterestId === a.id ? (
+                  <div className="flex items-center gap-1.5">
+                    <button onClick={() => sendInterest(a.id)} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-[9px] font-bold uppercase rounded-lg">Yes</button>
+                    <button onClick={() => setConfirmInterestId(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
+                  </div>
+                ) : (
+                  <button
+                    disabled={isLocked}
+                    onClick={() => setConfirmInterestId(a.id)}
+                    className="px-4 py-1.5 bg-zinc-800 text-white font-bold text-[10px] uppercase rounded-lg hover:bg-zinc-700 flex items-center gap-1.5 border border-zinc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <MailPlus className="w-3.5 h-3.5" /> {t('coach.freeagents.send_invite')}
+                  </button>
+                )}
+              </div>
             </div>
           ))}
           </div>
+
+          {/* Pagination */}
+          {agents.length > ITEMS_PER_PAGE && (
+            <div className="flex items-center justify-between pt-2">
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 border border-zinc-700 text-white font-bold text-xs uppercase rounded-xl hover:bg-zinc-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" /> {t('coach.freeagents.previous')}
+              </button>
+              <span className="text-xs text-zinc-500">
+                {t('coach.freeagents.page_info').replace('{current}', String(currentPage)).replace('{total}', String(Math.ceil(agents.length / ITEMS_PER_PAGE)))}
+              </span>
+              <button
+                onClick={() => setCurrentPage(p => Math.min(Math.ceil(agents.length / ITEMS_PER_PAGE), p + 1))}
+                disabled={currentPage >= Math.ceil(agents.length / ITEMS_PER_PAGE)}
+                className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 border border-zinc-700 text-white font-bold text-xs uppercase rounded-xl hover:bg-zinc-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {t('coach.freeagents.next')} <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

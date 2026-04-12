@@ -1,8 +1,8 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import type { Player, Team } from '../../types';
 import {
   ClipboardList, FileSignature, Shield, Bell, AlertTriangle,
-  CheckCircle, Sparkles, Download,
+  CheckCircle, Sparkles, Download, Eye,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -30,6 +30,39 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState('');
   const cardDownloadRef = useRef<HTMLDivElement>(null);
+
+  // Free agent visibility toggle
+  const [faVisible, setFaVisible] = useState(player.freeAgentVisible ?? false);
+  const [faSaving, setFaSaving] = useState(false);
+
+  useEffect(() => {
+    setFaVisible(player.freeAgentVisible ?? false);
+  }, [player.freeAgentVisible]);
+
+  const handleFaVisibilityToggle = async () => {
+    const next = !faVisible;
+    setFaVisible(next);
+    setFaSaving(true);
+    try {
+      const res = await fetch(`${API}/players/me/free-agent-visibility`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ visible: next }),
+      });
+      if (!res.ok) {
+        setFaVisible(!next); // revert on failure
+      } else {
+        onRefresh();
+      }
+    } catch {
+      setFaVisible(!next);
+    } finally {
+      setFaSaving(false);
+    }
+  };
 
   // Notification toggles — save inline
   const [notifyEventEligibility, setNotifyEventEligibility] = useState(user?.notifyEventEligibility ?? true);
@@ -254,6 +287,35 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
           ))}
         </div>
       </section>
+
+      {/* Free Agent Visibility */}
+      {!player.teamName && (
+        <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+          <SectionHeader icon={Eye} title={t('player.fa_visibility')} desc={t('player.fa_visibility_desc')} />
+          <div className="flex items-center justify-between py-3">
+            <div className="flex-1 min-w-0 pr-4">
+              <p className="text-sm text-zinc-300 font-medium">{t('player.fa_visibility')}</p>
+              <p className="text-xs text-zinc-500 mt-1">{t('player.fa_visibility_desc')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleFaVisibilityToggle}
+              disabled={faSaving}
+              className={cn(
+                'relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 focus:outline-none shrink-0',
+                faVisible ? 'bg-yellow-500' : 'bg-zinc-700'
+              )}
+            >
+              <span
+                className={cn(
+                  'inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200',
+                  faVisible ? 'translate-x-6' : 'translate-x-1'
+                )}
+              />
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Replay Tutorial */}
       <section className="bg-zinc-900/40 backdrop-blur-sm border border-yellow-500/20 rounded-2xl p-6 space-y-4">
