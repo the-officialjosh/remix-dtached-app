@@ -39,7 +39,7 @@ class TeamServiceTest {
 
     private Team mockTeam() {
         return Team.builder().id(1L).name("Dtached").type("7v7").status("APPROVED")
-                .inviteCode("DTCH2026").teamTag("DTX-ABC123").rosterLocked(false).build();
+                .teamTag("DTX-ABC123").rosterLocked(false).build();
     }
 
     @Test
@@ -95,23 +95,6 @@ class TeamServiceTest {
         teamService.lockRoster("coach@test.com");
 
         assertTrue(team.getRosterLocked());
-        verify(teamRepository).save(team);
-    }
-
-    @Test
-    void regenerateInviteCode_shouldReturnNewCode() {
-        User user = mockUser();
-        Team team = mockTeam();
-        TeamStaff staff = TeamStaff.builder().user(user).team(team).role(TeamStaffRole.HEAD_COACH).build();
-
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
-        when(teamRepository.save(any(Team.class))).thenReturn(team);
-
-        String newCode = teamService.regenerateInviteCode("coach@test.com");
-
-        assertNotNull(newCode);
-        assertNotEquals("DTCH2026", newCode); // should be different
         verify(teamRepository).save(team);
     }
 

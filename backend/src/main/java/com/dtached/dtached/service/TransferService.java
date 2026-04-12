@@ -17,10 +17,10 @@ public class TransferService {
     private final TeamRepository teamRepo;
 
     /**
-     * Player on Team A requests transfer to Team B using invite code.
+     * Player on Team A requests transfer to Team B using team tag.
      */
     @Transactional
-    public TeamRequest requestTransfer(Long playerId, String inviteCode) {
+    public TeamRequest requestTransfer(Long playerId, String teamTag) {
         Player player = playerRepo.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
 
@@ -28,8 +28,8 @@ public class TransferService {
             throw new IllegalStateException("You are not on a team. Use join instead of transfer.");
         }
 
-        Team targetTeam = teamRepo.findByInviteCode(inviteCode.trim().toUpperCase())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid invite code"));
+        Team targetTeam = teamRepo.findByTeamTag(teamTag.trim().toUpperCase())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid team tag"));
 
         if (!"APPROVED".equals(targetTeam.getStatus())) {
             throw new IllegalStateException("Target team is not active");

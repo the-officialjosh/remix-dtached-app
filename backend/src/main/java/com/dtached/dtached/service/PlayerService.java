@@ -75,30 +75,8 @@ public class PlayerService {
 
         Player player = playerRepository.save(builder.build());
 
-        // If invite code provided, create a PENDING join request (admin must approve)
-        if (request.getInviteCode() != null && !request.getInviteCode().isBlank()) {
-            Team team = teamRepository.findByInviteCode(request.getInviteCode().trim().toUpperCase())
-                    .orElseThrow(() -> new IllegalArgumentException("Invalid invite code"));
-
-            if (!"APPROVED".equals(team.getStatus())) {
-                throw new IllegalStateException("This team is not accepting players");
-            }
-
-            // Check roster lock
-            if (Boolean.TRUE.equals(team.getRosterLocked())) {
-                throw new IllegalStateException("This team's roster is locked");
-            }
-
-            com.dtached.dtached.model.TeamRequest joinRequest = com.dtached.dtached.model.TeamRequest.builder()
-                    .team(team)
-                    .player(player)
-                    .direction("PLAYER_TO_TEAM")
-                    .requestType("JOIN")
-                    .status("PENDING")
-                    .build();
-
-            teamRequestRepository.save(joinRequest);
-        }
+        // Players now join teams via division invite codes (InviteController).
+        // The legacy team-level invite code join flow has been removed.
 
         return playerMapper.toDTO(player);
     }

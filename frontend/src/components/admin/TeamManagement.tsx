@@ -134,13 +134,13 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
 
   const copyCredentials = () => {
     if (!provisionResult) return;
-    let text = `Team: ${provisionResult.teamName}\nTeam Tag: ${provisionResult.teamTag}\nPlayer Invite Code: ${provisionResult.inviteCode}\n\n`;
+    let text = `Team: ${provisionResult.teamName}\nTeam Tag: ${provisionResult.teamTag}\nDivision Invite Code: ${provisionResult.divisionInviteCode}\n\n`;
     if (provisionResult.coachTempPassword) {
       text += `COACH LOGIN\nEmail: ${provisionResult.coachEmail}\nTemp Password: ${provisionResult.coachTempPassword}\n\n`;
     } else {
       text += `Coach (existing account): ${provisionResult.coachEmail}\n\n`;
     }
-    text += 'Share the Team Tag with coaches and managers.\nShare the Player Invite Code with players to join the roster.';
+    text += 'Share the Team Tag with coaches and managers.\nShare the Division Invite Code with players to join the roster.';
     navigator.clipboard.writeText(text); showToast('Credentials copied to clipboard');
   };
 
@@ -194,7 +194,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     try {
       const data = await api.admin.approveAndProvisionCoachApp(id) as ProvisionResult & { message?: string };
       if (data.teamName) {
-        showToast(`Approved & provisioned team "${data.teamName}" — Tag: ${data.teamTag} | Invite: ${data.inviteCode}`);
+        showToast(`Approved & provisioned team "${data.teamName}" — Tag: ${data.teamTag} | Invite: ${data.divisionInviteCode}`);
       } else {
         showToast(data.message || 'Approved (no team to provision)');
       }
@@ -330,8 +330,8 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                   <p className="text-zinc-600 text-[10px]">Share with coaches & managers</p>
                 </div>
                 <div className="bg-black/20 p-4 rounded-xl border border-green-500/10 space-y-1 font-mono text-sm">
-                  <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2">Player Invite Code</p>
-                  <p className="text-yellow-500 text-lg font-black">{provisionResult.inviteCode}</p>
+                  <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2">Division Invite Code</p>
+                  <p className="text-yellow-500 text-lg font-black">{provisionResult.divisionInviteCode}</p>
                   <p className="text-zinc-600 text-[10px]">Share with players to join roster</p>
                 </div>
                 <div className="bg-black/20 p-4 rounded-xl border border-green-500/10 space-y-1 font-mono text-sm">

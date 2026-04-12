@@ -25,11 +25,11 @@ public class CsvExportService {
 
     public String exportTeams(List<Team> teams) {
         StringBuilder sb = new StringBuilder();
-        sb.append("ID,Name,Type,City,Province/State,Status,Team Tag,Invite Code,GP,W,L,T,PTS,PF,PA\n");
+        sb.append("ID,Name,Type,City,Province/State,Status,Team Tag,GP,W,L,T,PTS,PF,PA\n");
         for (Team t : teams) {
             sb.append(csvRow(
                     t.getId(), t.getName(), t.getType(), t.getCity(), t.getProvinceState(),
-                    t.getStatus(), t.getTeamTag(), t.getInviteCode(),
+                    t.getStatus(), t.getTeamTag(),
                     t.getGp(), t.getWins(), t.getLosses(), t.getTies(),
                     t.getPts(), t.getPf(), t.getPa()
             ));

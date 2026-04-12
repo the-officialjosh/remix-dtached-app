@@ -72,7 +72,6 @@ public class AdminService {
                 .bio(blankToNull(data.getBio()))
                 .status("APPROVED")
                 .teamTag(TagGenerator.generate())
-                .inviteCode(generateUniqueInviteCode())
                 .build();
 
         Team saved = teamRepository.save(team);
@@ -89,10 +88,6 @@ public class AdminService {
 
         team.setStatus("APPROVED");
 
-        // Generate invite code if not set
-        if (team.getInviteCode() == null || team.getInviteCode().isBlank()) {
-            team.setInviteCode(generateUniqueInviteCode());
-        }
         if (team.getTeamTag() == null || team.getTeamTag().isBlank()) {
             team.setTeamTag(TagGenerator.generate());
         }
@@ -237,14 +232,6 @@ public class AdminService {
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private String generateUniqueInviteCode() {
-        String code;
-        do {
-            code = TagGenerator.generate();
-        } while (teamRepository.existsByInviteCode(code));
-        return code;
     }
 
     // ─── Delete Operations ───
