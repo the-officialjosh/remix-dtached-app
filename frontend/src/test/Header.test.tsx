@@ -125,26 +125,30 @@ describe('Header', () => {
 
   // ─── Impersonation ───
 
-  it('should show impersonation banner', () => {
+  it('should show exit impersonation in dropdown when impersonating', () => {
     mockUseAuth.mockReturnValue({
       isAuthenticated: true,
-      user: { firstName: 'Jane', lastName: 'Doe', role: 'PLAYER' },
+      user: { firstName: 'Jane', lastName: 'Doe', email: 'jane@test.com', role: 'PLAYER' },
       isAdmin: false, isCoach: false, isImpersonating: true, logout: mockLogout, exitImpersonation: mockExitImpersonation
     });
 
     render(<Header {...defaultProps} />);
-    expect(screen.getByText('Exit Impersonation')).toBeTruthy();
+    // Open the desktop dropdown
+    fireEvent.click(screen.getAllByText('Jane')[0]);
+    expect(screen.getByText('nav.exit_impersonation')).toBeTruthy();
   });
 
-  it('should call exitImpersonation when exit button clicked', () => {
+  it('should call exitImpersonation when exit button clicked in dropdown', () => {
     mockUseAuth.mockReturnValue({
       isAuthenticated: true,
-      user: { firstName: 'Jane', lastName: 'Doe', role: 'PLAYER' },
+      user: { firstName: 'Jane', lastName: 'Doe', email: 'jane@test.com', role: 'PLAYER' },
       isAdmin: false, isCoach: false, isImpersonating: true, logout: mockLogout, exitImpersonation: mockExitImpersonation
     });
 
     render(<Header {...defaultProps} />);
-    fireEvent.click(screen.getByText('Exit Impersonation'));
+    // Open the desktop dropdown
+    fireEvent.click(screen.getAllByText('Jane')[0]);
+    fireEvent.click(screen.getByText('nav.exit_impersonation'));
     expect(mockExitImpersonation).toHaveBeenCalledOnce();
   });
 

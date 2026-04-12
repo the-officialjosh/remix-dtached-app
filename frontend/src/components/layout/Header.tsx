@@ -98,20 +98,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
 
   return (
     <>
-      {/* Impersonation banner */}
-      {isImpersonating && (
-        <div className="fixed top-0 left-0 right-0 z-[100] bg-purple-600 text-white px-4 py-2 flex items-center justify-center gap-4 text-sm font-bold shadow-lg">
-          <LogIn className="w-4 h-4" />
-          <span>Viewing as <strong>{user?.firstName} {user?.lastName}</strong> ({user?.role})</span>
-          <button
-            onClick={exitImpersonation}
-            className="px-3 py-1 bg-yellow-500 text-black text-xs font-black uppercase rounded-full hover:bg-yellow-400 transition-all"
-          >
-            Exit Impersonation
-          </button>
-        </div>
-      )}
-      <header className={cn("sticky z-50 bg-surface-header backdrop-blur-xl border-b border-edge-subtle", isImpersonating ? 'top-10' : 'top-0')}>
+      <header className="sticky top-0 z-50 bg-surface-header backdrop-blur-xl border-b border-edge-subtle">
         <div className="w-full px-4 md:px-8 py-3 md:py-4 grid grid-cols-[auto_1fr_auto] items-center gap-4 md:gap-6">
           {/* Left: Logo */}
           <div className="flex items-center cursor-pointer" onClick={() => setActiveTab('home')}>
@@ -235,14 +222,25 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                     <div className="border-t border-zinc-800 py-1">
                       <button
                         onClick={() => {
-                          logout();
-                          setDropdownOpen(false);
-                          setActiveTab('home');
+                          if (isImpersonating) {
+                            exitImpersonation();
+                            setDropdownOpen(false);
+                            setActiveTab('dashboard');
+                          } else {
+                            logout();
+                            setDropdownOpen(false);
+                            setActiveTab('home');
+                          }
                         }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-all"
+                        className={cn(
+                          "w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-all",
+                          isImpersonating
+                            ? "text-yellow-500 hover:bg-yellow-500/10"
+                            : "text-red-400 hover:bg-red-500/10"
+                        )}
                       >
                         <LogOut className="w-4 h-4" />
-                        {t('nav.sign_out')}
+                        {isImpersonating ? t('nav.exit_impersonation') : t('nav.sign_out')}
                       </button>
                     </div>
                   </div>
@@ -394,14 +392,27 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
 
                   <button
                     onClick={() => {
-                      logout();
-                      setMobileMenuOpen(false);
-                      setActiveTab('home');
+                      if (isImpersonating) {
+                        exitImpersonation();
+                        setMobileMenuOpen(false);
+                        setActiveTab('dashboard');
+                      } else {
+                        logout();
+                        setMobileMenuOpen(false);
+                        setActiveTab('home');
+                      }
                     }}
-                    className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-left text-red-400 hover:bg-red-500/10 transition-all"
+                    className={cn(
+                      "w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-left transition-all",
+                      isImpersonating
+                        ? "text-yellow-500 hover:bg-yellow-500/10"
+                        : "text-red-400 hover:bg-red-500/10"
+                    )}
                   >
                     <LogOut className="w-5 h-5" />
-                    <span className="text-base font-bold">{t('nav.sign_out')}</span>
+                    <span className="text-base font-bold">
+                      {isImpersonating ? t('nav.exit_impersonation') : t('nav.sign_out')}
+                    </span>
                   </button>
                 </div>
               ) : (
