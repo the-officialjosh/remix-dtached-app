@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, EventRegistration, PaymentTier } from '../../types';
 import {
-  Users, Calendar, Shield, CheckCircle, Camera, User,
+  Users, Calendar, CheckCircle, Camera, User,
   ClipboardCheck, FileCheck, Zap, ChevronRight,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -156,12 +156,27 @@ export default function PlayerHomeTab({
     <div className="space-y-6">
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          1. ACTION CHECKLIST HERO
+          1. PLAYER CARD — Hero
           ═══════════════════════════════════════════════════════════════════════ */}
       <motion.section
         initial={sectionInitial}
         animate={{ opacity: 1, y: 0 }}
         transition={sectionDelay(0)}
+        data-tour="player-card"
+      >
+        <DigitalPlayerCard
+          player={player}
+          teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
+        />
+      </motion.section>
+
+      {/* ═══════════════════════════════════════════════════════════════════════
+          2. ACTION CHECKLIST
+          ═══════════════════════════════════════════════════════════════════════ */}
+      <motion.section
+        initial={sectionInitial}
+        animate={{ opacity: 1, y: 0 }}
+        transition={sectionDelay(1)}
         className={cn(glass, 'p-6')}
       >
         <div className="flex items-center gap-2 mb-5">
@@ -198,31 +213,6 @@ export default function PlayerHomeTab({
             </div>
           </motion.div>
         )}
-      </motion.section>
-
-      {/* ═══════════════════════════════════════════════════════════════════════
-          2. PLAYER CARD
-          ═══════════════════════════════════════════════════════════════════════ */}
-      <motion.section
-        initial={sectionInitial}
-        animate={{ opacity: 1, y: 0 }}
-        transition={sectionDelay(1)}
-        className={cn(glass, 'p-5')}
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <Shield className="w-4 h-4 text-yellow-500" />
-          <h3 className="text-sm font-black uppercase italic tracking-tighter text-white">
-            {t('player.your_card')}
-          </h3>
-        </div>
-        <div className="flex justify-center">
-          <div className="w-full max-w-[280px]" data-tour="player-card">
-            <DigitalPlayerCard
-              player={player}
-              teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
-            />
-          </div>
-        </div>
       </motion.section>
     </div>
   );
