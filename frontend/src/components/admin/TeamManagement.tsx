@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, ChevronDown, ChevronUp, Archive, RefreshCw, Download, ClipboardList, Heart, ArrowRightLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, User, ChevronDown, ChevronUp, Archive, RefreshCw, Download, ClipboardList, Heart, ArrowRightLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatStaffRole, cn, approvalStatusClasses, approvalStatusTextColor } from '../../lib/utils';
 import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
@@ -362,6 +362,10 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                   <div className="space-y-1">
                     <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><MapPin className="w-3 h-3" /> Province / State</label>
                     <input placeholder="e.g. QC" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.provinceState} onChange={e => setProvForm({...provForm, provinceState: e.target.value})} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><User className="w-3 h-3" /> Coach Full Name</label>
+                    <input required placeholder="e.g. John Smith" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.coachName} onChange={e => setProvForm({...provForm, coachName: e.target.value})} />
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><Mail className="w-3 h-3" /> Head Coach Email</label>
