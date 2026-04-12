@@ -372,6 +372,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'auth.sign_in_subtitle': { fr: 'Connectez-vous à votre compte Dtached', en: 'Sign in to your Dtached account' },
   'auth.email_label': { fr: 'Courriel', en: 'Email' },
   'auth.password_label': { fr: 'Mot de passe', en: 'Password' },
+  'auth.show_password': { fr: 'Afficher le mot de passe', en: 'Show password' },
+  'auth.hide_password': { fr: 'Masquer le mot de passe', en: 'Hide password' },
   'auth.sign_in': { fr: 'Se connecter', en: 'Sign In' },
   'auth.signing_in': { fr: 'Connexion…', en: 'Signing in...' },
   'auth.forgot_password': { fr: 'Mot de passe oublié?', en: 'Forgot your password?' },

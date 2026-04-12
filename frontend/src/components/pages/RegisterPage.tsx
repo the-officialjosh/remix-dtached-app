@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { UserPlus, LogIn, Mail, Lock, User, AlertCircle, Shield, Trophy, Zap, CheckCircle } from 'lucide-react';
+import { UserPlus, LogIn, Mail, Lock, User, AlertCircle, Shield, Trophy, Zap, CheckCircle, Eye, EyeOff } from 'lucide-react';
 
 interface RegisterPageProps {
   onSwitchToLogin: () => void;
@@ -34,6 +34,8 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
     lastName: '',
   });
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -191,14 +193,17 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={form.password}
                   onChange={(e) => update('password', e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 bg-zinc-800/60 border border-zinc-700/50 rounded-xl text-white placeholder-zinc-600 focus:border-yellow-500/50 focus:outline-none transition-colors"
+                  className="w-full pl-12 pr-12 py-3 bg-zinc-800/60 border border-zinc-700/50 rounded-xl text-white placeholder-zinc-600 focus:border-yellow-500/50 focus:outline-none transition-colors"
                   placeholder={t('auth.min_chars')}
                   required
                   minLength={8}
                 />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors" aria-label={showPassword ? t('auth.hide_password') : t('auth.show_password')}>
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
               {form.password.length > 0 && (
                 <div className="flex items-center gap-2 mt-2">
@@ -224,7 +229,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
-                  type="password"
+                  type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className={`w-full pl-12 pr-12 py-3 bg-zinc-800/60 border rounded-xl text-white placeholder-zinc-600 focus:outline-none transition-colors ${
@@ -238,9 +243,14 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                   required
                   minLength={8}
                 />
-                {confirmPassword.length > 0 && passwordsMatch && (
-                  <CheckCircle className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />
-                )}
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  {confirmPassword.length > 0 && passwordsMatch && (
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                  )}
+                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="text-zinc-500 hover:text-zinc-300 transition-colors" aria-label={showConfirmPassword ? t('auth.hide_password') : t('auth.show_password')}>
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
 
