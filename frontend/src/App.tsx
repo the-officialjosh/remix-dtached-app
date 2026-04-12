@@ -245,7 +245,7 @@ function AppContent() {
       {isImpersonating && (
         <div
           className="fixed inset-0 z-[9999] pointer-events-none"
-          style={{ boxShadow: 'inset 0 0 40px rgba(234,179,8,0.25), inset 0 0 80px rgba(234,179,8,0.1)' }}
+          style={{ boxShadow: 'inset 0 0 60px rgba(234,179,8,0.45), inset 0 0 120px rgba(234,179,8,0.2), inset 0 0 200px rgba(234,179,8,0.08)' }}
         />
       )}
       <LanguagePicker />
