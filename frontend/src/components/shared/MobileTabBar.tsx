@@ -16,6 +16,8 @@ interface MobileTabBarProps {
   onTabChange: (key: string) => void;
   moreItems?: TabItem[];
   moreLabel?: string;
+  /** When true, show on all breakpoints (not just mobile). Default: false (lg:hidden). */
+  alwaysShow?: boolean;
 }
 
 export default function MobileTabBar({
@@ -24,6 +26,7 @@ export default function MobileTabBar({
   onTabChange,
   moreItems,
   moreLabel = 'More',
+  alwaysShow = false,
 }: MobileTabBarProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -45,7 +48,10 @@ export default function MobileTabBar({
   return (
     <>
       {/* Bottom Tab Bar */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800/50 pb-[env(safe-area-inset-bottom)]">
+      <nav className={cn(
+        "fixed bottom-0 left-0 right-0 z-30 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800/50 pb-[env(safe-area-inset-bottom)]",
+        !alwaysShow && "lg:hidden"
+      )}>
         <div className="flex items-stretch">
           {tabs.map((tab) => {
             const active = activeTab === tab.key;

@@ -170,7 +170,7 @@ export default function PlayerHomeTab({
     { label: t('player.check_photo') || 'Upload photos', done: hasPhoto, icon: Camera, tab: 'settings' },
     { label: t('player.check_profile') || 'Complete profile', done: profileComplete, icon: User, tab: 'settings' },
     { label: t('player.check_team') || 'Join a team', done: !!teamName, icon: Users, tab: 'team' },
-    { label: t('player.check_event') || 'Register for event', done: hasRegistrations, icon: Calendar, tab: 'events' },
+    { label: t('player.check_event') || 'Register for event', done: hasRegistrations, icon: Calendar, tab: 'team' },
   ];
   const completedCount = checklist.filter(c => c.done).length;
   const completionPct = Math.round((completedCount / checklist.length) * 100);
@@ -208,7 +208,7 @@ export default function PlayerHomeTab({
         color: 'text-yellow-500',
         title: reg.eventName || 'Event Registration',
         body: `Status: ${reg.status || 'PENDING'}${reg.paymentStatus ? ` \u2022 Payment: ${reg.paymentStatus}` : ''}`,
-        tab: 'events',
+        tab: 'team',
       });
     });
 
@@ -427,7 +427,7 @@ export default function PlayerHomeTab({
       >
         {([
           { label: t('player.profile') || 'Profile', icon: Settings, tab: 'settings' },
-          { label: t('common.events') || 'Events', icon: Calendar, tab: 'events' },
+          { label: t('common.events') || 'Events', icon: Calendar, tab: 'team' },
           { label: t('common.payments') || 'Payments', icon: CreditCard, tab: 'payments' },
           ...(teamName ? [{ label: t('player.tab.team') || 'Team', icon: Users, tab: 'team' }] : []),
         ] as { label: string; icon: LucideIcon; tab: string }[]).map((action, i) => (
