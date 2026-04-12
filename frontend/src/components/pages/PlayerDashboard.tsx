@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
-import { Users, CreditCard, ClipboardList, Hash, Sparkles, LayoutDashboard, FileSignature, User, Shield, Lock, X, Eye } from 'lucide-react';
+import { Users, CreditCard, ClipboardList, Hash, Sparkles, LayoutDashboard, FileSignature, User, Shield, Lock, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -215,7 +215,7 @@ export default function PlayerDashboard() {
             >
               <div className="flex justify-center">
                 <div className="p-3 rounded-2xl bg-yellow-500/10 border border-yellow-500/20">
-                  <Eye className="w-8 h-8 text-yellow-500" />
+                  <Users className="w-8 h-8 text-yellow-500" />
                 </div>
               </div>
               <div className="text-center space-y-2">
@@ -224,16 +224,16 @@ export default function PlayerDashboard() {
               </div>
               <div className="flex flex-col gap-3">
                 <button
-                  onClick={() => handleFaPrompt(true)}
+                  onClick={() => handleFaPrompt(false)}
                   className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all text-sm"
                 >
-                  {t('player.fa_prompt_yes')}
+                  {t('player.fa_prompt_has_team')}
                 </button>
                 <button
-                  onClick={() => handleFaPrompt(false)}
+                  onClick={() => handleFaPrompt(true)}
                   className="w-full py-3 bg-zinc-800 text-zinc-300 font-bold uppercase tracking-widest rounded-xl hover:bg-zinc-700 transition-all text-sm border border-zinc-700"
                 >
-                  {t('player.fa_prompt_no')}
+                  {t('player.fa_prompt_looking')}
                 </button>
               </div>
             </motion.div>
