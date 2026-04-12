@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Lock, AlertTriangle, CheckCircle, KeyRound, Shield,
+  Lock, AlertTriangle, CheckCircle, KeyRound, Shield, Eye, EyeOff,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -63,18 +63,29 @@ export default function PlayerSecurityTab() {
 
   const InputField = ({ label, value, onChange, type = 'text', placeholder }: {
     label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string;
-  }) => (
-    <div className="space-y-1">
-      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 px-4 text-sm text-white focus:border-yellow-500 transition-colors"
-      />
-    </div>
-  );
+  }) => {
+    const [showPw, setShowPw] = React.useState(false);
+    const isPassword = type === 'password';
+    return (
+      <div className="space-y-1">
+        <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
+        <div className="relative">
+          <input
+            type={isPassword ? (showPw ? 'text' : 'password') : type}
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            placeholder={placeholder}
+            className={`w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 px-4 text-sm text-white focus:border-yellow-500 transition-colors ${isPassword ? 'pr-11' : ''}`}
+          />
+          {isPassword && (
+            <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors">
+              {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">

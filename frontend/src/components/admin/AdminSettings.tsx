@@ -48,21 +48,30 @@ function SectionHeader({ icon: Icon, title, desc }: { icon: LucideIcon; title: s
 }
 
 function InputField({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) {
+  const [showPw, setShowPw] = React.useState(false);
+  const isPassword = type === 'password';
   return (
     <div className="space-y-1.5">
       <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none"
-      />
+      <div className="relative">
+        <input
+          type={isPassword ? (showPw ? 'text' : 'password') : type}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={`w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none ${isPassword ? 'pr-11' : ''}`}
+        />
+        {isPassword && (
+          <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors">
+            {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
-type SettingsSubTab = 'profile' | 'config' | 'audit';
+type SettingsSubTab = 'profile' | 'settings' | 'audit';
 
 export default function AdminSettings() {
   const { t } = useLanguage();
@@ -233,8 +242,8 @@ export default function AdminSettings() {
 
   const SUB_TABS: { key: SettingsSubTab; label: string; icon: LucideIcon }[] = [
     { key: 'profile', label: t('admin.settings.tab_profile'), icon: User },
-    { key: 'config', label: t('admin.settings.tab_config'), icon: Wrench },
-    { key: 'audit', label: t('admin.settings.tab_audit'), icon: History },
+    { key: 'settings', label: t('admin.settings.tab_settings'), icon: Wrench },
+    { key: 'audit', label: t('admin.settings.tab_audit_log'), icon: History },
   ];
 
   return (
@@ -372,7 +381,7 @@ export default function AdminSettings() {
       )}
 
       {/* ═══ Configuration Sub-tab ═══ */}
-      {subTab === 'config' && (
+      {subTab === 'settings' && (
         <motion.div
           key="config"
           initial={{ opacity: 0, y: 8 }}

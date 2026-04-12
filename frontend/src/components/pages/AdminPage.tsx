@@ -12,10 +12,11 @@ import RevenuePanel from '../admin/RevenuePanel';
 import EventManagement from '../admin/EventManagement';
 import AdminSettings from '../admin/AdminSettings';
 import OverviewDashboard from '../admin/OverviewDashboard';
+import SupportInbox from '../admin/SupportInbox';
 import {
   Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
-  LayoutDashboard, TrendingUp, ArrowRight, Activity,
+  LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -23,7 +24,7 @@ import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
-type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'revenue' | 'users' | 'settings';
+type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'revenue' | 'users' | 'support' | 'settings';
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -105,6 +106,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       items: [
         { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
         { key: 'users', label: t('admin.users'), icon: Users },
+        { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
         { key: 'settings', label: t('admin.settings'), icon: Settings },
       ],
     },
@@ -318,6 +320,7 @@ export default function AdminPage({
             {currentTab === 'events' && <EventManagement />}
             {currentTab === 'revenue' && <RevenuePanel />}
             {currentTab === 'users' && <UsersManagement />}
+            {currentTab === 'support' && <SupportInbox />}
             {currentTab === 'settings' && <AdminSettings />}
           </div>
         )}

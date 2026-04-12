@@ -372,6 +372,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'auth.sign_in_subtitle': { fr: 'Connectez-vous à votre compte Dtached', en: 'Sign in to your Dtached account' },
   'auth.email_label': { fr: 'Courriel', en: 'Email' },
   'auth.password_label': { fr: 'Mot de passe', en: 'Password' },
+  'auth.show_password': { fr: 'Afficher le mot de passe', en: 'Show password' },
+  'auth.hide_password': { fr: 'Masquer le mot de passe', en: 'Hide password' },
   'auth.sign_in': { fr: 'Se connecter', en: 'Sign In' },
   'auth.signing_in': { fr: 'Connexion…', en: 'Signing in...' },
   'auth.forgot_password': { fr: 'Mot de passe oublié?', en: 'Forgot your password?' },
@@ -477,6 +479,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'player.tab.profile': { fr: 'Profil', en: 'Profile' },
   'player.tab.security': { fr: 'Sécurité', en: 'Security' },
   'player.tab.settings': { fr: 'Paramètres', en: 'Settings' },
+  'player.tab.essentials': { fr: 'Essentiels', en: 'Essentials' },
   'nav.settings': { fr: 'Paramètres', en: 'Settings' },
 
   // ─── Player Dashboard: Home Tab ───
@@ -645,6 +648,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.interest_log': { fr: "Journal d'Intérêt", en: 'Interest Log' },
   'admin.movements': { fr: 'Mouvements', en: 'Movements' },
   'admin.revenue': { fr: 'Revenus', en: 'Revenue' },
+  'admin.support_inbox': { fr: 'Boîte de Support', en: 'Support Inbox' },
   'admin.settings': { fr: 'Paramètres', en: 'Settings' },
   'admin.access_denied': { fr: 'Accès Refusé', en: 'Access Denied' },
   'admin.access_denied_desc': { fr: "Vous avez besoin de permissions Admin ou Entraîneur pour accéder à cette page.", en: 'You need Admin or Coach permissions to access this page.' },
@@ -1160,6 +1164,12 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.users.toast_pw_min': { fr: 'Le mot de passe temporaire doit contenir au moins 8 caractères', en: 'Temporary password must be at least 8 characters' },
   'admin.users.toast_pw_reset': { fr: 'Mot de passe réinitialisé — l\'utilisateur devra le changer à la prochaine connexion', en: 'Password reset — user must change on next login' },
   'admin.users.toast_pw_failed': { fr: 'Échec de la réinitialisation du mot de passe', en: 'Failed to reset password' },
+  'admin.users.danger_zone': { fr: 'Zone dangereuse', en: 'Danger Zone' },
+  'admin.users.danger_zone_desc': { fr: 'Ces actions sont irréversibles. Procédez avec prudence.', en: 'These actions are irreversible. Proceed with caution.' },
+  'admin.users.account_info': { fr: 'Informations du compte', en: 'Account Information' },
+  'admin.users.timestamps': { fr: 'Horodatage', en: 'Timestamps' },
+  'admin.users.created': { fr: 'Créé', en: 'Created' },
+  'admin.users.login_as': { fr: 'Se connecter en tant que', en: 'Login As' },
 
   // ─── Admin: Settings Panel ───
   'admin.settings.title': { fr: 'Paramètres de la Plateforme', en: 'Platform Settings' },
@@ -1180,8 +1190,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.settings.flag_status': { fr: 'Statut', en: 'Status' },
   'admin.settings.no_flags': { fr: 'Aucun indicateur configuré.', en: 'No flags configured.' },
   'admin.settings.tab_profile': { fr: 'Profil', en: 'Profile' },
-  'admin.settings.tab_config': { fr: 'Configuration', en: 'Configuration' },
-  'admin.settings.tab_audit': { fr: 'Journal d\'Audit', en: 'Audit Log' },
+  'admin.settings.tab_settings': { fr: 'Paramètres', en: 'Settings' },
+  'admin.settings.tab_audit_log': { fr: 'Journal d\'Audit', en: 'Audit Log' },
   'admin.settings.profile_desc': { fr: 'Votre compte admin et sécurité', en: 'Your admin account and security' },
   'admin.settings.config_desc': { fr: 'Paramètres de la plateforme, fonctionnalités et intégrations', en: 'Platform settings, features, and integrations' },
 

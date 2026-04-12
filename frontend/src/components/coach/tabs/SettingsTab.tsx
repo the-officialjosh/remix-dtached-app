@@ -34,19 +34,30 @@ const ErrorBanner = ({ message }: { message: string }) => (
 
 const InputField = ({ label, value, onChange, type = 'text', placeholder, disabled = false }: {
   label: string; value: string; onChange?: (v: string) => void; type?: string; placeholder?: string; disabled?: boolean;
-}) => (
-  <div className="space-y-1.5">
-    <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest block">{label}</label>
-    <input
-      type={type}
-      value={value}
-      onChange={onChange ? e => onChange(e.target.value) : undefined}
-      placeholder={placeholder}
-      disabled={disabled}
-      className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none transition-colors ${disabled ? 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 cursor-not-allowed' : 'bg-zinc-900 border-zinc-800 text-white focus:border-yellow-500/50'}`}
-    />
-  </div>
-);
+}) => {
+  const [showPw, setShowPw] = React.useState(false);
+  const isPassword = type === 'password';
+  return (
+    <div className="space-y-1.5">
+      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest block">{label}</label>
+      <div className="relative">
+        <input
+          type={isPassword ? (showPw ? 'text' : 'password') : type}
+          value={value}
+          onChange={onChange ? e => onChange(e.target.value) : undefined}
+          placeholder={placeholder}
+          disabled={disabled}
+          className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none transition-colors ${disabled ? 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 cursor-not-allowed' : 'bg-zinc-900 border-zinc-800 text-white focus:border-yellow-500/50'} ${isPassword ? 'pr-11' : ''}`}
+        />
+        {isPassword && !disabled && (
+          <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors">
+            {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
 
 const ToggleRow = ({ label, desc, checked, onChange }: { label: string; desc?: string; checked: boolean; onChange: (v: boolean) => void }) => (
   <div className="flex items-center justify-between py-3 border-b border-zinc-800/50 last:border-b-0">

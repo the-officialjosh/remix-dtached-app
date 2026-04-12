@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
-import { Users, CreditCard, Settings, Hash, Sparkles, LayoutDashboard, FileSignature, User, Shield, Lock, X } from 'lucide-react';
+import { Users, CreditCard, ClipboardList, Hash, Sparkles, LayoutDashboard, FileSignature, User, Shield, Lock, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -21,7 +21,7 @@ import PlayerSecurityTab from '../player/PlayerSecurityTab';
 import PlayerSettingsNewTab from '../player/PlayerSettingsNewTab';
 import ProfileSetupWizard from '../player/ProfileSetupWizard';
 
-// ─── 6 tabs: Home, Team, Payments, Profile, Security, Settings ──────────────
+// ─── 6 tabs: Home, Team, Payments, Profile, Security, Essentials ────────────
 type Tab = 'home' | 'team' | 'payments' | 'profile' | 'security' | 'settings';
 
 export default function PlayerDashboard() {
@@ -374,7 +374,7 @@ export default function PlayerDashboard() {
             {([
               { key: 'profile' as Tab, label: t('player.tab.profile'), icon: User },
               { key: 'security' as Tab, label: t('player.tab.security'), icon: Lock },
-              { key: 'settings' as Tab, label: t('player.tab.settings'), icon: Settings },
+              { key: 'settings' as Tab, label: t('player.tab.essentials'), icon: ClipboardList },
             ]).map((item) => {
               const active = activeTab === item.key;
               return (
@@ -463,7 +463,7 @@ export default function PlayerDashboard() {
         ]}
         moreItems={[
           { key: 'security', label: t('player.tab.security'), icon: Lock },
-          { key: 'settings', label: t('player.tab.settings'), icon: Settings },
+          { key: 'settings', label: t('player.tab.essentials'), icon: ClipboardList },
         ]}
         activeTab={activeTab}
         onTabChange={(key) => setActiveTab(key as Tab)}

@@ -245,7 +245,11 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
       {ToastOverlay}
 
       {/* Section toggle — premium sub-tab bar */}
-      <div className="space-y-4">
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-4"
+      >
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
             <Trophy className="w-5 h-5 text-yellow-500" />
@@ -290,7 +294,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
             ))}
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* ═══════ TEAMS MANAGE ═══════ */}
       {section === 'teams' && (
@@ -434,12 +438,6 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                         <div className="flex items-center gap-2 bg-zinc-800/40 px-3 py-1.5 rounded-lg">
                           <span className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Tag</span>
                           <span className="text-[11px] text-yellow-500 font-mono font-bold ml-auto">{team.teamTag}</span>
-                        </div>
-                      )}
-                      {team.inviteCode && (
-                        <div className="flex items-center gap-2 bg-zinc-800/40 px-3 py-1.5 rounded-lg">
-                          <span className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Invite</span>
-                          <span className="text-[11px] text-zinc-400 font-mono ml-auto">{team.inviteCode}</span>
                         </div>
                       )}
                     </div>
