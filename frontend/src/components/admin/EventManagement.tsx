@@ -266,7 +266,11 @@ export default function EventManagement() {
   return (
     <div className="space-y-6">
       {/* Premium Page Header */}
-      <div className="flex items-center justify-between">
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex items-center justify-between"
+      >
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-pink-500/10 border border-pink-500/20 rounded-xl flex items-center justify-center">
             <Calendar className="w-5 h-5 text-pink-400" />
@@ -282,7 +286,7 @@ export default function EventManagement() {
             <Plus className="w-4 h-4" /> New Event
           </button>
         </div>
-      </div>
+      </motion.div>
 
       {ToastOverlay}
 
@@ -492,34 +496,38 @@ export default function EventManagement() {
               transition={{ duration: 0.25, delay: eventIdx * 0.05 }}
               className={cn("bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl overflow-hidden hover:shadow-lg hover:shadow-black/20 transition-shadow", statusTint)}
             >
-              {/* Event Header */}
-              <button onClick={() => toggleExpand(event.id)} className="w-full flex items-center justify-between p-5 text-left hover:bg-zinc-800/30 transition-all">
-                <div className="flex items-center gap-4">
-                  {event.bannerUrl ? (
-                    <div className="w-11 h-11 rounded-xl overflow-hidden border border-zinc-700/50 ring-1 ring-zinc-800">
-                      <img src={event.bannerUrl} alt="" className="w-full h-full object-cover" />
-                    </div>
-                  ) : (
-                    <div className="w-11 h-11 rounded-xl bg-pink-500/8 border border-pink-500/15 flex items-center justify-center">
-                      <Icon className="w-5 h-5 text-pink-400" />
-                    </div>
-                  )}
-                  <div>
-                    <h4 className="text-white font-bold text-[15px]">{event.name}</h4>
-                    <div className="flex items-center gap-3 text-[11px] text-zinc-500 mt-1">
-                      <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-zinc-600" /> {event.startDate} → {event.endDate}</span>
-                      {event.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-zinc-600" /> {event.city}</span>}
-                      <span className="text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.format}</span>
-                      {event.eventType && <span className="text-zinc-600">· {event.eventType}</span>}
-                    </div>
+              {/* Event Header — clean card */}
+              <button onClick={() => toggleExpand(event.id)} className="w-full flex items-center gap-4 p-4 md:p-5 text-left hover:bg-zinc-800/20 transition-all group">
+                {event.bannerUrl ? (
+                  <div className="w-12 h-12 rounded-xl overflow-hidden border border-zinc-700/50 shrink-0">
+                    <img src={event.bannerUrl} alt="" className="w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="w-12 h-12 rounded-xl bg-pink-500/8 border border-pink-500/15 flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5 text-pink-400" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h4 className="text-white font-bold text-sm truncate">{event.name}</h4>
+                    <span className={cn('px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider shrink-0', statusColors[event.status] || 'bg-zinc-700 text-zinc-300')}>{event.status.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] text-zinc-500 mt-1">
+                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-zinc-600" /> {event.startDate}</span>
+                    <span className="text-zinc-700">&mdash;</span>
+                    <span>{event.endDate}</span>
+                    {event.city && <><span className="text-zinc-700">|</span><span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-zinc-600" /> {event.city}</span></>}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className={cn('px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase tracking-wider', statusColors[event.status] || 'bg-zinc-700 text-zinc-300')}>{event.status.replace(/_/g, ' ')}</span>
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="hidden md:flex items-center gap-2 text-[10px] text-zinc-600">
+                    <span>{event.format}</span>
+                    {event.eventType && <><span>&middot;</span><span>{event.eventType}</span></>}
+                  </div>
                   <motion.div
                     animate={{ rotate: expandedId === event.id ? 180 : 0 }}
                     transition={{ duration: 0.2 }}
-                    className="w-6 h-6 rounded-lg bg-zinc-800/50 flex items-center justify-center"
+                    className="w-7 h-7 rounded-lg bg-zinc-800/50 flex items-center justify-center group-hover:bg-zinc-700/50 transition-colors"
                   >
                     <ChevronDown className="w-4 h-4 text-zinc-500"/>
                   </motion.div>
@@ -536,49 +544,47 @@ export default function EventManagement() {
                   transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
                   className="overflow-hidden"
                 >
-                <div className="border-t border-zinc-800/40 p-5 space-y-6 bg-zinc-950/20">
-                  {/* Banner preview/upload */}
-                  <div>
-                    <input ref={editBannerRef} type="file" accept="image/*" className="hidden" onChange={e => handleBannerUpload(e.target.files?.[0], true, event.id)} />
-                    {event.bannerUrl ? (
-                      <div className="relative h-40 rounded-xl overflow-hidden group">
-                        <img src={event.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center">
-                          <button onClick={() => editBannerRef.current?.click()} className="px-3 py-1.5 bg-zinc-100/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">Change Banner</button>
+                <div className="border-t border-zinc-800/40 p-5 md:p-6 space-y-6 bg-zinc-950/20">
+                  {/* Banner + Action Bar */}
+                  <div className="flex flex-col md:flex-row gap-4">
+                    {/* Banner preview/upload */}
+                    <div className="flex-1">
+                      <input ref={editBannerRef} type="file" accept="image/*" className="hidden" onChange={e => handleBannerUpload(e.target.files?.[0], true, event.id)} />
+                      {event.bannerUrl ? (
+                        <div className="relative h-32 rounded-xl overflow-hidden group">
+                          <img src={event.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center">
+                            <button onClick={() => editBannerRef.current?.click()} className="px-3 py-1.5 bg-zinc-100/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">Change Banner</button>
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      <button onClick={() => editBannerRef.current?.click()}
-                        className="w-full h-20 border-2 border-dashed border-zinc-700/40 rounded-xl flex items-center justify-center gap-2 text-zinc-600 hover:border-pink-500/30 hover:text-pink-400 transition-all text-xs bg-zinc-900/20">
-                        <Image className="w-4 h-4" /> Add Event Banner
-                      </button>
-                    )}
+                      ) : (
+                        <button onClick={() => editBannerRef.current?.click()}
+                          className="w-full h-20 border-2 border-dashed border-zinc-700/40 rounded-xl flex items-center justify-center gap-2 text-zinc-600 hover:border-pink-500/30 hover:text-pink-400 transition-all text-xs bg-zinc-900/20">
+                          <Image className="w-4 h-4" /> Add Event Banner
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Publish/Unpublish toggle + Edit + Status */}
+                  {/* Actions Toolbar */}
                   <div className="flex flex-wrap gap-2 items-center">
                     {event.status === 'PUBLISHED' ? (
                       <button onClick={() => updateStatus(event.id, 'DRAFT')}
-                        className="px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 hover:shadow-[0_0_12px_rgba(249,115,22,0.1)] transition-all">
+                        className="px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition-all">
                         Unpublish
                       </button>
                     ) : (
                       <button onClick={() => updateStatus(event.id, 'PUBLISHED')}
-                        className="px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 hover:shadow-[0_0_12px_rgba(34,197,94,0.1)] transition-all">
+                        className="px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 transition-all">
                         Publish
                       </button>
                     )}
                     <button onClick={() => editingEventId === event.id ? setEditingEventId(null) : startEditEvent(event)}
-                      className="px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 hover:bg-yellow-500/20 hover:shadow-[0_0_12px_rgba(234,179,8,0.1)] transition-all flex items-center gap-1">
+                      className="px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 hover:bg-yellow-500/20 transition-all flex items-center gap-1">
                       <Edit3 className="w-3 h-3" /> {editingEventId === event.id ? 'Cancel Edit' : 'Edit Details'}
                     </button>
-                    {['DRAFT', 'PUBLISHED', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map(s => (
-                      <button key={s} onClick={() => updateStatus(event.id, s)} disabled={event.status === s}
-                        className={cn('px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all', event.status === s ? 'bg-yellow-500 text-black shadow-[0_0_10px_rgba(234,179,8,0.15)]' : 'bg-zinc-800/60 text-zinc-500 hover:text-white border border-zinc-700/30')}
-                      >{s.replace(/_/g, ' ')}</button>
-                    ))}
                     <button onClick={() => duplicateEvent(event)} disabled={saving}
-                      className="px-3 py-1 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 hover:shadow-[0_0_12px_rgba(59,130,246,0.1)] transition-all flex items-center gap-1">
+                      className="px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-all flex items-center gap-1">
                       <Copy className="w-3 h-3" /> Duplicate
                     </button>
                     {confirmDeleteId === event.id ? (
@@ -588,10 +594,19 @@ export default function EventManagement() {
                         <button onClick={() => setConfirmDeleteId(null)} className="px-3 py-1 bg-zinc-700/60 text-zinc-300 text-[9px] font-bold uppercase rounded-lg hover:bg-zinc-600/60 transition-colors">No</button>
                       </div>
                     ) : (
-                      <button onClick={() => setConfirmDeleteId(event.id)} className="ml-auto px-3 py-1 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 hover:shadow-[0_0_12px_rgba(239,68,68,0.1)] transition-all flex items-center gap-1">
+                      <button onClick={() => setConfirmDeleteId(event.id)} className="ml-auto px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-all flex items-center gap-1">
                         <Trash2 className="w-3 h-3" /> Delete
                       </button>
                     )}
+                  </div>
+
+                  {/* Status Flow */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {['DRAFT', 'PUBLISHED', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map(s => (
+                      <button key={s} onClick={() => updateStatus(event.id, s)} disabled={event.status === s}
+                        className={cn('px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase tracking-wider transition-all', event.status === s ? 'bg-yellow-500 text-black' : 'bg-zinc-800/60 text-zinc-500 hover:text-white border border-zinc-700/30')}
+                      >{s.replace(/_/g, ' ')}</button>
+                    ))}
                   </div>
 
                   {/* Inline Edit Form */}

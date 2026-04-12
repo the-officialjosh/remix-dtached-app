@@ -148,7 +148,11 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     <div className="space-y-6">
       {ToastOverlay}
 
-      <div className="flex justify-between items-center flex-wrap gap-4">
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex justify-between items-center flex-wrap gap-4"
+      >
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-green-500/10 rounded-xl border border-green-500/20">
             <UserCheck className="w-5 h-5 text-green-400" />
@@ -160,7 +164,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => api.admin.exportPlayers()} className="group flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-zinc-400 bg-zinc-900/60 hover:text-white hover:bg-zinc-800/80 border border-zinc-800/50 hover:border-zinc-700 rounded-xl transition-all">
-            <Download className="w-3.5 h-3.5 text-zinc-500 group-hover:text-yellow-500 transition-colors" /> Export CSV
+            <Download className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 transition-colors" /> Export CSV
           </button>
           <div className="w-px h-6 bg-zinc-800/40" />
           <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{displayPlayers.length} players</span>
@@ -172,7 +176,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
             <Plus className="w-4 h-4" /> Create Profile
           </button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Filters */}
       <motion.div
@@ -237,8 +241,8 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           className="bg-zinc-900/60 backdrop-blur-sm p-6 rounded-2xl border border-zinc-800/50 space-y-4"
         >
           <div className="flex items-center gap-2 mb-2">
-            <div className="p-1.5 bg-yellow-500/10 rounded-lg">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-500" />
+            <div className="p-1.5 bg-zinc-800 rounded-lg">
+              <Sparkles className="w-3.5 h-3.5 text-zinc-300" />
             </div>
             <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">
               {editingPlayer.id ? 'Edit Player Profile' : 'Create Player Profile'}
@@ -369,7 +373,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   className={cn(
                     "w-full grid grid-cols-[40px_1fr_80px_50px_1fr_90px_70px_28px] gap-2 items-center px-5 py-2.5 text-left transition-all cursor-pointer relative",
                     isExpanded ? "bg-zinc-800/40" : "hover:bg-zinc-800/20",
-                    p.isVerified ? "bg-green-500/5" : "bg-yellow-500/5"
+                    p.isVerified ? "bg-green-500/5" : "bg-zinc-800/20"
                   )}
                 >
                   {/* Avatar */}
@@ -383,7 +387,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   {/* Name */}
                   <span className="text-sm font-bold text-white truncate">{playerName || 'Unnamed'}</span>
                   {/* Position */}
-                  <span className="text-xs text-yellow-500 font-bold">{p.position || '—'}</span>
+                  <span className="text-xs text-zinc-300 font-bold">{p.position || '—'}</span>
                   {/* Number */}
                   <span className="text-xs text-zinc-400 font-mono">{p.number !== null && p.number !== undefined ? `#${p.number}` : '—'}</span>
                   {/* Team */}
@@ -396,7 +400,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   {p.isVerified ? (
                     <span className="flex items-center gap-0.5 text-[9px] text-green-400 font-bold"><CheckCircle className="w-3 h-3" /> Verified</span>
                   ) : (
-                    <span className="flex items-center gap-0.5 text-[9px] text-yellow-500/70 font-bold"><XCircle className="w-3 h-3" /> Pending</span>
+                    <span className="flex items-center gap-0.5 text-[9px] text-zinc-400 font-bold"><XCircle className="w-3 h-3" /> Pending</span>
                   )}
                   {/* Chevron */}
                   <motion.div animate={{ rotate: isExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
@@ -430,7 +434,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => openEdit(p)}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500/10 text-yellow-500 text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-500/20 hover:shadow-lg hover:shadow-yellow-500/10 transition-all"
+                          className="flex items-center gap-1 px-3 py-1.5 bg-zinc-800/80 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-zinc-700 hover:shadow-lg hover:shadow-zinc-900/20 border border-zinc-700/50 transition-all"
                         >
                           <Edit2 className="w-3 h-3" /> Edit
                         </button>
