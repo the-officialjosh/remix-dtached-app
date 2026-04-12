@@ -62,7 +62,7 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
   );
 }
 
-type SettingsSubTab = 'config' | 'audit';
+type SettingsSubTab = 'profile' | 'config' | 'audit';
 
 export default function AdminSettings() {
   const { t } = useLanguage();
@@ -71,7 +71,7 @@ export default function AdminSettings() {
   const { showToast, ToastOverlay } = useToast();
 
   // ─── Sub-tab state ───
-  const [subTab, setSubTab] = useState<SettingsSubTab>('config');
+  const [subTab, setSubTab] = useState<SettingsSubTab>('profile');
 
   // ─── Account / Profile ───
   const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '' });
@@ -232,8 +232,9 @@ export default function AdminSettings() {
   };
 
   const SUB_TABS: { key: SettingsSubTab; label: string; icon: LucideIcon }[] = [
-    { key: 'config', label: 'Configuration', icon: Wrench },
-    { key: 'audit', label: 'Audit Log', icon: History },
+    { key: 'profile', label: t('admin.settings.tab_profile'), icon: User },
+    { key: 'config', label: t('admin.settings.tab_config'), icon: Wrench },
+    { key: 'audit', label: t('admin.settings.tab_audit'), icon: History },
   ];
 
   return (
@@ -272,18 +273,18 @@ export default function AdminSettings() {
         ))}
       </div>
 
-      {/* ═══ Configuration Sub-tab ═══ */}
-      {subTab === 'config' && (
+      {/* ═══ Profile Sub-tab ═══ */}
+      {subTab === 'profile' && (
         <motion.div
-          key="config"
+          key="profile"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
           className="space-y-6"
         >
-          {/* ─── Section 0: Account Management ─── */}
+          {/* ─── My Account ─── */}
           <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-            <SectionHeader icon={User} title="My Account" desc="Your admin profile and security" />
+            <SectionHeader icon={User} title="My Account" desc={t('admin.settings.profile_desc')} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <InputField label="First Name" value={profileForm.firstName} onChange={v => setProfileForm(p => ({ ...p, firstName: v }))} placeholder="First name" />
               <InputField label="Last Name" value={profileForm.lastName} onChange={v => setProfileForm(p => ({ ...p, lastName: v }))} placeholder="Last name" />
@@ -309,7 +310,7 @@ export default function AdminSettings() {
             </button>
 
             <div className="border-t border-zinc-800/40 pt-5 space-y-4">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Change Password</p>
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.settings.change_password')}</p>
               <InputField label="Current Password" type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwMsg(null); }} placeholder="Enter current password" />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <InputField label="New Password" type="password" value={pw.next} onChange={v => { setPw(p => ({ ...p, next: v })); setPwMsg(null); }} placeholder="Min 8 characters" />
@@ -342,7 +343,7 @@ export default function AdminSettings() {
             </div>
           </section>
 
-          {/* ─── Section: Two-Factor Auth & Passkeys ─── */}
+          {/* ─── Two-Factor Auth & Passkeys ─── */}
           <SecuritySettings />
 
           {/* ─── Replay Tutorial ─── */}
@@ -367,7 +368,18 @@ export default function AdminSettings() {
               </button>
             </div>
           </section>
+        </motion.div>
+      )}
 
+      {/* ═══ Configuration Sub-tab ═══ */}
+      {subTab === 'config' && (
+        <motion.div
+          key="config"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="space-y-6"
+        >
           {/* ─── Section 1: Platform Configuration ─── */}
           <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
             <SectionHeader icon={Globe} title="Platform Configuration" desc="Core platform identity and preferences" />
