@@ -176,6 +176,10 @@ public class EventService {
             throw new RuntimeException("Event is not open for registration");
         }
 
+        if (event.getRegistrationDeadline() != null && java.time.LocalDate.now().isAfter(event.getRegistrationDeadline())) {
+            throw new IllegalStateException("Registration deadline has passed for this event");
+        }
+
         Long teamId = ((Number) body.get("teamId")).longValue();
         Team team = requireManagedTeam(coachEmail, teamId);
 
@@ -301,6 +305,10 @@ public class EventService {
 
         if (!"PUBLISHED".equals(event.getStatus())) {
             throw new RuntimeException("Event is not open for registration");
+        }
+
+        if (event.getRegistrationDeadline() != null && java.time.LocalDate.now().isAfter(event.getRegistrationDeadline())) {
+            throw new IllegalStateException("Registration deadline has passed for this event");
         }
 
         User user = userRepository.findByEmail(email)

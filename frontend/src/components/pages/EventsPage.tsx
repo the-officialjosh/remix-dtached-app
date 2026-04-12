@@ -346,16 +346,32 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
 
         {/* CTA */}
         <div className="pt-4">
-          {isAuthenticated ? (
-            <button onClick={startRegistration} className="w-full py-4 bg-yellow-500 text-zinc-950 font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all text-lg">
-              {t('events.register_now')}
-            </button>
-          ) : (
-            <div className="text-center space-y-3">
-              <p className="text-zinc-500">{t('events.sign_in_to_register')}</p>
-              <div className="w-full py-4 bg-zinc-800 text-zinc-500 font-black uppercase tracking-widest rounded-2xl text-center">{t('events.sign_in_required')}</div>
-            </div>
-          )}
+          {(() => {
+            const deadlinePassed = selectedEvent.registrationDeadline && new Date(selectedEvent.registrationDeadline + 'T23:59:59') < new Date();
+            if (deadlinePassed) {
+              return (
+                <div className="text-center space-y-3">
+                  <p className="text-zinc-500 font-bold text-sm">Registration closed on {formatDate(selectedEvent.registrationDeadline!)}</p>
+                  <div className="w-full py-4 bg-zinc-800 text-zinc-500 font-black uppercase tracking-widest rounded-2xl text-center cursor-not-allowed">
+                    Registration Closed
+                  </div>
+                </div>
+              );
+            }
+            if (isAuthenticated) {
+              return (
+                <button onClick={startRegistration} className="w-full py-4 bg-yellow-500 text-zinc-950 font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all text-lg">
+                  {t('events.register_now')}
+                </button>
+              );
+            }
+            return (
+              <div className="text-center space-y-3">
+                <p className="text-zinc-500">{t('events.sign_in_to_register')}</p>
+                <div className="w-full py-4 bg-zinc-800 text-zinc-500 font-black uppercase tracking-widest rounded-2xl text-center">{t('events.sign_in_required')}</div>
+              </div>
+            );
+          })()}
         </div>
       </div>
     );
