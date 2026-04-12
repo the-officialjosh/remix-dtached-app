@@ -104,4 +104,24 @@ public class PlayerController {
                 "openToOffers", newState
         ));
     }
+
+    /**
+     * Set free agent visibility for the coach market.
+     * Accepts { "visible": true/false }.
+     */
+    @PutMapping("/me/free-agent-visibility")
+    public ResponseEntity<java.util.Map<String, Object>> setFreeAgentVisibility(
+            Authentication authentication,
+            @RequestBody java.util.Map<String, Boolean> body
+    ) {
+        Boolean visible = body.get("visible");
+        if (visible == null) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", (Object) "Missing 'visible' field"));
+        }
+        boolean newState = playerService.setFreeAgentVisibility(authentication.getName(), visible);
+        return ResponseEntity.ok(java.util.Map.of(
+                "message", (Object) (newState ? "Now visible to coaches" : "Hidden from coaches"),
+                "freeAgentVisible", (Object) newState
+        ));
+    }
 }

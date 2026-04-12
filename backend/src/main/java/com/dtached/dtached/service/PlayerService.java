@@ -180,6 +180,11 @@ public class PlayerService {
             }
         }
 
+        // Filter: only show players who have opted into free agent visibility AND have no team
+        agents = agents.stream()
+                .filter(p -> Boolean.TRUE.equals(p.getFreeAgentVisible()) && p.getTeam() == null)
+                .collect(Collectors.toList());
+
         return agents.stream()
                 .map(p -> PlayerSummaryDTO.builder()
                         .id(p.getId())
@@ -246,6 +251,23 @@ public class PlayerService {
     }
 
     /**
+     * Set free agent visibility explicitly (true/false).
+     * Any authenticated player can toggle their own visibility.
+     */
+    @Transactional
+    public boolean setFreeAgentVisibility(String email, boolean visible) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Player player = playerRepository.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("No player profile found"));
+
+        player.setFreeAgentVisible(visible);
+        playerRepository.save(player);
+        return visible;
+    }
+
+    /**
      * Release a player from the coach's team.
      * Creates an audit record and resets player state.
      */
@@ -288,6 +310,7 @@ public class PlayerService {
         player.setTeamPosition(null);
         player.setNumber(null);
         player.setOpenToOffers(false);
+        player.setFreeAgentVisible(false);
         playerRepository.save(player);
 
         // Notify the player

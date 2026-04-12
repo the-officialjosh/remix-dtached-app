@@ -158,7 +158,8 @@ public class SecurityConfig {
 
                 // Player verify
                 auth.requestMatchers(HttpMethod.POST, "/api/players/verify").authenticated()
-                    .requestMatchers(HttpMethod.PUT, "/api/players/me/free-agent").hasRole("PLAYER");
+                    .requestMatchers(HttpMethod.PUT, "/api/players/me/free-agent").hasRole("PLAYER")
+                    .requestMatchers(HttpMethod.PUT, "/api/players/me/free-agent-visibility").authenticated();
 
                 // Matching — interest endpoints
                 auth.requestMatchers(HttpMethod.POST, "/api/interests/team/*/player/*").hasAnyRole("COACH", "TEAM_MANAGER")
