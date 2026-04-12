@@ -802,11 +802,13 @@ export default function EventManagement() {
                     </div>
                   </div>
 
-                  {/* Team Registrations */}
+                  {/* Team Registrations Section */}
                   <div>
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="w-1 h-4 bg-purple-500/40 rounded-full" />
-                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Team Registrations</h5>
+                    <div className="flex items-center gap-2.5 mb-3">
+                      <div className="p-1.5 bg-purple-500/10 border border-purple-500/20 rounded-lg">
+                        <Users className="w-3.5 h-3.5 text-purple-400" />
+                      </div>
+                      <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">Team Registrations</h5>
                       <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.registrations?.length ?? 0}</span>
                     </div>
                     {(!event.registrations || event.registrations.length === 0) ? (
@@ -832,11 +834,13 @@ export default function EventManagement() {
                     )}
                   </div>
 
-                  {/* Player Registrations */}
+                  {/* Player Registrations Section */}
                   <div>
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="w-1 h-4 bg-cyan-500/40 rounded-full" />
-                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Player Registrations</h5>
+                    <div className="flex items-center gap-2.5 mb-3">
+                      <div className="p-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-lg">
+                        <Users className="w-3.5 h-3.5 text-cyan-400" />
+                      </div>
+                      <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">Player Registrations</h5>
                       <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.playerRegistrations?.length ?? 0}</span>
                     </div>
                     {(!event.playerRegistrations || event.playerRegistrations.length === 0) ? (
