@@ -6,6 +6,7 @@ import com.dtached.dtached.model.*;
 import com.dtached.dtached.model.enums.UserRole;
 import com.dtached.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class EventService {
 
@@ -31,6 +33,7 @@ public class EventService {
     private final TeamStaffRepository teamStaffRepository;
     private final EventRegistrationPlayerRepository eventRegPlayerRepository;
     private final EventMapper eventMapper;
+    private final EmailService emailService;
 
     // ========== EVENTS ==========
 
@@ -351,7 +354,23 @@ public class EventService {
         PlayerEventRegistration reg = playerRegRepository.findById(regId)
                 .orElseThrow(() -> new RuntimeException("Registration not found"));
         reg.setStatus(status);
-        return eventMapper.toPlayerRegDTO(playerRegRepository.save(reg));
+        PlayerEventRegDTO dto = eventMapper.toPlayerRegDTO(playerRegRepository.save(reg));
+
+        // Send notification email to the player
+        try {
+            User user = reg.getUser();
+            if (user != null && user.getEmail() != null) {
+                String firstName = user.getFirstName() != null ? user.getFirstName() : user.getEmail();
+                String eventName = reg.getEvent() != null ? reg.getEvent().getName() : "the event";
+                boolean hasTeam = Boolean.TRUE.equals(reg.getHasTeam());
+                emailService.sendPlayerRegistrationNotice(user.getEmail(), firstName, eventName, hasTeam);
+            }
+        } catch (Exception e) {
+            // Log but don't fail the status update if email fails
+            log.warn("Failed to send player registration notice email for reg {}: {}", regId, e.getMessage());
+        }
+
+        return dto;
     }
 
     public List<EventRegistrationDTO> getTeamRegistrations(Long teamId, String email) {
