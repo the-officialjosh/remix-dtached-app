@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import type { Player, Team } from '../../types';
 import {
-  Settings, FileSignature, Shield, Bell, AlertTriangle,
+  ClipboardList, FileSignature, Shield, Bell, AlertTriangle,
   CheckCircle, Sparkles, Download,
   type LucideIcon,
 } from 'lucide-react';
@@ -106,13 +106,43 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="p-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
-          <Settings className="w-5 h-5 text-yellow-500" />
+          <ClipboardList className="w-5 h-5 text-yellow-500" />
         </div>
         <div>
-          <h3 className="text-xl font-black text-white uppercase tracking-tighter">{t('player.tab.settings')}</h3>
-          <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Waivers, notifications & preferences</p>
+          <h3 className="text-xl font-black text-white uppercase tracking-tighter">{t('player.tab.essentials')}</h3>
+          <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Event prep, waivers & preferences</p>
         </div>
       </div>
+
+      {/* Event Requirements — TOP, prominent amber accent */}
+      <section className="relative overflow-hidden bg-amber-500/5 backdrop-blur-sm border border-amber-500/20 rounded-2xl p-6 space-y-5">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500" />
+        <div className="flex items-center gap-3 pb-4 border-b border-amber-500/15">
+          <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/25">
+            <Shield className="w-5 h-5 text-amber-400" />
+          </div>
+          <div>
+            <h4 className="text-sm font-black text-amber-400 uppercase tracking-widest">Event Day Checklist</h4>
+            <p className="text-[10px] text-zinc-500 mt-0.5">Don't forget these on game day</p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 p-4 bg-amber-500/8 rounded-xl border border-amber-500/15">
+            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-white">Government-issued photo ID</p>
+              <p className="text-xs text-zinc-400 mt-0.5">Required at check-in for age verification. Bring it to every event.</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 p-4 bg-amber-500/8 rounded-xl border border-amber-500/15">
+            <FileSignature className="w-5 h-5 text-amber-400 shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-white">Medical waiver</p>
+              <p className="text-xs text-zinc-400 mt-0.5">Must be signed before participation. See the Medical Waiver section below.</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Medical Waiver */}
       <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
@@ -162,22 +192,38 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
         )}
       </section>
 
-      {/* Event Requirements */}
-      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-        <SectionHeader icon={Shield} title="Event Requirements" desc="What you need to participate" />
-        <div className="space-y-3">
-          <div className="flex items-center gap-3 p-3 bg-zinc-900/50 rounded-xl border border-zinc-800/50">
-            <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0" />
-            <p className="text-xs text-zinc-400">
-              <span className="text-white font-bold">Government-issued photo ID</span> — required at check-in for age verification. Bring it to every event.
-            </p>
+      {/* Download Player Card — with visible preview */}
+      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-4">
+        <SectionHeader icon={Download} title={t('player.download_card_title')} desc={t('player.download_card_desc')} />
+        {error && (
+          <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs">
+            <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {error}
           </div>
-          <div className="flex items-center gap-3 p-3 bg-zinc-900/50 rounded-xl border border-zinc-800/50">
-            <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0" />
-            <p className="text-xs text-zinc-400">
-              <span className="text-white font-bold">Medical waiver</span> — must be signed before participation. See the Medical Waiver section above.
-            </p>
+        )}
+        <div className="flex flex-col sm:flex-row items-center gap-5">
+          {/* Card preview */}
+          <div className="w-full sm:w-[220px] shrink-0 rounded-xl overflow-hidden border border-zinc-700/40 shadow-lg shadow-black/30">
+            <div className="transform scale-[0.58] origin-top-left w-[380px]" style={{ height: 'auto', marginBottom: '-42%' }}>
+              <DigitalPlayerCard player={player} teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl} />
+            </div>
           </div>
+          {/* Download action */}
+          <div className="flex-1 w-full space-y-3">
+            <p className="text-xs text-zinc-400">Preview your player card above. Download the high-res version to share on social media.</p>
+            <button
+              type="button"
+              onClick={handleDownloadCard}
+              disabled={downloading}
+              className="w-full flex items-center justify-center gap-2 py-3 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all disabled:opacity-50"
+            >
+              <Download className="w-4 h-4" />
+              {downloading ? t('player.downloading') : t('player.download_card_btn')}
+            </button>
+          </div>
+        </div>
+        {/* Hidden render target for html2canvas (full-res capture) */}
+        <div ref={cardDownloadRef} className="fixed -left-[9999px] top-0 w-[380px] z-[-1]" aria-hidden="true">
+          <DigitalPlayerCard player={player} teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl} />
         </div>
       </section>
 
@@ -206,29 +252,6 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
               </button>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* Download Player Card */}
-      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-4">
-        <SectionHeader icon={Download} title={t('player.download_card_title')} desc={t('player.download_card_desc')} />
-        {error && (
-          <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {error}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={handleDownloadCard}
-          disabled={downloading}
-          className="w-full flex items-center justify-center gap-2 py-3 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all disabled:opacity-50"
-        >
-          <Download className="w-4 h-4" />
-          {downloading ? t('player.downloading') : t('player.download_card_btn')}
-        </button>
-        {/* Hidden render target for html2canvas */}
-        <div ref={cardDownloadRef} className="fixed -left-[9999px] top-0 w-[380px] z-[-1]" aria-hidden="true">
-          <DigitalPlayerCard player={player} teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl} />
         </div>
       </section>
 
