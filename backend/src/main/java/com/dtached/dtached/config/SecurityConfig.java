@@ -100,7 +100,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.DELETE, "/api/auth/passkey/*").authenticated();
 
                 // Public GET endpoints
-                auth.requestMatchers(HttpMethod.GET, "/api/teams").permitAll()
+                auth.requestMatchers(HttpMethod.GET, "/api/leaderboard").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/leaderboard/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/teams").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/teams/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/players").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/players/**").permitAll()
