@@ -10,6 +10,7 @@ export interface FeatureFlags {
   events: boolean;
   tournamentToggle: boolean;
   /** Controls nav visibility (hidden entirely when false) */
+  navLeaderboard: boolean;
   navStandings: boolean;
   navSchedule: boolean;
   navMedia: boolean;
@@ -24,6 +25,7 @@ const DEFAULTS: FeatureFlags = {
   livestream: false,
   events: true,
   tournamentToggle: false,
+  navLeaderboard: false,
   navStandings: false,
   navSchedule: false,
   navMedia: false,
@@ -45,6 +47,7 @@ function parseFlags(data: Record<string, boolean>): FeatureFlags {
     livestream: data.livestream ?? DEFAULTS.livestream,
     events: data.events ?? DEFAULTS.events,
     tournamentToggle: data.tournamentToggle ?? DEFAULTS.tournamentToggle,
+    navLeaderboard: data['nav.leaderboard'] ?? DEFAULTS.navLeaderboard,
     navStandings: data['nav.standings'] ?? DEFAULTS.navStandings,
     navSchedule: data['nav.schedule'] ?? DEFAULTS.navSchedule,
     navMedia: data['nav.media'] ?? DEFAULTS.navMedia,
