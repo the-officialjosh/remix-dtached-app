@@ -399,14 +399,14 @@ export default function EventManagement() {
                 <div className="space-y-3">
           {groupEvents.map((event, eventIdx) => {
             const Icon = typeIcons[event.eventType || 'TOURNAMENT'] || Trophy;
-            const borderColor = event.status === 'PUBLISHED' || event.status === 'IN_PROGRESS' ? 'border-l-green-500/60' : event.status === 'DRAFT' ? 'border-l-yellow-500/40' : event.status === 'CANCELLED' ? 'border-l-red-500/40' : 'border-l-zinc-600/40';
+            const statusTint = event.status === 'PUBLISHED' || event.status === 'IN_PROGRESS' ? 'bg-green-500/5' : event.status === 'DRAFT' ? 'bg-yellow-500/5' : event.status === 'CANCELLED' ? 'bg-red-500/5' : '';
             return (
             <motion.div
               key={event.id}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25, delay: eventIdx * 0.05 }}
-              className={cn("bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl overflow-hidden border-l-2 hover:shadow-lg hover:shadow-black/20 transition-shadow", borderColor)}
+              className={cn("bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl overflow-hidden hover:shadow-lg hover:shadow-black/20 transition-shadow", statusTint)}
             >
               {/* Event Header */}
               <button onClick={() => toggleExpand(event.id)} className="w-full flex items-center justify-between p-5 text-left hover:bg-zinc-800/30 transition-all">

@@ -369,7 +369,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   className={cn(
                     "w-full grid grid-cols-[40px_1fr_80px_50px_1fr_90px_70px_28px] gap-2 items-center px-5 py-2.5 text-left transition-all cursor-pointer relative",
                     isExpanded ? "bg-zinc-800/40" : "hover:bg-zinc-800/20",
-                    p.isVerified ? "border-l-2 border-l-green-500/60" : "border-l-2 border-l-yellow-500/60"
+                    p.isVerified ? "bg-green-500/5" : "bg-yellow-500/5"
                   )}
                 >
                   {/* Avatar */}

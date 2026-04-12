@@ -401,7 +401,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
           {!showProvForm && !provisionResult && !editingTeam && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {adminTeams.map((team: Team, i: number) => {
-                const statusColor = team.status === 'APPROVED' ? 'border-l-emerald-500' : team.status === 'REJECTED' ? 'border-l-red-500' : 'border-l-yellow-500';
+                const statusBg = team.status === 'APPROVED' ? 'bg-emerald-500/5' : team.status === 'REJECTED' ? 'bg-red-500/5' : 'bg-yellow-500/5';
                 return (
                 <motion.div
                   key={team.id}
@@ -411,7 +411,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                   className={cn(
                     "relative bg-zinc-900/40 backdrop-blur-sm rounded-2xl border border-zinc-800/50 overflow-hidden group",
                     "hover:border-zinc-700/60 hover:shadow-xl hover:shadow-black/20 transition-all duration-300",
-                    "border-l-[3px]", statusColor
+                    statusBg
                   )}
                 >
                   <div className="p-5 space-y-3">
