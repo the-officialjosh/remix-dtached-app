@@ -49,7 +49,7 @@ public class EmailService {
                 "welcome", "email-confirmation", "password-reset",
                 "password-changed", "team-provisioning", "team-interest-received",
                 "event-confirmation", "admin-reply", "admin-digest",
-                "free-agent-reminder"
+                "free-agent-reminder", "player-registration-notice"
         };
         for (String name : templateNames) {
             try {
@@ -275,6 +275,16 @@ public class EmailService {
         vars.put("first_name", firstName != null ? firstName : "there");
         vars.put("dashboard_url", frontendUrl + "/dashboard");
         send(to, "Join a Team on Dtached", render("free-agent-reminder", vars));
+    }
+
+    /** Notify a player that their event registration was processed by an admin. */
+    public void sendPlayerRegistrationNotice(String email, String firstName, String eventName, boolean hasTeam) {
+        Map<String, String> vars = new HashMap<>();
+        vars.put("first_name", firstName != null ? firstName : "there");
+        vars.put("event_name", eventName != null ? eventName : "the event");
+        vars.put("hasTeam", hasTeam ? "true" : "");
+        vars.put("dashboard_url", frontendUrl + "/dashboard");
+        send(email, "Your Event Registration on Dtached", render("player-registration-notice", vars));
     }
 
     public void sendAdminDigest(String to, Map<String, String> digestVars) {

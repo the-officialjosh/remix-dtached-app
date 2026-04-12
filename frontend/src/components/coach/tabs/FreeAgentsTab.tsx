@@ -1,6 +1,6 @@
 import type { Team, FreeAgent } from '../../../types';
 import React, { useState, useEffect } from 'react';
-import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, Hash, UserPlus, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { API_URL as API } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -21,51 +21,6 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
   const { token } = useAuth();
-
-  // --- Add by Player Tag ---
-  const [tagInput, setTagInput] = useState('');
-  const [tagLooking, setTagLooking] = useState(false);
-  const [tagPlayer, setTagPlayer] = useState<any>(null);
-  const [tagError, setTagError] = useState('');
-  const [tagSending, setTagSending] = useState(false);
-  const [tagSent, setTagSent] = useState(false);
-
-  const lookupByTag = async () => {
-    if (!tagInput.trim()) return;
-    setTagLooking(true);
-    setTagError('');
-    setTagPlayer(null);
-    setTagSent(false);
-    try {
-      const res = await fetch(`${API}/players/by-tag/${encodeURIComponent(tagInput.trim().toUpperCase())}`);
-      if (!res.ok) {
-        throw new Error('Player not found');
-      }
-      setTagPlayer(await res.json());
-    } catch {
-      setTagError('No player found with that tag.');
-    }
-    setTagLooking(false);
-  };
-
-  const sendRequestByTag = async () => {
-    if (!tagPlayer?.id || !token || !team?.id) return;
-    setTagSending(true);
-    try {
-      const res = await fetch(`${API}/team-requests/${tagPlayer.id}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Failed to send request');
-      }
-      setTagSent(true);
-    } catch (err: unknown) {
-      setTagError(err instanceof Error ? err.message : 'Failed to send request');
-    }
-    setTagSending(false);
-  };
 
   const searchAgents = async () => {
     setLoading(true);
@@ -133,71 +88,6 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
           <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Free Agent Market</h3>
           <p className="text-sm text-zinc-400 mt-1">Discover unassigned, eligible players actively looking for teams.</p>
         </div>
-      </div>
-
-      {/* Recruit by Player Tag */}
-      <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-6 space-y-4">
-        <div className="flex items-center gap-2 mb-1">
-          <Hash className="w-4 h-4 text-yellow-500" />
-          <h4 className="text-sm font-black text-white uppercase tracking-wider">Recruit by Player Tag</h4>
-        </div>
-        <p className="text-xs text-zinc-500">Enter a player's unique tag to look them up and send a team request directly.</p>
-
-        <div className="flex gap-3">
-          <input
-            placeholder="e.g. DTA-7F3K"
-            className="flex-1 bg-zinc-900 border border-zinc-700 px-4 py-2.5 rounded-xl text-sm text-white font-mono uppercase tracking-widest placeholder:text-zinc-600 focus:outline-none focus:border-yellow-500/50"
-            value={tagInput}
-            onChange={e => setTagInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && lookupByTag()}
-          />
-          <button
-            onClick={lookupByTag}
-            disabled={tagLooking || !tagInput.trim()}
-            className="px-5 py-2.5 bg-yellow-500 text-black font-black text-xs uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 flex items-center gap-2"
-          >
-            <Search className="w-3.5 h-3.5" />
-            {tagLooking ? 'Looking...' : 'Look Up'}
-          </button>
-        </div>
-
-        {tagError && (
-          <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400">
-            <AlertCircle className="w-4 h-4 shrink-0" /> {tagError}
-          </div>
-        )}
-
-        {tagPlayer && (
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
-                {tagPlayer.photoUrl ? (
-                  <img src={tagPlayer.photoUrl} alt="P" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="font-bold text-zinc-500">{tagPlayer.firstName?.[0]}{tagPlayer.lastName?.[0]}</span>
-                )}
-              </div>
-              <div>
-                <p className="font-bold text-white">{tagPlayer.firstName} {tagPlayer.lastName}</p>
-                <div className="flex gap-2 mt-1">
-                  <span className="text-[10px] font-bold text-yellow-500 uppercase">{tagPlayer.position}</span>
-                  {tagPlayer.city && <span className="text-[10px] text-zinc-500">{tagPlayer.city}</span>}
-                </div>
-              </div>
-            </div>
-            {tagSent ? (
-              <span className="text-xs font-bold text-green-400 bg-green-500/10 border border-green-500/20 px-3 py-2 rounded-xl">Request Sent ✓</span>
-            ) : (
-              <button
-                onClick={sendRequestByTag}
-                disabled={tagSending || isLocked}
-                className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-black text-xs uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50"
-              >
-                <UserPlus className="w-3.5 h-3.5" /> {tagSending ? 'Sending...' : 'Send Request'}
-              </button>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Free Agent Search */}

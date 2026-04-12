@@ -5,7 +5,6 @@ import { API_URL, fetchTournamentData } from './lib/api';
 
 // --- Auth ---
 import { AuthProvider, useAuth } from './lib/AuthContext';
-import { cn } from './lib/utils';
 import { ThemeProvider } from './lib/ThemeContext';
 
 // --- Layout ---
@@ -242,10 +241,13 @@ function AppContent() {
 
   return (
     <OnboardingProvider userId={user?.userId} userRole={user?.role ?? undefined}>
-    <div className={cn(
-      "min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-zinc-950",
-      isImpersonating && "ring-2 ring-yellow-500/30 ring-inset"
-    )}>
+    <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-zinc-950">
+      {isImpersonating && (
+        <div
+          className="fixed inset-0 z-[9999] pointer-events-none"
+          style={{ boxShadow: 'inset 0 0 40px rgba(234,179,8,0.25), inset 0 0 80px rgba(234,179,8,0.1)' }}
+        />
+      )}
       <LanguagePicker />
       <Header
         activeTab={activeTab}

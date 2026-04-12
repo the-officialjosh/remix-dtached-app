@@ -194,6 +194,11 @@ export default function EventManagement() {
   const updatePlayerRegStatus = async (regId: number, status: string, eventId: number) => {
     await api.events.updatePlayerRegistrationStatus(regId, { status });
     fetchEventDetail(eventId);
+    if (status === 'APPROVED') {
+      showToast('Registration approved — notification email sent to player');
+    } else if (status === 'REJECTED') {
+      showToast('Registration rejected — notification email sent to player');
+    }
   };
 
   const addPackage = async (eventId: number) => {

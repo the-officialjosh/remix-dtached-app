@@ -11,10 +11,12 @@ import UsersManagement from '../admin/UsersManagement';
 import RevenuePanel from '../admin/RevenuePanel';
 import EventManagement from '../admin/EventManagement';
 import AdminSettings from '../admin/AdminSettings';
+import AdminProfileTab from '../admin/AdminProfileTab';
+import AuditLogPanel from '../admin/AuditLogPanel';
 import OverviewDashboard from '../admin/OverviewDashboard';
 import SupportInbox from '../admin/SupportInbox';
 import {
-  Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap,
+  Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
@@ -24,7 +26,7 @@ import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
-type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'revenue' | 'users' | 'support' | 'settings';
+type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'revenue' | 'users' | 'support' | 'settings' | 'profile' | 'audit';
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -108,6 +110,8 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
         { key: 'users', label: t('admin.users'), icon: Users },
         { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
         { key: 'settings', label: t('admin.settings'), icon: Settings },
+        { key: 'profile', label: t('admin.profile'), icon: User },
+        { key: 'audit', label: t('admin.audit_log'), icon: ScrollText },
       ],
     },
   ];
@@ -322,6 +326,8 @@ export default function AdminPage({
             {currentTab === 'users' && <UsersManagement />}
             {currentTab === 'support' && <SupportInbox />}
             {currentTab === 'settings' && <AdminSettings />}
+            {currentTab === 'profile' && <AdminProfileTab />}
+            {currentTab === 'audit' && <AuditLogPanel />}
           </div>
         )}
       </div>

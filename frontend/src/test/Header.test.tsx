@@ -112,7 +112,7 @@ describe('Header', () => {
 
     render(<Header {...defaultProps} />);
     expect(screen.queryByText('nav.media')).toBeNull();
-    expect(screen.getAllByText('nav.leaderboard').length).toBeGreaterThan(0);
+    expect(screen.queryByText('nav.leaderboard')).toBeNull(); // navLeaderboard defaults to false
   });
 
   it('should navigate home when logo clicked', () => {
