@@ -228,4 +228,21 @@ public class PaymentController {
     public ResponseEntity<Map<String, Object>> getRevenueSummary() {
         return ResponseEntity.ok(paymentService.getRevenueSummary());
     }
+
+    /**
+     * Admin: refund a completed payment via Stripe.
+     */
+    @PostMapping("/admin/{paymentId}/refund")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> refundPayment(@PathVariable Long paymentId, Authentication auth) {
+        try {
+            Map<String, String> result = paymentService.refundPayment(paymentId, auth.getName());
+            return ResponseEntity.ok(result);
+        } catch (StripeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("error", "Stripe refund failed: " + e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
 }
