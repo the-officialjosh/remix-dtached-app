@@ -234,58 +234,77 @@ export default function PlayerDashboard() {
       </AnimatePresence>
 
       {/* ─── Player Header ─────────────────────────────────────────────────── */}
-      <div data-tour="player-header" className="flex items-center gap-3 md:gap-4 bg-zinc-900 p-3 md:p-6 rounded-3xl border border-zinc-800">
-        <div className="w-10 h-10 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/20 shrink-0">
-          {user?.photoUrl || player.photoUrl ? (
-            <img src={user?.photoUrl || player.photoUrl} className="w-full h-full object-cover" alt="Profile" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-yellow-500 font-black text-sm md:text-lg">
-              {player.firstName?.[0]}{player.lastName?.[0]}
+      <div data-tour="player-header" className="relative overflow-hidden bg-zinc-900 p-4 md:p-6 rounded-3xl border border-zinc-800">
+        {/* Subtle ambient glow behind avatar */}
+        <div className="absolute top-1/2 left-6 -translate-y-1/2 w-24 h-24 rounded-full blur-[40px] opacity-8 bg-yellow-500 pointer-events-none" />
+
+        <div className="relative flex items-center gap-4 md:gap-5">
+          {/* Avatar — larger, with accent ring */}
+          <div className="relative shrink-0">
+            <div className="w-12 h-12 md:w-16 md:h-16 rounded-2xl bg-zinc-800 overflow-hidden border-2 border-yellow-500/25 shadow-[0_0_20px_rgba(234,179,8,0.06)]">
+              {user?.photoUrl || player.photoUrl ? (
+                <img src={user?.photoUrl || player.photoUrl} className="w-full h-full object-cover" alt="Profile" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-900 text-yellow-500 font-black text-base md:text-xl">
+                  {player.firstName?.[0]}{player.lastName?.[0]}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-lg md:text-2xl font-black text-white tracking-tighter italic uppercase truncate">
-            {player.name || `${player.firstName} ${player.lastName}`}
-          </h2>
-          <div className="flex items-center gap-1.5 md:gap-2 mt-0.5 md:mt-1">
-            <button
-              onClick={(e) => {
-                const tag = player.playerTag || 'NO-TAG';
-                navigator.clipboard.writeText(tag);
-                const btn = e.currentTarget;
-                btn.classList.add('ring-2', 'ring-green-500');
-                setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
-              }}
-              title="Copy Player Tag"
-              className="group flex items-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2 py-0.5 rounded-lg transition-colors"
-            >
-              <Hash className="w-3 h-3 text-yellow-500" />
-              <span className="text-[9px] md:text-[10px] font-mono font-bold uppercase tracking-wider">
-                {player.playerTag || 'NO-TAG'}
-              </span>
-            </button>
-            <span className={cn(
-              'text-[9px] md:text-[10px] px-2 py-0.5 rounded-lg font-black uppercase tracking-wider flex items-center gap-1',
-              player.teamName ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400'
-            )}>
-              {player.teamName && teamDetails?.logo ? (
-                <img src={teamDetails.logo} alt="" className="w-3 h-3 rounded-sm object-cover" referrerPolicy="no-referrer" />
-              ) : null}
-              {player.teamName ? t('player.on_team') : t('player.free_agent')}
+          </div>
+
+          {/* Name + meta */}
+          <div className="flex-1 min-w-0">
+            <h2 className="text-xl md:text-2xl font-black text-white tracking-tighter italic uppercase truncate leading-none">
+              {player.name || `${player.firstName} ${player.lastName}`}
+            </h2>
+            <div className="flex items-center gap-2 mt-2">
+              {/* Player tag — ID badge style */}
+              <button
+                onClick={(e) => {
+                  const tag = player.playerTag || 'NO-TAG';
+                  navigator.clipboard.writeText(tag);
+                  const btn = e.currentTarget;
+                  btn.classList.add('ring-2', 'ring-green-500');
+                  setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
+                }}
+                title="Copy Player Tag"
+                className="group flex items-center gap-1.5 bg-black/40 border border-zinc-700/40 hover:border-yellow-500/30 text-zinc-300 px-2.5 py-1 rounded-lg transition-all duration-200"
+              >
+                <Hash className="w-3 h-3 text-yellow-500" />
+                <span className="text-[9px] md:text-[10px] font-mono font-black uppercase tracking-[0.15em]">
+                  {player.playerTag || 'NO-TAG'}
+                </span>
+              </button>
+
+              {/* Team / Free Agent indicator */}
+              <div className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[9px] md:text-[10px] font-black uppercase tracking-wider',
+                player.teamName
+                  ? 'bg-blue-500/8 border-blue-500/15 text-blue-400'
+                  : 'bg-orange-500/8 border-orange-500/15 text-orange-400'
+              )}>
+                {player.teamName && teamDetails?.logo ? (
+                  <img src={teamDetails.logo} alt="" className="w-3.5 h-3.5 rounded-sm object-cover" referrerPolicy="no-referrer" />
+                ) : !player.teamName ? (
+                  <Shield className="w-3 h-3" />
+                ) : null}
+                {player.teamName ? t('player.on_team') : t('player.free_agent')}
+              </div>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div data-tour="player-team-switcher" className="hidden md:block">
+              <TeamSwitcher
+                selectedTeamId={selectedTeamId}
+                onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
+              />
+            </div>
+            <span data-tour="player-notifications">
+              <NotificationBell />
             </span>
           </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <div data-tour="player-team-switcher" className="hidden md:block">
-            <TeamSwitcher
-              selectedTeamId={selectedTeamId}
-              onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
-            />
-          </div>
-          <span data-tour="player-notifications">
-            <NotificationBell />
-          </span>
         </div>
       </div>
 
