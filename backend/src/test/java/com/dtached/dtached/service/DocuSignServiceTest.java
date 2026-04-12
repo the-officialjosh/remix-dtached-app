@@ -189,6 +189,39 @@ class DocuSignServiceTest {
     }
 
     @Test
+    void handleWebhook_updatesPlayerToExpired() {
+        String envelopeId = "env-expired";
+        String payload = "{\"event\":\"envelope-completed\",\"data\":{\"envelopeId\":\"" + envelopeId + "\",\"envelopeSummary\":{\"status\":\"expired\"}}}";
+        String hmac = computeHmac(payload, "test-secret");
+
+        Player player = Player.builder().id(5L).firstName("Test").lastName("Player")
+                .waiverEnvelopeId(envelopeId).waiverStatus("SENT").build();
+        when(playerRepository.findByWaiverEnvelopeId(envelopeId)).thenReturn(Optional.of(player));
+        when(playerRepository.save(any(Player.class))).thenReturn(player);
+
+        docuSignService.handleWebhook(payload, hmac);
+
+        assertEquals("EXPIRED", player.getWaiverStatus());
+        verify(playerRepository).save(player);
+    }
+
+    @Test
+    void handleWebhook_shouldSkipAlreadyExpiredPlayer() {
+        String envelopeId = "env-idempotent-expired";
+        String payload = "{\"event\":\"envelope-completed\",\"data\":{\"envelopeId\":\"" + envelopeId + "\",\"envelopeSummary\":{\"status\":\"expired\"}}}";
+        String hmac = computeHmac(payload, "test-secret");
+
+        Player player = Player.builder().id(12L).firstName("Test").lastName("Player")
+                .waiverEnvelopeId(envelopeId).waiverStatus("EXPIRED").build();
+        when(playerRepository.findByWaiverEnvelopeId(envelopeId)).thenReturn(Optional.of(player));
+
+        docuSignService.handleWebhook(payload, hmac);
+
+        assertEquals("EXPIRED", player.getWaiverStatus());
+        verify(playerRepository, never()).save(any());
+    }
+
+    @Test
     void createEnvelopeAndGetSigningUrl_throwsWhenPlayerHasNoUser() {
         // Configure DocuSign as "active" so it doesn't fail the isConfigured() check
         ReflectionTestUtils.setField(docuSignService, "integrationKey", "real-key-123");

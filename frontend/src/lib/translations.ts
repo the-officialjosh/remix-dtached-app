@@ -1179,6 +1179,11 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.settings.flag_name': { fr: 'Nom', en: 'Flag' },
   'admin.settings.flag_status': { fr: 'Statut', en: 'Status' },
   'admin.settings.no_flags': { fr: 'Aucun indicateur configuré.', en: 'No flags configured.' },
+  'admin.settings.tab_profile': { fr: 'Profil', en: 'Profile' },
+  'admin.settings.tab_config': { fr: 'Configuration', en: 'Configuration' },
+  'admin.settings.tab_audit': { fr: 'Journal d\'Audit', en: 'Audit Log' },
+  'admin.settings.profile_desc': { fr: 'Votre compte admin et sécurité', en: 'Your admin account and security' },
+  'admin.settings.config_desc': { fr: 'Paramètres de la plateforme, fonctionnalités et intégrations', en: 'Platform settings, features, and integrations' },
 
   // ─── Admin: Navigation Groups ───
   'admin.nav.operations': { fr: 'Opérations', en: 'Operations' },

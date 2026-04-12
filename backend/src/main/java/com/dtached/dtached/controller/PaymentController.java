@@ -234,9 +234,16 @@ public class PaymentController {
      */
     @PostMapping("/admin/{paymentId}/refund")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> refundPayment(@PathVariable Long paymentId, Authentication auth) {
+    public ResponseEntity<?> refundPayment(
+            @PathVariable Long paymentId,
+            @RequestBody(required = false) Map<String, Object> body,
+            Authentication auth) {
         try {
-            Map<String, String> result = paymentService.refundPayment(paymentId, auth.getName());
+            Long amountCents = null;
+            if (body != null && body.get("amountCents") != null) {
+                amountCents = ((Number) body.get("amountCents")).longValue();
+            }
+            Map<String, String> result = paymentService.refundPayment(paymentId, auth.getName(), amountCents);
             return ResponseEntity.ok(result);
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)

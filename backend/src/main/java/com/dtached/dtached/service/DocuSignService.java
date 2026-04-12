@@ -210,6 +210,10 @@ public class DocuSignService {
                     log.info("DocuSign webhook: envelope {} already DECLINED, skipping", envelopeId);
                     return;
                 }
+                if ("expired".equalsIgnoreCase(status) && "EXPIRED".equals(player.getWaiverStatus())) {
+                    log.info("DocuSign webhook: envelope {} already EXPIRED, skipping", envelopeId);
+                    return;
+                }
 
                 if ("completed".equalsIgnoreCase(status)) {
                     player.setWaiverStatus("SIGNED");
@@ -223,6 +227,10 @@ public class DocuSignService {
                 } else if ("voided".equalsIgnoreCase(status)) {
                     player.setWaiverStatus("VOIDED");
                     log.info("DocuSign waiver VOIDED for player {} (envelope {})",
+                            player.getId(), envelopeId);
+                } else if ("expired".equalsIgnoreCase(status)) {
+                    player.setWaiverStatus("EXPIRED");
+                    log.info("DocuSign waiver EXPIRED for player {} (envelope {})",
                             player.getId(), envelopeId);
                 }
                 playerRepository.save(player);

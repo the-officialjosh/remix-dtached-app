@@ -6,6 +6,8 @@ import com.dtached.dtached.repository.*;
 import com.stripe.Stripe;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Charge;
+import com.stripe.model.Dispute;
 import com.stripe.model.Event;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
@@ -36,6 +38,7 @@ public class PaymentService {
     private final EventRegistrationRepository registrationRepository;
     private final EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
     private final com.dtached.dtached.repository.EventPackageRepository packageRepository;
+    private final AuditService auditService;
 
     @Value("${stripe.secret-key:sk_test_placeholder}")
     private String stripeSecretKey;
@@ -544,12 +547,29 @@ public class PaymentService {
             throw new RuntimeException("Invalid webhook payload");
         }
 
-        if ("checkout.session.completed".equals(event.getType())) {
-            Session session = (Session) event.getDataObjectDeserializer()
-                    .getObject().orElse(null);
-            if (session != null) {
-                handleCheckoutComplete(session);
+        switch (event.getType()) {
+            case "checkout.session.completed" -> {
+                Session session = (Session) event.getDataObjectDeserializer()
+                        .getObject().orElse(null);
+                if (session != null) {
+                    handleCheckoutComplete(session);
+                }
             }
+            case "charge.refunded" -> {
+                Charge charge = (Charge) event.getDataObjectDeserializer()
+                        .getObject().orElse(null);
+                if (charge != null) {
+                    handleChargeRefunded(charge);
+                }
+            }
+            case "charge.dispute.created" -> {
+                Dispute dispute = (Dispute) event.getDataObjectDeserializer()
+                        .getObject().orElse(null);
+                if (dispute != null) {
+                    handleDisputeCreated(dispute);
+                }
+            }
+            default -> log.debug("Unhandled Stripe event type: {}", event.getType());
         }
     }
 
@@ -583,6 +603,43 @@ public class PaymentService {
         }
 
         log.info("Fulfilled {} payment(s) for session {}", payments.size(), session.getId());
+    }
+
+    private void handleChargeRefunded(Charge charge) {
+        String paymentIntentId = charge.getPaymentIntent();
+        if (paymentIntentId == null) {
+            log.warn("charge.refunded event has no payment intent ID");
+            return;
+        }
+        paymentRepository.findByStripePaymentIntentId(paymentIntentId).ifPresentOrElse(payment -> {
+            boolean fullyRefunded = Boolean.TRUE.equals(charge.getRefunded());
+            if (fullyRefunded) {
+                payment.setStatus("REFUNDED");
+            } else if (!"REFUNDED".equals(payment.getStatus())) {
+                payment.setStatus("PARTIALLY_REFUNDED");
+            }
+            paymentRepository.save(payment);
+            log.info("Payment {} status updated to {} via charge.refunded webhook", payment.getId(), payment.getStatus());
+        }, () -> log.warn("No payment found for payment intent: {} (charge.refunded)", paymentIntentId));
+    }
+
+    private void handleDisputeCreated(Dispute dispute) {
+        String paymentIntentId = dispute.getPaymentIntent();
+        if (paymentIntentId == null) {
+            log.warn("charge.dispute.created event has no payment intent ID");
+            return;
+        }
+        paymentRepository.findByStripePaymentIntentId(paymentIntentId).ifPresentOrElse(payment -> {
+            String previousStatus = payment.getStatus();
+            payment.setStatus("DISPUTED");
+            paymentRepository.save(payment);
+            auditService.logAction("PAYMENT", payment.getId(), "DISPUTE_CREATED", null,
+                    Map.of("previousStatus", previousStatus, "disputeId", dispute.getId(),
+                            "reason", dispute.getReason() != null ? dispute.getReason() : "unknown"),
+                    "Stripe dispute opened for payment #" + payment.getId() + " (PI: " + paymentIntentId + ")");
+            log.warn("Payment {} marked DISPUTED — dispute: {}, reason: {}",
+                    payment.getId(), dispute.getId(), dispute.getReason());
+        }, () -> log.warn("No payment found for payment intent: {} (charge.dispute.created)", paymentIntentId));
     }
 
     private void fulfillPlayerCard(Payment payment) {
@@ -659,9 +716,10 @@ public class PaymentService {
 
     /**
      * Refund a completed payment via Stripe (admin only).
+     * @param amountCents if provided, issues a partial refund for that amount; otherwise full refund.
      */
     @Transactional
-    public Map<String, String> refundPayment(Long paymentId, String adminEmail) throws com.stripe.exception.StripeException {
+    public Map<String, String> refundPayment(Long paymentId, String adminEmail, Long amountCents) throws com.stripe.exception.StripeException {
         if (!isStripeConfigured()) {
             throw new IllegalStateException("Payments not configured");
         }
@@ -673,15 +731,29 @@ public class PaymentService {
         if (payment.getStripePaymentIntentId() == null || payment.getStripePaymentIntentId().isBlank()) {
             throw new IllegalStateException("No Stripe payment intent found for this payment");
         }
-        com.stripe.model.Refund refund = com.stripe.model.Refund.create(
-            com.stripe.param.RefundCreateParams.builder()
-                .setPaymentIntent(payment.getStripePaymentIntentId())
-                .build()
-        );
-        payment.setStatus("REFUNDED");
+        if (amountCents != null && amountCents > payment.getAmountCents()) {
+            throw new IllegalStateException("Refund amount exceeds payment amount");
+        }
+
+        var paramsBuilder = com.stripe.param.RefundCreateParams.builder()
+                .setPaymentIntent(payment.getStripePaymentIntentId());
+        if (amountCents != null) {
+            paramsBuilder.setAmount(amountCents);
+        }
+        com.stripe.model.Refund refund = com.stripe.model.Refund.create(paramsBuilder.build());
+
+        boolean isPartial = amountCents != null && amountCents < payment.getAmountCents();
+        payment.setStatus(isPartial ? "PARTIALLY_REFUNDED" : "REFUNDED");
         paymentRepository.save(payment);
-        log.info("Payment {} refunded by admin {} — Stripe refund: {}", paymentId, adminEmail, refund.getId());
-        return Map.of("message", "Payment refunded successfully", "refundId", refund.getId(), "amount", String.valueOf(payment.getAmountCents()));
+
+        long refundedAmount = amountCents != null ? amountCents : payment.getAmountCents();
+        log.info("Payment {} {}refunded ({}¢) by admin {} — Stripe refund: {}",
+                paymentId, isPartial ? "partially " : "", refundedAmount, adminEmail, refund.getId());
+        return Map.of(
+                "message", isPartial ? "Partial refund issued" : "Payment refunded successfully",
+                "refundId", refund.getId(),
+                "amount", String.valueOf(refundedAmount)
+        );
     }
 
     /**
