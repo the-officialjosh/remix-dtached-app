@@ -42,6 +42,7 @@ export interface Player {
   bio?: string;
   schoolClub?: string;
   openToOffers?: boolean;
+  freeAgentVisible?: boolean;
   firstName?: string;
   lastName?: string;
   divisionName?: string;

@@ -101,6 +101,10 @@ public class Player {
     @Builder.Default
     private Boolean openToOffers = false;
 
+    @Column(name = "free_agent_visible", nullable = false)
+    @Builder.Default
+    private Boolean freeAgentVisible = false;
+
     @Column(name = "emergency_contact")
     private String emergencyContact;
 

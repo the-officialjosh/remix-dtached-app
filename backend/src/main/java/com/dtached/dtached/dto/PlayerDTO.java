@@ -30,4 +30,5 @@ public class PlayerDTO {
     private String videoUrl;
     private String divisionName;
     private String waiverStatus;
+    private Boolean freeAgentVisible;
 }

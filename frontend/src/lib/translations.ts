@@ -1381,12 +1381,8 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'onboarding.coach.overview_desc': { fr: 'Vos stats d\'équipe en un coup d\'œil : effectif, demandes, staff et événements.', en: 'Your team stats at a glance: roster, pending joins, staff, and events.' },
   'onboarding.coach.teaminfo_title': { fr: 'Info Équipe & Invitations', en: 'Team Info & Invites' },
   'onboarding.coach.teaminfo_desc': { fr: 'Votre tag d\'équipe, divisions actives et lien vers les codes d\'invitation pour recruter des joueurs.', en: 'Your team tag, active divisions, and link to invite codes for recruiting players.' },
-  'onboarding.coach.alerts_title': { fr: 'Alertes', en: 'Alerts' },
-  'onboarding.coach.alerts_desc': { fr: 'Actions requises — demandes en attente, joueurs non vérifiés, soldes impayés.', en: 'Actions needed — pending requests, unverified players, outstanding balances.' },
-  'onboarding.coach.rosterintel_title': { fr: 'Intelligence Effectif', en: 'Roster Intelligence' },
-  'onboarding.coach.rosterintel_desc': { fr: 'Répartition par poste, taux de vérification et status de l\'effectif par division.', en: 'Position breakdown, verification rates, and roster health by division.' },
-  'onboarding.coach.quickactions_title': { fr: 'Actions Rapides', en: 'Quick Actions' },
-  'onboarding.coach.quickactions_desc': { fr: 'Raccourcis vers l\'effectif, les agents libres, les événements, paiements et le profil.', en: 'Shortcuts to roster, free agents, events, payments, and team profile.' },
+  'onboarding.coach.checklist_title': { fr: 'Liste d\'Actions', en: 'Action Checklist' },
+  'onboarding.coach.checklist_desc': { fr: 'Vos tâches de configuration : inviter des joueurs, inscrire aux événements, configurer les divisions et compléter le profil.', en: 'Your setup tasks: invite players, register for events, set up divisions, and complete your team profile.' },
   'onboarding.coach.more_title': { fr: 'Plus de Fonctionnalités', en: 'More Features' },
   'onboarding.coach.more_desc': { fr: 'Accédez aux divisions, demandes, paiements et paramètres depuis ce menu.', en: 'Access divisions, requests, payments, and settings from this menu.' },
   'onboarding.coach.team_title': { fr: 'Info Équipe', en: 'Team Info' },
@@ -1462,5 +1458,18 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'event.field.entry_fee': { fr: "Frais d'inscription ($)", en: 'Entry Fee ($)' },
   'event.field.description': { fr: 'Description', en: 'Description' },
   'event.field.description_fr': { fr: 'Description (francais)', en: 'Description (French)' },
+
+  // ─── Free Agent Visibility ───
+  'player.fa_visibility': { fr: 'Visible aux entraîneurs', en: 'Visible to coaches' },
+  'player.fa_visibility_desc': { fr: 'Quand activé, les entraîneurs peuvent vous trouver sur le marché des agents libres et exprimer leur intérêt.', en: 'When on, coaches can find you in the free agent market and send interest.' },
+  'player.fa_visibility_on': { fr: 'Visible', en: 'Visible' },
+  'player.fa_visibility_off': { fr: 'Masqué', en: 'Hidden' },
+  'player.fa_prompt_title': { fr: 'Voulez-vous que les entraîneurs puissent vous trouver?', en: 'Do you want coaches to be able to find you?' },
+  'player.fa_prompt_desc': { fr: 'Activez la visibilité pour apparaître sur le marché des agents libres. Vous pouvez changer cela à tout moment dans vos paramètres.', en: 'Turn on visibility to appear in the free agent market. You can change this anytime in your settings.' },
+  'player.fa_prompt_yes': { fr: 'Oui, me rendre visible', en: 'Yes, make me visible' },
+  'player.fa_prompt_no': { fr: 'Non merci', en: 'No thanks' },
+  'coach.freeagents.page_info': { fr: 'Page {current} sur {total}', en: 'Page {current} of {total}' },
+  'coach.freeagents.previous': { fr: 'Précédent', en: 'Previous' },
+  'coach.freeagents.next': { fr: 'Suivant', en: 'Next' },
 
 };

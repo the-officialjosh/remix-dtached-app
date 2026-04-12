@@ -62,11 +62,9 @@ export const PLAYER_FREE_AGENT_STEPS: TourStep[] = [
   {
     id: 'pfa-settings',
     targetSelector: '[data-tour="player-settings"]',
-    mobileSelector: '[data-tour="mobile-tab-settings"]',
     titleKey: 'onboarding.player_fa.settings_title',
     descriptionKey: 'onboarding.player_fa.settings_desc',
     placement: 'right',
-    mobilePlacement: 'top',
   },
 ];
 
@@ -117,11 +115,9 @@ export const PLAYER_TEAM_STEPS: TourStep[] = [
   {
     id: 'pt-settings',
     targetSelector: '[data-tour="player-settings"]',
-    mobileSelector: '[data-tour="mobile-tab-settings"]',
     titleKey: 'onboarding.player_team.settings_title',
     descriptionKey: 'onboarding.player_team.settings_desc',
     placement: 'right',
-    mobilePlacement: 'top',
   },
 ];
 
@@ -142,21 +138,13 @@ export const COACH_STEPS: TourStep[] = [
     descriptionKey: 'onboarding.coach.teaminfo_desc',
     placement: 'bottom',
   },
-  // 3  Roster intelligence
+  // 3  Action checklist — setup tasks for the coach
   {
-    id: 'coach-rosterintel',
-    targetSelector: '[data-tour="coach-rosterintel"]',
-    titleKey: 'onboarding.coach.rosterintel_title',
-    descriptionKey: 'onboarding.coach.rosterintel_desc',
-    placement: 'top',
-  },
-  // 5  Quick actions
-  {
-    id: 'coach-quickactions',
-    targetSelector: '[data-tour="coach-quickactions"]',
-    titleKey: 'onboarding.coach.quickactions_title',
-    descriptionKey: 'onboarding.coach.quickactions_desc',
-    placement: 'top',
+    id: 'coach-checklist',
+    targetSelector: '[data-tour="coach-action-checklist"]',
+    titleKey: 'onboarding.coach.checklist_title',
+    descriptionKey: 'onboarding.coach.checklist_desc',
+    placement: 'bottom',
   },
   // 6  Roster nav — desktop sidebar / mobile tab bar
   {

@@ -48,7 +48,8 @@ public class EmailService {
         String[] templateNames = {
                 "welcome", "email-confirmation", "password-reset",
                 "password-changed", "team-provisioning", "team-interest-received",
-                "event-confirmation", "admin-reply", "admin-digest"
+                "event-confirmation", "admin-reply", "admin-digest",
+                "free-agent-reminder"
         };
         for (String name : templateNames) {
             try {
@@ -266,6 +267,14 @@ public class EmailService {
         vars.put("dashboard_url", frontendUrl);
         send(to, "Re: " + (originalSubject != null ? originalSubject : "Your Dtached Inquiry") + " — Dtached Support",
                 render("admin-reply", vars));
+    }
+
+    /** Reminder for teamless players to turn on visibility or use an invite code. */
+    public void sendFreeAgentReminder(String to, String firstName) {
+        Map<String, String> vars = new HashMap<>();
+        vars.put("first_name", firstName != null ? firstName : "there");
+        vars.put("dashboard_url", frontendUrl + "/dashboard");
+        send(to, "Join a Team on Dtached", render("free-agent-reminder", vars));
     }
 
     public void sendAdminDigest(String to, Map<String, String> digestVars) {
