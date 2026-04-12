@@ -124,14 +124,16 @@ public class InviteService {
         var divByPlayer = teamDivisionRepository.findByPlayerInviteCode(upperCode);
         if (divByPlayer.isPresent()) {
             TeamDivision div = divByPlayer.get();
-            if (div.getPlayerCodeMaxUses() != null && div.getPlayerCodeUseCount() >= div.getPlayerCodeMaxUses()) {
-                throw new IllegalStateException("Invite code has reached maximum uses");
-            }
             validateAccountType(user, "PLAYER");
+            // Atomic max-uses check + increment (prevents race condition)
+            if (div.getPlayerCodeMaxUses() != null) {
+                int updated = teamDivisionRepository.incrementPlayerCodeUseCount(div.getId());
+                if (updated == 0) {
+                    throw new IllegalStateException("Invite code has reached maximum uses");
+                }
+            }
             Player player = membershipService.joinTeamAsPlayer(
                     user.getId(), div.getTeam().getId(), List.of(div.getId()));
-            div.setPlayerCodeUseCount(div.getPlayerCodeUseCount() + 1);
-            teamDivisionRepository.save(div);
             return buildResult(div.getTeam(), "PLAYER", player.getMembershipStatus(),
                     Map.of("playerId", player.getId(), "divisionName", div.getName()));
         }
@@ -140,14 +142,16 @@ public class InviteService {
         var divByCoach = teamDivisionRepository.findByCoachInviteCode(upperCode);
         if (divByCoach.isPresent()) {
             TeamDivision div = divByCoach.get();
-            if (div.getCoachCodeMaxUses() != null && div.getCoachCodeUseCount() >= div.getCoachCodeMaxUses()) {
-                throw new IllegalStateException("Invite code has reached maximum uses");
-            }
             validateAccountType(user, "COACH");
+            // Atomic max-uses check + increment (prevents race condition)
+            if (div.getCoachCodeMaxUses() != null) {
+                int updated = teamDivisionRepository.incrementCoachCodeUseCount(div.getId());
+                if (updated == 0) {
+                    throw new IllegalStateException("Invite code has reached maximum uses");
+                }
+            }
             TeamStaff staff = membershipService.joinTeamAsCoach(
                     user.getId(), div.getTeam().getId(), TeamStaffRole.ASSISTANT_COACH, List.of(div.getId()));
-            div.setCoachCodeUseCount(div.getCoachCodeUseCount() + 1);
-            teamDivisionRepository.save(div);
             return buildResult(div.getTeam(), "COACH", staff.getStatus(),
                     Map.of("teamStaffId", staff.getId(), "divisionName", div.getName()));
         }

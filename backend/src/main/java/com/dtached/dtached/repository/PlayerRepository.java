@@ -34,4 +34,5 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     // Efficient count queries for dashboard stats
     long countByIsVerifiedFalse();
     long countByStatus(String status);
+    List<Player> findByMembershipStatus(String membershipStatus);
 }

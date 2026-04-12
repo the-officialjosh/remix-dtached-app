@@ -577,7 +577,7 @@ public class PaymentService {
             switch (payment.getPaymentType()) {
                 case "PLAYER_CARD" -> fulfillPlayerCard(payment);
                 case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY" -> fulfillTeamEntry(payment);
-                case "PACKAGE_UPGRADE" -> fulfillPackageUpgrade(payment);
+                case "PACKAGE_UPGRADE" -> fulfillPackageUpgrade(payment, session.getMetadata());
                 default -> log.warn("Unknown payment type: {}", payment.getPaymentType());
             }
         }
@@ -630,34 +630,58 @@ public class PaymentService {
         }
     }
 
-    private void fulfillPackageUpgrade(Payment payment) {
+    private void fulfillPackageUpgrade(Payment payment, java.util.Map<String, String> sessionMetadata) {
         if (payment.getEventRegistrationId() == null) return;
 
         registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
-            // Find the new package ID from Stripe metadata (stored during checkout)
-            String newPkgIdStr = null;
-            if (payment.getStripePaymentIntentId() != null) {
-                // Try to get from payment description which contains package info
-                // Fallback: iterate packages to find the most expensive TEAM package for this event
-            }
+            // Use the exact package ID from Stripe session metadata (set during checkout)
+            String newPkgIdStr = sessionMetadata != null ? sessionMetadata.get("new_package_id") : null;
 
-            // Find the most expensive TEAM package for this event as the upgrade target
-            var teamPackages = packageRepository.findByEventIdAndScopeOrderBySortOrderAsc(
-                    reg.getEvent().getId(), "TEAM");
-            if (!teamPackages.isEmpty()) {
-                // Pick the most expensive package (the upgrade target)
-                var upgradePkg = teamPackages.stream()
-                        .max(java.util.Comparator.comparing(EventPackage::getPrice))
-                        .orElse(null);
-                if (upgradePkg != null) {
-                    reg.setSelectedPackage(upgradePkg);
+            if (newPkgIdStr != null) {
+                try {
+                    Long newPkgId = Long.parseLong(newPkgIdStr);
+                    packageRepository.findById(newPkgId).ifPresentOrElse(
+                            newPkg -> reg.setSelectedPackage(newPkg),
+                            () -> log.error("Package {} from metadata not found for payment {}", newPkgId, payment.getId())
+                    );
+                } catch (NumberFormatException e) {
+                    log.error("Invalid new_package_id '{}' in metadata for payment {}", newPkgIdStr, payment.getId());
                 }
+            } else {
+                log.warn("No new_package_id in session metadata for PACKAGE_UPGRADE payment {}; skipping upgrade", payment.getId());
             }
 
             registrationRepository.save(reg);
             log.info("Registration {} upgraded to package {} via PACKAGE_UPGRADE payment",
                     reg.getId(), reg.getSelectedPackage() != null ? reg.getSelectedPackage().getName() : "unknown");
         });
+    }
+
+    /**
+     * Refund a completed payment via Stripe (admin only).
+     */
+    @Transactional
+    public Map<String, String> refundPayment(Long paymentId, String adminEmail) throws com.stripe.exception.StripeException {
+        if (!isStripeConfigured()) {
+            throw new IllegalStateException("Payments not configured");
+        }
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new RuntimeException("Payment not found"));
+        if (!"COMPLETED".equals(payment.getStatus())) {
+            throw new IllegalStateException("Only completed payments can be refunded");
+        }
+        if (payment.getStripePaymentIntentId() == null || payment.getStripePaymentIntentId().isBlank()) {
+            throw new IllegalStateException("No Stripe payment intent found for this payment");
+        }
+        com.stripe.model.Refund refund = com.stripe.model.Refund.create(
+            com.stripe.param.RefundCreateParams.builder()
+                .setPaymentIntent(payment.getStripePaymentIntentId())
+                .build()
+        );
+        payment.setStatus("REFUNDED");
+        paymentRepository.save(payment);
+        log.info("Payment {} refunded by admin {} — Stripe refund: {}", paymentId, adminEmail, refund.getId());
+        return Map.of("message", "Payment refunded successfully", "refundId", refund.getId(), "amount", String.valueOf(payment.getAmountCents()));
     }
 
     /**

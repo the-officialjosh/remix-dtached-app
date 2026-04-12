@@ -179,7 +179,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/settings/features").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/payments/checkout/**").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/payments/my").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/payments/admin/**").hasRole("ADMIN");
+                    .requestMatchers(HttpMethod.GET, "/api/payments/admin/**").hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.POST, "/api/payments/admin/**").hasRole("ADMIN");
 
                 // Transfers
                 auth.requestMatchers(HttpMethod.POST, "/api/transfers").hasRole("PLAYER");

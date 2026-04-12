@@ -115,7 +115,13 @@ public class TeamOnboardingService {
                 "Provisioned team: " + team.getName() + " for coach: " + coachEmail);
 
         // Send email to coach with credentials (logs if mail disabled)
-        emailService.sendTeamProvisioningEmail(coachEmail, team.getName(), teamTag, coachTempPassword);
+        try {
+            emailService.sendTeamProvisioningEmail(coachEmail, team.getName(), teamTag, coachTempPassword);
+        } catch (Exception e) {
+            log.error("FAILED to send provisioning email to {} for team {}: {}", coachEmail, team.getName(), e.getMessage());
+            auditService.logAction("TEAMS", team.getId(), "EMAIL_FAILED", null, null,
+                    "Provisioning email failed for " + coachEmail + ": " + e.getMessage());
+        }
 
         // Also send in-app notification
         notificationService.send(coachUser.getId(), "TEAM_PROVISIONED",

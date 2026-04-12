@@ -106,12 +106,14 @@ class InviteServiceTest {
 
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
         when(teamDivisionRepository.findByPlayerInviteCode("DIV-ABC")).thenReturn(Optional.of(div));
+        when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(1);
         when(membershipService.joinTeamAsPlayer(5L, 1L, List.of(1L))).thenReturn(player);
 
         String result = inviteService.acceptInvite("player@test.com", "DIV-ABC");
 
         assertNotNull(result);
         verify(membershipService).joinTeamAsPlayer(5L, 1L, List.of(1L));
+        verify(teamDivisionRepository).incrementPlayerCodeUseCount(1L);
     }
 
     @Test

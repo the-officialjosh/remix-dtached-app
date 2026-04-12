@@ -7,12 +7,15 @@ import com.dtached.dtached.model.Player;
 import com.dtached.dtached.repository.PlayerRepository;
 import com.dtached.dtached.repository.PricingTierRepository;
 import com.dtached.dtached.service.AdminService;
+import com.dtached.dtached.service.AuditService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +26,7 @@ import java.util.Map;
 public class AdminPlayerController {
 
     private final AdminService adminService;
+    private final AuditService auditService;
     private final PlayerRepository playerRepository;
     private final PricingTierRepository pricingTierRepository;
     private final PlayerMapper playerMapper;
@@ -89,5 +93,42 @@ public class AdminPlayerController {
         }
         pricingTierRepository.save(tier);
         return ResponseEntity.ok(tier);
+    }
+
+    @PutMapping("/{playerId}/waiver-status")
+    public ResponseEntity<?> overrideWaiverStatus(
+            @PathVariable Long playerId,
+            @RequestBody Map<String, String> body,
+            Authentication auth) {
+        String newStatus = body.getOrDefault("status", "SIGNED");
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+
+        player.setWaiverStatus(newStatus);
+        if ("SIGNED".equals(newStatus)) {
+            player.setWaiverSignedAt(LocalDateTime.now());
+        }
+        playerRepository.save(player);
+
+        auditService.logAction("PLAYERS", playerId, "WAIVER_OVERRIDE", null, null,
+                "Admin " + auth.getName() + " set waiver status to " + newStatus);
+
+        return ResponseEntity.ok(Map.of("message", "Waiver status updated to " + newStatus));
+    }
+
+    @PutMapping("/{playerId}/verify")
+    public ResponseEntity<?> forceVerifyPlayer(
+            @PathVariable Long playerId,
+            Authentication auth) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+
+        player.setIsVerified(true);
+        playerRepository.save(player);
+
+        auditService.logAction("PLAYERS", playerId, "FORCE_VERIFY", null, null,
+                "Admin " + auth.getName() + " force-verified player " + player.getFirstName() + " " + player.getLastName());
+
+        return ResponseEntity.ok(Map.of("message", "Player verified"));
     }
 }
