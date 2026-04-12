@@ -356,6 +356,23 @@ export const translations: Record<string, { fr: string; en: string }> = {
   // ─── Revenue ───
   'revenue.player_card': { fr: 'Carte Joueur', en: 'Player Card' },
   'revenue.team_entry': { fr: 'Inscription Équipe', en: 'Team Entry' },
+  'revenue.player_cards_tab': { fr: 'Cartes Joueurs', en: 'Player Cards' },
+  'revenue.event_payments_tab': { fr: 'Paiements Événements', en: 'Event Payments' },
+  'revenue.event_payments': { fr: 'Paiements Événements', en: 'Event Payments' },
+  'revenue.registration_status': { fr: 'Statut d\'inscription', en: 'Registration Status' },
+  'revenue.team': { fr: 'Équipe', en: 'Team' },
+  'revenue.event': { fr: 'Événement', en: 'Event' },
+  'revenue.package': { fr: 'Forfait', en: 'Package' },
+  'revenue.amount': { fr: 'Montant', en: 'Amount' },
+  'revenue.payment_status': { fr: 'Statut du paiement', en: 'Payment Status' },
+  'revenue.paid': { fr: 'Payé', en: 'Paid' },
+  'revenue.pending': { fr: 'En attente', en: 'Pending' },
+  'revenue.overdue': { fr: 'En retard', en: 'Overdue' },
+  'revenue.payment_done': { fr: 'Paiement effectué', en: 'Payment Done' },
+  'revenue.roster_submitted': { fr: 'Roster soumis', en: 'Roster Submitted' },
+  'revenue.progress': { fr: 'Progrès', en: 'Progress' },
+  'revenue.no_event_registrations': { fr: 'Aucune inscription à un événement trouvée.', en: 'No event registrations found.' },
+  'revenue.no_event_registrations_desc': { fr: 'Les inscriptions aux événements apparaîtront ici une fois que les équipes se seront inscrites.', en: 'Event registrations will appear here once teams register for events.' },
 
   // ─── Form Fields ───
   'form.gender': { fr: 'Sexe', en: 'Gender' },
