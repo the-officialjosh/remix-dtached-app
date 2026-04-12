@@ -230,7 +230,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                         <item.icon className="w-4 h-4 shrink-0" />
                         <span className="flex-1 text-left truncate">{item.label}</span>
                         {'badge' in item && (item as { badge?: number }).badge && (item as { badge?: number }).badge! > 0 && (
-                          <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[8px] font-black rounded-full min-w-[18px] text-center">
+                          <span className="px-1.5 py-0.5 bg-yellow-500/20 text-yellow-500 text-[8px] font-black rounded-full min-w-[18px] text-center">
                             {(item as { badge?: number }).badge}
                           </span>
                         )}
