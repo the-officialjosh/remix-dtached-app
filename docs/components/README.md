@@ -28,7 +28,6 @@ _Docs will be added as components are worked on._
 | Component | File | Doc |
 |-----------|------|-----|
 | Events Page | `pages/EventsPage.tsx` | [EventsPage](./EventsPage.md) |
-| Player Registration | `registration/PlayerRegistration.tsx` | [PlayerRegistration](./PlayerRegistration.md) |
 
 ## Shared / Layout
 
