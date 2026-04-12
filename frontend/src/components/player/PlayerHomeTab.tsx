@@ -210,7 +210,7 @@ export default function PlayerHomeTab({
         data-tour="player-card"
         className="flex justify-center"
       >
-        <div className="w-full max-w-[320px]">
+        <div className="w-full max-w-[360px]">
           <DigitalPlayerCard
             player={player}
             teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
