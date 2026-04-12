@@ -65,6 +65,7 @@ export default function UsersManagement() {
   useEffect(() => { loadUsers(); }, [token, roleFilter]);
 
   const toggleActive = async (userId: number, isActive: boolean) => {
+    if (isActive && !confirm(t('admin.users.suspend_confirm'))) return;
     await (isActive ? api.admin.deactivateUser(userId) : api.admin.activateUser(userId));
     loadUsers();
     showToast(isActive ? t('admin.users.toast_suspended') : t('admin.users.toast_activated'));
@@ -339,15 +340,10 @@ export default function UsersManagement() {
                       </div>
                     )}
 
+                    {/* Safe actions */}
                     <div className="flex flex-wrap gap-2 pt-3 border-t border-zinc-800/60">
-                      <button onClick={() => toggleActive(selectedUser.id, selectedUser.isActive !== false)} className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-bold uppercase rounded-xl transition-all ${selectedUser.isActive !== false ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20' : 'bg-green-500/10 text-green-400 hover:bg-green-500/20 border border-green-500/20'}`}>
-                        {selectedUser.isActive !== false ? <><Ban className="w-3 h-3" /> {t('admin.users.suspend')}</> : <><CheckCircle className="w-3 h-3" /> {t('admin.users.activate')}</>}
-                      </button>
                       <button onClick={() => { setResetPwOpen(!resetPwOpen); setTempPassword(''); }} className="flex items-center gap-1.5 px-3.5 py-1.5 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase rounded-xl hover:bg-orange-500/20 border border-orange-500/20 transition-all">
                         <Key className="w-3 h-3" /> {t('admin.users.reset_password')}
-                      </button>
-                      <button onClick={() => deleteUser(selectedUser.id)} className="flex items-center gap-1.5 px-3.5 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-xl hover:bg-red-500/20 border border-red-500/20 transition-all">
-                        <Trash2 className="w-3 h-3" /> {t('admin.users.delete')}
                       </button>
                       {selectedUser.role !== 'ADMIN' && (
                         <button
@@ -359,6 +355,16 @@ export default function UsersManagement() {
                           <LogIn className="w-3 h-3" /> {t('admin.users.impersonate')}
                         </button>
                       )}
+                    </div>
+
+                    {/* Destructive actions — visually separated */}
+                    <div className="flex flex-wrap gap-2 pt-3 border-t border-red-500/10">
+                      <button onClick={() => toggleActive(selectedUser.id, selectedUser.isActive !== false)} className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-bold uppercase rounded-xl transition-all ${selectedUser.isActive !== false ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20' : 'bg-green-500/10 text-green-400 hover:bg-green-500/20 border border-green-500/20'}`}>
+                        {selectedUser.isActive !== false ? <><Ban className="w-3 h-3" /> {t('admin.users.suspend')}</> : <><CheckCircle className="w-3 h-3" /> {t('admin.users.activate')}</>}
+                      </button>
+                      <button onClick={() => deleteUser(selectedUser.id)} className="flex items-center gap-1.5 px-3.5 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-xl hover:bg-red-500/20 border border-red-500/20 transition-all">
+                        <Trash2 className="w-3 h-3" /> {t('admin.users.delete')}
+                      </button>
                     </div>
 
                     {/* Password Reset Card */}
