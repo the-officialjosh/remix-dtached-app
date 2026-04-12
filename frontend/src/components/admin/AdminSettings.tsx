@@ -62,7 +62,7 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
   );
 }
 
-type SettingsSubTab = 'profile' | 'config' | 'audit';
+type SettingsSubTab = 'profile' | 'settings' | 'audit';
 
 export default function AdminSettings() {
   const { t } = useLanguage();
@@ -233,8 +233,8 @@ export default function AdminSettings() {
 
   const SUB_TABS: { key: SettingsSubTab; label: string; icon: LucideIcon }[] = [
     { key: 'profile', label: t('admin.settings.tab_profile'), icon: User },
-    { key: 'config', label: t('admin.settings.tab_config'), icon: Wrench },
-    { key: 'audit', label: t('admin.settings.tab_audit'), icon: History },
+    { key: 'settings', label: t('admin.settings.tab_settings'), icon: Wrench },
+    { key: 'audit', label: t('admin.settings.tab_audit_log'), icon: History },
   ];
 
   return (
@@ -372,7 +372,7 @@ export default function AdminSettings() {
       )}
 
       {/* ═══ Configuration Sub-tab ═══ */}
-      {subTab === 'config' && (
+      {subTab === 'settings' && (
         <motion.div
           key="config"
           initial={{ opacity: 0, y: 8 }}

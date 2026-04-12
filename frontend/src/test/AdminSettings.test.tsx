@@ -80,46 +80,46 @@ describe('AdminSettings', () => {
     });
   });
 
-  it('should render platform configuration section on config tab', async () => {
+  it('should render platform configuration section on settings tab', async () => {
     render(<AdminSettings />);
-    await waitFor(() => screen.getByText('admin.settings.tab_config'));
-    fireEvent.click(screen.getByText('admin.settings.tab_config'));
+    await waitFor(() => screen.getByText('admin.settings.tab_settings'));
+    fireEvent.click(screen.getByText('admin.settings.tab_settings'));
     await waitFor(() => {
       expect(screen.getByText('Platform Configuration')).toBeTruthy();
     });
   });
 
-  it('should render registration controls section on config tab', async () => {
+  it('should render registration controls section on settings tab', async () => {
     render(<AdminSettings />);
-    await waitFor(() => screen.getByText('admin.settings.tab_config'));
-    fireEvent.click(screen.getByText('admin.settings.tab_config'));
+    await waitFor(() => screen.getByText('admin.settings.tab_settings'));
+    fireEvent.click(screen.getByText('admin.settings.tab_settings'));
     await waitFor(() => {
       expect(screen.getByText('Registration & Access')).toBeTruthy();
     });
   });
 
-  it('should render feature visibility section on config tab', async () => {
+  it('should render feature visibility section on settings tab', async () => {
     render(<AdminSettings />);
-    await waitFor(() => screen.getByText('admin.settings.tab_config'));
-    fireEvent.click(screen.getByText('admin.settings.tab_config'));
+    await waitFor(() => screen.getByText('admin.settings.tab_settings'));
+    fireEvent.click(screen.getByText('admin.settings.tab_settings'));
     await waitFor(() => {
       expect(screen.getByText('Feature Visibility')).toBeTruthy();
     });
   });
 
-  it('should render admin invite section on config tab', async () => {
+  it('should render admin invite section on settings tab', async () => {
     render(<AdminSettings />);
-    await waitFor(() => screen.getByText('admin.settings.tab_config'));
-    fireEvent.click(screen.getByText('admin.settings.tab_config'));
+    await waitFor(() => screen.getByText('admin.settings.tab_settings'));
+    fireEvent.click(screen.getByText('admin.settings.tab_settings'));
     await waitFor(() => {
       expect(screen.getByText('Invite Admin / Staff')).toBeTruthy();
     });
   });
 
-  it('should render system status section on config tab', async () => {
+  it('should render system status section on settings tab', async () => {
     render(<AdminSettings />);
-    await waitFor(() => screen.getByText('admin.settings.tab_config'));
-    fireEvent.click(screen.getByText('admin.settings.tab_config'));
+    await waitFor(() => screen.getByText('admin.settings.tab_settings'));
+    fireEvent.click(screen.getByText('admin.settings.tab_settings'));
     await waitFor(() => {
       expect(screen.getByText('System Status')).toBeTruthy();
     });
@@ -127,8 +127,8 @@ describe('AdminSettings', () => {
 
   it('should show Stripe as not configured when no tiers', async () => {
     render(<AdminSettings />);
-    await waitFor(() => screen.getByText('admin.settings.tab_config'));
-    fireEvent.click(screen.getByText('admin.settings.tab_config'));
+    await waitFor(() => screen.getByText('admin.settings.tab_settings'));
+    fireEvent.click(screen.getByText('admin.settings.tab_settings'));
     await waitFor(() => {
       expect(screen.getByText('Not Configured')).toBeTruthy();
     });
@@ -137,8 +137,8 @@ describe('AdminSettings', () => {
   it('should show Stripe as connected when tiers exist', async () => {
     mockApi.payments.getTiers.mockResolvedValue([{ id: 1, name: 'PLAYER_CARD', priceCents: 5000 }]);
     render(<AdminSettings />);
-    await waitFor(() => screen.getByText('admin.settings.tab_config'));
-    fireEvent.click(screen.getByText('admin.settings.tab_config'));
+    await waitFor(() => screen.getByText('admin.settings.tab_settings'));
+    fireEvent.click(screen.getByText('admin.settings.tab_settings'));
     await waitFor(() => {
       expect(screen.getByText('Connected')).toBeTruthy();
     });
