@@ -26,7 +26,6 @@ public class TeamDTO {
     private String provinceState;
     private String bio;
     private String teamTag;
-    private String inviteCode;
     private Boolean rosterLocked;
     private String status;
     private String bannerUrl;

@@ -38,9 +38,6 @@ public class Team {
 
     private String bio;
 
-    @Column(name = "invite_code", unique = true)
-    private String inviteCode;
-
     @Column(nullable = false)
     @Builder.Default
     private String status = "PENDING";

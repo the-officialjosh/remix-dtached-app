@@ -41,7 +41,7 @@ class TransferServiceTest {
         Player player = buildPlayer(10L, oldTeam, "ON_TEAM");
 
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
-        when(teamRepo.findByInviteCode("ABC123")).thenReturn(Optional.of(newTeam));
+        when(teamRepo.findByTeamTag("ABC123")).thenReturn(Optional.of(newTeam));
         when(requestRepo.save(any())).thenAnswer(i -> i.getArgument(0));
 
         TeamRequest result = transferService.requestTransfer(10L, "abc123");
@@ -71,11 +71,11 @@ class TransferServiceTest {
     }
 
     @Test
-    void requestTransfer_shouldRejectInvalidInviteCode() {
+    void requestTransfer_shouldRejectInvalidTeamTag() {
         Team team = buildTeam(1L, "Team", "APPROVED");
         Player player = buildPlayer(10L, team, "ON_TEAM");
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
-        when(teamRepo.findByInviteCode("BAD")).thenReturn(Optional.empty());
+        when(teamRepo.findByTeamTag("BAD")).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class,
                 () -> transferService.requestTransfer(10L, "bad"));
@@ -88,7 +88,7 @@ class TransferServiceTest {
         Player player = buildPlayer(10L, oldTeam, "ON_TEAM");
 
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
-        when(teamRepo.findByInviteCode("CODE")).thenReturn(Optional.of(inactiveTeam));
+        when(teamRepo.findByTeamTag("CODE")).thenReturn(Optional.of(inactiveTeam));
 
         assertThrows(IllegalStateException.class,
                 () -> transferService.requestTransfer(10L, "code"));
@@ -100,7 +100,7 @@ class TransferServiceTest {
         Player player = buildPlayer(10L, team, "ON_TEAM");
 
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
-        when(teamRepo.findByInviteCode("CODE")).thenReturn(Optional.of(team));
+        when(teamRepo.findByTeamTag("CODE")).thenReturn(Optional.of(team));
 
         assertThrows(IllegalStateException.class,
                 () -> transferService.requestTransfer(10L, "code"));

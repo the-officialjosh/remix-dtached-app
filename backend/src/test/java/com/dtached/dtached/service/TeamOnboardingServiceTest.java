@@ -52,12 +52,15 @@ class TeamOnboardingServiceTest {
             Team t = i.getArgument(0); t.setId(1L); return t;
         });
         when(teamStaffRepository.save(any(TeamStaff.class))).thenAnswer(i -> i.getArgument(0));
+        TeamDivision mockDivision = TeamDivision.builder().id(1L).name("Elite").playerInviteCode("LION-ELITE-P-1234").build();
+        when(membershipService.createDivision(eq(1L), eq("Elite"), isNull())).thenReturn(mockDivision);
 
         OnboardingResultDTO result = service.provisionTeam(dto);
 
         assertEquals("Lions", result.getTeamName());
         assertEquals("coach@test.com", result.getCoachEmail());
         assertNotNull(result.getCoachTempPassword());
+        assertNotNull(result.getDivisionInviteCode());
         verify(emailService).sendTeamProvisioningEmail(eq("coach@test.com"), eq("Lions"), anyString(), anyString());
         verify(notificationService).send(eq(1L), eq("TEAM_PROVISIONED"), anyString(), anyString(), any());
     }
@@ -75,6 +78,8 @@ class TeamOnboardingServiceTest {
             Team t = i.getArgument(0); t.setId(2L); return t;
         });
         when(teamStaffRepository.save(any(TeamStaff.class))).thenAnswer(i -> i.getArgument(0));
+        TeamDivision mockDivision = TeamDivision.builder().id(2L).name("Elite").playerInviteCode("EAGL-ELITE-P-5678").build();
+        when(membershipService.createDivision(eq(2L), eq("Elite"), isNull())).thenReturn(mockDivision);
 
         OnboardingResultDTO result = service.provisionTeam(dto);
 

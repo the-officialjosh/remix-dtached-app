@@ -22,12 +22,12 @@ public class TransferController {
     private final UserRepository userRepository;
     private final PlayerRepository playerRepository;
 
-    /** Player submits transfer request with invite code */
+    /** Player submits transfer request with team tag */
     @PostMapping
     public ResponseEntity<?> requestTransfer(@RequestBody Map<String, String> body, Authentication auth) {
-        String inviteCode = body.get("inviteCode");
-        if (inviteCode == null || inviteCode.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Invite code is required"));
+        String teamTag = body.get("teamTag");
+        if (teamTag == null || teamTag.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Team tag is required"));
         }
 
         User user = userRepository.findByEmail(auth.getName())
@@ -35,7 +35,7 @@ public class TransferController {
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
-        TeamRequest request = transferService.requestTransfer(player.getId(), inviteCode);
+        TeamRequest request = transferService.requestTransfer(player.getId(), teamTag);
         return ResponseEntity.ok(Map.of(
                 "message", "Transfer request submitted. Awaiting admin approval.",
                 "id", request.getId(),

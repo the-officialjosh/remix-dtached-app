@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -133,21 +132,6 @@ public class TeamService {
                 .orElseThrow(() -> new RuntimeException("You are not staff on this team"));
 
         return staff.getTeam();
-    }
-
-    /**
-     * Regenerate the team's player invite code (coach action).
-     * Old code immediately becomes invalid.
-     */
-    @CacheEvict(value = "teams", allEntries = true)
-    @Transactional
-    public String regenerateInviteCode(String email) {
-        Team team = getManagedTeam(email);
-        String newCode = (team.getName().substring(0, Math.min(4, team.getName().length())).toUpperCase()
-                + "-" + UUID.randomUUID().toString().substring(0, 4)).toUpperCase();
-        team.setInviteCode(newCode);
-        teamRepository.save(team);
-        return newCode;
     }
 
     /**

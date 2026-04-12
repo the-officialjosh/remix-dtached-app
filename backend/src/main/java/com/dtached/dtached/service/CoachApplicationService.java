@@ -179,7 +179,7 @@ public class CoachApplicationService {
                     "teamId", result.getTeamId(),
                     "teamName", result.getTeamName(),
                     "teamTag", result.getTeamTag(),
-                    "inviteCode", result.getInviteCode()
+                    "divisionInviteCode", result.getDivisionInviteCode()
             );
         } catch (Exception e) {
             log.warn("⚠️ Coach app #{} approved but team provisioning failed: {}", app.getId(), e.getMessage());

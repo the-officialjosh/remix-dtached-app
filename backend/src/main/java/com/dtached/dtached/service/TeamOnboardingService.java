@@ -92,10 +92,8 @@ public class TeamOnboardingService {
                     .build());
         }
 
-        // Generate team tag (uppercase) and player invite code
+        // Generate team tag (uppercase)
         String teamTag = ("DTX-" + TagGenerator.generate().substring(0, 6)).toUpperCase();
-        String inviteCode = (trimmedName.substring(0, Math.min(4, trimmedName.length())).toUpperCase()
-                + "-" + TagGenerator.generate().substring(0, 4)).toUpperCase();
 
         Team team = teamRepository.save(Team.builder()
                 .name(trimmedName)
@@ -103,12 +101,12 @@ public class TeamOnboardingService {
                 .city(dto.getCity() != null ? dto.getCity().trim() : null)
                 .provinceState(dto.getProvinceState() != null ? dto.getProvinceState().trim() : null)
                 .teamTag(teamTag)
-                .inviteCode(inviteCode)
                 .status("APPROVED")
                 .build());
 
         // Create default division for the new team
-        membershipService.createDivision(team.getId(), "Elite", null);
+        TeamDivision defaultDivision = membershipService.createDivision(team.getId(), "Elite", null);
+        String divisionInviteCode = defaultDivision.getPlayerInviteCode();
 
         // Link coach as HEAD_COACH
         teamStaffRepository.save(TeamStaff.builder()
@@ -117,8 +115,8 @@ public class TeamOnboardingService {
                 .role(TeamStaffRole.HEAD_COACH)
                 .build());
 
-        log.info("✅ TEAM PROVISIONED: {} | Tag: {} | Invite: {} | Coach: {}",
-                team.getName(), teamTag, inviteCode, coachEmail);
+        log.info("✅ TEAM PROVISIONED: {} | Tag: {} | Division Invite: {} | Coach: {}",
+                team.getName(), teamTag, divisionInviteCode, coachEmail);
         auditService.logAction("TEAMS", team.getId(), "PROVISION", null, null,
                 "Provisioned team: " + team.getName() + " for coach: " + coachEmail);
 
@@ -141,7 +139,7 @@ public class TeamOnboardingService {
                 .teamId(team.getId())
                 .teamName(team.getName())
                 .teamTag(teamTag)
-                .inviteCode(inviteCode)
+                .divisionInviteCode(divisionInviteCode)
                 .coachEmail(coachEmail)
                 .coachTempPassword(coachTempPassword) // null if existing user
                 .build();

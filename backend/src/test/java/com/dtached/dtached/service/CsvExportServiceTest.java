@@ -56,8 +56,8 @@ class CsvExportServiceTest {
         String csv = service.exportTeams(List.of(t));
         String[] lines = csv.split("\n");
 
-        // Header should have 15 columns
-        assertEquals(15, lines[0].split(",").length);
+        // Header should have 14 columns (invite_code removed)
+        assertEquals(14, lines[0].split(",").length);
         assertTrue(lines[1].contains("Lions"));
     }
 
