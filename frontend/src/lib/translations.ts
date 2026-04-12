@@ -646,6 +646,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.interest_log': { fr: "Journal d'Intérêt", en: 'Interest Log' },
   'admin.movements': { fr: 'Mouvements', en: 'Movements' },
   'admin.revenue': { fr: 'Revenus', en: 'Revenue' },
+  'admin.support_inbox': { fr: 'Boîte de Support', en: 'Support Inbox' },
   'admin.settings': { fr: 'Paramètres', en: 'Settings' },
   'admin.access_denied': { fr: 'Accès Refusé', en: 'Access Denied' },
   'admin.access_denied_desc': { fr: "Vous avez besoin de permissions Admin ou Entraîneur pour accéder à cette page.", en: 'You need Admin or Coach permissions to access this page.' },

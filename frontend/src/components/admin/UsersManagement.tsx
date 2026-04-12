@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn, Inbox } from 'lucide-react';
+import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { api } from '../../lib/apiService';
 import { formatStaffRole, roleColor } from '../../lib/utils';
@@ -8,9 +8,6 @@ import type { AdminUser, TeamMembership } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
 import { useToast } from '../../hooks/useToast';
-import SupportInbox from './SupportInbox';
-
-type SubTab = 'users' | 'support';
 
 const roleBorderColor = (role: string) => {
   switch (role) {
@@ -38,7 +35,6 @@ export default function UsersManagement() {
   const { t } = useLanguage();
   const auth = useAuth();
   const token = auth.token;
-  const [subTab, setSubTab] = useState<SubTab>('users');
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
@@ -149,51 +145,12 @@ export default function UsersManagement() {
         <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest bg-zinc-900/60 border border-zinc-800/50 px-3 py-1.5 rounded-lg">{users.length} {t('admin.users.count')}</span>
       </motion.div>
 
-      {/* Sub-Tab Bar */}
       <motion.div
-        initial={{ opacity: 0, y: -5 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05 }}
-        className="inline-flex bg-zinc-900/60 backdrop-blur-sm p-1.5 rounded-2xl border border-zinc-800/50"
+        transition={{ duration: 0.25 }}
+        className="space-y-6"
       >
-        {([
-          { key: 'users' as SubTab, label: t('admin.users.title'), icon: Users },
-          { key: 'support' as SubTab, label: 'Support Inbox', icon: Inbox },
-        ]).map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setSubTab(tab.key)}
-            className={`flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all ${
-              subTab === tab.key
-                ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20'
-                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
-            }`}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-          </button>
-        ))}
-      </motion.div>
-
-      {/* Support Inbox Sub-Tab */}
-      {subTab === 'support' && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-        >
-          <SupportInbox />
-        </motion.div>
-      )}
-
-      {/* Manage Users Sub-Tab */}
-      {subTab === 'users' && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="space-y-6"
-        >
           {loading ? (
             <div className="flex justify-center py-12">
               <div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
@@ -477,26 +434,6 @@ export default function UsersManagement() {
                               >
                                 <Eye className="w-3 h-3 inline mr-0.5" /> {t('admin.users.inspect')}
                               </button>
-                              <button
-                                onClick={() => toggleActive(u.id, u.isActive !== false)}
-                                className={`px-2.5 py-1 text-[9px] font-bold uppercase rounded-lg transition-all border ${
-                                  (u.isActive !== false)
-                                    ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border-red-500/20'
-                                    : 'bg-green-500/10 text-green-400 hover:bg-green-500/20 border-green-500/20'
-                                }`}
-                              >
-                                {(u.isActive !== false) ? (
-                                  <><Ban className="w-3 h-3 inline mr-0.5" />{t('admin.users.suspend')}</>
-                                ) : (
-                                  <><CheckCircle className="w-3 h-3 inline mr-0.5" />{t('admin.users.activate')}</>
-                                )}
-                              </button>
-                              <button
-                                onClick={() => deleteUser(u.id)}
-                                className="px-2.5 py-1 text-[9px] font-bold uppercase rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 transition-all"
-                              >
-                                <Trash2 className="w-3 h-3 inline" />
-                              </button>
                               {u.role !== 'ADMIN' && (
                                 <button
                                   onClick={async () => {
@@ -505,7 +442,7 @@ export default function UsersManagement() {
                                   className="px-2.5 py-1 text-[9px] font-bold uppercase rounded-lg bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 border border-purple-500/20 transition-all"
                                   title="Impersonate this user"
                                 >
-                                  <LogIn className="w-3 h-3 inline mr-0.5" />{t('admin.users.impersonate')}
+                                  <LogIn className="w-3 h-3 inline mr-0.5" />{t('admin.users.login_as')}
                                 </button>
                               )}
                             </div>
@@ -530,7 +467,6 @@ export default function UsersManagement() {
             </>
           )}
         </motion.div>
-      )}
     </div>
   );
 }
