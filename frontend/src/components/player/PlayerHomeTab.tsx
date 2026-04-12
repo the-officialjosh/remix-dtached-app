@@ -156,27 +156,12 @@ export default function PlayerHomeTab({
     <div className="space-y-6">
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          1. PLAYER CARD — Hero
+          1. ACTION CHECKLIST — Hero
           ═══════════════════════════════════════════════════════════════════════ */}
       <motion.section
         initial={sectionInitial}
         animate={{ opacity: 1, y: 0 }}
         transition={sectionDelay(0)}
-        data-tour="player-card"
-      >
-        <DigitalPlayerCard
-          player={player}
-          teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
-        />
-      </motion.section>
-
-      {/* ═══════════════════════════════════════════════════════════════════════
-          2. ACTION CHECKLIST
-          ═══════════════════════════════════════════════════════════════════════ */}
-      <motion.section
-        initial={sectionInitial}
-        animate={{ opacity: 1, y: 0 }}
-        transition={sectionDelay(1)}
         className={cn(glass, 'p-6')}
       >
         <div className="flex items-center gap-2 mb-5">
@@ -213,6 +198,24 @@ export default function PlayerHomeTab({
             </div>
           </motion.div>
         )}
+      </motion.section>
+
+      {/* ═══════════════════════════════════════════════════════════════════════
+          2. PLAYER CARD
+          ═══════════════════════════════════════════════════════════════════════ */}
+      <motion.section
+        initial={sectionInitial}
+        animate={{ opacity: 1, y: 0 }}
+        transition={sectionDelay(1)}
+        data-tour="player-card"
+        className="flex justify-center"
+      >
+        <div className="w-full max-w-[320px]">
+          <DigitalPlayerCard
+            player={player}
+            teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
+          />
+        </div>
       </motion.section>
     </div>
   );
