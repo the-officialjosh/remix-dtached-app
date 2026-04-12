@@ -1,13 +1,12 @@
 import type { PaymentTier } from "../../types";
-import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, HelpCircle, History, Wrench, type LucideIcon } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, History, Wrench, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../../lib/apiService';
 
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import SecuritySettings from '../shared/SecuritySettings';
-import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 import { useToast } from '../../hooks/useToast';
 import AuditLogPanel from './AuditLogPanel';
 
@@ -76,7 +75,6 @@ type SettingsSubTab = 'profile' | 'settings' | 'audit';
 export default function AdminSettings() {
   const { t } = useLanguage();
   const { user, token, refreshUser, changePassword } = useAuth();
-  const { replayTour, state: onboardingState } = useOnboarding();
   const { showToast, ToastOverlay } = useToast();
 
   // ─── Sub-tab state ───
@@ -354,29 +352,6 @@ export default function AdminSettings() {
 
           {/* ─── Two-Factor Auth & Passkeys ─── */}
           <SecuritySettings />
-
-          {/* ─── Replay Tutorial ─── */}
-          <section className="bg-yellow-500/5 backdrop-blur-sm border border-yellow-500/20 rounded-2xl p-6 space-y-4">
-            <SectionHeader icon={HelpCircle} title={t('onboarding.replay')} desc={t('onboarding.replay_desc')} />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-zinc-400">
-                  {onboardingState.status === 'completed'
-                    ? t('onboarding.completed_msg') || 'You completed the tour. Replay anytime.'
-                    : onboardingState.status === 'skipped'
-                      ? t('onboarding.skipped_msg') || 'You skipped the tour. Start it anytime.'
-                      : t('onboarding.not_started_msg') || 'Take a guided tour of your dashboard.'}
-                </p>
-              </div>
-              <button
-                onClick={replayTour}
-                className="px-5 py-2.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all flex items-center gap-2"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                {t('onboarding.start_tour')}
-              </button>
-            </div>
-          </section>
         </motion.div>
       )}
 
@@ -494,14 +469,10 @@ export default function AdminSettings() {
             <p className="text-[10px] text-zinc-600 italic">The user must already have an account. Use the Users tab to find and inspect them first.</p>
           </section>
 
-          {/* ─── Section 5: Pricing Tiers ─── */}
+          {/* ─── Section 5: Player Card Pricing ─── */}
           <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-            <SectionHeader icon={Lock} title="Pricing Tiers" desc="Set prices for Player Cards (event entry fees are set per-event)" />
-            <div className="flex items-center gap-2 bg-blue-500/5 border border-blue-500/20 px-4 py-2.5 rounded-xl text-xs text-blue-400">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              Team entry fees are now set per-event in the Events tab. The TEAM_ENTRY tier here only affects legacy payments.
-            </div>
-            <PricingTiersEditor showToast={showToast} />
+            <SectionHeader icon={Lock} title="Player Card Pricing" desc="Set the price for Player Card verification (event entry fees are set per-event)" />
+            <PlayerCardPriceEditor showToast={showToast} />
           </section>
 
           {/* ─── Section 6: System Status ─── */}
@@ -552,58 +523,56 @@ export default function AdminSettings() {
   );
 }
 
-// ─── Pricing Tiers Editor (extracted component) ───
-function PricingTiersEditor({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
-  const [tiers, setTiers] = useState<PaymentTier[]>([]);
-  const [editing, setEditing] = useState<Record<number, string>>({});
-  const [saving, setSaving] = useState<number | null>(null);
+// ─── Player Card Price Editor (simplified — only PLAYER_CARD tier remains) ───
+function PlayerCardPriceEditor({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
+  const [tier, setTier] = useState<PaymentTier | null>(null);
+  const [editPrice, setEditPrice] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     api.payments.getTiers()
-      .then((data: PaymentTier[]) => setTiers(data))
+      .then((data: PaymentTier[]) => {
+        const pc = data.find((t: PaymentTier) => (t.name || '').toUpperCase() === 'PLAYER_CARD');
+        if (pc) setTier(pc);
+      })
       .catch((err) => { console.warn('Failed to load payment tiers:', err.message); });
   }, []);
 
-  const saveTier = async (tier: PaymentTier) => {
-    const dollars = parseFloat(editing[tier.id] ?? (tier.priceCents / 100).toFixed(2));
+  const save = async () => {
+    if (!tier) return;
+    const dollars = parseFloat(editPrice ?? (tier.priceCents / 100).toFixed(2));
     if (isNaN(dollars) || dollars < 0) { showToast('Invalid price', 'error'); return; }
     const priceCents = Math.round(dollars * 100);
-    setSaving(tier.id);
+    setSaving(true);
     try {
       const updated: PaymentTier = await api.admin.updatePricingTier(tier.id, { priceCents });
-      setTiers(prev => prev.map(t => t.id === updated.id ? updated : t));
-      setEditing(prev => { const n = { ...prev }; delete n[tier.id]; return n; });
-      showToast(`${tier.name} updated to $${(priceCents / 100).toFixed(2)}`);
+      setTier(updated);
+      setEditPrice(null);
+      showToast(`Player Card updated to $${(priceCents / 100).toFixed(2)}`);
     } catch { showToast('Failed to save', 'error'); }
-    setSaving(null);
+    setSaving(false);
   };
 
-  if (tiers.length === 0) return <p className="text-sm text-zinc-500 italic">No pricing tiers found.</p>;
+  if (!tier) return <p className="text-sm text-zinc-500 italic">No Player Card tier found.</p>;
+
+  const displayPrice = editPrice ?? (tier.priceCents / 100).toFixed(2);
+  const isEditing = editPrice !== null;
 
   return (
-    <div className="space-y-1">
-      {tiers.map(tier => {
-        const isEditing = tier.id in editing;
-        const displayPrice = isEditing ? editing[tier.id] : (tier.priceCents / 100).toFixed(2);
-        const isTeamEntry = (tier.name || '').toUpperCase() === 'TEAM_ENTRY';
-        return (
-          <div key={tier.id} className={`flex items-center justify-between gap-4 py-3.5 px-4 rounded-xl border border-transparent hover:border-zinc-800/40 hover:bg-zinc-800/20 transition-all ${isTeamEntry ? 'opacity-50' : ''}`}>
-            <div className="flex-1">
-              <p className="text-sm text-white font-bold">{tier.name.replace('_', ' ')}</p>
-              <p className="text-[10px] text-zinc-500">{tier.description}{isTeamEntry ? ' (per-event pricing now)' : ''}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-zinc-500 text-sm">$</span>
-              <input type="number" step="0.01" min="0" value={displayPrice} onChange={e => setEditing(prev => ({ ...prev, [tier.id]: e.target.value }))} className="w-24 bg-zinc-900/60 border border-zinc-800/60 rounded-lg px-3 py-2 text-sm text-white text-right focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" />
-              {isEditing && (
-                <button onClick={() => saveTier(tier)} disabled={saving === tier.id} className="px-3 py-2 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all shadow-lg shadow-yellow-500/10">
-                  {saving === tier.id ? '...' : 'Save'}
-                </button>
-              )}
-            </div>
-          </div>
-        );
-      })}
+    <div className="flex items-center justify-between gap-4 py-3.5 px-4 rounded-xl border border-transparent hover:border-zinc-800/40 hover:bg-zinc-800/20 transition-all">
+      <div className="flex-1">
+        <p className="text-sm text-white font-bold">Player Card</p>
+        <p className="text-[10px] text-zinc-500">{tier.description}</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-zinc-500 text-sm">$</span>
+        <input type="number" step="0.01" min="0" value={displayPrice} onChange={e => setEditPrice(e.target.value)} className="w-24 bg-zinc-900/60 border border-zinc-800/60 rounded-lg px-3 py-2 text-sm text-white text-right focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" />
+        {isEditing && (
+          <button onClick={save} disabled={saving} className="px-3 py-2 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all shadow-lg shadow-yellow-500/10">
+            {saving ? '...' : 'Save'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
