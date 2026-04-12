@@ -61,13 +61,13 @@ class PlayerServiceTest {
     }
 
     @Test
-    void getFreeAgents_shouldReturnVerifiedOpenAgents() {
+    void getFreeAgents_shouldReturnVerifiedOpenVisibleAgents() {
         Player agent = Player.builder()
                 .id(1L).firstName("Free").lastName("Agent").position("QB")
-                .status("FREE_AGENT").isVerified(true).openToOffers(true)
+                .status("FREE_AGENT").isVerified(true).openToOffers(true).freeAgentVisible(true)
                 .build();
 
-        when(playerRepository.findByStatusAndIsVerifiedAndOpenToOffers("FREE_AGENT", true, true))
+        when(playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisible("FREE_AGENT", true, true, true))
                 .thenReturn(List.of(agent));
 
         List<PlayerSummaryDTO> result = playerService.getFreeAgents(null, false);
@@ -79,9 +79,9 @@ class PlayerServiceTest {
     @Test
     void getFreeAgents_shouldFilterByPosition() {
         Player qb = Player.builder().id(1L).firstName("QB").lastName("Player").position("QB")
-                .status("FREE_AGENT").isVerified(true).openToOffers(true).build();
+                .status("FREE_AGENT").isVerified(true).openToOffers(true).freeAgentVisible(true).build();
 
-        when(playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndPosition("FREE_AGENT", true, true, "QB"))
+        when(playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisibleAndPosition("FREE_AGENT", true, true, true, "QB"))
                 .thenReturn(List.of(qb));
 
         List<PlayerSummaryDTO> result = playerService.getFreeAgents("QB", false);

@@ -170,13 +170,13 @@ public class PlayerService {
                 agents = playerRepository.findByStatus("FREE_AGENT");
             }
         } else {
-            // Only verified + open to offers (default behavior)
+            // Only verified + open to offers + visible to coaches (default behavior)
             if (position != null && !position.isBlank()) {
-                agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndPosition(
-                        "FREE_AGENT", true, true, position.toUpperCase());
+                agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisibleAndPosition(
+                        "FREE_AGENT", true, true, true, position.toUpperCase());
             } else {
-                agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffers(
-                        "FREE_AGENT", true, true);
+                agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisible(
+                        "FREE_AGENT", true, true, true);
             }
         }
 

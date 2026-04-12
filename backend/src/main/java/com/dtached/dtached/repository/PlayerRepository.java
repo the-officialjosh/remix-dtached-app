@@ -26,6 +26,9 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     // Verified free agents only (for coach search)
     List<Player> findByStatusAndIsVerifiedAndOpenToOffers(String status, Boolean isVerified, Boolean openToOffers);
     List<Player> findByStatusAndIsVerifiedAndOpenToOffersAndPosition(String status, Boolean isVerified, Boolean openToOffers, String position);
+    // With visibility filter
+    List<Player> findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisible(String status, Boolean isVerified, Boolean openToOffers, Boolean freeAgentVisible);
+    List<Player> findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisibleAndPosition(String status, Boolean isVerified, Boolean openToOffers, Boolean freeAgentVisible, String position);
 
     Optional<Player> findByWaiverEnvelopeId(String waiverEnvelopeId);
     Optional<Player> findByPlayerTag(String playerTag);
