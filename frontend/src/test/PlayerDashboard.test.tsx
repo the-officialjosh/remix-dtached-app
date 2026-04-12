@@ -60,7 +60,7 @@ vi.mock('../lib/onboarding/useOnboarding', () => ({
   }),
 }));
 
-vi.mock('../components/shared/NotificationBell', () => ({
+vi.mock('../components/layout/NotificationBell', () => ({
   default: () => <div data-testid="notification-bell">Bell</div>,
 }));
 
@@ -95,8 +95,8 @@ describe('PlayerDashboard', () => {
     render(<PlayerDashboard />);
 
     await waitFor(() => {
-      // Profile setup form should render when no player is found
-      expect(screen.getByText('Set Up Your Profile')).toBeTruthy();
+      // Profile setup wizard should render when no player is found
+      expect(screen.getByText('wizard.title')).toBeTruthy();
     }, { timeout: 3000 });
   });
 
