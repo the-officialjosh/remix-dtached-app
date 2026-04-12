@@ -124,7 +124,7 @@ describe('PlayerDashboard', () => {
     }, { timeout: 3000 });
   });
 
-  it('should render sidebar nav items', async () => {
+  it('should render bottom tab bar items', async () => {
     const playerData = {
       id: 1, name: 'John Doe', firstName: 'John', lastName: 'Doe',
       teamName: null, position: 'QB', playerTag: 'ABC123',
@@ -141,7 +141,6 @@ describe('PlayerDashboard', () => {
     await waitFor(() => {
       expect(screen.getAllByText('player.tab.home').length).toBeGreaterThan(0);
       expect(screen.getAllByText('player.tab.team').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('player.tab.events').length).toBeGreaterThan(0);
       expect(screen.getAllByText('player.tab.payments').length).toBeGreaterThan(0);
       expect(screen.getAllByText('player.tab.settings').length).toBeGreaterThan(0);
     }, { timeout: 3000 });
