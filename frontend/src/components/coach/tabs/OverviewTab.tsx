@@ -115,7 +115,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   const completedCount = actions.filter(a => a.done).length;
   const progressPct = Math.round((completedCount / actions.length) * 100);
 
-  const activeInviteCode = divisionInviteCode || team.inviteCode;
+  const activeInviteCode = divisionInviteCode;
   const copyInviteCode = () => {
     if (!activeInviteCode) return;
     navigator.clipboard.writeText(activeInviteCode);

@@ -91,7 +91,6 @@ export interface Team {
   provinceState?: string;
   bio?: string;
   teamTag?: string;
-  inviteCode?: string;
   rosterLocked?: boolean;
   logoUrl?: string;
   abbreviation?: string;
@@ -219,7 +218,7 @@ export interface ProvisionResult {
   teamId: number;
   teamName: string;
   teamTag: string;
-  inviteCode: string;
+  divisionInviteCode: string;
   coachEmail?: string;
   coachTempPassword?: string;
 }

@@ -558,7 +558,7 @@ export const api = {
 
   // ── Transfers ────────────────────────────────────────────────
   transfers: {
-    request: (body: { inviteCode: string }) =>
+    request: (body: { teamTag: string }) =>
       request('POST', '/transfers', { body }),
   },
 

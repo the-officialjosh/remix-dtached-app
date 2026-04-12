@@ -135,7 +135,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
   // --- Actions ---
   const copyCode = () => {
-    const code = team?.inviteCode;
+    const code = team?.teamTag;
     if (code) {
       navigator.clipboard.writeText(code);
       setCopied(true);
@@ -208,7 +208,6 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   };
 
   // --- Helpers ---
-  const inviteCode = team?.inviteCode || '';
   const teamTag = team?.teamTag || '';
   const rosterCount = team?.roster?.length || 0;
   const isLocked = team?.rosterLocked || false;
@@ -352,7 +351,6 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             {/* Quick Info */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <InfoRow label="Team Tag" value={teamTag} mono />
-              <InfoRow label="Invite Code" value={inviteCode} mono accent />
               <InfoRow label="Division" value={team.division || 'N/A'} />
               <InfoRow label="Location" value={[team.city, team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
             </div>
@@ -564,31 +562,27 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
         {/* ═══════════ INVITE CODE ═══════════ */}
         {tab === 'invite' && (
           <div className="space-y-6">
-            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Invite Code</h3>
-            <p className="text-sm text-zinc-400">Share this code with players to let them join your team. Players enter the code on their dashboard to send a join request.</p>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Invite Codes</h3>
+            <p className="text-sm text-zinc-400">Invite codes are now managed per division. Go to the Divisions tab to view and share division-specific player and coach invite codes.</p>
 
             <div className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-8 text-center space-y-4">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Your Team Invite Code</p>
-              <p className="text-4xl font-mono font-black text-yellow-500 tracking-[0.3em]">{inviteCode || 'N/A'}</p>
-              <div className="flex justify-center gap-3">
-                <button
-                  onClick={copyCode}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase transition-all ${
-                    copied ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-zinc-700 text-white hover:bg-zinc-600'
-                  }`}
-                >
-                  {copied ? <><Check className="w-3.5 h-3.5" /> Copied!</> : <><Copy className="w-3.5 h-3.5" /> Copy Code</>}
-                </button>
-              </div>
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Division Invite Codes</p>
+              <p className="text-sm text-zinc-400">Each division has its own player and coach invite codes. Manage them in the <strong className="text-white">Divisions</strong> tab.</p>
+              <button
+                onClick={() => setTab('divisions')}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase bg-zinc-700 text-white hover:bg-zinc-600 transition-all mx-auto"
+              >
+                Go to Divisions
+              </button>
             </div>
 
             <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2">
               <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">How It Works</p>
               <div className="space-y-1.5 text-sm text-zinc-400">
-                <p>1. Share your invite code with players</p>
-                <p>2. Players enter the code on their dashboard</p>
-                <p>3. A join request appears in your <strong className="text-white">Join Requests</strong> tab</p>
-                <p>4. You review and approve or reject each request</p>
+                <p>1. Go to the Divisions tab and copy a division invite code</p>
+                <p>2. Share the code with players</p>
+                <p>3. Players enter the code on their dashboard to join</p>
+                <p>4. A join request appears in your <strong className="text-white">Join Requests</strong> tab</p>
               </div>
             </div>
 
@@ -914,10 +908,6 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                   <div className="flex justify-between">
                     <span className="text-zinc-500">Team Tag</span>
                     <span className="font-mono text-white">{teamTag}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Invite Code</span>
-                    <span className="font-mono text-yellow-500">{inviteCode}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-zinc-500">Type</span>
