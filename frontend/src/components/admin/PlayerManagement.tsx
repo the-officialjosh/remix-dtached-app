@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Save, Edit2, Search, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, Download, UserCheck, Sparkles } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import type { Player, TeamStandings, AdminPlayer } from '../../types';
 import { api } from '../../lib/apiService';
@@ -369,7 +369,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   className={cn(
                     "w-full grid grid-cols-[40px_1fr_80px_50px_1fr_90px_70px_28px] gap-2 items-center px-5 py-2.5 text-left transition-all cursor-pointer relative",
                     isExpanded ? "bg-zinc-800/40" : "hover:bg-zinc-800/20",
-                    p.isVerified ? "border-l-2 border-l-green-500/60" : "border-l-2 border-l-yellow-500/60"
+                    p.isVerified ? "bg-green-500/5" : "bg-yellow-500/5"
                   )}
                 >
                   {/* Avatar */}
@@ -405,13 +405,16 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                 </button>
 
                 {/* Expanded accordion panel */}
+                <AnimatePresence initial={false}>
                 {isExpanded && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
-                    transition={{ duration: 0.2 }}
-                    className="px-5 py-4 bg-zinc-900/60 backdrop-blur-sm border-t border-zinc-800/30 space-y-3"
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+                    className="overflow-hidden"
                   >
+                  <div className="px-5 py-4 bg-zinc-900/60 backdrop-blur-sm border-t border-zinc-800/30 space-y-3">
                     <div className="flex items-start gap-6 flex-wrap">
                       {/* Info */}
                       <div className="flex-1 min-w-[200px] grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-xs">
@@ -456,8 +459,10 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                         </button>
                       </div>
                     </div>
+                  </div>
                   </motion.div>
                 )}
+                </AnimatePresence>
               </motion.div>
             );
           })}

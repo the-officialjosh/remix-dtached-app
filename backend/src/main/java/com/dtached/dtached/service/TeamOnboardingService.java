@@ -73,11 +73,19 @@ public class TeamOnboardingService {
         } else {
             // New user — create account with temp password
             coachTempPassword = generateTempPassword();
+            // Extract first/last name from coachName if provided
+            String coachFirstName = "Coach";
+            String coachLastName = "";
+            if (dto.getCoachName() != null && !dto.getCoachName().isBlank()) {
+                String[] parts = dto.getCoachName().trim().split("\\s+", 2);
+                coachFirstName = parts[0];
+                coachLastName = parts.length > 1 ? parts[1] : "";
+            }
             coachUser = userRepository.save(User.builder()
                     .email(coachEmail)
                     .passwordHash(passwordEncoder.encode(coachTempPassword))
-                    .firstName("Coach")
-                    .lastName("")
+                    .firstName(coachFirstName)
+                    .lastName(coachLastName)
                     .role(UserRole.COACH)
                     .emailConfirmed(true)
                     .mustResetPassword(true)

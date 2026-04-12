@@ -196,7 +196,7 @@ function FreeAgentView({
       {/* Pending requests */}
       {teamRequests.length > 0 && (
         <motion.section {...sectionIn(2)}>
-          <div className={cn(glass, 'p-4 border-l-[3px] border-l-blue-500')}>
+          <div className={cn(glass, 'p-4 bg-blue-500/5')}>
             <p className="text-sm text-blue-400 font-bold">
               {teamRequests.length} pending team request{teamRequests.length > 1 ? 's' : ''}
             </p>

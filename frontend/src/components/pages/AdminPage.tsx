@@ -83,7 +83,6 @@ interface NavGroup {
 
 function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null): NavGroup[] {
   const pendingApps = dashStats?.pending_coach_apps ?? dashStats?.pendingCoachApps ?? 0;
-  const pendingTeams = dashStats?.pending_teams ?? dashStats?.pendingTeams ?? 0;
 
   return [
     {
@@ -95,7 +94,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
     {
       label: t('admin.nav_operations') || 'Operations',
       items: [
-        { key: 'teams', label: t('admin.teams'), icon: Trophy, badge: pendingTeams + pendingApps },
+        { key: 'teams', label: t('admin.teams'), icon: Trophy, badge: pendingApps },
         { key: 'players', label: t('admin.players'), icon: UserCheck },
         { key: 'games', label: t('admin.games'), icon: Gamepad2 },
         { key: 'events', label: t('admin.events'), icon: Calendar },
@@ -173,7 +172,7 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse, deskto
                       <span className={cn("flex-1 text-left truncate", desktopCollapsed && "lg:hidden")}>{item.label}</span>
                       {item.badge !== undefined && item.badge > 0 && (
                         <span className={cn(
-                          "px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[8px] font-black rounded-full min-w-[18px] text-center",
+                          "px-1.5 py-0.5 bg-yellow-500/20 text-yellow-500 text-[8px] font-black rounded-full min-w-[18px] text-center",
                           desktopCollapsed && "lg:absolute lg:top-0.5 lg:right-0.5 lg:min-w-[14px] lg:px-1 lg:py-0"
                         )}>
                           {item.badge}

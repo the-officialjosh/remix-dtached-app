@@ -346,7 +346,7 @@ export default function PlayerPaymentsTab({
       {/* All clear celebration */}
       {isAllClear && sortedPayments.length > 0 && (
         <motion.section {...sectionIn(1)}>
-          <div className={cn(glass, 'p-5 border-l-[3px] border-l-emerald-500')}>
+          <div className={cn(glass, 'p-5 bg-emerald-500/5')}>
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
                 <CheckCircle className="w-5 h-5 text-emerald-400" />

@@ -194,7 +194,7 @@ export default function RevenuePanel() {
                     className={`border-b border-zinc-800/30 hover:bg-zinc-800/20 transition-colors ${i % 2 === 1 ? 'bg-zinc-900/20' : ''}`}
                   >
                     <td className="py-3 px-4 text-sm font-bold text-white">
-                      {p.firstName || ''} {p.lastName || ''}
+                      {p.name || `${p.firstName || ''} ${p.lastName || ''}`.trim() || '\u2014'}
                     </td>
                     <td className="py-3 px-4 text-xs text-zinc-400">{p.position || '\u2014'}</td>
                     <td className="py-3 px-4 text-xs text-zinc-400">{p.teamName || 'No Team'}</td>
