@@ -457,16 +457,8 @@ public class PaymentService {
                     lineTotal = reg.getSelectedPackage().getPrice().multiply(java.math.BigDecimal.valueOf(100)).longValue();
                     lineDesc = reg.getSelectedPackage().getName() + " — " + event.getName() + " — " + reg.getTeam().getName();
                 } else {
-                    if (event.getEntryFee() == null || event.getEntryFee().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-                        continue;
-                    }
-                    int slots = entry.get("slots") != null ? ((Number) entry.get("slots")).intValue() : 1;
-                    int unpaid = reg.getPurchasedSlots() - reg.getPaidSlots();
-                    int slotsToPay = Math.min(slots, unpaid);
-                    if (slotsToPay <= 0) continue;
-                    long unitPriceCents = event.getEntryFee().multiply(java.math.BigDecimal.valueOf(100)).longValue();
-                    lineTotal = unitPriceCents * slotsToPay;
-                    lineDesc = slotsToPay + " slot(s) — " + event.getName() + " — " + reg.getTeam().getName();
+                    // No package selected — cannot proceed without a package
+                    throw new IllegalStateException("Event registration requires a package selection. No entryFee fallback.");
                 }
 
                 builder.addLineItem(SessionCreateParams.LineItem.builder()
