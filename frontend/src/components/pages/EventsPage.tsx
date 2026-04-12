@@ -493,12 +493,16 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                     {eventName(selectedEvent)}
                   </h1>
                 </div>
-                {selectedEvent.entryFee != null && selectedEvent.entryFee > 0 && (
-                  <div className="shrink-0 text-right">
-                    <p className="text-2xl sm:text-3xl font-black text-yellow-500">${selectedEvent.entryFee}</p>
-                    <p className="text-[10px] text-zinc-400 uppercase tracking-wider">{t('events.per_player')}</p>
-                  </div>
-                )}
+                {(() => {
+                  const pkgs = selectedEvent.packages || [];
+                  const minPrice = pkgs.length > 0 ? Math.min(...pkgs.map(p => (p.priceCents || 0) / 100)) : selectedEvent.entryFee;
+                  return minPrice != null && minPrice > 0 ? (
+                    <div className="shrink-0 text-right">
+                      <p className="text-2xl sm:text-3xl font-black text-yellow-500">${minPrice}</p>
+                      <p className="text-[10px] text-zinc-400 uppercase tracking-wider">{pkgs.length > 0 ? 'per team' : t('events.per_player')}</p>
+                    </div>
+                  ) : null;
+                })()}
               </div>
             </div>
           </div>
@@ -801,13 +805,17 @@ function EventCard({
           <StatusIndicator status={regStatus} t={t} size="sm" />
         </div>
 
-        {/* Entry fee — top right */}
-        {event.entryFee != null && event.entryFee > 0 && (
-          <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-md rounded-lg px-2.5 py-1 flex items-center gap-1">
-            <DollarSign className="w-3 h-3 text-yellow-500" />
-            <span className="text-yellow-500 text-xs font-black">{event.entryFee}</span>
-          </div>
-        )}
+        {/* Price — top right (from packages or fallback to entryFee) */}
+        {(() => {
+          const pkgs = event.packages || [];
+          const minPrice = pkgs.length > 0 ? Math.min(...pkgs.map(p => (p.priceCents || 0) / 100)) : event.entryFee;
+          return minPrice != null && minPrice > 0 ? (
+            <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-md rounded-lg px-2.5 py-1 flex items-center gap-1">
+              <DollarSign className="w-3 h-3 text-yellow-500" />
+              <span className="text-yellow-500 text-xs font-black">{minPrice}</span>
+            </div>
+          ) : null;
+        })()}
 
         {/* Event name on banner */}
         <div className="absolute bottom-3 left-3 right-3">
