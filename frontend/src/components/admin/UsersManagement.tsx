@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, ChevronDown, Edit3, Save, Lock, Key, LogIn, AlertTriangle } from 'lucide-react';
+import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, Edit3, Save, Lock, Key, LogIn, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { api } from '../../lib/apiService';
-import { formatStaffRole, roleColor } from '../../lib/utils';
+import { formatStaffRole } from '../../lib/utils';
 import { timeAgo } from '../../lib/timeAgo';
 import type { AdminUser, TeamMembership } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -65,6 +65,7 @@ export default function UsersManagement() {
     await (isActive ? api.admin.deactivateUser(userId) : api.admin.activateUser(userId));
     loadUsers();
     showToast(isActive ? t('admin.users.toast_suspended') : t('admin.users.toast_activated'));
+    if (selectedUser?.id === userId) inspectUser(userId);
   };
 
   const deleteUser = async (userId: number) => {
@@ -122,6 +123,9 @@ export default function UsersManagement() {
     }
     setResetPwSaving(false);
   };
+
+  // Suppress unused var warnings for loading state used elsewhere
+  void inspectLoading;
 
   return (
     <div className="space-y-6">
@@ -195,7 +199,7 @@ export default function UsersManagement() {
                 </button>
               </motion.div>
 
-              {/* User Inspect Drawer */}
+              {/* User Inspect Panel */}
               <AnimatePresence>
                 {selectedUser && (
                   <motion.div
@@ -203,156 +207,197 @@ export default function UsersManagement() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.98 }}
                     transition={{ duration: 0.25 }}
-                    className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5"
+                    className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl overflow-hidden"
                   >
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-white flex items-center gap-2.5">
-                        <div className="p-1.5 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                          <Eye className="w-3.5 h-3.5 text-yellow-500" />
+                    {/* Panel Header */}
+                    <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/40">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${roleAvatarBg(selectedUser.role)}`}>
+                          <UserCircle className="w-5 h-5" />
                         </div>
-                        {t('admin.users.user_detail')}
-                      </h4>
-                      <button onClick={() => setSelectedUser(null)} className="p-1.5 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-all"><X className="w-4 h-4" /></button>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            {editingName ? (
+                              <div className="flex items-center gap-2">
+                                <input className="bg-zinc-950/60 border border-zinc-700 rounded-lg px-2 py-1 text-sm text-white w-28 focus:outline-none focus:border-yellow-500 transition-colors" value={nameForm.firstName} onChange={e => setNameForm({...nameForm, firstName: e.target.value})} placeholder={t('admin.users.first')} />
+                                <input className="bg-zinc-950/60 border border-zinc-700 rounded-lg px-2 py-1 text-sm text-white w-28 focus:outline-none focus:border-yellow-500 transition-colors" value={nameForm.lastName} onChange={e => setNameForm({...nameForm, lastName: e.target.value})} placeholder={t('admin.users.last')} />
+                                <button onClick={saveUserName} className="p-1 text-yellow-500 hover:text-yellow-400 transition-colors"><Save className="w-4 h-4" /></button>
+                                <button onClick={() => setEditingName(false)} className="p-1 text-zinc-500 hover:text-white transition-colors"><X className="w-4 h-4" /></button>
+                              </div>
+                            ) : (
+                              <>
+                                <h4 className="text-base font-bold text-white">{selectedUser.firstName} {selectedUser.lastName}</h4>
+                                <button onClick={() => { setNameForm({ firstName: selectedUser.firstName || '', lastName: selectedUser.lastName || '' }); setEditingName(true); }} className="p-0.5 text-zinc-600 hover:text-yellow-500 transition-colors">
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-xs text-zinc-500 mt-0.5">{selectedUser.email} {selectedUser.emailConfirmed && <CheckCircle className="w-3 h-3 text-green-400 inline ml-1" />}</p>
+                        </div>
+                      </div>
+                      <button onClick={() => setSelectedUser(null)} className="p-2 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-xl transition-all"><X className="w-4 h-4" /></button>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-                      <div className="space-y-1.5">
+                    {/* Panel Body */}
+                    <div className="px-6 py-5 space-y-6">
+
+                      {/* Account Information */}
+                      <div className="space-y-4">
                         <div className="flex items-center gap-2">
-                          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.users.name')}</p>
-                          <button onClick={() => { if (!editingName) { setNameForm({ firstName: selectedUser.firstName || '', lastName: selectedUser.lastName || '' }); } setEditingName(!editingName); }} className="p-0.5 text-zinc-600 hover:text-yellow-500 transition-colors">
-                            {editingName ? <X className="w-3 h-3" /> : <Edit3 className="w-3 h-3" />}
-                          </button>
-                        </div>
-                        {editingName ? (
-                          <div className="flex items-center gap-2">
-                            <input className="bg-zinc-950/60 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24 focus:outline-none focus:border-yellow-500 transition-colors" value={nameForm.firstName} onChange={e => setNameForm({...nameForm, firstName: e.target.value})} placeholder={t('admin.users.first')} />
-                            <input className="bg-zinc-950/60 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white w-24 focus:outline-none focus:border-yellow-500 transition-colors" value={nameForm.lastName} onChange={e => setNameForm({...nameForm, lastName: e.target.value})} placeholder={t('admin.users.last')} />
-                            <button onClick={saveUserName} className="p-1 text-yellow-500 hover:text-yellow-400 transition-colors"><Save className="w-3.5 h-3.5" /></button>
+                          <div className="p-1.5 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                            <Shield className="w-3.5 h-3.5 text-blue-400" />
                           </div>
-                        ) : (
-                          <p className="text-white font-bold">{selectedUser.firstName} {selectedUser.lastName}</p>
+                          <p className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">{t('admin.users.account_info')}</p>
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                          <div className="space-y-1.5">
+                            <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.role')}</p>
+                            <select
+                              value={selectedUser.role || ''}
+                              onChange={e => changeRole(selectedUser.id, e.target.value)}
+                              className="bg-zinc-950/60 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-yellow-500 transition-colors w-full"
+                            >
+                              <option value="ADMIN">{t('role.admin')}</option>
+                              <option value="STAFF">{t('role.staff')}</option>
+                              <option value="COACH">{t('role.coach')}</option>
+                              <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
+                              <option value="PLAYER">{t('role.player')}</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1.5">
+                            <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.status')}</p>
+                            <div className="flex items-center gap-1.5">
+                              <span className={`w-2 h-2 rounded-full ${selectedUser.isActive !== false ? 'bg-green-400' : 'bg-red-400'}`} />
+                              <span className={`text-xs font-bold ${selectedUser.isActive !== false ? 'text-green-400' : 'text-red-400'}`}>
+                                {selectedUser.isActive !== false ? t('admin.users.active') : t('admin.users.suspended')}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="space-y-1.5">
+                            <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.created')}</p>
+                            <p className="text-xs text-zinc-300">{selectedUser.createdAt ? timeAgo(selectedUser.createdAt) : '\u2014'}</p>
+                          </div>
+                          <div className="space-y-1.5">
+                            <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.tag')}</p>
+                            <p className="text-xs text-yellow-500 font-mono">{selectedUser.userTag || '\u2014'}</p>
+                          </div>
+                        </div>
+                        {selectedUser.mustResetPassword && (
+                          <div className="flex items-center gap-2 text-[10px] text-orange-400 bg-orange-500/5 border border-orange-500/15 px-3 py-2 rounded-lg">
+                            <Key className="w-3.5 h-3.5" /> {t('admin.users.reset_pw_required')}
+                          </div>
                         )}
                       </div>
-                      <div className="space-y-1.5">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.users.email')}</p>
-                        <p className="text-zinc-300">{selectedUser.email}</p>
-                      </div>
-                      <div className="space-y-1.5">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.users.role')}</p>
-                        <select
-                          value={selectedUser.role || ''}
-                          onChange={e => changeRole(selectedUser.id, e.target.value)}
-                          className="bg-zinc-950/60 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-yellow-500 transition-colors"
-                        >
-                          <option value="ADMIN">{t('role.admin')}</option>
-                          <option value="STAFF">{t('role.staff')}</option>
-                          <option value="COACH">{t('role.coach')}</option>
-                          <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
-                          <option value="PLAYER">{t('role.player')}</option>
-                        </select>
-                      </div>
-                      <div className="space-y-1.5">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.users.status')}</p>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className={`text-[10px] font-bold uppercase ${selectedUser.isActive !== false ? 'text-green-400' : 'text-red-400'}`}>
-                            {selectedUser.isActive !== false ? t('admin.users.active') : t('admin.users.suspended')}
-                          </span>
-                          {selectedUser.emailConfirmed && <span className="text-[9px] text-green-500 bg-green-500/10 border border-green-500/20 px-1.5 py-0.5 rounded-md font-medium">&#10003; {t('admin.users.email')}</span>}
-                          {selectedUser.mustResetPassword && <span className="text-[9px] text-orange-400 bg-orange-500/10 border border-orange-500/20 px-1.5 py-0.5 rounded-md font-medium">{t('admin.users.reset_pw_required')}</span>}
+
+                      {/* Team Memberships */}
+                      {selectedUser.teamMemberships?.length > 0 && (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <div className="p-1.5 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+                              <Users className="w-3.5 h-3.5 text-yellow-500" />
+                            </div>
+                            <p className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">{t('admin.users.team_memberships')}</p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {selectedUser.teamMemberships.map((tm: TeamMembership) => (
+                              <span key={tm.teamId} className="px-3 py-1.5 bg-zinc-950/40 border border-zinc-800/60 rounded-lg text-xs text-white font-medium">
+                                {tm.teamName} <span className="text-zinc-500">({formatStaffRole(tm.role)})</span>
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    </div>
+                      )}
 
-                    {selectedUser.userTag && (
-                      <p className="text-[10px] text-yellow-500 font-mono bg-yellow-500/5 border border-yellow-500/10 px-3 py-1.5 rounded-lg inline-block">Tag: {selectedUser.userTag}</p>
-                    )}
-
-                    {/* Team memberships */}
-                    {selectedUser.teamMemberships?.length > 0 && (
-                      <div className="space-y-2">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.users.team_memberships')}</p>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedUser.teamMemberships.map((t: TeamMembership) => (
-                            <span key={t.teamId} className="px-2.5 py-1 bg-zinc-950/50 border border-zinc-800 rounded-lg text-[10px] text-white font-medium">
-                              {t.teamName} <span className="text-zinc-500">({formatStaffRole(t.role)})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Player profile */}
-                    {selectedUser.playerProfile && (
-                      <div className="space-y-2">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.users.player_profile')}</p>
-                        <div className="flex gap-3 text-[10px] flex-wrap">
-                          <span className="text-zinc-300">{t('admin.users.position')}: <span className="text-white font-bold">{selectedUser.playerProfile.position || t('admin.users.na')}</span></span>
-                          <span className="text-zinc-300">{t('admin.users.status')}: <span className="text-white font-bold">{selectedUser.playerProfile.status}</span></span>
-                          <span className="text-zinc-300">{t('admin.users.verified')}: <span className={selectedUser.playerProfile.isVerified ? 'text-green-400' : 'text-red-400'}>{selectedUser.playerProfile.isVerified ? t('admin.users.yes') : t('admin.users.no')}</span></span>
-                          {selectedUser.playerProfile.teamName && <span className="text-zinc-300">Team: <span className="text-yellow-500">{selectedUser.playerProfile.teamName}</span></span>}
+                      {/* Player Profile */}
+                      {selectedUser.playerProfile && (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <div className="p-1.5 bg-purple-500/10 border border-purple-500/20 rounded-lg">
+                              <UserCircle className="w-3.5 h-3.5 text-purple-400" />
+                            </div>
+                            <p className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">{t('admin.users.player_profile')}</p>
+                          </div>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                            <div><span className="text-zinc-500">{t('admin.users.position')}</span><p className="text-white font-bold mt-0.5">{selectedUser.playerProfile.position || t('admin.users.na')}</p></div>
+                            <div><span className="text-zinc-500">{t('admin.users.status')}</span><p className="text-white font-bold mt-0.5">{selectedUser.playerProfile.status}</p></div>
+                            <div><span className="text-zinc-500">{t('admin.users.verified')}</span><p className={`font-bold mt-0.5 ${selectedUser.playerProfile.isVerified ? 'text-green-400' : 'text-red-400'}`}>{selectedUser.playerProfile.isVerified ? t('admin.users.yes') : t('admin.users.no')}</p></div>
+                            {selectedUser.playerProfile.teamName && <div><span className="text-zinc-500">Team</span><p className="text-yellow-500 font-bold mt-0.5">{selectedUser.playerProfile.teamName}</p></div>}
+                          </div>
                           {(selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division) && (
-                            <span className="text-zinc-300">Division: <span className="text-blue-400 font-bold">{selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division}</span></span>
+                            <p className="text-xs text-zinc-400">Division: <span className="text-blue-400 font-bold">{selectedUser.playerProfile.divisionName || selectedUser.playerProfile.division}</span></p>
                           )}
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Safe actions */}
-                    <div className="flex flex-wrap gap-2 pt-3 border-t border-zinc-800/60">
-                      <button onClick={() => { setResetPwOpen(!resetPwOpen); setTempPassword(''); }} className="flex items-center gap-1.5 px-3.5 py-1.5 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase rounded-xl hover:bg-orange-500/20 border border-orange-500/20 transition-all">
-                        <Key className="w-3 h-3" /> {t('admin.users.reset_password')}
-                      </button>
-                      {selectedUser.role !== 'ADMIN' && (
-                        <button
-                          onClick={async () => {
-                            try { await auth.impersonate(selectedUser.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : t('admin.users.impersonation_failed'), 'error'); }
-                          }}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-500/10 text-purple-400 text-[10px] font-bold uppercase rounded-xl hover:bg-purple-500/20 border border-purple-500/20 transition-all"
-                        >
-                          <LogIn className="w-3 h-3" /> {t('admin.users.impersonate')}
+                      {/* Quick Actions */}
+                      <div className="flex flex-wrap gap-2 pt-4 border-t border-zinc-800/40">
+                        <button onClick={() => { setResetPwOpen(!resetPwOpen); setTempPassword(''); }} className="flex items-center gap-1.5 px-3.5 py-2 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase rounded-xl hover:bg-orange-500/20 border border-orange-500/20 transition-all">
+                          <Key className="w-3.5 h-3.5" /> {t('admin.users.reset_password')}
                         </button>
-                      )}
-                    </div>
+                        {selectedUser.role !== 'ADMIN' && (
+                          <button
+                            onClick={async () => {
+                              try { await auth.impersonate(selectedUser.id); } catch (e: unknown) { showToast(e instanceof Error ? e.message : t('admin.users.impersonation_failed'), 'error'); }
+                            }}
+                            className="flex items-center gap-1.5 px-3.5 py-2 bg-purple-500/10 text-purple-400 text-[10px] font-bold uppercase rounded-xl hover:bg-purple-500/20 border border-purple-500/20 transition-all"
+                          >
+                            <LogIn className="w-3.5 h-3.5" /> {t('admin.users.login_as')}
+                          </button>
+                        )}
+                      </div>
 
-                    {/* Destructive actions — visually separated */}
-                    <div className="flex flex-wrap gap-2 pt-3 border-t border-red-500/10">
-                      <button onClick={() => toggleActive(selectedUser.id, selectedUser.isActive !== false)} className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-bold uppercase rounded-xl transition-all ${selectedUser.isActive !== false ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20' : 'bg-green-500/10 text-green-400 hover:bg-green-500/20 border border-green-500/20'}`}>
-                        {selectedUser.isActive !== false ? <><Ban className="w-3 h-3" /> {t('admin.users.suspend')}</> : <><CheckCircle className="w-3 h-3" /> {t('admin.users.activate')}</>}
-                      </button>
-                      <button onClick={() => deleteUser(selectedUser.id)} className="flex items-center gap-1.5 px-3.5 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-xl hover:bg-red-500/20 border border-red-500/20 transition-all">
-                        <Trash2 className="w-3 h-3" /> {t('admin.users.delete')}
-                      </button>
-                    </div>
+                      {/* Password Reset Card */}
+                      <AnimatePresence>
+                        {resetPwOpen && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="flex items-center gap-2.5 bg-zinc-950/40 backdrop-blur-sm border border-orange-500/15 rounded-xl p-3">
+                              <Lock className="w-4 h-4 text-orange-400 shrink-0" />
+                              <input
+                                type="text"
+                                placeholder={t('admin.users.temp_password')}
+                                value={tempPassword}
+                                onChange={e => setTempPassword(e.target.value)}
+                                className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-yellow-500 transition-colors"
+                              />
+                              <button
+                                onClick={() => resetPassword(selectedUser.id)}
+                                disabled={resetPwSaving || tempPassword.length < 8}
+                                className="px-4 py-1.5 bg-orange-500 text-zinc-950 text-[10px] font-bold uppercase rounded-xl hover:bg-orange-400 disabled:opacity-50 transition-all shadow-lg shadow-orange-500/10"
+                              >
+                                {resetPwSaving ? t('admin.users.saving') : t('admin.users.set_password')}
+                              </button>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
 
-                    {/* Password Reset Card */}
-                    <AnimatePresence>
-                      {resetPwOpen && (
-                        <motion.div
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="overflow-hidden"
-                        >
-                          <div className="flex items-center gap-2.5 bg-zinc-950/40 backdrop-blur-sm border border-orange-500/15 rounded-xl p-3">
-                            <Lock className="w-4 h-4 text-orange-400 shrink-0" />
-                            <input
-                              type="text"
-                              placeholder={t('admin.users.temp_password')}
-                              value={tempPassword}
-                              onChange={e => setTempPassword(e.target.value)}
-                              className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-yellow-500 transition-colors"
-                            />
-                            <button
-                              onClick={() => resetPassword(selectedUser.id)}
-                              disabled={resetPwSaving || tempPassword.length < 8}
-                              className="px-4 py-1.5 bg-orange-500 text-zinc-950 text-[10px] font-bold uppercase rounded-xl hover:bg-orange-400 disabled:opacity-50 transition-all shadow-lg shadow-orange-500/10"
-                            >
-                              {resetPwSaving ? t('admin.users.saving') : t('admin.users.set_password')}
-                            </button>
+                      {/* Danger Zone */}
+                      <div className="pt-4 border-t border-red-500/10 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-red-500/10 border border-red-500/20 rounded-lg">
+                            <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
                           </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                          <div>
+                            <p className="text-[10px] text-red-400 uppercase font-bold tracking-widest">{t('admin.users.danger_zone')}</p>
+                            <p className="text-[9px] text-zinc-600 mt-0.5">{t('admin.users.danger_zone_desc')}</p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button onClick={() => toggleActive(selectedUser.id, selectedUser.isActive !== false)} className={`flex items-center gap-1.5 px-3.5 py-2 text-[10px] font-bold uppercase rounded-xl transition-all ${selectedUser.isActive !== false ? 'bg-red-500/8 text-red-400 hover:bg-red-500/15 border border-red-500/15' : 'bg-green-500/8 text-green-400 hover:bg-green-500/15 border border-green-500/15'}`}>
+                            {selectedUser.isActive !== false ? <><Ban className="w-3.5 h-3.5" /> {t('admin.users.suspend')}</> : <><CheckCircle className="w-3.5 h-3.5" /> {t('admin.users.activate')}</>}
+                          </button>
+                          <button onClick={() => deleteUser(selectedUser.id)} className="flex items-center gap-1.5 px-3.5 py-2 bg-red-500/8 text-red-400 text-[10px] font-bold uppercase rounded-xl hover:bg-red-500/15 border border-red-500/15 transition-all">
+                            <Trash2 className="w-3.5 h-3.5" /> {t('admin.users.delete')}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
