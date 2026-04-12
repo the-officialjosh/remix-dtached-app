@@ -719,7 +719,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                 }
 
                 return (
-                  <div key={app.id} className={cn("border rounded-2xl transition-all", isExpanded ? 'bg-zinc-800/50 border-zinc-600' : 'bg-zinc-800/30 border-zinc-800 hover:border-zinc-700')}>
+                  <div key={app.id} className={cn("border rounded-2xl transition-all duration-200", isExpanded ? 'bg-zinc-800/50 border-zinc-600 shadow-lg shadow-black/10' : 'bg-zinc-800/30 border-zinc-800 hover:border-zinc-700')}>
                     {/* Accordion Header */}
                     <button
                       onClick={() => setExpandedAppId(isExpanded ? null : app.id)}
@@ -745,12 +745,22 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                         <span className={cn("px-2 py-0.5 text-[9px] font-black uppercase rounded-full border", statusColors)}>
                           {app.status === 'APPLIED' ? 'PENDING' : app.status}
                         </span>
-                        {isExpanded ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
+                        <motion.div animate={{ rotate: isExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
+                          <ChevronDown className="w-4 h-4 text-zinc-500" />
+                        </motion.div>
                       </div>
                     </button>
 
                     {/* Accordion Body */}
+                    <AnimatePresence initial={false}>
                     {isExpanded && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+                        className="overflow-hidden"
+                      >
                       <div className="px-5 pb-5 space-y-4 border-t border-zinc-800">
                         {/* Contact Info */}
                         <div className="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/50 space-y-2 mt-4">
@@ -888,7 +898,9 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                           )}
                         </div>
                       </div>
+                      </motion.div>
                     )}
+                    </AnimatePresence>
                   </div>
                 );
               })}

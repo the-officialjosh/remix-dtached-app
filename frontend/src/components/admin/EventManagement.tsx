@@ -2,7 +2,7 @@ import type { Division, Field, EventPackage, EventRegistration } from "../../typ
 import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, ChevronUp, Check, X, Image, Copy, Tent, Award, Download } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/apiService';
 import { API_URL as API } from '../../lib/api';
@@ -432,19 +432,27 @@ export default function EventManagement() {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={cn('px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase tracking-wider', statusColors[event.status] || 'bg-zinc-700 text-zinc-300')}>{event.status.replace(/_/g, ' ')}</span>
-                  <div className="w-6 h-6 rounded-lg bg-zinc-800/50 flex items-center justify-center">
-                    {expandedId === event.id ? <ChevronUp className="w-4 h-4 text-zinc-500"/> : <ChevronDown className="w-4 h-4 text-zinc-500"/>}
-                  </div>
+                  <motion.div
+                    animate={{ rotate: expandedId === event.id ? 180 : 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="w-6 h-6 rounded-lg bg-zinc-800/50 flex items-center justify-center"
+                  >
+                    <ChevronDown className="w-4 h-4 text-zinc-500"/>
+                  </motion.div>
                 </div>
               </button>
 
               {/* Expanded Detail */}
+              <AnimatePresence initial={false}>
               {expandedId === event.id && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.2 }}
-                  className="border-t border-zinc-800/40 p-5 space-y-6 bg-zinc-950/20">
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+                  className="overflow-hidden"
+                >
+                <div className="border-t border-zinc-800/40 p-5 space-y-6 bg-zinc-950/20">
                   {/* Banner preview/upload */}
                   <div>
                     <input ref={editBannerRef} type="file" accept="image/*" className="hidden" onChange={e => handleBannerUpload(e.target.files?.[0], true, event.id)} />
@@ -712,8 +720,10 @@ export default function EventManagement() {
                       </div>
                     )}
                   </div>
+                </div>
                 </motion.div>
               )}
+              </AnimatePresence>
               </motion.div>
             );
           })}
