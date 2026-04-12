@@ -34,6 +34,18 @@ vi.mock('../components/shared/SecuritySettings', () => ({
   default: () => <div data-testid="security-settings">SecuritySettings</div>,
 }));
 
+vi.mock('../components/player/PlayerProfileTab', () => ({
+  default: () => <div data-testid="player-profile-tab">PlayerProfileTab</div>,
+}));
+
+vi.mock('../components/player/PlayerSecurityTab', () => ({
+  default: () => <div data-testid="player-security-tab">PlayerSecurityTab</div>,
+}));
+
+vi.mock('../components/player/PlayerSettingsNewTab', () => ({
+  default: () => <div data-testid="player-settings-new-tab">PlayerSettingsNewTab</div>,
+}));
+
 vi.mock('../components/shared/TeamSwitcher', () => ({
   default: () => <div data-testid="team-switcher">TeamSwitcher</div>,
 }));
@@ -139,10 +151,11 @@ describe('PlayerDashboard', () => {
     render(<PlayerDashboard />);
 
     await waitFor(() => {
+      // 4 primary mobile tabs: Home, Team, Payments, Profile
       expect(screen.getAllByText('player.tab.home').length).toBeGreaterThan(0);
       expect(screen.getAllByText('player.tab.team').length).toBeGreaterThan(0);
       expect(screen.getAllByText('player.tab.payments').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('player.tab.settings').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('player.tab.profile').length).toBeGreaterThan(0);
     }, { timeout: 3000 });
   });
 
