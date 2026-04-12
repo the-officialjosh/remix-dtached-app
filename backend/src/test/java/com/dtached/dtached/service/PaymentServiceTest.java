@@ -34,6 +34,7 @@ class PaymentServiceTest {
     @Mock private EventRegistrationRepository registrationRepository;
     @Mock private EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
     @Mock private com.dtached.dtached.repository.EventPackageRepository packageRepository;
+    @Mock private AuditService auditService;
     @InjectMocks private PaymentService paymentService;
 
     // ─── isStripeConfigured ───
