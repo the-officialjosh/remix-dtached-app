@@ -21,7 +21,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const [showProvForm, setShowProvForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [provisionResult, setProvisionResult] = useState<ProvisionResult | null>(null);
-  const [provForm, setProvForm] = useState({ teamName: '', city: '', provinceState: '', coachEmail: '' });
+  const [provForm, setProvForm] = useState({ teamName: '', city: '', provinceState: '', coachEmail: '', coachName: '' });
 
   // Team onboarding requests (pre-provisioning era — kept for history)
   const [onboardRequests, setOnboardRequests] = useState<OnboardRequest[]>([]);
@@ -121,10 +121,10 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const submitProvisioning = async (e: React.FormEvent) => {
     e.preventDefault(); setSubmitting(true);
     try {
-      const result: ProvisionResult = await api.admin.provisionTeam({ teamName: provForm.teamName, city: provForm.city, provinceState: provForm.provinceState, coachEmail: provForm.coachEmail });
+      const result: ProvisionResult = await api.admin.provisionTeam({ teamName: provForm.teamName, city: provForm.city, provinceState: provForm.provinceState, coachEmail: provForm.coachEmail, coachName: provForm.coachName });
       setProvisionResult(result);
       setShowProvForm(false);
-      setProvForm({ teamName: '', city: '', provinceState: '', coachEmail: '' });
+      setProvForm({ teamName: '', city: '', provinceState: '', coachEmail: '', coachName: '' });
       refreshTeams(); onUpdate();
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Failed to provision team', 'error');

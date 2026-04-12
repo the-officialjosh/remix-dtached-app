@@ -19,4 +19,7 @@ public class TeamOnboardingDTO {
     @NotBlank(message = "Coach email is required")
     @Email(message = "Invalid email format")
     private String coachEmail;
+
+    /** Coach full name — used to set firstName/lastName when creating new user account */
+    private String coachName;
 }
