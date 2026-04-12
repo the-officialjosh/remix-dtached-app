@@ -285,7 +285,6 @@ export interface EventRegistration {
   purchasedSlots?: number;
   paidSlots?: number;
   unpaidSlots?: number;
-  entryFee?: number;
   packageId?: number;
   packageName?: string;
   packagePrice?: number;
@@ -348,7 +347,6 @@ export interface TournamentEvent {
   format?: string;
   status?: string;
   maxTeams?: number;
-  entryFee?: number;
   bannerUrl?: string;
   createdAt?: string;
   eventType?: string;

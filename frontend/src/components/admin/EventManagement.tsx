@@ -13,7 +13,7 @@ interface TournamentEvent {
   id: number; name: string; nameFr?: string; description?: string; descriptionFr?: string; location?: string; address?: string;
   city?: string; provinceState?: string; startDate: string; endDate: string;
   registrationDeadline?: string; format: string; status: string; maxTeams?: number;
-  entryFee?: number; bannerUrl?: string; createdAt: string; eventType?: string;
+  bannerUrl?: string; createdAt: string; eventType?: string;
   divisions?: Division[]; fields?: Field[]; packages?: EventPackage[]; registrations?: EventRegistration[]; playerRegistrations?: EventRegistration[]; registeredTeams?: number; registeredPlayers?: number;
 }
 
@@ -37,7 +37,7 @@ const EVENT_TEMPLATES: Record<string, Partial<typeof EMPTY_FORM>> = {
   },
 };
 
-const EMPTY_FORM = { name: '', nameFr: '', description: '', descriptionFr: '', location: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', status: 'DRAFT', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '', bannerUrl: '' };
+const EMPTY_FORM = { name: '', nameFr: '', description: '', descriptionFr: '', location: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', status: 'DRAFT', eventType: 'TOURNAMENT', maxTeams: '', bannerUrl: '' };
 
 export default function EventManagement() {
   const { t } = useLanguage();
@@ -53,7 +53,7 @@ export default function EventManagement() {
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
   const [editingPkgId, setEditingPkgId] = useState<number | null>(null);
   const [editPkgForm, setEditPkgForm] = useState({ name: '', nameFr: '', price: '', description: '', descriptionFr: '' });
-  const [editForm, setEditForm] = useState({ name: '', nameFr: '', description: '', descriptionFr: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '', entryFee: '' });
+  const [editForm, setEditForm] = useState({ name: '', nameFr: '', description: '', descriptionFr: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', eventType: 'TOURNAMENT', maxTeams: '' });
   const bannerRef = useRef<HTMLInputElement>(null);
   const editBannerRef = useRef<HTMLInputElement>(null);
   const { showToast, ToastOverlay } = useToast();
@@ -116,7 +116,6 @@ export default function EventManagement() {
       await api.events.create({
         ...form,
         maxTeams: form.maxTeams ? parseInt(form.maxTeams) : null,
-        entryFee: form.entryFee ? parseFloat(form.entryFee) : null,
       });
       setShowCreate(false); setForm({ ...EMPTY_FORM }); showToast('Event created'); fetchEvents();
     } catch (err) { console.warn('Failed to create event:', (err as Error).message); }
@@ -136,7 +135,7 @@ export default function EventManagement() {
       address: event.address || '', city: event.city || '', provinceState: event.provinceState || '', startDate: event.startDate || '',
       endDate: event.endDate || '', registrationDeadline: event.registrationDeadline || '',
       format: event.format || '7v7', eventType: event.eventType || 'TOURNAMENT',
-      maxTeams: event.maxTeams?.toString() || '', entryFee: event.entryFee?.toString() || '',
+      maxTeams: event.maxTeams?.toString() || '',
     });
   };
 
@@ -145,8 +144,6 @@ export default function EventManagement() {
     const payload: Record<string, unknown> = { ...editForm };
     if (payload.maxTeams) payload.maxTeams = parseInt(payload.maxTeams as string);
     else delete payload.maxTeams;
-    if (payload.entryFee) payload.entryFee = parseFloat(payload.entryFee as string);
-    else delete payload.entryFee;
     await api.events.update(id, payload);
     setEditingEventId(null);
     showToast('Changes saved');
@@ -236,7 +233,7 @@ export default function EventManagement() {
         registrationDeadline: event.registrationDeadline,
         format: event.format, status: 'DRAFT',
         eventType: event.eventType, maxTeams: event.maxTeams,
-        entryFee: event.entryFee, bannerUrl: event.bannerUrl,
+        bannerUrl: event.bannerUrl,
       });
       // Clone divisions
       if (event.divisions) {
@@ -430,7 +427,6 @@ export default function EventManagement() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input type="number" placeholder={t('event.field.max_teams')} value={form.maxTeams} onChange={e => setForm({ ...form, maxTeams: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
-              <input type="number" step="0.01" placeholder={t('event.field.entry_fee')} value={form.entryFee} onChange={e => setForm({ ...form, entryFee: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
             </div>
           </div>
 
@@ -675,7 +671,6 @@ export default function EventManagement() {
                       {/* Config + Description */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <input type="number" placeholder={t('event.field.max_teams')} value={editForm.maxTeams} onChange={e => setEditForm({ ...editForm, maxTeams: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
-                        <input type="number" step="0.01" placeholder={t('event.field.entry_fee')} value={editForm.entryFee} onChange={e => setEditForm({ ...editForm, entryFee: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>

@@ -762,7 +762,6 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'events.status.closing_soon': { fr: 'Fermeture Bientôt', en: 'Closing Soon' },
   'events.status.closed': { fr: 'Inscription Fermée', en: 'Registration Closed' },
   'events.status.closed_on': { fr: 'Inscription fermée le', en: 'Registration closed on' },
-  'events.entry_fee': { fr: "Frais d'Inscription", en: 'Entry Fee' },
   'events.per_player': { fr: 'par joueur', en: 'per player' },
   'events.per_team': { fr: 'par équipe', en: 'per team' },
   'events.spots_available': { fr: 'places disponibles', en: 'spots available' },
@@ -1517,7 +1516,6 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'event.field.end_date': { fr: 'Date de Fin', en: 'End Date' },
   'event.field.reg_deadline': { fr: "Date Limite d'Inscription", en: 'Registration Deadline' },
   'event.field.max_teams': { fr: 'Equipes Max', en: 'Max Teams' },
-  'event.field.entry_fee': { fr: "Frais d'inscription ($)", en: 'Entry Fee ($)' },
   'event.field.description': { fr: 'Description', en: 'Description' },
   'event.field.description_fr': { fr: 'Description (francais)', en: 'Description (French)' },
 
