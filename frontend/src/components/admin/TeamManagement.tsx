@@ -436,12 +436,6 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                           <span className="text-[11px] text-yellow-500 font-mono font-bold ml-auto">{team.teamTag}</span>
                         </div>
                       )}
-                      {team.inviteCode && (
-                        <div className="flex items-center gap-2 bg-zinc-800/40 px-3 py-1.5 rounded-lg">
-                          <span className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Invite</span>
-                          <span className="text-[11px] text-zinc-400 font-mono ml-auto">{team.inviteCode}</span>
-                        </div>
-                      )}
                     </div>
 
                     {/* Coach */}
