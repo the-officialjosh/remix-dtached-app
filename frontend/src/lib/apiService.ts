@@ -283,8 +283,6 @@ export const api = {
       request('POST', `/events/${eventId}/register`, { body }),
     updateTeamRegistration: (eventId: number, body: Record<string, unknown>) =>
       request('PUT', `/events/${eventId}/register`, { body }),
-    registerPlayer: (eventId: number, body: Record<string, unknown>) =>
-      request('POST', `/events/${eventId}/register/player`, { body }),
     getTeamRegistrations: (teamId: number) =>
       request('GET', `/events/team/${teamId}/registrations`),
 
