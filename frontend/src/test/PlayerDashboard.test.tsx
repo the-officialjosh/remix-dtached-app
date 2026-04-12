@@ -95,8 +95,8 @@ describe('PlayerDashboard', () => {
     render(<PlayerDashboard />);
 
     await waitFor(() => {
-      // Profile setup form should render when no player is found
-      expect(screen.getByText('Set Up Your Profile')).toBeTruthy();
+      // Profile setup wizard should render when no player is found
+      expect(screen.getByText('wizard.title')).toBeTruthy();
     }, { timeout: 3000 });
   });
 

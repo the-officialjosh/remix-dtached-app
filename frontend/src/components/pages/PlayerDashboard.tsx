@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
-import { Users, CreditCard, Settings, Hash, Sparkles, LayoutDashboard, FileSignature, AlertTriangle, User } from 'lucide-react';
+import { Users, CreditCard, Settings, Hash, Sparkles, LayoutDashboard, FileSignature, User } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -16,6 +16,7 @@ import PlayerHomeTab from '../player/PlayerHomeTab';
 import PlayerTeamTab from '../player/PlayerTeamTab';
 import PlayerPaymentsTab from '../player/PlayerPaymentsTab';
 import PlayerSettingsTab from '../player/PlayerSettingsTab';
+import ProfileSetupWizard from '../player/ProfileSetupWizard';
 
 // ─── 4 tabs: Home, Team (includes events), Payments, Settings ────────────────
 type Tab = 'home' | 'team' | 'payments' | 'settings';
@@ -148,7 +149,7 @@ export default function PlayerDashboard() {
   }
 
   if (!player) {
-    return <ProfileSetupForm onComplete={() => setRefreshKey(k => k + 1)} />;
+    return <ProfileSetupWizard onComplete={() => setRefreshKey(k => k + 1)} />;
   }
 
   // Set onboarding role
@@ -345,125 +346,3 @@ export default function PlayerDashboard() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PROFILE SETUP (shown once for new players with no profile)
-// ─────────────────────────────────────────────────────────────────────────────
-
-const SETUP_POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
-
-function ProfileSetupForm({ onComplete }: { onComplete: () => void }) {
-  const { t } = useLanguage();
-  const { user, token } = useAuth();
-  const [form, setForm] = useState({
-    firstName: user?.firstName || '',
-    lastName: user?.lastName || '',
-    dob: '',
-    gender: '',
-    position: '',
-    height: '',
-    weight: '',
-    city: '',
-    province: '',
-  });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  const isValid = form.firstName && form.lastName && form.dob && form.gender && form.position;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isValid || !token) return;
-    setSaving(true);
-    setError('');
-    try {
-      const res = await fetch(`${API}/players/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || data.error || 'Failed to create profile');
-      }
-      onComplete();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const inputClass = "w-full bg-zinc-900 border border-zinc-800 p-3.5 rounded-xl text-white text-sm placeholder:text-zinc-600 focus:border-yellow-500/50 focus:outline-none transition-colors";
-  const selectClass = (val: string) => cn(inputClass, val ? 'text-white' : 'text-zinc-600');
-
-  return (
-    <div className="max-w-lg mx-auto">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-yellow-500/10 border border-yellow-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <User className="w-8 h-8 text-yellow-500" />
-        </div>
-        <h2 className="text-2xl font-black text-white italic uppercase tracking-tighter">Set Up Your Profile</h2>
-        <p className="text-sm text-zinc-500 mt-2">Fill in the basics to unlock your player dashboard.</p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <input placeholder="First Name *" className={inputClass} value={form.firstName} onChange={e => setForm({ ...form, firstName: e.target.value })} />
-          <input placeholder="Last Name *" className={inputClass} value={form.lastName} onChange={e => setForm({ ...form, lastName: e.target.value })} />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <input
-            type={form.dob ? 'date' : 'text'}
-            placeholder="Date of Birth *"
-            onFocus={e => { e.target.type = 'date'; }}
-            onBlur={e => { if (!e.target.value) e.target.type = 'text'; }}
-            className={cn(inputClass, form.dob ? 'text-white' : 'text-zinc-600')}
-            value={form.dob}
-            onChange={e => setForm({ ...form, dob: e.target.value })}
-          />
-          <select className={selectClass(form.gender)} value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
-            <option value="" disabled>{t('form.gender')} *</option>
-            <option value="Male">{t('form.male')}</option>
-            <option value="Female">{t('form.female')}</option>
-          </select>
-        </div>
-        <select className={selectClass(form.position)} value={form.position} onChange={e => setForm({ ...form, position: e.target.value })}>
-          <option value="" disabled>{t('form.position')} *</option>
-          {SETUP_POSITIONS.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <div className="grid grid-cols-2 gap-3">
-          <select className={selectClass(form.height)} value={form.height} onChange={e => setForm({ ...form, height: e.target.value })}>
-            <option value="" disabled>Height (optional)</option>
-            {Array.from({ length: 37 }, (_, i) => { const feet = Math.floor((i + 48) / 12); const inches = (i + 48) % 12; const val = `${feet}'${inches}"`; return <option key={val} value={val}>{val}</option>; })}
-          </select>
-          <select className={selectClass(form.weight)} value={form.weight} onChange={e => setForm({ ...form, weight: e.target.value })}>
-            <option value="" disabled>Weight (optional)</option>
-            {Array.from({ length: 55 }, (_, i) => { const lbs = 80 + i * 5; const val = `${lbs} lbs`; return <option key={val} value={val}>{val}</option>; })}
-          </select>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <input placeholder="City (optional)" className={inputClass} value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} />
-          <input placeholder="Province (optional)" className={inputClass} value={form.province} onChange={e => setForm({ ...form, province: e.target.value })} />
-        </div>
-
-        {error && (
-          <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            {error}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={!isValid || saving}
-          className={cn(
-            "w-full py-4 font-black text-sm uppercase tracking-widest rounded-xl transition-all",
-            isValid ? "bg-yellow-500 text-black hover:bg-yellow-400" : "bg-zinc-800 text-zinc-600 cursor-not-allowed"
-          )}
-        >
-          {saving ? 'Creating Profile...' : 'Create Profile'}
-        </button>
-      </form>
-    </div>
-  );
-}
