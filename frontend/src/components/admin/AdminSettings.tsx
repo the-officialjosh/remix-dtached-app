@@ -1,14 +1,11 @@
 import type { PaymentTier } from "../../types";
 import React, { useState, useEffect } from 'react';
-import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, User, CheckCircle, History, Wrench, type LucideIcon } from 'lucide-react';
+import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../../lib/apiService';
 
-import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import SecuritySettings from '../shared/SecuritySettings';
 import { useToast } from '../../hooks/useToast';
-import AuditLogPanel from './AuditLogPanel';
 
 /* ─── Reusable sub-components (top-level to avoid re-mount on parent re-render) ─── */
 
@@ -70,26 +67,10 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
   );
 }
 
-type SettingsSubTab = 'profile' | 'settings' | 'audit';
-
 export default function AdminSettings() {
   const { t } = useLanguage();
-  const { user, token, refreshUser, changePassword } = useAuth();
   const { showToast, ToastOverlay } = useToast();
 
-  // ─── Sub-tab state ───
-  const [subTab, setSubTab] = useState<SettingsSubTab>('profile');
-
-  // ─── Account / Profile ───
-  const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '' });
-  const [profileSaving, setProfileSaving] = useState(false);
-  const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
-  const [pwSaving, setPwSaving] = useState(false);
-  const [pwMsg, setPwMsg] = useState<{ text: string; ok: boolean } | null>(null);
-
-  useEffect(() => {
-    if (user) setProfileForm({ firstName: user.firstName || '', lastName: user.lastName || '' });
-  }, [user]);
   // ─── Admin Invite State ───
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('STAFF');
@@ -238,17 +219,11 @@ export default function AdminSettings() {
     setInviting(false);
   };
 
-  const SUB_TABS: { key: SettingsSubTab; label: string; icon: LucideIcon }[] = [
-    { key: 'profile', label: t('admin.settings.tab_profile'), icon: User },
-    { key: 'settings', label: t('admin.settings.tab_settings'), icon: Wrench },
-    { key: 'audit', label: t('admin.settings.tab_audit_log'), icon: History },
-  ];
-
   return (
     <div className="space-y-6">
       {ToastOverlay}
 
-      {/* ═══ Premium Page Header ═══ */}
+      {/* ═══ Page Header ═══ */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -264,106 +239,12 @@ export default function AdminSettings() {
         </div>
       </motion.div>
 
-      {/* ═══ Sub-tab Bar ═══ */}
-      <div className="flex gap-1 bg-zinc-900/60 backdrop-blur-sm p-1.5 rounded-2xl border border-zinc-800/50">
-        {SUB_TABS.map(t => (
-          <button
-            key={t.key}
-            onClick={() => setSubTab(t.key)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-              subTab === t.key ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20' : 'text-zinc-500 hover:text-white hover:bg-zinc-800/40'
-            }`}
-          >
-            <t.icon className="w-3.5 h-3.5" />
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* ═══ Profile Sub-tab ═══ */}
-      {subTab === 'profile' && (
-        <motion.div
-          key="profile"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="space-y-6"
-        >
-          {/* ─── My Account ─── */}
-          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-            <SectionHeader icon={User} title="My Account" desc={t('admin.settings.profile_desc')} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <InputField label="First Name" value={profileForm.firstName} onChange={v => setProfileForm(p => ({ ...p, firstName: v }))} placeholder="First name" />
-              <InputField label="Last Name" value={profileForm.lastName} onChange={v => setProfileForm(p => ({ ...p, lastName: v }))} placeholder="Last name" />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Email</label>
-              <input disabled value={user?.email || ''} className="w-full bg-zinc-800/30 border border-zinc-800/40 rounded-xl px-4 py-2.5 text-sm text-zinc-500 cursor-not-allowed" />
-            </div>
-            <button
-              onClick={async () => {
-                setProfileSaving(true);
-                try {
-                  await api.profile.update({ firstName: profileForm.firstName.trim(), lastName: profileForm.lastName.trim() });
-                  await refreshUser();
-                  showToast('Profile saved');
-                } catch { showToast('Failed to save profile', 'error'); }
-                setProfileSaving(false);
-              }}
-              disabled={profileSaving}
-              className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60 shadow-lg shadow-yellow-500/10"
-            >
-              <Save className="w-3.5 h-3.5" /> {profileSaving ? 'Saving...' : 'Save Profile'}
-            </button>
-
-            <div className="border-t border-zinc-800/40 pt-5 space-y-4">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.settings.change_password')}</p>
-              <InputField label="Current Password" type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwMsg(null); }} placeholder="Enter current password" />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField label="New Password" type="password" value={pw.next} onChange={v => { setPw(p => ({ ...p, next: v })); setPwMsg(null); }} placeholder="Min 8 characters" />
-                <InputField label="Confirm" type="password" value={pw.confirm} onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwMsg(null); }} placeholder="Re-enter new password" />
-              </div>
-              {pwMsg && (
-                <div className={`flex items-center gap-2 p-3 rounded-xl text-xs ${pwMsg.ok ? 'bg-green-500/10 border border-green-500/20 text-green-400' : 'bg-red-500/10 border border-red-500/20 text-red-400'}`}>
-                  {pwMsg.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />} {pwMsg.text}
-                </div>
-              )}
-              <button
-                onClick={async () => {
-                  if (pw.next.length < 8) { setPwMsg({ text: 'At least 8 characters', ok: false }); return; }
-                  if (pw.next !== pw.confirm) { setPwMsg({ text: 'Passwords do not match', ok: false }); return; }
-                  setPwSaving(true);
-                  try {
-                    await changePassword(pw.current, pw.next);
-                    setPw({ current: '', next: '', confirm: '' });
-                    setPwMsg({ text: 'Password updated', ok: true });
-                  } catch (err: unknown) {
-                    setPwMsg({ text: err instanceof Error ? err.message : 'Failed', ok: false });
-                  }
-                  setPwSaving(false);
-                }}
-                disabled={pwSaving}
-                className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60 shadow-lg shadow-yellow-500/10"
-              >
-                {pwSaving ? 'Saving...' : 'Update Password'}
-              </button>
-            </div>
-          </section>
-
-          {/* ─── Two-Factor Auth & Passkeys ─── */}
-          <SecuritySettings />
-        </motion.div>
-      )}
-
-      {/* ═══ Configuration Sub-tab ═══ */}
-      {subTab === 'settings' && (
-        <motion.div
-          key="config"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="space-y-6"
-        >
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="space-y-6"
+      >
           {/* ─── Section 1: Platform Configuration ─── */}
           <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
             <SectionHeader icon={Globe} title="Platform Configuration" desc="Core platform identity and preferences" />
@@ -505,20 +386,7 @@ export default function AdminSettings() {
               </div>
             </div>
           </section>
-        </motion.div>
-      )}
-
-      {/* ═══ Audit Log Sub-tab ═══ */}
-      {subTab === 'audit' && (
-        <motion.div
-          key="audit"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-        >
-          <AuditLogPanel />
-        </motion.div>
-      )}
+      </motion.div>
     </div>
   );
 }
