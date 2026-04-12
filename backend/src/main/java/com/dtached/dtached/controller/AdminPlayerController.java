@@ -75,6 +75,7 @@ public class AdminPlayerController {
         return ResponseEntity.ok(Map.of("message", "Player deleted"));
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "paymentTiers", allEntries = true)
     @PutMapping("/pricing-tiers/{id}")
     public ResponseEntity<?> updatePricingTier(
             @PathVariable Long id,

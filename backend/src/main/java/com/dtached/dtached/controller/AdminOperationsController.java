@@ -128,6 +128,7 @@ public class AdminOperationsController {
         return ResponseEntity.ok(map);
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "featureFlags", allEntries = true)
     @PutMapping("/settings")
     public ResponseEntity<?> updateSettings(@RequestBody Map<String, String> updates) {
         for (var entry : updates.entrySet()) {
