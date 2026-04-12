@@ -32,6 +32,7 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
 
   const [myRegistrations, setMyRegistrations] = useState<EventRegistration[]>([]);
   const [divisionCount, setDivisionCount] = useState(0);
+  const [divisionInviteCode, setDivisionInviteCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -42,7 +43,12 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
       .catch((err) => { console.warn('Failed to load registrations:', err.message); });
     fetch(`${API}/teams/${team.id}/divisions`, { headers: auth })
       .then(r => r.ok ? r.json() : [])
-      .then((divs: { id: number }[]) => setDivisionCount(divs.length))
+      .then((divs: { id: number; playerInviteCode?: string }[]) => {
+        setDivisionCount(divs.length);
+        // Use the first division's player invite code
+        const firstCode = divs.find(d => d.playerInviteCode)?.playerInviteCode || null;
+        setDivisionInviteCode(firstCode);
+      })
       .catch((err) => { console.warn('Failed to load divisions:', err.message); });
   }, [token, team.id]);
 
@@ -109,9 +115,10 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
   const completedCount = actions.filter(a => a.done).length;
   const progressPct = Math.round((completedCount / actions.length) * 100);
 
+  const activeInviteCode = divisionInviteCode || team.inviteCode;
   const copyInviteCode = () => {
-    if (!team.inviteCode) return;
-    navigator.clipboard.writeText(team.inviteCode);
+    if (!activeInviteCode) return;
+    navigator.clipboard.writeText(activeInviteCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -286,12 +293,12 @@ export default function OverviewTab({ team, pendingJoins, onNavigate }: { team: 
             <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-widest mb-1.5">
               {t('coach.overview.invite_code_label')}
             </p>
-            {team.inviteCode ? (
+            {activeInviteCode ? (
               <button
                 onClick={copyInviteCode}
                 className="flex items-center gap-2 px-3 py-2 bg-zinc-800/60 border border-zinc-700/50 rounded-lg hover:border-yellow-500/30 hover:bg-yellow-500/5 transition-all group"
               >
-                <span className="font-mono text-sm font-black text-yellow-500 tracking-wider">{team.inviteCode}</span>
+                <span className="font-mono text-sm font-black text-yellow-500 tracking-wider">{activeInviteCode}</span>
                 {copied ? (
                   <Check className="w-3.5 h-3.5 text-green-400" />
                 ) : (
