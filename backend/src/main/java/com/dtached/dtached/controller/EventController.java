@@ -1,5 +1,6 @@
 package com.dtached.dtached.controller;
 
+import com.dtached.dtached.service.EventRegistrationService;
 import com.dtached.dtached.service.EventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import java.util.Map;
 public class EventController {
 
     private final EventService eventService;
+    private final EventRegistrationService eventRegistrationService;
 
     // ========== PUBLIC ==========
 
@@ -125,7 +127,7 @@ public class EventController {
     @PostMapping("/{eventId}/register")
     public ResponseEntity<?> registerTeam(@PathVariable Long eventId, Authentication auth, @RequestBody Map<String, Object> body) {
         try {
-            return ResponseEntity.ok(eventService.registerTeam(eventId, auth.getName(), body));
+            return ResponseEntity.ok(eventRegistrationService.registerTeam(eventId, auth.getName(), body));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
@@ -134,7 +136,7 @@ public class EventController {
     @PutMapping("/{eventId}/register")
     public ResponseEntity<?> updateTeamRegistration(@PathVariable Long eventId, Authentication auth, @RequestBody Map<String, Object> body) {
         try {
-            return ResponseEntity.ok(eventService.updateTeamRegistration(eventId, auth.getName(), body));
+            return ResponseEntity.ok(eventRegistrationService.updateTeamRegistration(eventId, auth.getName(), body));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
@@ -142,13 +144,13 @@ public class EventController {
 
     @GetMapping("/team/{teamId}/registrations")
     public ResponseEntity<?> getTeamRegistrations(@PathVariable Long teamId, Authentication auth) {
-        return ResponseEntity.ok(eventService.getTeamRegistrations(teamId, auth.getName()));
+        return ResponseEntity.ok(eventRegistrationService.getTeamRegistrations(teamId, auth.getName()));
     }
 
     @PutMapping("/registrations/{registrationId}/status")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateRegistrationStatus(@PathVariable Long registrationId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventService.updateRegistrationStatus(registrationId, (String) body.get("status")));
+        return ResponseEntity.ok(eventRegistrationService.updateRegistrationStatus(registrationId, (String) body.get("status")));
     }
 
     // ========== PLAYER REGISTRATION ==========
@@ -156,7 +158,7 @@ public class EventController {
     @PostMapping("/{eventId}/register/player")
     public ResponseEntity<?> registerPlayer(@PathVariable Long eventId, Authentication auth, @RequestBody Map<String, Object> body) {
         try {
-            return ResponseEntity.ok(eventService.registerPlayer(eventId, auth.getName(), body));
+            return ResponseEntity.ok(eventRegistrationService.registerPlayer(eventId, auth.getName(), body));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
@@ -165,11 +167,11 @@ public class EventController {
     @PutMapping("/player-registrations/{regId}/status")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updatePlayerRegStatus(@PathVariable Long regId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventService.updatePlayerRegStatus(regId, (String) body.get("status")));
+        return ResponseEntity.ok(eventRegistrationService.updatePlayerRegStatus(regId, (String) body.get("status")));
     }
 
     @GetMapping("/my-registrations")
     public ResponseEntity<?> getMyRegistrations(Authentication auth) {
-        return ResponseEntity.ok(eventService.getMyRegistrations(auth.getName()));
+        return ResponseEntity.ok(eventRegistrationService.getMyRegistrations(auth.getName()));
     }
 }
