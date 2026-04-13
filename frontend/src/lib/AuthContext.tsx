@@ -286,35 +286,68 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const socialLogin = async (provider: 'google') => {
     try {
-      // Load Google Identity Services
-      const google = (window as unknown as { google?: { accounts: { id: { initialize: (opts: Record<string, unknown>) => void; prompt: (cb: (n: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => void) => void; renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void }; oauth2: { initCodeClient: (opts: Record<string, unknown>) => void } } } }).google;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const google = (window as any).google;
       if (!google?.accounts?.id) {
         throw new Error('Google Sign-In SDK not loaded');
       }
 
-      // Trigger Google One Tap / popup
+      const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
       const response = await new Promise<{ credential: string }>((resolve, reject) => {
+        // Initialize with callback for ALL flows (One Tap + button click)
         google.accounts.id.initialize({
-          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
-          callback: (res: { credential: string }) => resolve(res),
-          cancel_on_tap_outside: true,
+          client_id: clientId,
+          callback: (res: { credential: string }) => {
+            if (res.credential) {
+              resolve(res);
+            } else {
+              reject(new Error('No credential received from Google'));
+            }
+          },
+          cancel_on_tap_outside: false,
         });
+
+        // Try One Tap first (works on desktop, often blocked on mobile)
         google.accounts.id.prompt((notification: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => {
           if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-            // Fallback to popup if One Tap is blocked
-            google.accounts.id.renderButton(
-              document.createElement('div'),
-              { type: 'standard' }
-            );
-            // Use the popup flow instead
-            google.accounts.oauth2.initCodeClient({
-              client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
-              scope: 'openid email profile',
-              ux_mode: 'popup',
-              callback: (res: { credential: string }) => resolve(res),
+            // One Tap blocked — render a hidden button and auto-click it.
+            // This uses the standard Sign In With Google button flow which
+            // works reliably on both desktop and mobile browsers.
+            const container = document.createElement('div');
+            container.style.position = 'fixed';
+            container.style.top = '-9999px';
+            container.style.left = '-9999px';
+            document.body.appendChild(container);
+
+            google.accounts.id.renderButton(container, {
+              type: 'standard',
+              size: 'large',
+              theme: 'filled_black',
             });
+
+            // Give the button a moment to render, then click it
+            setTimeout(() => {
+              const btn = container.querySelector('[role="button"]') as HTMLElement
+                || container.querySelector('div[tabindex]') as HTMLElement
+                || container.firstElementChild as HTMLElement;
+              if (btn) {
+                btn.click();
+              } else {
+                // If we can't find the button, clean up and reject
+                document.body.removeChild(container);
+                reject(new Error('Google sign-in button could not be rendered'));
+              }
+              // Clean up the hidden container after a delay
+              setTimeout(() => {
+                try { document.body.removeChild(container); } catch { /* already removed */ }
+              }, 30000);
+            }, 100);
           }
         });
+
+        // Timeout after 60 seconds
+        setTimeout(() => reject(new Error('Google sign-in timed out')), 60000);
       });
 
       const data = await api.auth.oauthGoogle({ idToken: response.credential }) as unknown as RawAuthResponse;
