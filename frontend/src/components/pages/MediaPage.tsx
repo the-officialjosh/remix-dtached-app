@@ -14,6 +14,8 @@ interface MediaPhoto {
   id: number;
   url: string;
   caption?: string;
+  album?: string;
+  tags?: string;
   uploadedAt: string;
 }
 
@@ -254,30 +256,66 @@ export default function MediaPage() {
               {selectedAlbum.eventName}
             </h2>
 
-            {/* Photo grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
-              {selectedAlbum.photos.map((photo, i) => (
-                <motion.button
-                  key={photo.id}
-                  initial={{ opacity: 0, scale: 0.92 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: stagger(i), type: 'spring', stiffness: 300, damping: 26 }}
-                  onClick={() => setLightboxIndex(i)}
-                  className="group relative aspect-square rounded-xl overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500/60"
-                >
-                  <img
-                    src={photo.url}
-                    alt={photo.caption || 'Event photo'}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300 flex items-center justify-center">
-                    <ImageIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            {/* Photo grid — grouped by album within this event */}
+            {(() => {
+              const albumGroups: { album: string | null; photos: { photo: MediaPhoto; globalIndex: number }[] }[] = [];
+              let globalIdx = 0;
+              const grouped = new Map<string | null, { photo: MediaPhoto; globalIndex: number }[]>();
+              const order: (string | null)[] = [];
+              for (const photo of selectedAlbum.photos) {
+                const key = photo.album || null;
+                if (!grouped.has(key)) { grouped.set(key, []); order.push(key); }
+                grouped.get(key)!.push({ photo, globalIndex: globalIdx++ });
+              }
+              for (const key of order) {
+                albumGroups.push({ album: key, photos: grouped.get(key)! });
+              }
+
+              return albumGroups.map((group, gi) => (
+                <div key={gi} className="space-y-3">
+                  {group.album && (
+                    <h3 className="text-sm font-bold text-zinc-300 uppercase tracking-wide mt-4 first:mt-0">
+                      {group.album}
+                    </h3>
+                  )}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+                    {group.photos.map(({ photo, globalIndex }, i) => (
+                      <motion.button
+                        key={photo.id}
+                        initial={{ opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: stagger(i), type: 'spring', stiffness: 300, damping: 26 }}
+                        onClick={() => setLightboxIndex(globalIndex)}
+                        className="group relative aspect-square rounded-xl overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500/60"
+                      >
+                        <img
+                          src={photo.url}
+                          alt={photo.caption || 'Event photo'}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                        />
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300 flex items-center justify-center">
+                          <ImageIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                        </div>
+                        <div className="absolute inset-0 rounded-xl border border-white/5 group-hover:border-yellow-500/20 transition-colors duration-300" />
+                        {/* Tags overlay */}
+                        {photo.tags && (
+                          <div className="absolute bottom-0 left-0 right-0 p-1.5 bg-gradient-to-t from-black/60 to-transparent">
+                            <div className="flex flex-wrap gap-1">
+                              {photo.tags.split(',').slice(0, 3).map((tag, ti) => (
+                                <span key={ti} className="text-[8px] text-white/80 bg-black/40 backdrop-blur-sm px-1.5 py-0.5 rounded">
+                                  {tag.trim()}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </motion.button>
+                    ))}
                   </div>
-                  <div className="absolute inset-0 rounded-xl border border-white/5 group-hover:border-yellow-500/20 transition-colors duration-300" />
-                </motion.button>
-              ))}
-            </div>
+                </div>
+              ));
+            })()}
           </motion.div>
         )}
       </AnimatePresence>

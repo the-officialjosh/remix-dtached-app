@@ -37,12 +37,35 @@ const TABS: { key: CoachTab; label: string; icon: LucideIcon }[] = [
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
+const VALID_COACH_TABS: CoachTab[] = ['overview', 'team', 'roster', 'requests', 'freeagents', 'events', 'payments', 'profile', 'settings', 'memberships', 'divisions'];
+
+function getCoachTabFromUrl(): CoachTab {
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get('tab') as CoachTab | null;
+  return tab && VALID_COACH_TABS.includes(tab) ? tab : 'overview';
+}
+
 export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   const { user, token } = useAuth();
   const { t } = useLanguage();
   const { setUserRole } = useOnboarding();
-  const [tab, setTab] = useState<CoachTab>('overview');
+  const [tab, setTabRaw] = useState<CoachTab>(() => getCoachTabFromUrl());
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Wrap setTab to also update the URL
+  const setTab = (newTab: CoachTab) => {
+    setTabRaw(newTab);
+    window.history.replaceState({}, '', `?tab=${newTab}`);
+  };
+
+  // Handle browser back/forward
+  useEffect(() => {
+    const onPopState = () => {
+      setTabRaw(getCoachTabFromUrl());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Tell onboarding system this is a Coach dashboard
   useEffect(() => {

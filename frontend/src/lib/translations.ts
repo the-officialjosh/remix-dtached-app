@@ -1627,5 +1627,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.media.photos_count': { fr: '{count} photo(s)', en: '{count} photo(s)' },
   'admin.media.filter_event': { fr: 'Filtrer par événement', en: 'Filter by event' },
   'admin.media.deleted': { fr: 'Photo supprimée', en: 'Photo deleted' },
+  'admin.media.album_name': { fr: "Nom de l'album", en: 'Album Name' },
+  'admin.media.tags': { fr: 'Tags', en: 'Tags' },
 
 };
