@@ -134,6 +134,13 @@ public class AuthController {
         ));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, String>> logout(@RequestBody(required = false) Map<String, String> body) {
+        String refreshToken = body != null ? body.get("refreshToken") : null;
+        authService.logout(refreshToken);
+        return ResponseEntity.ok(Map.of("message", "Logged out"));
+    }
+
     @PostMapping("/revoke-sessions")
     public ResponseEntity<Map<String, String>> revokeSessions(Authentication authentication) {
         if (authentication == null) {
