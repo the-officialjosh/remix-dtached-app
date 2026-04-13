@@ -728,6 +728,11 @@ public class PaymentService {
         long refundedAmount = amountCents != null ? amountCents : payment.getAmountCents();
         log.info("Payment {} {}refunded ({}¢) by admin {} — Stripe refund: {}",
                 paymentId, isPartial ? "partially " : "", refundedAmount, adminEmail, refund.getId());
+
+        // Audit trail for refund actions
+        auditService.logAction("PAYMENTS", paymentId, isPartial ? "PARTIAL_REFUND" : "REFUND", null, null,
+                "Admin " + adminEmail + " refunded " + refundedAmount + "¢ — Stripe ID: " + refund.getId());
+
         return Map.of(
                 "message", isPartial ? "Partial refund issued" : "Payment refunded successfully",
                 "refundId", refund.getId(),
