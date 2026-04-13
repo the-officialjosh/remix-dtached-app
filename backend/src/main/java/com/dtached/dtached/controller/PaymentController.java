@@ -2,6 +2,8 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.model.Payment;
 import com.dtached.dtached.model.PricingTier;
+import com.dtached.dtached.service.PaymentFulfillmentService;
+import com.dtached.dtached.service.PaymentQueryService;
 import com.dtached.dtached.service.PaymentService;
 import com.stripe.exception.StripeException;
 import lombok.RequiredArgsConstructor;
@@ -20,13 +22,15 @@ import java.util.Map;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final PaymentFulfillmentService paymentFulfillmentService;
+    private final PaymentQueryService paymentQueryService;
 
     /**
      * Get available pricing tiers.
      */
     @GetMapping("/tiers")
     public ResponseEntity<List<PricingTier>> getPricingTiers() {
-        return ResponseEntity.ok(paymentService.getPricingTiers());
+        return ResponseEntity.ok(paymentQueryService.getPricingTiers());
     }
 
     /**
@@ -199,7 +203,7 @@ public class PaymentController {
             return ResponseEntity.status(403).body("Missing Stripe-Signature header");
         }
         try {
-            paymentService.handleWebhook(payload, sigHeader);
+            paymentFulfillmentService.handleWebhook(payload, sigHeader);
             return ResponseEntity.ok("OK");
         } catch (RuntimeException e) {
             if (e.getMessage() != null && e.getMessage().contains("Invalid webhook signature")) {
@@ -214,7 +218,7 @@ public class PaymentController {
      */
     @GetMapping("/my")
     public ResponseEntity<List<Payment>> getMyPayments(Authentication auth) {
-        return ResponseEntity.ok(paymentService.getUserPayments(auth.getName()));
+        return ResponseEntity.ok(paymentQueryService.getUserPayments(auth.getName()));
     }
 
     /**
@@ -223,7 +227,7 @@ public class PaymentController {
     @GetMapping("/admin/all")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<Payment>> getAllPayments() {
-        return ResponseEntity.ok(paymentService.getAllPayments());
+        return ResponseEntity.ok(paymentQueryService.getAllPayments());
     }
 
     /**
@@ -232,7 +236,7 @@ public class PaymentController {
     @GetMapping("/admin/revenue")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> getRevenueSummary() {
-        return ResponseEntity.ok(paymentService.getRevenueSummary());
+        return ResponseEntity.ok(paymentQueryService.getRevenueSummary());
     }
 
     /**
