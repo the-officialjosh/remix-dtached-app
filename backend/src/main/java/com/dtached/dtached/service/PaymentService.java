@@ -31,6 +31,7 @@ public class PaymentService {
     private final TeamStaffRepository teamStaffRepository;
     private final EventRegistrationRepository registrationRepository;
     private final com.dtached.dtached.repository.EventPackageRepository packageRepository;
+    private final AuditService auditService;
 
     @Value("${stripe.secret-key:sk_test_placeholder}")
     private String stripeSecretKey;
@@ -70,12 +71,7 @@ public class PaymentService {
         PricingTier tier = pricingTierRepository.findByName("PLAYER_CARD")
                 .orElseThrow(() -> new RuntimeException("PLAYER_CARD tier not found"));
 
-        SessionCreateParams params = SessionCreateParams.builder()
-                .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
-                .setSuccessUrl(frontendUrl + "?payment=success")
-                .setCancelUrl(frontendUrl + "?payment=cancelled")
-                .setCustomerEmail(email)
+        SessionCreateParams params = baseSessionBuilder(email)
                 .addLineItem(SessionCreateParams.LineItem.builder()
                         .setQuantity(1L)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
@@ -92,23 +88,18 @@ public class PaymentService {
                 .putMetadata("player_id", player.getId().toString())
                 .build();
 
-        Session session = Session.create(params);
-
-        // Save payment record
         Payment payment = Payment.builder()
                 .userId(user.getId())
                 .playerId(player.getId())
                 .pricingTier(tier)
-                .stripeSessionId(session.getId())
                 .amountCents(tier.getPriceCents())
                 .currency(tier.getCurrency())
                 .status("PENDING")
                 .paymentType("PLAYER_CARD")
                 .description("Player Card — " + player.getFirstName() + " " + player.getLastName())
                 .build();
-        paymentRepository.save(payment);
 
-        return Map.of("sessionId", session.getId(), "url", session.getUrl());
+        return executeCheckout(params, payment);
     }
 
     /**
@@ -544,6 +535,29 @@ public class PaymentService {
                 "refundId", refund.getId(),
                 "amount", String.valueOf(refundedAmount)
         );
+    }
+
+    /**
+     * Shared helper: create Stripe session + save payment record.
+     * Reduces duplication across checkout methods.
+     */
+    private Map<String, String> executeCheckout(SessionCreateParams params, Payment payment) throws StripeException {
+        Session session = Session.create(params);
+        payment.setStripeSessionId(session.getId());
+        paymentRepository.save(payment);
+        return Map.of("sessionId", session.getId(), "url", session.getUrl());
+    }
+
+    /**
+     * Build standard Stripe session params with automatic tax and standard success/cancel URLs.
+     */
+    private SessionCreateParams.Builder baseSessionBuilder(String customerEmail) {
+        return SessionCreateParams.builder()
+                .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAutomaticTax(SessionCreateParams.AutomaticTax.builder().setEnabled(true).build())
+                .setSuccessUrl(frontendUrl + "?payment=success")
+                .setCancelUrl(frontendUrl + "?payment=cancelled")
+                .setCustomerEmail(customerEmail);
     }
 
     private Team requireManagedTeam(String email, Long teamId) {
