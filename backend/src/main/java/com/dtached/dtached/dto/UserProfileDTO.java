@@ -29,6 +29,7 @@ public class UserProfileDTO {
     private String teamName;
     private String dob;
     private String gender;
+    private String preferredCategory;
     private Boolean isVerified;
     private Boolean hasPlayerProfile;
     private Boolean notifyTeamRequests;

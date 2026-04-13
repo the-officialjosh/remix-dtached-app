@@ -94,6 +94,9 @@ public class Player {
     @Column(columnDefinition = "TEXT")
     private String bio;
 
+    @Column(name = "preferred_category")
+    private String preferredCategory;
+
     @Column(name = "school_club")
     private String schoolClub;
 

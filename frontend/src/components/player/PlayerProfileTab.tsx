@@ -73,6 +73,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
     dob: player?.dob || '',
     gender: player?.gender || '',
     videoUrl: player?.videoUrl || '',
+    preferredCategory: player?.preferredCategory || '',
   });
   const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photoUrl || user?.photoUrl || null);
   const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || null);
@@ -94,6 +95,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       dob: player?.dob || '',
       gender: player?.gender || '',
       videoUrl: player?.videoUrl || '',
+      preferredCategory: player?.preferredCategory || '',
     });
     setPhotoPreview(player?.photo || player?.photoUrl || user?.photoUrl || null);
     setPlayerPhotoPreview(player?.playerPhotoUrl || player?.photo || null);
@@ -154,6 +156,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           dob: form.dob || null,
           gender: form.gender || null,
           bio: form.bio || null,
+          preferredCategory: form.preferredCategory || null,
         }),
       });
       if (!res.ok) {
@@ -277,13 +280,13 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Date of Birth</label>
-              <div className="relative">
+              <div className="relative overflow-hidden">
                 <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   type="date"
                   value={form.dob}
                   onChange={(e) => update('dob', e.target.value)}
-                  className="w-full pl-11 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm focus:border-yellow-500 transition-colors"
+                  className="w-full max-w-full pl-11 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm focus:border-yellow-500 transition-colors [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -331,6 +334,27 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
                   )}
                 >
                   {pos}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Category</label>
+            <div className="flex flex-wrap gap-1.5">
+              {['14U Boys', '14U Girls', '16U Boys', '16U Girls', '18U Boys', '18U Girls', 'Elite Boys', 'Elite Girls'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => update('preferredCategory', cat)}
+                  className={cn(
+                    'px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all',
+                    form.preferredCategory === cat
+                      ? 'bg-yellow-500/10 border-yellow-500/50 text-yellow-500'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600'
+                  )}
+                >
+                  {cat}
                 </button>
               ))}
             </div>

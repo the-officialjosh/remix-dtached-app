@@ -54,7 +54,8 @@ public class ProfileService {
                     .hasPlayerProfile(true)
                     .bio(player.getBio())
                     .playerPhotoUrl(player.getPlayerPhotoUrl())
-                    .videoUrl(player.getVideoUrl());
+                    .videoUrl(player.getVideoUrl())
+                    .preferredCategory(player.getPreferredCategory());
         });
 
         return builder.build();
@@ -118,6 +119,7 @@ public class ProfileService {
                 player.setPlayerPhotoUrl(request.getPlayerPhotoUrl());
             }
             if (request.getVideoUrl() != null) player.setVideoUrl(request.getVideoUrl());
+            if (request.getPreferredCategory() != null) player.setPreferredCategory(request.getPreferredCategory());
             playerRepository.save(player);
         }
 

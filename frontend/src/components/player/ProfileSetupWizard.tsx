@@ -74,6 +74,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
     position: '',
     height: '',
     weight: '',
+    preferredCategory: '',
     jerseyNumber: '',
     city: '',
     province: '',
@@ -140,6 +141,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
         dob: form.dob,
         gender: form.gender,
         position: form.position,
+        preferredCategory: form.preferredCategory || undefined,
         height: form.height,
         weight: form.weight,
         jerseyNumber: parseInt(form.jerseyNumber) || undefined,
@@ -303,6 +305,26 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                         )}
                       >
                         {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">Category</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['14U Boys', '14U Girls', '16U Boys', '16U Girls', '18U Boys', '18U Girls', 'Elite Boys', 'Elite Girls'].map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => set('preferredCategory', cat)}
+                        className={cn(
+                          'px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all',
+                          form.preferredCategory === cat
+                            ? 'bg-yellow-500/10 border-yellow-500/50 text-yellow-500'
+                            : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600'
+                        )}
+                      >
+                        {cat}
                       </button>
                     ))}
                   </div>
