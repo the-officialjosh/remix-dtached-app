@@ -33,17 +33,15 @@ interface DivisionManagerProps {
 }
 
 const STANDARD_DIVISIONS = [
-  { name: '14U Boys', nameFr: '14U Garcons' },
+  { name: '14U Boys', nameFr: '14U Garçons' },
   { name: '14U Girls', nameFr: '14U Filles' },
-  { name: '16U Boys', nameFr: '16U Garcons' },
+  { name: '16U Boys', nameFr: '16U Garçons' },
   { name: '16U Girls', nameFr: '16U Filles' },
-  { name: '18U Boys', nameFr: '18U Garcons' },
-  { name: '18U Girls', nameFr: '18U Filles' },
-  { name: 'Elite', nameFr: 'Elite' },
-  { name: 'Flag', nameFr: 'Flag' },
+  { name: 'Elite Boys', nameFr: 'Élite Garçons' },
+  { name: 'Elite Girls', nameFr: 'Élite Filles' },
 ];
 
-const DIV_ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u': 3, 'flag': 4 };
+const DIV_ORDER: Record<string, number> = { 'elite': 0, '16u': 1, '14u': 2 };
 
 function sortKey(name: string): number {
   const lower = name.toLowerCase();

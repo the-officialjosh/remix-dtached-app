@@ -303,10 +303,12 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
                   <FormInput id="team-name" label={t('contact.team_name')} required placeholder={t('contact.team_name_ph')} value={teamForm.teamName} onChange={v => updateTeam('teamName', v)} />
                   <FormSelect id="division" label={t('contact.division')} required value={teamForm.division} onChange={v => updateTeam('division', v)}>
                     <option value="">{t('contact.select_division')}</option>
-                    <option value="Elite">Elite</option>
-                    <option value="18U">18U</option>
-                    <option value="16U">16U</option>
-                    <option value="14U">14U</option>
+                    <option value="14U Boys">14U Boys (7v7)</option>
+                    <option value="14U Girls">14U Girls (Flag)</option>
+                    <option value="16U Boys">16U Boys (7v7)</option>
+                    <option value="16U Girls">16U Girls (Flag)</option>
+                    <option value="Elite Boys">Elite Boys (7v7)</option>
+                    <option value="Elite Girls">Elite Girls (Flag)</option>
                   </FormSelect>
                   <FormInput id="team-location" label={t('contact.team_location')} required placeholder={t('contact.team_location_ph')} value={teamForm.location} onChange={v => updateTeam('location', v)} />
                 </div>
