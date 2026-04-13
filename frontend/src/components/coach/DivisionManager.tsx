@@ -242,7 +242,8 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   return (
     <div className="space-y-4">
       {/* Division Tabs + Add button */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 items-start pb-1">
+        <div className="flex gap-2 overflow-x-auto pb-1">
         {divisions.map((div) => {
           const active = selectedDiv?.id === div.id;
           const divCoaches = coachMap[div.id] || [];
@@ -265,8 +266,9 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
             </button>
           );
         })}
+        </div>
         {availableToAdd.length > 0 && (
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               onClick={() => setShowAddMenu(!showAddMenu)}
               className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap border border-dashed border-zinc-700 text-zinc-500 hover:border-yellow-500/30 hover:text-yellow-500 transition-all"
@@ -275,7 +277,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
               Add
             </button>
             {showAddMenu && (
-              <div className="absolute top-full left-0 mt-1 z-20 bg-zinc-900 border border-zinc-700 rounded-xl shadow-xl py-1 min-w-[160px]">
+              <div className="absolute top-full left-0 mt-1 z-50 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl py-1 min-w-[160px]">
                 {availableToAdd.map(d => (
                   <button
                     key={d.name}
