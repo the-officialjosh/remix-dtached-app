@@ -3,6 +3,7 @@ package com.dtached.dtached.controller;
 import com.dtached.dtached.dto.EventDTO;
 import com.dtached.dtached.dto.EventPackageDTO;
 import com.dtached.dtached.dto.EventRegistrationDTO;
+import com.dtached.dtached.service.EventRegistrationService;
 import com.dtached.dtached.service.EventService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ class EventControllerTest {
             new UsernamePasswordAuthenticationToken("coach@test.com", null, List.of());
 
     @Mock private EventService eventService;
+    @Mock private EventRegistrationService eventRegistrationService;
     @InjectMocks private EventController controller;
 
     @BeforeEach
@@ -107,7 +109,7 @@ class EventControllerTest {
     @Test
     void registerTeam_shouldReturn200() throws Exception {
         EventRegistrationDTO reg = EventRegistrationDTO.builder().id(1L).status("REGISTERED").build();
-        when(eventService.registerTeam(eq(1L), eq("coach@test.com"), any())).thenReturn(reg);
+        when(eventRegistrationService.registerTeam(eq(1L), eq("coach@test.com"), any())).thenReturn(reg);
 
         mockMvc.perform(post("/api/events/1/register")
                         .principal(AUTH)
@@ -119,7 +121,7 @@ class EventControllerTest {
 
     @Test
     void registerTeam_shouldReturn400OnError() throws Exception {
-        when(eventService.registerTeam(eq(1L), eq("coach@test.com"), any())).thenThrow(new RuntimeException("Already registered"));
+        when(eventRegistrationService.registerTeam(eq(1L), eq("coach@test.com"), any())).thenThrow(new RuntimeException("Already registered"));
 
         mockMvc.perform(post("/api/events/1/register")
                         .principal(AUTH)
@@ -131,7 +133,7 @@ class EventControllerTest {
 
     @Test
     void getMyRegistrations_shouldReturn200() throws Exception {
-        when(eventService.getMyRegistrations("coach@test.com")).thenReturn(List.of());
+        when(eventRegistrationService.getMyRegistrations("coach@test.com")).thenReturn(List.of());
 
         mockMvc.perform(get("/api/events/my-registrations").principal(AUTH))
                 .andExpect(status().isOk())

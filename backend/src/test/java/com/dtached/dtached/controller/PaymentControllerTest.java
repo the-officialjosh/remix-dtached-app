@@ -1,6 +1,8 @@
 package com.dtached.dtached.controller;
 
 import com.dtached.dtached.model.PricingTier;
+import com.dtached.dtached.service.PaymentFulfillmentService;
+import com.dtached.dtached.service.PaymentQueryService;
 import com.dtached.dtached.service.PaymentService;
 import com.stripe.exception.StripeException;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,11 +34,15 @@ class PaymentControllerTest {
             new UsernamePasswordAuthenticationToken("coach@test.com", null, List.of());
 
     @Mock private PaymentService paymentService;
+    @Mock private PaymentFulfillmentService paymentFulfillmentService;
+    @Mock private PaymentQueryService paymentQueryService;
     @InjectMocks private PaymentController controller;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new com.dtached.dtached.config.GlobalExceptionHandler())
+                .build();
     }
 
     // ── Pricing Tiers ──
@@ -45,7 +51,7 @@ class PaymentControllerTest {
     void getPricingTiers_shouldReturn200() throws Exception {
         PricingTier tier = new PricingTier();
         tier.setName("PLAYER_CARD");
-        when(paymentService.getPricingTiers()).thenReturn(List.of(tier));
+        when(paymentQueryService.getPricingTiers()).thenReturn(List.of(tier));
 
         mockMvc.perform(get("/api/payments/tiers"))
                 .andExpect(status().isOk())
@@ -105,7 +111,7 @@ class PaymentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("playerId is required"));
+                .andExpect(jsonPath("$.fields.playerId").value("playerId is required"));
     }
 
     // ── Team Entry Checkout ──
@@ -130,7 +136,7 @@ class PaymentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("teamId is required"));
+                .andExpect(jsonPath("$.fields.teamId").value("teamId is required"));
     }
 
     // ── Player Event Checkout ──
@@ -155,7 +161,7 @@ class PaymentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("eventRegistrationId is required"));
+                .andExpect(jsonPath("$.fields.eventRegistrationId").value("eventRegistrationId is required"));
     }
 
     // ── Webhook ──
@@ -168,13 +174,13 @@ class PaymentControllerTest {
                         .content("{\"type\":\"checkout.session.completed\"}"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("OK"));
-        verify(paymentService).handleWebhook(anyString(), eq("t=12345,v1=abc"));
+        verify(paymentFulfillmentService).handleWebhook(anyString(), eq("t=12345,v1=abc"));
     }
 
     @Test
     void handleWebhook_shouldReturn400OnError() throws Exception {
         doThrow(new RuntimeException("Invalid signature"))
-                .when(paymentService).handleWebhook(anyString(), anyString());
+                .when(paymentFulfillmentService).handleWebhook(anyString(), anyString());
 
         mockMvc.perform(post("/api/payments/webhook")
                         .header("Stripe-Signature", "bad")
@@ -187,7 +193,7 @@ class PaymentControllerTest {
 
     @Test
     void getMyPayments_shouldReturn200() throws Exception {
-        when(paymentService.getUserPayments("player@test.com")).thenReturn(List.of());
+        when(paymentQueryService.getUserPayments("player@test.com")).thenReturn(List.of());
 
         mockMvc.perform(get("/api/payments/my").principal(PLAYER_AUTH))
                 .andExpect(status().isOk())
@@ -196,7 +202,7 @@ class PaymentControllerTest {
 
     @Test
     void getAllPayments_shouldReturn200() throws Exception {
-        when(paymentService.getAllPayments()).thenReturn(List.of());
+        when(paymentQueryService.getAllPayments()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/payments/admin/all"))
                 .andExpect(status().isOk())
@@ -205,7 +211,7 @@ class PaymentControllerTest {
 
     @Test
     void getRevenueSummary_shouldReturn200() throws Exception {
-        when(paymentService.getRevenueSummary()).thenReturn(Map.of("total", 50000));
+        when(paymentQueryService.getRevenueSummary()).thenReturn(Map.of("total", 50000));
 
         mockMvc.perform(get("/api/payments/admin/revenue"))
                 .andExpect(status().isOk())

@@ -35,6 +35,8 @@ class PaymentServiceTest {
     @Mock private com.dtached.dtached.repository.EventPackageRepository packageRepository;
     @Mock private AuditService auditService;
     @InjectMocks private PaymentService paymentService;
+    @InjectMocks private PaymentQueryService paymentQueryService;
+    @InjectMocks private PaymentFulfillmentService paymentFulfillmentService;
 
     // ─── isStripeConfigured ───
 
@@ -51,7 +53,7 @@ class PaymentServiceTest {
         Payment p = Payment.builder().id(1L).status("COMPLETED").build();
         when(paymentRepository.findAll()).thenReturn(List.of(p));
 
-        List<Payment> result = paymentService.getAllPayments();
+        List<Payment> result = paymentQueryService.getAllPayments();
 
         assertEquals(1, result.size());
         assertEquals(1L, result.get(0).getId());
@@ -67,7 +69,7 @@ class PaymentServiceTest {
                 Payment.builder().id(10L).userId(1L).status("COMPLETED").build()
         ));
 
-        List<Payment> result = paymentService.getUserPayments("test@test.com");
+        List<Payment> result = paymentQueryService.getUserPayments("test@test.com");
 
         assertEquals(1, result.size());
         assertEquals(10L, result.get(0).getId());
@@ -76,7 +78,7 @@ class PaymentServiceTest {
     @Test
     void getUserPayments_shouldThrowForUnknownUser() {
         when(userRepository.findByEmail("unknown@test.com")).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> paymentService.getUserPayments("unknown@test.com"));
+        assertThrows(RuntimeException.class, () -> paymentQueryService.getUserPayments("unknown@test.com"));
     }
 
     // ─── getPricingTiers ───
@@ -86,7 +88,7 @@ class PaymentServiceTest {
         PricingTier tier = PricingTier.builder().id(1L).name("PLAYER_CARD").priceCents(2500).build();
         when(pricingTierRepository.findAll()).thenReturn(List.of(tier));
 
-        List<PricingTier> result = paymentService.getPricingTiers();
+        List<PricingTier> result = paymentQueryService.getPricingTiers();
 
         assertEquals(1, result.size());
         assertEquals("PLAYER_CARD", result.get(0).getName());
@@ -101,7 +103,7 @@ class PaymentServiceTest {
         Payment pending = Payment.builder().status("PENDING").paymentType("PLAYER_CARD").amountCents(2500).build();
         when(paymentRepository.findAll()).thenReturn(List.of(completed1, completed2, pending));
 
-        Map<String, Object> result = paymentService.getRevenueSummary();
+        Map<String, Object> result = paymentQueryService.getRevenueSummary();
 
         assertEquals(7500L, result.get("totalRevenueCents"));
         assertEquals(2, result.get("totalPayments"));
@@ -114,7 +116,7 @@ class PaymentServiceTest {
     void getRevenueSummary_shouldHandleEmptyPayments() {
         when(paymentRepository.findAll()).thenReturn(List.of());
 
-        Map<String, Object> result = paymentService.getRevenueSummary();
+        Map<String, Object> result = paymentQueryService.getRevenueSummary();
 
         assertEquals(0L, result.get("totalRevenueCents"));
         assertEquals(0, result.get("totalPayments"));
@@ -135,7 +137,7 @@ class PaymentServiceTest {
         Payment outstanding = Payment.builder().status("PENDING").amountCents(2500).build();
         when(paymentRepository.findByTeamId(1L)).thenReturn(List.of(paid, outstanding));
 
-        Map<String, Object> result = paymentService.getTeamPaymentSummary(1L);
+        Map<String, Object> result = paymentQueryService.getTeamPaymentSummary(1L);
 
         assertEquals(1L, result.get("teamId"));
         assertEquals(5000L, result.get("totalPaidCents"));
@@ -148,7 +150,7 @@ class PaymentServiceTest {
     @Test
     void getTeamPaymentSummary_shouldThrowForUnknownTeam() {
         when(teamRepository.findById(99L)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> paymentService.getTeamPaymentSummary(99L));
+        assertThrows(RuntimeException.class, () -> paymentQueryService.getTeamPaymentSummary(99L));
     }
 
     // ─── createPlayerCardCheckout — guard tests (no Stripe call) ───
@@ -202,7 +204,7 @@ class PaymentServiceTest {
 
         when(registrationRepository.findById(9L)).thenReturn(Optional.of(registration));
 
-        ReflectionTestUtils.invokeMethod(paymentService, "fulfillTeamEntry", payment);
+        ReflectionTestUtils.invokeMethod(paymentFulfillmentService, "fulfillTeamEntry", payment);
 
         assertEquals("PAID", registration.getPaymentStatus());
         assertEquals("CONFIRMED", registration.getStatus());
@@ -242,7 +244,7 @@ class PaymentServiceTest {
         when(session.getId()).thenReturn("cs_test_123");
         when(session.getPaymentIntent()).thenReturn("pi_new");
 
-        ReflectionTestUtils.invokeMethod(paymentService, "handleCheckoutComplete", session);
+        ReflectionTestUtils.invokeMethod(paymentFulfillmentService, "handleCheckoutComplete", session);
 
         // Already-completed payment should NOT be saved again
         verify(paymentRepository, never()).save(alreadyCompleted);
