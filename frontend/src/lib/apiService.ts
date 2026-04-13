@@ -36,7 +36,9 @@ function getToken(): string | null {
   return tokenProvider();
 }
 
-let tokenProvider: () => string | null = () => localStorage.getItem('dtached_token');
+let tokenProvider: () => string | null = () => {
+  try { return localStorage.getItem('dtached_token'); } catch { return null; }
+};
 
 /**
  * Override the token provider (e.g. for React Native AsyncStorage).
