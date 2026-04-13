@@ -54,7 +54,7 @@ public class StorageService {
     private static final Set<String> ALLOWED_TYPES = Set.of(
             "image/jpeg", "image/png", "image/webp", "image/gif"
     );
-    private static final long MAX_SIZE = 5 * 1024 * 1024; // 5MB
+    private static final long MAX_SIZE = 10 * 1024 * 1024; // 10MB
     private static final Duration PRESIGN_DURATION = Duration.ofDays(7);
 
     @PostConstruct
@@ -104,7 +104,7 @@ public class StorageService {
             throw new IllegalArgumentException("File type not allowed. Only JPEG, PNG, WEBP, GIF accepted.");
         }
         if (file.getSize() > MAX_SIZE) {
-            throw new IllegalArgumentException("File too large. Maximum 5MB allowed.");
+            throw new IllegalArgumentException("File too large. Maximum 10MB allowed.");
         }
 
         // Validate magic bytes (first 4-8 bytes of file content)

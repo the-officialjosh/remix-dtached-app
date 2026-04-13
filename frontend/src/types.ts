@@ -445,6 +445,29 @@ export interface SupportTicket {
   resolved?: boolean;
 }
 
+// ─── Media Gallery ───
+
+export interface MediaItem {
+  id: number;
+  url: string;
+  type: string;
+  caption?: string;
+  eventId?: number;
+  eventName?: string;
+  playerId?: number;
+  teamId?: number;
+  isPremium?: boolean;
+  uploadedAt?: string;
+}
+
+export interface MediaAlbum {
+  eventId: number;
+  eventName: string;
+  eventBannerUrl?: string;
+  mediaCount: number;
+  photos: MediaItem[];
+}
+
 // ─── Email Center (Admin) ───
 
 export interface EmailPreview {

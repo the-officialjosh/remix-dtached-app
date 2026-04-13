@@ -5,6 +5,7 @@ import com.dtached.dtached.mapper.MediaMapper;
 import com.dtached.dtached.model.Game;
 import com.dtached.dtached.model.Media;
 import com.dtached.dtached.model.User;
+import com.dtached.dtached.repository.EventRepository;
 import com.dtached.dtached.repository.GameRepository;
 import com.dtached.dtached.repository.MediaRepository;
 import com.dtached.dtached.repository.PlayerRepository;
@@ -20,6 +21,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class StaffService {
 
+    private final EventRepository eventRepository;
     private final GameRepository gameRepository;
     private final MediaRepository mediaRepository;
     private final PlayerRepository playerRepository;
@@ -86,6 +88,14 @@ public class StaffService {
             Long teamId = Long.valueOf(data.get("teamId").toString());
             builder.team(teamRepository.findById(teamId)
                     .orElseThrow(() -> new RuntimeException("Team not found")));
+        }
+        if (data.containsKey("eventId")) {
+            Long eventId = Long.valueOf(data.get("eventId").toString());
+            builder.event(eventRepository.findById(eventId)
+                    .orElseThrow(() -> new RuntimeException("Event not found")));
+        }
+        if (data.containsKey("caption")) {
+            builder.caption((String) data.get("caption"));
         }
 
         Media media = mediaRepository.save(builder.build());

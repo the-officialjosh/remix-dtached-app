@@ -12,4 +12,8 @@ public class MediaDTO {
     private String url;
     private String type;
     private Boolean isPremium;
+    private Long eventId;
+    private String eventName;
+    private String caption;
+    private String uploadedAt;
 }

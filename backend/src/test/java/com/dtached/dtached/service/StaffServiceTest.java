@@ -24,6 +24,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class StaffServiceTest {
 
+    @Mock private EventRepository eventRepository;
     @Mock private GameRepository gameRepository;
     @Mock private MediaRepository mediaRepository;
     @Mock private PlayerRepository playerRepository;

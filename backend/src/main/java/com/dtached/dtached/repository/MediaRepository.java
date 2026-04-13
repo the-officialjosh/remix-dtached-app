@@ -10,4 +10,6 @@ import java.util.List;
 public interface MediaRepository extends JpaRepository<Media, Long> {
     List<Media> findByPlayerId(Long playerId);
     List<Media> findByTeamId(Long teamId);
+    List<Media> findByEventId(Long eventId);
+    List<Media> findAllByOrderByUploadedAtDesc();
 }

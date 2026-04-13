@@ -109,6 +109,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/games").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/media").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/media/gallery").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/free-agents").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/free-agents/**").permitAll();
 
@@ -120,6 +121,7 @@ public class SecurityConfig {
 
                 // Admin endpoints (also protected by @PreAuthorize at controller level)
                 auth.requestMatchers("/api/admin/email/**").hasRole("ADMIN")
+                    .requestMatchers("/api/admin/media/**").hasRole("ADMIN")
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/audit/**").hasRole("ADMIN");
 
