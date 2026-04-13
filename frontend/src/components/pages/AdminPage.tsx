@@ -15,10 +15,11 @@ import AdminProfileTab from '../admin/AdminProfileTab';
 import AuditLogPanel from '../admin/AuditLogPanel';
 import OverviewDashboard from '../admin/OverviewDashboard';
 import SupportInbox from '../admin/SupportInbox';
+import AdminEmailCenter from '../admin/AdminEmailCenter';
 import {
   Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
-  LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox,
+  LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -26,7 +27,7 @@ import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
-type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'revenue' | 'users' | 'support' | 'settings' | 'profile' | 'audit';
+type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'revenue' | 'users' | 'support' | 'email' | 'settings' | 'profile' | 'audit';
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -109,6 +110,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
         { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
         { key: 'users', label: t('admin.users'), icon: Users },
         { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
+        { key: 'email', label: t('admin.email_center'), icon: Mail },
       ],
     },
     {
@@ -330,6 +332,7 @@ export default function AdminPage({
             {currentTab === 'revenue' && <RevenuePanel />}
             {currentTab === 'users' && <UsersManagement />}
             {currentTab === 'support' && <SupportInbox />}
+            {currentTab === 'email' && <AdminEmailCenter />}
             {currentTab === 'settings' && <AdminSettings />}
             {currentTab === 'profile' && <AdminProfileTab />}
             {currentTab === 'audit' && <AuditLogPanel />}

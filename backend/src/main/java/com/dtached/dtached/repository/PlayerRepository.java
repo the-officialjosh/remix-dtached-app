@@ -2,6 +2,7 @@ package com.dtached.dtached.repository;
 
 import com.dtached.dtached.model.Player;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -38,4 +39,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     long countByIsVerifiedFalse();
     long countByStatus(String status);
     List<Player> findByMembershipStatus(String membershipStatus);
+
+    @Query("SELECT p FROM Player p JOIN FETCH p.user WHERE p.user IS NOT NULL AND (p.height IS NULL OR p.weight IS NULL OR p.bio IS NULL OR p.photoUrl IS NULL)")
+    List<Player> findPlayersWithIncompleteProfiles();
 }

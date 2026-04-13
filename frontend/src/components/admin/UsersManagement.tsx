@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, Edit3, Save, Lock, Key, LogIn, AlertTriangle } from 'lucide-react';
+import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, Edit3, Save, Lock, Key, LogIn, AlertTriangle, Mail } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { api } from '../../lib/apiService';
 import { formatStaffRole } from '../../lib/utils';
@@ -47,6 +47,10 @@ export default function UsersManagement() {
   const [resetPwOpen, setResetPwOpen] = useState(false);
   const [tempPassword, setTempPassword] = useState('');
   const [resetPwSaving, setResetPwSaving] = useState(false);
+  const [emailComposeOpen, setEmailComposeOpen] = useState(false);
+  const [emailForm, setEmailForm] = useState({ subject: '', body: '' });
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   const loadUsers = () => {
     api.admin.getUsers({
@@ -122,6 +126,17 @@ export default function UsersManagement() {
       showToast(msg, 'error');
     }
     setResetPwSaving(false);
+  };
+
+  const handleSendEmail = async () => {
+    if (!selectedUser || !emailForm.subject || !emailForm.body) return;
+    setEmailSending(true); setEmailSent(false);
+    try {
+      await api.admin.sendIndividualEmail({ userId: selectedUser.id, subject: emailForm.subject, body: emailForm.body });
+      setEmailSent(true);
+      setEmailForm({ subject: '', body: '' });
+    } catch { showToast('Failed to send email', 'error'); }
+    setEmailSending(false);
   };
 
   // Suppress unused var warnings for loading state used elsewhere
@@ -345,7 +360,28 @@ export default function UsersManagement() {
                             <LogIn className="w-3.5 h-3.5" /> {t('admin.users.login_as')}
                           </button>
                         )}
+                        <button onClick={() => setEmailComposeOpen(!emailComposeOpen)} className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase rounded-xl hover:bg-blue-500/20 border border-blue-500/20 transition-all">
+                          <Mail className="w-3.5 h-3.5" /> Send Email
+                        </button>
                       </div>
+
+                      {/* Email Compose Panel */}
+                      <AnimatePresence>
+                        {emailComposeOpen && selectedUser && (
+                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                            <div className="p-4 bg-zinc-900/60 border border-zinc-800/40 rounded-xl space-y-3 mt-3">
+                              <input placeholder="Subject" value={emailForm.subject} onChange={e => setEmailForm(f => ({...f, subject: e.target.value}))} className="w-full bg-zinc-800/60 border border-zinc-700/40 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500/40 focus:outline-none" />
+                              <textarea placeholder="Write your message..." rows={4} value={emailForm.body} onChange={e => setEmailForm(f => ({...f, body: e.target.value}))} className="w-full bg-zinc-800/60 border border-zinc-700/40 rounded-lg px-3 py-2 text-sm text-white resize-none focus:border-blue-500/40 focus:outline-none" />
+                              <div className="flex items-center gap-2">
+                                <button onClick={handleSendEmail} disabled={emailSending || !emailForm.subject || !emailForm.body} className="px-4 py-2 bg-blue-500 text-white text-xs font-bold uppercase rounded-lg hover:bg-blue-400 disabled:opacity-50 transition-all">
+                                  {emailSending ? 'Sending...' : 'Send'}
+                                </button>
+                                {emailSent && <span className="text-xs text-emerald-400">Email sent!</span>}
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
 
                       {/* Password Reset Card */}
                       <AnimatePresence>

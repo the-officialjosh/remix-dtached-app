@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Complete Your Profile on Dtached</title>
+    <style>
+      @media only screen and (max-width: 480px) {
+        .wrapper { width: 100% !important; max-width: 100% !important; }
+        .px-24 { padding-left: 16px !important; padding-right: 16px !important; }
+      }
+    </style>
+  </head>
+  <body style="margin: 0; padding: 0; background: #f4f4f5">
+    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #f4f4f5;">
+      Your player profile is missing some details — complete it to be fully eligible for events.
+    </div>
+
+    <center style="width: 100%; background: #f4f4f5">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" align="center">
+        <tr>
+          <td align="center" style="padding: 24px 12px">
+            <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" class="wrapper"
+              style="width: 600px; max-width: 600px; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 16px;">
+
+              <!-- Logo -->
+              <tr>
+                <td style="padding: 32px 24px 16px 24px; text-align: center; background: #18181b; border-radius: 12px 12px 0 0;">
+                  <img src="{{logo_url}}" alt="Dtached" width="180" style="display: block; margin: 0 auto; max-width: 180px;" />
+                </td>
+              </tr>
+
+              <!-- Divider -->
+              <tr>
+                <td class="px-24" style="padding: 0 24px">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                    <tr><td style="border-top: 1px solid #e4e4e7; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- Greeting -->
+              <tr>
+                <td class="px-24" style="padding: 24px 24px 16px 24px; font-family: Arial, Helvetica, sans-serif;">
+                  <p style="margin: 0 0 16px 0; color: #18181b; font-weight: 700; font-size: 20px;">
+                    Hi {{first_name}},
+                  </p>
+                  <p style="margin: 0; color: #71717a; line-height: 1.6;">
+                    Your player profile is missing some details (photos, height, weight, bio). Complete your profile to be fully eligible for events.
+                  </p>
+                </td>
+              </tr>
+
+              <!-- CTA -->
+              <tr>
+                <td class="px-24" style="padding: 16px 24px 32px 24px; text-align: center;">
+                  <a href="{{dashboard_url}}" style="display: inline-block; padding: 14px 40px; background: #f6d806; color: #000000; font-family: Arial, Helvetica, sans-serif; font-weight: 900; font-size: 12px; text-decoration: none; text-transform: uppercase; letter-spacing: 3px; border-radius: 12px;">
+                    Complete Profile
+                  </a>
+                </td>
+              </tr>
+
+              <!-- Footer -->
+              <tr>
+                <td class="px-24" style="padding: 0 24px">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                    <tr><td style="border-top: 1px solid #e4e4e7; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-24" style="padding: 16px 24px 24px 24px; text-align: center; font-family: Arial, Helvetica, sans-serif;">
+                  <p style="margin: 0; color: #71717a; font-size: 12px; line-height: 18px;">
+                    &copy; {{current_year}} Dtached. All rights reserved.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </center>
+  </body>
+</html>
