@@ -130,7 +130,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.DELETE, "/api/my/team/staff/**").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/team-requests/**").hasAnyRole("COACH", "TEAM_MANAGER")
                     .requestMatchers(HttpMethod.POST, "/api/players/confirm-jersey").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.POST, "/api/teams/*/divisions").hasAnyRole("COACH", "TEAM_MANAGER");
+                    .requestMatchers(HttpMethod.POST, "/api/teams/*/divisions").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.DELETE, "/api/teams/*/divisions/*").hasAnyRole("COACH", "TEAM_MANAGER");
 
                 // Multi-team (any authenticated user)
                 auth.requestMatchers(HttpMethod.GET, "/api/my/teams").authenticated();

@@ -13,4 +13,5 @@ public interface CoachDivisionScopeRepository extends JpaRepository<CoachDivisio
     boolean existsByTeamStaffIdAndDivisionId(Long teamStaffId, Long divisionId);
     void deleteByTeamStaffId(Long teamStaffId);
     void deleteByTeamStaffIdAndDivisionId(Long teamStaffId, Long divisionId);
+    void deleteByDivisionId(Long divisionId);
 }

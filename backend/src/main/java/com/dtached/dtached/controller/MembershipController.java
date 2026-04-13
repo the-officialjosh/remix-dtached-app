@@ -135,6 +135,18 @@ public class MembershipController {
         ));
     }
 
+    @DeleteMapping("/teams/{teamId}/divisions/{divisionId}")
+    public ResponseEntity<?> deleteDivision(
+            Authentication auth,
+            @PathVariable Long teamId,
+            @PathVariable Long divisionId
+    ) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        membershipService.deleteDivision(teamId, divisionId, user.getId());
+        return ResponseEntity.ok(Map.of("message", "Division deleted"));
+    }
+
     @GetMapping("/coach/managed-divisions")
     public ResponseEntity<?> getManagedDivisions(Authentication auth, @RequestParam Long teamId) {
         User user = userRepository.findByEmail(auth.getName())
