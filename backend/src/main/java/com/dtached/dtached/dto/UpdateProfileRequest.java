@@ -21,6 +21,7 @@ public class UpdateProfileRequest {
     private String videoUrl;
     private String dob;
     private String gender;
+    private String preferredCategory;
     private Boolean notifyTeamRequests;
     private Boolean notifyMatchUpdates;
     private Boolean notifyEventEligibility;

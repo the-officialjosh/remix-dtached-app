@@ -143,7 +143,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       className="space-y-8"
     >
       {/* Email confirmation banner — flush thin bar on mobile, spaced card on desktop */}
-      {user && !user.emailConfirmed && (
+      {user && !user.emailConfirmed && user.accountType !== 'google' && (
         <div className="-mx-4 px-4 py-1.5 md:mx-0 md:px-6 md:py-4 bg-amber-500/10 border-b border-amber-500/30 md:border md:rounded-2xl flex items-center gap-2 md:gap-4">
           <MailWarning className="w-3.5 h-3.5 md:w-6 md:h-6 text-amber-500 flex-shrink-0" />
           <p className="flex-1 min-w-0 text-[11px] md:text-sm font-bold text-amber-400 truncate">

@@ -102,20 +102,26 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
   };
 
   const handleDownloadCard = async () => {
-    if (!cardDownloadRef.current) return;
+    if (!cardDownloadRef.current) {
+      setError(t('player.download_failed') || 'Failed to download card.');
+      return;
+    }
     setDownloading(true);
+    setError('');
     try {
       const canvas = await html2canvas(cardDownloadRef.current, {
         backgroundColor: '#000',
         scale: 2,
         useCORS: true,
+        allowTaint: true,
+        logging: false,
       });
       const link = document.createElement('a');
       link.download = `${player.firstName || 'player'}-${player.lastName || 'card'}-dtached.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     } catch (err) {
-      console.warn('Card download failed:', err);
+      console.error('[PlayerCard] html2canvas download failed:', err);
       setError(t('player.download_failed') || 'Failed to download card.');
     } finally {
       setDownloading(false);

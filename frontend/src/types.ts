@@ -56,6 +56,7 @@ export interface Player {
   emergencyContact?: string;
   emergencyPhone?: string;
   waiverStatus?: string;
+  preferredCategory?: string;
 }
 
 /** Matches TeamStaffMemberDTO.java */

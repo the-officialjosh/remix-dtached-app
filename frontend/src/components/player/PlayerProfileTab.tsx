@@ -12,6 +12,43 @@ import { API_URL as API, uploadImage } from '../../lib/api';
 
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 
+/* ── Moved outside render to prevent unmount/remount on every keystroke ── */
+
+const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) => (
+  <div className="flex items-center gap-3 pb-4 border-b border-zinc-800/50">
+    <div className="p-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
+      <Icon className="w-4 h-4 text-yellow-500" />
+    </div>
+    <div>
+      <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
+      <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+    </div>
+  </div>
+);
+
+const InputField = ({ label, value, onChange, type = 'text', placeholder, icon: Icon, disabled }: {
+  label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; icon?: LucideIcon; disabled?: boolean;
+}) => (
+  <div className="space-y-1">
+    <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
+    <div className="relative">
+      {Icon && <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />}
+      <input
+        type={type}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        disabled={disabled}
+        className={cn(
+          "w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-sm text-white focus:border-yellow-500 transition-colors",
+          Icon ? "pl-11 pr-4" : "px-4",
+          disabled && "text-zinc-500 cursor-not-allowed bg-zinc-800/50 border-zinc-700/50"
+        )}
+      />
+    </div>
+  </div>
+);
+
 export interface PlayerProfileTabProps {
   player: Player;
   token: string | null;
@@ -36,6 +73,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
     dob: player?.dob || '',
     gender: player?.gender || '',
     videoUrl: player?.videoUrl || '',
+    preferredCategory: player?.preferredCategory || '',
   });
   const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photoUrl || user?.photoUrl || null);
   const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || null);
@@ -57,6 +95,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       dob: player?.dob || '',
       gender: player?.gender || '',
       videoUrl: player?.videoUrl || '',
+      preferredCategory: player?.preferredCategory || '',
     });
     setPhotoPreview(player?.photo || player?.photoUrl || user?.photoUrl || null);
     setPlayerPhotoPreview(player?.playerPhotoUrl || player?.photo || null);
@@ -117,6 +156,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           dob: form.dob || null,
           gender: form.gender || null,
           bio: form.bio || null,
+          preferredCategory: form.preferredCategory || null,
         }),
       });
       if (!res.ok) {
@@ -132,41 +172,6 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       setSaving(false);
     }
   };
-
-  const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) => (
-    <div className="flex items-center gap-3 pb-4 border-b border-zinc-800/50">
-      <div className="p-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
-        <Icon className="w-4 h-4 text-yellow-500" />
-      </div>
-      <div>
-        <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
-        <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
-      </div>
-    </div>
-  );
-
-  const InputField = ({ label, value, onChange, type = 'text', placeholder, icon: Icon, disabled }: {
-    label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; icon?: LucideIcon; disabled?: boolean;
-  }) => (
-    <div className="space-y-1">
-      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
-      <div className="relative">
-        {Icon && <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />}
-        <input
-          type={type}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder={placeholder}
-          disabled={disabled}
-          className={cn(
-            "w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-sm text-white focus:border-yellow-500 transition-colors",
-            Icon ? "pl-11 pr-4" : "px-4",
-            disabled && "text-zinc-500 cursor-not-allowed bg-zinc-800/50 border-zinc-700/50"
-          )}
-        />
-      </div>
-    </div>
-  );
 
   return (
     <div className="space-y-6">
@@ -275,13 +280,13 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Date of Birth</label>
-              <div className="relative">
+              <div className="relative overflow-hidden">
                 <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   type="date"
                   value={form.dob}
                   onChange={(e) => update('dob', e.target.value)}
-                  className="w-full pl-11 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm focus:border-yellow-500 transition-colors"
+                  className="w-full max-w-full pl-11 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm focus:border-yellow-500 transition-colors [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -329,6 +334,27 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
                   )}
                 >
                   {pos}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Category</label>
+            <div className="flex flex-wrap gap-1.5">
+              {['14U Boys', '14U Girls', '16U Boys', '16U Girls', '18U Boys', '18U Girls', 'Elite Boys', 'Elite Girls'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => update('preferredCategory', cat)}
+                  className={cn(
+                    'px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all',
+                    form.preferredCategory === cat
+                      ? 'bg-yellow-500/10 border-yellow-500/50 text-yellow-500'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600'
+                  )}
+                >
+                  {cat}
                 </button>
               ))}
             </div>
