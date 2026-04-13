@@ -97,8 +97,8 @@ class DocuSignControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload)
                         .header("X-DocuSign-Signature-1", "bad-hmac"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Invalid DocuSign webhook signature"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Invalid signature"));
     }
 
     @Test

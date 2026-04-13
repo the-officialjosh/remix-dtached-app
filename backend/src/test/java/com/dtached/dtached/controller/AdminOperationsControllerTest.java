@@ -23,6 +23,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.dtached.dtached.config.GlobalExceptionHandler;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -49,7 +51,9 @@ class AdminOperationsControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     // ── Support Reply ──
@@ -74,7 +78,7 @@ class AdminOperationsControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"to\":\"\",\"replyBody\":\"\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Email and reply body are required"));
+                .andExpect(jsonPath("$.message").value("One or more fields are invalid"));
     }
 
     // ── Request Approvals ──
@@ -179,7 +183,7 @@ class AdminOperationsControllerTest {
 
         mockMvc.perform(put("/api/admin/settings")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"registration_open\":\"false\"}"))
+                        .content("{\"settings\":{\"registration_open\":\"false\"}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Settings updated"));
         verify(platformSettingRepository).save(any(PlatformSetting.class));
