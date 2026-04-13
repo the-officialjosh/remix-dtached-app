@@ -26,6 +26,13 @@ const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
 import type { Player, TeamStaffMember, TeamJoinRequest, EventRegistration, TournamentEvent, FreeAgent } from '../../types';
 import { useAuth } from '../../lib/AuthContext';
 
+// Extracted tab components
+import { InfoRow, ProfileField } from './coach-view/CoachViewComponents';
+import FreeAgentSearch from './coach-view/FreeAgentSearch';
+import { CoachOverviewTab } from './coach-view/CoachOverviewTab';
+import { CoachStaffTab } from './coach-view/CoachStaffTab';
+import { CoachJoinRequestsTab } from './coach-view/CoachJoinRequestsTab';
+
 export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
   const { t } = useLanguage();
   const { user } = useAuth();
@@ -325,158 +332,18 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
         {/* ═══════════ OVERVIEW ═══════════ */}
         {tab === 'overview' && (
-          <div className="space-y-8">
-            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Overview</h3>
-
-            {/* Stat Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-              <StatCard label="Roster" value={rosterCount} icon={Users} color="text-blue-400" />
-              <StatCard label="Pending" value={pendingJoins.length} icon={UserPlus} color="text-yellow-500" />
-              <StatCard label="Staff" value={staffList.length} icon={UserCog} color="text-purple-400" />
-              <StatCard
-                label="Roster"
-                value={isLocked ? 'Locked' : 'Open'}
-                icon={isLocked ? Lock : Unlock}
-                color={isLocked ? 'text-red-400' : 'text-green-400'}
-              />
-              <StatCard label="Events" value={myRegistrations.length} icon={CalendarCheck} color="text-cyan-400" />
-              <StatCard
-                label="Status"
-                value={teamStatus}
-                icon={teamStatus === 'APPROVED' ? Check : Clock}
-                color={teamStatus === 'APPROVED' ? 'text-green-400' : 'text-orange-400'}
-              />
-            </div>
-
-            {/* Quick Info */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <InfoRow label="Team Tag" value={teamTag} mono />
-              <InfoRow label="Division" value={team.division || 'N/A'} />
-              <InfoRow label="Location" value={[team.city, team.provinceState].filter(Boolean).join(', ') || 'N/A'} />
-            </div>
-
-            {/* Alerts Section */}
-            <div className="space-y-3">
-              {pendingJoins.length > 0 && (
-                <button
-                  onClick={() => setTab('requests')}
-                  className="w-full flex items-center justify-between bg-blue-500/5 border border-blue-500/20 px-4 py-3 rounded-xl hover:bg-blue-500/10 transition-all"
-                >
-                  <span className="text-sm text-blue-400 font-bold">
-                    <UserPlus className="w-4 h-4 inline mr-2" />
-                    {pendingJoins.length} pending join request{pendingJoins.length !== 1 ? 's' : ''}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-blue-400" />
-                </button>
-              )}
-
-              {/* Unverified players alert */}
-              {(team?.roster || []).filter(( p: Player) => !(p.isVerified)).length > 0 && (
-                <div className="flex items-center justify-between bg-amber-500/5 border border-amber-500/20 px-4 py-3 rounded-xl">
-                  <span className="text-sm text-amber-400 font-bold">
-                    <AlertTriangle className="w-4 h-4 inline mr-2" />
-                    {(team?.roster || []).filter(( p: Player) => !(p.isVerified)).length} player{(team?.roster || []).filter(( p: Player) => !(p.isVerified)).length !== 1 ? 's' : ''} awaiting verification
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Two-Column Layout: Staff + Roster */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Team Admins */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Team Staff</p>
-                  <button onClick={() => setTab('staff')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">Manage →</button>
-                </div>
-                {staffList.length === 0 ? (
-                  <p className="text-xs text-zinc-600 italic">No staff loaded yet</p>
-                ) : (
-                  <div className="space-y-2">
-                    {staffList.map(( s: TeamStaffMember) => (
-                      <div key={s.id} className="flex items-center justify-between bg-zinc-800/50 px-3 py-2 rounded-xl">
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center">
-                            <span className="text-[8px] text-yellow-500 font-black">
-                              {(s.firstName || '?')[0]}{(s.lastName || '?')[0]}
-                            </span>
-                          </div>
-                          <span className="text-xs text-white font-bold">{s.firstName} {s.lastName}</span>
-                        </div>
-                        <span className="text-[9px] text-zinc-500 font-bold uppercase">{formatStaffRole(s.role)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Roster Breakdown */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Roster Breakdown</p>
-                  <button onClick={() => setTab('roster')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">View All →</button>
-                </div>
-                {rosterCount === 0 ? (
-                  <p className="text-xs text-zinc-600 italic">No players on roster</p>
-                ) : (
-                  <div className="space-y-1">
-                    {Object.entries(
-                      (team?.roster || []).reduce((acc: Record<string, number>, p: Player) => {
-                        const pos = p.position || 'Unassigned';
-                        acc[pos] = (acc[pos] || 0) + 1;
-                        return acc;
-                      }, {} as Record<string, number>)
-                    ).sort(([,a], [,b]) => (b as number) - (a as number)).map(([pos, count]) => (
-                      <div key={pos} className="flex items-center justify-between bg-zinc-800/30 px-3 py-1.5 rounded-lg">
-                        <span className="text-xs text-zinc-300">{pos}</span>
-                        <span className="text-xs text-white font-bold">{count}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Upcoming Events */}
-            {(events.length > 0 || myRegistrations.length > 0) && (
-              <div className="space-y-3">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Events & Registrations</p>
-                {myRegistrations.length > 0 ? (
-                  <div className="space-y-2">
-                    {myRegistrations.slice(0, 4).map((reg: EventRegistration) => (
-                      <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 px-4 py-2.5 rounded-xl">
-                        <div className="flex items-center gap-3">
-                          <CalendarCheck className="w-4 h-4 text-cyan-400" />
-                          <span className="text-sm text-white">{reg.eventName || reg.eventName || 'Event'}</span>
-                        </div>
-                        <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                          reg.status === 'APPROVED' ? 'bg-green-500/10 text-green-400'
-                          : 'bg-orange-500/10 text-orange-400'
-                        }`}>{reg.status}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="bg-zinc-800/30 border border-zinc-800 px-4 py-3 rounded-xl">
-                    <p className="text-xs text-zinc-500">{events.length} event{events.length !== 1 ? 's' : ''} available — <button onClick={() => setTab('events')} className="text-yellow-500 font-bold">View Events</button></p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Quick Actions */}
-            <div className="flex flex-wrap gap-2 pt-2 border-t border-zinc-800">
-              <button onClick={() => setTab('invite')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
-                <Ticket className="w-3 h-3" /> Share Invite Code
-              </button>
-              <button onClick={() => setTab('free-agents')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
-                <Search className="w-3 h-3" /> Find Free Agents
-              </button>
-              <button onClick={() => setTab('profile')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
-                <Edit3 className="w-3 h-3" /> Edit Profile
-              </button>
-            </div>
-          </div>
+          <CoachOverviewTab
+            team={team}
+            teamTag={teamTag}
+            rosterCount={rosterCount}
+            isLocked={isLocked}
+            teamStatus={teamStatus}
+            pendingJoins={pendingJoins}
+            staffList={staffList}
+            myRegistrations={myRegistrations}
+            events={events}
+            setTab={setTab}
+          />
         )}
 
         {/* ═══════════ TEAM PROFILE ═══════════ */}
@@ -668,63 +535,12 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
         {/* ═══════════ JOIN REQUESTS ═══════════ */}
         {tab === 'requests' && (
-          <div className="space-y-6">
-            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
-              Join Requests
-              {pendingJoins.length > 0 && (
-                <span className="ml-2 px-2 py-0.5 bg-blue-500/20 text-blue-400 text-[10px] font-black rounded-full">{pendingJoins.length}</span>
-              )}
-            </h3>
-
-            {isLocked && (
-              <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl">
-                <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                <p className="text-sm text-red-400">Roster is locked. You can review requests but new joins are blocked until you unlock.</p>
-              </div>
-            )}
-
-            {pendingJoins.length === 0 ? (
-              <div className="text-center py-12">
-                <UserPlus className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-                <p className="text-zinc-500 text-sm">No pending join requests.</p>
-                <p className="text-zinc-600 text-xs mt-1">Players who enter your invite code will appear here.</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {pendingJoins.map((r: TeamJoinRequest) => (
-                  <div key={r.id} className="flex items-center justify-between bg-blue-500/5 border border-blue-500/20 px-5 py-4 rounded-xl">
-                    <div>
-                      <p className="text-sm font-bold text-white">
-                        {r.player?.firstName || r.player?.firstName || ''} {r.player?.lastName || r.player?.lastName || ''}
-                      </p>
-                      <div className="flex items-center gap-2 text-[10px] text-zinc-500 mt-0.5">
-                        {r.player?.playerTag && <span className="font-mono">{r.player.playerTag}</span>}
-                        {r.player?.position && <span>• {r.player.position}</span>}
-                        <span>• {r.requestType === 'TRANSFER' ? 'Transfer' : 'Join Request'}</span>
-                        {r.divisions && r.divisions.length > 0 && r.divisions.map((div: string) => (
-                          <span key={div} className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">{div}</span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => approveJoin(r.id)}
-                        className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-full hover:bg-green-500/20 transition-all border border-green-500/20"
-                      >
-                        <Check className="w-3.5 h-3.5" /> Approve
-                      </button>
-                      <button
-                        onClick={() => rejectJoin(r.id)}
-                        className="flex items-center gap-1.5 px-4 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-full hover:bg-red-500/20 transition-all border border-red-500/20"
-                      >
-                        <X className="w-3.5 h-3.5" /> Reject
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <CoachJoinRequestsTab
+            pendingJoins={pendingJoins}
+            isLocked={isLocked}
+            onApprove={approveJoin}
+            onReject={rejectJoin}
+          />
         )}
 
         {/* ═══════════ FREE AGENTS ═══════════ */}
@@ -797,78 +613,18 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
         {/* ═══════════ STAFF MANAGEMENT ═══════════ */}
         {tab === 'staff' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Staff</h3>
-              <button onClick={loadStaff} className="flex items-center gap-1 px-3 py-1.5 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded-lg hover:bg-zinc-700">
-                <RefreshCw className="w-3 h-3" /> Refresh
-              </button>
-            </div>
-
-            {/* Team Tag info */}
-            {teamTag && (
-              <div className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-5">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold mb-2">Team Admin Tag</p>
-                <div className="flex items-center gap-4">
-                  <p className="text-2xl font-black font-mono text-yellow-500 tracking-widest">{teamTag}</p>
-                  <button
-                    onClick={() => { navigator.clipboard.writeText(teamTag); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-                    className="px-3 py-1.5 bg-zinc-700 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-zinc-600 flex items-center gap-1"
-                  >
-                    <Copy className="w-3 h-3" /> {copied ? 'Copied!' : 'Copy'}
-                  </button>
-                </div>
-                <p className="text-[10px] text-zinc-600 mt-2">Share this tag with coaches and managers to join your team.</p>
-              </div>
-            )}
-
-            {staffLoading ? (
-              <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
-            ) : staffList.length === 0 ? (
-              <div className="text-center py-12"><UserCog className="w-12 h-12 text-zinc-700 mx-auto mb-3" /><p className="text-zinc-500 text-sm">No staff members yet.</p></div>
-            ) : (
-              <div className="space-y-3">
-                {staffList.map(( s: TeamStaffMember) => {
-                  const isMe = s.userId === user?.id;
-                  const roleLabel = formatStaffRole(s.role);
-                  const roleColor = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
-                  return (
-                    <div key={s.id} className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-zinc-700 flex items-center justify-center text-sm font-bold text-white uppercase">
-                          {(s.firstName?.[0] || '') + (s.lastName?.[0] || '')}
-                        </div>
-                        <div>
-                          <p className="text-white font-bold text-sm">{s.firstName} {s.lastName} {isMe && <span className="text-[9px] text-zinc-500">(you)</span>}</p>
-                          <p className="text-[10px] text-zinc-500">{s.email}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className={`px-2 py-0.5 text-[9px] font-black uppercase rounded-full border border-zinc-700 ${roleColor}`}>{roleLabel}</span>
-                        {!isMe && (
-                          <div className="flex gap-1">
-                            <select
-                              value={s.role}
-                              onChange={e => changeStaffRole(s.id, e.target.value)}
-                              className="bg-zinc-900 border border-zinc-700 rounded-lg text-[10px] text-white px-2 py-1"
-                            >
-                              <option value="HEAD_COACH">{t('role.head_coach')}</option>
-                              <option value="ASSISTANT_COACH">{t('role.assistant_coach')}</option>
-                              <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
-                            </select>
-                            <button onClick={() => removeStaffMember(s.id)} className="px-2 py-1 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20">Remove</button>
-                            <button onClick={() => transferLeadership(s.id)} className="px-2 py-1 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20" title="Transfer Head Coach role">
-                              <ArrowRightLeft className="w-3 h-3" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <CoachStaffTab
+            staffList={staffList}
+            staffLoading={staffLoading}
+            teamTag={teamTag}
+            copied={copied}
+            currentUserId={user?.id}
+            onRefresh={loadStaff}
+            onCopyTag={() => { navigator.clipboard.writeText(teamTag); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+            onChangeRole={changeStaffRole}
+            onRemove={removeStaffMember}
+            onTransferLeadership={transferLeadership}
+          />
         )}
 
         {/* ═══════════ SETTINGS ═══════════ */}
@@ -928,143 +684,3 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     </div>
   );
 }
-
-// --- Sub-components ---
-
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: LucideIcon; color: string }) {
-  return (
-    <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4 text-center">
-      <Icon className={`w-5 h-5 mx-auto mb-1.5 ${color}`} />
-      <p className="text-xl font-black text-white">{value}</p>
-      <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-0.5">{label}</p>
-    </div>
-  );
-}
-
-function InfoRow({ label, value, mono, accent }: { label: string; value: string; mono?: boolean; accent?: boolean }) {
-  return (
-    <div className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-0">
-      <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</span>
-      <span className={`text-sm font-bold ${mono ? 'font-mono' : ''} ${accent ? 'text-yellow-500' : 'text-white'}`}>{value}</span>
-    </div>
-  );
-}
-
-function ProfileField({ label, value, editing, onChange, multiline }: {
-  label: string; value: string; editing: boolean; onChange: (v: string) => void; multiline?: boolean;
-}) {
-  return (
-    <div>
-      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">{label}</label>
-      {editing ? (
-        multiline ? (
-          <textarea
-            value={value}
-            onChange={e => onChange(e.target.value)}
-            rows={3}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white resize-none focus:border-yellow-500/50 focus:outline-none transition-colors"
-          />
-        ) : (
-          <input
-            value={value}
-            onChange={e => onChange(e.target.value)}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none transition-colors"
-          />
-        )
-      ) : (
-        <p className="text-sm text-white bg-zinc-800/30 px-4 py-3 rounded-xl">{value || <span className="text-zinc-600">Not set</span>}</p>
-      )}
-    </div>
-  );
-}
-
-function FreeAgentSearch({ teamId }: { teamId: number }) {
-  const [agents, setAgents] = useState<FreeAgent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('');
-  const [interestSent, setInterestSent] = useState<Set<number>>(new Set());
-
-  useEffect(() => {
-    api.players.getFreeAgents()
-      .then((data: FreeAgent[]) => setAgents(data))
-      .catch((err) => { console.warn('Failed to load free agents:', err.message); })
-      .finally(() => setLoading(false));
-  }, []);
-
-  const expressInterest = async (playerId: number) => {
-    try {
-      await api.matching.teamInterestInPlayer(teamId, playerId);
-      setInterestSent(prev => new Set(prev).add(playerId));
-    } catch { /* silently handle */ }
-  };
-
-  const filtered = filter
-    ? agents.filter(a => (a.position || '').toLowerCase().includes(filter.toLowerCase()) ||
-        (a.name || `${a.firstName} ${a.lastName}`).toLowerCase().includes(filter.toLowerCase()))
-    : agents;
-
-  if (loading) return <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>;
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Free Agent Market</h3>
-        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{agents.length} Available</span>
-      </div>
-
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-        <input
-          placeholder="Search by name or position..."
-          value={filter}
-          onChange={e => setFilter(e.target.value)}
-          className="w-full pl-11 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 outline-none transition-colors"
-        />
-      </div>
-
-      {filtered.length === 0 ? (
-        <div className="text-center py-12">
-          <Users className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-          <p className="text-zinc-500 text-sm">{agents.length === 0 ? 'No free agents available right now.' : 'No matches for your search.'}</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {filtered.map((agent: FreeAgent) => {
-            const name = agent.name || `${agent.firstName || agent.firstName || ''} ${agent.lastName || agent.lastName || ''}`.trim();
-            const sent = interestSent.has(agent.id);
-            return (
-              <div key={agent.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-5 py-4 rounded-xl group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-zinc-700 flex items-center justify-center text-[10px] font-bold text-zinc-400">
-                    {agent.position || '?'}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">{name}</p>
-                    <div className="flex items-center gap-2 text-[10px] text-zinc-500">
-                      {agent.city && <span>{agent.city}</span>}
-                      {agent.height && <span>• {agent.height}</span>}
-                      {agent.weight && <span>• {agent.weight}</span>}
-                    </div>
-                  </div>
-                </div>
-                {sent ? (
-                  <span className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-full border border-green-500/20">
-                    <Heart className="w-3 h-3" /> Interest Sent
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => expressInterest(agent.id)}
-                    className="flex items-center gap-1.5 px-4 py-2 bg-yellow-500/10 text-yellow-500 text-[10px] font-bold uppercase rounded-full hover:bg-yellow-500/20 transition-all border border-yellow-500/20"
-                  >
-                    <Heart className="w-3.5 h-3.5" /> Express Interest
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
