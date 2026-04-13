@@ -11,6 +11,7 @@ import java.util.List;
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
 @Builder
+@EqualsAndHashCode(of = "id")
 public class EventRegistration {
 
     @Id

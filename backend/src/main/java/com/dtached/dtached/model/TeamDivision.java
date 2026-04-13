@@ -11,6 +11,7 @@ import java.util.UUID;
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
 @Builder
+@EqualsAndHashCode(of = "id")
 public class TeamDivision {
 
     @Id

@@ -13,6 +13,7 @@ import java.util.Map;
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
 @Builder
+@EqualsAndHashCode(of = "id")
 public class AuditLog {
 
     @Id
