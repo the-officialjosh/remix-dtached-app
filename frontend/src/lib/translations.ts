@@ -1628,16 +1628,4 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.media.filter_event': { fr: 'Filtrer par événement', en: 'Filter by event' },
   'admin.media.deleted': { fr: 'Photo supprimée', en: 'Photo deleted' },
 
-  // ─── Public: Media Gallery ───
-  'media.gallery': { fr: 'Galerie', en: 'Gallery' },
-  'media.gallery_title': { fr: 'Galerie Événements', en: 'Event Gallery' },
-  'media.gallery_subtitle': { fr: 'Revivez les meilleurs moments', en: 'Relive the best moments' },
-  'media.photos': { fr: 'photos', en: 'photos' },
-  'media.view_album': { fr: 'Voir l\'album', en: 'View Album' },
-  'media.back_to_gallery': { fr: 'Retour à la galerie', en: 'Back to Gallery' },
-  'media.download': { fr: 'Télécharger', en: 'Download' },
-  'media.login_to_download': { fr: 'Connectez-vous pour télécharger', en: 'Login to download' },
-  'media.no_albums': { fr: 'Aucun album disponible', en: 'No albums available yet' },
-  'media.coming_soon': { fr: 'Bientôt disponible', en: 'Coming Soon' },
-
 };
