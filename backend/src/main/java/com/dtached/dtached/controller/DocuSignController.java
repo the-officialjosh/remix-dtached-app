@@ -53,11 +53,18 @@ public class DocuSignController {
     public ResponseEntity<?> handleWebhook(
             @RequestBody String payload,
             @RequestHeader(value = "X-DocuSign-Signature-1", required = false) String hmacHeader) {
+        if (hmacHeader == null || hmacHeader.isBlank()) {
+            return ResponseEntity.status(403).body(Map.of("error", "Missing signature header"));
+        }
         try {
             docuSignService.handleWebhook(payload, hmacHeader);
             return ResponseEntity.ok("OK");
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            // Webhook secret not configured — tell provider to retry later
+            return ResponseEntity.status(503).body(Map.of("error", "Webhook not configured"));
+        } catch (RuntimeException e) {
+            // Invalid signature
+            return ResponseEntity.status(403).body(Map.of("error", "Invalid signature"));
         }
     }
 
