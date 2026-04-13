@@ -243,9 +243,16 @@ function AppContent() {
     <OnboardingProvider userId={user?.userId} userRole={user?.role ?? undefined}>
     <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-zinc-950">
       {isImpersonating && (
-        <div
+        <motion.div
           className="fixed inset-0 z-[9999] pointer-events-none"
-          style={{ boxShadow: 'inset 0 0 60px rgba(234,179,8,0.45), inset 0 0 120px rgba(234,179,8,0.2), inset 0 0 200px rgba(234,179,8,0.08)' }}
+          animate={{
+            boxShadow: [
+              'inset 0 0 60px rgba(234,179,8,0.35), inset 0 0 120px rgba(234,179,8,0.15), inset 0 0 200px rgba(234,179,8,0.06)',
+              'inset 0 0 60px rgba(234,179,8,0.55), inset 0 0 120px rgba(234,179,8,0.28), inset 0 0 200px rgba(234,179,8,0.12)',
+              'inset 0 0 60px rgba(234,179,8,0.35), inset 0 0 120px rgba(234,179,8,0.15), inset 0 0 200px rgba(234,179,8,0.06)',
+            ],
+          }}
+          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
         />
       )}
       <LanguagePicker />
