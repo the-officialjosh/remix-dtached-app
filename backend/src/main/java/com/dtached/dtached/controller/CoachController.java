@@ -2,6 +2,7 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.dto.PlayerSummaryDTO;
 import com.dtached.dtached.dto.TeamDTO;
+import com.dtached.dtached.dto.request.*;
 import com.dtached.dtached.model.TeamRequest;
 import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.model.User;
@@ -13,6 +14,7 @@ import com.dtached.dtached.service.MembershipService;
 import com.dtached.dtached.service.TeamOnboardingService;
 import com.dtached.dtached.service.TeamRequestService;
 import com.dtached.dtached.service.TeamService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -55,9 +57,9 @@ public class CoachController {
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<TeamDTO> updateMyTeam(
             Authentication auth,
-            @RequestBody Map<String, Object> body
+            @Valid @RequestBody UpdateTeamRequest request
     ) {
-        return ResponseEntity.ok(teamService.updateMyTeam(auth.getName(), body));
+        return ResponseEntity.ok(teamService.updateMyTeam(auth.getName(), request));
     }
 
     @GetMapping("/api/my/team/payment-summary")
@@ -77,11 +79,9 @@ public class CoachController {
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<Map<String, String>> confirmJersey(
             Authentication auth,
-            @RequestBody Map<String, Long> body
+            @Valid @RequestBody ConfirmJerseyRequest request
     ) {
-        Long playerId = body.get("playerId");
-        if (playerId == null) throw new IllegalArgumentException("playerId is required");
-        teamService.confirmJersey(auth.getName(), playerId);
+        teamService.confirmJersey(auth.getName(), request.getPlayerId());
         return ResponseEntity.ok(Map.of("message", "Jersey confirmed"));
     }
 
@@ -189,9 +189,9 @@ public class CoachController {
     public ResponseEntity<Map<String, String>> editPlayerFootballProfile(
             Authentication auth,
             @PathVariable Long playerId,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody UpdateFootballProfileRequest request
     ) {
-        playerService.updateFootballProfile(auth.getName(), playerId, body);
+        playerService.updateFootballProfile(auth.getName(), playerId, request);
         return ResponseEntity.ok(Map.of("message", "Player football profile updated"));
     }
 
@@ -218,13 +218,12 @@ public class CoachController {
     public ResponseEntity<Map<String, String>> changeStaffRole(
             Authentication auth,
             @PathVariable Long staffId,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody SetStaffRoleRequest request
     ) {
         User requester = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
         TeamDTO team = teamService.getMyTeam(auth.getName());
-        String roleStr = body.get("role");
-        TeamStaffRole newRole = TeamStaffRole.valueOf(roleStr);
+        TeamStaffRole newRole = TeamStaffRole.valueOf(request.getRole());
         teamOnboardingService.changeStaffRole(staffId, newRole, requester, team.getId());
         return ResponseEntity.ok(Map.of("message", "Role updated"));
     }

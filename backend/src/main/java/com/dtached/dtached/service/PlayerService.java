@@ -4,6 +4,7 @@ import com.dtached.dtached.dto.PlayerDTO;
 import com.dtached.dtached.dto.PlayerRegistrationRequest;
 import com.dtached.dtached.dto.PlayerSummaryDTO;
 import com.dtached.dtached.dto.TeamDTO;
+import com.dtached.dtached.dto.request.UpdateFootballProfileRequest;
 import com.dtached.dtached.mapper.PlayerMapper;
 import com.dtached.dtached.model.Player;
 import com.dtached.dtached.model.ReleaseRecord;
@@ -23,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
+
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -319,7 +320,7 @@ public class PlayerService {
      * Permission-split logic: Coach or Team Manager on the same team can edit certain fields.
      */
     @Transactional
-    public void updateFootballProfile(String staffEmail, Long playerId, Map<String, String> data) {
+    public void updateFootballProfile(String staffEmail, Long playerId, UpdateFootballProfileRequest data) {
         User staff = userRepository.findByEmail(staffEmail)
                 .orElseThrow(() -> new RuntimeException("Staff user not found"));
 
@@ -329,42 +330,41 @@ public class PlayerService {
         if (player.getTeam() == null) {
             throw new IllegalStateException("Player is not on a team");
         }
-        
+
         // Ensure staff is on the SAME team
         boolean isStaffOnTeam = player.getTeam().getStaff().stream()
                 .anyMatch(ts -> ts.getUser().getId().equals(staff.getId()));
-                
+
         if (!isStaffOnTeam) {
             throw new IllegalStateException("You are not authorized to edit this player's profile");
         }
 
         // Apply changes
-        if (data.containsKey("bio")) player.setBio(data.get("bio"));
-        if (data.containsKey("position")) player.setTeamPosition(data.get("position"));
-        if (data.containsKey("number")) {
-            String numStr = data.get("number");
-            if (numStr == null || numStr.isBlank()) {
+        if (data.getBio() != null) player.setBio(data.getBio());
+        if (data.getPosition() != null) player.setTeamPosition(data.getPosition());
+        if (data.getNumber() != null) {
+            if (data.getNumber().isBlank()) {
                 player.setNumber(null);
             } else {
                 try {
-                    player.setNumber(Integer.parseInt(numStr));
+                    player.setNumber(Integer.parseInt(data.getNumber()));
                 } catch (NumberFormatException e) {
                     // ignore invalid number formatting
                 }
             }
         }
-        
-        if (data.containsKey("height")) player.setHeight(data.get("height"));
-        if (data.containsKey("weight")) player.setWeight(data.get("weight"));
-        
-        if (data.containsKey("jerseySize")) player.setJerseySize(data.get("jerseySize"));
-        if (data.containsKey("shortsSize")) player.setShortsSize(data.get("shortsSize"));
-        
-        if (data.containsKey("schoolClub")) player.setSchoolClub(data.get("schoolClub"));
-        if (data.containsKey("videoUrl")) player.setVideoUrl(data.get("videoUrl"));
-        
-        if (data.containsKey("openToOffers")) {
-            player.setOpenToOffers(Boolean.parseBoolean(data.get("openToOffers")));
+
+        if (data.getHeight() != null) player.setHeight(data.getHeight());
+        if (data.getWeight() != null) player.setWeight(data.getWeight());
+
+        if (data.getJerseySize() != null) player.setJerseySize(data.getJerseySize());
+        if (data.getShortsSize() != null) player.setShortsSize(data.getShortsSize());
+
+        if (data.getSchoolClub() != null) player.setSchoolClub(data.getSchoolClub());
+        if (data.getVideoUrl() != null) player.setVideoUrl(data.getVideoUrl());
+
+        if (data.getOpenToOffers() != null) {
+            player.setOpenToOffers(Boolean.parseBoolean(data.getOpenToOffers()));
         }
 
         playerRepository.save(player);

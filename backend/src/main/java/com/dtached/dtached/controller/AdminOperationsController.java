@@ -3,6 +3,8 @@ package com.dtached.dtached.controller;
 import com.dtached.dtached.dto.PlayerInterestDTO;
 import com.dtached.dtached.dto.RosterMovementDTO;
 import com.dtached.dtached.dto.TeamRequestDTO;
+import com.dtached.dtached.dto.request.SupportReplyRequest;
+import com.dtached.dtached.dto.request.UpdateSettingsRequest;
 import com.dtached.dtached.model.PlatformSetting;
 import com.dtached.dtached.repository.PlatformSettingRepository;
 import com.dtached.dtached.repository.PlayerRepository;
@@ -12,6 +14,7 @@ import com.dtached.dtached.service.AuditService;
 import com.dtached.dtached.service.EmailService;
 import com.dtached.dtached.service.MatchingService;
 import com.dtached.dtached.service.TransferService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,22 +43,16 @@ public class AdminOperationsController {
     // ─── Support Reply ───
 
     @PostMapping("/support/reply")
-    public ResponseEntity<?> sendSupportReply(@RequestBody Map<String, String> body) {
-        String to = body.get("to");
-        String recipientName = body.get("recipientName");
-        String originalSubject = body.get("originalSubject");
-        String originalMessage = body.get("originalMessage");
-        String replyBody = body.get("replyBody");
-
-        if (to == null || to.isBlank() || replyBody == null || replyBody.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Email and reply body are required"));
-        }
-
-        emailService.sendAdminReply(to, recipientName, originalSubject, originalMessage, replyBody);
+    public ResponseEntity<?> sendSupportReply(@Valid @RequestBody SupportReplyRequest request) {
+        emailService.sendAdminReply(
+                request.getTo(), request.getRecipientName(),
+                request.getOriginalSubject(), request.getOriginalMessage(),
+                request.getReplyBody());
         auditService.logAction("SUPPORT", null, "REPLY", null, null,
-                "Admin replied to support message from " + to + " — Subject: " + (originalSubject != null ? originalSubject : "N/A"));
+                "Admin replied to support message from " + request.getTo() + " — Subject: "
+                        + (request.getOriginalSubject() != null ? request.getOriginalSubject() : "N/A"));
 
-        return ResponseEntity.ok(Map.of("message", "Reply sent to " + to));
+        return ResponseEntity.ok(Map.of("message", "Reply sent to " + request.getTo()));
     }
 
     // ─── Request Approvals (JOIN + TRANSFER) ───
@@ -130,7 +127,8 @@ public class AdminOperationsController {
 
     @org.springframework.cache.annotation.CacheEvict(value = "featureFlags", allEntries = true)
     @PutMapping("/settings")
-    public ResponseEntity<?> updateSettings(@RequestBody Map<String, String> updates) {
+    public ResponseEntity<?> updateSettings(@Valid @RequestBody UpdateSettingsRequest request) {
+        Map<String, String> updates = request.getSettings();
         for (var entry : updates.entrySet()) {
             var setting = platformSettingRepository.findById(entry.getKey())
                     .orElse(PlatformSetting.builder()
