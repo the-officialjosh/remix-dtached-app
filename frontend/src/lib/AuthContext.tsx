@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { API_URL } from './api';
 import { api, setRefreshHandler } from './apiService';
+import { storage } from './storage';
 
 interface User {
   userId: number;
@@ -97,7 +98,7 @@ function parseUser(data: RawAuthResponse): User {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('dtached_token'));
+  const [token, setToken] = useState<string | null>(() => storage.getToken());
   const [loading, setLoading] = useState(true);
 
   const logout = useCallback(() => {
@@ -108,23 +109,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setUser(null);
     setToken(null);
-    localStorage.removeItem('dtached_token');
-    localStorage.removeItem('dtached_refresh_token');
-    localStorage.removeItem('dtached_admin_token');
+    storage.clearAuth();
   }, []);
 
   // Silent token refresh — single source of truth for all refresh operations.
   // Registered with apiService via setRefreshHandler so 401 retries use this same function.
   const silentRefresh = useCallback(async (): Promise<string | null> => {
-    const refreshTokenStr = localStorage.getItem('dtached_refresh_token');
+    const refreshTokenStr = storage.getRefreshToken();
     if (!refreshTokenStr) return null;
     try {
       const data = await api.auth.refreshToken({ refreshToken: refreshTokenStr });
       if (data.token) {
-        localStorage.setItem('dtached_token', data.token);
+        storage.setToken(data.token);
         setToken(data.token);
         if (data.refreshToken) {
-          localStorage.setItem('dtached_refresh_token', data.refreshToken);
+          storage.setRefreshToken(data.refreshToken as string);
         }
         return data.token;
       }
@@ -188,8 +187,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const data = await res.json();
-    localStorage.setItem('dtached_token', data.token);
-    if (data.refreshToken) localStorage.setItem('dtached_refresh_token', data.refreshToken);
+    storage.setToken(data.token);
+    if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
     setToken(data.token);
     setUser(parseUser(data));
   };
@@ -215,8 +214,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const data = await res.json();
-    localStorage.setItem('dtached_token', data.token);
-    if (data.refreshToken) localStorage.setItem('dtached_refresh_token', data.refreshToken);
+    storage.setToken(data.token);
+    if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
     setToken(data.token);
     setUser(parseUser(data));
   };
@@ -241,7 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const data = await res.json();
     // Update token with new role
     if (data.token) {
-      localStorage.setItem('dtached_token', data.token);
+      storage.setToken(data.token);
       setToken(data.token);
     }
     setUser(parseUser(data));
@@ -266,7 +265,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const data = await res.json();
     if (data.token) {
-      localStorage.setItem('dtached_token', data.token);
+      storage.setToken(data.token);
       setToken(data.token);
     }
     setUser(parseUser(data));
@@ -291,7 +290,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const data = await res.json();
     if (data.token) {
-      localStorage.setItem('dtached_token', data.token);
+      storage.setToken(data.token);
       setToken(data.token);
     }
     setUser(parseUser(data));
@@ -365,7 +364,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const data = await api.auth.oauthGoogle({ idToken: response.credential }) as unknown as RawAuthResponse;
       const jwt = data.token as string;
-      localStorage.setItem('dtached_token', jwt);
+      storage.setToken(jwt);
       setToken(jwt);
       setUser(parseUser(data));
     } catch (err: unknown) {
@@ -387,7 +386,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const isImpersonating = !!localStorage.getItem('dtached_admin_token');
+  const isImpersonating = !!storage.getAdminToken();
 
   const impersonate = async (userId: number) => {
     if (!token) throw new Error('Not authenticated');
@@ -401,18 +400,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const data = await res.json();
     // Save admin's original token so we can return later
-    localStorage.setItem('dtached_admin_token', token);
-    localStorage.setItem('dtached_token', data.token);
-    localStorage.removeItem('dtached_refresh_token');
+    storage.setAdminToken(token!);
+    storage.setToken(data.token);
+    storage.remove('dtached_refresh_token');
     setToken(data.token);
     // refreshUser will load the impersonated user's profile
   };
 
   const exitImpersonation = () => {
-    const adminToken = localStorage.getItem('dtached_admin_token');
+    const adminToken = storage.getAdminToken();
     if (!adminToken) return;
-    localStorage.setItem('dtached_token', adminToken);
-    localStorage.removeItem('dtached_admin_token');
+    storage.setToken(adminToken);
+    storage.remove('dtached_admin_token');
     setToken(adminToken);
     // refreshUser will restore the admin's profile
   };
