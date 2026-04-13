@@ -225,7 +225,7 @@ public class AdminEmailService {
     private List<Map<String, Object>> buildIncompleteProfileRecipients() {
         return playerRepository.findPlayersWithIncompleteProfiles().stream()
                 .filter(p -> p.getUser() != null)
-                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), p.getFullName()))
+                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), buildUserName(p.getUser())))
                 .collect(Collectors.toList());
     }
 
@@ -253,7 +253,7 @@ public class AdminEmailService {
     private List<Map<String, Object>> buildFreeAgentRecipients() {
         return playerRepository.findByStatus("FREE_AGENT").stream()
                 .filter(p -> p.getUser() != null)
-                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), p.getFullName()))
+                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), buildUserName(p.getUser())))
                 .collect(Collectors.toList());
     }
 
@@ -294,7 +294,7 @@ public class AdminEmailService {
         return playerRepository.findAll().stream()
                 .filter(p -> p.getIsVerified() == null || !p.getIsVerified())
                 .filter(p -> p.getUser() != null)
-                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), p.getFullName()))
+                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), buildUserName(p.getUser())))
                 .collect(Collectors.toList());
     }
 
