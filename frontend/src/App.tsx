@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Player, TeamStandings, Game, TournamentEvent } from './types';
-import { API_URL, fetchTournamentData } from './lib/api';
+import { fetchTournamentData } from './lib/api';
+import { api } from './lib/apiService';
 
 // --- Auth ---
 import { AuthProvider, useAuth } from './lib/AuthContext';
@@ -132,7 +133,7 @@ function AppContent() {
   const loadData = useCallback(async () => {
     const [data, eventsRes] = await Promise.all([
       fetchTournamentData(tournamentType),
-      fetch(`${API_URL}/events/published`).then(r => r.ok ? r.json() : []).catch((err) => { console.warn('Failed to load published events:', err.message); return []; })
+      api.events.getPublished().catch((err) => { console.warn('Failed to load published events:', err.message); return []; })
     ]);
     setPlayers(data.players);
     setGames(data.games);
@@ -154,15 +155,13 @@ function AppContent() {
     const token = params.get('token');
 
     if (token && !resetTokenParam) {
-      fetch(`${API_URL}/auth/confirm?token=${token}`)
-        .then(res => {
-          if (res.ok) {
-            addNotification('Email confirmed successfully!');
-          } else {
-            addNotification('Email confirmation failed or expired.');
-          }
+      api.auth.confirmEmail(token)
+        .then(() => {
+          addNotification('Email confirmed successfully!');
         })
-        .catch(() => addNotification('Email confirmation failed.'));
+        .catch(() => {
+          addNotification('Email confirmation failed or expired.');
+        });
       // Clean URL
       window.history.replaceState({}, '', window.location.pathname);
     }

@@ -7,7 +7,7 @@ import {
   Clock, Trophy, Sparkles, Star, ChevronRight, ArrowUpRight,
   CreditCard, CircleCheck, X,
 } from 'lucide-react';
-import { API_URL as API } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { useAuth } from '../../../lib/AuthContext';
 import { cn } from '../../../lib/utils';
 
@@ -105,18 +105,16 @@ export default function EventsTab({ team }: { team: Team }) {
   useEffect(() => {
     const load = async () => {
       try {
-        const [evRes, tiersRes] = await Promise.all([
-          fetch(`${API}/events/published`),
-          fetch(`${API}/payments/tiers`),
+        const [evData, tiersData] = await Promise.all([
+          api.events.getPublished().catch(() => []),
+          api.payments.getTiers().catch(() => []),
         ]);
-        if (evRes.ok) setEvents(await evRes.json());
-        if (tiersRes.ok) setTiers(await tiersRes.json().then(d => Array.isArray(d) ? d : []));
+        setEvents(evData);
+        setTiers(Array.isArray(tiersData) ? tiersData : []);
 
         if (token && team?.id) {
-          const regRes = await fetch(`${API}/events/team/${team.id}/registrations`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (regRes.ok) setRegistrations(await regRes.json());
+          const regsData = await api.events.getTeamRegistrations(team.id).catch(() => []);
+          setRegistrations(regsData);
         }
       } catch (err) { console.warn('Failed to load events/tiers:', (err as Error).message); }
       setLoading(false);
@@ -128,14 +126,9 @@ export default function EventsTab({ team }: { team: Team }) {
     if (!token || !team?.id) return;
     const loadDivisions = async () => {
       try {
-        const res = await fetch(`${API}/teams/${team.id}/divisions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data: TeamDivision[] = await res.json();
-          data.sort((a, b) => (DIV_ORDER[a.name.toLowerCase()] ?? 99) - (DIV_ORDER[b.name.toLowerCase()] ?? 99));
-          setDivisions(data);
-        }
+        const data: TeamDivision[] = await api.teams.getDivisions(team.id);
+        data.sort((a, b) => (DIV_ORDER[a.name.toLowerCase()] ?? 99) - (DIV_ORDER[b.name.toLowerCase()] ?? 99));
+        setDivisions(data);
       } catch (err) { console.warn('Failed to load divisions:', (err as Error).message); }
     };
     loadDivisions();
@@ -168,8 +161,8 @@ export default function EventsTab({ team }: { team: Team }) {
     setSelectedPackageId(null);
     setAssignedPlayers([]);
     try {
-      const res = await fetch(`${API}/events/${ev.id}/packages/team`);
-      if (res.ok) setTeamPackages(await res.json());
+      const pkgs = await api.events.getTeamPackages(ev.id);
+      setTeamPackages(pkgs);
     } catch { setTeamPackages([]); }
   };
 
@@ -183,8 +176,8 @@ export default function EventsTab({ team }: { team: Team }) {
     setSelectedPackageId(reg.packageId || null);
     setAssignedPlayers(reg.assignedPlayers || []);
     try {
-      const res = await fetch(`${API}/events/${ev.id}/packages/team`);
-      if (res.ok) setTeamPackages(await res.json());
+      const pkgs = await api.events.getTeamPackages(ev.id);
+      setTeamPackages(pkgs);
     } catch { setTeamPackages([]); }
   };
 
@@ -198,8 +191,7 @@ export default function EventsTab({ team }: { team: Team }) {
 
   useEffect(() => {
     if (!activeEvent?.id) return;
-    fetch(`${API}/events/${activeEvent.id}/packages/team`)
-      .then(r => r.ok ? r.json() : [])
+    api.events.getTeamPackages(activeEvent.id)
       .then(setTeamPackages)
       .catch(() => setTeamPackages([]));
   }, [activeEvent?.id]);
@@ -217,29 +209,18 @@ export default function EventsTab({ team }: { team: Team }) {
         payload.divisionId = selectedDivisionId;
       }
 
-      const method = isEditMode ? 'PUT' : 'POST';
-      const res = await fetch(`${API}/events/${activeEvent.id}/register`, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
+      const apiCall = isEditMode
+        ? api.events.updateTeamRegistration(activeEvent.id, payload)
+        : api.events.registerTeam(activeEvent.id, payload);
+      const newReg = await apiCall;
+      setRegStep(5);
+      setRegError('');
+      setRegistrations(prev => {
+        const filtered = prev.filter(r => r.eventId !== newReg.eventId);
+        return [...filtered, newReg];
       });
-      if (res.ok) {
-        setRegStep(5);
-        setRegError('');
-        const newReg = await res.json();
-        setRegistrations(prev => {
-          const filtered = prev.filter(r => r.eventId !== newReg.eventId);
-          return [...filtered, newReg];
-        });
-      } else {
-        const d = await res.json().catch(() => ({}));
-        setRegError(d.message || d.error || 'Failed to register/update team.');
-      }
-    } catch {
-      setRegError('Network error while registering team.');
+    } catch (err: unknown) {
+      setRegError(err instanceof Error ? err.message : 'Failed to register/update team.');
     }
   };
 
@@ -601,14 +582,9 @@ function RegisteredView({
             onClick={async () => {
               if (!token || !teamId || !reg.id) return;
               try {
-                const res = await fetch(`${API}/payments/checkout/team-entry`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                  body: JSON.stringify({ teamId, eventRegistrationId: reg.id }),
-                });
-                const data = await res.json();
+                const data = await api.payments.checkoutTeamEntry({ eventId: 0, teamId, registrationId: reg.id });
                 if (data.url) window.location.href = data.url;
-                else setRegError(data.error || 'Checkout unavailable');
+                else setRegError('Checkout unavailable');
               } catch { setRegError('Failed to start checkout'); }
             }}
             className="w-full py-3.5 rounded-xl text-xs font-black uppercase tracking-widest bg-yellow-500 text-black hover:bg-yellow-400 shadow-lg shadow-yellow-500/10 flex items-center justify-center gap-2 transition-all"
@@ -628,14 +604,9 @@ function RegisteredView({
               onClick={async () => {
                 if (!token || !teamId || !reg.id) return;
                 try {
-                  const res = await fetch(`${API}/payments/checkout/upgrade-package`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ teamId, eventRegistrationId: reg.id, newPackageId: higherPkg.id }),
-                  });
-                  const data = await res.json();
+                  const data = await api.payments.checkoutUpgradePackage({ teamId, eventRegistrationId: reg.id, newPackageId: higherPkg.id });
                   if (data.url) window.location.href = data.url;
-                  else setRegError(data.error || 'Upgrade unavailable');
+                  else setRegError('Upgrade unavailable');
                 } catch { setRegError('Failed to start upgrade checkout'); }
               }}
               className="w-full py-3 rounded-xl text-xs font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 flex items-center justify-center gap-2 transition-all"

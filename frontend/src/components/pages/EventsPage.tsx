@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 
@@ -66,8 +66,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
 
   /* ── Fetch published events ── */
   useEffect(() => {
-    fetch(`${API}/events/published`)
-      .then(r => r.ok ? r.json() : [])
+    api.events.getPublished()
       .then(setEvents)
       .catch((err) => { console.warn('Failed to load events:', err.message); })
       .finally(() => setLoading(false));
@@ -83,8 +82,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
   /* ── Autofill profile data when entering registration ── */
   useEffect(() => {
     if (!isAuthenticated || !token || regStep !== 1) return;
-    fetch(`${API}/my/profile`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : null)
+    api.profile.get()
       .then(data => {
         if (!data) return;
         setForm(prev => ({
@@ -106,13 +104,8 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
   /* ── Select event + fetch full detail ── */
   const selectEvent = async (event: Event) => {
     try {
-      const res = await fetch(`${API}/events/${event.id}`);
-      if (res.ok) {
-        const detail = await res.json();
-        setSelectedEvent({ ...event, ...detail });
-      } else {
-        setSelectedEvent(event);
-      }
+      const detail = await api.events.getById(event.id);
+      setSelectedEvent({ ...event, ...detail });
     } catch {
       setSelectedEvent(event);
     }
@@ -132,21 +125,11 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
       const body: Record<string, unknown> = {
         divisionId: form.divisionId ? parseInt(form.divisionId) : null,
       };
-      const res = await fetch(`${API}/events/${selectedEvent.id}/register/player`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setTimeout(() => { setRegStep(3); setSubmitting(false); }, 1500);
-      } else {
-        setRegMessage(data.message || data.error || 'Registration failed');
-        setRegStep(1);
-        setSubmitting(false);
-      }
-    } catch {
-      setRegMessage('Registration failed');
+      await api.events.registerPlayer(selectedEvent.id, body);
+      setTimeout(() => { setRegStep(3); setSubmitting(false); }, 1500);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Registration failed';
+      setRegMessage(msg);
       setRegStep(1);
       setSubmitting(false);
     }

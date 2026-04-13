@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { Ticket, CheckCircle, AlertTriangle, Loader2, Shield, Users, MapPin, UserPlus, Briefcase } from 'lucide-react';
 
 interface InviteInfo {
@@ -56,16 +56,12 @@ export default function InviteRedeemPage() {
     setLoading(true);
     setMessage('');
     try {
-      const res = await fetch(`${API}/invites/info/${encodeURIComponent(inviteCode)}`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || data.error || 'Invalid invite code');
-      }
+      const data = await api.invites.getInfo(inviteCode);
       setInviteInfo(data as InviteInfo);
       setStep('preview');
     } catch (err: unknown) {
       setStep('error');
-      setMessage(err instanceof Error ? err.message : 'Invalid invite code');
+      setMessage((err as any).data?.message || (err as any).data?.error || (err instanceof Error ? err.message : 'Invalid invite code'));
     } finally {
       setLoading(false);
     }
@@ -82,24 +78,12 @@ export default function InviteRedeemPage() {
     setMessage('');
 
     try {
-      const res = await fetch(`${API}/invites/${encodeURIComponent(code.trim().toUpperCase())}/redeem`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        throw new Error(data.message || data.error || 'Failed to redeem invite');
-      }
-
+      const data = await api.invites.redeem(code.trim().toUpperCase());
       setRedeemResult(data as RedeemResult);
       setStep('success');
     } catch (err: unknown) {
       setStep('error');
-      setMessage(err instanceof Error ? err.message : 'Failed to redeem invite');
+      setMessage((err as any).data?.message || (err as any).data?.error || (err instanceof Error ? err.message : 'Failed to redeem invite'));
     }
   };
 

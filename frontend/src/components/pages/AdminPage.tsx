@@ -25,7 +25,7 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { timeAgo } from '../../lib/timeAgo';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
@@ -291,8 +291,7 @@ export default function AdminPage({
 
   useEffect(() => {
     if (isAdmin && token) {
-      fetch(`${API}/admin/dashboard`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(res => res.ok ? res.json() : null)
+      api.admin.dashboard()
         .then(setDashStats)
         .catch((err) => { console.warn('Failed to load admin dashboard:', err.message); });
     }

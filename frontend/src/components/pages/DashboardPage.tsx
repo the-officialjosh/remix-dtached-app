@@ -19,7 +19,8 @@ import AdminPage from './AdminPage';
 import StaffDashboard from './StaffDashboard';
 import CoachDashboard from '../coach/CoachDashboard';
 import type { AdminPlayer, Player, TeamStandings, Game } from '../../types';
-import { API_URL as API, fetchTournamentData } from '../../lib/api';
+import { fetchTournamentData } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 interface DashboardPageProps {
@@ -71,15 +72,11 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
 
     if (isAdmin && token) {
       try {
-        const [adminPlayersRes, adminTeamsRes, adminGamesRes] = await Promise.all([
-          fetch(`${API}/admin/players`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${API}/admin/teams`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${API}/admin/games`, { headers: { Authorization: `Bearer ${token}` } }),
+        const [adminPlayers, adminTeams, adminGames] = await Promise.all([
+          api.admin.getPlayers(),
+          api.admin.getTeams(),
+          api.admin.getGames(),
         ]);
-
-        const adminPlayers = adminPlayersRes.ok ? await adminPlayersRes.json() : [];
-        const adminTeams = adminTeamsRes.ok ? await adminTeamsRes.json() : [];
-        const adminGames = adminGamesRes.ok ? await adminGamesRes.json() : [];
 
         setPlayers(adminPlayers.map((player: AdminPlayer) => ({
           id: player.id,

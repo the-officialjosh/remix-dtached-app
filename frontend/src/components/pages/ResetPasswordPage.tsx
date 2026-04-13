@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Lock, ArrowLeft, AlertCircle, CheckCircle, Eye, EyeOff } from 'lucide-react';
-import { API_URL } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
 
 interface ResetPasswordPageProps {
@@ -35,18 +35,10 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
 
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/auth/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || 'Reset failed');
-      }
+      await api.auth.resetPassword({ token, password });
       setSuccess(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError((err as any).data?.message || (err instanceof Error ? err.message : 'Something went wrong'));
     } finally {
       setLoading(false);
     }

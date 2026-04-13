@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 
 interface ContactPageProps {
   publishedEvents: TournamentEvent[];
@@ -181,28 +181,19 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
         teamForm.gameFilm ? `\nGame Film / Highlights:\n${teamForm.gameFilm}` : '',
       ].filter(Boolean).join('\n');
 
-      const res = await fetch(`${API}/coach-applications/public`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: teamForm.coachName,
-          email: teamForm.coachEmail,
-          phone: teamForm.coachPhone,
-          teamName: teamForm.teamName,
-          leagueOrOrg: teamForm.programName,
-          city: teamForm.location,
-          socialOrWebsite: teamForm.website,
-          notes,
-        }),
+      await api.coachApplications.submitPublic({
+        fullName: teamForm.coachName,
+        email: teamForm.coachEmail,
+        phone: teamForm.coachPhone,
+        teamName: teamForm.teamName,
+        leagueOrOrg: teamForm.programName,
+        city: teamForm.location,
+        socialOrWebsite: teamForm.website,
+        notes,
       });
-      if (res.ok) {
-        setTeamSubmitted(true);
-      } else {
-        const data = await res.json().catch(() => null);
-        setTeamError(data?.error || 'Failed to submit. Please try again.');
-      }
-    } catch {
-      setTeamError('Network error. Please try again.');
+      setTeamSubmitted(true);
+    } catch (err: unknown) {
+      setTeamError((err as any).data?.error || (err instanceof Error ? err.message : 'Failed to submit. Please try again.'));
     }
     setTeamSubmitting(false);
   };
@@ -218,28 +209,19 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
         `\nMessage:\n${contactForm.message}`,
       ].join('\n');
 
-      const res = await fetch(`${API}/coach-applications/public`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: contactForm.name,
-          email: contactForm.email,
-          phone: contactForm.phone || '',
-          teamName: `[Contact: ${contactForm.subject}]`,
-          leagueOrOrg: '',
-          city: '',
-          socialOrWebsite: '',
-          notes,
-        }),
+      await api.coachApplications.submitPublic({
+        fullName: contactForm.name,
+        email: contactForm.email,
+        phone: contactForm.phone || '',
+        teamName: `[Contact: ${contactForm.subject}]`,
+        leagueOrOrg: '',
+        city: '',
+        socialOrWebsite: '',
+        notes,
       });
-      if (res.ok) {
-        setContactSubmitted(true);
-      } else {
-        const data = await res.json().catch(() => null);
-        setContactError(data?.error || 'Failed to submit. Please try again.');
-      }
-    } catch {
-      setContactError('Network error. Please try again.');
+      setContactSubmitted(true);
+    } catch (err: unknown) {
+      setContactError((err as any).data?.error || (err instanceof Error ? err.message : 'Failed to submit. Please try again.'));
     }
     setContactSubmitting(false);
   };

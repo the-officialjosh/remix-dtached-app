@@ -5,7 +5,7 @@ import { Users, CreditCard, ClipboardList, Hash, Sparkles, LayoutDashboard, File
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 import TeamSwitcher from '../shared/TeamSwitcher';
@@ -55,26 +55,19 @@ export default function PlayerDashboard() {
     const loadDashboard = async () => {
       setLoading(true);
       try {
-        const playerRes = await fetch(`${API}/players/me`, { headers: { Authorization: `Bearer ${token}` } });
-        const playerData = playerRes.ok ? await playerRes.json() : null;
+        const playerData = await api.players.getMe().catch(() => null);
 
-        const [requestsRes, paymentsRes, regsRes, tiersRes] = await Promise.all([
-          fetch(`${API}/my/requests`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${API}/payments/my`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${API}/events/my-registrations`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${API}/payments/tiers`),
+        const [requestsData, paymentsData, registrationsData, tiersData] = await Promise.all([
+          api.coach.getMyRequests().catch(() => []),
+          api.payments.getMyPayments().catch(() => []),
+          api.events.getMyRegistrations().catch(() => []),
+          api.payments.getTiers().catch(() => []),
         ]);
-
-        const requestsData = requestsRes.ok ? await requestsRes.json() : [];
-        const paymentsData = paymentsRes.ok ? await paymentsRes.json() : [];
-        const registrationsData = regsRes.ok ? await regsRes.json() : [];
-        const tiersData = tiersRes.ok ? await tiersRes.json() : [];
 
         let teamData = null;
         const teamName = playerData?.teamName;
         if (teamName) {
-          const teamRes = await fetch(`${API}/players/my-team`, { headers: { Authorization: `Bearer ${token}` } });
-          teamData = teamRes.ok ? await teamRes.json() : null;
+          teamData = await api.players.getMyTeam().catch(() => null);
         }
 
         if (cancelled) return;
@@ -106,13 +99,10 @@ export default function PlayerDashboard() {
       const poll = setInterval(async () => {
         attempts++;
         try {
-          const res = await fetch(`${API}/players/me`, { headers: { Authorization: `Bearer ${token}` } });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.isVerified) {
-              clearInterval(poll);
-              setRefreshKey(k => k + 1);
-            }
+          const data = await api.players.getMe();
+          if (data.isVerified) {
+            clearInterval(poll);
+            setRefreshKey(k => k + 1);
           }
         } catch (err) { console.warn('Failed to poll verification status:', (err as Error).message); }
         if (attempts >= 10) clearInterval(poll);
@@ -153,14 +143,7 @@ export default function PlayerDashboard() {
   const handleFaPrompt = useCallback(async (visible: boolean) => {
     if (!token || !user) return;
     try {
-      await fetch(`${API}/players/me/free-agent-visibility`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ visible }),
-      });
+      await api.players.updateFreeAgentVisibility({ visible });
     } catch { /* ignore */ }
     localStorage.setItem(`dtached_fa_prompted_${user.id}`, 'true');
     setShowFaPrompt(false);

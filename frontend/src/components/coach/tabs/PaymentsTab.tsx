@@ -2,7 +2,7 @@ import type { Team, Player, PaymentTier, PaymentSummary, EventRegistration, Paym
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { AlertCircle, CreditCard, Download, Receipt, CheckSquare, Square } from 'lucide-react';
-import { API_URL as API } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { useAuth } from '../../../lib/AuthContext';
 import PaymentConfirmModal from '../../shared/PaymentConfirmModal';
 
@@ -31,13 +31,9 @@ export default function PaymentsTab({ team }: { team: Team }) {
     setError('');
 
     Promise.all([
-      fetch(`${API}/my/team/payment-summary`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed to load payment summary')))),
-      fetch(`${API}/payments/tiers`).then((res) => (res.ok ? res.json() : [])),
-      fetch(`${API}/events/team/${team.id}/registrations`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).then((res) => (res.ok ? res.json() : [])),
+      api.coach.getPaymentSummary(),
+      api.payments.getTiers().catch(() => []),
+      api.events.getTeamRegistrations(team.id).catch(() => []),
     ])
       .then(([summaryData, tiersData, regsData]) => {
         if (cancelled) return;
@@ -84,13 +80,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
     setCheckoutLoading(true);
     setError('');
     try {
-      const res = await fetch(`${API}/payments/checkout/player-card-by-coach`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ playerId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
+      const data = await api.payments.checkoutPlayerCardByCoach({ playerIds: [playerId] });
       if (data.url) { window.location.href = data.url; return; }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to start checkout');
@@ -125,16 +115,10 @@ export default function PaymentsTab({ team }: { team: Team }) {
         slots,
       }));
 
-      const res = await fetch(`${API}/payments/checkout/coach-bulk`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          playerCardPlayerIds: Array.from(selectedCardPlayerIds),
-          eventEntries: eventEntries.length > 0 ? eventEntries : null,
-        }),
+      const data = await api.payments.checkoutCoachBulk({
+        playerCardPlayerIds: Array.from(selectedCardPlayerIds),
+        eventEntries: eventEntries.length > 0 ? eventEntries : null,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
       if (data.url) { window.location.href = data.url; return; }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to start checkout');
@@ -343,13 +327,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                                 setCheckoutLoading(true);
                                 setError('');
                                 try {
-                                  const res = await fetch(`${API}/payments/checkout/team-entry`, {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                                    body: JSON.stringify({ teamId: team.id, eventRegistrationId: reg.id }),
-                                  });
-                                  const data = await res.json().catch(() => ({}));
-                                  if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
+                                  const data = await api.payments.checkoutTeamEntry({ eventId: 0, teamId: team.id, registrationId: reg.id });
                                   if (data.url) window.location.href = data.url;
                                 } catch (err: unknown) {
                                   setError(err instanceof Error ? err.message : 'Unable to start checkout');

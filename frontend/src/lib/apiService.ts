@@ -161,14 +161,16 @@ export const api = {
       request('POST', '/auth/resend-confirmation', { body, noAuth: true }),
     forgotPassword: (body: { email: string }) =>
       request('POST', '/auth/forgot-password', { body, noAuth: true }),
-    resetPassword: (body: { token: string; newPassword: string }) =>
+    resetPassword: (body: { token: string; password: string }) =>
       request('POST', '/auth/reset-password', { body, noAuth: true }),
-    forceResetPassword: (body: { currentPassword: string; newPassword: string }) =>
+    forceResetPassword: (body: { newPassword: string }) =>
       request('POST', '/auth/force-reset-password', { body }),
     changePassword: (body: { currentPassword: string; newPassword: string }) =>
       request('POST', '/auth/change-password', { body }),
     revokeSessions: () =>
       request('POST', '/auth/revoke-sessions'),
+    resendConfirmationAuthed: () =>
+      request('POST', '/auth/resend-confirmation'),
     oauthGoogle: (body: { idToken: string }) =>
       request<{ token: string; [key: string]: unknown }>('POST', '/auth/oauth/google', { body, noAuth: true }),
     refreshToken: (body: { refreshToken: string }) =>
@@ -177,6 +179,16 @@ export const api = {
       request<Array<{ id: number; ipAddress: string; deviceLabel: string; createdAt: string }>>('GET', '/auth/sessions'),
     logout: (body: { refreshToken: string }) =>
       request('POST', '/auth/logout', { body, noAuth: true }),
+  },
+
+  // ── Me ───────────────────────────────────────────────────────
+  me: {
+    setAccountType: (body: { accountType: string }) =>
+      request('POST', '/me/account-type', { body }),
+    pendingInvites: () =>
+      request('GET', '/me/pending-invites'),
+    teams: () =>
+      request('GET', '/me/teams'),
   },
 
   // ── Profile ──────────────────────────────────────────────────
@@ -201,12 +213,48 @@ export const api = {
       request('POST', '/players/verify', { body }),
     updateFreeAgentStatus: (body: { openToOffers: boolean }) =>
       request('PUT', '/players/me/free-agent', { body }),
+    getMyTeam: () =>
+      request('GET', '/players/my-team'),
+    updateFreeAgentVisibility: (body: { visible: boolean }) =>
+      request('PUT', '/players/me/free-agent-visibility', { body }),
+    updateDivision: (playerId: number, body: { divisionId: number }) =>
+      request('PUT', `/players/${playerId}/division`, { body }),
   },
 
   // ── Teams ────────────────────────────────────────────────────
   teams: {
     list: (params?: { type?: string }) =>
       request('GET', '/teams', { params, noAuth: true }),
+    getDivisions: (teamId: number) =>
+      request('GET', `/teams/${teamId}/divisions`),
+    createDivision: (teamId: number, body: Record<string, unknown>) =>
+      request('POST', `/teams/${teamId}/divisions`, { body }),
+    deleteDivision: (teamId: number, divisionId: number) =>
+      request('DELETE', `/teams/${teamId}/divisions/${divisionId}`),
+    getPlayers: (teamId: number) =>
+      request('GET', `/teams/${teamId}/players`),
+    getStaff: (teamId: number) =>
+      request('GET', `/teams/${teamId}/staff`),
+  },
+
+  // ── Divisions ───────────────────────────────────────────────
+  divisions: {
+    getCoaches: (divisionId: number) =>
+      request('GET', `/divisions/${divisionId}/coaches`),
+    getPlayers: (divisionId: number) =>
+      request('GET', `/divisions/${divisionId}/players`),
+  },
+
+  // ── Membership ──────────────────────────────────────────────
+  membership: {
+    approvePlayer: (id: number) =>
+      request('POST', `/membership/player/${id}/approve`),
+    rejectPlayer: (id: number) =>
+      request('POST', `/membership/player/${id}/reject`),
+    approveCoach: (id: number) =>
+      request('POST', `/membership/coach/${id}/approve`),
+    rejectCoach: (id: number) =>
+      request('POST', `/membership/coach/${id}/reject`),
   },
 
   // ── Coach / Team Management ──────────────────────────────────
@@ -255,6 +303,14 @@ export const api = {
       request('PUT', '/my/team/archive'),
     getMyTeams: () =>
       request<Array<{ id: number; teamId: number; name: string; teamName: string; teamTag: string; role: string }>>('GET', '/my/teams'),
+    getManagedDivisions: (teamId: number) =>
+      request('GET', '/coach/managed-divisions', { params: { teamId } }),
+    updateManagedDivisions: (body: Record<string, unknown>) =>
+      request('PUT', '/coach/managed-divisions', { body }),
+    getStaffManagedDivisions: (staffId: number) =>
+      request('GET', `/staff/${staffId}/managed-divisions`),
+    updateStaffManagedDivisions: (staffId: number, body: Record<string, unknown>) =>
+      request('PUT', `/staff/${staffId}/managed-divisions`, { body }),
   },
 
   // ── Coach Applications ───────────────────────────────────────
@@ -263,6 +319,8 @@ export const api = {
       request('POST', '/coach-applications', { body }),
     getMyApplication: () =>
       request('GET', '/coach-applications/me'),
+    submitPublic: (body: Record<string, unknown>) =>
+      request('POST', '/coach-applications/public', { body, noAuth: true }),
   },
 
   // ── Events ───────────────────────────────────────────────────
@@ -315,6 +373,10 @@ export const api = {
       request('PUT', `/events/registrations/${regId}/status`, { body }),
     updatePlayerRegistrationStatus: (regId: number, body: { status: string }) =>
       request('PUT', `/events/player-registrations/${regId}/status`, { body }),
+    getTeamPackages: (eventId: number) =>
+      request('GET', `/events/${eventId}/packages/team`),
+    registerPlayer: (eventId: number, body: Record<string, unknown>) =>
+      request('POST', `/events/${eventId}/register/player`, { body }),
   },
 
   // ── Payments ─────────────────────────────────────────────────
@@ -329,6 +391,10 @@ export const api = {
       request('POST', '/payments/checkout/team-entry', { body }),
     getMyPayments: () =>
       request('GET', '/payments/my'),
+    checkoutCoachBulk: (body: Record<string, unknown>) =>
+      request('POST', '/payments/checkout/coach-bulk', { body }),
+    checkoutUpgradePackage: (body: Record<string, unknown>) =>
+      request('POST', '/payments/checkout/upgrade-package', { body }),
   },
 
   // ── Notifications ────────────────────────────────────────────
@@ -371,6 +437,14 @@ export const api = {
       request('GET', `/teams/${teamId}/invites`),
     revoke: (teamId: number, inviteId: number) =>
       request('PUT', `/teams/${teamId}/invites/${inviteId}/revoke`),
+    getInfo: (code: string) =>
+      request('GET', `/invites/info/${code}`, { noAuth: true }),
+    redeem: (code: string, body?: Record<string, unknown>) =>
+      request('POST', `/invites/${code}/redeem`, { body }),
+    playerAccept: (inviteId: number) =>
+      request('POST', `/invites/${inviteId}/player-accept`),
+    decline: (inviteId: number) =>
+      request('POST', `/invites/${inviteId}/decline`),
   },
 
   // ── Public Data ──────────────────────────────────────────────
@@ -578,6 +652,10 @@ export const api = {
       request('GET', '/media/gallery', { noAuth: true }),
     getByEvent: (eventId: number) =>
       request('GET', '/media', { params: { event_id: eventId }, noAuth: true }),
+    getByPlayer: (playerId: number) =>
+      request('GET', '/media', { params: { player_id: playerId } }),
+    getByTeam: (teamId: number) =>
+      request('GET', '/media', { params: { team_id: teamId } }),
   },
 
   // ── Staff ─────────────────────────────────────────────────────
@@ -586,6 +664,20 @@ export const api = {
       request('PUT', `/staff/games/${gameId}/livestream`, { body }),
     uploadMedia: (body: { url: string; type: string }) =>
       request('POST', '/staff/media', { body }),
+    getDashboard: () =>
+      request('GET', '/staff/dashboard'),
+    getCoachApplications: () =>
+      request('GET', '/staff/coach-applications'),
+    getRecentActivity: () =>
+      request('GET', '/staff/recent-activity'),
+    getPlayers: () =>
+      request('GET', '/staff/players'),
+    getTeams: () =>
+      request('GET', '/staff/teams'),
+    getGames: () =>
+      request('GET', '/staff/games'),
+    verifyPlayer: (playerId: number) =>
+      request('PUT', `/staff/players/${playerId}/verify`),
   },
 
   // ── Transfers ────────────────────────────────────────────────
@@ -600,6 +692,12 @@ export const api = {
       request('POST', '/contact/team-interest', { body, noAuth: true }),
     submitSupport: ( body: Record<string, unknown>) =>
       request('POST', '/contact/support', { body, noAuth: true }),
+  },
+
+  // ── DocuSign ─────────────────────────────────────────────────
+  docusign: {
+    sign: (returnPath?: string) =>
+      request('POST', '/docusign/sign', { params: returnPath ? { returnPath } : undefined }),
   },
 
   // ── Two-Factor Auth ─────────────────────────────────────────

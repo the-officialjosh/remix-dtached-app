@@ -8,7 +8,7 @@ import {
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PLAYER TEAM TAB — Team Hub + Events (merged)
@@ -56,15 +56,7 @@ function FreeAgentView({
     setJoinError('');
     setJoinMsg('');
     try {
-      const res = await fetch(`${API}/invites/${encodeURIComponent(inviteCode.trim().toUpperCase())}/redeem`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || data.error || 'Invalid invite code');
-      }
-      const data = await res.json();
+      const data = await api.invites.redeem(encodeURIComponent(inviteCode.trim().toUpperCase()));
       setJoinMsg(data.message || 'Joined team!');
     } catch (err: unknown) {
       setJoinError(err instanceof Error ? err.message : 'Failed to join team');

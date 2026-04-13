@@ -7,7 +7,7 @@ import {
   Copy, Check, ChevronDown, MapPin, Tag, ArrowRight, Sparkles,
   AlertCircle, Settings, BarChart3, Activity, Clock
 } from 'lucide-react';
-import { API_URL as API } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 
@@ -33,7 +33,6 @@ export default function OverviewTab({
 
   const { token } = useAuth();
   const { t, language } = useLanguage();
-  const auth = { Authorization: `Bearer ${token}` };
 
   const rosterPlayers = team.roster || [];
   const rosterCount = rosterPlayers.length;
@@ -46,18 +45,16 @@ export default function OverviewTab({
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/events/my-registrations`, { headers: auth })
-      .then((r) => (r.ok ? r.json() : []))
+    api.events.getMyRegistrations()
       .then(setMyRegistrations)
-      .catch((err) => {
+      .catch((err: Error) => {
         console.warn('Failed to load registrations:', err.message);
       });
-    fetch(`${API}/teams/${team.id}/divisions`, { headers: auth })
-      .then((r) => (r.ok ? r.json() : []))
+    api.teams.getDivisions(team.id)
       .then((divs: DivisionInfo[]) => {
         setDivisions(divs);
       })
-      .catch((err) => {
+      .catch((err: Error) => {
         console.warn('Failed to load divisions:', err.message);
       });
   }, [token, team.id]);

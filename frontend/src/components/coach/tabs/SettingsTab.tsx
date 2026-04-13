@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { Shield, Bell, CheckCircle, AlertTriangle, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
-import { API_URL as API } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import SecuritySettings from '../../shared/SecuritySettings';
 import { useOnboarding } from '../../../lib/onboarding/useOnboarding';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -91,18 +91,15 @@ function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: str
     if (!token || !teamId) return;
     setLoading(true);
     Promise.all([
-      fetch(`${API}/teams/${teamId}/divisions`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => r.ok ? r.json() : []),
-      fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => r.ok ? r.json() : []),
+      api.teams.getDivisions(teamId).catch(() => []),
+      api.coach.getManagedDivisions(teamId).catch(() => []),
     ]).then(async ([all, managed]: [{ id: number; name: string }[], { id: number; name: string }[]]) => {
       setAllDivs(all);
       setManagedIds(new Set(managed.map(d => d.id)));
       const counts: Record<number, number> = {};
       await Promise.all(all.map(async (d: { id: number; name: string }) => {
         try {
-          const r = await fetch(`${API}/divisions/${d.id}/players`, { headers: { Authorization: `Bearer ${token}` } });
-          const players = r.ok ? await r.json() : [];
+          const players = await api.divisions.getPlayers(d.id);
           counts[d.id] = Array.isArray(players) ? players.length : 0;
         } catch (err) { console.warn('Failed to load division player count:', (err as Error).message); counts[d.id] = 0; }
       }));
@@ -130,15 +127,7 @@ function ManagedDivisionsSection({ teamId, token }: { teamId: number; token: str
     if (!token) return;
     setSaving(true); setSaved(false); setError('');
     try {
-      const res = await fetch(`${API}/coach/managed-divisions`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ teamId, divisionIds: Array.from(managedIds) }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Failed to save');
-      }
+      await api.coach.updateManagedDivisions({ teamId, divisionIds: Array.from(managedIds) });
       setSaved(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to save');
@@ -225,10 +214,8 @@ function StaffDivisionManager({ teamId, token }: { teamId: number; token: string
     if (!token || !teamId) return;
     setLoading(true);
     Promise.all([
-      fetch(`${API}/my/team/staff`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => r.ok ? r.json() : []),
-      fetch(`${API}/teams/${teamId}/divisions`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => r.ok ? r.json() : []),
+      api.coach.getStaff().catch(() => []),
+      api.teams.getDivisions(teamId).catch(() => []),
     ]).then(async ([staffData, divData]: [Record<string, unknown>[], { id: number; name: string }[]]) => {
       setAllDivs(divData);
       const parsed = staffData.map((s: Record<string, unknown>) => ({
@@ -242,8 +229,7 @@ function StaffDivisionManager({ teamId, token }: { teamId: number; token: string
       const map: Record<number, Set<number>> = {};
       await Promise.all(parsed.map(async (s) => {
         try {
-          const r = await fetch(`${API}/staff/${s.id}/managed-divisions`, { headers: { Authorization: `Bearer ${token}` } });
-          const divs: { id: number }[] = r.ok ? await r.json() : [];
+          const divs: { id: number }[] = await api.coach.getStaffManagedDivisions(s.id);
           map[s.id] = new Set(divs.map(d => d.id));
         } catch (err) { console.warn('Failed to load staff divisions:', (err as Error).message); map[s.id] = new Set(); }
       }));
@@ -261,11 +247,7 @@ function StaffDivisionManager({ teamId, token }: { teamId: number; token: string
     setSavingId(staffId);
 
     try {
-      await fetch(`${API}/staff/${staffId}/managed-divisions`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ divisionIds: Array.from(next) }),
-      });
+      await api.coach.updateStaffManagedDivisions(staffId, { divisionIds: Array.from(next) });
     } catch { /* keep simple */ }
     setSavingId(null);
   };
@@ -346,8 +328,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/my/team/staff`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.json())
+    api.coach.getStaff()
       .then((data: TeamStaffMember[]) => setStaffList(data.filter((s: TeamStaffMember) => s.role !== 'HEAD_COACH')))
       .catch((err) => { console.warn('Failed to load staff list:', err.message); });
   }, [token]);
@@ -357,12 +338,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
     setTransferring(true);
     setTransferMsg(null);
     try {
-      const res = await fetch(`${API}/my/team/staff/${selectedStaffId}/promote-head-coach`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'Failed to transfer leadership');
+      await api.coach.promoteHeadCoach(selectedStaffId);
       setTransferMsg({ text: 'Leadership transferred. You are now an assistant.', ok: true });
       setTransferConfirm('');
       setSelectedStaffId(null);
@@ -378,12 +354,7 @@ function DangerZone({ team, token }: { team: Team; token: string | null }) {
     setArchiving(true);
     setArchiveMsg(null);
     try {
-      const res = await fetch(`${API}/my/team/archive`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'Failed to archive team');
+      await api.coach.archiveTeam();
       setArchiveMsg({ text: 'Team archived. Contact an admin to restore it.', ok: true });
       setArchiveConfirm('');
     } catch (err: unknown) {
@@ -539,12 +510,7 @@ export default function SettingsTab({ team }: { team: Team | null }) {
     if (!token) return;
     setNotifSaving(true); setNotifSaved(false); setNotifError('');
     try {
-      const res = await fetch(`${API}/my/profile`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(notifications),
-      });
-      if (!res.ok) throw new Error('Failed to save');
+      await api.profile.update(notifications);
       await refreshUser();
       setNotifSaved(true);
     } catch (err: unknown) {

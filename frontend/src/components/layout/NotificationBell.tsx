@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
 import { timeAgo } from '../../lib/timeAgo';
 
@@ -21,36 +21,35 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { token } = useAuth();
-  const auth = { Authorization: `Bearer ${token}` };
-  const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
   const fetchUnreadCount = async () => {
     try {
-      const res = await fetch(`${API}/notifications/unread-count`, { headers: auth });
-      if (res.ok) {
-        const data = await res.json();
-        setUnreadCount(data.count ?? 0);
-      }
+      const data = await api.notifications.getUnreadCount();
+      setUnreadCount(data.count ?? 0);
     } catch (err) { console.warn('Failed to load unread count:', (err as Error).message); }
   };
 
   const fetchNotifications = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/notifications`, { headers: auth });
-      if (res.ok) setNotifications(await res.json());
+      const data = await api.notifications.list();
+      setNotifications(data);
     } catch (err) { console.warn('Failed to load notifications:', (err as Error).message); }
     setLoading(false);
   };
 
   const markRead = async (id: number) => {
-    await fetch(`${API}/notifications/${id}/read`, { method: 'PUT', headers: authJson });
+    try {
+      await api.notifications.markRead(id);
+    } catch { /* ignore */ }
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
     setUnreadCount(prev => Math.max(0, prev - 1));
   };
 
   const markAllRead = async () => {
-    await fetch(`${API}/notifications/read-all`, { method: 'PUT', headers: authJson });
+    try {
+      await api.notifications.markAllRead();
+    } catch { /* ignore */ }
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     setUnreadCount(0);
   };

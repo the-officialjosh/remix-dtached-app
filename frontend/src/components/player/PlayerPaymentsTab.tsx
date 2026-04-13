@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PLAYER PAYMENTS TAB — Premium Athlete Payment Experience
@@ -127,12 +127,7 @@ export default function PlayerPaymentsTab({
     setProcessing(true);
     setError('');
     try {
-      const res = await fetch(`${API}/payments/checkout/player-card`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Unable to start checkout');
+      const data = await api.payments.checkoutPlayerCard();
       if (data.url) { window.location.href = data.url; return; }
       onRefresh();
     } catch (err: unknown) {

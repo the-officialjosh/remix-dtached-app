@@ -8,7 +8,8 @@ import {
 import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { API_URL as API, uploadImage } from '../../lib/api';
+import { uploadImage } from '../../lib/api';
+import { api } from '../../lib/apiService';
 
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 
@@ -135,34 +136,23 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
     setError('');
     setSaving(true);
     try {
-      const res = await fetch(`${API}/my/profile`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          firstName: form.firstName,
-          lastName: form.lastName,
-          position: form.position || null,
-          height: form.height || null,
-          weight: form.weight || null,
-          city: form.city || null,
-          province: form.province || null,
-          jerseyNumber: form.jerseyNumber ? parseInt(form.jerseyNumber) : null,
-          photoUrl: photoPreview || null,
-          playerPhotoUrl: playerPhotoPreview || null,
-          videoUrl: form.videoUrl || null,
-          dob: form.dob || null,
-          gender: form.gender || null,
-          bio: form.bio || null,
-          preferredCategory: form.preferredCategory || null,
-        }),
+      await api.profile.update({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        position: form.position || null,
+        height: form.height || null,
+        weight: form.weight || null,
+        city: form.city || null,
+        province: form.province || null,
+        jerseyNumber: form.jerseyNumber ? parseInt(form.jerseyNumber) : null,
+        photoUrl: photoPreview || null,
+        playerPhotoUrl: playerPhotoPreview || null,
+        videoUrl: form.videoUrl || null,
+        dob: form.dob || null,
+        gender: form.gender || null,
+        bio: form.bio || null,
+        preferredCategory: form.preferredCategory || null,
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Failed to save profile');
-      }
       setSaved(true);
       await refreshUser();
       onRefresh();

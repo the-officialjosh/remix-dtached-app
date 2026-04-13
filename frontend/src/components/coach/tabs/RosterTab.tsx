@@ -1,7 +1,7 @@
 import type { Team, Player, TeamStaffMember } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
-import { API_URL as API } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 
@@ -26,37 +26,32 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
   const [divisions, setDivisions] = useState<{ id: number; name: string }[]>([]);
   useEffect(() => {
     if (!token || !team?.id) return;
-    fetch(`${API}/teams/${team.id}/divisions`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
+    api.teams.getDivisions(team.id)
       .then((d: { id: number; name: string }[]) => setDivisions(d))
-      .catch((err) => { console.warn('Failed to load divisions:', err.message); });
+      .catch((err: Error) => { console.warn('Failed to load divisions:', err.message); });
   }, [team?.id, token]);
 
   const reassignDivision = async (playerId: number, divisionId: number) => {
     try {
-      const res = await fetch(`${API}/players/${playerId}/division`, {
-        method: 'PUT', headers: authJson,
-        body: JSON.stringify({ divisionId }),
-      });
-      if (res.ok) { showToast('Division updated'); onUpdate(); }
-      else showToast('Failed to reassign', 'error');
-    } catch { showToast('Network error', 'error'); }
+      await api.players.updateDivision(playerId, { divisionId });
+      showToast('Division updated'); onUpdate();
+    } catch { showToast('Failed to reassign', 'error'); }
   };
 
   const toggleRosterLock = async () => {
-    const endpoint = isLocked ? 'unlock' : 'lock';
-    await fetch(`${API}/my/team/roster/${endpoint}`, { method: 'PUT', headers: authJson });
+    if (isLocked) await api.coach.unlockRoster();
+    else await api.coach.lockRoster();
     setConfirmLock(false);
     onUpdate();
   };
 
   const releasePlayer = async (playerId: number) => {
-    const res = await fetch(`${API}/my/team/players/${playerId}`, { method: 'DELETE', headers: authJson });
-    if (res.ok) {
+    try {
+      await api.coach.removePlayer(playerId);
       showToast('Player released to free agency');
       setConfirmReleaseId(null);
       onUpdate();
-    } else showToast('Failed to release player', 'error');
+    } catch { showToast('Failed to release player', 'error'); }
   };
 
   const startEdit = ( p: Player) => {
@@ -84,23 +79,14 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
     }
     setSaving(true);
     try {
-      const res = await fetch(`${API}/my/team/players/${playerId}/football-profile`, {
-        method: 'PUT',
-        headers: authJson,
-        body: JSON.stringify({
-          position: editPosition,
-          number: editNumber === '' ? null : editNumber
-        }),
+      await api.coach.updatePlayerProfile(playerId, {
+        position: editPosition,
+        number: editNumber === '' ? null : editNumber
       });
-      if (res.ok) {
-        showToast('Player updated');
-        setEditingId(null);
-        onUpdate();
-      } else {
-        const data = await res.json().catch(() => ({}));
-        showToast(data.message || 'Failed to update', 'error');
-      }
-    } catch { showToast('Network error', 'error'); }
+      showToast('Player updated');
+      setEditingId(null);
+      onUpdate();
+    } catch (err: unknown) { showToast(err instanceof Error ? err.message : 'Failed to update', 'error'); }
     setSaving(false);
   };
 

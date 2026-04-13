@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { User, Save, CheckCircle, AlertTriangle, Eye, EyeOff, Lock, Camera, Shield } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
-import { API_URL as API, uploadImage } from '../../../lib/api';
+import { uploadImage } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { formatRole, cn } from '../../../lib/utils';
 import { useLanguage } from '../../../lib/LanguageContext';
 
@@ -150,19 +151,11 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
     if (!token) return;
     setSaving(true); setSaved(false); setError('');
     try {
-      const res = await fetch(`${API}/my/profile`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          firstName: form.firstName.trim(),
-          lastName: form.lastName.trim(),
-          photoUrl: photoPreview || null,
-        }),
+      await api.profile.update({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        photoUrl: photoPreview || null,
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Failed to save profile');
-      }
       await refreshUser();
       setSaved(true);
     } catch (err: unknown) {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Ticket, Check, X, Loader2, Users, MapPin, AlertTriangle } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
 
 interface PendingInvite {
@@ -33,12 +33,8 @@ export default function PendingInvites() {
 
   const loadInvites = async () => {
     try {
-      const res = await fetch(`${API}/me/pending-invites`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setInvites(await res.json());
-      }
+      const data = await api.me.pendingInvites();
+      setInvites(data);
     } catch {
       // Silently handle
     } finally {
@@ -51,16 +47,11 @@ export default function PendingInvites() {
     setMessage('');
     setError('');
     try {
-      const res = await fetch(`${API}/invites/${inviteId}/player-accept`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || data.error || 'Failed to accept invite');
+      const data = await api.invites.playerAccept(inviteId);
       setMessage(data.message || 'Invite accepted! Pending coach approval.');
       setInvites((prev) => prev.filter((i) => i.inviteId !== inviteId));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to accept invite');
+      setError((err as any).data?.message || (err as any).data?.error || (err instanceof Error ? err.message : 'Failed to accept invite'));
     } finally {
       setActionLoading(null);
     }
@@ -71,15 +62,11 @@ export default function PendingInvites() {
     setMessage('');
     setError('');
     try {
-      const res = await fetch(`${API}/invites/${inviteId}/decline`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error('Failed to decline invite');
+      await api.invites.decline(inviteId);
       setInvites((prev) => prev.filter((i) => i.inviteId !== inviteId));
       setMessage('Invite declined.');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to decline');
+      setError((err as any).data?.message || (err instanceof Error ? err.message : 'Failed to decline'));
     } finally {
       setActionLoading(null);
     }
