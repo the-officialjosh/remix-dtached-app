@@ -411,6 +411,35 @@ public class MembershipService {
     }
 
     /**
+     * Delete a division: removes all player assignments and coach scopes,
+     * then deletes the division itself. Only HEAD_COACH can delete.
+     */
+    @Transactional
+    public void deleteDivision(Long teamId, Long divisionId, Long actorUserId) {
+        User actor = requireUser(actorUserId);
+        TeamDivision division = requireDivisionOnTeam(divisionId, teamId);
+
+        // Only HEAD_COACH can delete divisions
+        TeamStaff staff = teamStaffRepository.findByUserIdAndTeamId(actor.getId(), teamId)
+                .filter(s -> "ACTIVE".equals(s.getStatus()))
+                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
+        if (staff.getRole() != TeamStaffRole.HEAD_COACH) {
+            throw new AccessDeniedException("Only the Head Coach can delete divisions");
+        }
+
+        // Remove all player assignments for this division
+        playerDivisionAssignmentRepository.deleteByDivisionId(divisionId);
+        // Remove all coach scopes for this division
+        coachDivisionScopeRepository.deleteByDivisionId(divisionId);
+        // Delete the division
+        teamDivisionRepository.delete(division);
+
+        auditService.logAction("TEAM_DIVISIONS", divisionId, "DIVISION_DELETED", null, null,
+                "Division " + division.getName() + " deleted from team " + teamId + " by user " + actorUserId);
+        log.info("[DIVISION] Deleted division {} ({}) from team {}", divisionId, division.getName(), teamId);
+    }
+
+    /**
      * Check if a coach has access to a specific division.
      */
     public boolean coachHasDivisionAccess(Long teamStaffId, Long divisionId) {

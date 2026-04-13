@@ -13,4 +13,5 @@ public interface PlayerDivisionAssignmentRepository extends JpaRepository<Player
     List<PlayerDivisionAssignment> findByPlayerIdAndStatus(Long playerId, DivisionAssignmentStatus status);
     List<PlayerDivisionAssignment> findByDivisionId(Long divisionId);
     boolean existsByPlayerIdAndDivisionId(Long playerId, Long divisionId);
+    void deleteByDivisionId(Long divisionId);
 }

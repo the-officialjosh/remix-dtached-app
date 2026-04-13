@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, Link2, ArrowRightLeft, Plus } from 'lucide-react';
+import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, Link2, ArrowRightLeft, Plus, Trash2 } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 
@@ -74,6 +74,10 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   // Add division
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [adding, setAdding] = useState(false);
+
+  // Delete division
+  const [deletingDivId, setDeletingDivId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!token || !teamId) return;
@@ -207,6 +211,23 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     setAdding(false);
   };
 
+  const deleteDivision = async (divId: number) => {
+    if (!token || deletingDivId) return;
+    setDeletingDivId(divId);
+    try {
+      const res = await fetch(`${API}/teams/${teamId}/divisions/${divId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setConfirmDeleteId(null);
+        if (selectedDiv?.id === divId) setSelectedDiv(null);
+        await loadDivisions();
+      }
+    } catch { /* silent */ }
+    setDeletingDivId(null);
+  };
+
   // Divisions the team already has (for filtering out from "add" menu)
   const existingNames = new Set(allDivisions.map(d => d.name.toLowerCase()));
   const availableToAdd = STANDARD_DIVISIONS.filter(d => !existingNames.has(d.name.toLowerCase()));
@@ -257,23 +278,52 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
         {divisions.map((div) => {
           const active = selectedDiv?.id === div.id;
           const divCoaches = coachMap[div.id] || [];
+          const isConfirming = confirmDeleteId === div.id;
           return (
-            <button
-              key={div.id}
-              onClick={() => selectDivision(div)}
-              className={`flex flex-col items-center px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
-                active
-                  ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
-                  : 'bg-zinc-800/50 text-zinc-400 border border-zinc-800 hover:text-white hover:border-zinc-700'
-              }`}
-            >
-              <span>{div.name}</span>
-              {divCoaches.length > 0 && (
-                <span className={`text-[8px] mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
-                  {divCoaches.map(c => c.name.split(' ')[0]).join(', ')}
-                </span>
+            <div key={div.id} className="relative group">
+              {isConfirming ? (
+                <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs bg-red-500/10 border border-red-500/30">
+                  <span className="text-red-400 text-[10px] font-bold whitespace-nowrap">Delete?</span>
+                  <button
+                    onClick={() => deleteDivision(div.id)}
+                    disabled={deletingDivId === div.id}
+                    className="px-2 py-0.5 rounded-md bg-red-500 text-white text-[10px] font-bold hover:bg-red-600 transition-colors disabled:opacity-50"
+                  >
+                    {deletingDivId === div.id ? '...' : 'Yes'}
+                  </button>
+                  <button
+                    onClick={() => setConfirmDeleteId(null)}
+                    className="px-2 py-0.5 rounded-md bg-zinc-700 text-zinc-300 text-[10px] font-bold hover:bg-zinc-600 transition-colors"
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => selectDivision(div)}
+                  className={`flex flex-col items-center px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+                    active
+                      ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
+                      : 'bg-zinc-800/50 text-zinc-400 border border-zinc-800 hover:text-white hover:border-zinc-700'
+                  }`}
+                >
+                  <span>{div.name}</span>
+                  {divCoaches.length > 0 && (
+                    <span className={`text-[8px] mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
+                      {divCoaches.map(c => c.name.split(' ')[0]).join(', ')}
+                    </span>
+                  )}
+                </button>
               )}
-            </button>
+              {!isConfirming && staffRole === 'HEAD_COACH' && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(div.id); }}
+                  className="absolute -top-1.5 -right-1.5 hidden group-hover:flex items-center justify-center w-4 h-4 rounded-full bg-zinc-700 hover:bg-red-500 text-zinc-400 hover:text-white transition-all"
+                >
+                  <Trash2 className="w-2.5 h-2.5" />
+                </button>
+              )}
+            </div>
           );
         })}
         </div>
