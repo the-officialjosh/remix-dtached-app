@@ -15,5 +15,7 @@ public class MediaDTO {
     private Long eventId;
     private String eventName;
     private String caption;
+    private String album;
+    private String tags;
     private String uploadedAt;
 }

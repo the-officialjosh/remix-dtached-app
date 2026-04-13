@@ -97,6 +97,12 @@ public class StaffService {
         if (data.containsKey("caption")) {
             builder.caption((String) data.get("caption"));
         }
+        if (data.containsKey("album")) {
+            builder.album((String) data.get("album"));
+        }
+        if (data.containsKey("tags")) {
+            builder.tags((String) data.get("tags"));
+        }
 
         Media media = mediaRepository.save(builder.build());
         return mediaMapper.toDTO(media);

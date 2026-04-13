@@ -45,6 +45,12 @@ public class Media {
 
     private String caption;
 
+    @Column(length = 200)
+    private String album;
+
+    @Column(length = 500)
+    private String tags;
+
     @Column(name = "uploaded_at")
     @Builder.Default
     private LocalDateTime uploadedAt = LocalDateTime.now();

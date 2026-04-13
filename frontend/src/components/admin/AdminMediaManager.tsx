@@ -12,6 +12,8 @@ interface MediaItem {
   id: number;
   url: string;
   caption?: string;
+  album?: string;
+  tags?: string;
   eventId?: number;
   eventName?: string;
   createdAt?: string;
@@ -65,6 +67,8 @@ export default function AdminMediaManager() {
   const [uploading, setUploading] = useState(false);
   const [uploadQueue, setUploadQueue] = useState<FileWithPreview[]>([]);
   const [loading, setLoading] = useState(true);
+  const [albumName, setAlbumName] = useState('');
+  const [tagsValue, setTagsValue] = useState('');
   const [filterEventId, setFilterEventId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -139,6 +143,8 @@ export default function AdminMediaManager() {
     const formData = new FormData();
     valid.forEach((f) => formData.append('files', f));
     if (selectedEventId) formData.append('eventId', String(selectedEventId));
+    if (albumName.trim()) formData.append('album', albumName.trim());
+    if (tagsValue.trim()) formData.append('tags', tagsValue.trim());
 
     // Simulate per-file progress, then do the real upload
     const progressInterval = setInterval(() => {
@@ -340,6 +346,34 @@ export default function AdminMediaManager() {
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
+
+      {/* ── Album & Tags ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+            {t('admin.media.album_name')}
+          </label>
+          <input
+            type="text"
+            value={albumName}
+            onChange={(e) => setAlbumName(e.target.value)}
+            placeholder="e.g., Day 1 Action Shots"
+            className="w-full px-4 py-3 bg-zinc-900/60 border border-zinc-800/60 rounded-xl text-sm text-white placeholder-zinc-600 outline-none focus:border-yellow-500/40 focus:ring-1 focus:ring-yellow-500/10 transition-all duration-200"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+            {t('admin.media.tags')}
+          </label>
+          <input
+            type="text"
+            value={tagsValue}
+            onChange={(e) => setTagsValue(e.target.value)}
+            placeholder="e.g., game, ceremony, warmup"
+            className="w-full px-4 py-3 bg-zinc-900/60 border border-zinc-800/60 rounded-xl text-sm text-white placeholder-zinc-600 outline-none focus:border-yellow-500/40 focus:ring-1 focus:ring-yellow-500/10 transition-all duration-200"
+          />
+        </div>
       </div>
 
       {/* ── Upload Zone ── */}
@@ -702,8 +736,20 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, t }: 
             </p>
           </button>
         )}
+        {photo.album && (
+          <p className="text-[10px] text-yellow-500/70 mt-1 truncate font-medium">{photo.album}</p>
+        )}
         {photo.eventName && (
           <p className="text-[10px] text-zinc-700 mt-1 truncate">{photo.eventName}</p>
+        )}
+        {photo.tags && (
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {photo.tags.split(',').map((tag, i) => (
+              <span key={i} className="text-[9px] text-zinc-500 bg-zinc-800/60 px-1.5 py-0.5 rounded">
+                {tag.trim()}
+              </span>
+            ))}
+          </div>
         )}
       </div>
     </motion.div>

@@ -40,7 +40,9 @@ public class AdminMediaController {
     public ResponseEntity<Map<String, Object>> bulkUpload(
             @RequestParam("files") List<MultipartFile> files,
             @RequestParam(required = false) Long eventId,
-            @RequestParam(required = false) String caption
+            @RequestParam(required = false) String caption,
+            @RequestParam(required = false) String album,
+            @RequestParam(required = false) String tags
     ) {
         if (!storageService.isEnabled()) {
             return ResponseEntity.status(503).body(Map.of(
@@ -77,6 +79,8 @@ public class AdminMediaController {
                         .type("photo")
                         .event(event)
                         .caption(caption)
+                        .album(album)
+                        .tags(tags)
                         .uploadedAt(LocalDateTime.now())
                         .build();
 
