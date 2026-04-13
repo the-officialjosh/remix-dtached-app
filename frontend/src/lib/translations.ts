@@ -731,6 +731,18 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'admin.email.all_players': { fr: 'Tous les joueurs', en: 'All Players' },
   'admin.email.all_coaches': { fr: 'Tous les coachs', en: 'All Coaches' },
   'admin.email.specific_users': { fr: 'Utilisateurs spécifiques', en: 'Specific Users' },
+  'admin.email.title': { fr: 'Centre Email', en: 'Email Center' },
+  'admin.email.subtitle': { fr: 'Envoyer des emails aux joueurs et entraîneurs', en: 'Send emails to players and coaches' },
+  'admin.email.no_history_desc': { fr: 'Les emails envoyés apparaîtront ici', en: 'Sent emails will appear here' },
+  'admin.email.search_users': { fr: 'Rechercher des utilisateurs...', en: 'Search users...' },
+  'admin.email.type': { fr: 'Type', en: 'Type' },
+  'admin.email.recipient': { fr: 'Destinataire', en: 'Recipient' },
+  'admin.email.status': { fr: 'Statut', en: 'Status' },
+  'admin.email.date': { fr: 'Date', en: 'Date' },
+  'admin.email.page_info': { fr: 'Page {current} sur {total}', en: 'Page {current} of {total}' },
+  'admin.email.previous': { fr: 'Précédent', en: 'Previous' },
+  'admin.email.next': { fr: 'Suivant', en: 'Next' },
+  'admin.email.send_custom': { fr: 'Envoyer le courriel', en: 'Send Email' },
 
   // ─── Events Page ───
   'events.title': { fr: 'Événements &', en: 'Events &' },
