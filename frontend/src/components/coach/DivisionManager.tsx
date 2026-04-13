@@ -284,7 +284,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
           const divCoaches = coachMap[div.id] || [];
           const isConfirming = confirmDeleteId === div.id;
           return (
-            <div key={div.id} className="relative group">
+            <div key={div.id} className="relative">
               {isConfirming ? (
                 <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs bg-red-500/10 border border-red-500/30">
                   <span className="text-red-400 text-[10px] font-bold whitespace-nowrap">Delete?</span>
@@ -305,26 +305,29 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
               ) : (
                 <button
                   onClick={() => selectDivision(div)}
-                  className={`flex flex-col items-center px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
                     active
                       ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
                       : 'bg-zinc-800/50 text-zinc-400 border border-zinc-800 hover:text-white hover:border-zinc-700'
                   }`}
                 >
-                  <span>{div.name}</span>
-                  {divCoaches.length > 0 && (
-                    <span className={`text-[8px] mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
-                      {divCoaches.map(c => c.name.split(' ')[0]).join(', ')}
+                  <div className="flex flex-col items-center">
+                    <span>{div.name}</span>
+                    {divCoaches.length > 0 && (
+                      <span className={`text-[8px] mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
+                        {divCoaches.map(c => c.name.split(' ')[0]).join(', ')}
+                      </span>
+                    )}
+                  </div>
+                  {staffRole === 'HEAD_COACH' && (
+                    <span
+                      role="button"
+                      onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(div.id); }}
+                      className="p-0.5 rounded hover:bg-red-500/20 hover:text-red-400 transition-colors"
+                    >
+                      <Trash2 className="w-3 h-3" />
                     </span>
                   )}
-                </button>
-              )}
-              {!isConfirming && staffRole === 'HEAD_COACH' && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(div.id); }}
-                  className="absolute -top-1.5 -right-1.5 hidden group-hover:flex items-center justify-center w-4 h-4 rounded-full bg-zinc-700 hover:bg-red-500 text-zinc-400 hover:text-white transition-all"
-                >
-                  <Trash2 className="w-2.5 h-2.5" />
                 </button>
               )}
             </div>
