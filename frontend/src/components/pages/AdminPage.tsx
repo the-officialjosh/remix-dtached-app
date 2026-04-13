@@ -244,6 +244,14 @@ function HealthBar({ label, value }: { label: string; value: number }) {
 // ── Overview Dashboard → extracted to ../admin/OverviewDashboard.tsx ──
 
 // ── Main Admin Page ──
+const VALID_ADMIN_TABS: SubTab[] = ['overview', 'teams', 'players', 'games', 'events', 'media', 'revenue', 'users', 'support', 'email', 'settings', 'profile', 'audit'];
+
+function getTabFromUrl(): SubTab {
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get('tab') as SubTab | null;
+  return tab && VALID_ADMIN_TABS.includes(tab) ? tab : 'overview';
+}
+
 export default function AdminPage({
   adminSubTab, setAdminSubTab, players, teams, games, onUpdate
 }: AdminPageProps) {
@@ -253,6 +261,32 @@ export default function AdminPage({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [desktopCollapsed, setDesktopCollapsed] = useState(() => localStorage.getItem('admin_sidebar_collapsed') === 'true');
   const [expandAppId, setExpandAppId] = useState<number | undefined>(undefined);
+
+  // ── URL-based tab navigation ──
+  // Sync initial tab from URL on mount
+  useEffect(() => {
+    const urlTab = getTabFromUrl();
+    if (urlTab !== 'overview' || adminSubTab !== urlTab) {
+      setAdminSubTab(urlTab);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Wrap setAdminSubTab to also update the URL
+  const handleTabChange = (tab: SubTab) => {
+    setAdminSubTab(tab);
+    window.history.replaceState({}, '', `?tab=${tab}`);
+  };
+
+  // Handle browser back/forward
+  useEffect(() => {
+    const onPopState = () => {
+      const urlTab = getTabFromUrl();
+      setAdminSubTab(urlTab);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [setAdminSubTab]);
+
   const currentTab = (adminSubTab || 'overview') as SubTab;
 
   useEffect(() => {
@@ -295,7 +329,7 @@ export default function AdminPage({
       <Sidebar
         groups={navGroups}
         currentTab={currentTab}
-        onNavigate={setAdminSubTab}
+        onNavigate={handleTabChange}
         collapsed={sidebarCollapsed}
         onCollapse={setSidebarCollapsed}
         desktopCollapsed={desktopCollapsed}
@@ -321,9 +355,9 @@ export default function AdminPage({
 
         {/* Tab content */}
         {currentTab === 'overview' ? (
-          <OverviewDashboard dashStats={dashStats} onNavigate={setAdminSubTab} t={t} onExpandApp={(id) => {
+          <OverviewDashboard dashStats={dashStats} onNavigate={handleTabChange} t={t} onExpandApp={(id) => {
             setExpandAppId(id);
-            setAdminSubTab('teams');
+            handleTabChange('teams');
             setTimeout(() => document.querySelector<HTMLButtonElement>('[data-section="applications"]')?.click(), 100);
           }} />
         ) : (
