@@ -307,13 +307,29 @@ export default function PlayerDashboard() {
       </AnimatePresence>
 
       {/* ─── Player Header ─────────────────────────────────────────────────── */}
-      <div data-tour="player-header" className="relative overflow-hidden bg-zinc-900 p-3 md:p-6 rounded-2xl md:rounded-3xl border border-zinc-800">
+      {/* Mobile: minimal bar on non-home tabs (name + bell) */}
+      {activeTab !== 'home' && (
+        <div className="md:hidden flex items-center gap-3 bg-zinc-900 px-3 py-2.5 rounded-2xl border border-zinc-800">
+          <h2 className="flex-1 min-w-0 text-base font-black text-white tracking-tighter italic uppercase truncate leading-none">
+            {player.name || `${player.firstName} ${player.lastName}`}
+          </h2>
+          <span data-tour="player-notifications">
+            <NotificationBell />
+          </span>
+        </div>
+      )}
+
+      {/* Full header: always on desktop, only on Home tab for mobile */}
+      <div data-tour="player-header" className={cn(
+        'relative overflow-hidden bg-zinc-900 p-3 md:p-6 rounded-2xl md:rounded-3xl border border-zinc-800',
+        activeTab !== 'home' && 'hidden md:block'
+      )}>
         {/* Subtle ambient glow behind avatar */}
         <div className="absolute top-1/2 left-6 -translate-y-1/2 w-24 h-24 rounded-full blur-[40px] opacity-[0.08] bg-yellow-500 pointer-events-none" />
 
-        {/* Desktop: single row | Mobile: stacked rows */}
+        {/* Desktop: single row | Mobile: 2 rows */}
         <div className="relative">
-          {/* Row 1: Avatar + Name + Bell (mobile) / Full row (desktop) */}
+          {/* Row 1: Avatar + Name + Team Switcher + Bell (mobile) / Full row (desktop) */}
           <div className="flex items-center gap-3 md:gap-5">
             {/* Avatar */}
             <div className="relative shrink-0">
@@ -380,8 +396,14 @@ export default function PlayerDashboard() {
               </span>
             </div>
 
-            {/* Mobile: bell only in header row */}
-            <div className="md:hidden shrink-0">
+            {/* Mobile: team switcher + bell in Row 1 */}
+            <div className="md:hidden flex items-center gap-1.5 shrink-0">
+              <div data-tour="player-team-switcher-mobile">
+                <TeamSwitcher
+                  selectedTeamId={selectedTeamId}
+                  onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
+                />
+              </div>
               <span data-tour="player-notifications">
                 <NotificationBell />
               </span>
@@ -419,14 +441,6 @@ export default function PlayerDashboard() {
               ) : null}
               {player.teamName ? t('player.on_team') : t('player.free_agent')}
             </div>
-          </div>
-
-          {/* Row 3 (mobile only): Team switcher full width */}
-          <div data-tour="player-team-switcher-mobile" className="md:hidden mt-2 pl-[52px]">
-            <TeamSwitcher
-              selectedTeamId={selectedTeamId}
-              onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
-            />
           </div>
         </div>
       </div>

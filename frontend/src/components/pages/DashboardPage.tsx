@@ -142,18 +142,18 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-8"
     >
-      {/* Email confirmation banner — compact on mobile, expanded on desktop */}
+      {/* Email confirmation banner — flush thin bar on mobile, spaced card on desktop */}
       {user && !user.emailConfirmed && (
-        <div className="flex items-center gap-2 md:gap-4 px-3 py-2 md:px-6 md:py-4 bg-amber-500/10 border border-amber-500/30 rounded-xl md:rounded-2xl">
-          <MailWarning className="w-4 h-4 md:w-6 md:h-6 text-amber-500 flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-xs md:text-sm font-bold text-amber-400 truncate">{t('dashboard.confirm_email')}</p>
-            <p className="hidden md:block text-xs text-zinc-400 mt-0.5">{t('dashboard.check_inbox')} <strong className="text-white">{user.email}</strong></p>
-          </div>
+        <div className="-mx-4 px-4 py-1.5 md:mx-0 md:px-6 md:py-4 bg-amber-500/10 border-b border-amber-500/30 md:border md:rounded-2xl flex items-center gap-2 md:gap-4">
+          <MailWarning className="w-3.5 h-3.5 md:w-6 md:h-6 text-amber-500 flex-shrink-0" />
+          <p className="flex-1 min-w-0 text-[11px] md:text-sm font-bold text-amber-400 truncate">
+            <span>{t('dashboard.confirm_email')}</span>
+            <span className="hidden md:inline text-xs text-zinc-400 font-normal ml-2">{t('dashboard.check_inbox')} <strong className="text-white">{user.email}</strong></span>
+          </p>
           <button
             onClick={handleResend}
             disabled={resending || resent}
-            className="flex items-center gap-1.5 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 bg-amber-500/20 border border-amber-500/40 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold text-amber-400 hover:bg-amber-500/30 transition-all disabled:opacity-50 shrink-0"
+            className="flex items-center gap-1 md:gap-2 px-2.5 py-1 md:px-4 md:py-2 bg-amber-500/20 border border-amber-500/40 rounded-md md:rounded-xl text-[10px] md:text-xs font-bold text-amber-400 hover:bg-amber-500/30 transition-all disabled:opacity-50 shrink-0"
           >
             <Send className="w-3 h-3" />
             {resent ? t('dashboard.sent') : resending ? t('dashboard.sending') : t('dashboard.resend')}
