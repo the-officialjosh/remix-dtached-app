@@ -519,23 +519,23 @@ export const api = {
 
     // Events
     getEvents: () =>
-      request('GET', '/admin/events'),
+      request('GET', '/events'),
     createEvent: (body: Record<string, unknown>) =>
-      request('POST', '/admin/events', { body }),
+      request('POST', '/events', { body }),
     updateEvent: (eventId: number, body: Record<string, unknown>) =>
-      request('PUT', `/admin/events/${eventId}`, { body }),
+      request('PUT', `/events/${eventId}`, { body }),
     deleteEvent: (eventId: number) =>
-      request('DELETE', `/admin/events/${eventId}`),
+      request('DELETE', `/events/${eventId}`),
     getEventRegistrations: (eventId: number) =>
-      request('GET', `/admin/events/${eventId}/registrations`),
+      request('GET', `/events/${eventId}/registrations`),
     updateRegistrationStatus: (eventId: number, regId: number, body: Record<string, unknown>) =>
-      request('PUT', `/admin/events/${eventId}/registrations/${regId}`, { body }),
+      request('PUT', `/events/${eventId}/registrations/${regId}`, { body }),
     createEventPackage: (eventId: number, body: Record<string, unknown>) =>
-      request('POST', `/admin/events/${eventId}/packages`, { body }),
+      request('POST', `/events/${eventId}/packages`, { body }),
     updateEventPackage: (eventId: number, packageId: number, body: Record<string, unknown>) =>
-      request('PUT', `/admin/events/${eventId}/packages/${packageId}`, { body }),
+      request('PUT', `/events/${eventId}/packages/${packageId}`, { body }),
     deleteEventPackage: (eventId: number, packageId: number) =>
-      request('DELETE', `/admin/events/${eventId}/packages/${packageId}`),
+      request('DELETE', `/events/${eventId}/packages/${packageId}`),
 
     // Revenue / Payments
     getRevenue: () =>
