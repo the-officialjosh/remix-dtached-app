@@ -119,7 +119,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/coach-applications/me").authenticated();
 
                 // Admin endpoints (also protected by @PreAuthorize at controller level)
-                auth.requestMatchers("/api/admin/**").hasRole("ADMIN")
+                auth.requestMatchers("/api/admin/email/**").hasRole("ADMIN")
+                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/audit/**").hasRole("ADMIN");
 
                 // Coach / Team Manager endpoints
