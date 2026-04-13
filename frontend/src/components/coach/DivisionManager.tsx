@@ -180,9 +180,12 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     setTimeout(() => setCopiedCode(null), 2000);
   };
 
+  const [addError, setAddError] = useState('');
+
   const addDivision = async (name: string, nameFr: string) => {
     if (!token || adding) return;
     setAdding(true);
+    setAddError('');
     try {
       const res = await fetch(`${API}/teams/${teamId}/divisions`, {
         method: 'POST',
@@ -192,8 +195,15 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
       if (res.ok) {
         setShowAddMenu(false);
         await loadDivisions();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setAddError(data.message || data.error || `Failed (${res.status})`);
+        console.error('Add division failed:', res.status, data);
       }
-    } catch { /* silent */ }
+    } catch (err) {
+      setAddError('Network error');
+      console.error('Add division error:', err);
+    }
     setAdding(false);
   };
 
@@ -267,18 +277,18 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
           );
         })}
         </div>
-        {availableToAdd.length > 0 && (
-          <div className="relative shrink-0">
-            <button
-              onClick={() => setShowAddMenu(!showAddMenu)}
-              className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap border border-dashed border-zinc-700 text-zinc-500 hover:border-yellow-500/30 hover:text-yellow-500 transition-all"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add
-            </button>
-            {showAddMenu && (
-              <div className="absolute top-full left-0 mt-1 z-50 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl py-1 min-w-[160px]">
-                {availableToAdd.map(d => (
+        <div className="relative shrink-0">
+          <button
+            onClick={() => setShowAddMenu(!showAddMenu)}
+            className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap border border-dashed border-zinc-700 text-zinc-500 hover:border-yellow-500/30 hover:text-yellow-500 transition-all"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add
+          </button>
+          {showAddMenu && (
+            <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1 z-50 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl py-1 min-w-[180px]">
+              {availableToAdd.length > 0 ? (
+                availableToAdd.map(d => (
                   <button
                     key={d.name}
                     onClick={() => addDivision(d.name, d.nameFr)}
@@ -287,11 +297,16 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                   >
                     {d.name}
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+                ))
+              ) : (
+                <p className="px-4 py-2.5 text-xs text-zinc-500">All divisions already added</p>
+              )}
+              {addError && (
+                <p className="px-4 py-2 text-[10px] text-red-400 border-t border-zinc-800">{addError}</p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {selectedDiv && (
