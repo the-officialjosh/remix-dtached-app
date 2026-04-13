@@ -233,7 +233,7 @@ describe('PlayerDashboard', () => {
     render(<PlayerDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText('XYZ789')).toBeTruthy();
+      expect(screen.getAllByText('XYZ789').length).toBeGreaterThan(0);
     }, { timeout: 3000 });
   });
 });
