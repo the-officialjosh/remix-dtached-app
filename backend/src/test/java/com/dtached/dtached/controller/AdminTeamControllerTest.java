@@ -5,7 +5,7 @@ import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.TeamStaff;
 import com.dtached.dtached.repository.TeamStaffRepository;
 import com.dtached.dtached.service.AdminService;
-import com.dtached.dtached.service.PaymentService;
+import com.dtached.dtached.service.PaymentQueryService;
 import com.dtached.dtached.service.TeamOnboardingService;
 import com.dtached.dtached.service.TeamService;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,8 +33,9 @@ class AdminTeamControllerTest {
     @Mock private AdminService adminService;
     @Mock private TeamService teamService;
     @Mock private TeamOnboardingService teamOnboardingService;
-    @Mock private PaymentService paymentService;
+    @Mock private PaymentQueryService paymentQueryService;
     @Mock private TeamStaffRepository teamStaffRepository;
+    @Mock private com.dtached.dtached.repository.TeamRepository teamRepository;
     @InjectMocks private AdminTeamController controller;
 
     @BeforeEach
@@ -139,7 +140,7 @@ class AdminTeamControllerTest {
 
     @Test
     void getTeamPaymentSummary_shouldReturn200() throws Exception {
-        when(paymentService.getTeamPaymentSummary(1L)).thenReturn(Map.of("total", 500));
+        when(paymentQueryService.getTeamPaymentSummary(1L)).thenReturn(Map.of("total", 500));
 
         mockMvc.perform(get("/api/admin/teams/1/payment-summary"))
                 .andExpect(status().isOk())
