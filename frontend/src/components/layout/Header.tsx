@@ -314,7 +314,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                 className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-yellow-500 hover:bg-yellow-500/10 transition-all"
               >
                 <ShoppingBag className="w-5 h-5" />
-                <span className="text-base font-bold">{t('nav.dtached_store')}</span>
+                <span className="text-base font-bold">{t('nav.store')}</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-50 ml-auto" />
               </a>
 
