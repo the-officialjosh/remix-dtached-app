@@ -3,6 +3,8 @@ package com.dtached.dtached.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "media")
 @Getter @Setter
@@ -36,4 +38,14 @@ public class Media {
     @Column(name = "is_premium", nullable = false)
     @Builder.Default
     private Boolean isPremium = false;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "event_id")
+    private TournamentEvent event;
+
+    private String caption;
+
+    @Column(name = "uploaded_at")
+    @Builder.Default
+    private LocalDateTime uploadedAt = LocalDateTime.now();
 }
