@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-const { mockLogin, mockSocialLogin, mockApiTwoFactor, mockPasskeys } = vi.hoisted(() => ({
+const { mockLogin, mockSocialLogin, mockApiTwoFactor, mockPasskeys, mockAuthLogin } = vi.hoisted(() => ({
   mockLogin: vi.fn(),
   mockSocialLogin: vi.fn(),
   mockApiTwoFactor: { authenticate: vi.fn() },
   mockPasskeys: { loginBegin: vi.fn(), loginFinish: vi.fn() },
+  mockAuthLogin: vi.fn(),
 }));
 
 vi.mock('../lib/AuthContext', () => ({
@@ -23,6 +24,7 @@ vi.mock('../lib/LanguageContext', () => ({
 
 vi.mock('../lib/apiService', () => ({
   api: {
+    auth: { login: (...args: unknown[]) => mockAuthLogin(...args) },
     twoFactor: mockApiTwoFactor,
     passkeys: mockPasskeys,
   },
@@ -49,7 +51,6 @@ describe('LoginPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    global.fetch = vi.fn();
   });
 
   // ─── Rendering ───
@@ -103,11 +104,7 @@ describe('LoginPage', () => {
   });
 
   it('should submit login form with trimmed lowercase email', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ token: 'jwt', requires2fa: false }),
-    });
-    global.fetch = mockFetch;
+    mockAuthLogin.mockResolvedValue({ token: 'jwt', requires2fa: false });
     mockLogin.mockResolvedValue(undefined);
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
@@ -121,23 +118,17 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByText('auth.sign_in'));
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://localhost:8080/api/auth/login',
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({ email: 'test@test.com', password: 'password123' }),
-        })
-      );
+      expect(mockAuthLogin).toHaveBeenCalledWith({
+        email: 'test@test.com',
+        password: 'password123',
+      });
     });
   });
 
   // ─── 2FA Flow ───
 
   it('should show 2FA input when requires2fa is true', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ requires2fa: true, email: 'test@test.com' }),
-    });
+    mockAuthLogin.mockResolvedValue({ requires2fa: true, email: 'test@test.com' });
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
@@ -152,10 +143,7 @@ describe('LoginPage', () => {
   });
 
   it('should have verify button disabled until 6 digits entered', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ requires2fa: true, email: 'test@test.com' }),
-    });
+    mockAuthLogin.mockResolvedValue({ requires2fa: true, email: 'test@test.com' });
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
@@ -168,10 +156,7 @@ describe('LoginPage', () => {
   });
 
   it('should go back from 2FA to login', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ requires2fa: true, email: 'test@test.com' }),
-    });
+    mockAuthLogin.mockResolvedValue({ requires2fa: true, email: 'test@test.com' });
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
@@ -190,10 +175,7 @@ describe('LoginPage', () => {
   // ─── Error Handling ───
 
   it('should show error on failed login', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: false,
-      json: () => Promise.resolve({ message: 'Invalid credentials' }),
-    });
+    mockAuthLogin.mockRejectedValue(new Error('Invalid credentials'));
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
