@@ -46,6 +46,25 @@ export function setTokenProvider(provider: () => string | null) {
   tokenProvider = provider;
 }
 
+/**
+ * Shared refresh handler — set by AuthContext to prevent dual refresh race condition.
+ * Only ONE refresh can run at a time (mutex via in-flight promise).
+ */
+let refreshHandler: (() => Promise<string | null>) | null = null;
+let refreshPromise: Promise<string | null> | null = null;
+
+export function setRefreshHandler(handler: () => Promise<string | null>) {
+  refreshHandler = handler;
+}
+
+async function doRefresh(): Promise<string | null> {
+  if (!refreshHandler) return null;
+  // Mutex: if a refresh is already in-flight, wait for it instead of starting a new one
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = refreshHandler().finally(() => { refreshPromise = null; });
+  return refreshPromise;
+}
+
 async function request<T = any>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
   const { body, formData, params, noAuth } = options;
 
@@ -79,30 +98,11 @@ async function request<T = any>(method: HttpMethod, path: string, options: Reque
   const res = await fetch(url, { method, headers, body: fetchBody });
 
   if (!res.ok) {
-    // Auto-refresh on 401: silently obtain a new access token and retry once
+    // Auto-refresh on 401: use shared mutex-protected refresh handler
     if (res.status === 401 && !noAuth && !options._retried) {
-      const refreshTokenStr = localStorage.getItem('dtached_refresh_token');
-      if (refreshTokenStr) {
-        try {
-          const refreshRes = await fetch(`${API_URL}/auth/refresh`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken: refreshTokenStr }),
-          });
-          if (refreshRes.ok) {
-            const data = await refreshRes.json();
-            if (data.token) {
-              localStorage.setItem('dtached_token', data.token);
-              if (data.refreshToken) {
-                localStorage.setItem('dtached_refresh_token', data.refreshToken);
-              }
-              // Retry the original request with the new token
-              return request(method, path, { ...options, _retried: true });
-            }
-          }
-        } catch {
-          // Refresh failed — fall through to throw the original 401
-        }
+      const newToken = await doRefresh();
+      if (newToken) {
+        return request(method, path, { ...options, _retried: true });
       }
     }
 

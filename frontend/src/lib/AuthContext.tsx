@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { API_URL } from './api';
-import { api } from './apiService';
+import { api, setRefreshHandler } from './apiService';
 
 interface User {
   userId: number;
@@ -108,24 +108,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('dtached_admin_token');
   }, []);
 
-  // Silent token refresh
-  const silentRefresh = useCallback(async () => {
+  // Silent token refresh — single source of truth for all refresh operations.
+  // Registered with apiService via setRefreshHandler so 401 retries use this same function.
+  const silentRefresh = useCallback(async (): Promise<string | null> => {
     const refreshTokenStr = localStorage.getItem('dtached_refresh_token');
-    if (!refreshTokenStr) return;
+    if (!refreshTokenStr) return null;
     try {
       const data = await api.auth.refreshToken({ refreshToken: refreshTokenStr });
       if (data.token) {
         localStorage.setItem('dtached_token', data.token);
         setToken(data.token);
+        if (data.refreshToken) {
+          localStorage.setItem('dtached_refresh_token', data.refreshToken);
+        }
+        return data.token;
       }
-      if (data.refreshToken) {
-        localStorage.setItem('dtached_refresh_token', data.refreshToken);
-      }
+      return null;
     } catch {
-      // Refresh failed — force logout
       logout();
+      return null;
     }
   }, [logout]);
+
+  // Register silentRefresh as the shared handler so apiService 401 retries use the same mutex
+  useEffect(() => {
+    setRefreshHandler(silentRefresh);
+  }, [silentRefresh]);
 
   const refreshUser = useCallback(async () => {
     if (!token) return;
