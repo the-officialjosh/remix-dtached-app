@@ -16,10 +16,12 @@ import AuditLogPanel from '../admin/AuditLogPanel';
 import OverviewDashboard from '../admin/OverviewDashboard';
 import SupportInbox from '../admin/SupportInbox';
 import AdminEmailCenter from '../admin/AdminEmailCenter';
+import AdminMediaManager from '../admin/AdminMediaManager';
 import {
   Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
+  Image as ImageIcon,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -27,7 +29,7 @@ import { API_URL as API } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
-type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'revenue' | 'users' | 'support' | 'email' | 'settings' | 'profile' | 'audit';
+type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'media' | 'revenue' | 'users' | 'support' | 'email' | 'settings' | 'profile' | 'audit';
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -102,6 +104,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
         { key: 'players', label: t('admin.players'), icon: UserCheck },
         { key: 'games', label: t('admin.games'), icon: Gamepad2 },
         { key: 'events', label: t('admin.events'), icon: Calendar },
+        { key: 'media', label: t('admin.media'), icon: ImageIcon },
       ],
     },
     {
@@ -329,6 +332,7 @@ export default function AdminPage({
             {currentTab === 'players' && <PlayerManagement teams={teams} onUpdate={onUpdate} />}
             {currentTab === 'games' && <GameManagement teams={teams} games={games} players={players} onUpdate={onUpdate} />}
             {currentTab === 'events' && <EventManagement />}
+            {currentTab === 'media' && <AdminMediaManager />}
             {currentTab === 'revenue' && <RevenuePanel />}
             {currentTab === 'users' && <UsersManagement />}
             {currentTab === 'support' && <SupportInbox />}

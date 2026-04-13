@@ -558,6 +558,22 @@ export const api = {
       request('POST', '/admin/email/individual', { body }),
     emailHistory: (params?: { page?: number; size?: number }) =>
       request('GET', '/admin/email/history', { params }),
+
+    // Media
+    uploadMedia: (formData: FormData) =>
+      request<{ uploaded: number }>('POST', '/admin/media/bulk-upload', { formData }),
+    getMedia: (params?: { eventId?: number }) =>
+      request('GET', '/admin/media', { params }),
+    deleteMedia: (id: number) =>
+      request('DELETE', `/admin/media/${id}`),
+  },
+
+  // ── Media (public) ──────────────────────────────────────────
+  media: {
+    getGallery: () =>
+      request('GET', '/media/gallery', { noAuth: true }),
+    getByEvent: (eventId: number) =>
+      request('GET', '/media', { params: { event_id: eventId }, noAuth: true }),
   },
 
   // ── Staff ─────────────────────────────────────────────────────
