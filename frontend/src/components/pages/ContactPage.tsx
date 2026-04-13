@@ -307,6 +307,8 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
                     <option value="14U Girls">14U Girls (Flag)</option>
                     <option value="16U Boys">16U Boys (7v7)</option>
                     <option value="16U Girls">16U Girls (Flag)</option>
+                    <option value="18U Boys">18U Boys (7v7)</option>
+                    <option value="18U Girls">18U Girls (Flag)</option>
                     <option value="Elite Boys">Elite Boys (7v7)</option>
                     <option value="Elite Girls">Elite Girls (Flag)</option>
                   </FormSelect>
