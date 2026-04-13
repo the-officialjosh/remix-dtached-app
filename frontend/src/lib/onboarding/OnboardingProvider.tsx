@@ -126,8 +126,15 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   // - New users (status === 'never_started')
   // - Existing users with outdated tour version
   // Only once per role per session.
+  // IMPORTANT: For PLAYER role, wait for setUserRole() call from PlayerDashboard
+  // (which only fires AFTER ProfileSetupWizard completes). The raw 'PLAYER' role
+  // from auth should NOT trigger the tour — only PLAYER_FREE_AGENT or PLAYER_TEAM.
   useEffect(() => {
     if (!userId || !userRole || welcomeTriggered.current === userRole) return;
+
+    // Skip raw 'PLAYER' role — PlayerDashboard will call setUserRole() with
+    // the specific sub-role once the player profile exists
+    if (userRole === 'PLAYER') return;
 
     // Only show onboarding on the dashboard page
     const path = window.location.pathname;
