@@ -94,19 +94,23 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
       const allDivs: Division[] = allRes.ok ? await allRes.json() : [];
       setAllDivisions(allDivs);
 
-      // Fetch managed divisions (coach's selected set)
+      // HEAD_COACH sees ALL divisions; assistant coaches see only their managed set
       let data: Division[] = [];
-      const managedRes = await fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (managedRes.ok) {
-        const managed = await managedRes.json();
-        if (Array.isArray(managed) && managed.length > 0) {
-          const managedIds = new Set(managed.map((m: { id: number }) => m.id));
-          data = allDivs.filter(d => managedIds.has(d.id));
+      if (staffRole === 'HEAD_COACH') {
+        data = allDivs;
+      } else {
+        const managedRes = await fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (managedRes.ok) {
+          const managed = await managedRes.json();
+          if (Array.isArray(managed) && managed.length > 0) {
+            const managedIds = new Set(managed.map((m: { id: number }) => m.id));
+            data = allDivs.filter(d => managedIds.has(d.id));
+          }
         }
+        if (data.length === 0) data = allDivs;
       }
-      if (data.length === 0) data = allDivs;
 
       data.sort((a, b) => sortKey(a.name) - sortKey(b.name));
       setDivisions(data);
