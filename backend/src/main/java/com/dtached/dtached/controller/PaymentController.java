@@ -193,12 +193,18 @@ public class PaymentController {
     @PostMapping("/webhook")
     public ResponseEntity<String> handleWebhook(
             @RequestBody String payload,
-            @RequestHeader("Stripe-Signature") String sigHeader
+            @RequestHeader(value = "Stripe-Signature", required = false) String sigHeader
     ) {
+        if (sigHeader == null || sigHeader.isBlank()) {
+            return ResponseEntity.status(403).body("Missing Stripe-Signature header");
+        }
         try {
             paymentService.handleWebhook(payload, sigHeader);
             return ResponseEntity.ok("OK");
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
+            if (e.getMessage() != null && e.getMessage().contains("Invalid webhook signature")) {
+                return ResponseEntity.status(403).body("Invalid signature");
+            }
             return ResponseEntity.badRequest().body("Webhook error: " + e.getMessage());
         }
     }
