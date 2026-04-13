@@ -103,7 +103,7 @@ const faqData: Record<string, FAQCategory[]> = {
       label: 'Players & Teams',
       items: [
         { q: 'How do I join a team?', a: 'Your coach will give you a division-specific invite code. Go to the Join Team page (or use the link your coach shares) and enter the code. Your request will be sent to the coach for approval.' },
-        { q: 'What are divisions?', a: 'Divisions (Elite, 18U, 16U, 14U) are age/skill categories within a team. Each division has its own invite code. You can join multiple divisions if applicable.' },
+        { q: 'What are divisions?', a: 'Divisions (14U Boys, 14U Girls, 16U Boys, 16U Girls, Elite Boys, Elite Girls) are age/gender categories within a team. Boys play 7v7 and girls play flag football. Each division has its own invite code.' },
         { q: 'How do I update my player profile?', a: 'Go to your Dashboard and click on your profile section. You can update your photo, position, jersey number, height, weight, and other details.' },
         { q: 'Can I be on multiple teams?', a: 'Currently, players are assigned to one team. If you need to transfer, your coach can initiate a transfer request.' },
         { q: 'How do free agent listings work?', a: 'If you register without a team invite code, you\'re listed as a free agent. Coaches can browse free agents and send you match requests.' },
@@ -163,7 +163,7 @@ const faqData: Record<string, FAQCategory[]> = {
       label: 'Joueurs et équipes',
       items: [
         { q: 'Comment rejoindre une équipe ?', a: 'Votre entraîneur vous donnera un code d\'invitation spécifique à la division. Allez sur la page Rejoindre une équipe et entrez le code. Votre demande sera envoyée à l\'entraîneur pour approbation.' },
-        { q: 'Que sont les divisions ?', a: 'Les divisions (Élite, 18U, 16U, 14U) sont des catégories d\'âge/compétence au sein d\'une équipe. Chaque division a son propre code d\'invitation. Vous pouvez rejoindre plusieurs divisions.' },
+        { q: 'Que sont les divisions ?', a: 'Les divisions (14U Garçons, 14U Filles, 16U Garçons, 16U Filles, Élite Garçons, Élite Filles) sont des catégories d\'âge/genre au sein d\'une équipe. Les garçons jouent au 7v7 et les filles au flag football. Chaque division a son propre code d\'invitation.' },
         { q: 'Comment mettre à jour mon profil de joueur ?', a: 'Allez sur votre tableau de bord et cliquez sur votre section profil. Vous pouvez mettre à jour votre photo, position, numéro de maillot, taille, poids et autres détails.' },
         { q: 'Puis-je être dans plusieurs équipes ?', a: 'Actuellement, les joueurs sont assignés à une équipe. Si vous devez transférer, votre entraîneur peut initier une demande de transfert.' },
         { q: 'Comment fonctionnent les agents libres ?', a: 'Si vous vous inscrivez sans code d\'invitation, vous êtes listé comme agent libre. Les entraîneurs peuvent parcourir les agents libres et vous envoyer des demandes.' },
