@@ -256,7 +256,7 @@ export default function AdminMediaManager() {
 
   return (
     <div className="space-y-8">
-      <ToastOverlay />
+      {ToastOverlay}
 
       {/* ── Page Header ── */}
       <div className="flex items-center gap-4">
