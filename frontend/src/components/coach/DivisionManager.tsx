@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, ArrowRightLeft, Plus, Trash2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, ArrowRightLeft, Plus, Trash2, UserPlus, Shield, Hash } from 'lucide-react';
 import { API_URL as API } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 
@@ -236,6 +237,54 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   const existingNames = new Set(allDivisions.map(d => d.name.toLowerCase()));
   const availableToAdd = STANDARD_DIVISIONS.filter(d => !existingNames.has(d.name.toLowerCase()));
 
+  /* ─── Invite code card (reusable) ─── */
+  const InviteCodeCard = ({
+    label, icon: Icon, code, maxUses, useCount, delay = 0,
+  }: {
+    label: string;
+    icon: React.ElementType;
+    code: string;
+    maxUses?: number;
+    useCount?: number;
+    delay?: number;
+  }) => {
+    const isCopied = copiedCode === code;
+    return (
+      <motion.button
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, delay }}
+        onClick={() => copyCode(code)}
+        className="flex-1 min-w-0 bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 sm:p-5 text-left group hover:border-yellow-500/30 transition-all cursor-pointer active:scale-[0.98]"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Icon className="w-4 h-4 text-yellow-500/70" />
+            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</span>
+          </div>
+          <span className={`transition-all duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600 group-hover:text-zinc-400'}`}>
+            {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <code className="text-lg font-mono font-black text-yellow-500 tracking-wide truncate">
+            {code}
+          </code>
+        </div>
+
+        <div className="flex items-center justify-between mt-2">
+          <span className={`text-[10px] font-medium transition-colors duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600'}`}>
+            {isCopied ? 'Copied!' : 'Tap to copy'}
+          </span>
+          {maxUses != null && (
+            <span className="text-[10px] text-zinc-600">{useCount || 0}/{maxUses} used</span>
+          )}
+        </div>
+      </motion.button>
+    );
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center py-8">
@@ -253,7 +302,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
           <p className="text-xs text-zinc-600">Add a division below to get started.</p>
         </div>
         {availableToAdd.length > 0 && (
-          <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5 space-y-3">
+          <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-5 space-y-3">
             <h4 className="text-xs font-black text-white uppercase tracking-tight">Add a Division</h4>
             <div className="flex flex-wrap gap-2">
               {availableToAdd.map(d => (
@@ -276,231 +325,286 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
 
   return (
     <div className="space-y-4">
-      {/* Division Tabs + Add button */}
+      {/* ─── Division Tabs + Add button ─── */}
       <div className="flex gap-2 items-start pb-1">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-        {divisions.map((div) => {
-          const active = selectedDiv?.id === div.id;
-          const divCoaches = coachMap[div.id] || [];
-          const isConfirming = confirmDeleteId === div.id;
-          return (
-            <div key={div.id} className="relative">
-              {isConfirming ? (
-                <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs bg-red-500/10 border border-red-500/30">
-                  <span className="text-red-400 text-[10px] font-bold whitespace-nowrap">Delete?</span>
-                  <button
-                    onClick={() => deleteDivision(div.id)}
-                    disabled={deletingDivId === div.id}
-                    className="px-2 py-0.5 rounded-md bg-red-500 text-white text-[10px] font-bold hover:bg-red-600 transition-colors disabled:opacity-50"
-                  >
-                    {deletingDivId === div.id ? '...' : 'Yes'}
-                  </button>
-                  <button
-                    onClick={() => setConfirmDeleteId(null)}
-                    className="px-2 py-0.5 rounded-md bg-zinc-700 text-zinc-300 text-[10px] font-bold hover:bg-zinc-600 transition-colors"
-                  >
-                    No
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => selectDivision(div)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
-                    active
-                      ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
-                      : 'bg-zinc-800/50 text-zinc-400 border border-zinc-800 hover:text-white hover:border-zinc-700'
-                  }`}
-                >
-                  <div className="flex flex-col items-center">
-                    <span>{div.name}</span>
-                    {divCoaches.length > 0 && (
-                      <span className={`text-[8px] mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
-                        {divCoaches.map(c => c.name.split(' ')[0]).join(', ')}
-                      </span>
-                    )}
-                  </div>
-                  {staffRole === 'HEAD_COACH' && (
-                    <span
-                      role="button"
-                      onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(div.id); }}
-                      className="p-0.5 rounded hover:bg-red-500/20 hover:text-red-400 transition-colors"
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {divisions.map((div) => {
+            const active = selectedDiv?.id === div.id;
+            const divCoaches = coachMap[div.id] || [];
+            const isConfirming = confirmDeleteId === div.id;
+            return (
+              <div key={div.id} className="relative">
+                <AnimatePresence mode="wait">
+                  {isConfirming ? (
+                    <motion.div
+                      key="confirm"
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs bg-red-500/10 border border-red-500/30"
                     >
-                      <Trash2 className="w-3 h-3" />
-                    </span>
+                      <span className="text-red-400 text-[10px] font-bold whitespace-nowrap">Delete?</span>
+                      <button
+                        onClick={() => deleteDivision(div.id)}
+                        disabled={deletingDivId === div.id}
+                        className="px-2 py-0.5 rounded-md bg-red-500 text-white text-[10px] font-bold hover:bg-red-600 transition-colors disabled:opacity-50"
+                      >
+                        {deletingDivId === div.id ? '...' : 'Yes'}
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2 py-0.5 rounded-md bg-zinc-700 text-zinc-300 text-[10px] font-bold hover:bg-zinc-600 transition-colors"
+                      >
+                        No
+                      </button>
+                    </motion.div>
+                  ) : (
+                    <motion.button
+                      key="tab"
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      onClick={() => selectDivision(div)}
+                      className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+                        active
+                          ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 shadow-[0_0_12px_rgba(234,179,8,0.06)]'
+                          : 'bg-zinc-800/50 text-zinc-400 border border-zinc-800 hover:text-white hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="flex flex-col items-center">
+                        <span>{div.name}</span>
+                        {divCoaches.length > 0 && (
+                          <span className={`text-[8px] mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
+                            {divCoaches.map(c => c.name.split(' ')[0]).join(', ')}
+                          </span>
+                        )}
+                      </div>
+                      {staffRole === 'HEAD_COACH' && (
+                        <span
+                          role="button"
+                          onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(div.id); }}
+                          className="p-0.5 rounded hover:bg-red-500/20 hover:text-red-400 transition-colors"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </span>
+                      )}
+                    </motion.button>
                   )}
-                </button>
-              )}
-            </div>
-          );
-        })}
+                </AnimatePresence>
+              </div>
+            );
+          })}
         </div>
         <div className="relative shrink-0">
           <button
             onClick={() => setShowAddMenu(!showAddMenu)}
-            className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap border border-dashed border-zinc-700 text-zinc-500 hover:border-yellow-500/30 hover:text-yellow-500 transition-all"
+            className="flex items-center gap-1 px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap border border-dashed border-zinc-700 text-zinc-500 hover:border-yellow-500/30 hover:text-yellow-500 transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             Add
           </button>
-          {showAddMenu && (
-            <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1 z-50 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl py-1 min-w-[180px]">
-              {availableToAdd.length > 0 ? (
-                availableToAdd.map(d => (
-                  <button
-                    key={d.name}
-                    onClick={() => addDivision(d.name, d.nameFr)}
-                    disabled={adding}
-                    className="w-full text-left px-4 py-2.5 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-yellow-500 transition-colors disabled:opacity-50"
-                  >
-                    {d.name}
-                  </button>
-                ))
-              ) : (
-                <p className="px-4 py-2.5 text-xs text-zinc-500">All divisions already added</p>
-              )}
-              {addError && (
-                <p className="px-4 py-2 text-[10px] text-red-400 border-t border-zinc-800">{addError}</p>
-              )}
-            </div>
-          )}
+          <AnimatePresence>
+            {showAddMenu && (
+              <motion.div
+                initial={{ opacity: 0, y: -4, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.97 }}
+                transition={{ duration: 0.15 }}
+                className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1 z-50 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl py-1 min-w-[180px]"
+              >
+                {availableToAdd.length > 0 ? (
+                  availableToAdd.map(d => (
+                    <button
+                      key={d.name}
+                      onClick={() => addDivision(d.name, d.nameFr)}
+                      disabled={adding}
+                      className="w-full text-left px-4 py-2.5 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-yellow-500 transition-colors disabled:opacity-50"
+                    >
+                      {d.name}
+                    </button>
+                  ))
+                ) : (
+                  <p className="px-4 py-2.5 text-xs text-zinc-500">All divisions already added</p>
+                )}
+                {addError && (
+                  <p className="px-4 py-2 text-[10px] text-red-400 border-t border-zinc-800">{addError}</p>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
-      {selectedDiv && (
-        <div className="space-y-4">
-          {/* Coach(es) managing this division */}
-          {coaches.length > 0 && (
-            <div className="flex items-center gap-2 px-3 py-2 bg-zinc-800/30 border border-zinc-800 rounded-xl">
-              <Briefcase className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-              <span className="text-[10px] text-zinc-400">
-                Managed by:{' '}
-                {coaches.map((c, i) => (
-                  <span key={c.staffId}>
-                    <span className="text-white font-bold">{c.name}</span>
-                    <span className="text-zinc-600 ml-0.5">({c.role.replace('_', ' ')})</span>
-                    {i < coaches.length - 1 && ', '}
+      {/* ─── Selected division content ─── */}
+      <AnimatePresence mode="wait">
+        {selectedDiv && (
+          <motion.div
+            key={selectedDiv.id}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-4"
+          >
+            {/* ─── Division Header Card ─── */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 sm:p-5"
+            >
+              <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
+                {selectedDiv.name}
+              </h3>
+              {coaches.length > 0 && (
+                <div className="flex items-center gap-2 mt-1.5">
+                  <Briefcase className="w-3 h-3 text-zinc-600 shrink-0" />
+                  <span className="text-xs text-zinc-500">
+                    {coaches.map((c, i) => (
+                      <span key={c.staffId}>
+                        <span className="text-zinc-300 font-semibold">{c.name}</span>
+                        <span className="text-zinc-600 ml-1 text-[10px]">{c.role.replace('_', ' ')}</span>
+                        {i < coaches.length - 1 && <span className="text-zinc-700 mx-1">/</span>}
+                      </span>
+                    ))}
                   </span>
-                ))}
-              </span>
-            </div>
-          )}
-
-          {/* Invite Codes */}
-          {(selectedDiv.playerInviteCode || selectedDiv.coachInviteCode) && (
-            <div className="flex flex-col sm:flex-row gap-3 px-1">
-              {selectedDiv.playerInviteCode && (
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold shrink-0">Player</span>
-                  <code className="text-xs font-mono text-zinc-300 truncate">{selectedDiv.playerInviteCode}</code>
-                  <button
-                    onClick={() => copyCode(selectedDiv.playerInviteCode!)}
-                    className="p-1 rounded-md hover:bg-zinc-800 transition-colors shrink-0"
-                  >
-                    {copiedCode === selectedDiv.playerInviteCode
-                      ? <Check className="w-3 h-3 text-green-400" />
-                      : <Copy className="w-3 h-3 text-zinc-500" />}
-                  </button>
-                  {selectedDiv.playerCodeMaxUses && (
-                    <span className="text-[9px] text-zinc-600 shrink-0">
-                      {selectedDiv.playerCodeUseCount || 0}/{selectedDiv.playerCodeMaxUses}
-                    </span>
-                  )}
                 </div>
               )}
-              {selectedDiv.coachInviteCode && (
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold shrink-0">Coach</span>
-                  <code className="text-xs font-mono text-zinc-300 truncate">{selectedDiv.coachInviteCode}</code>
-                  <button
-                    onClick={() => copyCode(selectedDiv.coachInviteCode!)}
-                    className="p-1 rounded-md hover:bg-zinc-800 transition-colors shrink-0"
-                  >
-                    {copiedCode === selectedDiv.coachInviteCode
-                      ? <Check className="w-3 h-3 text-green-400" />
-                      : <Copy className="w-3 h-3 text-zinc-500" />}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+            </motion.div>
 
-          {/* Player Roster -- clickable accordion rows */}
-          <div className="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-5">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h4 className="text-sm font-black text-white uppercase tracking-tight">{selectedDiv.name} Roster</h4>
-                <p className="text-[10px] text-zinc-500">
-                  {loadingPlayers ? 'Loading...' : `${players.length} player${players.length !== 1 ? 's' : ''}`}
-                </p>
-              </div>
-            </div>
-
-            {loadingPlayers ? (
-              <div className="flex justify-center py-6">
-                <Loader2 className="w-5 h-5 text-zinc-500 animate-spin" />
-              </div>
-            ) : players.length === 0 ? (
-              <div className="py-6 text-center">
-                <p className="text-sm text-zinc-500">No players assigned to this division</p>
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                {players.map((player) => {
-                  const isExpanded = expandedPlayerId === player.id;
-                  const otherDivs = allDivisions.filter(d => d.id !== selectedDiv?.id);
-                  return (
-                    <div key={player.id}>
-                      <button
-                        onClick={() => setExpandedPlayerId(isExpanded ? null : player.id)}
-                        className={`w-full flex items-center gap-3 px-4 py-3 bg-zinc-900 border rounded-xl transition-colors text-left ${
-                          isExpanded ? 'border-yellow-500/30 bg-zinc-900/80' : 'border-zinc-800 hover:border-zinc-700'
-                        }`}
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-xs font-bold text-yellow-500">
-                          {player.number || '--'}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-white truncate">{player.name}</p>
-                          <p className="text-[10px] text-zinc-500 uppercase tracking-widest">{player.position || 'Unset'}</p>
-                        </div>
-                        {isExpanded
-                          ? <ChevronDown className="w-4 h-4 text-yellow-500" />
-                          : <ChevronRight className="w-4 h-4 text-zinc-600" />}
-                      </button>
-
-                      {/* Accordion -- reassign to another division */}
-                      {isExpanded && (
-                        <div className="ml-11 mt-1 mb-2 p-3 bg-zinc-800/50 border border-zinc-700/50 rounded-xl space-y-2">
-                          <div className="flex items-center gap-2 text-[10px] text-zinc-400">
-                            <ArrowRightLeft className="w-3.5 h-3.5" />
-                            <span className="font-bold uppercase tracking-widest">Move to another division</span>
-                          </div>
-                          {otherDivs.length === 0 ? (
-                            <p className="text-[10px] text-zinc-500">No other divisions available</p>
-                          ) : (
-                            <div className="flex flex-wrap gap-2">
-                              {otherDivs.map(d => (
-                                <button
-                                  key={d.id}
-                                  onClick={() => reassignPlayer(player.id, d.id)}
-                                  disabled={reassigning}
-                                  className="px-3 py-1.5 bg-zinc-700 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-500 hover:text-zinc-950 transition-all disabled:opacity-50"
-                                >
-                                  {d.name}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+            {/* ─── Invite Codes — Hero Section ─── */}
+            {(selectedDiv.playerInviteCode || selectedDiv.coachInviteCode) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {selectedDiv.playerInviteCode && (
+                  <InviteCodeCard
+                    label="Player Invite"
+                    icon={UserPlus}
+                    code={selectedDiv.playerInviteCode}
+                    maxUses={selectedDiv.playerCodeMaxUses}
+                    useCount={selectedDiv.playerCodeUseCount}
+                    delay={0.08}
+                  />
+                )}
+                {selectedDiv.coachInviteCode && (
+                  <InviteCodeCard
+                    label="Coach Invite"
+                    icon={Shield}
+                    code={selectedDiv.coachInviteCode}
+                    delay={0.16}
+                  />
+                )}
               </div>
             )}
-          </div>
-        </div>
-      )}
+
+            {/* ─── Roster Section ─── */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.2 }}
+              className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 sm:p-5"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h4 className="text-sm font-black text-white uppercase italic tracking-tighter">
+                    {selectedDiv.name} Roster
+                  </h4>
+                  <p className="text-[10px] text-zinc-500 mt-0.5">
+                    {loadingPlayers ? 'Loading...' : `${players.length} player${players.length !== 1 ? 's' : ''}`}
+                  </p>
+                </div>
+              </div>
+
+              {loadingPlayers ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="w-5 h-5 text-zinc-500 animate-spin" />
+                </div>
+              ) : players.length === 0 ? (
+                <div className="py-8 text-center space-y-3">
+                  <div className="mx-auto w-14 h-14 rounded-2xl bg-zinc-800/60 flex items-center justify-center">
+                    <Users className="w-7 h-7 text-zinc-700" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-400">No players yet</p>
+                    <p className="text-xs text-zinc-600 mt-1 max-w-[220px] mx-auto leading-relaxed">
+                      Share your invite code to start building your roster
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {players.map((player, idx) => {
+                    const isExpanded = expandedPlayerId === player.id;
+                    const otherDivs = allDivisions.filter(d => d.id !== selectedDiv?.id);
+                    return (
+                      <motion.div
+                        key={player.id}
+                        initial={{ opacity: 0, x: -8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.25, delay: idx * 0.04 }}
+                      >
+                        <button
+                          onClick={() => setExpandedPlayerId(isExpanded ? null : player.id)}
+                          className={`w-full flex items-center gap-3 px-4 py-3 bg-zinc-900/60 border rounded-xl transition-all text-left ${
+                            isExpanded ? 'border-yellow-500/30 bg-zinc-900/80' : 'border-zinc-800/50 hover:border-zinc-700'
+                          }`}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-zinc-800/80 flex items-center justify-center">
+                            <Hash className="w-3 h-3 text-zinc-600 absolute" />
+                            <span className="text-xs font-bold text-yellow-500">{player.number || '--'}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-white truncate">{player.name}</p>
+                            <p className="text-[10px] text-zinc-500 uppercase tracking-widest">{player.position || 'Unset'}</p>
+                          </div>
+                          {isExpanded
+                            ? <ChevronDown className="w-4 h-4 text-yellow-500" />
+                            : <ChevronRight className="w-4 h-4 text-zinc-600" />}
+                        </button>
+
+                        {/* Accordion -- reassign to another division */}
+                        <AnimatePresence>
+                          {isExpanded && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="overflow-hidden"
+                            >
+                              <div className="ml-11 mt-1 mb-2 p-3 bg-zinc-800/40 border border-zinc-800/50 rounded-xl space-y-2">
+                                <div className="flex items-center gap-2 text-[10px] text-zinc-400">
+                                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                                  <span className="font-bold uppercase tracking-widest">Move to another division</span>
+                                </div>
+                                {otherDivs.length === 0 ? (
+                                  <p className="text-[10px] text-zinc-500">No other divisions available</p>
+                                ) : (
+                                  <div className="flex flex-wrap gap-2">
+                                    {otherDivs.map(d => (
+                                      <button
+                                        key={d.id}
+                                        onClick={() => reassignPlayer(player.id, d.id)}
+                                        disabled={reassigning}
+                                        className="px-3 py-1.5 bg-zinc-700/60 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-500 hover:text-zinc-950 transition-all disabled:opacity-50"
+                                      >
+                                        {d.name}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
