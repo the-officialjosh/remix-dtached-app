@@ -3,6 +3,7 @@ package com.dtached.dtached.controller;
 import com.dtached.dtached.service.EventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -44,21 +45,25 @@ public class EventController {
     // ========== ADMIN: EVENTS ==========
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getAllEvents() {
         return ResponseEntity.ok(eventService.getAllEvents());
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createEvent(@RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(eventService.createEvent(body));
     }
 
     @PutMapping("/{eventId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateEvent(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(eventService.updateEvent(eventId, body));
     }
 
     @DeleteMapping("/{eventId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteEvent(@PathVariable Long eventId) {
         eventService.deleteEvent(eventId);
         return ResponseEntity.ok(Map.of("message", "Event deleted"));
@@ -67,11 +72,13 @@ public class EventController {
     // ========== ADMIN: DIVISIONS ==========
 
     @PostMapping("/{eventId}/divisions")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> addDivision(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(eventService.addDivision(eventId, body));
     }
 
     @DeleteMapping("/divisions/{divisionId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteDivision(@PathVariable Long divisionId) {
         eventService.deleteDivision(divisionId);
         return ResponseEntity.ok(Map.of("message", "Division deleted"));
@@ -80,17 +87,20 @@ public class EventController {
     // ========== ADMIN: PACKAGES ==========
 
     @PostMapping("/{eventId}/packages")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> addPackage(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(eventService.addPackage(eventId, body));
     }
 
     @DeleteMapping("/packages/{packageId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deletePackage(@PathVariable Long packageId) {
         eventService.deletePackage(packageId);
         return ResponseEntity.ok(Map.of("message", "Package deleted"));
     }
 
     @PutMapping("/packages/{packageId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updatePackage(@PathVariable Long packageId, @RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(eventService.updatePackage(packageId, body));
     }
@@ -98,11 +108,13 @@ public class EventController {
     // ========== ADMIN: FIELDS ==========
 
     @PostMapping("/{eventId}/fields")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> addField(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(eventService.addField(eventId, body));
     }
 
     @DeleteMapping("/fields/{fieldId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteField(@PathVariable Long fieldId) {
         eventService.deleteField(fieldId);
         return ResponseEntity.ok(Map.of("message", "Field deleted"));
@@ -115,7 +127,6 @@ public class EventController {
         try {
             return ResponseEntity.ok(eventService.registerTeam(eventId, auth.getName(), body));
         } catch (RuntimeException e) {
-            e.printStackTrace();
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
@@ -135,6 +146,7 @@ public class EventController {
     }
 
     @PutMapping("/registrations/{registrationId}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateRegistrationStatus(@PathVariable Long registrationId, @RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(eventService.updateRegistrationStatus(registrationId, (String) body.get("status")));
     }
@@ -151,6 +163,7 @@ public class EventController {
     }
 
     @PutMapping("/player-registrations/{regId}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updatePlayerRegStatus(@PathVariable Long regId, @RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(eventService.updatePlayerRegStatus(regId, (String) body.get("status")));
     }
