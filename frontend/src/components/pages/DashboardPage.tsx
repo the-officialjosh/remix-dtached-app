@@ -142,18 +142,18 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-8"
     >
-      {/* Email confirmation banner */}
+      {/* Email confirmation banner — compact on mobile, expanded on desktop */}
       {user && !user.emailConfirmed && (
-        <div className="flex items-center gap-4 px-6 py-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl">
-          <MailWarning className="w-6 h-6 text-amber-500 flex-shrink-0" />
-          <div className="flex-1">
-            <p className="text-sm font-bold text-amber-400">{t('dashboard.confirm_email')}</p>
-            <p className="text-xs text-zinc-400 mt-0.5">{t('dashboard.check_inbox')} <strong className="text-white">{user.email}</strong></p>
+        <div className="flex items-center gap-2 md:gap-4 px-3 py-2 md:px-6 md:py-4 bg-amber-500/10 border border-amber-500/30 rounded-xl md:rounded-2xl">
+          <MailWarning className="w-4 h-4 md:w-6 md:h-6 text-amber-500 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs md:text-sm font-bold text-amber-400 truncate">{t('dashboard.confirm_email')}</p>
+            <p className="hidden md:block text-xs text-zinc-400 mt-0.5">{t('dashboard.check_inbox')} <strong className="text-white">{user.email}</strong></p>
           </div>
           <button
             onClick={handleResend}
             disabled={resending || resent}
-            className="flex items-center gap-2 px-4 py-2 bg-amber-500/20 border border-amber-500/40 rounded-xl text-xs font-bold text-amber-400 hover:bg-amber-500/30 transition-all disabled:opacity-50"
+            className="flex items-center gap-1.5 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 bg-amber-500/20 border border-amber-500/40 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold text-amber-400 hover:bg-amber-500/30 transition-all disabled:opacity-50 shrink-0"
           >
             <Send className="w-3 h-3" />
             {resent ? t('dashboard.sent') : resending ? t('dashboard.sending') : t('dashboard.resend')}
@@ -161,17 +161,17 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
         </div>
       )}
 
-      {/* Tutorial banner — visible for new users (< 7 days) */}
+      {/* Tutorial banner — visible for new users (< 7 days), compact on mobile */}
       {showTutorialBanner && (
-        <div className="flex items-center gap-4 px-6 py-4 bg-cyan-500/10 border border-cyan-500/30 rounded-2xl">
-          <Sparkles className="w-6 h-6 text-cyan-400 flex-shrink-0" />
-          <div className="flex-1">
-            <p className="text-sm font-bold text-cyan-300">{t('dashboard.tutorial_banner_title')}</p>
-            <p className="text-xs text-zinc-400 mt-0.5">{t('dashboard.tutorial_banner_desc')}</p>
+        <div className="flex items-center gap-2 md:gap-4 px-3 py-2 md:px-6 md:py-4 bg-cyan-500/10 border border-cyan-500/30 rounded-xl md:rounded-2xl">
+          <Sparkles className="w-4 h-4 md:w-6 md:h-6 text-cyan-400 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs md:text-sm font-bold text-cyan-300 truncate">{t('dashboard.tutorial_banner_title')}</p>
+            <p className="hidden md:block text-xs text-zinc-400 mt-0.5">{t('dashboard.tutorial_banner_desc')}</p>
           </div>
           <button
             onClick={() => replayTour()}
-            className="flex items-center gap-2 px-4 py-2 bg-cyan-500/20 border border-cyan-500/40 rounded-xl text-xs font-bold text-cyan-300 hover:bg-cyan-500/30 transition-all whitespace-nowrap"
+            className="flex items-center gap-1.5 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 bg-cyan-500/20 border border-cyan-500/40 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold text-cyan-300 hover:bg-cyan-500/30 transition-all whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3 h-3" />
             {t('dashboard.tutorial_start')}
