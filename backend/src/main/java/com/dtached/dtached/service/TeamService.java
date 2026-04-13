@@ -2,6 +2,7 @@ package com.dtached.dtached.service;
 
 import com.dtached.dtached.dto.PlayerDTO;
 import com.dtached.dtached.dto.TeamDTO;
+import com.dtached.dtached.dto.request.UpdateTeamRequest;
 import com.dtached.dtached.mapper.TeamMapper;
 import com.dtached.dtached.model.Team;
 import com.dtached.dtached.model.TeamStaff;
@@ -47,29 +48,29 @@ public class TeamService {
 
     @CacheEvict(value = "teams", allEntries = true)
     @Transactional
-    public TeamDTO updateMyTeam(String email, java.util.Map<String, Object> body) {
+    public TeamDTO updateMyTeam(String email, UpdateTeamRequest request) {
         Team team = getManagedTeam(email);
 
-        if (body.containsKey("name") && body.get("name") instanceof String name && !name.isBlank()) {
-            team.setName(name.trim());
+        if (request.getName() != null && !request.getName().isBlank()) {
+            team.setName(request.getName().trim());
         }
-        if (body.containsKey("bio")) {
-            team.setBio(body.get("bio") instanceof String bio && !bio.isBlank() ? bio.trim() : null);
+        if (request.getBio() != null) {
+            team.setBio(!request.getBio().isBlank() ? request.getBio().trim() : null);
         }
-        if (body.containsKey("city")) {
-            team.setCity(body.get("city") instanceof String city && !city.isBlank() ? city.trim() : null);
+        if (request.getCity() != null) {
+            team.setCity(!request.getCity().isBlank() ? request.getCity().trim() : null);
         }
-        if (body.containsKey("provinceState")) {
-            team.setProvinceState(body.get("provinceState") instanceof String province && !province.isBlank() ? province.trim() : null);
+        if (request.getProvinceState() != null) {
+            team.setProvinceState(!request.getProvinceState().isBlank() ? request.getProvinceState().trim() : null);
         }
-        if (body.containsKey("logoUrl")) {
+        if (request.getLogoUrl() != null) {
             // Delete old logo from bucket if it was a bucket file
             String oldLogo = team.getLogoUrl();
             if (oldLogo != null && oldLogo.contains("/api/files/")) {
                 String key = oldLogo.substring(oldLogo.indexOf("/api/files/") + "/api/files/".length());
                 storageService.deleteFile(key);
             }
-            team.setLogoUrl(body.get("logoUrl") instanceof String logo && !logo.isBlank() ? logo : null);
+            team.setLogoUrl(!request.getLogoUrl().isBlank() ? request.getLogoUrl() : null);
         }
 
         return teamMapper.toDTO(teamRepository.save(team));

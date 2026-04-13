@@ -1,10 +1,12 @@
 package com.dtached.dtached.controller;
 
+import com.dtached.dtached.dto.request.*;
 import com.dtached.dtached.model.*;
 import com.dtached.dtached.model.enums.AccountType;
 import com.dtached.dtached.model.enums.TeamStaffRole;
 import com.dtached.dtached.repository.*;
 import com.dtached.dtached.service.MembershipService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -28,11 +30,10 @@ public class MembershipController {
     // ─── Account Type ───────────────────────────────────────────
 
     @PostMapping("/me/account-type")
-    public ResponseEntity<?> setAccountType(Authentication auth, @RequestBody Map<String, String> body) {
+    public ResponseEntity<?> setAccountType(Authentication auth, @Valid @RequestBody SetAccountTypeRequest request) {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        String type = body.get("accountType");
-        AccountType accountType = AccountType.valueOf(type.toUpperCase());
+        AccountType accountType = AccountType.valueOf(request.getAccountType().toUpperCase());
         membershipService.setAccountType(user.getId(), accountType);
         return ResponseEntity.ok(Map.of("message", "Account type set to " + accountType, "accountType", accountType.name()));
     }
@@ -54,15 +55,11 @@ public class MembershipController {
     // ─── Player Membership ──────────────────────────────────────
 
     @PostMapping("/membership/player/join")
-    public ResponseEntity<?> joinAsPlayer(Authentication auth, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> joinAsPlayer(Authentication auth, @Valid @RequestBody JoinTeamPlayerRequest request) {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Long teamId = Long.valueOf(body.get("teamId").toString());
-        @SuppressWarnings("unchecked")
-        List<Long> divisionIds = body.containsKey("divisionIds")
-                ? ((List<Number>) body.get("divisionIds")).stream().map(Number::longValue).toList()
-                : List.of();
-        Player player = membershipService.joinTeamAsPlayer(user.getId(), teamId, divisionIds);
+        List<Long> divisionIds = request.getDivisionIds() != null ? request.getDivisionIds() : List.of();
+        Player player = membershipService.joinTeamAsPlayer(user.getId(), request.getTeamId(), divisionIds);
         return ResponseEntity.ok(Map.of("playerId", player.getId(), "membershipStatus", player.getMembershipStatus()));
     }
 
@@ -85,16 +82,13 @@ public class MembershipController {
     // ─── Coach Membership ───────────────────────────────────────
 
     @PostMapping("/membership/coach/join")
-    public ResponseEntity<?> joinAsCoach(Authentication auth, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> joinAsCoach(Authentication auth, @Valid @RequestBody JoinTeamCoachRequest request) {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Long teamId = Long.valueOf(body.get("teamId").toString());
-        TeamStaffRole role = TeamStaffRole.valueOf(body.getOrDefault("role", "ASSISTANT_COACH").toString());
-        @SuppressWarnings("unchecked")
-        List<Long> divisionIds = body.containsKey("divisionIds")
-                ? ((List<Number>) body.get("divisionIds")).stream().map(Number::longValue).toList()
-                : List.of();
-        TeamStaff staff = membershipService.joinTeamAsCoach(user.getId(), teamId, role, divisionIds);
+        TeamStaffRole role = TeamStaffRole.valueOf(
+                request.getRole() != null ? request.getRole() : "ASSISTANT_COACH");
+        List<Long> divisionIds = request.getDivisionIds() != null ? request.getDivisionIds() : List.of();
+        TeamStaff staff = membershipService.joinTeamAsCoach(user.getId(), request.getTeamId(), role, divisionIds);
         return ResponseEntity.ok(Map.of("teamStaffId", staff.getId(), "status", staff.getStatus()));
     }
 
@@ -117,14 +111,10 @@ public class MembershipController {
     public ResponseEntity<?> createDivision(
             Authentication auth,
             @PathVariable Long teamId,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody CreateDivisionRequest request
     ) {
-        String name = body.get("name");
-        String nameFr = body.get("nameFr");
-        if (name == null || name.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Division name is required"));
-        }
-        TeamDivision div = membershipService.createDivision(teamId, name.trim(), nameFr != null ? nameFr.trim() : null);
+        String nameFr = request.getNameFr() != null ? request.getNameFr().trim() : null;
+        TeamDivision div = membershipService.createDivision(teamId, request.getName().trim(), nameFr);
         return ResponseEntity.ok(Map.of(
                 "id", div.getId(),
                 "name", div.getName(),
@@ -156,15 +146,12 @@ public class MembershipController {
         return ResponseEntity.ok(membershipService.getManagedDivisions(user.getId(), staff.getId()));
     }
 
-    @SuppressWarnings("unchecked")
     @PutMapping("/coach/managed-divisions")
-    public ResponseEntity<?> updateManagedDivisions(Authentication auth, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> updateManagedDivisions(Authentication auth, @Valid @RequestBody UpdateManagedDivisionsRequest request) {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Long teamId = Long.valueOf(body.get("teamId").toString());
-        List<Long> divisionIds = ((List<Number>) body.getOrDefault("divisionIds", List.of()))
-                .stream().map(Number::longValue).toList();
-        var staff = teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
+        List<Long> divisionIds = request.getDivisionIds() != null ? request.getDivisionIds() : List.of();
+        var staff = teamStaffRepository.findByUserIdAndTeamId(user.getId(), request.getTeamId())
                 .orElseThrow(() -> new RuntimeException("Not staff on this team"));
         var updated = membershipService.updateManagedDivisions(user.getId(), staff.getId(), divisionIds);
         return ResponseEntity.ok(updated.stream()
@@ -182,17 +169,15 @@ public class MembershipController {
         return ResponseEntity.ok(membershipService.getCoachesForDivision(divisionId));
     }
 
-    @SuppressWarnings("unchecked")
     @PutMapping("/staff/{staffId}/managed-divisions")
     public ResponseEntity<?> updateStaffManagedDivisions(
             Authentication auth,
             @PathVariable Long staffId,
-            @RequestBody Map<String, Object> body
+            @Valid @RequestBody UpdateStaffDivisionsRequest request
     ) {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        List<Long> divisionIds = ((List<Number>) body.getOrDefault("divisionIds", List.of()))
-                .stream().map(Number::longValue).toList();
+        List<Long> divisionIds = request.getDivisionIds() != null ? request.getDivisionIds() : List.of();
         membershipService.updateManagedDivisions(user.getId(), staffId, divisionIds);
         return ResponseEntity.ok(Map.of("message", "Staff divisions updated"));
     }
@@ -210,13 +195,11 @@ public class MembershipController {
     public ResponseEntity<?> reassignPlayerDivision(
             Authentication auth,
             @PathVariable Long playerId,
-            @RequestBody Map<String, Long> body
+            @Valid @RequestBody ReassignPlayerDivisionRequest request
     ) {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Long divisionId = body.get("divisionId");
-        if (divisionId == null) throw new IllegalArgumentException("divisionId is required");
-        membershipService.reassignPlayerDivision(playerId, divisionId, user.getId());
+        membershipService.reassignPlayerDivision(playerId, request.getDivisionId(), user.getId());
         return ResponseEntity.ok(Map.of("message", "Player reassigned to division"));
     }
 

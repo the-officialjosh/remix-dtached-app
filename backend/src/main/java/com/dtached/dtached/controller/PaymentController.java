@@ -1,11 +1,13 @@
 package com.dtached.dtached.controller;
 
+import com.dtached.dtached.dto.request.*;
 import com.dtached.dtached.model.Payment;
 import com.dtached.dtached.model.PricingTier;
 import com.dtached.dtached.service.PaymentFulfillmentService;
 import com.dtached.dtached.service.PaymentQueryService;
 import com.dtached.dtached.service.PaymentService;
 import com.stripe.exception.StripeException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -61,14 +63,11 @@ public class PaymentController {
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<Map<String, String>> checkoutPlayerCardByCoach(
             Authentication auth,
-            @RequestBody Map<String, Long> body
+            @Valid @RequestBody PlayerCardCoachCheckoutRequest request
     ) {
-        Long playerId = body.get("playerId");
-        if (playerId == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "playerId is required"));
-        }
         try {
-            Map<String, String> result = paymentService.createPlayerCardCheckoutByCoach(auth.getName(), playerId);
+            Map<String, String> result = paymentService.createPlayerCardCheckoutByCoach(
+                    auth.getName(), request.getPlayerId());
             return ResponseEntity.ok(result);
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
@@ -89,18 +88,11 @@ public class PaymentController {
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<Map<String, String>> checkoutTeamEntry(
             Authentication auth,
-            @RequestBody Map<String, Object> body
+            @Valid @RequestBody TeamEntryCheckoutRequest request
     ) {
-        Long teamId = body.get("teamId") != null ? ((Number) body.get("teamId")).longValue() : null;
-        if (teamId == null) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", "teamId is required"));
-        }
-        Long eventRegistrationId = body.get("eventRegistrationId") != null
-                ? ((Number) body.get("eventRegistrationId")).longValue() : null;
         try {
             Map<String, String> result = paymentService.createTeamEntryCheckout(
-                    auth.getName(), teamId, eventRegistrationId);
+                    auth.getName(), request.getTeamId(), request.getEventRegistrationId());
             return ResponseEntity.ok(result);
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
@@ -118,17 +110,11 @@ public class PaymentController {
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<Map<String, String>> checkoutPackageUpgrade(
             Authentication auth,
-            @RequestBody Map<String, Object> body
+            @Valid @RequestBody PackageUpgradeCheckoutRequest request
     ) {
-        Long teamId = body.get("teamId") != null ? ((Number) body.get("teamId")).longValue() : null;
-        Long eventRegistrationId = body.get("eventRegistrationId") != null ? ((Number) body.get("eventRegistrationId")).longValue() : null;
-        Long newPackageId = body.get("newPackageId") != null ? ((Number) body.get("newPackageId")).longValue() : null;
-        if (teamId == null || eventRegistrationId == null || newPackageId == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "teamId, eventRegistrationId, and newPackageId are required"));
-        }
         try {
             Map<String, String> result = paymentService.createPackageUpgradeCheckout(
-                    auth.getName(), teamId, eventRegistrationId, newPackageId);
+                    auth.getName(), request.getTeamId(), request.getEventRegistrationId(), request.getNewPackageId());
             return ResponseEntity.ok(result);
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", "Payment service error: " + e.getMessage()));
@@ -144,14 +130,11 @@ public class PaymentController {
     @PreAuthorize("hasRole('PLAYER')")
     public ResponseEntity<Map<String, String>> checkoutPlayerEvent(
             Authentication auth,
-            @RequestBody Map<String, Long> body
+            @Valid @RequestBody PlayerEventCheckoutRequest request
     ) {
-        Long eventRegistrationId = body.get("eventRegistrationId");
-        if (eventRegistrationId == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "eventRegistrationId is required"));
-        }
         try {
-            Map<String, String> result = paymentService.createPlayerEventCheckout(auth.getName(), eventRegistrationId);
+            Map<String, String> result = paymentService.createPlayerEventCheckout(
+                    auth.getName(), request.getEventRegistrationId());
             return ResponseEntity.ok(result);
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
@@ -168,17 +151,19 @@ public class PaymentController {
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<Map<String, String>> checkoutCoachBulk(
             Authentication auth,
-            @RequestBody Map<String, Object> body
+            @Valid @RequestBody BulkCheckoutRequest request
     ) {
         try {
-            @SuppressWarnings("unchecked")
-            List<Number> rawPlayerIds = (List<Number>) body.get("playerCardPlayerIds");
-            List<Long> playerCardPlayerIds = rawPlayerIds != null
-                    ? rawPlayerIds.stream().map(Number::longValue).toList()
-                    : List.of();
+            List<Long> playerCardPlayerIds = request.getPlayerCardPlayerIds() != null
+                    ? request.getPlayerCardPlayerIds() : List.of();
 
-            @SuppressWarnings("unchecked")
-            List<Map<String, Object>> eventEntries = (List<Map<String, Object>>) body.get("eventEntries");
+            // Convert DTO event entries to the Map format the service expects
+            List<Map<String, Object>> eventEntries = null;
+            if (request.getEventEntries() != null) {
+                eventEntries = request.getEventEntries().stream()
+                        .map(e -> Map.<String, Object>of("eventRegistrationId", e.getEventRegistrationId()))
+                        .toList();
+            }
 
             Map<String, String> result = paymentService.createBulkCoachCheckout(
                     auth.getName(), playerCardPlayerIds, eventEntries);
@@ -246,13 +231,10 @@ public class PaymentController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> refundPayment(
             @PathVariable Long paymentId,
-            @RequestBody(required = false) Map<String, Object> body,
+            @RequestBody(required = false) RefundRequest request,
             Authentication auth) {
         try {
-            Long amountCents = null;
-            if (body != null && body.get("amountCents") != null) {
-                amountCents = ((Number) body.get("amountCents")).longValue();
-            }
+            Long amountCents = request != null ? request.getAmountCents() : null;
             Map<String, String> result = paymentService.refundPayment(paymentId, auth.getName(), amountCents);
             return ResponseEntity.ok(result);
         } catch (StripeException e) {
