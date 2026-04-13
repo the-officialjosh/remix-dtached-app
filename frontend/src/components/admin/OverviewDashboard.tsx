@@ -7,7 +7,7 @@ import {
   DollarSign, ClipboardList, ChevronRight
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { timeAgo } from '../../lib/timeAgo';
 import { formatRole, roleColor } from '../../lib/utils';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
@@ -47,10 +47,9 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/admin/recent-activity`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : []).then(setRecentActivity).catch(() => console.warn('Failed to load recent activity'));
-    fetch(`${API}/admin/coach-applications`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
+    api.admin.recentActivity()
+      .then(setRecentActivity).catch(() => console.warn('Failed to load recent activity'));
+    api.admin.getCoachApplications()
       .then((apps: CoachApp[]) => setPendingApps((apps || []).filter(a => a.status === 'APPLIED').slice(0, 5)))
       .catch(() => console.warn('Failed to load coach applications'));
   }, [token]);

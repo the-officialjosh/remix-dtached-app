@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { API_URL } from './api';
 import { api, setRefreshHandler } from './apiService';
 import { storage } from './storage';
 
@@ -142,15 +141,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.status === 401 || res.status === 403) {
-        logout();
-        throw new Error('Token expired');
-      }
-      if (!res.ok) throw new Error('Failed to load user');
-      const data = await res.json();
+      const data = await api.auth.me();
       setUser(parseUser(data));
-    } catch (err) {
+    } catch (e) {
+      if ((e as any).status === 401 || (e as any).status === 403) {
+        logout();
+        return;
+      }
       logout();
     }
   }, [token, logout]);
@@ -172,128 +169,84 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token, silentRefresh]);
 
   const login = async (email: string, password: string) => {
-    const res = await fetch(`${API_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.toLowerCase().trim(), password }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Login failed' }));
-      if (res.status === 429) {
-        throw new Error(err.message || 'Too many attempts. Please wait and try again.');
+    try {
+      const data = await api.auth.login({ email: email.toLowerCase().trim(), password }) as unknown as RawAuthResponse;
+      storage.setToken(data.token!);
+      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
+      setToken(data.token!);
+      setUser(parseUser(data));
+    } catch (e) {
+      if ((e as any).status === 429) {
+        throw new Error((e as any).data?.message || 'Too many attempts. Please wait and try again.');
       }
-      throw new Error(err.message || 'Invalid email or password');
+      throw new Error((e as any).data?.message || 'Invalid email or password');
     }
-
-    const data = await res.json();
-    storage.setToken(data.token);
-    if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
-    setToken(data.token);
-    setUser(parseUser(data));
   };
 
   const register = async (regData: RegisterData) => {
-    const res = await fetch(`${API_URL}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    try {
+      const data = await api.auth.register({
         email: regData.email.toLowerCase().trim(),
         password: regData.password,
         firstName: regData.firstName.trim(),
         lastName: regData.lastName.trim(),
-      }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Registration failed' }));
-      if (res.status === 429) {
-        throw new Error(err.message || 'Too many attempts. Please wait and try again.');
+      });
+      storage.setToken(data.token);
+      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
+      setToken(data.token);
+      setUser(parseUser(data as RawAuthResponse));
+    } catch (e) {
+      if ((e as any).status === 429) {
+        throw new Error((e as any).data?.message || 'Too many attempts. Please wait and try again.');
       }
-      throw new Error(err.message || 'Registration failed');
+      throw new Error((e as any).data?.message || 'Registration failed');
     }
-
-    const data = await res.json();
-    storage.setToken(data.token);
-    if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
-    setToken(data.token);
-    setUser(parseUser(data));
   };
 
   const selectRole = async (role: string) => {
     if (!token) throw new Error('Not authenticated');
 
-    const res = await fetch(`${API_URL}/auth/select-role`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ role }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Role selection failed' }));
-      throw new Error(err.message || 'Role selection failed');
+    try {
+      const data = await api.auth.selectRole({ role });
+      // Update token with new role
+      if (data.token) {
+        storage.setToken(data.token);
+        setToken(data.token);
+      }
+      setUser(parseUser(data as RawAuthResponse));
+    } catch (e) {
+      throw new Error((e as any).data?.message || 'Role selection failed');
     }
-
-    const data = await res.json();
-    // Update token with new role
-    if (data.token) {
-      storage.setToken(data.token);
-      setToken(data.token);
-    }
-    setUser(parseUser(data));
   };
 
   const forceResetPassword = async (newPassword: string) => {
     if (!token) throw new Error('Not authenticated');
 
-    const res = await fetch(`${API_URL}/auth/force-reset-password`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ newPassword }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Password reset failed' }));
-      throw new Error(err.message || 'Password reset failed');
+    try {
+      const data = await api.auth.forceResetPassword({ newPassword });
+      if (data.token) {
+        storage.setToken(data.token);
+        setToken(data.token);
+      }
+      setUser(parseUser(data as RawAuthResponse));
+    } catch (e) {
+      throw new Error((e as any).data?.message || 'Password reset failed');
     }
-
-    const data = await res.json();
-    if (data.token) {
-      storage.setToken(data.token);
-      setToken(data.token);
-    }
-    setUser(parseUser(data));
   };
 
   const changePassword = async (currentPassword: string, newPassword: string) => {
     if (!token) throw new Error('Not authenticated');
 
-    const res = await fetch(`${API_URL}/auth/change-password`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ currentPassword, newPassword }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Password change failed' }));
-      throw new Error(err.message || 'Password change failed');
+    try {
+      const data = await api.auth.changePassword({ currentPassword, newPassword });
+      if (data.token) {
+        storage.setToken(data.token);
+        setToken(data.token);
+      }
+      setUser(parseUser(data as RawAuthResponse));
+    } catch (e) {
+      throw new Error((e as any).data?.message || 'Password change failed');
     }
-
-    const data = await res.json();
-    if (data.token) {
-      storage.setToken(data.token);
-      setToken(data.token);
-    }
-    setUser(parseUser(data));
   };
 
   const socialLogin = async (provider: 'google') => {
@@ -375,14 +328,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const resendConfirmation = async () => {
     if (!token) throw new Error('Not authenticated');
 
-    const res = await fetch(`${API_URL}/auth/resend-confirmation`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Failed to resend' }));
-      throw new Error(err.message || 'Failed to resend confirmation');
+    try {
+      await api.auth.resendConfirmationAuthed();
+    } catch (e) {
+      throw new Error((e as any).data?.message || 'Failed to resend confirmation');
     }
   };
 
@@ -390,21 +339,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const impersonate = async (userId: number) => {
     if (!token) throw new Error('Not authenticated');
-    const res = await fetch(`${API_URL}/admin/users/${userId}/impersonate`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Impersonation failed' }));
-      throw new Error(err.message || 'Impersonation failed');
+    try {
+      const data = await api.admin.impersonateUser(userId);
+      // Save admin's original token so we can return later
+      storage.setAdminToken(token!);
+      storage.setToken(data.token);
+      storage.remove('dtached_refresh_token');
+      setToken(data.token);
+      // refreshUser will load the impersonated user's profile
+    } catch (e) {
+      throw new Error((e as any).data?.message || 'Impersonation failed');
     }
-    const data = await res.json();
-    // Save admin's original token so we can return later
-    storage.setAdminToken(token!);
-    storage.setToken(data.token);
-    storage.remove('dtached_refresh_token');
-    setToken(data.token);
-    // refreshUser will load the impersonated user's profile
   };
 
   const exitImpersonation = () => {

@@ -1,7 +1,8 @@
 import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { Edit3, Save, Shield, AlertTriangle, Users, Trash2, ArrowRightLeft } from 'lucide-react';
-import { API_URL as API, uploadImage } from '../../../lib/api';
+import { uploadImage } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { formatStaffRole } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -38,12 +39,9 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
     if (!token) return;
     setActionLoading(staffId); setActionError('');
     try {
-      const res = await fetch(`${API}/my/team/staff/${staffId}/role`, {
-        method: 'PUT', headers: authHeaders, body: JSON.stringify({ role: newRole }),
-      });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionError(d.message || 'Failed to change role'); return; }
+      await api.coach.updateStaffRole(staffId, { role: newRole });
       onUpdate();
-    } catch { setActionError('Failed to change role'); }
+    } catch (err: unknown) { setActionError(err instanceof Error ? err.message : 'Failed to change role'); }
     finally { setActionLoading(null); }
   };
 
@@ -51,11 +49,10 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
     if (!token) return;
     setActionLoading(staffId); setActionError('');
     try {
-      const res = await fetch(`${API}/my/team/staff/${staffId}`, { method: 'DELETE', headers: authHeaders });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionError(d.message || 'Failed to remove staff'); return; }
+      await api.coach.removeStaff(staffId);
       setConfirmRemove(null);
       onUpdate();
-    } catch { setActionError('Failed to remove staff'); }
+    } catch (err: unknown) { setActionError(err instanceof Error ? err.message : 'Failed to remove staff'); }
     finally { setActionLoading(null); }
   };
 
@@ -63,11 +60,10 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
     if (!token) return;
     setActionLoading(staffId); setActionError('');
     try {
-      const res = await fetch(`${API}/my/team/staff/${staffId}/promote-head-coach`, { method: 'PUT', headers: authHeaders });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionError(d.message || 'Failed to transfer leadership'); return; }
+      await api.coach.promoteHeadCoach(staffId);
       setConfirmTransfer(null);
       onUpdate();
-    } catch { setActionError('Failed to transfer leadership'); }
+    } catch (err: unknown) { setActionError(err instanceof Error ? err.message : 'Failed to transfer leadership'); }
     finally { setActionLoading(null); }
   };
 
@@ -101,19 +97,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
     setSaving(true);
     setSaveMessage('');
     try {
-      const res = await fetch(`${API}/my/team`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(profileForm),
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Failed to update team profile');
-      }
+      await api.coach.updateTeam(profileForm);
 
       setEditing(false);
       setSaveMessage('Team profile updated.');

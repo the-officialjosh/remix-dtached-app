@@ -1,7 +1,7 @@
 import type { Team, FreeAgent } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { API_URL as API } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 
@@ -28,14 +28,10 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
       const params = new URLSearchParams();
       if (searchParams.position) params.set('position', searchParams.position.trim().toUpperCase());
       if (!searchParams.verifiedOnly) params.set('includeUnverified', 'true');
-      const query = params.toString() ? `?${params.toString()}` : '';
-      const res = await fetch(`${API}/players/free-agents${query}`);
-      if (!res.ok) {
-        setAgents([]);
-        return;
-      }
-
-      const allAgents = await res.json();
+      const apiParams: { position?: string; all?: boolean } = {};
+      if (searchParams.position) apiParams.position = searchParams.position.trim().toUpperCase();
+      if (!searchParams.verifiedOnly) apiParams.all = true;
+      const allAgents = await api.players.getFreeAgents(apiParams);
       const filteredAgents = allAgents.filter((agent: FreeAgent) => {
         if (searchParams.city) {
           const agentCity = (agent.city || '').toLowerCase();
@@ -63,19 +59,11 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
 
   const sendInterest = async (playerId: number) => {
     if (!token || !team?.id) return;
-
-    const res = await fetch(`${API}/interests/team/${team.id}/player/${playerId}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (res.ok) {
+    try {
+      await api.matching.teamInterestInPlayer(team.id, playerId);
       setInterestSent((prev) => new Set(prev).add(playerId));
       setConfirmInterestId(null);
-    }
+    } catch { /* ignore */ }
   };
 
   if (!team) return null;

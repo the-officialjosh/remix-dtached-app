@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { timeAgo } from '../../lib/timeAgo';
 import { formatRole, roleColor } from '../../lib/utils';
 import type { Game, Player, Team } from '../../types';
@@ -86,35 +86,33 @@ export default function StaffDashboard() {
     { action: t('staff.perm.delete_resources'), allowed: false },
   ];
 
-  const headers = { Authorization: `Bearer ${token}` };
-
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/staff/dashboard`, { headers }).then(r => r.ok ? r.json() : null).then(setStats).catch((err) => { console.warn('Failed to load staff dashboard:', err.message); });
-    fetch(`${API}/staff/coach-applications`, { headers }).then(r => r.ok ? r.json() : []).then(setCoachApps).catch((err) => { console.warn('Failed to load coach applications:', err.message); });
-    fetch(`${API}/staff/recent-activity`, { headers }).then(r => r.ok ? r.json() : []).then(setRecentActivity).catch((err) => { console.warn('Failed to load recent activity:', err.message); });
+    api.staff.getDashboard().then(setStats).catch((err) => { console.warn('Failed to load staff dashboard:', err.message); });
+    api.staff.getCoachApplications().then(setCoachApps).catch((err) => { console.warn('Failed to load coach applications:', err.message); });
+    api.staff.getRecentActivity().then(setRecentActivity).catch((err) => { console.warn('Failed to load recent activity:', err.message); });
   }, [token]);
 
   useEffect(() => {
     if (!token) return;
     if (tab === 'players' && players.length === 0) {
-      fetch(`${API}/staff/players`, { headers }).then(r => r.ok ? r.json() : []).then(setPlayers).catch((err) => { console.warn('Failed to load players:', err.message); });
+      api.staff.getPlayers().then(setPlayers).catch((err) => { console.warn('Failed to load players:', err.message); });
     }
     if (tab === 'teams' && teams.length === 0) {
-      fetch(`${API}/staff/teams`, { headers }).then(r => r.ok ? r.json() : []).then(setTeams).catch((err) => { console.warn('Failed to load teams:', err.message); });
+      api.staff.getTeams().then(setTeams).catch((err) => { console.warn('Failed to load teams:', err.message); });
     }
     if (tab === 'games' && games.length === 0) {
-      fetch(`${API}/staff/games`, { headers }).then(r => r.ok ? r.json() : []).then(setGames).catch((err) => { console.warn('Failed to load games:', err.message); });
+      api.staff.getGames().then(setGames).catch((err) => { console.warn('Failed to load games:', err.message); });
     }
   }, [tab, token]);
 
   const verifyPlayer = async (id: number) => {
-    const res = await fetch(`${API}/staff/players/${id}/verify`, { method: 'PUT', headers });
-    if (res.ok) {
+    try {
+      await api.staff.verifyPlayer(id);
       setPlayers(prev => prev.map(p => p.id === id ? { ...p, isVerified: true } : p));
       showToast(t('staff.player_verified'));
       if (stats) setStats({ ...stats, unverifiedPlayers: Math.max(0, (stats.unverifiedPlayers ?? 1) - 1) });
-    }
+    } catch { /* silent */ }
   };
 
   return (

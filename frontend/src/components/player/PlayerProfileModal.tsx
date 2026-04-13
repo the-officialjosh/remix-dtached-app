@@ -3,7 +3,7 @@ import { Play, Image as ImageIcon, Clock, Zap, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import type { Player, Media } from '../../types';
-import { API_URL } from '../../lib/api';
+import { api } from '../../lib/apiService';
 
 const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () => void }) => {
   const [media, setMedia] = useState<Media[]>([]);
@@ -11,9 +11,9 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
   const isLinked = player.linkedUserId === currentUserId;
 
   useEffect(() => {
-    fetch(`${API_URL}/media?player_id=${player.id}`)
-      .then(res => res.json())
-      .then(data => setMedia(data));
+    api.media.getByPlayer(player.id)
+      .then(data => setMedia(data))
+      .catch(() => setMedia([]));
   }, [player.id]);
 
   const calculateAge = (dob?: string) => {

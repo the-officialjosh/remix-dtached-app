@@ -1,7 +1,7 @@
 import type { Team, TeamJoinRequest, Division } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle, Layers } from 'lucide-react';
-import { API_URL as API } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { approvalStatusClasses } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
@@ -23,25 +23,16 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
   // Load divisions for reassignment dropdown
   useEffect(() => {
     if (!team?.id || !token || !isHeadCoach) return;
-    const loadDivisions = async () => {
-      try {
-        const res = await fetch(`${API}/teams/${team.id}/divisions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) setDivisions(await res.json());
-      } catch (err) { console.warn('Failed to load divisions:', (err as Error).message); }
-    };
-    loadDivisions();
+    api.teams.getDivisions(team.id)
+      .then(setDivisions)
+      .catch((err: Error) => { console.warn('Failed to load divisions:', err.message); });
   }, [team?.id, token, isHeadCoach]);
 
   const handleRequest = async (requestId: number, action: 'approve' | 'reject') => {
     setProcessing(true);
     try {
-      const res = await fetch(`${API}/my/team/requests/${requestId}/${action}`, { method: 'PUT', headers: authJson });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || `Failed to ${action}`);
-      }
+      if (action === 'approve') await api.coach.approveTeamRequest(requestId);
+      else await api.coach.rejectTeamRequest(requestId);
       setConfirmAction(null);
       showToast(action === 'approve' ? 'Player approved and added to roster' : 'Request declined');
       onUpdate();
@@ -56,12 +47,8 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
     if (!team?.id || !token) return;
     setInterestsLoading(true);
     try {
-      const res = await fetch(`${API}/interests/team/${team.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setInterests(await res.json());
-      }
+      const data = await api.matching.getTeamInterests(team.id);
+      setInterests(data);
     } catch {
       // silently fail
     }

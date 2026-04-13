@@ -5,7 +5,8 @@ import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { API_URL as API, uploadImage } from '../../lib/api';
+import { uploadImage } from '../../lib/api';
+import { api } from '../../lib/apiService';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PROFILE SETUP WIZARD — 5-step onboarding for new players
@@ -152,15 +153,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
         bio: form.bio,
         videoUrl: form.videoUrl || undefined,
       };
-      const res = await fetch(`${API}/players/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || data.error || 'Failed to create profile');
-      }
+      await api.players.register(body);
       onComplete();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong');

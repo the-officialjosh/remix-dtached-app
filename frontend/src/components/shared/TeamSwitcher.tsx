@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Check, Users } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
 
 interface TeamInfo {
@@ -30,10 +30,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
   useEffect(() => {
     if (!token) return;
 
-    fetch(`${API}/me/teams`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => (res.ok ? res.json() : []))
+    api.me.teams()
       .then((data: TeamInfo[]) => {
         setTeams(data);
         // Auto-select first active team if none selected
@@ -43,7 +40,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
         }
         setLoading(false);
       })
-      .catch((err) => { console.warn('Failed to load teams:', err.message); setLoading(false); });
+      .catch((err: any) => { console.warn('Failed to load teams:', err.message); setLoading(false); });
   }, []);
 
   // Close dropdown on outside click

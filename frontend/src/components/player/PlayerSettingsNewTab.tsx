@@ -8,7 +8,7 @@ import {
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 import DigitalPlayerCard from './DigitalPlayerCard';
@@ -44,19 +44,8 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
     setFaVisible(next);
     setFaSaving(true);
     try {
-      const res = await fetch(`${API}/players/me/free-agent-visibility`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ visible: next }),
-      });
-      if (!res.ok) {
-        setFaVisible(!next); // revert on failure
-      } else {
-        onRefresh();
-      }
+      await api.players.updateFreeAgentVisibility({ visible: next });
+      onRefresh();
     } catch {
       setFaVisible(!next);
     } finally {
@@ -72,15 +61,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
   const saveNotificationPrefs = async (field: string, value: boolean) => {
     setNotifySaving(true);
     try {
-      const res = await fetch(`${API}/my/profile`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ [field]: value }),
-      });
-      if (!res.ok) throw new Error('Failed to save');
+      await api.profile.update({ [field]: value });
       onRefresh();
     } catch {
       /* silently fail — toggle will revert on next refresh */
@@ -213,11 +194,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
               type="button"
               onClick={async () => {
                 try {
-                  const res = await fetch(`${API}/docusign/sign?returnPath=/dashboard`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${token}` }
-                  });
-                  const data = await res.json();
+                  const data = await api.docusign.sign('/dashboard');
                   if (data.signingUrl) {
                     window.location.href = data.signingUrl;
                   }

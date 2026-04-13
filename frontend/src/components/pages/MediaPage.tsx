@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import { useAuth } from '../../lib/AuthContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 
 /* ──────────────────────────── Types ──────────────────────────── */
 
@@ -48,8 +48,7 @@ export default function MediaPage() {
     if (!flags.mediaGallery) return;
     let cancelled = false;
     setLoading(true);
-    fetch(`${API}/media/gallery`)
-      .then(r => (r.ok ? r.json() : []))
+    api.media.getGallery()
       .then((data: MediaAlbum[]) => {
         if (!cancelled) setAlbums(data);
       })

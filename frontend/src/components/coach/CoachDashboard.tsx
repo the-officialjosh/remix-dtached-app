@@ -1,7 +1,7 @@
 import type { Team, Notification } from '../../types';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, User, type LucideIcon } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
 import { formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -93,9 +93,6 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
     return () => window.removeEventListener('dtached-tour-start', handler);
   }, []);
 
-  // Memoize auth headers so they don't cause infinite re-renders
-  const authHeaders = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
-
   // Load teams once on mount
   useEffect(() => {
     if (!token) return;
@@ -103,44 +100,39 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
     const load = async () => {
       try {
-        const res = await fetch(`${API}/my/teams`, { headers: authHeaders });
-        if (res.ok) {
-          const tms = await res.json();
-          if (!cancelled) {
-            setTeams(tms);
-            if (tms.length > 0) setSelectedTeamId(prev => prev || tms[0].id);
-          }
-        } else {
-          // Fallback for single team backend
-          const singleRes = await fetch(`${API}/my/team`, { headers: authHeaders });
-          if (singleRes.ok) {
-            const t = await singleRes.json();
-            if (!cancelled) {
-              setTeams([t]);
-              setSelectedTeamId(t.id);
-            }
-          }
+        const tms = await api.coach.getMyTeams();
+        if (!cancelled) {
+          setTeams(tms);
+          if (tms.length > 0) setSelectedTeamId(prev => prev || tms[0].id);
         }
-      } catch (err) { console.warn('Failed to load teams:', (err as Error).message); }
+      } catch {
+        // Fallback for single team backend
+        try {
+          const t = await api.coach.getMyTeam();
+          if (!cancelled) {
+            setTeams([t]);
+            setSelectedTeamId(t.id);
+          }
+        } catch (err) { console.warn('Failed to load teams:', (err as Error).message); }
+      }
       if (!cancelled) setLoading(false);
     };
 
     load();
     return () => { cancelled = true; };
-  }, [token, authHeaders]);
+  }, [token]);
 
   // Load selected team data when selectedTeamId changes
   const loadSelectedTeamData = useCallback(async () => {
     if (!selectedTeamId || !token) return;
     try {
-      // Use team-scoped endpoint so switching teams actually loads the right data
-      const res = await fetch(`${API}/my/team/${selectedTeamId}`, { headers: authHeaders });
-      if (res.ok) setTeam(await res.json());
+      const teamData = await api.coach.getMyTeamById(selectedTeamId);
+      setTeam(teamData);
 
-      const reqRes = await fetch(`${API}/my/team/requests`, { headers: authHeaders });
-      if (reqRes.ok) setPendingJoins(await reqRes.json());
+      const reqData = await api.coach.getTeamRequests();
+      setPendingJoins(reqData);
     } catch (err) { console.warn('Failed to load team data:', (err as Error).message); }
-  }, [selectedTeamId, token, authHeaders]);
+  }, [selectedTeamId, token]);
 
   useEffect(() => {
     loadSelectedTeamData();

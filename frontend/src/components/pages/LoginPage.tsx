@@ -4,7 +4,6 @@ import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LogIn, UserPlus, Mail, Lock, AlertCircle, Fingerprint, Shield, Eye, EyeOff } from 'lucide-react';
 import { api } from '../../lib/apiService';
-import { API_URL } from '../../lib/api';
 
 interface PasskeyLoginOptions {
   challenge: string;
@@ -55,18 +54,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     setLoading(true);
     try {
       // Try login — check if 2FA is required
-      const res = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.toLowerCase().trim(), password }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: t('auth.login_failed_generic') }));
-        throw new Error(err.message || t('auth.invalid_credentials'));
-      }
-
-      const data = await res.json();
+      const data = await api.auth.login({ email: email.toLowerCase().trim(), password }) as any;
 
       if (data.requires2fa) {
         // Show 2FA code input

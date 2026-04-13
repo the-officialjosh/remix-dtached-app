@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, ArrowRightLeft, Plus, Trash2, UserPlus, Shield, Hash } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
 
 interface Division {
@@ -89,10 +89,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     setLoading(true);
     try {
       // Fetch ALL divisions (for reassignment dropdown)
-      const allRes = await fetch(`${API}/teams/${teamId}/divisions`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const allDivs: Division[] = allRes.ok ? await allRes.json() : [];
+      const allDivs: Division[] = await api.teams.getDivisions(teamId).catch(() => []);
       setAllDivisions(allDivs);
 
       // HEAD_COACH sees ALL divisions; assistant coaches see only their managed set
@@ -100,16 +97,13 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
       if (staffRole === 'HEAD_COACH') {
         data = allDivs;
       } else {
-        const managedRes = await fetch(`${API}/coach/managed-divisions?teamId=${teamId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (managedRes.ok) {
-          const managed = await managedRes.json();
+        try {
+          const managed = await api.coach.getManagedDivisions(teamId);
           if (Array.isArray(managed) && managed.length > 0) {
             const managedIds = new Set(managed.map((m: { id: number }) => m.id));
             data = allDivs.filter(d => managedIds.has(d.id));
           }
-        }
+        } catch { /* silent */ }
         if (data.length === 0) data = allDivs;
       }
 
@@ -120,8 +114,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
       const cMap: Record<number, DivisionCoach[]> = {};
       await Promise.all(data.map(async (d) => {
         try {
-          const r = await fetch(`${API}/divisions/${d.id}/coaches`, { headers: { Authorization: `Bearer ${token}` } });
-          cMap[d.id] = r.ok ? await r.json() : [];
+          cMap[d.id] = await api.divisions.getCoaches(d.id);
         } catch { cMap[d.id] = []; }
       }));
       setCoachMap(cMap);
@@ -142,24 +135,18 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     setExpandedPlayerId(null);
     // Load coaches for the selected division detail
     try {
-      const cRes = await fetch(`${API}/divisions/${div.id}/coaches`, { headers: { Authorization: `Bearer ${token}` } });
-      setCoaches(cRes.ok ? await cRes.json() : []);
+      setCoaches(await api.divisions.getCoaches(div.id));
     } catch { setCoaches([]); }
     try {
-      const res = await fetch(`${API}/divisions/${div.id}/players`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const d = await res.json();
-        setPlayers(
-          d.map((p: Record<string, unknown>) => ({
-            id: p.id as number,
-            name: ((p.name || `${p.firstName || ''} ${p.lastName || ''}`) as string).trim(),
-            position: (p.position || '') as string,
-            number: (p.number || 0) as number,
-          }))
-        );
-      }
+      const d = await api.divisions.getPlayers(div.id);
+      setPlayers(
+        d.map((p: Record<string, unknown>) => ({
+          id: p.id as number,
+          name: ((p.name || `${p.firstName || ''} ${p.lastName || ''}`) as string).trim(),
+          position: (p.position || '') as string,
+          number: (p.number || 0) as number,
+        }))
+      );
     } catch {
       setPlayers([]);
     } finally {
@@ -170,12 +157,8 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   const reassignPlayer = async (playerId: number, targetDivId: number) => {
     setReassigning(true);
     try {
-      const res = await fetch(`${API}/players/${playerId}/division`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ divisionId: targetDivId }),
-      });
-      if (res.ok && selectedDiv) {
+      await api.players.updateDivision(playerId, { divisionId: targetDivId });
+      if (selectedDiv) {
         setExpandedPlayerId(null);
         selectDivision(selectedDiv);
       }
@@ -196,21 +179,12 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     setAdding(true);
     setAddError('');
     try {
-      const res = await fetch(`${API}/teams/${teamId}/divisions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ name, nameFr }),
-      });
-      if (res.ok) {
-        setShowAddMenu(false);
-        await loadDivisions();
-      } else {
-        const data = await res.json().catch(() => ({}));
-        setAddError(data.message || data.error || `Failed (${res.status})`);
-        console.error('Add division failed:', res.status, data);
-      }
-    } catch (err) {
-      setAddError('Network error');
+      await api.teams.createDivision(teamId, { name, nameFr });
+      setShowAddMenu(false);
+      await loadDivisions();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Network error';
+      setAddError(msg);
       console.error('Add division error:', err);
     }
     setAdding(false);
@@ -220,15 +194,10 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     if (!token || deletingDivId) return;
     setDeletingDivId(divId);
     try {
-      const res = await fetch(`${API}/teams/${teamId}/divisions/${divId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setConfirmDeleteId(null);
-        if (selectedDiv?.id === divId) setSelectedDiv(null);
-        await loadDivisions();
-      }
+      await api.teams.deleteDivision(teamId, divId);
+      setConfirmDeleteId(null);
+      if (selectedDiv?.id === divId) setSelectedDiv(null);
+      await loadDivisions();
     } catch { /* silent */ }
     setDeletingDivId(null);
   };

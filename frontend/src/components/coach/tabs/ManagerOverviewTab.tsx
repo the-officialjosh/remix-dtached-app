@@ -6,7 +6,7 @@ import {
   ArrowRight, CalendarCheck, AlertTriangle
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
-import { API_URL as API } from '../../../lib/api';
+import { api } from '../../../lib/apiService';
 import { useAuth } from '../../../lib/AuthContext';
 import { ChecklistItem, MetricCard, ProgressBar, QuickActionGrid, AlertBanner, DashboardPanel } from '../../shared/DashboardWidgets';
 
@@ -14,7 +14,6 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
   if (!team) return null;
 
   const { token } = useAuth();
-  const auth = { Authorization: `Bearer ${token}` };
 
   const rosterPlayers = team.roster || [];
   const rosterCount = rosterPlayers.length;
@@ -25,9 +24,9 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/events/my-registrations`, { headers: auth }).then(r => r.ok ? r.json() : []).then(setMyRegistrations).catch((err) => { console.warn('Failed to load registrations:', err.message); });
-    fetch(`${API}/my/team/payment-summary`, { headers: auth }).then(r => r.ok ? r.json() : null).then(setPaymentSummary).catch((err) => { console.warn('Failed to load payment summary:', err.message); });
-    fetch(`${API}/notifications/unread-count`, { headers: auth }).then(r => r.ok ? r.json() : { count: 0 }).then(d => setUnreadNotifications(d.count ?? 0)).catch((err) => { console.warn('Failed to load unread count:', err.message); });
+    api.events.getMyRegistrations().then(setMyRegistrations).catch((err: Error) => { console.warn('Failed to load registrations:', err.message); });
+    api.coach.getPaymentSummary().then(setPaymentSummary).catch((err: Error) => { console.warn('Failed to load payment summary:', err.message); });
+    api.notifications.getUnreadCount().then(d => setUnreadNotifications(d.count ?? 0)).catch((err: Error) => { console.warn('Failed to load unread count:', err.message); });
   }, [token]);
 
   const outstanding = paymentSummary?.outstandingBalance ?? paymentSummary?.outstanding_balance ?? 0;

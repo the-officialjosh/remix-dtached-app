@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { Users, Trophy, ArrowRight, Shield, AlertTriangle } from 'lucide-react';
 
 /**
@@ -10,7 +10,7 @@ import { Users, Trophy, ArrowRight, Shield, AlertTriangle } from 'lucide-react';
  * This is irreversible: PLAYER or COACH, locked forever.
  */
 export default function AccountTypeSelection() {
-  const { user, token, refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { t } = useLanguage();
   const [selected, setSelected] = useState<'PLAYER' | 'COACH' | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -22,19 +22,7 @@ export default function AccountTypeSelection() {
     setSaving(true);
     setError('');
     try {
-
-      const res = await fetch(`${API}/me/account-type`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ accountType: selected }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || data.error || 'Failed to set account type');
-      }
+      await api.me.setAccountType({ accountType: selected });
       await refreshUser();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong';

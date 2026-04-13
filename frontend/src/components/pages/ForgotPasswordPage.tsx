@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
-import { API_URL } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useLanguage } from '../../lib/LanguageContext';
 
 interface ForgotPasswordPageProps {
@@ -20,18 +20,10 @@ export default function ForgotPasswordPage({ onBack }: ForgotPasswordPageProps) 
     setError('');
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/auth/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || 'Request failed');
-      }
+      await api.auth.forgotPassword({ email });
       setSuccess(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError((err as any).data?.message || (err instanceof Error ? err.message : 'Something went wrong'));
     } finally {
       setLoading(false);
     }

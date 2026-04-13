@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, UserPlus, Shield, Users } from 'lucide-react';
-import { API_URL as API } from '../../lib/api';
+import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
 
 interface PendingMembership {
@@ -36,12 +36,10 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
     setLoading(true);
     try {
       // Fetch players and staff for this team, then filter pending
-      const [playersRes, staffRes] = await Promise.all([
-        fetch(`${API}/teams/${teamId}/players`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API}/teams/${teamId}/staff`, { headers: { Authorization: `Bearer ${token}` } }),
+      const [players, staff] = await Promise.all([
+        api.teams.getPlayers(teamId).catch(() => []),
+        api.teams.getStaff(teamId).catch(() => []),
       ]);
-      const players = playersRes.ok ? await playersRes.json() : [];
-      const staff = staffRes.ok ? await staffRes.json() : [];
 
       const pendingList: PendingMembership[] = [];
 
@@ -83,16 +81,12 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
   const handleAction = async (item: PendingMembership, action: 'approve' | 'reject') => {
     setProcessingId(item.id);
     try {
-      const endpoint = item.type === 'player'
-        ? `${API}/membership/player/${item.id}/${action}`
-        : `${API}/membership/coach/${item.id}/${action}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setPending((prev) => prev.filter((p) => !(p.id === item.id && p.type === item.type)));
+      if (item.type === 'player') {
+        action === 'approve' ? await api.membership.approvePlayer(item.id) : await api.membership.rejectPlayer(item.id);
+      } else {
+        action === 'approve' ? await api.membership.approveCoach(item.id) : await api.membership.rejectCoach(item.id);
       }
+      setPending((prev) => prev.filter((p) => !(p.id === item.id && p.type === item.type)));
     } catch {
       // Silently handle
     } finally {
