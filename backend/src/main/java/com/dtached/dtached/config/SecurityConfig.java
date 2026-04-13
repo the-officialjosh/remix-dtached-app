@@ -84,6 +84,7 @@ public class SecurityConfig {
                         "/api/auth/forgot-password",
                         "/api/auth/reset-password",
                         "/api/auth/refresh",
+                        "/api/auth/logout",
                         "/api/auth/oauth/**",
                         "/api/auth/webauthn/login/**",
                         "/api/auth/2fa/authenticate",

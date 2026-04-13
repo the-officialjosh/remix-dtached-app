@@ -173,6 +173,8 @@ export const api = {
       request<{ token: string; refreshToken: string; [key: string]: unknown }>('POST', '/auth/refresh', { body, noAuth: true }),
     getSessions: () =>
       request<Array<{ id: number; ipAddress: string; deviceLabel: string; createdAt: string }>>('GET', '/auth/sessions'),
+    logout: (body: { refreshToken: string }) =>
+      request('POST', '/auth/logout', { body, noAuth: true }),
   },
 
   // ── Profile ──────────────────────────────────────────────────

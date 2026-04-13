@@ -319,6 +319,17 @@ public class AuthService {
     }
 
     /**
+     * Logout — revoke the specific refresh token used in this session.
+     */
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            refreshTokenRepository.revokeByToken(refreshToken);
+            log.info("Refresh token revoked on logout");
+        }
+    }
+
+    /**
      * Revoke all sessions — increments tokenVersion, invalidating all existing JWTs.
      */
     @Transactional
