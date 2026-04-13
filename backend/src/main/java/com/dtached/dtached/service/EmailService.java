@@ -65,15 +65,31 @@ public class EmailService {
         }
     }
 
-    // ─── Core send method ───
+    // ─── Core send methods ───
 
     /**
-     * Send an HTML email via Postmark.
-     * Falls back to logging if mail is disabled or token is missing.
+     * Send a transactional email via Postmark (outbound stream).
+     * For one-to-one emails: confirmations, password resets, etc.
      */
     public boolean send(String to, String subject, String htmlBody) {
+        return send(to, subject, htmlBody, "outbound");
+    }
+
+    /**
+     * Send a broadcast/bulk email via Postmark (broadcast stream).
+     * For one-to-many emails: reminders, announcements, admin bulk sends.
+     */
+    public boolean sendBroadcast(String to, String subject, String htmlBody) {
+        return send(to, subject, htmlBody, "broadcast");
+    }
+
+    /**
+     * Core send method with configurable message stream.
+     * Falls back to logging if mail is disabled or token is missing.
+     */
+    private boolean send(String to, String subject, String htmlBody, String stream) {
         if (!mailEnabled || postmarkToken == null || postmarkToken.isBlank()) {
-            log.info("📧 EMAIL (not sent — mail disabled):\n  To: {}\n  Subject: {}", to, subject);
+            log.info("📧 EMAIL (not sent — mail disabled):\n  To: {}\n  Subject: {}\n  Stream: {}", to, subject, stream);
             return true;
         }
 
@@ -85,12 +101,12 @@ public class EmailService {
                     subject,
                     htmlBody
             );
-            message.setMessageStream("outbound");
+            message.setMessageStream(stream);
             MessageResponse response = client.deliverMessage(message);
-            log.info("📧 EMAIL SENT: To={} Subject={} MessageId={}", to, subject, response.getMessageId());
+            log.info("📧 EMAIL SENT [{}]: To={} Subject={} MessageId={}", stream, to, subject, response.getMessageId());
             return true;
         } catch (Exception e) {
-            log.error("📧 EMAIL FAILED: To={} Subject={} Error={}", to, subject, e.getMessage());
+            log.error("📧 EMAIL FAILED [{}]: To={} Subject={} Error={}", stream, to, subject, e.getMessage());
             return false;
         }
     }
@@ -278,7 +294,7 @@ public class EmailService {
         Map<String, String> vars = new HashMap<>();
         vars.put("first_name", firstName != null ? firstName : "there");
         vars.put("dashboard_url", frontendUrl + "/dashboard");
-        send(to, "Join a Team on Dtached", render("free-agent-reminder", vars));
+        sendBroadcast(to, "Join a Team on Dtached", render("free-agent-reminder", vars));
     }
 
     /** Notify a player that their event registration was processed by an admin. */
@@ -301,7 +317,7 @@ public class EmailService {
         Map<String, String> vars = new HashMap<>();
         vars.put("first_name", firstName != null ? firstName : "there");
         vars.put("dashboard_url", frontendUrl + "/dashboard");
-        send(to, "Complete Your Player Profile", render("incomplete-profile-reminder", vars));
+        sendBroadcast(to, "Complete Your Player Profile", render("incomplete-profile-reminder", vars));
     }
 
     /** Reminder for coaches whose approved team has no players yet. */
@@ -310,7 +326,7 @@ public class EmailService {
         vars.put("coach_name", coachName != null ? coachName : "Coach");
         vars.put("team_name", teamName != null ? teamName : "your team");
         vars.put("dashboard_url", frontendUrl + "/dashboard");
-        send(to, "Your Team Needs Players", render("coaches-no-players", vars));
+        sendBroadcast(to, "Your Team Needs Players", render("coaches-no-players", vars));
     }
 
     /** Reminder about an upcoming event registration deadline. */
@@ -320,7 +336,7 @@ public class EmailService {
         vars.put("event_name", eventName != null ? eventName : "the event");
         vars.put("deadline", deadline != null ? deadline : "soon");
         vars.put("event_url", frontendUrl + "/events");
-        send(to, "Event Registration Deadline Approaching", render("event-deadline-reminder", vars));
+        sendBroadcast(to, "Event Registration Deadline Approaching", render("event-deadline-reminder", vars));
     }
 
     /** Reminder for players with pending player-card payment. */
@@ -328,7 +344,7 @@ public class EmailService {
         Map<String, String> vars = new HashMap<>();
         vars.put("first_name", firstName != null ? firstName : "there");
         vars.put("dashboard_url", frontendUrl + "/dashboard");
-        send(to, "Player Card Payment Pending", render("payment-reminder", vars));
+        sendBroadcast(to, "Player Card Payment Pending", render("payment-reminder", vars));
     }
 
     /** Custom admin-authored email to any recipient. */
@@ -337,7 +353,7 @@ public class EmailService {
         vars.put("recipient_name", recipientName != null ? recipientName : "there");
         vars.put("body", body != null ? body : "");
         vars.put("dashboard_url", frontendUrl);
-        send(to, subject, render("custom-admin-email", vars));
+        sendBroadcast(to, subject, render("custom-admin-email", vars));
     }
 
     // ─── Helpers ───
