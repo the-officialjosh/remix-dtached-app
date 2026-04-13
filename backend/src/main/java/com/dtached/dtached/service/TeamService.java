@@ -25,7 +25,7 @@ public class TeamService {
     private final PlayerRepository playerRepository;
     private final UserRepository userRepository;
     private final TeamMapper teamMapper;
-    private final PaymentService paymentService;
+    private final PaymentQueryService paymentQueryService;
     private final StorageService storageService;
     private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
@@ -77,7 +77,7 @@ public class TeamService {
 
     public java.util.Map<String, Object> getMyTeamPaymentSummary(String email) {
         Team team = getManagedTeam(email);
-        return paymentService.getTeamPaymentSummary(team.getId());
+        return paymentQueryService.getTeamPaymentSummary(team.getId());
     }
 
     @Transactional

@@ -2,7 +2,7 @@ package com.dtached.dtached.controller;
 
 import com.dtached.dtached.dto.*;
 import com.dtached.dtached.service.AdminService;
-import com.dtached.dtached.service.PaymentService;
+import com.dtached.dtached.service.PaymentQueryService;
 import com.dtached.dtached.service.TeamOnboardingService;
 import com.dtached.dtached.service.TeamService;
 import jakarta.validation.Valid;
@@ -23,7 +23,7 @@ public class AdminTeamController {
     private final AdminService adminService;
     private final TeamService teamService;
     private final TeamOnboardingService teamOnboardingService;
-    private final PaymentService paymentService;
+    private final PaymentQueryService paymentQueryService;
     private final com.dtached.dtached.repository.TeamStaffRepository teamStaffRepository;
     private final com.dtached.dtached.repository.TeamRepository teamRepository;
 
@@ -161,6 +161,6 @@ public class AdminTeamController {
 
     @GetMapping("/teams/{id}/payment-summary")
     public ResponseEntity<Map<String, Object>> getTeamPaymentSummary(@PathVariable Long id) {
-        return ResponseEntity.ok(paymentService.getTeamPaymentSummary(id));
+        return ResponseEntity.ok(paymentQueryService.getTeamPaymentSummary(id));
     }
 }
