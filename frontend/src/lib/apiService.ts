@@ -546,6 +546,18 @@ export const api = {
     // Pricing Tiers
     updatePricingTier: (tierId: number, body: { priceCents: number }) =>
       request('PUT', `/admin/pricing-tiers/${tierId}`, { body }),
+
+    // Email Center
+    emailPreview: (type: string) =>
+      request('GET', `/admin/email/preview/${type}`),
+    sendBulkEmail: (body: { type: string }) =>
+      request('POST', '/admin/email/bulk', { body }),
+    sendCustomEmail: (body: { subject: string; body: string; recipientGroup: string; userIds?: number[] }) =>
+      request('POST', '/admin/email/custom', { body }),
+    sendIndividualEmail: (body: { userId: number; subject: string; body: string }) =>
+      request('POST', '/admin/email/individual', { body }),
+    emailHistory: (params?: { page?: number; size?: number }) =>
+      request('GET', '/admin/email/history', { params }),
   },
 
   // ── Staff ─────────────────────────────────────────────────────
