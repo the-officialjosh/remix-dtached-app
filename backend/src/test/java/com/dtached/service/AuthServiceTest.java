@@ -4,8 +4,8 @@ import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
+import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.repository.UserRepository;
-import com.dtached.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +32,7 @@ class AuthServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private com.dtached.repository.RefreshTokenRepository refreshTokenRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private JwtService jwtService;
+    @Mock private DtachedJwtEncoder jwtEncoder;
     @Mock private EmailService emailService;
 
     @InjectMocks private AuthService authService;
@@ -71,7 +71,7 @@ class AuthServiceTest {
             u.setId(2L);
             return u;
         });
-        when(jwtService.generateToken(eq("new@test.com"), anyString(), anyInt())).thenReturn("jwt-token");
+        when(jwtEncoder.issueAccessToken(any(User.class))).thenReturn("jwt-token");
 
         AuthResponse response = authService.register(request);
 
@@ -107,7 +107,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("current", "hashed-password")).thenReturn(true);
         when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
         when(userRepository.save(any(User.class))).thenReturn(testUser);
-        when(jwtService.generateToken("player@test.com", "PLAYER", 3)).thenReturn("new-token");
+        when(jwtEncoder.issueAccessToken(testUser)).thenReturn("new-token");
 
         AuthResponse response = authService.changePassword("player@test.com", "current", "Newpass1ok");
 
@@ -145,7 +145,7 @@ class AuthServiceTest {
 
         when(userRepository.findByEmail("norole@test.com")).thenReturn(Optional.of(noRoleUser));
         when(userRepository.save(any(User.class))).thenReturn(noRoleUser);
-        when(jwtService.generateToken(eq("norole@test.com"), eq("PLAYER"), anyInt())).thenReturn("token");
+        when(jwtEncoder.issueAccessToken(noRoleUser)).thenReturn("token");
 
         AuthResponse response = authService.selectRole("norole@test.com", "PLAYER");
 
@@ -183,7 +183,7 @@ class AuthServiceTest {
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
         when(userRepository.save(any(User.class))).thenReturn(testUser);
-        when(jwtService.generateToken("player@test.com", "PLAYER", 5)).thenReturn("jwt-token");
+        when(jwtEncoder.issueAccessToken(testUser)).thenReturn("jwt-token");
 
         AuthResponse response = authService.forceResetPassword("player@test.com", "Newpass1ok");
 
