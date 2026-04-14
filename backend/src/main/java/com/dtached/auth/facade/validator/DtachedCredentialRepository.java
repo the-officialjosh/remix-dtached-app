@@ -120,13 +120,13 @@ public class DtachedCredentialRepository implements CredentialRepository {
     }
 
     /** Derive an 8-byte user handle from the DB id. Deterministic — no DB column needed. */
-    static ByteArray userIdToHandle(Long userId) {
+    public static ByteArray userIdToHandle(Long userId) {
         byte[] bytes = ByteBuffer.allocate(Long.BYTES).putLong(userId).array();
         return new ByteArray(bytes);
     }
 
     /** Reverse of {@link #userIdToHandle(Long)}. Returns null if the handle is malformed. */
-    static Long handleToUserId(ByteArray handle) {
+    public static Long handleToUserId(ByteArray handle) {
         byte[] bytes = handle.getBytes();
         if (bytes.length != Long.BYTES) {
             return null;
