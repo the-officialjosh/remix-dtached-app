@@ -34,7 +34,7 @@ import java.util.UUID;
 @Component
 public class DtachedJwtEncoder {
 
-    /** Claim value for regular access tokens (mirrors JwtService constant). */
+    /** Claim value for regular access tokens. */
     public static final String PURPOSE_ACCESS = "access";
     /** Claim value for 2FA step-up tokens. */
     public static final String PURPOSE_PENDING_AUTH = "pending_auth";
@@ -65,8 +65,9 @@ public class DtachedJwtEncoder {
 
     /**
      * Issue an access token with the full {@code sub/role/tv/purpose=access}
-     * claim set. Null role is serialised as {@code "UNCONFIRMED"} to match the
-     * legacy {@code JwtService.generateToken} fallback.
+     * claim set. Null role is serialised as {@code "UNCONFIRMED"} — callers
+     * in user-lifecycle flows (registration, email confirmation) can pass a
+     * user whose role hasn't been selected yet and the claim stays non-null.
      */
     public String issueAccessToken(User user) {
         String role = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";

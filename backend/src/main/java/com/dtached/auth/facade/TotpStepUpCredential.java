@@ -11,7 +11,8 @@ package com.dtached.auth.facade;
  *   <li>A {@code pending_auth} token MUST NOT be accepted anywhere an access
  *       token would be (Bearer auth, JWT filter).</li>
  *   <li>An access token MUST NOT be accepted at the 2FA step-up endpoint —
- *       {@code JwtService.validatePendingAuthTokenAndExtractEmail} throws.</li>
+ *       the {@code pendingAuthJwtDecoder} bean rejects any JWT whose
+ *       {@code purpose} claim isn't {@code pending_auth}.</li>
  * </ul>
  */
 public record TotpStepUpCredential(String pendingAuthToken, String code, AuthContext context)

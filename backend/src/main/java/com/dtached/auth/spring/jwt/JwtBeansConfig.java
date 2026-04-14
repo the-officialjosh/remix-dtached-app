@@ -29,12 +29,12 @@ import java.util.Collections;
 
 /**
  * Wires the Nimbus-based JWT encoder/decoder used by Spring Security's
- * oauth2 resource server (RFC E Phase 1).
+ * oauth2 resource server.
  *
- * <p>Uses the SAME HS256 secret as the legacy {@code JwtService} so that
- * tokens issued either side of the migration validate transparently.
- * Legacy tokens are covered by {@link com.dtached.auth.spring.jwt
- * .JwtDecoderCompatibilityTest}.
+ * <p>Secret + claim shape (sub/role/tv/purpose) match the pre-RFC-E
+ * hand-rolled encoder byte-for-byte, so tokens issued before the migration
+ * still validate today — long-lived refresh tokens and bearer tokens in
+ * the wild do not need to be re-minted.
  *
  * <p>Three beans exported:
  * <ul>

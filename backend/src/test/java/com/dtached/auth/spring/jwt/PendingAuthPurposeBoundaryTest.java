@@ -20,9 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * <p>Uses a real {@link DtachedJwtEncoder} to issue tokens with the same
  * wiring as production, then checks that each decoder enforces its side of
- * the boundary. A regression on either direction is a 2FA bypass — this
- * test is explicitly the post-Phase-2 replacement for the JwtService-based
- * {@code JwtPurposeClaimBoundaryTest} integration path.
+ * the boundary. A regression on either direction is a 2FA bypass.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("smoke")

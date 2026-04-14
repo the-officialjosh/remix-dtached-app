@@ -140,7 +140,7 @@ class TokenVersionCheckFilterTest {
     }
 
     @Test
-    @DisplayName("Legacy JWT with no tv claim — treated as tv=0 (matches JwtService default)")
+    @DisplayName("Legacy JWT with no tv claim — treated as tv=0 (pre-RFC-E tokens default to version 0)")
     void legacyJwtWithoutTvClaimTreatedAsZero() throws Exception {
         Jwt jwt = Jwt.withTokenValue("t")
                 .header("alg", "HS256")
