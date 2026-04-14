@@ -1,0 +1,208 @@
+package com.dtached.payment.checkout;
+
+import com.dtached.model.Payment;
+import com.dtached.model.Player;
+import com.dtached.model.PricingTier;
+import com.dtached.model.User;
+import com.dtached.payment.port.CheckoutContext;
+import com.dtached.payment.port.EventGateway;
+import com.dtached.payment.port.PackageSnapshot;
+import com.dtached.payment.port.RegistrationPaymentStatus;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.UserRepository;
+import com.stripe.param.checkout.SessionCreateParams;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * {@link CheckoutStrategy} for {@link CheckoutIntent.BulkCoach} — a coach
+ * paying for multiple items in one Stripe session: any number of player cards
+ * plus any number of team-entry registrations.
+ *
+ * <p>Migrated from {@code PaymentService.createBulkCoachCheckout}. Items that
+ * are already paid or verified are skipped silently (matching the legacy
+ * behaviour); if that leaves the bag empty, the strategy throws
+ * {@link IllegalStateException} so the caller sees a useful error.</p>
+ *
+ * <p>settle() is a no-op at the composite level — the individual per-item
+ * strategies handle their own fulfillment, driven by the
+ * {@code paymentType} on each row. {@link CheckoutOrchestrator} dispatches
+ * per-payment so this branch is never called for bulk rows.</p>
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class BulkCoachCheckoutStrategy
+        implements CheckoutStrategy<CheckoutIntent.BulkCoach> {
+
+    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
+    private final PricingResolver pricingResolver;
+    private final EventGateway eventGateway;
+    private final StripeSessionGateway stripe;
+
+    @Override
+    public Class<CheckoutIntent.BulkCoach> intentType() {
+        return CheckoutIntent.BulkCoach.class;
+    }
+
+    @Override
+    public ResolvedCheckout resolve(CheckoutIntent.BulkCoach intent) {
+        User coach = userRepository.findByEmail(intent.actorEmail())
+                .orElseThrow(() -> new RuntimeException("Coach not found"));
+
+        SessionCreateParams.Builder builder = stripe.baseBuilder(intent.actorEmail())
+                .putAllMetadata(IntentEnvelope.encode(intent, coach.getId()));
+
+        List<Payment> drafts = new ArrayList<>();
+        long totalCents = 0;
+        StringBuilder descParts = new StringBuilder();
+
+        // ── Player cards ──
+        totalCents += appendCardLines(intent.playerCardPlayerIds(), coach, builder, drafts, descParts);
+
+        // ── Event entries ──
+        totalCents += appendEntryLines(intent.eventRegistrationIds(), coach, builder, drafts, descParts);
+
+        if (drafts.isEmpty() || totalCents == 0) {
+            throw new IllegalStateException(
+                    "No items to pay for. All selected items may already be paid.");
+        }
+
+        log.info("BULK CHECKOUT resolved: {} items, total {}c — {}",
+                drafts.size(), totalCents, descParts);
+
+        // Currency is always CAD across the app — but we take it from the
+        // first draft so mixed-currency (future) stays consistent.
+        String currency = drafts.get(0).getCurrency();
+        return new ResolvedCheckout(builder.build(), drafts, totalCents, currency);
+    }
+
+    private long appendCardLines(List<Long> playerIds,
+                                 User coach,
+                                 SessionCreateParams.Builder builder,
+                                 List<Payment> drafts,
+                                 StringBuilder descParts) {
+        if (playerIds.isEmpty()) return 0L;
+        PricingTier tier = pricingResolver.requireTier(PricingTierCode.PLAYER_CARD);
+        long running = 0L;
+
+        for (Long playerId : playerIds) {
+            Player player = playerRepository.findById(playerId)
+                    .orElseThrow(() -> new RuntimeException("Player not found: " + playerId));
+
+            if (Boolean.TRUE.equals(player.getIsVerified())) continue;
+            if (player.getTeam() == null) {
+                throw new IllegalStateException("Player is not on a team");
+            }
+
+            Long playerTeamId = player.getTeam().getId();
+            if (!eventGateway.isTeamAuthorized(coach.getId(), playerTeamId)) {
+                throw new AccessDeniedException(
+                        "You are not authorized to manage team " + playerTeamId);
+            }
+
+            builder.addLineItem(SessionCreateParams.LineItem.builder()
+                    .setQuantity(1L)
+                    .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                            .setCurrency(tier.getCurrency().toLowerCase())
+                            .setUnitAmount((long) tier.getPriceCents())
+                            .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                    .setName("Player Card — "
+                                            + player.getFirstName() + " " + player.getLastName())
+                                    .setDescription("Verified player status")
+                                    .build())
+                            .build())
+                    .build());
+
+            drafts.add(Payment.builder()
+                    .userId(coach.getId())
+                    .playerId(playerId)
+                    .teamId(playerTeamId)
+                    .pricingTier(tier)
+                    .amountCents(tier.getPriceCents())
+                    .currency(tier.getCurrency())
+                    .status("PENDING")
+                    .paymentType("PLAYER_CARD")
+                    .description("Player Card — "
+                            + player.getFirstName() + " " + player.getLastName() + " (Paid by team)")
+                    .build());
+
+            running += tier.getPriceCents();
+
+            if (descParts.length() > 0) descParts.append(", ");
+            descParts.append("Card: ").append(player.getFirstName());
+        }
+        return running;
+    }
+
+    private long appendEntryLines(List<Long> eventRegistrationIds,
+                                  User coach,
+                                  SessionCreateParams.Builder builder,
+                                  List<Payment> drafts,
+                                  StringBuilder descParts) {
+        if (eventRegistrationIds.isEmpty()) return 0L;
+        long running = 0L;
+
+        for (Long regId : eventRegistrationIds) {
+            CheckoutContext entryCtx = eventGateway.loadCheckoutContext(regId, coach.getId());
+            if (!eventGateway.isTeamAuthorized(coach.getId(), entryCtx.teamId())) {
+                throw new AccessDeniedException(
+                        "You are not authorized to manage team " + entryCtx.teamId());
+            }
+
+            if (entryCtx.paymentStatus() == RegistrationPaymentStatus.PAID) continue;
+
+            PackageSnapshot pkg = entryCtx.selectedPackage();
+            if (pkg == null) {
+                throw new IllegalStateException(
+                        "Event registration requires a package selection. No entryFee fallback.");
+            }
+            long lineTotal = pkg.priceCents();
+            String lineDesc = pkg.name() + " — " + entryCtx.eventName() + " — " + entryCtx.teamName();
+
+            builder.addLineItem(SessionCreateParams.LineItem.builder()
+                    .setQuantity(1L)
+                    .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                            .setCurrency(entryCtx.currency().toLowerCase())
+                            .setUnitAmount(lineTotal)
+                            .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                    .setName(entryCtx.eventName() + " — Team Entry")
+                                    .setDescription(lineDesc)
+                                    .build())
+                            .build())
+                    .build());
+
+            drafts.add(Payment.builder()
+                    .userId(coach.getId())
+                    .teamId(entryCtx.teamId())
+                    .amountCents((int) lineTotal)
+                    .currency(entryCtx.currency())
+                    .status("PENDING")
+                    .paymentType("TEAM_ENTRY")
+                    .description(lineDesc)
+                    .eventRegistrationId(regId)
+                    .build());
+
+            running += lineTotal;
+
+            if (descParts.length() > 0) descParts.append(", ");
+            descParts.append(entryCtx.eventName()).append(": ").append(lineDesc);
+        }
+        return running;
+    }
+
+    @Override
+    public void settle(Payment payment, String stripeSessionId, Map<String, String> stripeMetadata) {
+        // Individual per-payment-type settlement runs inside the orchestrator
+        // (which dispatches per-row). A bulk-level settle has nothing to add
+        // — the per-row strategies own the side effects.
+        log.debug("BulkCoach settle (no-op at composite level) for payment {}", payment.getId());
+    }
+}

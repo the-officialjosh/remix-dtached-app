@@ -3,11 +3,9 @@ package com.dtached.service;
 import com.dtached.events.CheckoutCompleted;
 import com.dtached.events.PaymentFulfilled;
 import com.dtached.model.Payment;
-import com.dtached.model.Player;
-import com.dtached.payment.port.RegistrationFulfillment;
+import com.dtached.payment.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.repository.PaymentRepository;
-import com.dtached.repository.PlayerRepository;
 import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,12 +14,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,17 +26,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Focused unit tests for the Stripe-webhook fulfilment paths. We invoke the
- * private {@code handleCheckoutComplete} via reflection so the tests can exercise
- * event publishing without having to forge a full Stripe
- * {@link com.stripe.model.Event} envelope — the webhook parsing is not the
+ * Post-#343: handleCheckoutComplete delegates to {@link CheckoutOrchestrator#settle}
+ * and then publishes the B1 fanout events. Its settled-payment loop is the
  * behaviour under test here.
  */
 @ExtendWith(MockitoExtension.class)
 class PaymentFulfillmentServiceTest {
 
     @Mock private PaymentRepository paymentRepository;
-    @Mock private PlayerRepository playerRepository;
+    @Mock private CheckoutOrchestrator orchestrator;
     @Mock private RegistrationFulfillmentGateway fulfillmentGateway;
     @Mock private AuditService auditService;
     @Mock private ApplicationEventPublisher events;
@@ -57,40 +51,27 @@ class PaymentFulfillmentServiceTest {
         }
     }
 
-    private Session mockSession(String sessionId, String paymentIntent, Map<String, String> metadata) {
-        // Lenient because some tests don't fulfil payments and therefore never
-        // call getPaymentIntent or getMetadata.
+    private Session mockSession(String sessionId) {
         Session session = org.mockito.Mockito.mock(Session.class, org.mockito.Mockito.withSettings().lenient());
         when(session.getId()).thenReturn(sessionId);
-        when(session.getPaymentIntent()).thenReturn(paymentIntent);
-        ReflectionTestUtils.setField(session, "metadata", metadata);
         return session;
     }
 
     @Test
     void playerCardFulfilmentPublishesPaymentFulfilledAndCheckoutCompleted() {
         Payment payment = Payment.builder()
-                .id(100L)
-                .userId(7L)
-                .playerId(42L)
+                .id(100L).userId(7L).playerId(42L)
                 .stripeSessionId("cs_test_abc")
-                .amountCents(2500)
-                .currency("CAD")
-                .status("PENDING")
-                .paymentType("PLAYER_CARD")
-                .build();
-        Player player = Player.builder().id(42L).build();
-        Session session = mockSession("cs_test_abc", "pi_test_123", Map.of());
+                .amountCents(2500).currency("CAD")
+                .status("COMPLETED").paymentType("PLAYER_CARD").build();
+        Session session = mockSession("cs_test_abc");
 
-        when(paymentRepository.findAllByStripeSessionId("cs_test_abc")).thenReturn(List.of(payment));
-        when(playerRepository.findById(42L)).thenReturn(Optional.of(player));
+        when(orchestrator.settle(session)).thenReturn(List.of(payment));
 
         invokeHandleCheckoutComplete(service, session);
 
-        assertThat(payment.getStatus()).isEqualTo("COMPLETED");
-        assertThat(player.getIsVerified()).isTrue();
-        verify(paymentRepository).save(payment);
-
+        // Orchestrator.settle owns the registration writes + status flip;
+        // this service publishes B1 events for settled rows.
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(events, org.mockito.Mockito.times(2)).publishEvent(captor.capture());
         List<Object> published = captor.getAllValues();
@@ -112,27 +93,17 @@ class PaymentFulfillmentServiceTest {
     }
 
     @Test
-    void teamEntryFulfilmentRoutesThroughGatewayAndPublishesEvents() {
+    void teamEntryFulfilmentRoutesThroughOrchestratorAndPublishesEvents() {
         Payment payment = Payment.builder()
-                .id(101L)
-                .userId(7L)
-                .eventRegistrationId(555L)
+                .id(101L).userId(7L).eventRegistrationId(555L)
                 .stripeSessionId("cs_test_team")
-                .amountCents(10000)
-                .currency("CAD")
-                .status("PENDING")
-                .paymentType("TEAM_ENTRY")
-                .description("3 slot")
-                .build();
-        Session session = mockSession("cs_test_team", "pi_test_team", Map.of());
+                .amountCents(10000).currency("CAD")
+                .status("COMPLETED").paymentType("TEAM_ENTRY").description("3 slot").build();
+        Session session = mockSession("cs_test_team");
 
-        when(paymentRepository.findAllByStripeSessionId("cs_test_team")).thenReturn(List.of(payment));
+        when(orchestrator.settle(session)).thenReturn(List.of(payment));
 
         invokeHandleCheckoutComplete(service, session);
-
-        ArgumentCaptor<RegistrationFulfillment> intentCap = ArgumentCaptor.forClass(RegistrationFulfillment.class);
-        verify(fulfillmentGateway).apply(intentCap.capture());
-        assertThat(intentCap.getValue()).isInstanceOf(RegistrationFulfillment.TeamEntryPaid.class);
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(events, org.mockito.Mockito.times(2)).publishEvent(captor.capture());
@@ -143,32 +114,46 @@ class PaymentFulfillmentServiceTest {
     }
 
     @Test
-    void alreadyCompletedPaymentIsSkippedAndNoEventsPublished() {
-        Payment completed = Payment.builder()
-                .id(102L)
-                .status("COMPLETED")
-                .stripeSessionId("cs_dup")
-                .build();
-        Session session = mockSession("cs_dup", "pi_dup", Map.of());
-
-        when(paymentRepository.findAllByStripeSessionId("cs_dup")).thenReturn(List.of(completed));
+    void emptySettledListProducesNoEvents() {
+        Session session = mockSession("cs_dup");
+        when(orchestrator.settle(session)).thenReturn(List.of());
 
         invokeHandleCheckoutComplete(service, session);
 
-        // Idempotency: status stays, no writes, no events.
-        assertThat(completed.getStatus()).isEqualTo("COMPLETED");
-        verify(paymentRepository, never()).save(any(Payment.class));
+        // Orchestrator reported nothing to settle (idempotent skip or missing
+        // session). No events, no registration writes.
         verify(events, never()).publishEvent(any());
+        verify(fulfillmentGateway, never()).apply(any());
     }
 
     @Test
-    void emptyPaymentSetProducesNoEvents() {
-        Session session = mockSession("cs_missing", "pi_missing", Map.of());
-        when(paymentRepository.findAllByStripeSessionId("cs_missing")).thenReturn(List.of());
+    void bulkSessionPublishesOneCheckoutCompletedWithFirstRowAsPrimary() {
+        Payment card = Payment.builder()
+                .id(10L).userId(7L).playerId(42L)
+                .stripeSessionId("cs_bulk")
+                .amountCents(2500).currency("CAD")
+                .status("COMPLETED").paymentType("PLAYER_CARD").build();
+        Payment entry = Payment.builder()
+                .id(11L).userId(7L).eventRegistrationId(100L)
+                .stripeSessionId("cs_bulk")
+                .amountCents(10000).currency("CAD")
+                .status("COMPLETED").paymentType("TEAM_ENTRY").build();
+        Session session = mockSession("cs_bulk");
+
+        when(orchestrator.settle(session)).thenReturn(List.of(card, entry));
 
         invokeHandleCheckoutComplete(service, session);
 
-        verify(events, never()).publishEvent(any());
-        verify(paymentRepository, never()).save(any(Payment.class));
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        // 2 PaymentFulfilled (one per row) + 1 CheckoutCompleted
+        verify(events, org.mockito.Mockito.times(3)).publishEvent(captor.capture());
+
+        long pfCount = captor.getAllValues().stream().filter(e -> e instanceof PaymentFulfilled).count();
+        assertThat(pfCount).isEqualTo(2);
+
+        CheckoutCompleted cc = (CheckoutCompleted) captor.getAllValues().stream()
+                .filter(e -> e instanceof CheckoutCompleted).findFirst().orElseThrow();
+        // Primary = first row
+        assertThat(cc.paymentId()).isEqualTo(10L);
     }
 }
