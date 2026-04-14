@@ -39,6 +39,7 @@ export function useAsyncData<T>(
         setState({ data, loading: false, error: '' });
       }
     } catch (e: unknown) {
+      if (e instanceof DOMException && e.name === 'AbortError') return;
       if (mountedRef.current) {
         const msg = e instanceof Error ? e.message : 'An error occurred';
         setState(s => ({ ...s, loading: false, error: msg }));
@@ -49,8 +50,12 @@ export function useAsyncData<T>(
 
   useEffect(() => {
     mountedRef.current = true;
+    const controller = new AbortController();
     load();
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+      controller.abort();
+    };
   }, [load]);
 
   return { ...state, refetch: load };
