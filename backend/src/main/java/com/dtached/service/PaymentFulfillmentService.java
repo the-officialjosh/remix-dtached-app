@@ -1,7 +1,10 @@
 package com.dtached.service;
 
-import com.dtached.model.*;
-import com.dtached.repository.*;
+import com.dtached.model.Payment;
+import com.dtached.payment.port.RegistrationFulfillment;
+import com.dtached.payment.port.RegistrationFulfillmentGateway;
+import com.dtached.repository.PaymentRepository;
+import com.dtached.repository.PlayerRepository;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Charge;
 import com.stripe.model.Dispute;
@@ -18,6 +21,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Consumes Stripe webhook events and updates {@link Payment} rows, delegating
+ * any downstream effect on {@code EventRegistration} to the
+ * {@link RegistrationFulfillmentGateway} port.
+ *
+ * <p>Per RFC C1, this service imports ZERO Event models — registration updates
+ * travel exclusively as sealed {@link RegistrationFulfillment} intents.</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -25,8 +36,7 @@ public class PaymentFulfillmentService {
 
     private final PaymentRepository paymentRepository;
     private final PlayerRepository playerRepository;
-    private final EventRegistrationRepository registrationRepository;
-    private final com.dtached.repository.EventPackageRepository packageRepository;
+    private final RegistrationFulfillmentGateway fulfillmentGateway;
     private final AuditService auditService;
 
     @Value("${stripe.webhook-secret:whsec_placeholder}")
@@ -116,6 +126,13 @@ public class PaymentFulfillmentService {
             boolean fullyRefunded = Boolean.TRUE.equals(charge.getRefunded());
             if (fullyRefunded) {
                 payment.setStatus("REFUNDED");
+                // Propagate to the registration if this payment backed one. The
+                // adapter is idempotent via JPA identity on the same txn.
+                if (payment.getEventRegistrationId() != null
+                        && isRegistrationPayment(payment)) {
+                    fulfillmentGateway.apply(
+                            new RegistrationFulfillment.Refunded(payment.getEventRegistrationId()));
+                }
             } else if (!"REFUNDED".equals(payment.getStatus())) {
                 payment.setStatus("PARTIALLY_REFUNDED");
             }
@@ -159,24 +176,14 @@ public class PaymentFulfillmentService {
             return;
         }
 
-        registrationRepository.findById(payment.getEventRegistrationId()).ifPresentOrElse(reg -> {
-            // New flat pricing: set paymentStatus directly
-            reg.setPaymentStatus("PAID");
-            reg.setStatus("CONFIRMED");
-
-            // Legacy slot tracking (backward compatibility)
-            if (reg.getPurchasedSlots() != null && reg.getPurchasedSlots() > 0) {
-                int slotsPaid = parsePaidSlots(payment);
-                reg.setPaidSlots(reg.getPaidSlots() + slotsPaid);
-            }
-
-            registrationRepository.save(reg);
-            log.info("Registration {} — PAID (status=CONFIRMED, package={})",
-                    reg.getId(), reg.getSelectedPackage() != null ? reg.getSelectedPackage().getName() : "legacy");
-        }, () -> {
+        try {
+            fulfillmentGateway.apply(new RegistrationFulfillment.TeamEntryPaid(
+                    payment.getEventRegistrationId(),
+                    parsePaidSlots(payment)));
+        } catch (java.util.NoSuchElementException ex) {
             log.error("CRITICAL: Payment {} fulfilled but registration {} not found!",
                     payment.getId(), payment.getEventRegistrationId());
-        });
+        }
 
         // Legacy: verify covered players if PLAYER_EVENT_ENTRY
         if ("PLAYER_EVENT_ENTRY".equals(payment.getPaymentType()) && payment.getPlayerId() != null) {
@@ -188,31 +195,38 @@ public class PaymentFulfillmentService {
         }
     }
 
-    private void fulfillPackageUpgrade(Payment payment, java.util.Map<String, String> sessionMetadata) {
+    private void fulfillPackageUpgrade(Payment payment, Map<String, String> sessionMetadata) {
         if (payment.getEventRegistrationId() == null) return;
 
-        registrationRepository.findById(payment.getEventRegistrationId()).ifPresent(reg -> {
-            // Use the exact package ID from Stripe session metadata (set during checkout)
-            String newPkgIdStr = sessionMetadata != null ? sessionMetadata.get("new_package_id") : null;
+        String newPkgIdStr = sessionMetadata != null ? sessionMetadata.get("new_package_id") : null;
+        if (newPkgIdStr == null) {
+            log.warn("No new_package_id in session metadata for PACKAGE_UPGRADE payment {}; skipping upgrade", payment.getId());
+            return;
+        }
 
-            if (newPkgIdStr != null) {
-                try {
-                    Long newPkgId = Long.parseLong(newPkgIdStr);
-                    packageRepository.findById(newPkgId).ifPresentOrElse(
-                            newPkg -> reg.setSelectedPackage(newPkg),
-                            () -> log.error("Package {} from metadata not found for payment {}", newPkgId, payment.getId())
-                    );
-                } catch (NumberFormatException e) {
-                    log.error("Invalid new_package_id '{}' in metadata for payment {}", newPkgIdStr, payment.getId());
-                }
-            } else {
-                log.warn("No new_package_id in session metadata for PACKAGE_UPGRADE payment {}; skipping upgrade", payment.getId());
-            }
+        try {
+            long newPkgId = Long.parseLong(newPkgIdStr);
+            fulfillmentGateway.apply(new RegistrationFulfillment.PackageUpgraded(
+                    payment.getEventRegistrationId(), newPkgId));
+            log.info("Registration {} upgrade intent dispatched (new package id {})",
+                    payment.getEventRegistrationId(), newPkgId);
+        } catch (NumberFormatException e) {
+            log.error("Invalid new_package_id '{}' in metadata for payment {}", newPkgIdStr, payment.getId());
+        } catch (java.util.NoSuchElementException ex) {
+            log.error("PACKAGE_UPGRADE payment {} references missing registration {}",
+                    payment.getId(), payment.getEventRegistrationId());
+        }
+    }
 
-            registrationRepository.save(reg);
-            log.info("Registration {} upgraded to package {} via PACKAGE_UPGRADE payment",
-                    reg.getId(), reg.getSelectedPackage() != null ? reg.getSelectedPackage().getName() : "unknown");
-        });
+    /**
+     * Does this payment back an event registration (team entry or upgrade)?
+     * Used to decide whether a refund should propagate to the registration.
+     */
+    private boolean isRegistrationPayment(Payment payment) {
+        String type = payment.getPaymentType();
+        return "TEAM_ENTRY".equals(type)
+                || "PLAYER_EVENT_ENTRY".equals(type)
+                || "PACKAGE_UPGRADE".equals(type);
     }
 
     private int parsePaidSlots(Payment payment) {
