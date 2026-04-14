@@ -1,6 +1,13 @@
 package com.dtached.controller;
 
 import com.dtached.dto.*;
+import com.dtached.model.User;
+import com.dtached.provisioning.CoachDetails;
+import com.dtached.provisioning.ProvisionedTeam;
+import com.dtached.provisioning.ProvisioningContext;
+import com.dtached.provisioning.TeamDetails;
+import com.dtached.provisioning.TeamProvisioningCommand;
+import com.dtached.provisioning.TeamProvisioningFacade;
 import com.dtached.service.AdminService;
 import com.dtached.service.PaymentQueryService;
 import com.dtached.service.TeamOnboardingService;
@@ -9,6 +16,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,9 +31,11 @@ public class AdminTeamController {
     private final AdminService adminService;
     private final TeamService teamService;
     private final TeamOnboardingService teamOnboardingService;
+    private final TeamProvisioningFacade teamProvisioningFacade;
     private final PaymentQueryService paymentQueryService;
     private final com.dtached.repository.TeamStaffRepository teamStaffRepository;
     private final com.dtached.repository.TeamRepository teamRepository;
+    private final com.dtached.repository.UserRepository userRepository;
 
     // ─── Team CRUD ───
 
@@ -99,8 +109,16 @@ public class AdminTeamController {
     // ─── Team Onboarding ───
 
     @PostMapping("/teams/onboard")
-    public ResponseEntity<OnboardingResultDTO> provisionTeam(@Valid @RequestBody TeamOnboardingDTO dto) {
-        return ResponseEntity.status(201).body(teamOnboardingService.provisionTeam(dto));
+    public ResponseEntity<OnboardingResultDTO> provisionTeam(
+            @Valid @RequestBody TeamOnboardingDTO dto,
+            Authentication auth
+    ) {
+        TeamProvisioningCommand command = new TeamProvisioningCommand(
+                TeamDetails.fromAdminDto(dto),
+                CoachDetails.fromAdminDto(dto),
+                ProvisioningContext.adminDirect(resolveCallingAdmin(auth), null));
+        ProvisionedTeam result = teamProvisioningFacade.provision(command);
+        return ResponseEntity.status(201).body(result.toLegacyResult());
     }
 
     @PostMapping("/teams/{id}/resend-provisioning")
@@ -120,7 +138,7 @@ public class AdminTeamController {
     }
 
     @PutMapping("/onboarding-requests/{id}/approve")
-    public ResponseEntity<?> approveOnboardingRequest(@PathVariable Long id) {
+    public ResponseEntity<?> approveOnboardingRequest(@PathVariable Long id, Authentication auth) {
         var request = teamOnboardingService.getAllRequests().stream()
                 .filter(r -> r.getId().equals(id))
                 .findFirst()
@@ -130,21 +148,18 @@ public class AdminTeamController {
             return ResponseEntity.badRequest().body(Map.of("message", "Request is not pending"));
         }
 
-        TeamOnboardingDTO dto = TeamOnboardingDTO.builder()
-                .teamName(request.getTeamName())
-                .city(request.getCity())
-                .provinceState(request.getProvinceState())
-                .coachEmail(request.getCoachEmail())
-                .build();
-
-        OnboardingResultDTO result = teamOnboardingService.provisionTeam(dto);
+        TeamProvisioningCommand command = new TeamProvisioningCommand(
+                TeamDetails.fromOnboardingRequest(request),
+                CoachDetails.fromOnboardingRequest(request),
+                ProvisioningContext.fromOnboardingRequest(id, resolveCallingAdmin(auth)));
+        ProvisionedTeam result = teamProvisioningFacade.provision(command);
 
         // Link the provisioned team to the request
-        var team = teamRepository.findById(result.getTeamId())
+        var team = teamRepository.findById(result.teamId())
                 .orElseThrow(() -> new RuntimeException("Provisioned team not found"));
         teamOnboardingService.markRequestApproved(id, team);
 
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(result.toLegacyResult());
     }
 
     @PutMapping("/onboarding-requests/{id}/reject")
@@ -162,5 +177,17 @@ public class AdminTeamController {
     @GetMapping("/teams/{id}/payment-summary")
     public ResponseEntity<Map<String, Object>> getTeamPaymentSummary(@PathVariable Long id) {
         return ResponseEntity.ok(paymentQueryService.getTeamPaymentSummary(id));
+    }
+
+    /**
+     * Resolve the authenticated admin for audit attribution. Returns {@code null}
+     * when the principal cannot be resolved (defence-in-depth — the
+     * {@code @PreAuthorize} on the class already guarantees an admin is present).
+     */
+    private User resolveCallingAdmin(Authentication auth) {
+        if (auth == null || auth.getName() == null) {
+            return null;
+        }
+        return userRepository.findByEmail(auth.getName()).orElse(null);
     }
 }
