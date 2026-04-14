@@ -1,0 +1,128 @@
+package com.dtached.auth.facade.validator;
+
+import com.dtached.auth.facade.AuthFailureReason;
+import com.dtached.auth.facade.AuthMethod;
+import com.dtached.auth.facade.CredentialValidator;
+import com.dtached.auth.facade.OAuthCredential;
+import com.dtached.model.User;
+import com.dtached.model.enums.AuthProvider;
+import com.dtached.repository.UserRepository;
+import com.dtached.util.TagGenerator;
+import com.fasterxml.jackson.databind.JsonNode;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+/**
+ * Verifies {@link OAuthCredential} — provider token + find-or-create user.
+ *
+ * <p>Mirrors the find/link/create flow the legacy {@code OAuthService}
+ * exposed — but token verification has been extracted behind
+ * {@link OAuthTokenVerifier} so the validator itself is easy to unit
+ * test with JSON fixtures.
+ *
+ * <p>Marked {@link Transactional} because the find-or-create path may
+ * persist new users or link provider ids onto existing accounts. The
+ * facade's outer transaction will enlist on the same one.
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class OAuthValidator implements CredentialValidator<OAuthCredential> {
+
+    private final UserRepository userRepository;
+    private final OAuthTokenVerifier tokenVerifier;
+
+    @Override
+    public Class<OAuthCredential> supports() {
+        return OAuthCredential.class;
+    }
+
+    @Override
+    @Transactional
+    public CredentialValidator.ValidationOutcome validate(OAuthCredential credential) {
+        if (credential.idToken() == null || credential.idToken().isBlank()) {
+            return new ValidationOutcome.Rejected(AuthFailureReason.MALFORMED_REQUEST);
+        }
+
+        JsonNode payload;
+        try {
+            payload = tokenVerifier.verify(credential.provider(), credential.idToken());
+        } catch (IllegalStateException e) {
+            log.warn("OAuth verification unavailable: {}", e.getMessage());
+            return new ValidationOutcome.Rejected(AuthFailureReason.AUTH_METHOD_UNAVAILABLE);
+        } catch (BadCredentialsException e) {
+            return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_PROVIDER_TOKEN);
+        }
+
+        if (!payload.has("email") || !payload.has("sub")) {
+            return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_PROVIDER_TOKEN);
+        }
+
+        boolean emailVerified = payload.has("email_verified") && payload.get("email_verified").asBoolean();
+        if (!emailVerified) {
+            return new ValidationOutcome.Rejected(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER);
+        }
+
+        String email = payload.get("email").asText();
+        String providerId = payload.get("sub").asText();
+        String firstName = payload.has("given_name") ? payload.get("given_name").asText() : "";
+        String lastName = payload.has("family_name") ? payload.get("family_name").asText() : "";
+        String photoUrl = payload.has("picture") ? payload.get("picture").asText() : null;
+        AuthProvider providerEnum = mapProvider(credential);
+
+        User user = findOrCreate(email, providerId, firstName, lastName, photoUrl, providerEnum);
+        return new ValidationOutcome.Verified(user, AuthMethod.OAUTH_GOOGLE, false);
+    }
+
+    private AuthProvider mapProvider(OAuthCredential credential) {
+        return switch (credential.provider()) {
+            case GOOGLE -> AuthProvider.GOOGLE;
+        };
+    }
+
+    private User findOrCreate(String email, String providerId, String firstName,
+                              String lastName, String photoUrl, AuthProvider provider) {
+        Optional<User> existingSocial = userRepository.findByAuthProviderAndProviderId(provider, providerId);
+        if (existingSocial.isPresent()) {
+            User user = existingSocial.get();
+            if (photoUrl != null && !photoUrl.equals(user.getPhotoUrl())) {
+                user.setPhotoUrl(photoUrl);
+                userRepository.save(user);
+            }
+            return user;
+        }
+
+        Optional<User> existingByEmail = userRepository.findByEmail(email.toLowerCase());
+        if (existingByEmail.isPresent()) {
+            User user = existingByEmail.get();
+            user.setAuthProvider(provider);
+            user.setProviderId(providerId);
+            if (photoUrl != null && user.getPhotoUrl() == null) {
+                user.setPhotoUrl(photoUrl);
+            }
+            userRepository.save(user);
+            log.info("LINKED {} account to existing user: {} (userId={})", provider, email, user.getId());
+            return user;
+        }
+
+        User newUser = User.builder()
+                .email(email.toLowerCase())
+                .firstName(firstName)
+                .lastName(lastName)
+                .photoUrl(photoUrl)
+                .authProvider(provider)
+                .providerId(providerId)
+                .emailConfirmed(true)
+                .userTag(TagGenerator.generate())
+                .build();
+
+        newUser = userRepository.save(newUser);
+        log.info("NEW SOCIAL USER via {}: {} (userId={})", provider, email, newUser.getId());
+        return newUser;
+    }
+}

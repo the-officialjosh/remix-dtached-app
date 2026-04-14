@@ -1,0 +1,151 @@
+package com.dtached.auth.facade.validator;
+
+import com.dtached.auth.facade.AuthContext;
+import com.dtached.auth.facade.AuthFailureReason;
+import com.dtached.auth.facade.AuthMethod;
+import com.dtached.auth.facade.CredentialValidator;
+import com.dtached.auth.facade.OAuthCredential;
+import com.dtached.auth.facade.OAuthProvider;
+import com.dtached.model.User;
+import com.dtached.model.enums.AuthProvider;
+import com.dtached.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.BadCredentialsException;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class OAuthValidatorTest {
+
+    @Mock private UserRepository userRepository;
+    @Mock private OAuthTokenVerifier tokenVerifier;
+    @InjectMocks private OAuthValidator validator;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Test
+    void supports_returnsOAuthCredentialClass() {
+        assertEquals(OAuthCredential.class, validator.supports());
+    }
+
+    @Test
+    void validate_returnsMalformed_whenIdTokenBlank() {
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "", AuthContext.empty()));
+
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.MALFORMED_REQUEST, rejected.reason());
+        verifyNoInteractions(tokenVerifier);
+    }
+
+    @Test
+    void validate_returnsUnavailable_whenProviderMisconfigured() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "tok"))
+                .thenThrow(new IllegalStateException("Google OAuth is not configured"));
+
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, rejected.reason());
+    }
+
+    @Test
+    void validate_returnsInvalidProviderToken_whenVerificationFails() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "tok"))
+                .thenThrow(new BadCredentialsException("Invalid Google token"));
+
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, rejected.reason());
+    }
+
+    @Test
+    void validate_returnsInvalidProviderToken_whenPayloadMissingEmailOrSub() throws Exception {
+        var payload = objectMapper.readTree("{\"given_name\":\"X\"}");
+        when(tokenVerifier.verify(any(), any())).thenReturn(payload);
+
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, rejected.reason());
+    }
+
+    @Test
+    void validate_returnsEmailNotVerified_whenProviderSaysUnverified() throws Exception {
+        var payload = objectMapper.readTree(
+                "{\"email\":\"a@g.com\",\"sub\":\"sub1\",\"email_verified\":false}");
+        when(tokenVerifier.verify(any(), any())).thenReturn(payload);
+
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER, rejected.reason());
+    }
+
+    @Test
+    void validate_returnsVerified_forExistingLinkedAccount() throws Exception {
+        var payload = objectMapper.readTree(
+                "{\"email\":\"a@g.com\",\"sub\":\"sub1\",\"email_verified\":true,\"given_name\":\"A\"}");
+        when(tokenVerifier.verify(any(), any())).thenReturn(payload);
+        User existing = User.builder().id(10L).email("a@g.com").authProvider(AuthProvider.GOOGLE).providerId("sub1").build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "sub1"))
+                .thenReturn(Optional.of(existing));
+
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var verified = assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
+        assertEquals(AuthMethod.OAUTH_GOOGLE, verified.method());
+        assertEquals(existing, verified.user());
+        assertFalse(verified.requiresSecondFactor()); // OAuth never requires a second factor
+    }
+
+    @Test
+    void validate_linksExistingLocalAccount_whenEmailMatches() throws Exception {
+        var payload = objectMapper.readTree(
+                "{\"email\":\"a@g.com\",\"sub\":\"sub1\",\"email_verified\":true}");
+        when(tokenVerifier.verify(any(), any())).thenReturn(payload);
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "sub1")).thenReturn(Optional.empty());
+        User local = User.builder().id(20L).email("a@g.com").authProvider(AuthProvider.LOCAL).build();
+        when(userRepository.findByEmail("a@g.com")).thenReturn(Optional.of(local));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var verified = assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
+        assertEquals(local, verified.user());
+        assertEquals(AuthProvider.GOOGLE, local.getAuthProvider());
+        assertEquals("sub1", local.getProviderId());
+    }
+
+    @Test
+    void validate_createsNewUser_whenNoMatch() throws Exception {
+        var payload = objectMapper.readTree(
+                "{\"email\":\"n@g.com\",\"sub\":\"new-sub\",\"email_verified\":true,\"given_name\":\"N\",\"family_name\":\"U\"}");
+        when(tokenVerifier.verify(any(), any())).thenReturn(payload);
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "new-sub")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("n@g.com")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setId(99L);
+            return u;
+        });
+
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var verified = assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
+        assertEquals(99L, verified.user().getId());
+        assertEquals("n@g.com", verified.user().getEmail());
+        assertEquals(AuthProvider.GOOGLE, verified.user().getAuthProvider());
+        assertTrue(Boolean.TRUE.equals(verified.user().getEmailConfirmed()));
+    }
+}
