@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, User, ChevronDown, Download, ClipboardList, Heart, ArrowRightLeft, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatStaffRole, cn } from '../../lib/utils';
@@ -233,14 +233,14 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     }
   };
 
-  const filteredOnboard = onboardFilter === 'ALL' ? onboardRequests : onboardRequests.filter(a => a.status === onboardFilter);
+  const filteredOnboard = useMemo(() => onboardFilter === 'ALL' ? onboardRequests : onboardRequests.filter(a => a.status === onboardFilter), [onboardRequests, onboardFilter]);
   // Filter out general contact submissions — they belong in Support Inbox, not Coach Apps
-  const coachApps = applications.filter(a => !a.notes?.startsWith('[GENERAL CONTACT]'));
-  const filteredApps = appFilter === 'ALL'
+  const coachApps = useMemo(() => applications.filter(a => !a.notes?.startsWith('[GENERAL CONTACT]')), [applications]);
+  const filteredApps = useMemo(() => appFilter === 'ALL'
     ? coachApps.filter(a => a.status !== 'ARCHIVED')
-    : coachApps.filter(a => a.status === appFilter);
-  const pendingOnboard = onboardRequests.filter(r => r.status === 'APPLIED').length;
-  const pendingApps = coachApps.filter(a => a.status === 'APPLIED').length;
+    : coachApps.filter(a => a.status === appFilter), [coachApps, appFilter]);
+  const pendingOnboard = useMemo(() => onboardRequests.filter(r => r.status === 'APPLIED').length, [onboardRequests]);
+  const pendingApps = useMemo(() => coachApps.filter(a => a.status === 'APPLIED').length, [coachApps]);
 
   return (
     <div className="space-y-6">

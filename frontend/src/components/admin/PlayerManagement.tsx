@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Plus, Save, Edit2, Search, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, Download, UserCheck, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -96,7 +96,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   };
 
   // Client-side filters (search, team, verified)
-  const displayPlayers = allPlayers.filter(p => {
+  const displayPlayers = useMemo(() => allPlayers.filter(p => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const name = (p.firstName || '') + ' ' + (p.lastName || '') + ' ' + (p.name || '');
@@ -109,7 +109,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     if (verifiedFilter === 'VERIFIED' && !p.isVerified) return false;
     if (verifiedFilter === 'UNVERIFIED' && p.isVerified) return false;
     return true;
-  });
+  }), [allPlayers, searchQuery, teamFilter, verifiedFilter]);
 
   const statusBadge = (status: string) => {
     const colors: Record<string, string> = {
