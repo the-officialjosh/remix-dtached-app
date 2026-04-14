@@ -7,6 +7,7 @@ import com.dtached.auth.facade.AuthMethod;
 import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.CredentialValidator;
 import com.dtached.auth.facade.PasswordCredential;
+import com.dtached.auth.facade.validator.PasswordValidator;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
@@ -61,6 +62,8 @@ class DefaultAuthenticationFacadeTest {
     private DtachedJwtEncoder jwtEncoder;
     private LoginTrackingService loginTrackingService;
     private CredentialValidator<TotpStepUpCredential> totpValidator;
+    private PasswordValidator passwordValidator;
+    private Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> registry;
 
     private DefaultAuthenticationFacade facade;
     private User user;
@@ -74,15 +77,18 @@ class DefaultAuthenticationFacadeTest {
         jwtEncoder = mock(DtachedJwtEncoder.class);
         loginTrackingService = mock(LoginTrackingService.class);
         totpValidator = mock(CredentialValidator.class);
+        passwordValidator = mock(PasswordValidator.class);
 
         doReturn(TotpStepUpCredential.class).when(totpValidator).supports();
+        doReturn(PasswordCredential.class).when(passwordValidator).supports();
 
-        Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> registry = new HashMap<>();
+        registry = new HashMap<>();
         registry.put(TotpStepUpCredential.class, totpValidator);
+        registry.put(PasswordCredential.class, passwordValidator);
 
         facade = new DefaultAuthenticationFacade(
                 registry, userRepository, refreshTokenRepository,
-                authenticationManager, jwtEncoder, loginTrackingService);
+                authenticationManager, jwtEncoder, loginTrackingService, true);
 
         user = User.builder()
                 .id(1L)
@@ -204,6 +210,46 @@ class DefaultAuthenticationFacadeTest {
         assertTrue(lockedOut.retryAfter().isAfter(java.time.Instant.now().plusSeconds(14 * 60)));
     }
 
+    // ────────────────── flag off (app.auth.spring-security-enabled=false) ──────────────────
+
+    @Test
+    @DisplayName("Flag off: PasswordCredential routes through legacy PasswordValidator, AuthenticationManager is skipped")
+    void flagOffPasswordRoutesThroughLegacyValidator() {
+        DefaultAuthenticationFacade legacyFacade = new DefaultAuthenticationFacade(
+                registry, userRepository, refreshTokenRepository,
+                authenticationManager, jwtEncoder, loginTrackingService, false);
+        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.PASSWORD, false))
+                .when(passwordValidator).validate(any());
+
+        AuthResult result = legacyFacade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        var a = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals("access-jwt", a.accessToken());
+        assertEquals(AuthMethod.PASSWORD, a.method());
+        verify(passwordValidator).validate(any());
+        verify(authenticationManager, never()).authenticate(any());
+        // Legacy branch tracks login via facade
+        verify(loginTrackingService).trackFacadeLogin(eq(user), any(), eq(AuthMethod.PASSWORD));
+    }
+
+    @Test
+    @DisplayName("Flag off: validator Rejected → Failed, AuthenticationManager still skipped")
+    void flagOffPasswordRejectedMapsToFailed() {
+        DefaultAuthenticationFacade legacyFacade = new DefaultAuthenticationFacade(
+                registry, userRepository, refreshTokenRepository,
+                authenticationManager, jwtEncoder, loginTrackingService, false);
+        doReturn(new CredentialValidator.ValidationOutcome.Rejected(AuthFailureReason.INVALID_CREDENTIALS))
+                .when(passwordValidator).validate(any());
+
+        AuthResult result = legacyFacade.authenticate(
+                new PasswordCredential("p@test.com", "wrong", AuthContext.empty()));
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
+        verify(authenticationManager, never()).authenticate(any());
+    }
+
     // ───────────────────────── legacy branch (TOTP representative) ─────────────────────────
 
     @Test
@@ -240,7 +286,7 @@ class DefaultAuthenticationFacadeTest {
         // Build a facade with empty registry — can only dispatch password
         var emptyFacade = new DefaultAuthenticationFacade(
                 new HashMap<>(), userRepository, refreshTokenRepository,
-                authenticationManager, jwtEncoder, loginTrackingService);
+                authenticationManager, jwtEncoder, loginTrackingService, true);
 
         AuthResult result = emptyFacade.authenticate(
                 new TotpStepUpCredential("t", "c", AuthContext.empty()));

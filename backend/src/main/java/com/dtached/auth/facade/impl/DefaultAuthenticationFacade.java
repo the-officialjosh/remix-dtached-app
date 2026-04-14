@@ -20,6 +20,7 @@ import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.LoginTrackingService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -43,10 +44,16 @@ import java.util.Optional;
  *
  * <p>RFC E Phase 1 hybrid mode:
  * <ul>
- *   <li>{@link PasswordCredential} → routed through Spring Security's
+ *   <li>{@link PasswordCredential} (with {@code app.auth.spring-security-enabled=true},
+ *       the default) → routed through Spring Security's
  *       {@link AuthenticationManager} via {@link PasswordAuthenticationToken}.
  *       Lockout counters / login tracking are driven by event listeners
  *       ({@code LockoutEventListener}, {@code LoginTrackingListener}).</li>
+ *   <li>{@link PasswordCredential} (with {@code app.auth.spring-security-enabled=false})
+ *       → falls through to the legacy registry path ({@code PasswordValidator}).
+ *       Lockout is temporarily unavailable in this mode; the flag is intended
+ *       as emergency rollback only (pair with
+ *       {@code SecurityConfig}'s filter-chain gate on the same flag).</li>
  *   <li>OAuth / WebAuthn / TOTP → still dispatched through the legacy
  *       {@code validatorRegistry} path. Phase 2/3 will migrate these.</li>
  * </ul>
@@ -66,6 +73,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final AuthenticationManager authenticationManager;
     private final DtachedJwtEncoder jwtEncoder;
     private final LoginTrackingService loginTrackingService;
+    private final boolean springSecurityEnabled;
 
     public DefaultAuthenticationFacade(
             Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> validatorRegistry,
@@ -73,7 +81,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             RefreshTokenRepository refreshTokenRepository,
             AuthenticationManager authenticationManager,
             DtachedJwtEncoder jwtEncoder,
-            LoginTrackingService loginTrackingService
+            LoginTrackingService loginTrackingService,
+            @Value("${app.auth.spring-security-enabled:true}") boolean springSecurityEnabled
     ) {
         this.registry = validatorRegistry;
         this.userRepository = userRepository;
@@ -81,13 +90,21 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
         this.loginTrackingService = loginTrackingService;
+        this.springSecurityEnabled = springSecurityEnabled;
     }
 
     @Override
     @Transactional
     public AuthResult authenticate(AuthCredential credential) {
         if (credential instanceof PasswordCredential pc) {
-            return authenticatePassword(pc);
+            // Flag gate: springSecurityEnabled=false routes passwords through the
+            // same legacy registry path as the other credential types, mirroring
+            // SecurityConfig's filter-chain toggle. Closes the rollback gap where
+            // a bug in Phase 1's PasswordAuthenticationProvider or
+            // DtachedJwtEncoder could still be reached even with the flag off.
+            return springSecurityEnabled
+                    ? authenticatePassword(pc)
+                    : authenticateLegacy(credential);
         }
         return authenticateLegacy(credential);
     }
