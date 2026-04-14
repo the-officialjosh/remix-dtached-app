@@ -70,4 +70,12 @@ export const contactTranslations: Record<string, { fr: string; en: string }> = {
   'contact.send_message': { fr: 'Envoyer le Message', en: 'Send Message' },
   'contact.contact_success_title': { fr: 'Message Envoyé!', en: 'Message Sent!' },
   'contact.contact_success_desc': { fr: 'Merci pour votre message. Nous vous répondrons dans les plus brefs délais.', en: 'Thank you for your message. We\'ll get back to you as soon as possible.' },
+  'contact.div_14u_boys': { fr: '14U Garçons (7c7)', en: '14U Boys (7v7)' },
+  'contact.div_14u_girls': { fr: '14U Filles (Flag)', en: '14U Girls (Flag)' },
+  'contact.div_16u_boys': { fr: '16U Garçons (7c7)', en: '16U Boys (7v7)' },
+  'contact.div_16u_girls': { fr: '16U Filles (Flag)', en: '16U Girls (Flag)' },
+  'contact.div_18u_boys': { fr: '18U Garçons (7c7)', en: '18U Boys (7v7)' },
+  'contact.div_18u_girls': { fr: '18U Filles (Flag)', en: '18U Girls (Flag)' },
+  'contact.div_elite_boys': { fr: 'Élite Garçons (7c7)', en: 'Elite Boys (7v7)' },
+  'contact.div_elite_girls': { fr: 'Élite Filles (Flag)', en: 'Elite Girls (Flag)' },
 };

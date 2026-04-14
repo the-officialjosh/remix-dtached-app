@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Division } from '../../../types';
 import type { TournamentEvent } from './EventListItem';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 export interface DivisionFormState {
   name: string;
@@ -20,11 +21,12 @@ interface DivisionSectionProps {
 }
 
 export function DivisionSection({ event, divForm, setDivForm, onAdd, onDelete }: DivisionSectionProps) {
+  const { t } = useLanguage();
   return (
     <div>
       <div className="flex items-center gap-2 mb-3">
         <div className="w-1 h-4 bg-yellow-500/40 rounded-full" />
-        <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Divisions</h5>
+        <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">{t('admin.events.divisions_title')}</h5>
         <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.divisions?.length ?? 0}</span>
       </div>
       <div className="space-y-1.5">
@@ -36,9 +38,9 @@ export function DivisionSection({ event, divForm, setDivForm, onAdd, onDelete }:
         ))}
       </div>
       <div className="flex gap-2 mt-3">
-        <input placeholder="Division Name" value={divForm.name} onChange={e => setDivForm({ ...divForm, name: e.target.value })} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
-        <input placeholder="Nom (FR)" value={divForm.nameFr} onChange={e => setDivForm({ ...divForm, nameFr: e.target.value })} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
-        <input placeholder="Age Group" value={divForm.ageGroup} onChange={e => setDivForm({ ...divForm, ageGroup: e.target.value })} className="w-28 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+        <input placeholder={t('admin.events.division_name')} value={divForm.name} onChange={e => setDivForm({ ...divForm, name: e.target.value })} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+        <input placeholder={t('admin.events.division_name_fr')} value={divForm.nameFr} onChange={e => setDivForm({ ...divForm, nameFr: e.target.value })} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+        <input placeholder={t('admin.events.age_group')} value={divForm.ageGroup} onChange={e => setDivForm({ ...divForm, ageGroup: e.target.value })} className="w-28 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
         <button onClick={() => onAdd(event.id)} disabled={!divForm.name} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)] hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"><Plus className="w-3.5 h-3.5" /></button>
       </div>
     </div>

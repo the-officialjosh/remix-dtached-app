@@ -358,7 +358,7 @@ export default function AdminMediaManager() {
             type="text"
             value={albumName}
             onChange={(e) => setAlbumName(e.target.value)}
-            placeholder="e.g., Day 1 Action Shots"
+            placeholder={t('admin.media.album_name_placeholder')}
             className="w-full px-4 py-3 bg-zinc-900/60 border border-zinc-800/60 rounded-xl text-sm text-white placeholder-zinc-600 outline-none focus:border-yellow-500/40 focus:ring-1 focus:ring-yellow-500/10 transition-all duration-200"
           />
         </div>

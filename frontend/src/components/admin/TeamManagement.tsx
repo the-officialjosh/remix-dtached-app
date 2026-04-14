@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { formatStaffRole, cn } from '../../lib/utils';
 import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
 import { api } from '../../lib/apiService';
+import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../hooks/useToast';
 import RequestApprovals from './RequestApprovals';
 import MatchApprovals from './MatchApprovals';
@@ -14,6 +15,7 @@ import TeamRequestsSection from './team-management/TeamRequestsSection';
 type Section = 'teams' | 'requests' | 'applications' | 'approvals' | 'matches' | 'movements';
 
 const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamStandings[]; onUpdate: () => void; initialExpandAppId?: number }) => {
+  const { t } = useLanguage();
   const [section, setSection] = useState<Section>('teams');
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [adminTeams, setAdminTeams] = useState<Team[]>([]);
@@ -61,31 +63,31 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const handleApprove = async (teamId: number) => {
     try {
       await api.admin.approveTeam(teamId);
-      showToast('Team approved'); onUpdate(); refreshTeams();
-    } catch { showToast('Failed to approve team', 'error'); }
+      showToast(t('admin.teams_mgmt.toast_team_approved')); onUpdate(); refreshTeams();
+    } catch { showToast(t('admin.teams_mgmt.toast_approve_failed'), 'error'); }
   };
 
   const handleReject = async (teamId: number) => {
     try {
       await api.admin.rejectTeam(teamId);
-      showToast('Team rejected'); onUpdate(); refreshTeams();
-    } catch { showToast('Failed to reject team', 'error'); }
+      showToast(t('admin.teams_mgmt.toast_team_rejected')); onUpdate(); refreshTeams();
+    } catch { showToast(t('admin.teams_mgmt.toast_reject_failed'), 'error'); }
   };
 
   const deleteTeam = async (teamId: number) => {
-    if (!confirm('Permanently delete this team? Players will be released as free agents.')) return;
+    if (!confirm(t('admin.teams_mgmt.confirm_delete_team'))) return;
     try {
       await api.admin.deleteTeam(teamId);
-      showToast('Team deleted'); refreshTeams(); onUpdate();
-    } catch { showToast('Network error', 'error'); }
+      showToast(t('admin.teams_mgmt.toast_team_deleted')); refreshTeams(); onUpdate();
+    } catch { showToast(t('admin.teams_mgmt.toast_network_error'), 'error'); }
   };
 
   const resendProvisioningEmail = async (teamId: number) => {
     try {
       await api.admin.resendProvisioning(teamId);
-      showToast('Provisioning email resent');
+      showToast(t('admin.teams_mgmt.toast_email_resent'));
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to resend', 'error');
+      showToast(err instanceof Error ? err.message : t('admin.teams_mgmt.toast_failed_resend'), 'error');
     }
   };
 
@@ -102,11 +104,11 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   };
 
   const removeStaff = async (teamId: number, staffId: number) => {
-    if (!confirm('Remove this staff member from the team? This is an admin override.')) return;
+    if (!confirm(t('admin.teams_mgmt.confirm_remove_staff'))) return;
     try {
       await api.admin.removeTeamStaff(teamId, staffId);
-      showToast('Staff removed'); toggleStaff(teamId);
-    } catch { showToast('Network error', 'error'); }
+      showToast(t('admin.teams_mgmt.toast_staff_removed')); toggleStaff(teamId);
+    } catch { showToast(t('admin.teams_mgmt.toast_network_error'), 'error'); }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -114,9 +116,9 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
     if (!editingTeam) return;
     try {
       await api.admin.updateTeam(editingTeam.id, { name: editingTeam.name, type: editingTeam.type || '7v7', division: editingTeam.division || '', city: editingTeam.city || '', provinceState: editingTeam.provinceState || '', bio: editingTeam.bio || '' });
-      showToast('Team updated');
+      showToast(t('admin.teams_mgmt.toast_team_updated'));
       setEditingTeam(null); onUpdate(); refreshTeams();
-    } catch { showToast('Failed to save team', 'error'); }
+    } catch { showToast(t('admin.teams_mgmt.toast_save_failed'), 'error'); }
   };
 
   // ── PROVISIONING (simplified to 3 fields) ──
@@ -129,7 +131,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
       setProvForm({ teamName: '', city: '', provinceState: '', coachEmail: '', coachName: '' });
       refreshTeams(); onUpdate();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to provision team', 'error');
+      showToast(err instanceof Error ? err.message : t('admin.teams_mgmt.toast_provision_failed'), 'error');
     }
     setSubmitting(false);
   };
@@ -143,7 +145,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
       text += `Coach (existing account): ${provisionResult.coachEmail}\n\n`;
     }
     text += 'Share the Team Tag with coaches and managers.\nShare the Division Invite Code with players to join the roster.';
-    navigator.clipboard.writeText(text); showToast('Credentials copied to clipboard');
+    navigator.clipboard.writeText(text); showToast(t('admin.teams_mgmt.toast_credentials_copied'));
   };
 
   // ── TEAM REQUESTS (historical onboarding requests) ──
@@ -160,19 +162,19 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
       const data = await api.admin.approveOnboardingRequest(id) as ProvisionResult & { message?: string };
       if (data.teamName) {
         setProvisionResult(data);
-        showToast(`Approved & provisioned team "${data.teamName}"`);
+        showToast(`${t('admin.teams_mgmt.toast_approved_provisioned')} "${data.teamName}"`);
       } else {
-        showToast(data.message || 'Approved');
+        showToast(data.message || t('admin.teams_mgmt.toast_approved'));
       }
       loadOnboarding(); refreshTeams(); onUpdate();
-    } catch { showToast('Failed to approve & provision', 'error'); }
+    } catch { showToast(t('admin.teams_mgmt.toast_approve_provision_failed'), 'error'); }
   };
 
   const rejectOnboarding = async (id: number) => {
-    const notes = prompt('Rejection reason (optional):') || '';
+    const notes = prompt(t('admin.teams_mgmt.prompt_rejection_reason')) || '';
     try {
       await api.admin.rejectOnboardingRequest(id, { notes });
-      showToast('Request rejected'); loadOnboarding();
+      showToast(t('admin.teams_mgmt.toast_request_rejected')); loadOnboarding();
     } catch (err) { console.warn('Failed to reject onboarding request:', (err as Error).message); }
   };
 
@@ -188,41 +190,41 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
   const approveApplication = async (id: number) => {
     try {
       await api.admin.approveCoachApplication(id);
-      showToast('Application approved — Coach role assigned'); loadApplications();
-    } catch { showToast('Failed to approve', 'error'); }
+      showToast(t('admin.teams_mgmt.toast_app_approved_coach')); loadApplications();
+    } catch { showToast(t('admin.teams_mgmt.toast_failed_approve'), 'error'); }
   };
 
   const approveAndProvision = async (id: number) => {
     try {
       const data = await api.admin.approveAndProvisionCoachApp(id) as ProvisionResult & { message?: string };
       if (data.teamName) {
-        showToast(`Approved & provisioned team "${data.teamName}" — Tag: ${data.teamTag} | Invite: ${data.divisionInviteCode}`);
+        showToast(`${t('admin.teams_mgmt.toast_approved_provisioned')} "${data.teamName}" — Tag: ${data.teamTag} | Invite: ${data.divisionInviteCode}`);
       } else {
-        showToast(data.message || 'Approved (no team to provision)');
+        showToast(data.message || t('admin.teams_mgmt.toast_app_no_team'));
       }
       loadApplications();
-    } catch { showToast('Failed to approve & provision', 'error'); }
+    } catch { showToast(t('admin.teams_mgmt.toast_approve_provision_failed'), 'error'); }
   };
 
   const rejectApplication = async (id: number) => {
     try {
       await api.admin.rejectCoachApplication(id, { notes: rejectNotes });
-      showToast('Application rejected'); setRejectingId(null); setRejectNotes(''); loadApplications();
-    } catch { showToast('Failed to reject', 'error'); }
+      showToast(t('admin.teams_mgmt.toast_app_rejected')); setRejectingId(null); setRejectNotes(''); loadApplications();
+    } catch { showToast(t('admin.teams_mgmt.toast_failed_reject'), 'error'); }
   };
 
   const archiveApplication = async (id: number) => {
     try {
       await api.admin.archiveCoachApp(id);
-      showToast('Application archived'); loadApplications();
-    } catch { showToast('Failed to archive', 'error'); }
+      showToast(t('admin.teams_mgmt.toast_app_archived')); loadApplications();
+    } catch { showToast(t('admin.teams_mgmt.toast_failed_archive'), 'error'); }
   };
 
   const reconsiderApplication = async (id: number) => {
     try {
       await api.admin.reconsiderCoachApp(id);
-      showToast('Application reconsidered — moved back to pending'); loadApplications();
-    } catch { showToast('Failed to reconsider', 'error'); }
+      showToast(t('admin.teams_mgmt.toast_app_reconsidered')); loadApplications();
+    } catch { showToast(t('admin.teams_mgmt.toast_failed_reconsider'), 'error'); }
   };
 
   const statusIcon = (status: string) => {
@@ -257,19 +259,19 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
             <Trophy className="w-5 h-5 text-yellow-500" />
           </div>
           <div>
-            <h3 className="text-xl font-black text-white uppercase tracking-tighter">Teams</h3>
-            <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Manage teams, approvals & roster</p>
+            <h3 className="text-xl font-black text-white uppercase tracking-tighter">{t('admin.teams_mgmt.title')}</h3>
+            <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">{t('admin.teams_mgmt.subtitle')}</p>
           </div>
         </div>
         <div className="overflow-x-auto scrollbar-none">
           <div className="flex gap-1.5 bg-zinc-900/60 backdrop-blur-sm p-1.5 rounded-2xl border border-zinc-800/50 flex-nowrap whitespace-nowrap">
             {[
-              { key: 'teams' as Section, label: 'Manage', icon: Trophy, badge: 0 },
-              { key: 'requests' as Section, label: 'Requests', icon: ClipboardCheck, badge: pendingOnboard },
-              { key: 'applications' as Section, label: 'Coach Apps', icon: Shield, badge: pendingApps },
-              { key: 'approvals' as Section, label: 'Approvals', icon: ClipboardList, badge: 0 },
-              { key: 'matches' as Section, label: 'Interest', icon: Heart, badge: 0 },
-              { key: 'movements' as Section, label: 'Movements', icon: ArrowRightLeft, badge: 0 },
+              { key: 'teams' as Section, label: t('admin.teams_mgmt.tab_manage'), icon: Trophy, badge: 0 },
+              { key: 'requests' as Section, label: t('admin.teams_mgmt.tab_requests'), icon: ClipboardCheck, badge: pendingOnboard },
+              { key: 'applications' as Section, label: t('admin.teams_mgmt.tab_coach_apps'), icon: Shield, badge: pendingApps },
+              { key: 'approvals' as Section, label: t('admin.teams_mgmt.tab_approvals'), icon: ClipboardList, badge: 0 },
+              { key: 'matches' as Section, label: t('admin.teams_mgmt.tab_interest'), icon: Heart, badge: 0 },
+              { key: 'movements' as Section, label: t('admin.teams_mgmt.tab_movements'), icon: ArrowRightLeft, badge: 0 },
             ].map(s => (
               <button
                 key={s.key}
@@ -304,11 +306,11 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
           {/* Provision button + Export — premium action bar */}
           <div className="flex justify-end gap-3">
             <button onClick={() => api.admin.exportTeams()} className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-zinc-400 bg-zinc-900/60 hover:text-white hover:bg-zinc-800/80 border border-zinc-800/50 hover:border-zinc-700 rounded-xl transition-all group">
-              <Download className="w-3.5 h-3.5 text-zinc-600 group-hover:text-yellow-500 transition-colors" /> Export CSV
+              <Download className="w-3.5 h-3.5 text-zinc-600 group-hover:text-yellow-500 transition-colors" /> {t('admin.teams_mgmt.export_csv')}
             </button>
             <button onClick={() => { setShowProvForm(!showProvForm); setProvisionResult(null); }} className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all">
               {showProvForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              {showProvForm ? 'Cancel' : 'Provision Team'}
+              {showProvForm ? t('admin.teams_mgmt.cancel') : t('admin.teams_mgmt.provision_team')}
             </button>
           </div>
 
@@ -319,34 +321,34 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                 <div className="flex items-center gap-3">
                   <div className="p-3 bg-green-500/15 rounded-xl border border-green-500/20"><Sparkles className="w-6 h-6 text-green-400"/></div>
                   <div>
-                    <h4 className="text-xl font-black text-green-400 uppercase italic">Team Provisioned</h4>
-                    <p className="text-sm text-green-400/80">Team <strong className="text-white">{provisionResult.teamName}</strong> is now live.</p>
+                    <h4 className="text-xl font-black text-green-400 uppercase italic">{t('admin.teams_mgmt.team_provisioned')}</h4>
+                    <p className="text-sm text-green-400/80">{t('admin.teams_mgmt.team_prefix')}<strong className="text-white">{provisionResult.teamName}</strong> {t('admin.teams_mgmt.team_now_live')}</p>
                   </div>
                 </div>
-                <button onClick={() => setProvisionResult(null)} className="px-3 py-1 bg-zinc-800 rounded-full text-xs text-white">Dismiss</button>
+                <button onClick={() => setProvisionResult(null)} className="px-3 py-1 bg-zinc-800 rounded-full text-xs text-white">{t('admin.teams_mgmt.dismiss')}</button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-black/20 p-4 rounded-xl border border-green-500/10 space-y-1 font-mono text-sm">
-                  <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2">Team Tag (Admins)</p>
+                  <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2">{t('admin.teams_mgmt.team_tag_admins')}</p>
                   <p className="text-yellow-500 text-lg font-black">{provisionResult.teamTag}</p>
-                  <p className="text-zinc-600 text-[10px]">Share with coaches & managers</p>
+                  <p className="text-zinc-600 text-[10px]">{t('admin.teams_mgmt.share_coaches')}</p>
                 </div>
                 <div className="bg-black/20 p-4 rounded-xl border border-green-500/10 space-y-1 font-mono text-sm">
-                  <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2">Division Invite Code</p>
+                  <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2">{t('admin.teams_mgmt.division_invite_code')}</p>
                   <p className="text-yellow-500 text-lg font-black">{provisionResult.divisionInviteCode}</p>
-                  <p className="text-zinc-600 text-[10px]">Share with players to join roster</p>
+                  <p className="text-zinc-600 text-[10px]">{t('admin.teams_mgmt.share_players')}</p>
                 </div>
                 <div className="bg-black/20 p-4 rounded-xl border border-green-500/10 space-y-1 font-mono text-sm">
-                  <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2">Head Coach</p>
+                  <p className="text-[10px] uppercase font-bold text-zinc-500 mb-2">{t('admin.teams_mgmt.head_coach')}</p>
                   <p className="text-white">{provisionResult.coachEmail}</p>
                   {provisionResult.coachTempPassword ? (
-                    <p className="text-zinc-300">Temp PW: <span className="text-yellow-500">{provisionResult.coachTempPassword}</span></p>
+                    <p className="text-zinc-300">{t('admin.teams_mgmt.temp_pw')} <span className="text-yellow-500">{provisionResult.coachTempPassword}</span></p>
                   ) : (
-                    <p className="text-zinc-500 text-[10px]">Existing account — no new password</p>
+                    <p className="text-zinc-500 text-[10px]">{t('admin.teams_mgmt.existing_account')}</p>
                   )}
                 </div>
               </div>
-              <button onClick={copyCredentials} className="flex items-center gap-2 px-5 py-3.5 bg-yellow-500 text-black text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 w-full justify-center transition-all"><Copy className="w-4 h-4" /> Copy All Details</button>
+              <button onClick={copyCredentials} className="flex items-center gap-2 px-5 py-3.5 bg-yellow-500 text-black text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 w-full justify-center transition-all"><Copy className="w-4 h-4" /> {t('admin.teams_mgmt.copy_all_details')}</button>
             </motion.div>
           )}
 
@@ -354,32 +356,32 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
           {showProvForm && !provisionResult && (
             <motion.form initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} onSubmit={submitProvisioning} className="bg-zinc-900/60 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-6">
               <div>
-                <h4 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-4 flex items-center gap-2"><Trophy className="w-3.5 h-3.5" /> Provision New Team</h4>
-                <p className="text-zinc-500 text-xs mb-4">Enter team name, city, and head coach email. The coach will receive the team tag to complete setup.</p>
+                <h4 className="text-xs font-black text-zinc-400 uppercase tracking-widest mb-4 flex items-center gap-2"><Trophy className="w-3.5 h-3.5" /> {t('admin.teams_mgmt.provision_new_team')}</h4>
+                <p className="text-zinc-500 text-xs mb-4">{t('admin.teams_mgmt.provision_desc')}</p>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-1">
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><Trophy className="w-3 h-3" /> Team Name</label>
-                    <input required placeholder="e.g. Montreal Dragons" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.teamName} onChange={e => setProvForm({...provForm, teamName: e.target.value})} />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><Trophy className="w-3 h-3" /> {t('admin.teams_mgmt.team_name')}</label>
+                    <input required placeholder={t('admin.teams_mgmt.team_name_placeholder')} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.teamName} onChange={e => setProvForm({...provForm, teamName: e.target.value})} />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><MapPin className="w-3 h-3" /> City</label>
-                    <input placeholder="e.g. Montreal" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.city} onChange={e => setProvForm({...provForm, city: e.target.value})} />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><MapPin className="w-3 h-3" /> {t('admin.teams_mgmt.city')}</label>
+                    <input placeholder={t('admin.teams_mgmt.city_placeholder')} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.city} onChange={e => setProvForm({...provForm, city: e.target.value})} />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><MapPin className="w-3 h-3" /> Province / State</label>
-                    <input placeholder="e.g. QC" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.provinceState} onChange={e => setProvForm({...provForm, provinceState: e.target.value})} />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><MapPin className="w-3 h-3" /> {t('admin.teams_mgmt.province_state')}</label>
+                    <input placeholder={t('admin.teams_mgmt.province_placeholder')} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.provinceState} onChange={e => setProvForm({...provForm, provinceState: e.target.value})} />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><User className="w-3 h-3" /> Coach Full Name</label>
-                    <input required placeholder="e.g. John Smith" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.coachName} onChange={e => setProvForm({...provForm, coachName: e.target.value})} />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><User className="w-3 h-3" /> {t('admin.teams_mgmt.coach_full_name')}</label>
+                    <input required placeholder={t('admin.teams_mgmt.coach_name_placeholder')} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.coachName} onChange={e => setProvForm({...provForm, coachName: e.target.value})} />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><Mail className="w-3 h-3" /> Head Coach Email</label>
-                    <input required type="email" placeholder="coach@email.com" className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.coachEmail} onChange={e => setProvForm({...provForm, coachEmail: e.target.value})} />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold flex items-center gap-1"><Mail className="w-3 h-3" /> {t('admin.teams_mgmt.head_coach_email')}</label>
+                    <input required type="email" placeholder={t('admin.teams_mgmt.coach_email_placeholder')} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500 transition-colors" value={provForm.coachEmail} onChange={e => setProvForm({...provForm, coachEmail: e.target.value})} />
                   </div>
                 </div>
               </div>
-              <button disabled={submitting} type="submit" className="w-full bg-yellow-500 text-black font-black uppercase tracking-widest py-4 rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 disabled:opacity-50 transition-all">{submitting ? 'Provisioning...' : 'Provision Team'}</button>
+              <button disabled={submitting} type="submit" className="w-full bg-yellow-500 text-black font-black uppercase tracking-widest py-4 rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 disabled:opacity-50 transition-all">{submitting ? t('admin.teams_mgmt.provisioning') : t('admin.teams_mgmt.provision_team')}</button>
             </motion.form>
           )}
 
@@ -414,8 +416,8 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                         </div>
                       )}
                       <div>
-                        <h4 className="text-lg font-black text-white uppercase italic tracking-tighter">Edit Team</h4>
-                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">{editingTeam.teamTag || 'No tag'}</p>
+                        <h4 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('admin.teams_mgmt.edit_team')}</h4>
+                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">{editingTeam.teamTag || t('admin.teams_mgmt.no_tag')}</p>
                       </div>
                     </div>
                     <button type="button" onClick={() => setEditingTeam(null)} className="p-2 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-xl transition-all">
@@ -428,25 +430,25 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                   {/* Section: Team Identity */}
                   <div className="space-y-3">
                     <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5">
-                      <Trophy className="w-3 h-3" /> Team Identity
+                      <Trophy className="w-3 h-3" /> {t('admin.teams_mgmt.team_identity')}
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5 sm:col-span-2">
-                        <label className="text-[10px] text-zinc-400 uppercase font-bold">Team Name</label>
-                        <input placeholder="Team Name" className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.name || ''} onChange={e => setEditingTeam({...editingTeam, name: e.target.value})} required />
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">{t('admin.teams_mgmt.team_name')}</label>
+                        <input placeholder={t('admin.teams_mgmt.team_name')} className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.name || ''} onChange={e => setEditingTeam({...editingTeam, name: e.target.value})} required />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-zinc-400 uppercase font-bold">Format</label>
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">{t('admin.teams_mgmt.format')}</label>
                         <select className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.type || '7v7'} onChange={e => setEditingTeam({...editingTeam, type: e.target.value})}>
                           <option value="7v7">7v7</option>
-                          <option value="Flag">Flag</option>
+                          <option value="Flag">{t('admin.teams_mgmt.format_flag')}</option>
                           <option value="11v11">11v11</option>
                           <option value="5v5">5v5</option>
                         </select>
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-zinc-400 uppercase font-bold">Division</label>
-                        <input placeholder="e.g. Division 1" className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.division || ''} onChange={e => setEditingTeam({...editingTeam, division: e.target.value})} />
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">{t('admin.teams_mgmt.division')}</label>
+                        <input placeholder={t('admin.teams_mgmt.division_placeholder')} className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.division || ''} onChange={e => setEditingTeam({...editingTeam, division: e.target.value})} />
                       </div>
                     </div>
                   </div>
@@ -454,16 +456,16 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                   {/* Section: Location */}
                   <div className="space-y-3">
                     <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5">
-                      <MapPin className="w-3 h-3" /> Location
+                      <MapPin className="w-3 h-3" /> {t('admin.teams_mgmt.location')}
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-zinc-400 uppercase font-bold">City</label>
-                        <input placeholder="e.g. Montreal" className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.city || ''} onChange={e => setEditingTeam({...editingTeam, city: e.target.value})} />
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">{t('admin.teams_mgmt.city')}</label>
+                        <input placeholder={t('admin.teams_mgmt.city_placeholder')} className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.city || ''} onChange={e => setEditingTeam({...editingTeam, city: e.target.value})} />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-zinc-400 uppercase font-bold">Province / State</label>
-                        <input placeholder="e.g. QC" className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.provinceState || ''} onChange={e => setEditingTeam({...editingTeam, provinceState: e.target.value})} />
+                        <label className="text-[10px] text-zinc-400 uppercase font-bold">{t('admin.teams_mgmt.province_state')}</label>
+                        <input placeholder={t('admin.teams_mgmt.province_placeholder')} className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.provinceState || ''} onChange={e => setEditingTeam({...editingTeam, provinceState: e.target.value})} />
                       </div>
                     </div>
                   </div>
@@ -471,20 +473,20 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                   {/* Section: Details */}
                   <div className="space-y-3">
                     <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1.5">
-                      <Edit2 className="w-3 h-3" /> Details
+                      <Edit2 className="w-3 h-3" /> {t('admin.teams_mgmt.details')}
                     </p>
                     <div className="space-y-1.5">
-                      <label className="text-[10px] text-zinc-400 uppercase font-bold">Team Bio</label>
-                      <textarea placeholder="Brief description of the team..." className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none h-24 resize-none" value={editingTeam.bio || ''} onChange={e => setEditingTeam({...editingTeam, bio: e.target.value})} />
+                      <label className="text-[10px] text-zinc-400 uppercase font-bold">{t('admin.teams_mgmt.team_bio')}</label>
+                      <textarea placeholder={t('admin.teams_mgmt.team_bio_placeholder')} className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none h-24 resize-none" value={editingTeam.bio || ''} onChange={e => setEditingTeam({...editingTeam, bio: e.target.value})} />
                     </div>
                   </div>
                 </div>
 
                 {/* Modal footer */}
                 <div className="px-6 py-4 border-t border-zinc-800/50 flex justify-end gap-3 bg-zinc-900/50">
-                  <button type="button" onClick={() => setEditingTeam(null)} className="px-5 py-2.5 text-zinc-400 hover:text-white font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-zinc-800 transition-all">Cancel</button>
+                  <button type="button" onClick={() => setEditingTeam(null)} className="px-5 py-2.5 text-zinc-400 hover:text-white font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-zinc-800 transition-all">{t('admin.teams_mgmt.cancel')}</button>
                   <button type="submit" className="px-6 py-2.5 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5" /> Save Changes
+                    <Check className="w-3.5 h-3.5" /> {t('admin.teams_mgmt.save_changes')}
                   </button>
                 </div>
               </motion.form>
@@ -534,7 +536,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                       {/* Status indicator */}
                       <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                         <div className={cn("w-1.5 h-1.5 rounded-full", statusDot)} />
-                        <span className={cn("text-[9px] font-bold uppercase tracking-wider", statusColor)}>{team.status || 'PENDING'}</span>
+                        <span className={cn("text-[9px] font-bold uppercase tracking-wider", statusColor)}>{team.status || t('admin.teams_mgmt.status_pending')}</span>
                       </div>
                     </div>
 
@@ -572,7 +574,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                             {team.coachName && <span className="text-zinc-700">|</span>}
                             <span className="text-zinc-500 flex items-center gap-1">
                               <Users className="w-3 h-3 text-zinc-600" />
-                              {team.playerCount} players
+                              {team.playerCount} {t('admin.teams_mgmt.players_suffix')}
                             </span>
                           </>
                         )}
@@ -582,18 +584,18 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                     {/* Approve/Reject for pending */}
                     {(!team.status || team.status === 'PENDING') && (
                       <div className="flex gap-2 pt-1">
-                        <button onClick={() => handleApprove(team.id)} className="flex-1 py-2.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider rounded-xl hover:bg-emerald-500/20 border border-emerald-500/10 transition-all">Approve</button>
-                        <button onClick={() => handleReject(team.id)} className="flex-1 py-2.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase tracking-wider rounded-xl hover:bg-red-500/20 border border-red-500/10 transition-all">Reject</button>
+                        <button onClick={() => handleApprove(team.id)} className="flex-1 py-2.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider rounded-xl hover:bg-emerald-500/20 border border-emerald-500/10 transition-all">{t('admin.teams_mgmt.approve')}</button>
+                        <button onClick={() => handleReject(team.id)} className="flex-1 py-2.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase tracking-wider rounded-xl hover:bg-red-500/20 border border-red-500/10 transition-all">{t('admin.teams_mgmt.reject')}</button>
                       </div>
                     )}
                   </div>
 
                   {/* Action bar — refined */}
                   <div className="flex border-t border-zinc-800/40">
-                    <button onClick={() => setEditingTeam(team)} className="flex-1 py-2.5 text-zinc-600 hover:text-yellow-500 hover:bg-yellow-500/[0.04] flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold tracking-wider transition-all"><Edit2 className="w-3 h-3" /> Edit</button>
+                    <button onClick={() => setEditingTeam(team)} className="flex-1 py-2.5 text-zinc-600 hover:text-yellow-500 hover:bg-yellow-500/[0.04] flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold tracking-wider transition-all"><Edit2 className="w-3 h-3" /> {t('admin.teams_mgmt.edit')}</button>
                     <div className="w-px bg-zinc-800/30" />
                     <button onClick={() => toggleStaff(team.id)} className="flex-1 py-2.5 text-zinc-600 hover:text-blue-400 hover:bg-blue-500/[0.04] flex items-center justify-center gap-1.5 text-[10px] uppercase font-bold tracking-wider transition-all">
-                      <Users className="w-3 h-3" /> Staff
+                      <Users className="w-3 h-3" /> {t('admin.teams_mgmt.staff')}
                       <motion.div animate={{ rotate: expandedTeamId === team.id ? 180 : 0 }} transition={{ duration: 0.2 }}>
                         <ChevronDown className="w-3 h-3" />
                       </motion.div>
@@ -601,7 +603,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                     {team.status === 'APPROVED' && (
                       <>
                         <div className="w-px bg-zinc-800/30" />
-                        <button onClick={() => resendProvisioningEmail(team.id)} className="py-2.5 px-3 text-zinc-600 hover:text-emerald-400 hover:bg-emerald-500/[0.04] flex items-center justify-center transition-all" title="Resend provisioning email">
+                        <button onClick={() => resendProvisioningEmail(team.id)} className="py-2.5 px-3 text-zinc-600 hover:text-emerald-400 hover:bg-emerald-500/[0.04] flex items-center justify-center transition-all" title={t('admin.teams_mgmt.resend_provisioning_title')}>
                           <Mail className="w-3 h-3" />
                         </button>
                       </>
@@ -624,7 +626,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                       {staffLoading ? (
                         <div className="flex justify-center py-4"><div className="w-4 h-4 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>
                       ) : teamStaff.length === 0 ? (
-                        <p className="text-[10px] text-zinc-600 text-center py-4">No staff on this team.</p>
+                        <p className="text-[10px] text-zinc-600 text-center py-4">{t('admin.teams_mgmt.no_staff')}</p>
                       ) : (
                         teamStaff.map((s: TeamStaffMember) => {
                           const rc = s.role === 'HEAD_COACH' ? 'text-yellow-500' : s.role === 'ASSISTANT_COACH' ? 'text-blue-400' : 'text-zinc-400';
@@ -634,7 +636,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                                 <p className="text-xs text-white font-bold">{s.firstName} {s.lastName}</p>
                                 <p className="text-[9px] text-zinc-500">{s.email} · <span className={`font-bold uppercase ${rc}`}>{formatStaffRole(s.role)}</span></p>
                               </div>
-                              <button onClick={() => removeStaff(team.id, s.id)} className="p-1.5 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 transition-all" title="Remove staff">
+                              <button onClick={() => removeStaff(team.id, s.id)} className="p-1.5 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 transition-all" title={t('admin.teams_mgmt.remove_staff_title')}>
                                 <Trash2 className="w-3 h-3" />
                               </button>
                             </div>

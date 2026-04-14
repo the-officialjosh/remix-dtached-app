@@ -137,6 +137,7 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse, deskto
   desktopCollapsed: boolean;
   onDesktopCollapse: (v: boolean) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <>
       {/* Mobile overlay */}
@@ -212,7 +213,7 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse, deskto
             )}
           >
             {desktopCollapsed ? <ChevronRight className="w-4 h-4 shrink-0" /> : <ChevronLeft className="w-4 h-4 shrink-0" />}
-            {!desktopCollapsed && <span>Collapse</span>}
+            {!desktopCollapsed && <span>{t('admin.page.collapse')}</span>}
           </button>
         </div>
       </aside>

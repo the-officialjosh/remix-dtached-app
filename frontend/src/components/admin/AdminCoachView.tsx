@@ -11,16 +11,16 @@ import { useLanguage } from '../../lib/LanguageContext';
 
 type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
 
-const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { key: 'profile', label: 'Team Profile', icon: Edit3 },
-  { key: 'invite', label: 'Invite Code', icon: Ticket },
-  { key: 'roster', label: 'Roster', icon: Users },
-  { key: 'requests', label: 'Join Requests', icon: UserPlus },
-  { key: 'freeagents', label: 'Free Agents', icon: Search },
-  { key: 'events', label: 'Events', icon: CalendarCheck },
-  { key: 'staff', label: 'Staff', icon: UserCog },
-  { key: 'settings', label: 'Settings', icon: Settings },
+const TAB_KEYS: { key: Tab; icon: LucideIcon; labelKey: string }[] = [
+  { key: 'overview', icon: LayoutDashboard, labelKey: 'admin.coach_view.overview' },
+  { key: 'profile', icon: Edit3, labelKey: 'admin.coach_view.team_profile' },
+  { key: 'invite', icon: Ticket, labelKey: 'admin.coach_view.invite_code' },
+  { key: 'roster', icon: Users, labelKey: 'admin.coach_view.roster' },
+  { key: 'requests', icon: UserPlus, labelKey: 'admin.coach_view.join_requests' },
+  { key: 'freeagents', icon: Search, labelKey: 'admin.coach_view.free_agents' },
+  { key: 'events', icon: CalendarCheck, labelKey: 'admin.coach_view.events' },
+  { key: 'staff', icon: UserCog, labelKey: 'admin.coach_view.staff' },
+  { key: 'settings', icon: Settings, labelKey: 'admin.coach_view.settings' },
 ];
 
 import type { Player, TeamStaffMember, TeamJoinRequest, EventRegistration, TournamentEvent, FreeAgent, Team } from '../../types';
@@ -137,7 +137,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   };
 
   const removeStaffMember = async (staffId: number) => {
-    if (!confirm('Remove this staff member?')) return;
+    if (!confirm(t('admin.coach_view.confirm_remove_staff'))) return;
     try {
       await api.coach.removeStaff(staffId);
       loadStaff();
@@ -145,7 +145,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   };
 
   const transferLeadership = async (staffId: number) => {
-    if (!confirm('Transfer Head Coach role? You will become a Coach.')) return;
+    if (!confirm(t('admin.coach_view.confirm_transfer'))) return;
     try {
       await api.coach.promoteHeadCoach(staffId);
       loadStaff();
@@ -184,7 +184,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   };
 
   const releasePlayer = async (playerId: number) => {
-    if (!confirm('Remove this player from the roster?')) return;
+    if (!confirm(t('admin.coach_view.confirm_remove_player'))) return;
     await api.coach.removePlayer(playerId);
     loadTeam();
     onUpdate();
@@ -194,7 +194,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      setSaveMsg('Error: Image must be less than 5MB');
+      setSaveMsg(t('admin.coach_view.image_too_large'));
       return;
     }
     const formData = new FormData();
@@ -202,9 +202,9 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     try {
       const { url } = await api.uploads.image(formData);
       setProfileForm(prev => ({ ...prev, logoUrl: url }));
-      setSaveMsg('Logo uploaded — click Save to apply.');
+      setSaveMsg(t('admin.coach_view.logo_uploaded'));
     } catch {
-      setSaveMsg('Error: Failed to upload logo');
+      setSaveMsg(t('admin.coach_view.logo_upload_failed'));
     }
   };
 
@@ -219,12 +219,12 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
         division: profileForm.division,
         ...(profileForm.logoUrl ? { logoUrl: profileForm.logoUrl } : {}),
       });
-      setSaveMsg('Profile updated successfully!');
+      setSaveMsg(t('admin.coach_view.profile_updated'));
       setEditing(false);
       loadTeam();
       onUpdate();
     } catch {
-      setSaveMsg('Error: Failed to save profile');
+      setSaveMsg(t('admin.coach_view.profile_save_failed'));
     }
   };
 
@@ -247,13 +247,13 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
     return (
       <div className="max-w-xl mx-auto py-16 text-center space-y-6">
         <Shield className="w-16 h-16 text-zinc-700 mx-auto" />
-        <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">Join a Team</h2>
+        <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">{t('admin.coach_view.join_team')}</h2>
         <p className="text-zinc-400">
-          Use an invite code shared by the Head Coach to join a team. Visit the <a href="/invite" className="text-yellow-500 hover:text-yellow-400 underline">invite page</a> to redeem your code.
+          {t('admin.coach_view.join_team_desc')}<a href="/invite" className="text-yellow-500 hover:text-yellow-400 underline">{t('admin.coach_view.invite_page')}</a>{t('admin.coach_view.invite_page_suffix')}
         </p>
 
         <p className="text-[11px] text-zinc-600">
-          Don't have an invite code? Contact your platform administrator to provision a new team.
+          {t('admin.coach_view.no_invite_code')}
         </p>
       </div>
     );
@@ -278,7 +278,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                 </button>
                 {showTeamSwitcher && (
                   <div className="absolute top-full left-0 mt-1 bg-zinc-800 border border-zinc-700 rounded-xl shadow-xl z-50 min-w-[200px]">
-                    <p className="px-3 py-2 text-[9px] text-zinc-500 uppercase font-bold border-b border-zinc-700">Switch Team</p>
+                    <p className="px-3 py-2 text-[9px] text-zinc-500 uppercase font-bold border-b border-zinc-700">{t('admin.coach_view.switch_team')}</p>
                     {myTeams.map(t => (
                       <button
                         key={t.teamId}
@@ -304,7 +304,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             {teamTag && (
               <button
                 onClick={() => { navigator.clipboard.writeText(teamTag); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-                title="Click to copy Team Tag"
+                title={t('admin.coach_view.copy_team_tag')}
                 className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
               >
                 <Hash className="w-3 h-3 text-blue-400" />
@@ -324,9 +324,11 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
       {/* Tab bar */}
       <TabBar
-        tabs={TABS.map(t => ({
-          ...t,
-          badge: t.key === 'requests' ? pendingJoins.length : undefined,
+        tabs={TAB_KEYS.map(tb => ({
+          key: tb.key,
+          label: t(tb.labelKey),
+          icon: tb.icon,
+          badge: tb.key === 'requests' ? pendingJoins.length : undefined,
         } as TabItem))}
         active={tab}
         onChange={(key) => setTab(key as Tab)}
@@ -355,16 +357,16 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
         {tab === 'profile' && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Profile</h3>
+              <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('admin.coach_view.team_profile')}</h3>
               {!editing ? (
                 <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700 transition-all">
-                  <Edit3 className="w-3 h-3" /> Edit
+                  <Edit3 className="w-3 h-3" /> {t('common.edit')}
                 </button>
               ) : (
                 <div className="flex gap-2">
-                  <button onClick={() => setEditing(false)} className="px-3 py-1.5 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700">Cancel</button>
+                  <button onClick={() => setEditing(false)} className="px-3 py-1.5 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700">{t('common.cancel')}</button>
                   <button onClick={saveProfile} className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-full hover:bg-yellow-400">
-                    <Save className="w-3 h-3" /> Save
+                    <Save className="w-3 h-3" /> {t('common.save')}
                   </button>
                 </div>
               )}
@@ -377,7 +379,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
               <div className="relative group">
                 <div className="w-24 h-24 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden">
                   {profileForm.logoUrl ? (
-                    <img src={profileForm.logoUrl} alt="Team Logo" className="w-full h-full object-cover" />
+                    <img src={profileForm.logoUrl} alt={t('admin.coach_view.team_logo')} className="w-full h-full object-cover" />
                   ) : (
                     <div className="flex flex-col items-center text-zinc-600">
                       <Shield className="w-8 h-8 text-yellow-500/40" />
@@ -399,34 +401,34 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                 )}
               </div>
               <div>
-                <p className="text-sm font-bold text-white uppercase tracking-widest">Team Logo</p>
+                <p className="text-sm font-bold text-white uppercase tracking-widest">{t('admin.coach_view.team_logo')}</p>
                 {editing ? (
-                  <p className="text-xs text-zinc-500 mt-1">Click image to upload (max 5MB)</p>
+                  <p className="text-xs text-zinc-500 mt-1">{t('admin.coach_view.click_to_upload')}</p>
                 ) : (
-                  <p className="text-xs text-zinc-500 mt-1">Click Edit to change logo</p>
+                  <p className="text-xs text-zinc-500 mt-1">{t('admin.coach_view.click_edit_logo')}</p>
                 )}
               </div>
             </div>
 
             <div className="space-y-4">
-              <ProfileField label="Team Name" value={profileForm.name} editing={editing}
+              <ProfileField label={t('admin.coach_view.team_name')} value={profileForm.name} editing={editing}
                 onChange={v => setProfileForm({ ...profileForm, name: v })} />
-              <ProfileField label="Division" value={profileForm.division} editing={editing}
+              <ProfileField label={t('admin.coach_view.division')} value={profileForm.division} editing={editing}
                 onChange={v => setProfileForm({ ...profileForm, division: v })} />
               <div className="grid grid-cols-2 gap-4">
-                <ProfileField label="City" value={profileForm.city} editing={editing}
+                <ProfileField label={t('admin.coach_view.city')} value={profileForm.city} editing={editing}
                   onChange={v => setProfileForm({ ...profileForm, city: v })} />
-                <ProfileField label="Province/State" value={profileForm.provinceState} editing={editing}
+                <ProfileField label={t('admin.coach_view.province_state')} value={profileForm.provinceState} editing={editing}
                   onChange={v => setProfileForm({ ...profileForm, provinceState: v })} />
               </div>
-              <ProfileField label="Description" value={profileForm.bio} editing={editing} multiline
+              <ProfileField label={t('admin.coach_view.description')} value={profileForm.bio} editing={editing} multiline
                 onChange={v => setProfileForm({ ...profileForm, bio: v })} />
             </div>
 
             <div className="space-y-3 border-t border-zinc-800 pt-4">
-              <InfoRow label="Team Tag" value={teamTag} mono />
-              <InfoRow label="Type" value={team.type || 'N/A'} />
-              <InfoRow label="Status" value={teamStatus} />
+              <InfoRow label={t('admin.coach_view.team_tag')} value={teamTag} mono />
+              <InfoRow label={t('admin.coach_view.type')} value={team.type || t('admin.coach_view.na')} />
+              <InfoRow label={t('admin.coach_view.status')} value={teamStatus} />
             </div>
           </div>
         )}
@@ -434,34 +436,34 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
         {/* ═══════════ INVITE CODE ═══════════ */}
         {tab === 'invite' && (
           <div className="space-y-6">
-            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Invite Codes</h3>
-            <p className="text-sm text-zinc-400">Invite codes are now managed per division. Go to the Divisions tab to view and share division-specific player and coach invite codes.</p>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('admin.coach_view.invite_codes')}</h3>
+            <p className="text-sm text-zinc-400">{t('admin.coach_view.invite_codes_desc')}</p>
 
             <div className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-8 text-center space-y-4">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Division Invite Codes</p>
-              <p className="text-sm text-zinc-400">Each division has its own player and coach invite codes. Manage them in the <strong className="text-white">Divisions</strong> tab.</p>
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.division_codes')}</p>
+              <p className="text-sm text-zinc-400">{t('admin.coach_view.division_codes_desc_prefix')}<strong className="text-white">{t('admin.coach_view.divisions')}</strong>{t('admin.coach_view.division_codes_desc_suffix')}</p>
               <button
                 onClick={() => setTab('divisions')}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase bg-zinc-700 text-white hover:bg-zinc-600 transition-all mx-auto"
               >
-                Go to Divisions
+                {t('admin.coach_view.go_to_divisions')}
               </button>
             </div>
 
             <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">How It Works</p>
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.how_it_works')}</p>
               <div className="space-y-1.5 text-sm text-zinc-400">
-                <p>1. Go to the Divisions tab and copy a division invite code</p>
-                <p>2. Share the code with players</p>
-                <p>3. Players enter the code on their dashboard to join</p>
-                <p>4. A join request appears in your <strong className="text-white">Join Requests</strong> tab</p>
+                <p>{t('admin.coach_view.how_step1')}</p>
+                <p>{t('admin.coach_view.how_step2')}</p>
+                <p>{t('admin.coach_view.how_step3')}</p>
+                <p>{t('admin.coach_view.how_step4_prefix')}<strong className="text-white">{t('admin.coach_view.join_requests')}</strong>{t('admin.coach_view.how_step4_suffix')}</p>
               </div>
             </div>
 
             {isLocked && (
               <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl">
                 <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                <p className="text-sm text-red-400">Your roster is locked. No new players can join until you unlock it.</p>
+                <p className="text-sm text-red-400">{t('admin.coach_view.roster_locked_msg')}</p>
               </div>
             )}
           </div>
@@ -472,7 +474,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
-                Roster <span className="text-zinc-500 text-sm ml-2">({rosterCount})</span>
+                {t('admin.coach_view.roster')} <span className="text-zinc-500 text-sm ml-2">({rosterCount})</span>
               </h3>
               <button
                 onClick={toggleRosterLock}
@@ -482,23 +484,23 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                     : 'bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20'
                 }`}
               >
-                {isLocked ? <><Unlock className="w-3.5 h-3.5" /> Unlock Roster</> : <><Lock className="w-3.5 h-3.5" /> Lock Roster</>}
+                {isLocked ? <><Unlock className="w-3.5 h-3.5" /> {t('admin.coach_view.unlock_roster')}</> : <><Lock className="w-3.5 h-3.5" /> {t('admin.coach_view.lock_roster')}</>}
               </button>
             </div>
 
             {isLocked && (
               <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl">
                 <Lock className="w-4 h-4 text-red-400 shrink-0" />
-                <p className="text-sm text-red-400">Roster is locked. No new joins or modifications allowed. Unlock to make changes.</p>
+                <p className="text-sm text-red-400">{t('admin.coach_view.roster_locked_full')}</p>
               </div>
             )}
 
             {rosterCount === 0 ? (
               <div className="text-center py-12">
                 <Users className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-                <p className="text-zinc-500 text-sm">No players on the roster yet.</p>
+                <p className="text-zinc-500 text-sm">{t('admin.coach_view.no_players')}</p>
                 <button onClick={() => setTab('invite')} className="mt-3 text-yellow-500 text-sm font-bold hover:underline">
-                  Share your invite code →
+                  {t('admin.coach_view.share_invite_code')}
                 </button>
               </div>
             ) : (
@@ -528,7 +530,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                         onClick={() => releasePlayer(p.id)}
                         className="opacity-0 group-hover:opacity-100 px-3 py-1 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-full hover:bg-red-500/20 transition-all"
                       >
-                        Remove
+                        {t('admin.coach_view.remove')}
                       </button>
                     )}
                   </div>
@@ -556,16 +558,16 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
         {/* ═══════════ EVENTS ═══════════ */}
         {tab === 'events' && (
           <div className="space-y-6">
-            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Event Registration</h3>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('admin.coach_view.event_registration')}</h3>
 
             {/* My Registrations */}
             {myRegistrations.length > 0 && (
               <div className="space-y-3">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Your Registrations</p>
+                <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.your_registrations')}</p>
                 {myRegistrations.map((reg: EventRegistration) => (
                   <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
                     <div>
-                      <p className="text-sm font-bold text-white">{reg.eventName || reg.eventName || 'Event'}</p>
+                      <p className="text-sm font-bold text-white">{reg.eventName || reg.eventName || t('admin.coach_view.events')}</p>
                       <p className="text-[10px] text-zinc-500">{reg.divisionName || reg.divisionName || ''}</p>
                     </div>
                     <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
@@ -580,9 +582,9 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
             {/* Available Events */}
             <div className="space-y-3">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Available Events</p>
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.available_events')}</p>
               {events.length === 0 ? (
-                <p className="text-zinc-600 text-sm py-4 text-center">No events available right now.</p>
+                <p className="text-zinc-600 text-sm py-4 text-center">{t('admin.coach_view.no_events_available')}</p>
               ) : (
                 events.map((ev: TournamentEvent) => (
                   <div key={ev.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
@@ -609,9 +611,9 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                         : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20 hover:bg-yellow-500/20'
                       }`}
                     >
-                      {regStatus[ev.id] === 'success' ? '\u2713 Registered'
-                        : regStatus[ev.id] === 'error' ? (regError[ev.id] || 'Failed')
-                        : 'Register'}
+                      {regStatus[ev.id] === 'success' ? t('admin.coach_view.registered')
+                        : regStatus[ev.id] === 'error' ? (regError[ev.id] || t('admin.coach_view.failed'))
+                        : t('admin.coach_view.register')}
                     </button>
                   </div>
                 ))
@@ -639,18 +641,18 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
         {/* ═══════════ SETTINGS ═══════════ */}
         {tab === 'settings' && (
           <div className="space-y-6">
-            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Settings</h3>
+            <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('admin.coach_view.team_settings')}</h3>
 
             <div className="space-y-4">
               {/* Roster Lock Control */}
               <div className="bg-zinc-800/50 border border-zinc-800 rounded-xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-bold text-white">Roster Lock</p>
+                    <p className="text-sm font-bold text-white">{t('admin.coach_view.roster_lock')}</p>
                     <p className="text-xs text-zinc-500 mt-0.5">
                       {isLocked
-                        ? 'Roster is locked. No new players can join or be removed.'
-                        : 'Roster is open. Players can join via invite code.'}
+                        ? t('admin.coach_view.roster_locked_desc')
+                        : t('admin.coach_view.roster_open_desc')}
                     </p>
                   </div>
                   <button
@@ -661,26 +663,26 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                         : 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
                     }`}
                   >
-                    {isLocked ? <><Unlock className="w-3.5 h-3.5" /> Unlock</> : <><Lock className="w-3.5 h-3.5" /> Lock</>}
+                    {isLocked ? <><Unlock className="w-3.5 h-3.5" /> {t('admin.coach_view.unlock')}</> : <><Lock className="w-3.5 h-3.5" /> {t('admin.coach_view.lock')}</>}
                   </button>
                 </div>
               </div>
 
               {/* Team Info */}
               <div className="bg-zinc-800/50 border border-zinc-800 rounded-xl p-5 space-y-3">
-                <p className="text-sm font-bold text-white">Team Identity</p>
+                <p className="text-sm font-bold text-white">{t('admin.coach_view.team_identity')}</p>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Team Tag</span>
+                    <span className="text-zinc-500">{t('admin.coach_view.team_tag')}</span>
                     <span className="font-mono text-white">{teamTag}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Type</span>
-                    <span className="text-white">{team.type || 'N/A'}</span>
+                    <span className="text-zinc-500">{t('admin.coach_view.type')}</span>
+                    <span className="text-white">{team.type || t('admin.coach_view.na')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Division</span>
-                    <span className="text-white">{team.division || 'N/A'}</span>
+                    <span className="text-zinc-500">{t('admin.coach_view.division')}</span>
+                    <span className="text-white">{team.division || t('admin.coach_view.na')}</span>
                   </div>
                 </div>
               </div>
