@@ -155,10 +155,11 @@ public class JwtBeansConfig {
     }
 
     /**
-     * Mirror JJWT's {@code Keys.hmacShaKeyFor(byte[])} selection — see
-     * {@code io.jsonwebtoken.security.Keys} source. Using a different
-     * algorithm here would break backward compatibility with tokens issued
-     * pre-migration (the decoder would refuse the {@code alg} header).
+     * Mirrors the pre-migration MAC-algorithm selection (secret ≥64B → HS512,
+     * ≥48B → HS384, else HS256). Changing this rule breaks backward
+     * compatibility with tokens issued before RFC E — the decoder would
+     * refuse the {@code alg} header on a token whose length falls into a
+     * different bucket than the new encoder picked.
      */
     static MacAlgorithm selectMacAlgorithm(int secretByteLength) {
         if (secretByteLength >= 64) return MacAlgorithm.HS512;

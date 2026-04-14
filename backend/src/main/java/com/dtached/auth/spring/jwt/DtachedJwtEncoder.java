@@ -14,9 +14,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * RFC E Phase 1 replacement for the issuance half of
- * {@link com.dtached.security.JwtService}. Claim shape is identical so
- * tokens produced by either path are interchangeable in the wild:
+ * JWT issuance for the authentication pipeline. Claim shape is identical
+ * to the pre-RFC-E hand-rolled encoder so tokens issued either side of
+ * the migration are interchangeable in the wild:
  *
  * <pre>
  *   sub     = user email

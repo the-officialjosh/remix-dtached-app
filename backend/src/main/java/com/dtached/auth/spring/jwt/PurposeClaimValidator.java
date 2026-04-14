@@ -14,12 +14,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * REJECTED — in particular {@code purpose=pending_auth}, which is the
  * step-up token used by the 2FA flow; a pending-auth token MUST NOT
  * establish a security context on protected resources, or a 1st-factor
- * bearer skips TOTP (the 2FA bypass {@code JwtPurposeClaimBoundaryTest}
- * locks in for the legacy path).
- *
- * <p>Constant {@link com.dtached.security.JwtService#PURPOSE_ACCESS} is
- * intentionally duplicated here to keep the bridge package independent
- * from the legacy JwtService (which is slated for deletion in Phase 2).
+ * bearer skips TOTP (the 2FA bypass the {@link PendingAuthPurposeValidator}
+ * locks in from the other direction).
  */
 public class PurposeClaimValidator implements OAuth2TokenValidator<Jwt> {
 
