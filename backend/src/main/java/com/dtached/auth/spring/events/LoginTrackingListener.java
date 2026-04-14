@@ -2,7 +2,7 @@ package com.dtached.auth.spring.events;
 
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.spring.token.PasswordAuthenticationToken;
+import com.dtached.auth.spring.token.FacadeAuthenticationToken;
 import com.dtached.model.User;
 import com.dtached.service.LoginTrackingService;
 import lombok.RequiredArgsConstructor;
@@ -19,8 +19,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>Contract:
  * <ul>
- *   <li>Only handles {@link PasswordAuthenticationToken} for Phase 1.
- *       Phase 2/3 will expand the scope for the other credential types.</li>
+ *   <li>Handles any {@link FacadeAuthenticationToken} (Password / OAuth /
+ *       TOTP today; WebAuthn joins after Phase 3). The marker interface
+ *       unifies the metadata extraction across credential types.</li>
  *   <li>Skips step-up results ({@code requiresSecondFactor=true}) — the
  *       user hasn't actually finished logging in, the full-session login
  *       event fires after TOTP passes.</li>
@@ -38,21 +39,21 @@ public class LoginTrackingListener {
     @EventListener
     public void onAuthenticationSuccess(AuthenticationSuccessEvent event) {
         Authentication auth = event.getAuthentication();
-        if (!(auth instanceof PasswordAuthenticationToken passwordToken)) {
+        if (!(auth instanceof FacadeAuthenticationToken facadeToken)) {
             return;
         }
-        if (passwordToken.isRequiresSecondFactor()) {
+        if (facadeToken.isRequiresSecondFactor()) {
             // Step-up pending — this is a half-login, wait for TOTP success.
             return;
         }
-        Object principal = passwordToken.getPrincipal();
+        Object principal = auth.getPrincipal();
         if (!(principal instanceof User user)) {
             return;
         }
-        AuthContext context = passwordToken.getAuthContext() != null
-                ? passwordToken.getAuthContext() : AuthContext.empty();
-        AuthMethod method = passwordToken.getAuthMethod() != null
-                ? passwordToken.getAuthMethod() : AuthMethod.PASSWORD;
+        AuthContext context = facadeToken.getAuthContext() != null
+                ? facadeToken.getAuthContext() : AuthContext.empty();
+        AuthMethod method = facadeToken.getAuthMethod() != null
+                ? facadeToken.getAuthMethod() : AuthMethod.PASSWORD;
 
         try {
             loginTrackingService.trackFacadeLogin(user, context, method);

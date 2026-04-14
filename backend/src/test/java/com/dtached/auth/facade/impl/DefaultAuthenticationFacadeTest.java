@@ -10,8 +10,10 @@ import com.dtached.auth.facade.PasswordCredential;
 import com.dtached.auth.facade.validator.PasswordValidator;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
+import com.dtached.auth.facade.WebAuthnCredential;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.auth.spring.token.PasswordAuthenticationToken;
+import com.dtached.auth.spring.token.TotpAuthenticationToken;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
@@ -61,7 +63,6 @@ class DefaultAuthenticationFacadeTest {
     private AuthenticationManager authenticationManager;
     private DtachedJwtEncoder jwtEncoder;
     private LoginTrackingService loginTrackingService;
-    private CredentialValidator<TotpStepUpCredential> totpValidator;
     private PasswordValidator passwordValidator;
     private Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> registry;
 
@@ -76,14 +77,14 @@ class DefaultAuthenticationFacadeTest {
         authenticationManager = mock(AuthenticationManager.class);
         jwtEncoder = mock(DtachedJwtEncoder.class);
         loginTrackingService = mock(LoginTrackingService.class);
-        totpValidator = mock(CredentialValidator.class);
         passwordValidator = mock(PasswordValidator.class);
 
-        doReturn(TotpStepUpCredential.class).when(totpValidator).supports();
         doReturn(PasswordCredential.class).when(passwordValidator).supports();
 
+        // Flag-off and WebAuthn still flow through the registry-driven branch.
+        // Only PasswordValidator is registered here; OAuth/TOTP go via
+        // AuthenticationManager, so their registry entries aren't exercised.
         registry = new HashMap<>();
-        registry.put(TotpStepUpCredential.class, totpValidator);
         registry.put(PasswordCredential.class, passwordValidator);
 
         facade = new DefaultAuthenticationFacade(
@@ -269,46 +270,47 @@ class DefaultAuthenticationFacadeTest {
         verify(authenticationManager, never()).authenticate(any());
     }
 
-    // ───────────────────────── legacy branch (TOTP representative) ─────────────────────────
+    // ───────────────────────── TOTP branch (AuthenticationManager) ─────────────────────────
 
     @Test
-    @DisplayName("TOTP step-up (legacy path) — validator Verified → Authenticated result")
-    void totpLegacyBranchIssuesTokens() {
-        var totpCred = new TotpStepUpCredential("pending-tok", "123456", AuthContext.empty());
-        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.TOTP, false))
-                .when(totpValidator).validate(any());
+    @DisplayName("TOTP step-up — AuthenticationManager returns authed token, facade mints JWT")
+    void totpHappyPathIssuesTokens() {
+        TotpAuthenticationToken authed = TotpAuthenticationToken.authenticated(
+                user, AuthContext.empty(), AuthMethod.TOTP,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+        when(authenticationManager.authenticate(any(TotpAuthenticationToken.class))).thenReturn(authed);
 
-        AuthResult result = facade.authenticate(totpCred);
+        AuthResult result = facade.authenticate(
+                new TotpStepUpCredential("pending-tok", "123456", AuthContext.empty()));
 
         var a = assertInstanceOf(AuthResult.Authenticated.class, result);
         assertEquals(AuthMethod.TOTP, a.method());
-        // Legacy branch still tracks login via facade (until Phase 2/3)
-        verify(loginTrackingService).trackFacadeLogin(eq(user), any(), eq(AuthMethod.TOTP));
+        // Login tracking lives on the event listener path — facade no longer calls it directly.
+        verify(loginTrackingService, never()).trackFacadeLogin(any(), any(), any());
     }
 
     @Test
-    @DisplayName("TOTP Rejected(INVALID_TOTP_CODE) → Failed")
-    void totpRejectMapsToFailed() {
-        var totpCred = new TotpStepUpCredential("pending-tok", "wrong", AuthContext.empty());
-        doReturn(new CredentialValidator.ValidationOutcome.Rejected(AuthFailureReason.INVALID_TOTP_CODE))
-                .when(totpValidator).validate(any());
+    @DisplayName("TOTP rejected by provider (BadCredentials) → Failed(INVALID_CREDENTIALS)")
+    void totpBadCredentialsMapsToFailed() {
+        when(authenticationManager.authenticate(any(TotpAuthenticationToken.class)))
+                .thenThrow(new BadCredentialsException("Invalid TOTP code"));
 
-        AuthResult result = facade.authenticate(totpCred);
+        AuthResult result = facade.authenticate(
+                new TotpStepUpCredential("pending-tok", "wrong", AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
-        assertEquals(AuthFailureReason.INVALID_TOTP_CODE, failed.reason());
+        assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
     }
 
-    @Test
-    @DisplayName("Unknown credential class (no validator) → Failed(AUTH_METHOD_UNAVAILABLE)")
-    void unknownCredentialClassMapsToFailed() {
-        // Build a facade with empty registry — can only dispatch password
-        var emptyFacade = new DefaultAuthenticationFacade(
-                new HashMap<>(), userRepository, refreshTokenRepository,
-                authenticationManager, jwtEncoder, loginTrackingService, true);
+    // ──────────────── WebAuthn legacy branch — missing registry entry  ────────────────
 
-        AuthResult result = emptyFacade.authenticate(
-                new TotpStepUpCredential("t", "c", AuthContext.empty()));
+    @Test
+    @DisplayName("WebAuthn with no validator registered → Failed(AUTH_METHOD_UNAVAILABLE)")
+    void webauthnWithoutValidatorMapsToFailed() {
+        // Registry has PasswordValidator only; WebAuthn falls through to legacy and
+        // finds no validator. Guards against misconfigured Spring context.
+        AuthResult result = facade.authenticate(
+                new WebAuthnCredential("challenge-id", "{}", AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, failed.reason());

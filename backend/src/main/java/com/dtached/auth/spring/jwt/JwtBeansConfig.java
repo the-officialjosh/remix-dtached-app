@@ -1,11 +1,12 @@
 package com.dtached.auth.spring.jwt;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.convert.converter.Converter;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -72,8 +73,39 @@ public class JwtBeansConfig {
      * </ul>
      */
     @Bean
+    @Primary
     public JwtDecoder jwtDecoder() {
         return buildAccessTokenDecoder(signingKey, macAlgorithm);
+    }
+
+    /**
+     * Pending-auth (2FA step-up) decoder — rejects anything except a
+     * token with {@code purpose=pending_auth}. Injected into
+     * {@link com.dtached.auth.facade.validator.TotpValidator} via
+     * {@link Qualifier} so the 2FA endpoint cannot be driven by an
+     * access token even if one somehow reaches that code path.
+     *
+     * <p>Separate from the primary {@link #jwtDecoder()} bean because the
+     * two have opposite purpose-claim policies; merging them would force
+     * the resource-server filter to accept pending-auth tokens, which is
+     * exactly the bypass we want to prevent.
+     */
+    @Bean
+    @Qualifier("pendingAuthJwtDecoder")
+    public JwtDecoder pendingAuthJwtDecoder() {
+        return buildPendingAuthDecoder(signingKey, macAlgorithm);
+    }
+
+    static NimbusJwtDecoder buildPendingAuthDecoder(SecretKey key, MacAlgorithm algorithm) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key)
+                .macAlgorithm(algorithm)
+                .build();
+        OAuth2TokenValidator<Jwt> validators = new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefault(),
+                new PendingAuthPurposeValidator()
+        );
+        decoder.setJwtValidator(validators);
+        return decoder;
     }
 
     /**
@@ -165,11 +197,5 @@ public class JwtBeansConfig {
             }
             return Collections.singleton(new SimpleGrantedAuthority("ROLE_" + role));
         }
-    }
-
-    // Suppress unused-lambda warning on the bridge token converter stub
-    @SuppressWarnings("unused")
-    private static AbstractAuthenticationToken stubForSuppress() {
-        return null;
     }
 }
