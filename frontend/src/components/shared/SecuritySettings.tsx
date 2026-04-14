@@ -95,23 +95,29 @@ export default function SecuritySettings() {
 
   const registerPasskey = async () => {
     try {
-      // Get registration options from server
+      // Server returns Yubico's PublicKeyCredentialCreationOptions shape
+      // with base64url-encoded challenge / user.id / excludeCredentials ids.
       const options = await api.passkeys.registerBegin();
 
-      // Call WebAuthn browser API
       const userInfo = options.user as { id: string; name: string; displayName: string };
+      const rawExclude = (options.excludeCredentials as Array<{ type: string; id: string; transports?: string[] }> | undefined) || [];
       const publicKeyOptions: PublicKeyCredentialCreationOptions = {
-        challenge: Uint8Array.from(atob(options.challenge.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+        challenge: base64UrlToBuffer(options.challenge as string),
         rp: options.rp as PublicKeyCredentialRpEntity,
         user: {
-          id: Uint8Array.from(atob(userInfo.id.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+          id: base64UrlToBuffer(userInfo.id),
           name: userInfo.name,
           displayName: userInfo.displayName,
         },
         pubKeyCredParams: options.pubKeyCredParams as PublicKeyCredentialParameters[],
         timeout: (options.timeout as number) || 60000,
-        attestation: 'none',
+        attestation: (options.attestation as AttestationConveyancePreference) || 'none',
         authenticatorSelection: options.authenticatorSelection as AuthenticatorSelectionCriteria,
+        excludeCredentials: rawExclude.map(c => ({
+          type: 'public-key' as const,
+          id: base64UrlToBuffer(c.id),
+          transports: c.transports as AuthenticatorTransport[] | undefined,
+        })),
       };
 
       const credential = await navigator.credentials.create({ publicKey: publicKeyOptions }) as PublicKeyCredential;
@@ -119,10 +125,22 @@ export default function SecuritySettings() {
 
       const response = credential.response as AuthenticatorAttestationResponse;
 
-      // Send credential to server
+      // Build the standard WebAuthn registration response JSON for Yubico
+      // to verify on the server.
+      const responseJson = JSON.stringify({
+        id: credential.id,
+        rawId: bufferToBase64Url(credential.rawId),
+        type: credential.type,
+        response: {
+          attestationObject: bufferToBase64Url(response.attestationObject),
+          clientDataJSON: bufferToBase64Url(response.clientDataJSON),
+          transports: response.getTransports?.() || [],
+        },
+        clientExtensionResults: credential.getClientExtensionResults(),
+      });
+
       await api.passkeys.registerFinish({
-        id: bufferToBase64Url(credential.rawId),
-        publicKey: bufferToBase64Url(response.getPublicKey?.() || new ArrayBuffer(0)),
+        responseJson,
         displayName: 'Passkey ' + new Date().toLocaleDateString(),
       });
 
@@ -131,6 +149,13 @@ export default function SecuritySettings() {
     } catch (err: unknown) {
       setMessage({ text: err instanceof Error ? err.message : 'Passkey registration failed', success: false });
     }
+  };
+
+  const base64UrlToBuffer = (b64url: string): ArrayBuffer => {
+    const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - b64.length % 4) % 4);
+    const bytes = Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   };
 
   const deletePasskey = async (id: number) => {
