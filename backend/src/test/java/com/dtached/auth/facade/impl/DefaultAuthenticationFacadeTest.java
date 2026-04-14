@@ -1,25 +1,22 @@
 package com.dtached.auth.facade.impl;
 
 import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthCredential;
 import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthMethod;
 import com.dtached.auth.facade.AuthResult;
-import com.dtached.auth.facade.CredentialValidator;
 import com.dtached.auth.facade.PasswordCredential;
-import com.dtached.auth.facade.validator.PasswordValidator;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.facade.WebAuthnCredential;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.auth.spring.token.PasswordAuthenticationToken;
 import com.dtached.auth.spring.token.TotpAuthenticationToken;
+import com.dtached.auth.spring.token.WebAuthnAuthenticationToken;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
-import com.dtached.service.LoginTrackingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,30 +28,23 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
- * Tests for {@link DefaultAuthenticationFacade} in the RFC E Phase 1 hybrid
- * mode.
+ * Tests for {@link DefaultAuthenticationFacade} after RFC E Phase 3 —
+ * every credential type routes through Spring Security's
+ * {@link AuthenticationManager}. There is no longer a registry-driven
+ * legacy path.
  *
- * <ul>
- *   <li>{@link PasswordCredential} branch: mocks {@link AuthenticationManager}
- *       directly. Lockout / tracking are now driven by event listeners — they
- *       are tested in {@link com.dtached.auth.spring.events.LockoutEventListenerTest}
- *       and {@link com.dtached.auth.spring.events.LoginTrackingListenerTest},
- *       not here.</li>
- *   <li>Other credential branches (TOTP here as the representative) still use
- *       the legacy validator registry while we're in hybrid mode.</li>
- * </ul>
+ * <p>Lockout / tracking are driven by event listeners
+ * ({@code LockoutEventListener}, {@code LoginTrackingListener}), exercised
+ * in their own test classes.
  */
 class DefaultAuthenticationFacadeTest {
 
@@ -62,34 +52,19 @@ class DefaultAuthenticationFacadeTest {
     private RefreshTokenRepository refreshTokenRepository;
     private AuthenticationManager authenticationManager;
     private DtachedJwtEncoder jwtEncoder;
-    private LoginTrackingService loginTrackingService;
-    private PasswordValidator passwordValidator;
-    private Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> registry;
 
     private DefaultAuthenticationFacade facade;
     private User user;
 
     @BeforeEach
-    @SuppressWarnings("unchecked")
     void setUp() {
         userRepository = mock(UserRepository.class);
         refreshTokenRepository = mock(RefreshTokenRepository.class);
         authenticationManager = mock(AuthenticationManager.class);
         jwtEncoder = mock(DtachedJwtEncoder.class);
-        loginTrackingService = mock(LoginTrackingService.class);
-        passwordValidator = mock(PasswordValidator.class);
-
-        doReturn(PasswordCredential.class).when(passwordValidator).supports();
-
-        // Flag-off and WebAuthn still flow through the registry-driven branch.
-        // Only PasswordValidator is registered here; OAuth/TOTP go via
-        // AuthenticationManager, so their registry entries aren't exercised.
-        registry = new HashMap<>();
-        registry.put(PasswordCredential.class, passwordValidator);
 
         facade = new DefaultAuthenticationFacade(
-                registry, userRepository, refreshTokenRepository,
-                authenticationManager, jwtEncoder, loginTrackingService, true);
+                userRepository, refreshTokenRepository, authenticationManager, jwtEncoder);
 
         user = User.builder()
                 .id(1L)
@@ -127,8 +102,6 @@ class DefaultAuthenticationFacadeTest {
         assertEquals("refresh-str", a.refreshToken());
         assertEquals(AuthMethod.PASSWORD, a.method());
         verify(refreshTokenRepository).save(any(RefreshToken.class));
-        // Login tracking is now in LoginTrackingListener — the facade no longer calls the service itself.
-        verify(loginTrackingService, never()).trackFacadeLogin(any(), any(), any());
     }
 
     @Test
@@ -190,7 +163,6 @@ class DefaultAuthenticationFacadeTest {
 
         var lockedOut = assertInstanceOf(AuthResult.LockedOut.class, result);
         assertEquals(5, lockedOut.failedAttempts());
-        // retry should be within 5 seconds of the parsed instant
         long delta = Math.abs(lockedOut.retryAfter().getEpochSecond()
                 - lockedUntil.atZone(java.time.ZoneId.systemDefault()).toInstant().getEpochSecond());
         assertTrue(delta < 5, "retry-after should match the parsed instant");
@@ -207,70 +179,10 @@ class DefaultAuthenticationFacadeTest {
                 new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
 
         var lockedOut = assertInstanceOf(AuthResult.LockedOut.class, result);
-        // default fallback is 15 minutes — check it is at least 14 min into future
         assertTrue(lockedOut.retryAfter().isAfter(java.time.Instant.now().plusSeconds(14 * 60)));
     }
 
-    // ────────────────── flag off (app.auth.spring-security-enabled=false) ──────────────────
-
-    @Test
-    @DisplayName("Flag off: PasswordCredential routes through legacy PasswordValidator, AuthenticationManager is skipped")
-    void flagOffPasswordRoutesThroughLegacyValidator() {
-        DefaultAuthenticationFacade legacyFacade = new DefaultAuthenticationFacade(
-                registry, userRepository, refreshTokenRepository,
-                authenticationManager, jwtEncoder, loginTrackingService, false);
-        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.PASSWORD, false))
-                .when(passwordValidator).validate(any());
-
-        AuthResult result = legacyFacade.authenticate(
-                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
-
-        var a = assertInstanceOf(AuthResult.Authenticated.class, result);
-        assertEquals("access-jwt", a.accessToken());
-        assertEquals(AuthMethod.PASSWORD, a.method());
-        verify(passwordValidator).validate(any());
-        verify(authenticationManager, never()).authenticate(any());
-        // Legacy branch tracks login via facade
-        verify(loginTrackingService).trackFacadeLogin(eq(user), any(), eq(AuthMethod.PASSWORD));
-    }
-
-    @Test
-    @DisplayName("Flag off: requires2fa=true → TwoFactorRequired, no access token minted")
-    void flagOffPasswordRequires2faIssuesPendingAuth() {
-        DefaultAuthenticationFacade legacyFacade = new DefaultAuthenticationFacade(
-                registry, userRepository, refreshTokenRepository,
-                authenticationManager, jwtEncoder, loginTrackingService, false);
-        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.PASSWORD, true))
-                .when(passwordValidator).validate(any());
-
-        AuthResult result = legacyFacade.authenticate(
-                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
-
-        var twoFactor = assertInstanceOf(AuthResult.TwoFactorRequired.class, result);
-        assertEquals("pending-token", twoFactor.pendingAuthToken());
-        assertTrue(twoFactor.availableMethods().contains(TwoFactorMethod.TOTP));
-        verify(jwtEncoder, never()).issueAccessToken(any());
-        verify(authenticationManager, never()).authenticate(any());
-    }
-
-    @Test
-    @DisplayName("Flag off: validator Rejected → Failed, AuthenticationManager still skipped")
-    void flagOffPasswordRejectedMapsToFailed() {
-        DefaultAuthenticationFacade legacyFacade = new DefaultAuthenticationFacade(
-                registry, userRepository, refreshTokenRepository,
-                authenticationManager, jwtEncoder, loginTrackingService, false);
-        doReturn(new CredentialValidator.ValidationOutcome.Rejected(AuthFailureReason.INVALID_CREDENTIALS))
-                .when(passwordValidator).validate(any());
-
-        AuthResult result = legacyFacade.authenticate(
-                new PasswordCredential("p@test.com", "wrong", AuthContext.empty()));
-
-        var failed = assertInstanceOf(AuthResult.Failed.class, result);
-        assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
-        verify(authenticationManager, never()).authenticate(any());
-    }
-
-    // ───────────────────────── TOTP branch (AuthenticationManager) ─────────────────────────
+    // ───────────────────────── TOTP branch ─────────────────────────
 
     @Test
     @DisplayName("TOTP step-up — AuthenticationManager returns authed token, facade mints JWT")
@@ -285,8 +197,6 @@ class DefaultAuthenticationFacadeTest {
 
         var a = assertInstanceOf(AuthResult.Authenticated.class, result);
         assertEquals(AuthMethod.TOTP, a.method());
-        // Login tracking lives on the event listener path — facade no longer calls it directly.
-        verify(loginTrackingService, never()).trackFacadeLogin(any(), any(), any());
     }
 
     @Test
@@ -302,18 +212,34 @@ class DefaultAuthenticationFacadeTest {
         assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
     }
 
-    // ──────────────── WebAuthn legacy branch — missing registry entry  ────────────────
+    // ───────────────────────── WebAuthn branch ─────────────────────────
 
     @Test
-    @DisplayName("WebAuthn with no validator registered → Failed(AUTH_METHOD_UNAVAILABLE)")
-    void webauthnWithoutValidatorMapsToFailed() {
-        // Registry has PasswordValidator only; WebAuthn falls through to legacy and
-        // finds no validator. Guards against misconfigured Spring context.
+    @DisplayName("WebAuthn happy path — AuthenticationManager returns authed token, facade mints JWT")
+    void webauthnHappyPathIssuesTokens() {
+        WebAuthnAuthenticationToken authed = WebAuthnAuthenticationToken.authenticated(
+                user, AuthContext.empty(), AuthMethod.WEBAUTHN,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+        when(authenticationManager.authenticate(any(WebAuthnAuthenticationToken.class))).thenReturn(authed);
+
+        AuthResult result = facade.authenticate(
+                new WebAuthnCredential("challenge-id", "{}", AuthContext.empty()));
+
+        var a = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals(AuthMethod.WEBAUTHN, a.method());
+    }
+
+    @Test
+    @DisplayName("WebAuthn assertion failure (BadCredentials) → Failed(INVALID_CREDENTIALS)")
+    void webauthnBadAssertionMapsToFailed() {
+        when(authenticationManager.authenticate(any(WebAuthnAuthenticationToken.class)))
+                .thenThrow(new BadCredentialsException("Invalid passkey assertion"));
+
         AuthResult result = facade.authenticate(
                 new WebAuthnCredential("challenge-id", "{}", AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
-        assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, failed.reason());
+        assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
     }
 
     // ───────────────────────── refresh + logout ─────────────────────────

@@ -20,8 +20,6 @@ spring:
     port: 25
 
 app:
-  auth:
-    spring-security-enabled: ${APP_AUTH_SPRING_SECURITY_ENABLED:true}
   jwt:
     secret: test-secret-key-for-jwt-that-must-be-at-least-256-bits-long-1234567890
     expiration-ms: 3600000
