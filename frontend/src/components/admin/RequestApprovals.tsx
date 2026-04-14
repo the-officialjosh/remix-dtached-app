@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { CheckCircle, XCircle, UserPlus, ArrowRight, ArrowRightLeft, RefreshCw } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/apiService';
@@ -37,7 +37,7 @@ export default function RequestApprovals() {
 
   useEffect(() => { load(); }, []);
 
-  const handleAction = async (id: number, action: 'approve' | 'reject') => {
+  const handleAction = useCallback(async (id: number, action: 'approve' | 'reject') => {
     setActionLoading(id);
     try {
       await (action === 'approve' ? api.admin.approveRequest(id) : api.admin.rejectRequest(id));
@@ -47,7 +47,7 @@ export default function RequestApprovals() {
       showToast(e instanceof Error ? e.message : `Failed to ${action} request`, 'error');
     }
     setActionLoading(null);
-  };
+  }, [showToast]);
 
   const filtered = useMemo(() => requests.filter(r => {
     if (filter === 'ALL') return true;
