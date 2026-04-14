@@ -4,6 +4,7 @@ import com.dtached.auth.facade.OAuthProvider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,7 @@ public class GoogleOAuthTokenVerifier implements OAuthTokenVerifier {
     private final String googleClientId;
     private final HttpClient httpClient;
 
+    @Autowired
     public GoogleOAuthTokenVerifier(
             ObjectMapper objectMapper,
             @Value("${app.oauth.google.client-id:}") String googleClientId
