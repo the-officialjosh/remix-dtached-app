@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import type { Player, Team, TeamJoinRequest, Payment, EventRegistration, PaymentTier } from '../../types';
+import type { Player, Team, TeamJoinRequest, Payment, RegistrationView, PaymentTier } from '../../types';
 import { Users, CreditCard, ClipboardList, Hash, Sparkles, LayoutDashboard, FileSignature, User, Shield, Lock, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
@@ -42,7 +42,7 @@ export default function PlayerDashboard() {
   const [teamDetails, setTeamDetails] = useState<Team | null>(null);
   const [teamRequests, setTeamRequests] = useState<TeamJoinRequest[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
+  const [registrations, setRegistrations] = useState<RegistrationView[]>([]);
   const [pricingTiers, setPricingTiers] = useState<PaymentTier[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
