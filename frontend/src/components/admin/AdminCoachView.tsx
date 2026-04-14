@@ -23,8 +23,17 @@ const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
-import type { Player, TeamStaffMember, TeamJoinRequest, EventRegistration, TournamentEvent, FreeAgent } from '../../types';
+import type { Player, TeamStaffMember, TeamJoinRequest, EventRegistration, TournamentEvent, FreeAgent, Team } from '../../types';
 import { useAuth } from '../../lib/AuthContext';
+
+interface MyTeamEntry {
+  id?: number;
+  teamId: number;
+  name?: string;
+  teamName: string;
+  teamTag?: string;
+  role: string;
+}
 
 // Extracted tab components
 import { InfoRow, ProfileField } from './coach-view/CoachViewComponents';
@@ -39,24 +48,24 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   const { t } = useLanguage();
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>('overview');
-  const [team, setTeam] = useState<any>(null);
+  const [team, setTeam] = useState<Team | null>(null);
   const [loading, setLoading] = useState(true);
-  const [pendingJoins, setPendingJoins] = useState<any[]>([]);
-  const [events, setEvents] = useState<any[]>([]);
-  const [myRegistrations, setMyRegistrations] = useState<any[]>([]);
+  const [pendingJoins, setPendingJoins] = useState<TeamJoinRequest[]>([]);
+  const [events, setEvents] = useState<TournamentEvent[]>([]);
+  const [myRegistrations, setMyRegistrations] = useState<EventRegistration[]>([]);
   const [copied, setCopied] = useState(false);
   const [regStatus, setRegStatus] = useState<Record<number, 'idle' | 'success' | 'error'>>({});
   const [regError, setRegError] = useState<Record<number, string>>({});
 
   // Multi-team + staff state
-  const [myTeams, setMyTeams] = useState<any[]>([]);
+  const [myTeams, setMyTeams] = useState<MyTeamEntry[]>([]);
   const [showTeamSwitcher, setShowTeamSwitcher] = useState(false);
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<TeamStaffMember[]>([]);
   const [staffLoading, setStaffLoading] = useState(false);
 
   // Team profile edit state
   const [editing, setEditing] = useState(false);
-  const [profileForm, setProfileForm] = useState({ name: '', bio: '', city: '', provinceState: '', division: '' });
+  const [profileForm, setProfileForm] = useState<{ name: string; bio: string; city: string; provinceState: string; division: string; logoUrl?: string }>({ name: '', bio: '', city: '', provinceState: '', division: '' });
   const [saveMsg, setSaveMsg] = useState('');
 
   const loadTeam = useCallback(async () => {
@@ -155,7 +164,8 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   };
 
   const toggleRosterLock = async () => {
-    const isCurrentlyLocked = team?.rosterLocked;
+    if (!team) return;
+    const isCurrentlyLocked = team.rosterLocked;
     await (isCurrentlyLocked ? api.coach.unlockRoster() : api.coach.lockRoster());
     setTeam({ ...team, rosterLocked: !team.rosterLocked });
     onUpdate();

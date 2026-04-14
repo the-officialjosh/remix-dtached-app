@@ -61,7 +61,8 @@ export default function InviteRedeemPage() {
       setStep('preview');
     } catch (err: unknown) {
       setStep('error');
-      setMessage((err as any).data?.message || (err as any).data?.error || (err instanceof Error ? err.message : 'Invalid invite code'));
+      const e = err as { data?: { message?: string; error?: string } };
+      setMessage(e.data?.message || e.data?.error || (err instanceof Error ? err.message : 'Invalid invite code'));
     } finally {
       setLoading(false);
     }
@@ -83,7 +84,8 @@ export default function InviteRedeemPage() {
       setStep('success');
     } catch (err: unknown) {
       setStep('error');
-      setMessage((err as any).data?.message || (err as any).data?.error || (err instanceof Error ? err.message : 'Failed to redeem invite'));
+      const e = err as { data?: { message?: string; error?: string } };
+      setMessage(e.data?.message || e.data?.error || (err instanceof Error ? err.message : 'Failed to redeem invite'));
     }
   };
 

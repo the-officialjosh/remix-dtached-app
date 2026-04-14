@@ -6,7 +6,22 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/apiService';
 import { timeAgo } from '../../lib/timeAgo';
 import { formatRole, roleColor } from '../../lib/utils';
-import type { Game, Player, Team } from '../../types';
+import type { Game, Player, Team, CoachApplication } from '../../types';
+
+interface StaffStats {
+  totalUsers?: number;
+  totalTeams?: number;
+  totalPlayers?: number;
+  totalGames?: number;
+  unverifiedPlayers?: number;
+}
+
+interface StaffRecentActivity {
+  name?: string;
+  email?: string;
+  role?: string;
+  createdAt?: string;
+}
 import {
   LayoutDashboard, Users, Trophy, UserCheck, Gamepad2, Shield, ShieldCheck,
   AlertTriangle, Search, Eye, TrendingUp, Activity, CheckCircle, XCircle,
@@ -25,12 +40,12 @@ export default function StaffDashboard() {
   const { t } = useLanguage();
   const [tab, setTab] = useState<StaffTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [stats, setStats] = useState<any>(null);
-  const [players, setPlayers] = useState<any[]>([]);
-  const [teams, setTeams] = useState<any[]>([]);
-  const [games, setGames] = useState<any[]>([]);
-  const [coachApps, setCoachApps] = useState<any[]>([]);
-  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [stats, setStats] = useState<StaffStats | null>(null);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [games, setGames] = useState<Game[]>([]);
+  const [coachApps, setCoachApps] = useState<CoachApplication[]>([]);
+  const [recentActivity, setRecentActivity] = useState<StaffRecentActivity[]>([]);
   const [search, setSearch] = useState('');
   const { showToast, ToastOverlay } = useToast();
 

@@ -38,7 +38,8 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
       await api.auth.resetPassword({ token, password });
       setSuccess(true);
     } catch (err: unknown) {
-      setError((err as any).data?.message || (err instanceof Error ? err.message : 'Something went wrong'));
+      const e = err as { data?: { message?: string } };
+      setError(e.data?.message || (err instanceof Error ? err.message : 'Something went wrong'));
     } finally {
       setLoading(false);
     }

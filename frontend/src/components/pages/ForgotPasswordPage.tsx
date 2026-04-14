@@ -23,7 +23,8 @@ export default function ForgotPasswordPage({ onBack }: ForgotPasswordPageProps) 
       await api.auth.forgotPassword({ email });
       setSuccess(true);
     } catch (err: unknown) {
-      setError((err as any).data?.message || (err instanceof Error ? err.message : 'Something went wrong'));
+      const e = err as { data?: { message?: string } };
+      setError(e.data?.message || (err instanceof Error ? err.message : 'Something went wrong'));
     } finally {
       setLoading(false);
     }

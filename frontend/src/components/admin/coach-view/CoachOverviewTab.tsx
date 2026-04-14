@@ -5,20 +5,20 @@ import {
 import { StatCard } from './CoachViewComponents';
 import { InfoRow } from './CoachViewComponents';
 import { formatStaffRole } from '../../../lib/utils';
-import type { Player, TeamStaffMember, EventRegistration } from '../../../types';
+import type { Player, TeamStaffMember, EventRegistration, Team, TeamJoinRequest, TournamentEvent } from '../../../types';
 
 type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
 
 export interface CoachOverviewTabProps {
-  team: any;
+  team: Team;
   teamTag: string;
   rosterCount: number;
   isLocked: boolean;
   teamStatus: string;
-  pendingJoins: any[];
+  pendingJoins: TeamJoinRequest[];
   staffList: TeamStaffMember[];
   myRegistrations: EventRegistration[];
-  events: any[];
+  events: TournamentEvent[];
   setTab: (tab: Tab) => void;
 }
 

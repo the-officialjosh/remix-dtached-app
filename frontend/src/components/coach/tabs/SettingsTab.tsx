@@ -311,7 +311,7 @@ function StaffDivisionManager({ teamId, token }: { teamId: number; token: string
 
 /* ─── Danger Zone Component ─── */
 function DangerZone({ team, token }: { team: Team; token: string | null }) {
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<TeamStaffMember[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState<number | null>(null);
   const [transferConfirm, setTransferConfirm] = useState('');
   const [transferring, setTransferring] = useState(false);

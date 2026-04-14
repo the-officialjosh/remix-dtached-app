@@ -237,7 +237,7 @@ export default function AdminEmailCenter() {
       try {
         const users = await api.admin.getUsers({ search: userSearch });
         setSearchResults(
-          (users || []).slice(0, 20).map((u: any) => ({
+          (users || []).slice(0, 20).map((u: { id: number; firstName?: string; lastName?: string; email: string }) => ({
             id: u.id,
             name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
             email: u.email,

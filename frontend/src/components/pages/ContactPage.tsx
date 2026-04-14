@@ -193,7 +193,8 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
       });
       setTeamSubmitted(true);
     } catch (err: unknown) {
-      setTeamError((err as any).data?.error || (err instanceof Error ? err.message : 'Failed to submit. Please try again.'));
+      const e = err as { data?: { error?: string } };
+      setTeamError(e.data?.error || (err instanceof Error ? err.message : 'Failed to submit. Please try again.'));
     }
     setTeamSubmitting(false);
   };
@@ -221,7 +222,8 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
       });
       setContactSubmitted(true);
     } catch (err: unknown) {
-      setContactError((err as any).data?.error || (err instanceof Error ? err.message : 'Failed to submit. Please try again.'));
+      const e = err as { data?: { error?: string } };
+      setContactError(e.data?.error || (err instanceof Error ? err.message : 'Failed to submit. Please try again.'));
     }
     setContactSubmitting(false);
   };

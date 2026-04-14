@@ -14,10 +14,10 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
   const { showToast, ToastOverlay } = useToast();
   const [processing, setProcessing] = useState(false);
   const [divisionOverrides, setDivisionOverrides] = useState<Record<number, number | null>>({});
-  const [divisions, setDivisions] = useState<any[]>([]);
+  const [divisions, setDivisions] = useState<Division[]>([]);
 
   // Outgoing interests state
-  const [interests, setInterests] = useState<any[]>([]);
+  const [interests, setInterests] = useState<TeamJoinRequest[]>([]);
   const [interestsLoading, setInterestsLoading] = useState(false);
 
   // Load divisions for reassignment dropdown
