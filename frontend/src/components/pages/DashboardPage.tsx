@@ -38,7 +38,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   if (!isAuthenticated || !user) {
     return null;
   }
-  const [adminSubTab, setAdminSubTab] = useState<any>('overview');
+  const [adminSubTab, setAdminSubTab] = useState<string>('overview');
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<TeamStandings[]>([]);
   const [games, setGames] = useState<Game[]>([]);

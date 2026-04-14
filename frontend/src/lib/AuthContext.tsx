@@ -145,7 +145,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await api.auth.me();
       setUser(parseUser(data));
     } catch (e) {
-      if ((e as any).status === 401 || (e as any).status === 403) {
+      const err = e as { status?: number; data?: { message?: string }; message?: string };
+      if (err.status === 401 || err.status === 403) {
         sessionStorage.setItem('dtached_session_expired', 'true');
         logout();
         return;
@@ -171,17 +172,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, [token, silentRefresh]);
 
-  const handleAuthResponse = (data: any) => {
-    if (data.token) {
-      storage.setToken(data.token);
-      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
-      setToken(data.token);
+  const handleAuthResponse = (data: unknown) => {
+    const resp = data as RawAuthResponse;
+    if (resp.token) {
+      storage.setToken(resp.token);
+      if (resp.refreshToken) storage.setRefreshToken(resp.refreshToken as string);
+      setToken(resp.token);
     }
-    setUser(parseUser(data as RawAuthResponse));
+    setUser(parseUser(resp));
   };
 
   const handleAuthError = (e: unknown, fallbackMsg: string): never => {
-    const err = e as any;
+    const err = e as { status?: number; data?: { message?: string }; message?: string };
     if (err.status === 429) {
       throw new Error(err.data?.message || 'Too many attempts. Please wait and try again.');
     }
@@ -323,7 +325,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await api.auth.resendConfirmationAuthed();
     } catch (e) {
-      throw new Error((e as any).data?.message || 'Failed to resend confirmation');
+      const err = e as { data?: { message?: string } };
+      throw new Error(err.data?.message || 'Failed to resend confirmation');
     }
   };
 
@@ -340,7 +343,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setToken(data.token);
       // refreshUser will load the impersonated user's profile
     } catch (e) {
-      throw new Error((e as any).data?.message || 'Impersonation failed');
+      const err = e as { data?: { message?: string } };
+      throw new Error(err.data?.message || 'Impersonation failed');
     }
   };
 

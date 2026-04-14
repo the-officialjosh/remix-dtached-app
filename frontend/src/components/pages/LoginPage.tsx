@@ -63,7 +63,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     setLoading(true);
     try {
       // Try login — check if 2FA is required
-      const data = await api.auth.login({ email: email.toLowerCase().trim(), password }) as any;
+      const data = await api.auth.login({ email: email.toLowerCase().trim(), password }) as unknown as { requires2fa?: boolean; email?: string; token?: string };
 
       if (data.requires2fa) {
         // Show 2FA code input

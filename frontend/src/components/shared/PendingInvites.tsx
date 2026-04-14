@@ -51,7 +51,8 @@ export default function PendingInvites() {
       setMessage(data.message || 'Invite accepted! Pending coach approval.');
       setInvites((prev) => prev.filter((i) => i.inviteId !== inviteId));
     } catch (err: unknown) {
-      setError((err as any).data?.message || (err as any).data?.error || (err instanceof Error ? err.message : 'Failed to accept invite'));
+      const e = err as { data?: { message?: string; error?: string } };
+      setError(e.data?.message || e.data?.error || (err instanceof Error ? err.message : 'Failed to accept invite'));
     } finally {
       setActionLoading(null);
     }
@@ -66,7 +67,8 @@ export default function PendingInvites() {
       setInvites((prev) => prev.filter((i) => i.inviteId !== inviteId));
       setMessage('Invite declined.');
     } catch (err: unknown) {
-      setError((err as any).data?.message || (err instanceof Error ? err.message : 'Failed to decline'));
+      const e = err as { data?: { message?: string } };
+      setError(e.data?.message || (err instanceof Error ? err.message : 'Failed to decline'));
     } finally {
       setActionLoading(null);
     }
