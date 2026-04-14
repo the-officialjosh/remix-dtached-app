@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { CheckCircle, XCircle, UserPlus, ArrowRight, ArrowRightLeft, RefreshCw } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/apiService';
@@ -37,7 +37,7 @@ export default function RequestApprovals() {
 
   useEffect(() => { load(); }, []);
 
-  const handleAction = async (id: number, action: 'approve' | 'reject') => {
+  const handleAction = useCallback(async (id: number, action: 'approve' | 'reject') => {
     setActionLoading(id);
     try {
       await (action === 'approve' ? api.admin.approveRequest(id) : api.admin.rejectRequest(id));
@@ -47,17 +47,17 @@ export default function RequestApprovals() {
       showToast(e instanceof Error ? e.message : `Failed to ${action} request`, 'error');
     }
     setActionLoading(null);
-  };
+  }, [showToast]);
 
-  const filtered = requests.filter(r => {
+  const filtered = useMemo(() => requests.filter(r => {
     if (filter === 'ALL') return true;
     const type = r.requestType || '';
     if (filter === 'TRANSFER') return type === 'TRANSFER';
     return type !== 'TRANSFER';
-  });
+  }), [requests, filter]);
 
-  const joinCount = requests.filter(r => r.requestType !== 'TRANSFER').length;
-  const transferCount = requests.filter(r => r.requestType === 'TRANSFER').length;
+  const joinCount = useMemo(() => requests.filter(r => r.requestType !== 'TRANSFER').length, [requests]);
+  const transferCount = useMemo(() => requests.filter(r => r.requestType === 'TRANSFER').length, [requests]);
 
   if (loading) return <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" /></div>;
 

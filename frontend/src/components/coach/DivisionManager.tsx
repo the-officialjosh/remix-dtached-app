@@ -46,6 +46,56 @@ const STANDARD_DIVISIONS = [
 
 const DIV_ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u': 3 };
 
+/* ─── Invite code card (module-level to avoid re-mounts) ─── */
+function InviteCodeCard({
+  label, icon: Icon, code, maxUses, useCount, delay = 0, copiedCode, onCopy,
+}: {
+  label: string;
+  icon: React.ElementType;
+  code: string;
+  maxUses?: number;
+  useCount?: number;
+  delay?: number;
+  copiedCode: string | null;
+  onCopy: (code: string) => void;
+}) {
+  const isCopied = copiedCode === code;
+  return (
+    <motion.button
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay }}
+      onClick={() => onCopy(code)}
+      className="flex-1 min-w-0 bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 sm:p-5 text-left group hover:border-yellow-500/30 transition-all cursor-pointer active:scale-[0.98]"
+    >
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Icon className="w-4 h-4 text-yellow-500/70" />
+          <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</span>
+        </div>
+        <span className={`transition-all duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600 group-hover:text-zinc-400'}`}>
+          {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <code className="text-lg font-mono font-black text-yellow-500 tracking-wide truncate">
+          {code}
+        </code>
+      </div>
+
+      <div className="flex items-center justify-between mt-2">
+        <span className={`text-[10px] font-medium transition-colors duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600'}`}>
+          {isCopied ? 'Copied!' : 'Tap to copy'}
+        </span>
+        {maxUses != null && (
+          <span className="text-[10px] text-zinc-600">{useCount || 0}/{maxUses} used</span>
+        )}
+      </div>
+    </motion.button>
+  );
+}
+
 function sortKey(name: string): number {
   const lower = name.toLowerCase();
   for (const [key, order] of Object.entries(DIV_ORDER)) {
@@ -205,54 +255,6 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
   // Divisions the team already has (for filtering out from "add" menu)
   const existingNames = new Set(allDivisions.map(d => d.name.toLowerCase()));
   const availableToAdd = STANDARD_DIVISIONS.filter(d => !existingNames.has(d.name.toLowerCase()));
-
-  /* ─── Invite code card (reusable) ─── */
-  const InviteCodeCard = ({
-    label, icon: Icon, code, maxUses, useCount, delay = 0,
-  }: {
-    label: string;
-    icon: React.ElementType;
-    code: string;
-    maxUses?: number;
-    useCount?: number;
-    delay?: number;
-  }) => {
-    const isCopied = copiedCode === code;
-    return (
-      <motion.button
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay }}
-        onClick={() => copyCode(code)}
-        className="flex-1 min-w-0 bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 sm:p-5 text-left group hover:border-yellow-500/30 transition-all cursor-pointer active:scale-[0.98]"
-      >
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Icon className="w-4 h-4 text-yellow-500/70" />
-            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</span>
-          </div>
-          <span className={`transition-all duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600 group-hover:text-zinc-400'}`}>
-            {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <code className="text-lg font-mono font-black text-yellow-500 tracking-wide truncate">
-            {code}
-          </code>
-        </div>
-
-        <div className="flex items-center justify-between mt-2">
-          <span className={`text-[10px] font-medium transition-colors duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600'}`}>
-            {isCopied ? 'Copied!' : 'Tap to copy'}
-          </span>
-          {maxUses != null && (
-            <span className="text-[10px] text-zinc-600">{useCount || 0}/{maxUses} used</span>
-          )}
-        </div>
-      </motion.button>
-    );
-  };
 
   if (loading) {
     return (
@@ -452,6 +454,8 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                     maxUses={selectedDiv.playerCodeMaxUses}
                     useCount={selectedDiv.playerCodeUseCount}
                     delay={0.08}
+                    copiedCode={copiedCode}
+                    onCopy={copyCode}
                   />
                 )}
                 {selectedDiv.coachInviteCode && (
@@ -460,6 +464,8 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                     icon={Shield}
                     code={selectedDiv.coachInviteCode}
                     delay={0.16}
+                    copiedCode={copiedCode}
+                    onCopy={copyCode}
                   />
                 )}
               </div>

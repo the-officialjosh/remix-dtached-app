@@ -1,5 +1,5 @@
 import type { SupportTicket } from "../../types";
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Clock, CheckCircle, XCircle, RefreshCw, Send,
@@ -92,8 +92,8 @@ export default function SupportInbox() {
   };
 
   // ─── Derived data ────────────────────────────────────────────────
-  const newTickets = tickets.filter(t => t.status === 'APPLIED');
-  const resolvedTickets = tickets.filter(t => t.status !== 'APPLIED');
+  const newTickets = useMemo(() => tickets.filter(t => t.status === 'APPLIED'), [tickets]);
+  const resolvedTickets = useMemo(() => tickets.filter(t => t.status !== 'APPLIED'), [tickets]);
   const visibleTickets = activeTab === 'new' ? newTickets : resolvedTickets;
 
   // ─── Loading state ───────────────────────────────────────────────
