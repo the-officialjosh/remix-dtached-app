@@ -15,9 +15,9 @@ import java.util.UUID;
  *
  * <p><b>Known listeners</b>:
  * <ul>
- *   <li>{@code PlayerCardAuditListener} — in-transaction: audit row.</li>
- *   <li>{@code PlayerCardNotificationListener} — AFTER_COMMIT async: notifies
- *       the player that their digital card is ready.</li>
+ *   <li>{@code MembershipAuditListener} — in-transaction: audit row (handles all 4 membership events).</li>
+ *   <li>{@code MembershipNotificationListener} — AFTER_COMMIT async: notifies
+ *       the player that their digital card is ready (only fires for ACTIVE/PAID statuses; see issue tracking missing publishes).</li>
  * </ul>
  *
  * @param eventId      idempotency identifier

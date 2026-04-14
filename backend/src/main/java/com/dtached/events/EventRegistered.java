@@ -11,9 +11,11 @@ import java.util.UUID;
  *
  * <p><b>Known listeners</b>:
  * <ul>
- *   <li>{@code RegistrationAuditListener} — in-transaction: audit row.</li>
- *   <li>{@code RegistrationEmailListener} — AFTER_COMMIT async: confirmation email.</li>
+ *   <li><i>Planned (RFC B2):</i> {@code RegistrationAuditListener} — in-transaction: audit row.</li>
+ *   <li><i>Planned (RFC B2):</i> {@code RegistrationEmailListener} — AFTER_COMMIT async: confirmation email.</li>
  * </ul>
+ * <p>The record is in the catalogue now (sealed type forces consideration);
+ * orchestrator publishing + listeners land with RFC B2.
  *
  * @param eventId         idempotency identifier
  * @param occurredAt      when the registration row was created
