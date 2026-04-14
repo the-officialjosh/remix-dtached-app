@@ -9,63 +9,80 @@ import com.dtached.auth.facade.CredentialValidator;
 import com.dtached.auth.facade.PasswordCredential;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
+import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
+import com.dtached.auth.spring.token.PasswordAuthenticationToken;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
-import com.dtached.security.JwtService;
-import com.dtached.service.EmailService;
 import com.dtached.service.LoginTrackingService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+/**
+ * Tests for {@link DefaultAuthenticationFacade} in the RFC E Phase 1 hybrid
+ * mode.
+ *
+ * <ul>
+ *   <li>{@link PasswordCredential} branch: mocks {@link AuthenticationManager}
+ *       directly. Lockout / tracking are now driven by event listeners — they
+ *       are tested in {@link com.dtached.auth.spring.events.LockoutEventListenerTest}
+ *       and {@link com.dtached.auth.spring.events.LoginTrackingListenerTest},
+ *       not here.</li>
+ *   <li>Other credential branches (TOTP here as the representative) still use
+ *       the legacy validator registry while we're in hybrid mode.</li>
+ * </ul>
+ */
 class DefaultAuthenticationFacadeTest {
 
     private UserRepository userRepository;
     private RefreshTokenRepository refreshTokenRepository;
-    private JwtService jwtService;
-    private EmailService emailService;
+    private AuthenticationManager authenticationManager;
+    private DtachedJwtEncoder jwtEncoder;
     private LoginTrackingService loginTrackingService;
-    private CredentialValidator<PasswordCredential> passwordValidator;
     private CredentialValidator<TotpStepUpCredential> totpValidator;
 
     private DefaultAuthenticationFacade facade;
     private User user;
 
     @BeforeEach
-    @SuppressWarnings({"unchecked"})
+    @SuppressWarnings("unchecked")
     void setUp() {
         userRepository = mock(UserRepository.class);
         refreshTokenRepository = mock(RefreshTokenRepository.class);
-        jwtService = mock(JwtService.class);
-        emailService = mock(EmailService.class);
+        authenticationManager = mock(AuthenticationManager.class);
+        jwtEncoder = mock(DtachedJwtEncoder.class);
         loginTrackingService = mock(LoginTrackingService.class);
-        passwordValidator = mock(CredentialValidator.class);
         totpValidator = mock(CredentialValidator.class);
 
-        doReturn(PasswordCredential.class).when(passwordValidator).supports();
         doReturn(TotpStepUpCredential.class).when(totpValidator).supports();
 
         Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> registry = new HashMap<>();
-        registry.put(PasswordCredential.class, passwordValidator);
         registry.put(TotpStepUpCredential.class, totpValidator);
 
         facade = new DefaultAuthenticationFacade(
                 registry, userRepository, refreshTokenRepository,
-                jwtService, emailService, loginTrackingService);
+                authenticationManager, jwtEncoder, loginTrackingService);
 
         user = User.builder()
                 .id(1L)
@@ -77,167 +94,181 @@ class DefaultAuthenticationFacadeTest {
                 .tokenVersion(0)
                 .build();
 
-        when(jwtService.generateToken(anyString(), anyString(), anyInt())).thenReturn("access-jwt");
-        when(jwtService.generateRefreshToken()).thenReturn("refresh-str");
-        when(jwtService.getRefreshExpirationMs()).thenReturn(604800000L);
-        when(jwtService.getAccessExpirationMs()).thenReturn(3600000L);
+        when(jwtEncoder.issueAccessToken(any(User.class))).thenReturn("access-jwt");
+        when(jwtEncoder.issueRefreshToken()).thenReturn("refresh-str");
+        when(jwtEncoder.getAccessExpirationMs()).thenReturn(3_600_000L);
+        when(jwtEncoder.getRefreshExpirationMs()).thenReturn(604_800_000L);
+        when(jwtEncoder.getPendingAuthTtl()).thenReturn(Duration.ofMinutes(5));
+        when(jwtEncoder.issuePendingAuthToken(anyString())).thenReturn("pending-token");
     }
 
-    // ─── Happy-path password login ───
+    // ───────────────────────── password branch ─────────────────────────
 
     @Test
-    void authenticate_password_returnsAuthenticated_andIssuesTokens() {
-        var credential = new PasswordCredential("p@test.com", "pw", AuthContext.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.PASSWORD, false))
-                .when(passwordValidator).validate(any());
+    @DisplayName("Password happy path — AuthenticationManager returns authed token, facade mints JWT")
+    void passwordHappyPathIssuesTokens() {
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")),
+                AuthContext.empty(), AuthMethod.PASSWORD, false);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
 
-        AuthResult result = facade.authenticate(credential);
+        AuthResult result = facade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
 
-        var authed = assertInstanceOf(AuthResult.Authenticated.class, result);
-        assertEquals("access-jwt", authed.accessToken());
-        assertEquals("refresh-str", authed.refreshToken());
-        assertEquals(AuthMethod.PASSWORD, authed.method());
-        assertNotNull(authed.response());
-        assertEquals("p@test.com", authed.response().getEmail());
+        var a = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals("access-jwt", a.accessToken());
+        assertEquals("refresh-str", a.refreshToken());
+        assertEquals(AuthMethod.PASSWORD, a.method());
         verify(refreshTokenRepository).save(any(RefreshToken.class));
-        verify(loginTrackingService).trackFacadeLogin(eq(user), any(), eq(AuthMethod.PASSWORD));
+        // Login tracking is now in LoginTrackingListener — the facade no longer calls the service itself.
+        verify(loginTrackingService, never()).trackFacadeLogin(any(), any(), any());
     }
 
-    // ─── Step-up for 2FA-enabled users ───
-
     @Test
-    void authenticate_password_returnsTwoFactorRequired_when2faEnabled() {
-        user.setTwoFactorEnabled(true);
-        var credential = new PasswordCredential("p@test.com", "pw", AuthContext.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.PASSWORD, true))
-                .when(passwordValidator).validate(any());
-        when(jwtService.generatePendingAuthToken("p@test.com")).thenReturn("pending-token");
+    @DisplayName("Password requires2fa=true → issues pending-auth token, no access token")
+    void passwordStepUpIssuesPendingAuthToken() {
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(), AuthContext.empty(), AuthMethod.PASSWORD, true);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
 
-        AuthResult result = facade.authenticate(credential);
+        AuthResult result = facade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
 
         var twoFactor = assertInstanceOf(AuthResult.TwoFactorRequired.class, result);
         assertEquals("pending-token", twoFactor.pendingAuthToken());
         assertEquals("p@test.com", twoFactor.email());
         assertTrue(twoFactor.availableMethods().contains(TwoFactorMethod.TOTP));
-        // CRITICAL: no access token, no refresh token, no session tracked
-        verify(jwtService, never()).generateToken(anyString(), anyString(), anyInt());
+        verify(jwtEncoder, never()).issueAccessToken(any());
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
-        verify(loginTrackingService, never()).trackFacadeLogin(any(), any(), any());
-    }
-
-    // ─── Lockout engagement ───
-
-    @Test
-    void authenticate_password_incrementsFailedAttempts_onReject() {
-        user.setFailedLoginAttempts(2);
-        var credential = new PasswordCredential("p@test.com", "wrong", AuthContext.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        doReturn(new CredentialValidator.ValidationOutcome.Rejected(AuthFailureReason.INVALID_CREDENTIALS))
-                .when(passwordValidator).validate(any());
-
-        AuthResult result = facade.authenticate(credential);
-
-        assertInstanceOf(AuthResult.Failed.class, result);
-        assertEquals(3, user.getFailedLoginAttempts());
-        verify(userRepository).save(user);
     }
 
     @Test
-    void authenticate_password_locksAccount_afterFifthFailedAttempt() {
-        user.setFailedLoginAttempts(4);
-        var credential = new PasswordCredential("p@test.com", "wrong", AuthContext.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        doReturn(new CredentialValidator.ValidationOutcome.Rejected(AuthFailureReason.INVALID_CREDENTIALS))
-                .when(passwordValidator).validate(any());
+    @DisplayName("BadCredentialsException → AuthResult.Failed(INVALID_CREDENTIALS)")
+    void badCredentialsMapsToFailed() {
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new BadCredentialsException("bad"));
 
-        facade.authenticate(credential);
-
-        assertEquals(5, user.getFailedLoginAttempts());
-        assertNotNull(user.getLockedUntil());
-        assertTrue(user.getLockedUntil().isAfter(LocalDateTime.now()));
-    }
-
-    @Test
-    void authenticate_password_returnsLockedOut_whenAccountAlreadyLocked() {
-        user.setFailedLoginAttempts(5);
-        user.setLockedUntil(LocalDateTime.now().plusMinutes(10));
-        var credential = new PasswordCredential("p@test.com", "pw", AuthContext.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-
-        AuthResult result = facade.authenticate(credential);
-
-        var lockedOut = assertInstanceOf(AuthResult.LockedOut.class, result);
-        assertEquals(5, lockedOut.failedAttempts());
-        // Validator is NEVER called — no bcrypt work on locked accounts
-        verify(passwordValidator, never()).validate(any());
-    }
-
-    @Test
-    void authenticate_password_resetsFailedAttempts_onSuccess() {
-        user.setFailedLoginAttempts(3);
-        var credential = new PasswordCredential("p@test.com", "pw", AuthContext.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.PASSWORD, false))
-                .when(passwordValidator).validate(any());
-
-        facade.authenticate(credential);
-
-        assertEquals(0, user.getFailedLoginAttempts());
-        assertNull(user.getLockedUntil());
-    }
-
-    // ─── Failed outcome semantics ───
-
-    @Test
-    void authenticate_returnsFailed_withReason_onReject() {
-        var credential = new PasswordCredential("p@test.com", "pw", AuthContext.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        doReturn(new CredentialValidator.ValidationOutcome.Rejected(AuthFailureReason.INVALID_CREDENTIALS))
-                .when(passwordValidator).validate(any());
-
-        AuthResult result = facade.authenticate(credential);
+        AuthResult result = facade.authenticate(
+                new PasswordCredential("p@test.com", "wrong", AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
-        assertNotNull(failed.userMessageKey());
+        assertEquals("auth.invalid-credentials", failed.userMessageKey());
     }
 
     @Test
-    void authenticate_returnsFailed_whenNoValidatorRegistered() {
-        // Build a facade without TOTP validator
-        Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> smallRegistry =
-                new HashMap<>();
-        smallRegistry.put(PasswordCredential.class, passwordValidator);
-        var smallFacade = new DefaultAuthenticationFacade(
-                smallRegistry, userRepository, refreshTokenRepository,
-                jwtService, emailService, loginTrackingService);
+    @DisplayName("DisabledException → AuthResult.Failed(ACCOUNT_DEACTIVATED)")
+    void disabledMapsToFailed() {
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new DisabledException("Account is deactivated"));
 
-        AuthResult result = smallFacade.authenticate(
-                new TotpStepUpCredential("tok", "123456", AuthContext.empty()));
+        AuthResult result = facade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.ACCOUNT_DEACTIVATED, failed.reason());
+    }
+
+    @Test
+    @DisplayName("LockedException → AuthResult.LockedOut with retryAfter parsed from message")
+    void lockedMapsToLockedOutWithRetryAfter() {
+        LocalDateTime lockedUntil = LocalDateTime.now().plusMinutes(13);
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new LockedException("locked-until:" + lockedUntil));
+        user.setFailedLoginAttempts(5);
+        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+
+        AuthResult result = facade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        var lockedOut = assertInstanceOf(AuthResult.LockedOut.class, result);
+        assertEquals(5, lockedOut.failedAttempts());
+        // retry should be within 5 seconds of the parsed instant
+        long delta = Math.abs(lockedOut.retryAfter().getEpochSecond()
+                - lockedUntil.atZone(java.time.ZoneId.systemDefault()).toInstant().getEpochSecond());
+        assertTrue(delta < 5, "retry-after should match the parsed instant");
+    }
+
+    @Test
+    @DisplayName("LockedException with malformed message → retryAfter defaults to now+15min")
+    void lockedWithMalformedMessageFallsBackTo15Minutes() {
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new LockedException("some-other-message"));
+        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.empty());
+
+        AuthResult result = facade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        var lockedOut = assertInstanceOf(AuthResult.LockedOut.class, result);
+        // default fallback is 15 minutes — check it is at least 14 min into future
+        assertTrue(lockedOut.retryAfter().isAfter(java.time.Instant.now().plusSeconds(14 * 60)));
+    }
+
+    // ───────────────────────── legacy branch (TOTP representative) ─────────────────────────
+
+    @Test
+    @DisplayName("TOTP step-up (legacy path) — validator Verified → Authenticated result")
+    void totpLegacyBranchIssuesTokens() {
+        var totpCred = new TotpStepUpCredential("pending-tok", "123456", AuthContext.empty());
+        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.TOTP, false))
+                .when(totpValidator).validate(any());
+
+        AuthResult result = facade.authenticate(totpCred);
+
+        var a = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals(AuthMethod.TOTP, a.method());
+        // Legacy branch still tracks login via facade (until Phase 2/3)
+        verify(loginTrackingService).trackFacadeLogin(eq(user), any(), eq(AuthMethod.TOTP));
+    }
+
+    @Test
+    @DisplayName("TOTP Rejected(INVALID_TOTP_CODE) → Failed")
+    void totpRejectMapsToFailed() {
+        var totpCred = new TotpStepUpCredential("pending-tok", "wrong", AuthContext.empty());
+        doReturn(new CredentialValidator.ValidationOutcome.Rejected(AuthFailureReason.INVALID_TOTP_CODE))
+                .when(totpValidator).validate(any());
+
+        AuthResult result = facade.authenticate(totpCred);
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.INVALID_TOTP_CODE, failed.reason());
+    }
+
+    @Test
+    @DisplayName("Unknown credential class (no validator) → Failed(AUTH_METHOD_UNAVAILABLE)")
+    void unknownCredentialClassMapsToFailed() {
+        // Build a facade with empty registry — can only dispatch password
+        var emptyFacade = new DefaultAuthenticationFacade(
+                new HashMap<>(), userRepository, refreshTokenRepository,
+                authenticationManager, jwtEncoder, loginTrackingService);
+
+        AuthResult result = emptyFacade.authenticate(
+                new TotpStepUpCredential("t", "c", AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, failed.reason());
     }
 
-    // ─── Refresh flow ───
+    // ───────────────────────── refresh + logout ─────────────────────────
 
     @Test
-    void refresh_returnsFailed_whenTokenBlank() {
+    @DisplayName("Refresh with blank token → Failed")
+    void refreshBlankTokenFails() {
         AuthResult result = facade.refresh("", AuthContext.empty());
         assertInstanceOf(AuthResult.Failed.class, result);
     }
 
     @Test
-    void refresh_returnsFailed_whenTokenNotFound() {
+    @DisplayName("Refresh with unknown token → Failed")
+    void refreshUnknownTokenFails() {
         when(refreshTokenRepository.findByToken("bad")).thenReturn(Optional.empty());
         AuthResult result = facade.refresh("bad", AuthContext.empty());
         assertInstanceOf(AuthResult.Failed.class, result);
     }
 
     @Test
-    void refresh_rotatesToken_andIssuesNewAccessToken() {
+    @DisplayName("Refresh happy path rotates tokens")
+    void refreshHappyPathRotates() {
         RefreshToken rt = RefreshToken.builder()
                 .token("old")
                 .user(user)
@@ -248,42 +279,25 @@ class DefaultAuthenticationFacadeTest {
 
         AuthResult result = facade.refresh("old", AuthContext.empty());
 
-        var authed = assertInstanceOf(AuthResult.Authenticated.class, result);
-        assertEquals("access-jwt", authed.accessToken());
-        assertEquals("refresh-str", authed.refreshToken());
+        var a = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals("access-jwt", a.accessToken());
+        assertEquals("refresh-str", a.refreshToken());
         assertTrue(Boolean.TRUE.equals(rt.getRevoked()));
-        // Save called twice: once to revoke the old token, once to persist the new one.
         verify(refreshTokenRepository, times(2)).save(any(RefreshToken.class));
     }
 
-    // ─── Logout ───
-
     @Test
-    void logout_revokesRefreshToken() {
+    @DisplayName("Logout revokes the supplied refresh token")
+    void logoutRevokesToken() {
         facade.logout("tok", AuthContext.empty());
         verify(refreshTokenRepository).revokeByToken("tok");
     }
 
     @Test
-    void logout_silentNoOp_whenTokenBlank() {
+    @DisplayName("Logout with blank/null token is a silent no-op")
+    void logoutBlankTokenNoop() {
         facade.logout("", AuthContext.empty());
         facade.logout(null, AuthContext.empty());
         verifyNoInteractions(refreshTokenRepository);
-    }
-
-    // ─── Login tracking failure does NOT block login ───
-
-    @Test
-    void authenticate_successOnTrackFailure() {
-        var credential = new PasswordCredential("p@test.com", "pw", AuthContext.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.PASSWORD, false))
-                .when(passwordValidator).validate(any());
-        doThrow(new RuntimeException("db down")).when(loginTrackingService)
-                .trackFacadeLogin(any(), any(), any());
-
-        AuthResult result = facade.authenticate(credential);
-
-        assertInstanceOf(AuthResult.Authenticated.class, result);
     }
 }

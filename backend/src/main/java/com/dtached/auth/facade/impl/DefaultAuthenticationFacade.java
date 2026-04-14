@@ -11,16 +11,21 @@ import com.dtached.auth.facade.OAuthCredential;
 import com.dtached.auth.facade.PasswordCredential;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
+import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
+import com.dtached.auth.spring.token.PasswordAuthenticationToken;
 import com.dtached.dto.AuthResponse;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
-import com.dtached.security.JwtService;
-import com.dtached.service.EmailService;
 import com.dtached.service.LoginTrackingService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,29 +33,25 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.EnumSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
 /**
  * Default implementation of the {@link AuthenticationFacade}.
  *
- * <p>Owns the cross-cutting login pipeline so the four validators stay
- * narrow: lockout check, dispatch, step-up detection, JWT issuance,
- * login-session tracking, audit logging.
+ * <p>RFC E Phase 1 hybrid mode:
+ * <ul>
+ *   <li>{@link PasswordCredential} → routed through Spring Security's
+ *       {@link AuthenticationManager} via {@link PasswordAuthenticationToken}.
+ *       Lockout counters / login tracking are driven by event listeners
+ *       ({@code LockoutEventListener}, {@code LoginTrackingListener}).</li>
+ *   <li>OAuth / WebAuthn / TOTP → still dispatched through the legacy
+ *       {@code validatorRegistry} path. Phase 2/3 will migrate these.</li>
+ * </ul>
  *
- * <p>Dispatch is registry-based — adding a 5th auth mode does not
- * require editing this class. The pipeline is:
- *
- * <pre>
- *   1. authenticate()
- *      → resolveLockout(credential)       // by email when available
- *      → dispatch(credential)             // validator.validate()
- *      → onFailure: engage lockout        // count, maybe lock, persist
- *      → onVerified + requires2FA: issue pending-auth token
- *      → onVerified: issue access + refresh, track session, audit
- * </pre>
+ * <p>Refresh + logout are unchanged from RFC D.
  */
 @Service
 @Slf4j
@@ -62,47 +63,143 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> registry;
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
-    private final JwtService jwtService;
-    private final EmailService emailService;
+    private final AuthenticationManager authenticationManager;
+    private final DtachedJwtEncoder jwtEncoder;
     private final LoginTrackingService loginTrackingService;
-
-    @Value("${app.mail.enabled:false}")
-    private boolean mailEnabled;
 
     public DefaultAuthenticationFacade(
             Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> validatorRegistry,
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
-            JwtService jwtService,
-            EmailService emailService,
+            AuthenticationManager authenticationManager,
+            DtachedJwtEncoder jwtEncoder,
             LoginTrackingService loginTrackingService
     ) {
         this.registry = validatorRegistry;
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
-        this.jwtService = jwtService;
-        this.emailService = emailService;
+        this.authenticationManager = authenticationManager;
+        this.jwtEncoder = jwtEncoder;
         this.loginTrackingService = loginTrackingService;
     }
 
     @Override
     @Transactional
     public AuthResult authenticate(AuthCredential credential) {
-        // 1. Lockout check by best-effort principal lookup
-        Optional<User> lockoutTarget = resolveLockoutTarget(credential);
-        if (lockoutTarget.isPresent()) {
-            AuthResult lockedOut = checkLockout(lockoutTarget.get());
-            if (lockedOut != null) {
-                return lockedOut;
-            }
+        if (credential instanceof PasswordCredential pc) {
+            return authenticatePassword(pc);
+        }
+        return authenticateLegacy(credential);
+    }
+
+    // ───────────────────────── Phase 1 password branch ─────────────────────────
+
+    private AuthResult authenticatePassword(PasswordCredential credential) {
+        PasswordAuthenticationToken input = PasswordAuthenticationToken.unauthenticated(
+                credential.email(), credential.password(), credential.context());
+
+        Authentication authed;
+        try {
+            authed = authenticationManager.authenticate(input);
+        } catch (LockedException e) {
+            return mapLockedException(e, credential.email());
+        } catch (DisabledException e) {
+            return new AuthResult.Failed(
+                    AuthFailureReason.ACCOUNT_DEACTIVATED,
+                    reasonToMessageKey(AuthFailureReason.ACCOUNT_DEACTIVATED));
+        } catch (BadCredentialsException e) {
+            return new AuthResult.Failed(
+                    AuthFailureReason.INVALID_CREDENTIALS,
+                    reasonToMessageKey(AuthFailureReason.INVALID_CREDENTIALS));
+        } catch (AuthenticationException e) {
+            log.warn("Unexpected AuthenticationException during password login: {}", e.getMessage());
+            return new AuthResult.Failed(
+                    AuthFailureReason.INVALID_CREDENTIALS,
+                    reasonToMessageKey(AuthFailureReason.INVALID_CREDENTIALS));
         }
 
-        // 2. Dispatch to the matching validator
-        CredentialValidator.ValidationOutcome outcome = dispatch(credential);
+        // Contract: PasswordAuthenticationProvider returns a PasswordAuthenticationToken
+        // whose principal is a User and which carries the requires-2fa hint.
+        if (!(authed instanceof PasswordAuthenticationToken passwordToken)
+                || !(passwordToken.getPrincipal() instanceof User user)) {
+            log.error("AuthenticationManager returned unexpected token: {}",
+                    authed != null ? authed.getClass() : "null");
+            return new AuthResult.Failed(
+                    AuthFailureReason.AUTH_METHOD_UNAVAILABLE,
+                    reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
+        }
 
-        // 3. Handle outcome
+        AuthMethod method = passwordToken.getAuthMethod() != null
+                ? passwordToken.getAuthMethod() : AuthMethod.PASSWORD;
+
+        if (passwordToken.isRequiresSecondFactor()) {
+            String pendingToken = jwtEncoder.issuePendingAuthToken(user.getEmail());
+            Instant expiry = Instant.now().plus(jwtEncoder.getPendingAuthTtl());
+            return new AuthResult.TwoFactorRequired(
+                    pendingToken,
+                    user.getEmail(),
+                    EnumSet.of(TwoFactorMethod.TOTP),
+                    expiry);
+        }
+
+        String accessToken = jwtEncoder.issueAccessToken(user);
+        String refreshTokenStr = issueRefreshToken(user);
+        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
+
+        AuthResponse response = buildAuthResponse(user, accessToken, refreshTokenStr);
+        return new AuthResult.Authenticated(
+                user.getId(),
+                accessToken,
+                refreshTokenStr,
+                accessExpiry,
+                method,
+                response);
+    }
+
+    /**
+     * Map a Spring {@link LockedException} emitted by
+     * {@code PasswordAuthenticationProvider} back to an {@link AuthResult.LockedOut}.
+     * The provider stamps the message with "locked-until:&lt;instant&gt;" so we can
+     * recover the retry timestamp even when the outer transaction rolled back.
+     */
+    private AuthResult.LockedOut mapLockedException(LockedException e, String email) {
+        Instant retryAfter = Instant.now().plus(Duration.ofMinutes(LOCKOUT_MINUTES));
+        String msg = e.getMessage();
+        if (msg != null && msg.startsWith("locked-until:")) {
+            try {
+                LocalDateTime lockedUntil = LocalDateTime.parse(
+                        msg.substring("locked-until:".length()));
+                retryAfter = lockedUntil.atZone(ZoneId.systemDefault()).toInstant();
+            } catch (DateTimeParseException ignored) {
+                // keep fallback
+            }
+        }
+        int attempts = MAX_FAILED_ATTEMPTS;
+        if (email != null && !email.isBlank()) {
+            attempts = userRepository.findByEmail(email.toLowerCase().trim())
+                    .map(User::getFailedLoginAttempts)
+                    .orElse(MAX_FAILED_ATTEMPTS);
+        }
+        return new AuthResult.LockedOut(retryAfter, attempts);
+    }
+
+    // ──────────────── Legacy registry branch (OAuth / WebAuthn / TOTP) ────────────────
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private AuthResult authenticateLegacy(AuthCredential credential) {
+        // Lockout is password-specific — non-password flows have their own
+        // anti-abuse properties. The password branch above is Spring-Security-driven;
+        // these legacy branches remain registry-driven until Phase 2/3.
+        CredentialValidator validator = registry.get(credential.getClass());
+        if (validator == null) {
+            log.error("No validator registered for credential class {}", credential.getClass().getName());
+            return new AuthResult.Failed(
+                    AuthFailureReason.AUTH_METHOD_UNAVAILABLE,
+                    reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
+        }
+        CredentialValidator.ValidationOutcome outcome = validator.validate(credential);
+
         if (outcome instanceof CredentialValidator.ValidationOutcome.Rejected rejected) {
-            lockoutTarget.ifPresent(u -> engageLockoutAfterFailure(u, credential.context()));
             return new AuthResult.Failed(rejected.reason(), reasonToMessageKey(rejected.reason()));
         }
 
@@ -110,29 +207,19 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 (CredentialValidator.ValidationOutcome.Verified) outcome;
         User user = verified.user();
 
-        // 4. Reset lockout counters on success
-        resetFailedAttempts(user);
-
-        // 5. Step-up path — issue pending-auth token instead of access token
         if (verified.requiresSecondFactor()) {
-            String pendingToken = jwtService.generatePendingAuthToken(user.getEmail());
-            Instant expiry = Instant.now().plus(Duration.ofMinutes(5));
+            String pendingToken = jwtEncoder.issuePendingAuthToken(user.getEmail());
+            Instant expiry = Instant.now().plus(jwtEncoder.getPendingAuthTtl());
             return new AuthResult.TwoFactorRequired(
                     pendingToken,
                     user.getEmail(),
                     EnumSet.of(TwoFactorMethod.TOTP),
-                    expiry
-            );
+                    expiry);
         }
 
-        // 6. Full success path — issue tokens + track session + audit
-        String accessToken = jwtService.generateToken(
-                user.getEmail(),
-                user.getRole() != null ? user.getRole().name() : "UNCONFIRMED",
-                user.getTokenVersion() != null ? user.getTokenVersion() : 0
-        );
+        String accessToken = jwtEncoder.issueAccessToken(user);
         String refreshTokenStr = issueRefreshToken(user);
-        Instant accessExpiry = Instant.now().plusMillis(jwtService.getAccessExpirationMs());
+        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
 
         trackLoginSession(user, credential, verified.method());
 
@@ -143,9 +230,10 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 refreshTokenStr,
                 accessExpiry,
                 verified.method(),
-                response
-        );
+                response);
     }
+
+    // ───────────────────────── Refresh + logout (unchanged) ─────────────────────────
 
     @Override
     @Transactional
@@ -164,18 +252,13 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         }
 
         RefreshToken rt = found.get();
-        // Rotation — revoke old, issue new
         rt.setRevoked(true);
         refreshTokenRepository.save(rt);
 
         User user = rt.getUser();
-        String accessToken = jwtService.generateToken(
-                user.getEmail(),
-                user.getRole() != null ? user.getRole().name() : "UNCONFIRMED",
-                user.getTokenVersion() != null ? user.getTokenVersion() : 0
-        );
+        String accessToken = jwtEncoder.issueAccessToken(user);
         String newRefresh = issueRefreshToken(user);
-        Instant accessExpiry = Instant.now().plusMillis(jwtService.getAccessExpirationMs());
+        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
 
         log.info("TOKEN REFRESHED for {} (userId={})", user.getEmail(), user.getId());
         AuthResponse response = buildAuthResponse(user, accessToken, newRefresh);
@@ -184,9 +267,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 accessToken,
                 newRefresh,
                 accessExpiry,
-                AuthMethod.PASSWORD, // refresh re-asserts the prior method; closest analog is password
-                response
-        );
+                AuthMethod.PASSWORD,
+                response);
     }
 
     @Override
@@ -198,79 +280,14 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         }
     }
 
-    // ─── Internal pipeline helpers ──────────────────────────────
-
-    private Optional<User> resolveLockoutTarget(AuthCredential credential) {
-        // Only password logins participate in lockout — OAuth/WebAuthn have
-        // their own anti-abuse properties (provider rate-limits, public key
-        // binding), and TOTP step-up already requires a valid pending-auth
-        // token. Looking up by email prior to TOTP verification would also
-        // re-introduce enumeration risk on the 2FA endpoint.
-        if (credential instanceof PasswordCredential pc
-                && pc.email() != null && !pc.email().isBlank()) {
-            String normalisedEmail = pc.email().toLowerCase(Locale.ROOT).trim();
-            return userRepository.findByEmail(normalisedEmail);
-        }
-        return Optional.empty();
-    }
-
-    private AuthResult.LockedOut checkLockout(User user) {
-        LocalDateTime lockedUntil = user.getLockedUntil();
-        if (lockedUntil != null && lockedUntil.isAfter(LocalDateTime.now())) {
-            int attempts = user.getFailedLoginAttempts() != null ? user.getFailedLoginAttempts() : 0;
-            Instant retryAfter = lockedUntil.atZone(ZoneId.systemDefault()).toInstant();
-            return new AuthResult.LockedOut(retryAfter, attempts);
-        }
-        return null;
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private CredentialValidator.ValidationOutcome dispatch(AuthCredential credential) {
-        CredentialValidator validator = registry.get(credential.getClass());
-        if (validator == null) {
-            log.error("No validator registered for credential class {}", credential.getClass().getName());
-            return new CredentialValidator.ValidationOutcome.Rejected(
-                    AuthFailureReason.AUTH_METHOD_UNAVAILABLE);
-        }
-        return validator.validate(credential);
-    }
-
-    private void engageLockoutAfterFailure(User user, AuthContext context) {
-        int attempts = (user.getFailedLoginAttempts() != null ? user.getFailedLoginAttempts() : 0) + 1;
-        user.setFailedLoginAttempts(attempts);
-
-        if (attempts >= MAX_FAILED_ATTEMPTS) {
-            LocalDateTime lockUntil = LocalDateTime.now().plusMinutes(LOCKOUT_MINUTES);
-            user.setLockedUntil(lockUntil);
-            userRepository.save(user);
-            log.warn("ACCOUNT LOCKED: {} after {} failed attempts", user.getEmail(), attempts);
-            if (mailEnabled) {
-                try {
-                    emailService.sendAccountLockedEmail(
-                            user.getEmail(), user.getFirstName(), LOCKOUT_MINUTES);
-                } catch (Exception e) {
-                    log.error("Failed to send lockout email to {}", user.getEmail(), e);
-                }
-            }
-            return;
-        }
-        userRepository.save(user);
-    }
-
-    private void resetFailedAttempts(User user) {
-        if (user.getFailedLoginAttempts() != null && user.getFailedLoginAttempts() > 0) {
-            user.setFailedLoginAttempts(0);
-            user.setLockedUntil(null);
-            userRepository.save(user);
-        }
-    }
+    // ───────────────────────── Helpers ─────────────────────────
 
     private String issueRefreshToken(User user) {
-        String tokenStr = jwtService.generateRefreshToken();
+        String tokenStr = jwtEncoder.issueRefreshToken();
         RefreshToken refreshToken = RefreshToken.builder()
                 .token(tokenStr)
                 .user(user)
-                .expiresAt(LocalDateTime.now().plusSeconds(jwtService.getRefreshExpirationMs() / 1000))
+                .expiresAt(LocalDateTime.now().plusSeconds(jwtEncoder.getRefreshExpirationMs() / 1000))
                 .build();
         refreshTokenRepository.save(refreshToken);
         return tokenStr;
@@ -280,7 +297,6 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         try {
             loginTrackingService.trackFacadeLogin(user, credential.context(), method);
         } catch (Exception e) {
-            // Tracking failure must not block the user from logging in.
             log.error("Failed to track login session for {}", user.getEmail(), e);
         }
     }
