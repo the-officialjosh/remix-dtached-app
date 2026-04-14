@@ -2,6 +2,8 @@ package com.dtached.auth.facade.validator;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.yubico.webauthn.AssertionRequest;
+import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -10,56 +12,86 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 /**
- * In-memory store for WebAuthn challenges with automatic TTL eviction.
+ * In-memory store for WebAuthn ceremonies with automatic TTL eviction.
  *
  * <p>Both the "begin" flow (challenge issuance) and "finish" flow
- * (assertion verification) share this store. Keeping it in its own
- * bean means {@link WebAuthnValidator} can be unit-tested with a mock,
- * and the legacy {@code WebAuthnService} can continue using it until
- * deletion.
+ * (assertion / registration verification) share this store.
  *
- * <p>Keys are namespaced:
+ * <p>Two namespaces, two different payload shapes:
  * <ul>
- *   <li>{@code register:<email>} — registration challenges bound to a user</li>
- *   <li>{@code auth:<challenge>} — authentication challenges, unbound</li>
+ *   <li>Registration: keyed by {@code register:<email>}; stores the
+ *       {@link PublicKeyCredentialCreationOptions} returned by
+ *       {@code RelyingParty.startRegistration(...)}. Yubico re-derives the
+ *       challenge from this on finish.</li>
+ *   <li>Authentication: keyed by a server-issued opaque challengeId;
+ *       stores the {@link AssertionRequest} returned by
+ *       {@code RelyingParty.startAssertion(...)}. Yubico binds the
+ *       challenge + allowed credentials + user verification policy
+ *       inside that object — we never look at the raw bytes ourselves.</li>
  * </ul>
+ *
+ * <p>Keeping this in its own bean lets the validator be unit-tested with
+ * a mock.
  */
 @Component
 public class WebAuthnChallengeStore {
 
     private static final String REGISTER_PREFIX = "register:";
     private static final String AUTH_PREFIX = "auth:";
-    private static final int CHALLENGE_BYTES = 32;
+    private static final int CHALLENGE_ID_BYTES = 32;
 
-    private final Cache<String, ChallengeData> cache = Caffeine.newBuilder()
+    private final Cache<String, Object> cache = Caffeine.newBuilder()
             .expireAfterWrite(5, TimeUnit.MINUTES)
             .maximumSize(10_000)
             .build();
 
     private final SecureRandom random = new SecureRandom();
 
-    public String newChallenge() {
-        byte[] bytes = new byte[CHALLENGE_BYTES];
+    /**
+     * Issue a fresh opaque challengeId used as the cache key for a
+     * pending assertion ceremony. This is NOT the WebAuthn challenge
+     * itself — the real challenge bytes live inside the
+     * {@link AssertionRequest} we store alongside.
+     */
+    public String newChallengeId() {
+        byte[] bytes = new byte[CHALLENGE_ID_BYTES];
         random.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    public void storeRegistrationChallenge(String email, String challenge, Long userId) {
-        cache.put(REGISTER_PREFIX + email, new ChallengeData(challenge, userId));
+    // ─── Registration ceremonies ────────────────────────────────────────
+
+    public void storeRegistrationRequest(String email, RegistrationCeremony ceremony) {
+        cache.put(REGISTER_PREFIX + email, ceremony);
     }
 
-    public Optional<ChallengeData> consumeRegistrationChallenge(String email) {
-        return Optional.ofNullable(cache.asMap().remove(REGISTER_PREFIX + email));
+    public Optional<RegistrationCeremony> consumeRegistrationRequest(String email) {
+        Object removed = cache.asMap().remove(REGISTER_PREFIX + email);
+        return Optional.ofNullable(removed)
+                .filter(RegistrationCeremony.class::isInstance)
+                .map(RegistrationCeremony.class::cast);
     }
 
-    public void storeAuthenticationChallenge(String challenge) {
-        cache.put(AUTH_PREFIX + challenge, new ChallengeData(challenge, null));
+    // ─── Authentication ceremonies ──────────────────────────────────────
+
+    public void storeAssertionRequest(String challengeId, AssertionRequest request) {
+        cache.put(AUTH_PREFIX + challengeId, request);
     }
 
-    public Optional<ChallengeData> consumeAuthenticationChallenge(String challenge) {
-        return Optional.ofNullable(cache.asMap().remove(AUTH_PREFIX + challenge));
+    public Optional<AssertionRequest> consumeAssertionRequest(String challengeId) {
+        Object removed = cache.asMap().remove(AUTH_PREFIX + challengeId);
+        return Optional.ofNullable(removed)
+                .filter(AssertionRequest.class::isInstance)
+                .map(AssertionRequest.class::cast);
     }
 
-    public record ChallengeData(String challenge, Long userId) {
-    }
+    /**
+     * Snapshot of a pending registration ceremony: the Yubico-issued options
+     * plus the internal {@code userId} the caller needs to reattach the
+     * new credential to on finish.
+     */
+    public record RegistrationCeremony(
+            PublicKeyCredentialCreationOptions options,
+            Long userId
+    ) {}
 }

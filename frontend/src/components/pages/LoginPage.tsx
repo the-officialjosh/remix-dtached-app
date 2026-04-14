@@ -6,9 +6,14 @@ import { LogIn, UserPlus, Mail, Lock, AlertCircle, Fingerprint, Shield, Eye, Eye
 import { api } from '../../lib/apiService';
 
 interface PasskeyLoginOptions {
-  challenge: string;
-  rpId: string;
-  timeout?: number;
+  challengeId: string;
+  publicKeyCredentialRequestOptions: {
+    challenge: string;
+    rpId: string;
+    timeout?: number;
+    userVerification?: UserVerificationRequirement;
+    allowCredentials?: Array<{ type: 'public-key'; id: string; transports?: string[] }>;
+  };
 }
 
 interface AuthResult {
@@ -104,18 +109,20 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     setError('');
     setLoading(true);
     try {
-      // Get authentication options
+      // Get authentication options from the server
       const options = await api.passkeys.loginBegin() as PasskeyLoginOptions;
+      const inner = options.publicKeyCredentialRequestOptions;
 
       const publicKeyOptions: PublicKeyCredentialRequestOptions = {
-        challenge: Uint8Array.from(
-          atob(options.challenge.replace(/-/g, '+').replace(/_/g, '/')),
-          c => c.charCodeAt(0)
-        ),
-        rpId: options.rpId,
-        timeout: options.timeout || 60000,
-        userVerification: 'required',
-        allowCredentials: [],
+        challenge: base64UrlToBuffer(inner.challenge),
+        rpId: inner.rpId,
+        timeout: inner.timeout || 60000,
+        userVerification: inner.userVerification || 'required',
+        allowCredentials: (inner.allowCredentials || []).map(c => ({
+          type: 'public-key' as const,
+          id: base64UrlToBuffer(c.id),
+          transports: c.transports as AuthenticatorTransport[] | undefined,
+        })),
       };
 
       const assertion = await navigator.credentials.get({ publicKey: publicKeyOptions }) as PublicKeyCredential;
@@ -123,11 +130,24 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
 
       const response = assertion.response as AuthenticatorAssertionResponse;
 
-      // Send to server
+      // Build the standard WebAuthn PublicKeyCredential JSON shape that
+      // Yubico's parseAssertionResponseJson expects server-side.
+      const responseJson = JSON.stringify({
+        id: assertion.id,
+        rawId: bufferToBase64Url(assertion.rawId),
+        type: assertion.type,
+        response: {
+          authenticatorData: bufferToBase64Url(response.authenticatorData),
+          clientDataJSON: bufferToBase64Url(response.clientDataJSON),
+          signature: bufferToBase64Url(response.signature),
+          ...(response.userHandle ? { userHandle: bufferToBase64Url(response.userHandle) } : {}),
+        },
+        clientExtensionResults: assertion.getClientExtensionResults(),
+      });
+
       const result = await api.passkeys.loginFinish({
-        id: bufferToBase64Url(assertion.rawId),
-        challenge: options.challenge,
-        signCount: new DataView(response.authenticatorData.slice(33, 37)).getUint32(0, false),
+        challengeId: options.challengeId,
+        responseJson,
       }) as AuthResult;
 
       if (result.token) {
@@ -141,6 +161,15 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     } finally {
       setLoading(false);
     }
+  };
+
+  const base64UrlToBuffer = (b64url: string): ArrayBuffer => {
+    const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - b64.length % 4) % 4);
+    const bytes = Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+    // Return the underlying ArrayBuffer so WebAuthn typings (which expect
+    // ArrayBuffer, not ArrayBufferView) are satisfied.
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   };
 
   // 2FA Code Input Modal
