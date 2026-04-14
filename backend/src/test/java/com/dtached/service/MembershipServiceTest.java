@@ -1,18 +1,25 @@
 package com.dtached.service;
 
+import com.dtached.events.CoachInvited;
+import com.dtached.events.PlayerCardIssued;
+import com.dtached.events.PlayerJoinedTeam;
+import com.dtached.events.TeamMembershipRevoked;
 import com.dtached.model.*;
 import com.dtached.model.enums.*;
 import com.dtached.repository.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -29,6 +36,7 @@ class MembershipServiceTest {
     @Mock private TeamDivisionRepository teamDivisionRepository;
     @Mock private TeamRepository teamRepository;
     @Mock private AuditService auditService;
+    @Mock private ApplicationEventPublisher events;
     @InjectMocks private MembershipService service;
 
     // ─── setAccountType ───
@@ -56,7 +64,7 @@ class MembershipServiceTest {
 
     @Test
     void joinTeamAsPlayer_shouldCreateNewMembership() {
-        User user = User.builder().id(1L).firstName("John").lastName("Doe").accountType(AccountType.PLAYER).build();
+        User user = User.builder().id(1L).email("p@t.com").firstName("John").lastName("Doe").accountType(AccountType.PLAYER).build();
         Team team = Team.builder().id(10L).name("Lions").build();
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(teamRepository.findById(10L)).thenReturn(Optional.of(team));
@@ -64,13 +72,92 @@ class MembershipServiceTest {
         when(playerRepository.save(any(Player.class))).thenAnswer(i -> {
             Player p = i.getArgument(0); p.setId(100L); return p;
         });
-        when(playerCardRepository.save(any(PlayerCard.class))).thenAnswer(i -> i.getArgument(0));
+        when(playerCardRepository.save(any(PlayerCard.class))).thenAnswer(i -> {
+            PlayerCard c = i.getArgument(0); c.setId(200L); return c;
+        });
 
         Player result = service.joinTeamAsPlayer(1L, 10L, List.of());
 
         assertEquals("PENDING_APPROVAL", result.getMembershipStatus());
         assertEquals("FREE_AGENT", result.getStatus());
         verify(playerCardRepository).save(any(PlayerCard.class));
+
+        // Orchestrator publishes PlayerJoinedTeam + PlayerCardIssued, not audit.
+        ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
+        verify(events, times(2)).publishEvent(eventCaptor.capture());
+        List<Object> published = eventCaptor.getAllValues();
+        assertThat(published).hasAtLeastOneElementOfType(PlayerJoinedTeam.class);
+        assertThat(published).hasAtLeastOneElementOfType(PlayerCardIssued.class);
+
+        PlayerJoinedTeam pj = (PlayerJoinedTeam) published.stream()
+                .filter(e -> e instanceof PlayerJoinedTeam).findFirst().orElseThrow();
+        assertThat(pj.playerId()).isEqualTo(100L);
+        assertThat(pj.userId()).isEqualTo(1L);
+        assertThat(pj.teamId()).isEqualTo(10L);
+        assertThat(pj.teamName()).isEqualTo("Lions");
+
+        PlayerCardIssued pc = (PlayerCardIssued) published.stream()
+                .filter(e -> e instanceof PlayerCardIssued).findFirst().orElseThrow();
+        assertThat(pc.playerCardId()).isEqualTo(200L);
+        assertThat(pc.status()).isEqualTo("PENDING");
+
+        verifyNoInteractions(auditService);
+    }
+
+    // ─── joinTeamAsCoach ───
+
+    @Test
+    void joinTeamAsCoach_shouldCreatePendingStaffAndPublishCoachInvited() {
+        User user = User.builder().id(2L).email("c@t.com").accountType(AccountType.COACH).build();
+        Team team = Team.builder().id(10L).name("Lions").build();
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(teamRepository.findById(10L)).thenReturn(Optional.of(team));
+        when(teamStaffRepository.findByUserIdAndTeamId(2L, 10L)).thenReturn(Optional.empty());
+        when(teamStaffRepository.save(any(TeamStaff.class))).thenAnswer(i -> {
+            TeamStaff s = i.getArgument(0); s.setId(300L); return s;
+        });
+
+        service.joinTeamAsCoach(2L, 10L, TeamStaffRole.ASSISTANT_COACH, List.of());
+
+        ArgumentCaptor<CoachInvited> captor = ArgumentCaptor.forClass(CoachInvited.class);
+        verify(events).publishEvent(captor.capture());
+        CoachInvited ci = captor.getValue();
+        assertThat(ci.teamStaffId()).isEqualTo(300L);
+        assertThat(ci.userId()).isEqualTo(2L);
+        assertThat(ci.teamId()).isEqualTo(10L);
+        assertThat(ci.role()).isEqualTo("ASSISTANT_COACH");
+        assertThat(ci.invitedByUserId()).isNull();
+
+        verifyNoInteractions(auditService);
+    }
+
+    // ─── rejectPlayerMembership ───
+
+    @Test
+    void rejectPlayerMembership_shouldMarkRejectedAndPublishRevokedEvent() {
+        User rejecter = User.builder().id(99L).role(UserRole.ADMIN).build();
+        User playerUser = User.builder().id(1L).email("p@t.com").build();
+        Team team = Team.builder().id(7L).name("Lions").build();
+        Player player = Player.builder().id(15L).user(playerUser).team(team).membershipStatus("PENDING_APPROVAL").build();
+
+        when(userRepository.findById(99L)).thenReturn(Optional.of(rejecter));
+        when(playerRepository.findById(15L)).thenReturn(Optional.of(player));
+        when(playerDivisionAssignmentRepository.findByPlayerId(15L)).thenReturn(List.of());
+
+        service.rejectPlayerMembership(15L, 99L);
+
+        assertThat(player.getMembershipStatus()).isEqualTo("REJECTED");
+
+        ArgumentCaptor<TeamMembershipRevoked> captor = ArgumentCaptor.forClass(TeamMembershipRevoked.class);
+        verify(events).publishEvent(captor.capture());
+        TeamMembershipRevoked mr = captor.getValue();
+        assertThat(mr.memberType()).isEqualTo("PLAYER");
+        assertThat(mr.memberId()).isEqualTo(15L);
+        assertThat(mr.teamId()).isEqualTo(7L);
+        assertThat(mr.reason()).isEqualTo("REJECTED");
+        assertThat(mr.performedByUserId()).isEqualTo(99L);
+
+        verifyNoInteractions(auditService);
     }
 
     @Test
