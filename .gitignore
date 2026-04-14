@@ -33,5 +33,14 @@ fix.md
 plan.md
 things-to-confirm.md
 
-# Agent config (local only)
+# Agent / tool config (local only)
 .agents/
+.claude/
+.kiro/
+
+# Audit artifacts (findings tracked in GitHub Issues)
+PRODUCTION_AUDIT_REPORT.*
+PROJECT_AUDIT_TRACKER.md
+
+# SSL / certbot (not app code)
+certbot/
