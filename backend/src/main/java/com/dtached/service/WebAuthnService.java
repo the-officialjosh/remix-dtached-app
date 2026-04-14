@@ -1,17 +1,34 @@
 package com.dtached.service;
 
+import com.dtached.auth.facade.validator.DtachedCredentialRepository;
 import com.dtached.auth.facade.validator.WebAuthnChallengeStore;
 import com.dtached.model.User;
 import com.dtached.model.UserCredential;
 import com.dtached.repository.UserCredentialRepository;
 import com.dtached.repository.UserRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yubico.webauthn.AssertionRequest;
+import com.yubico.webauthn.RegistrationResult;
+import com.yubico.webauthn.RelyingParty;
+import com.yubico.webauthn.StartAssertionOptions;
+import com.yubico.webauthn.StartRegistrationOptions;
+import com.yubico.webauthn.data.AuthenticatorAttestationResponse;
+import com.yubico.webauthn.data.AuthenticatorSelectionCriteria;
+import com.yubico.webauthn.data.ByteArray;
+import com.yubico.webauthn.data.ClientRegistrationExtensionOutputs;
+import com.yubico.webauthn.data.PublicKeyCredential;
+import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
+import com.yubico.webauthn.data.ResidentKeyRequirement;
+import com.yubico.webauthn.data.UserIdentity;
+import com.yubico.webauthn.data.UserVerificationRequirement;
+import com.yubico.webauthn.exception.RegistrationFailedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Base64;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,8 +40,10 @@ import java.util.Optional;
  * the {@link com.dtached.auth.facade.AuthenticationFacade} via
  * {@link com.dtached.auth.facade.validator.WebAuthnValidator}.
  *
- * <p>The challenge store is now a standalone {@link WebAuthnChallengeStore}
- * bean so both this service and the validator share eviction/TTL policy.
+ * <p>All ceremony construction and verification goes through Yubico's
+ * {@link RelyingParty}. Challenge storage is still handled by
+ * {@link WebAuthnChallengeStore} so registration and authentication
+ * share eviction + TTL policy.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,111 +53,116 @@ public class WebAuthnService {
     private final UserCredentialRepository credentialRepository;
     private final UserRepository userRepository;
     private final WebAuthnChallengeStore challengeStore;
-
-    @Value("${app.webauthn.rp-id:localhost}")
-    private String rpId;
-
-    @Value("${app.webauthn.rp-name:Dtached}")
-    private String rpName;
-
-    @Value("${app.webauthn.origin:http://localhost:5173}")
-    private String origin;
+    private final RelyingParty relyingParty;
+    private final ObjectMapper objectMapper;
 
     /**
-     * Begin passkey registration — return options for navigator.credentials.create()
+     * Begin passkey registration — return the
+     * {@link PublicKeyCredentialCreationOptions} serialized to the standard
+     * WebAuthn JSON shape that {@code navigator.credentials.create()} expects.
      */
     public Map<String, Object> beginRegistration(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        String challengeB64 = challengeStore.newChallenge();
-        challengeStore.storeRegistrationChallenge(email, challengeB64, user.getId());
+        UserIdentity identity = UserIdentity.builder()
+                .name(email)
+                .displayName(user.getFirstName() + " " + user.getLastName())
+                .id(DtachedCredentialRepository.userIdToHandle(user.getId()))
+                .build();
 
-        List<Map<String, Object>> excludeCredentials = credentialRepository.findByUserId(user.getId()).stream()
-                .map(c -> Map.<String, Object>of(
-                        "type", "public-key",
-                        "id", c.getCredentialId()
-                ))
-                .toList();
+        AuthenticatorSelectionCriteria authenticatorSelection = AuthenticatorSelectionCriteria.builder()
+                .residentKey(ResidentKeyRequirement.REQUIRED)
+                .userVerification(UserVerificationRequirement.REQUIRED)
+                .build();
 
-        Map<String, Object> options = new LinkedHashMap<>();
-        options.put("challenge", challengeB64);
-        options.put("rp", Map.of("name", rpName, "id", rpId));
-        options.put("user", Map.of(
-                "id", Base64.getUrlEncoder().withoutPadding().encodeToString(user.getId().toString().getBytes()),
-                "name", email,
-                "displayName", user.getFirstName() + " " + user.getLastName()
-        ));
-        options.put("pubKeyCredParams", List.of(
-                Map.of("type", "public-key", "alg", -7),   // ES256
-                Map.of("type", "public-key", "alg", -257)  // RS256
-        ));
-        options.put("timeout", 60000);
-        options.put("attestation", "none");
-        options.put("authenticatorSelection", Map.of(
-                "authenticatorAttachment", "platform",
-                "requireResidentKey", true,
-                "residentKey", "required",
-                "userVerification", "required"
-        ));
-        if (!excludeCredentials.isEmpty()) {
-            options.put("excludeCredentials", excludeCredentials);
-        }
+        PublicKeyCredentialCreationOptions options = relyingParty.startRegistration(
+                StartRegistrationOptions.builder()
+                        .user(identity)
+                        .authenticatorSelection(authenticatorSelection)
+                        .timeout(60_000L)
+                        .build());
 
-        return options;
+        challengeStore.storeRegistrationRequest(email,
+                new WebAuthnChallengeStore.RegistrationCeremony(options, user.getId()));
+
+        return toMap(options);
     }
 
     /**
-     * Complete passkey registration — store the credential.
+     * Complete passkey registration. Yubico verifies the attestation and
+     * extracts the COSE public key we store.
      */
     @Transactional
     public boolean finishRegistration(String email, Map<String, Object> credential) {
-        Optional<WebAuthnChallengeStore.ChallengeData> challengeData =
-                challengeStore.consumeRegistrationChallenge(email);
-        if (challengeData.isEmpty()) {
+        Optional<WebAuthnChallengeStore.RegistrationCeremony> ceremony =
+                challengeStore.consumeRegistrationRequest(email);
+        if (ceremony.isEmpty()) {
             throw new RuntimeException("No pending registration challenge");
         }
 
-        String credentialId = (String) credential.get("id");
-        String publicKey = (String) credential.getOrDefault("publicKey", "");
+        String responseJson = (String) credential.get("responseJson");
         String displayName = (String) credential.getOrDefault("displayName", "Passkey");
 
-        if (credentialId == null || credentialId.isBlank()) {
+        if (responseJson == null || responseJson.isBlank()) {
             throw new RuntimeException("Invalid credential");
         }
 
+        PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> response;
+        try {
+            response = PublicKeyCredential.parseRegistrationResponseJson(responseJson);
+        } catch (IOException e) {
+            throw new RuntimeException("Malformed registration response", e);
+        }
+
+        RegistrationResult result;
+        try {
+            result = relyingParty.finishRegistration(
+                    com.yubico.webauthn.FinishRegistrationOptions.builder()
+                            .request(ceremony.get().options())
+                            .response(response)
+                            .build());
+        } catch (RegistrationFailedException e) {
+            log.warn("WebAuthn registration failed: {}", e.getMessage());
+            throw new RuntimeException("Registration verification failed", e);
+        }
+
+        ByteArray credentialId = result.getKeyId().getId();
+        ByteArray publicKeyCose = result.getPublicKeyCose();
+
         UserCredential cred = UserCredential.builder()
-                .userId(challengeData.get().userId())
-                .credentialId(credentialId)
-                .publicKey(publicKey)
-                .signCount(0L)
+                .userId(ceremony.get().userId())
+                .credentialId(credentialId.getBase64Url())
+                .publicKey(publicKeyCose.getBase64Url())
+                .signCount(result.getSignatureCount())
                 .displayName(displayName)
                 .build();
 
         credentialRepository.save(cred);
-        log.info("Passkey registered for user #{}: {}", challengeData.get().userId(), displayName);
+        log.info("Passkey registered for user #{}: {}", ceremony.get().userId(), displayName);
         return true;
     }
 
     /**
-     * Begin passkey authentication — return options for navigator.credentials.get()
-     *
-     * <p>Login {@code finish} is handled by the facade via WebAuthnCredential
-     * — this endpoint only issues the challenge that the validator later
-     * consumes.
+     * Begin passkey authentication — return the
+     * {@link com.yubico.webauthn.data.PublicKeyCredentialRequestOptions}
+     * serialized as JSON plus the server-issued challengeId the client
+     * must echo back on finish.
      */
     public Map<String, Object> beginAuthentication() {
-        String challengeB64 = challengeStore.newChallenge();
-        challengeStore.storeAuthenticationChallenge(challengeB64);
+        AssertionRequest request = relyingParty.startAssertion(StartAssertionOptions.builder()
+                .userVerification(UserVerificationRequirement.REQUIRED)
+                .timeout(60_000L)
+                .build());
 
-        Map<String, Object> options = new LinkedHashMap<>();
-        options.put("challenge", challengeB64);
-        options.put("rpId", rpId);
-        options.put("timeout", 60000);
-        options.put("userVerification", "required");
-        options.put("allowCredentials", List.of());
+        String challengeId = challengeStore.newChallengeId();
+        challengeStore.storeAssertionRequest(challengeId, request);
 
-        return options;
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("challengeId", challengeId);
+        payload.put("publicKeyCredentialRequestOptions",
+                toRequestOptionsMap(request.getPublicKeyCredentialRequestOptions()));
+        return payload;
     }
 
     /**
@@ -167,5 +191,53 @@ public class WebAuthnService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         credentialRepository.deleteByIdAndUserId(credentialId, user.getId());
         log.info("Passkey #{} deleted for user: {}", credentialId, email);
+    }
+
+    // ─── Helpers ─────────────────────────────────────────────────────────
+
+    private Map<String, Object> toMap(PublicKeyCredentialCreationOptions options) {
+        try {
+            // toCredentialsCreateJson() wraps in {"publicKey": ...}; unwrap
+            // so the frontend receives a plain options shape.
+            Map<String, Object> wrapped = jsonNodeToMap(options.toCredentialsCreateJson());
+            Object inner = wrapped.get("publicKey");
+            if (inner instanceof Map<?, ?> m) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> inner2 = (Map<String, Object>) m;
+                return inner2;
+            }
+            return wrapped;
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize registration options", e);
+        }
+    }
+
+    private Map<String, Object> toRequestOptionsMap(com.yubico.webauthn.data.PublicKeyCredentialRequestOptions options) {
+        try {
+            // toCredentialsGetJson() returns {"publicKey": {...}} — unwrap
+            // to the inner object so the frontend gets a plain options shape.
+            Map<String, Object> wrapped = jsonNodeToMap(options.toCredentialsGetJson());
+            Object inner = wrapped.get("publicKey");
+            if (inner instanceof Map<?, ?> m) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> inner2 = (Map<String, Object>) m;
+                return inner2;
+            }
+            return wrapped;
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize assertion options", e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> jsonNodeToMap(String json) {
+        try {
+            // Yubico's JSON output contains the base64url-encoded fields the
+            // webauthn-json client library expects. Re-parse as a generic map
+            // so we can return it as the response body.
+            return objectMapper.readValue(json, Map.class);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to parse WebAuthn options JSON", e);
+        }
     }
 }

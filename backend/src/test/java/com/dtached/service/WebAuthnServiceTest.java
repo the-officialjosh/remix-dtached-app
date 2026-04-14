@@ -6,19 +6,33 @@ import com.dtached.model.UserCredential;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.UserCredentialRepository;
 import com.dtached.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yubico.webauthn.AssertionRequest;
+import com.yubico.webauthn.RelyingParty;
+import com.yubico.webauthn.StartAssertionOptions;
+import com.yubico.webauthn.StartRegistrationOptions;
+import com.yubico.webauthn.data.ByteArray;
+import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
+import com.yubico.webauthn.data.PublicKeyCredentialRequestOptions;
+import com.yubico.webauthn.data.RelyingPartyIdentity;
+import com.yubico.webauthn.data.UserIdentity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -27,13 +41,22 @@ class WebAuthnServiceTest {
     @Mock private UserCredentialRepository credentialRepository;
     @Mock private UserRepository userRepository;
     @Mock private WebAuthnChallengeStore challengeStore;
+    @Mock private RelyingParty relyingParty;
 
-    @InjectMocks private WebAuthnService webAuthnService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private WebAuthnService webAuthnService;
+
+    @InjectMocks private WebAuthnService injected;
 
     private User testUser;
 
     @BeforeEach
     void setUp() {
+        // Use explicit constructor wiring since ObjectMapper is a real bean
+        webAuthnService = new WebAuthnService(
+                credentialRepository, userRepository, challengeStore,
+                relyingParty, objectMapper);
+
         testUser = User.builder()
                 .id(1L)
                 .email("user@test.com")
@@ -41,61 +64,30 @@ class WebAuthnServiceTest {
                 .lastName("User")
                 .role(UserRole.PLAYER)
                 .build();
-
-        ReflectionTestUtils.setField(webAuthnService, "rpId", "localhost");
-        ReflectionTestUtils.setField(webAuthnService, "rpName", "Dtached");
-        ReflectionTestUtils.setField(webAuthnService, "origin", "http://localhost:5173");
     }
 
     // ─── Registration ───
 
     @Test
-    void beginRegistration_shouldReturnValidOptions() {
+    void beginRegistration_storesCeremonyAndReturnsYubicoJson() {
         when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
-        when(credentialRepository.findByUserId(1L)).thenReturn(List.of());
-        when(challengeStore.newChallenge()).thenReturn("ch1");
+        PublicKeyCredentialCreationOptions yubicoOptions = fixedCreationOptions();
+        when(relyingParty.startRegistration(any(StartRegistrationOptions.class))).thenReturn(yubicoOptions);
 
         Map<String, Object> options = webAuthnService.beginRegistration("user@test.com");
 
         assertNotNull(options);
-        assertEquals("ch1", options.get("challenge"));
+        assertNotNull(options.get("challenge"));
         assertNotNull(options.get("rp"));
         assertNotNull(options.get("user"));
         assertNotNull(options.get("pubKeyCredParams"));
-        assertEquals(60000, options.get("timeout"));
-        assertEquals("none", options.get("attestation"));
-        verify(challengeStore).storeRegistrationChallenge("user@test.com", "ch1", 1L);
+        verify(challengeStore).storeRegistrationRequest(
+                eq("user@test.com"),
+                argThat(ceremony -> ceremony.userId().equals(1L) && ceremony.options() == yubicoOptions));
     }
 
     @Test
-    void beginRegistration_shouldIncludeRpInfo() {
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
-        when(credentialRepository.findByUserId(1L)).thenReturn(List.of());
-        when(challengeStore.newChallenge()).thenReturn("ch1");
-
-        Map<String, Object> options = webAuthnService.beginRegistration("user@test.com");
-
-        @SuppressWarnings("unchecked")
-        Map<String, Object> rp = (Map<String, Object>) options.get("rp");
-        assertEquals("Dtached", rp.get("name"));
-        assertEquals("localhost", rp.get("id"));
-    }
-
-    @Test
-    void beginRegistration_shouldExcludeExistingCredentials() {
-        UserCredential existing = UserCredential.builder()
-                .id(1L).userId(1L).credentialId("existing-id").build();
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
-        when(credentialRepository.findByUserId(1L)).thenReturn(List.of(existing));
-        when(challengeStore.newChallenge()).thenReturn("ch1");
-
-        Map<String, Object> options = webAuthnService.beginRegistration("user@test.com");
-
-        assertNotNull(options.get("excludeCredentials"));
-    }
-
-    @Test
-    void beginRegistration_shouldThrowForNonExistentUser() {
+    void beginRegistration_throwsForNonExistentUser() {
         when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class,
@@ -103,13 +95,11 @@ class WebAuthnServiceTest {
     }
 
     @Test
-    void finishRegistration_shouldThrowWithoutPendingChallenge() {
-        when(challengeStore.consumeRegistrationChallenge("user@test.com")).thenReturn(Optional.empty());
+    void finishRegistration_throwsWithoutPendingChallenge() {
+        when(challengeStore.consumeRegistrationRequest("user@test.com")).thenReturn(Optional.empty());
 
         Map<String, Object> credential = Map.of(
-                "id", "cred-id",
-                "publicKey", "key",
-                "displayName", "My Passkey"
+                "responseJson", "{}"
         );
 
         assertThrows(RuntimeException.class,
@@ -117,29 +107,12 @@ class WebAuthnServiceTest {
     }
 
     @Test
-    void finishRegistration_shouldSaveCredential_whenChallengeIsPresent() {
-        when(challengeStore.consumeRegistrationChallenge("user@test.com")).thenReturn(
-                Optional.of(new WebAuthnChallengeStore.ChallengeData("ch1", 1L)));
-        when(credentialRepository.save(any(UserCredential.class))).thenAnswer(inv -> inv.getArgument(0));
+    void finishRegistration_rejectsBlankResponseJson() {
+        when(challengeStore.consumeRegistrationRequest("user@test.com")).thenReturn(
+                Optional.of(new WebAuthnChallengeStore.RegistrationCeremony(fixedCreationOptions(), 1L)));
 
         Map<String, Object> credential = new HashMap<>();
-        credential.put("id", "cred-id-123");
-        credential.put("publicKey", "pk-data");
-        credential.put("displayName", "My Passkey");
-
-        boolean result = webAuthnService.finishRegistration("user@test.com", credential);
-
-        assertTrue(result);
-        verify(credentialRepository).save(any(UserCredential.class));
-    }
-
-    @Test
-    void finishRegistration_shouldRejectBlankCredentialId() {
-        when(challengeStore.consumeRegistrationChallenge("user@test.com")).thenReturn(
-                Optional.of(new WebAuthnChallengeStore.ChallengeData("ch1", 1L)));
-
-        Map<String, Object> credential = new HashMap<>();
-        credential.put("id", "");
+        credential.put("responseJson", "");
 
         assertThrows(RuntimeException.class,
                 () -> webAuthnService.finishRegistration("user@test.com", credential));
@@ -148,22 +121,32 @@ class WebAuthnServiceTest {
     // ─── Authentication Begin ───
 
     @Test
-    void beginAuthentication_shouldReturnChallenge() {
-        when(challengeStore.newChallenge()).thenReturn("auth-ch");
+    void beginAuthentication_storesAssertionRequestAndReturnsChallengeId() {
+        // Use a real AssertionRequest so toCredentialsGetJson() produces
+        // valid JSON — avoids deep mock stubbing.
+        byte[] challenge = new byte[32];
+        for (int i = 0; i < challenge.length; i++) challenge[i] = (byte) i;
+        PublicKeyCredentialRequestOptions options = PublicKeyCredentialRequestOptions.builder()
+                .challenge(new ByteArray(challenge))
+                .rpId("localhost")
+                .build();
+        AssertionRequest assertionRequest = AssertionRequest.builder()
+                .publicKeyCredentialRequestOptions(options)
+                .build();
+        when(relyingParty.startAssertion(any(StartAssertionOptions.class))).thenReturn(assertionRequest);
+        when(challengeStore.newChallengeId()).thenReturn("opaque-id-123");
 
-        Map<String, Object> options = webAuthnService.beginAuthentication();
+        Map<String, Object> payload = webAuthnService.beginAuthentication();
 
-        assertEquals("auth-ch", options.get("challenge"));
-        assertEquals("localhost", options.get("rpId"));
-        assertEquals(60000, options.get("timeout"));
-        assertEquals("required", options.get("userVerification"));
-        verify(challengeStore).storeAuthenticationChallenge("auth-ch");
+        assertEquals("opaque-id-123", payload.get("challengeId"));
+        assertNotNull(payload.get("publicKeyCredentialRequestOptions"));
+        verify(challengeStore).storeAssertionRequest("opaque-id-123", assertionRequest);
     }
 
     // ─── Credential Management ───
 
     @Test
-    void listCredentials_shouldReturnEmptyForNewUser() {
+    void listCredentials_returnsEmptyForNewUser() {
         when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
         when(credentialRepository.findByUserId(1L)).thenReturn(List.of());
 
@@ -174,7 +157,7 @@ class WebAuthnServiceTest {
     }
 
     @Test
-    void listCredentials_shouldReturnStoredCredentials() {
+    void listCredentials_returnsStoredCredentials() {
         UserCredential cred = UserCredential.builder()
                 .id(1L).userId(1L).credentialId("cred-id")
                 .displayName("My Passkey").createdAt(LocalDateTime.now()).build();
@@ -188,7 +171,7 @@ class WebAuthnServiceTest {
     }
 
     @Test
-    void deleteCredential_shouldCallRepository() {
+    void deleteCredential_callsRepository() {
         when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
 
         webAuthnService.deleteCredential("user@test.com", 42L);
@@ -197,10 +180,27 @@ class WebAuthnServiceTest {
     }
 
     @Test
-    void deleteCredential_shouldThrowForNonExistentUser() {
+    void deleteCredential_throwsForNonExistentUser() {
         when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class,
                 () -> webAuthnService.deleteCredential("nobody@test.com", 1L));
+    }
+
+    // ─── Helpers ─────────────────────────────────────────────────────────
+
+    private PublicKeyCredentialCreationOptions fixedCreationOptions() {
+        byte[] challenge = new byte[32];
+        for (int i = 0; i < challenge.length; i++) challenge[i] = (byte) i;
+        return PublicKeyCredentialCreationOptions.builder()
+                .rp(RelyingPartyIdentity.builder().id("localhost").name("Dtached").build())
+                .user(UserIdentity.builder()
+                        .name("user@test.com")
+                        .displayName("Test User")
+                        .id(new ByteArray(new byte[]{0, 0, 0, 0, 0, 0, 0, 1}))
+                        .build())
+                .challenge(new ByteArray(challenge))
+                .pubKeyCredParams(List.of())
+                .build();
     }
 }
