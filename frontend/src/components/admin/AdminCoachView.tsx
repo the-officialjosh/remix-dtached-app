@@ -43,6 +43,8 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   const [events, setEvents] = useState<any[]>([]);
   const [myRegistrations, setMyRegistrations] = useState<any[]>([]);
   const [copied, setCopied] = useState(false);
+  const [regStatus, setRegStatus] = useState<Record<number, 'idle' | 'success' | 'error'>>({});
+  const [regError, setRegError] = useState<Record<number, string>>({});
 
   // Multi-team + staff state
   const [myTeams, setMyTeams] = useState<any[]>([]);
@@ -586,23 +588,27 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                       <p className="text-[10px] text-zinc-500">{ev.eventType || ev.eventType || ''} • {ev.location || ''}</p>
                     </div>
                     <button
-                      onClick={async (e) => {
-                        const btn = e.currentTarget;
-                        const original = btn.textContent;
+                      onClick={async () => {
                         try {
                           await api.events.registerTeam(ev.id, { teamId: team.id });
                           loadEvents();
-                          btn.textContent = '✓ Registered';
-                          btn.className = btn.className.replace('yellow', 'green');
-                          setTimeout(() => { btn.textContent = original; }, 2000);
+                          setRegStatus(s => ({ ...s, [ev.id]: 'success' }));
+                          setTimeout(() => setRegStatus(s => ({ ...s, [ev.id]: 'idle' })), 2000);
                         } catch (err: unknown) {
-                          btn.textContent = err instanceof Error ? err.message : 'Failed';
-                          setTimeout(() => { btn.textContent = original; }, 3000);
+                          setRegStatus(s => ({ ...s, [ev.id]: 'error' }));
+                          setRegError(s => ({ ...s, [ev.id]: err instanceof Error ? err.message : 'Failed' }));
+                          setTimeout(() => setRegStatus(s => ({ ...s, [ev.id]: 'idle' })), 3000);
                         }
                       }}
-                      className="px-3 py-1.5 bg-yellow-500/10 text-yellow-500 text-[10px] font-bold uppercase rounded-full hover:bg-yellow-500/20 transition-all border border-yellow-500/20"
+                      className={`px-3 py-1.5 text-[10px] font-bold uppercase rounded-full transition-all border ${
+                        regStatus[ev.id] === 'success' ? 'bg-green-500/10 text-green-500 border-green-500/20'
+                        : regStatus[ev.id] === 'error' ? 'bg-red-500/10 text-red-400 border-red-500/20'
+                        : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20 hover:bg-yellow-500/20'
+                      }`}
                     >
-                      Register
+                      {regStatus[ev.id] === 'success' ? '\u2713 Registered'
+                        : regStatus[ev.id] === 'error' ? (regError[ev.id] || 'Failed')
+                        : 'Register'}
                     </button>
                   </div>
                 ))
