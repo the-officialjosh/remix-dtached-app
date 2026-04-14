@@ -1,9 +1,17 @@
 package com.dtached.controller;
 
+import com.dtached.auth.facade.AuthContext;
+import com.dtached.auth.facade.AuthResultHttpMapper;
+import com.dtached.auth.facade.AuthenticationFacade;
+import com.dtached.auth.facade.OAuthCredential;
+import com.dtached.auth.facade.OAuthProvider;
+import com.dtached.auth.facade.PasswordCredential;
+import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.ChangePasswordRequest;
 import com.dtached.dto.LoginRequest;
 import com.dtached.dto.RegisterRequest;
+import com.dtached.dto.TotpAuthenticateRequest;
 import com.dtached.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +28,8 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
-    private final com.dtached.service.TotpService totpService;
-    private final com.dtached.service.OAuthService oAuthService;
+    private final AuthenticationFacade authenticationFacade;
+    private final AuthResultHttpMapper responseMapper;
     private final com.dtached.service.LoginTrackingService loginTrackingService;
     private final com.dtached.repository.UserRepository userRepository;
 
@@ -33,30 +41,17 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request,
                                               jakarta.servlet.http.HttpServletRequest httpRequest) {
-        AuthResponse response = authService.login(request);
-        // Track login session (only if login was successful and JWT was issued, not 2FA-pending)
-        if (response.getToken() != null && !response.getToken().isBlank()) {
-            userRepository.findByEmail(request.getEmail().toLowerCase().trim())
-                    .ifPresent(user -> loginTrackingService.trackLogin(user, httpRequest));
-        }
-        return ResponseEntity.ok(response);
+        return responseMapper.toResponse(authenticationFacade.authenticate(
+                new PasswordCredential(request.getEmail(), request.getPassword(),
+                        AuthContext.fromHttp(httpRequest))));
     }
 
     @PostMapping("/2fa/authenticate")
-    public ResponseEntity<AuthResponse> authenticate2fa(@RequestBody Map<String, String> body,
+    public ResponseEntity<AuthResponse> authenticate2fa(@Valid @RequestBody TotpAuthenticateRequest body,
                                                         jakarta.servlet.http.HttpServletRequest httpRequest) {
-        String email = body.get("email");
-        String code = body.get("code");
-        if (email == null || code == null || code.length() != 6) {
-            throw new IllegalArgumentException("Email and 6-digit code required");
-        }
-        if (!totpService.verifyLoginCode(email, code)) {
-            throw new org.springframework.security.authentication.BadCredentialsException("Invalid 2FA code");
-        }
-        AuthResponse response = authService.verify2faLogin(email, code);
-        userRepository.findByEmail(email.toLowerCase().trim())
-                .ifPresent(user -> loginTrackingService.trackLogin(user, httpRequest));
-        return ResponseEntity.ok(response);
+        return responseMapper.toResponse(authenticationFacade.authenticate(
+                new TotpStepUpCredential(body.getPendingAuthToken(), body.getCode(),
+                        AuthContext.fromHttp(httpRequest))));
     }
 
     @GetMapping("/me")
@@ -135,9 +130,10 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout(@RequestBody(required = false) Map<String, String> body) {
+    public ResponseEntity<Map<String, String>> logout(@RequestBody(required = false) Map<String, String> body,
+                                                      jakarta.servlet.http.HttpServletRequest httpRequest) {
         String refreshToken = body != null ? body.get("refreshToken") : null;
-        authService.logout(refreshToken);
+        authenticationFacade.logout(refreshToken, AuthContext.fromHttp(httpRequest));
         return ResponseEntity.ok(Map.of("message", "Logged out"));
     }
 
@@ -151,22 +147,27 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refreshToken(@RequestBody Map<String, String> body) {
+    public ResponseEntity<AuthResponse> refreshToken(@RequestBody Map<String, String> body,
+                                                     jakarta.servlet.http.HttpServletRequest httpRequest) {
         String refreshToken = body.get("refreshToken");
         if (refreshToken == null || refreshToken.isBlank()) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(authService.refreshAccessToken(refreshToken));
+        return responseMapper.toResponse(
+                authenticationFacade.refresh(refreshToken, AuthContext.fromHttp(httpRequest)));
     }
 
     // ── OAuth2 Social Login ──────────────────────────────────────
 
     @PostMapping("/oauth/google")
-    public ResponseEntity<AuthResponse> googleLogin(@RequestBody com.dtached.dto.OAuthRequest request) {
+    public ResponseEntity<AuthResponse> googleLogin(@RequestBody com.dtached.dto.OAuthRequest request,
+                                                    jakarta.servlet.http.HttpServletRequest httpRequest) {
         if (request.getIdToken() == null || request.getIdToken().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(oAuthService.loginWithGoogle(request.getIdToken()));
+        return responseMapper.toResponse(authenticationFacade.authenticate(
+                new OAuthCredential(OAuthProvider.GOOGLE, request.getIdToken(),
+                        AuthContext.fromHttp(httpRequest))));
     }
 
     // ── Active Sessions ──────────────────────────────────────────
