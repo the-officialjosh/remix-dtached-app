@@ -7,7 +7,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.convert.converter.Converter;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -198,11 +197,5 @@ public class JwtBeansConfig {
             }
             return Collections.singleton(new SimpleGrantedAuthority("ROLE_" + role));
         }
-    }
-
-    // Suppress unused-lambda warning on the bridge token converter stub
-    @SuppressWarnings("unused")
-    private static AbstractAuthenticationToken stubForSuppress() {
-        return null;
     }
 }

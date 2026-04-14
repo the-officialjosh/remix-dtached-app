@@ -72,8 +72,12 @@ public class OAuthAuthenticationProvider implements AuthenticationProvider {
 
     private AuthenticationException mapRejectionToSpringException(
             CredentialValidator.ValidationOutcome.Rejected rejected) {
+        // OAuthValidator currently only emits: MALFORMED_REQUEST, AUTH_METHOD_UNAVAILABLE,
+        // INVALID_PROVIDER_TOKEN, EMAIL_NOT_VERIFIED_BY_PROVIDER. The default arm keeps us
+        // safe if a new reason is added later.
         return switch (rejected.reason()) {
-            case ACCOUNT_DEACTIVATED -> new DisabledException("Account is deactivated");
+            case MALFORMED_REQUEST ->
+                    new BadCredentialsException("Missing or malformed provider token");
             case EMAIL_NOT_VERIFIED_BY_PROVIDER ->
                     new BadCredentialsException("Provider reports email not verified");
             case AUTH_METHOD_UNAVAILABLE ->

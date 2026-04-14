@@ -16,7 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.Authentication;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -96,13 +95,25 @@ class OAuthAuthenticationProviderTest {
     }
 
     @Test
-    @DisplayName("Rejected(ACCOUNT_DEACTIVATED) → DisabledException")
-    void accountDeactivatedThrowsDisabled() {
+    @DisplayName("Rejected(MALFORMED_REQUEST) → BadCredentialsException (missing/blank idToken)")
+    void malformedRequestThrowsBadCredentials() {
         when(validator.validate(any()))
                 .thenReturn(new CredentialValidator.ValidationOutcome.Rejected(
-                        AuthFailureReason.ACCOUNT_DEACTIVATED));
+                        AuthFailureReason.MALFORMED_REQUEST));
 
-        assertThrows(DisabledException.class,
+        assertThrows(BadCredentialsException.class,
+                () -> provider.authenticate(OAuthAuthenticationToken.unauthenticated(
+                        OAuthProvider.GOOGLE, "", AuthContext.empty())));
+    }
+
+    @Test
+    @DisplayName("Rejected(AUTH_METHOD_UNAVAILABLE) → BadCredentialsException")
+    void authMethodUnavailableThrowsBadCredentials() {
+        when(validator.validate(any()))
+                .thenReturn(new CredentialValidator.ValidationOutcome.Rejected(
+                        AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
+
+        assertThrows(BadCredentialsException.class,
                 () -> provider.authenticate(OAuthAuthenticationToken.unauthenticated(
                         OAuthProvider.GOOGLE, "id-token", AuthContext.empty())));
     }

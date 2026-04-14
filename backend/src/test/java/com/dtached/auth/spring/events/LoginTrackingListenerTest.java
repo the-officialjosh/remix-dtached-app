@@ -2,7 +2,10 @@ package com.dtached.auth.spring.events;
 
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthMethod;
+import com.dtached.auth.facade.OAuthProvider;
+import com.dtached.auth.spring.token.OAuthAuthenticationToken;
 import com.dtached.auth.spring.token.PasswordAuthenticationToken;
+import com.dtached.auth.spring.token.TotpAuthenticationToken;
 import com.dtached.model.User;
 import com.dtached.service.LoginTrackingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,8 +73,34 @@ class LoginTrackingListenerTest {
     }
 
     @Test
-    @DisplayName("Non-PasswordAuthenticationToken success — listener is a no-op (Phase 1 scope)")
-    void nonPasswordTokenIsIgnored() {
+    @DisplayName("OAuth success delegates to tracking service with OAUTH_GOOGLE method")
+    void oauthTokenIsTracked() {
+        AuthContext ctx = new AuthContext("10.0.0.1", "curl/8", null, null);
+        OAuthAuthenticationToken auth = OAuthAuthenticationToken.authenticated(
+                user, OAuthProvider.GOOGLE, ctx, AuthMethod.OAUTH_GOOGLE,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+
+        listener.onAuthenticationSuccess(success(auth));
+
+        verify(loginTrackingService).trackFacadeLogin(eq(user), eq(ctx), eq(AuthMethod.OAUTH_GOOGLE));
+    }
+
+    @Test
+    @DisplayName("TOTP success delegates to tracking service with TOTP method")
+    void totpTokenIsTracked() {
+        AuthContext ctx = new AuthContext("10.0.0.1", "curl/8", null, null);
+        TotpAuthenticationToken auth = TotpAuthenticationToken.authenticated(
+                user, ctx, AuthMethod.TOTP,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+
+        listener.onAuthenticationSuccess(success(auth));
+
+        verify(loginTrackingService).trackFacadeLogin(eq(user), eq(ctx), eq(AuthMethod.TOTP));
+    }
+
+    @Test
+    @DisplayName("Authentication token that isn't a FacadeAuthenticationToken is ignored (e.g. raw Spring tokens)")
+    void nonFacadeTokenIsIgnored() {
         var other = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
                 "legacy@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
 

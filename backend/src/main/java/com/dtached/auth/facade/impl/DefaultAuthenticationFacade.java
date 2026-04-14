@@ -157,6 +157,14 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 method = facadeToken.getAuthMethod();
             }
             requires2fa = facadeToken.isRequiresSecondFactor();
+        } else {
+            // Defensive: every production provider we register returns a
+            // FacadeAuthenticationToken subclass. Hitting this branch means
+            // some new provider slipped in without implementing the marker,
+            // and the caller would get the wrong AuthMethod on their result.
+            log.warn("AuthenticationManager returned non-FacadeAuthenticationToken ({}); "
+                    + "AuthMethod defaults to PASSWORD. Register a FacadeAuthenticationToken "
+                    + "subclass for this provider.", authed.getClass().getName());
         }
 
         if (requires2fa) {
