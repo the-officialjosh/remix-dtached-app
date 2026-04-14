@@ -4,7 +4,7 @@ import com.dtached.dto.AdminUserDetailDTO;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.UserRepository;
-import com.dtached.security.JwtService;
+import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.service.AdminService;
 import com.dtached.service.AuditService;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +34,7 @@ class AdminUserControllerTest {
 
     @Mock private AdminService adminService;
     @Mock private UserRepository userRepository;
-    @Mock private JwtService jwtService;
+    @Mock private DtachedJwtEncoder jwtEncoder;
     @Mock private AuditService auditService;
     @InjectMocks private AdminUserController controller;
 
@@ -141,7 +141,7 @@ class AdminUserControllerTest {
                 .role(UserRole.PLAYER).firstName("Jane").lastName("Doe")
                 .tokenVersion(0).build();
         when(userRepository.findById(5L)).thenReturn(Optional.of(target));
-        when(jwtService.generateToken("player@test.com", "PLAYER", 0)).thenReturn("impersonation-jwt");
+        when(jwtEncoder.issueAccessToken(target)).thenReturn("impersonation-jwt");
 
         mockMvc.perform(post("/api/admin/users/5/impersonate").principal(ADMIN_AUTH))
                 .andExpect(status().isOk())

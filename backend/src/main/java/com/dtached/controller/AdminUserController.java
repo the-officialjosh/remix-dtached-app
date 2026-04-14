@@ -2,9 +2,9 @@ package com.dtached.controller;
 
 import com.dtached.dto.AdminUserDTO;
 import com.dtached.dto.AdminUserDetailDTO;
+import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.UserRepository;
-import com.dtached.security.JwtService;
 import com.dtached.service.AdminService;
 import com.dtached.service.AuditService;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ public class AdminUserController {
 
     private final AdminService adminService;
     private final UserRepository userRepository;
-    private final JwtService jwtService;
+    private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
 
     @GetMapping
@@ -125,7 +125,7 @@ public class AdminUserController {
         if (target.getRole() == UserRole.ADMIN) {
             return ResponseEntity.badRequest().body(Map.of("message", "Cannot impersonate another admin"));
         }
-        String token = jwtService.generateToken(target.getEmail(), target.getRole().name(), target.getTokenVersion());
+        String token = jwtEncoder.issueAccessToken(target);
         auditService.logAction("USERS", target.getId(), "IMPERSONATE", null, null,
                 "Admin " + auth.getName() + " impersonated user " + target.getEmail());
         return ResponseEntity.ok(Map.of(

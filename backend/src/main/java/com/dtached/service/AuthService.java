@@ -5,9 +5,9 @@ import com.dtached.dto.RegisterRequest;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
+import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
-import com.dtached.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +36,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
+    private final DtachedJwtEncoder jwtEncoder;
     private final EmailService emailService;
 
     @Value("${app.mail.enabled:false}")
@@ -77,9 +77,7 @@ public class AuthService {
             log.info("📧 AUTO-CONFIRMED registration for {} (mail disabled)", email);
         }
 
-        String token = jwtService.generateToken(user.getEmail(),
-                user.getRole() != null ? user.getRole().name() : "UNCONFIRMED",
-                user.getTokenVersion());
+        String token = jwtEncoder.issueAccessToken(user);
 
         return buildResponse(user, token);
     }
@@ -108,8 +106,7 @@ public class AuthService {
 
         log.info("🔑 FORCE PASSWORD RESET completed for {}", email);
 
-        String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
+        String token = jwtEncoder.issueAccessToken(user);
 
         return buildResponse(user, token);
     }
@@ -136,8 +133,7 @@ public class AuthService {
 
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
 
-        String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
+        String token = jwtEncoder.issueAccessToken(user);
 
         return buildResponse(user, token);
     }
@@ -159,8 +155,7 @@ public class AuthService {
         // Send welcome email
         emailService.sendWelcomeEmail(user.getEmail(), user.getFirstName(), null);
 
-        String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName, user.getTokenVersion());
+        String token = jwtEncoder.issueAccessToken(user);
 
         return buildResponse(user, token);
     }
@@ -190,7 +185,7 @@ public class AuthService {
         user.setRole(role);
         userRepository.save(user);
 
-        String token = jwtService.generateToken(user.getEmail(), role.name(), user.getTokenVersion());
+        String token = jwtEncoder.issueAccessToken(user);
 
         return buildResponse(user, token);
     }
@@ -281,11 +276,11 @@ public class AuthService {
      * Create and persist a refresh token for the given user.
      */
     private String createRefreshToken(User user) {
-        String tokenStr = jwtService.generateRefreshToken();
+        String tokenStr = jwtEncoder.issueRefreshToken();
         RefreshToken refreshToken = RefreshToken.builder()
                 .token(tokenStr)
                 .user(user)
-                .expiresAt(LocalDateTime.now().plusSeconds(jwtService.getRefreshExpirationMs() / 1000))
+                .expiresAt(LocalDateTime.now().plusSeconds(jwtEncoder.getRefreshExpirationMs() / 1000))
                 .build();
         refreshTokenRepository.save(refreshToken);
         return tokenStr;

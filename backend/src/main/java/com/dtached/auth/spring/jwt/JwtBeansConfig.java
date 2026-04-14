@@ -29,12 +29,12 @@ import java.util.Collections;
 
 /**
  * Wires the Nimbus-based JWT encoder/decoder used by Spring Security's
- * oauth2 resource server (RFC E Phase 1).
+ * oauth2 resource server.
  *
- * <p>Uses the SAME HS256 secret as the legacy {@code JwtService} so that
- * tokens issued either side of the migration validate transparently.
- * Legacy tokens are covered by {@link com.dtached.auth.spring.jwt
- * .JwtDecoderCompatibilityTest}.
+ * <p>Secret + claim shape (sub/role/tv/purpose) match the pre-RFC-E
+ * hand-rolled encoder byte-for-byte, so tokens issued before the migration
+ * still validate today — long-lived refresh tokens and bearer tokens in
+ * the wild do not need to be re-minted.
  *
  * <p>Three beans exported:
  * <ul>
@@ -155,10 +155,11 @@ public class JwtBeansConfig {
     }
 
     /**
-     * Mirror JJWT's {@code Keys.hmacShaKeyFor(byte[])} selection — see
-     * {@code io.jsonwebtoken.security.Keys} source. Using a different
-     * algorithm here would break backward compatibility with tokens issued
-     * pre-migration (the decoder would refuse the {@code alg} header).
+     * Mirrors the pre-migration MAC-algorithm selection (secret ≥64B → HS512,
+     * ≥48B → HS384, else HS256). Changing this rule breaks backward
+     * compatibility with tokens issued before RFC E — the decoder would
+     * refuse the {@code alg} header on a token whose length falls into a
+     * different bucket than the new encoder picked.
      */
     static MacAlgorithm selectMacAlgorithm(int secretByteLength) {
         if (secretByteLength >= 64) return MacAlgorithm.HS512;
