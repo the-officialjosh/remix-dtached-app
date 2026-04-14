@@ -11,7 +11,6 @@ import com.dtached.auth.spring.provider.PasswordAuthenticationProvider;
 import com.dtached.auth.spring.provider.TotpAuthenticationProvider;
 import com.dtached.auth.spring.provider.WebAuthnAuthenticationProvider;
 import com.dtached.provisioning.TeamProvisioningFacade;
-import com.dtached.security.JwtService;
 import com.dtached.service.PaymentService;
 import com.dtached.service.registration.RegistrationService;
 import org.junit.jupiter.api.Test;
@@ -55,7 +54,6 @@ class ApplicationContextSmokeTest {
     @Autowired private TokenVersionCheckFilter tokenVersionCheckFilter;
     @Autowired private LockoutEventListener lockoutEventListener;
     @Autowired private LoginTrackingListener loginTrackingListener;
-    @Autowired private JwtService jwtService;
     @Autowired private GoogleOAuthTokenVerifier googleOAuthTokenVerifier;
     @Autowired private RegistrationService registrationService;
     @Autowired private PaymentService paymentService;
@@ -75,7 +73,6 @@ class ApplicationContextSmokeTest {
         assertThat(tokenVersionCheckFilter).isNotNull();
         assertThat(lockoutEventListener).isNotNull();
         assertThat(loginTrackingListener).isNotNull();
-        assertThat(jwtService).isNotNull();
         assertThat(googleOAuthTokenVerifier).isNotNull();
         assertThat(registrationService).isNotNull();
         assertThat(paymentService).isNotNull();
