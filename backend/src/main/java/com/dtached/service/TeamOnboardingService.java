@@ -2,6 +2,7 @@ package com.dtached.service;
 
 import com.dtached.dto.OnboardingResultDTO;
 import com.dtached.dto.TeamOnboardingDTO;
+import com.dtached.events.TeamProvisioned;
 import com.dtached.model.*;
 import com.dtached.model.enums.TeamStaffRole;
 import com.dtached.model.enums.UserRole;
@@ -9,6 +10,7 @@ import com.dtached.repository.*;
 import com.dtached.util.TagGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,21 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.*;
 
+/**
+ * Orchestrates team onboarding.
+ *
+ * <p>Per RFC B1 (#328), {@link #provisionTeam(TeamOnboardingDTO)} now performs
+ * only the core invariant writes (team + coach user + default division + head-
+ * coach staff row) and publishes a {@link TeamProvisioned} event. Audit,
+ * coach welcome email, and in-app notification are handled by listeners in
+ * {@code com.dtached.events.listener} under the right transactional phase.
+ *
+ * <p>The legacy helpers ({@code resendProvisioningEmail}, {@code submitRequest},
+ * staff-management methods) still call {@link EmailService} / {@link AuditService}
+ * directly because they are narrow, user-initiated ops, not transactional
+ * orchestrations — keeping them inline avoids spurious events and preserves
+ * their synchronous error surface.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -27,10 +44,10 @@ public class TeamOnboardingService {
     private final TeamStaffRepository teamStaffRepository;
     private final TeamOnboardingRequestRepository onboardingRequestRepository;
     private final PasswordEncoder passwordEncoder;
-    private final NotificationService notificationService;
     private final EmailService emailService;
     private final AuditService auditService;
     private final MembershipService membershipService;
+    private final ApplicationEventPublisher events;
 
     private static final String TEMP_PASSWORD_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -117,23 +134,19 @@ public class TeamOnboardingService {
 
         log.info("✅ TEAM PROVISIONED: {} | Tag: {} | Division Invite: {} | Coach: {}",
                 team.getName(), teamTag, divisionInviteCode, coachEmail);
-        auditService.logAction("TEAMS", team.getId(), "PROVISION", null, null,
-                "Provisioned team: " + team.getName() + " for coach: " + coachEmail);
 
-        // Send email to coach with credentials (logs if mail disabled)
-        try {
-            emailService.sendTeamProvisioningEmail(coachEmail, team.getName(), teamTag, coachTempPassword);
-        } catch (Exception e) {
-            log.error("FAILED to send provisioning email to {} for team {}: {}", coachEmail, team.getName(), e.getMessage());
-            auditService.logAction("TEAMS", team.getId(), "EMAIL_FAILED", null, null,
-                    "Provisioning email failed for " + coachEmail + ": " + e.getMessage());
-        }
-
-        // Also send in-app notification
-        notificationService.send(coachUser.getId(), "TEAM_PROVISIONED",
-                "You are the Head Coach of " + team.getName(),
-                "Team Tag: " + teamTag + " | Manage player invite codes in the Divisions tab.",
-                null);
+        // RFC B1: fanout (audit, email, notification) is handled by listeners
+        // under com.dtached.events.listener. Audit runs in this transaction; the
+        // email + in-app notification run AFTER_COMMIT on the notificationExecutor.
+        events.publishEvent(TeamProvisioned.of(
+                team.getId(),
+                team.getName(),
+                teamTag,
+                team.getCity(),
+                coachUser.getId(),
+                coachEmail,
+                coachTempPassword,
+                divisionInviteCode));
 
         return OnboardingResultDTO.builder()
                 .teamId(team.getId())

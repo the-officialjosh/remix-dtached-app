@@ -24,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -60,6 +61,8 @@ class PaymentServiceTest {
     private RegistrationFulfillmentGateway fulfillmentGateway;
     @Mock
     private AuditService auditService;
+    @Mock
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private PaymentService paymentService;
@@ -329,6 +332,8 @@ class PaymentServiceTest {
                 .status("COMPLETED")
                 .paymentType("PLAYER_CARD")
                 .playerId(10L)
+                .amountCents(2500)
+                .currency("CAD")
                 .completedAt(LocalDateTime.now().minusMinutes(5))
                 .stripePaymentIntentId("pi_existing")
                 .build();
@@ -338,6 +343,8 @@ class PaymentServiceTest {
                 .status("PENDING")
                 .paymentType("PLAYER_CARD")
                 .playerId(11L)
+                .amountCents(2500)
+                .currency("CAD")
                 .build();
 
         when(paymentRepository.findAllByStripeSessionId("cs_test_123"))

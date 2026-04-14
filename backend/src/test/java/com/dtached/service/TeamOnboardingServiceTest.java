@@ -2,21 +2,25 @@ package com.dtached.service;
 
 import com.dtached.dto.OnboardingResultDTO;
 import com.dtached.dto.TeamOnboardingDTO;
+import com.dtached.events.TeamProvisioned;
 import com.dtached.model.*;
 import com.dtached.model.enums.TeamStaffRole;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -29,16 +33,16 @@ class TeamOnboardingServiceTest {
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private TeamOnboardingRequestRepository onboardingRequestRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private NotificationService notificationService;
     @Mock private EmailService emailService;
     @Mock private AuditService auditService;
     @Mock private MembershipService membershipService;
+    @Mock private ApplicationEventPublisher events;
     @InjectMocks private TeamOnboardingService service;
 
     // ─── provisionTeam ───
 
     @Test
-    void provisionTeam_shouldCreateTeamAndCoach() {
+    void provisionTeam_shouldCreateTeamAndCoachAndPublishEvent() {
         TeamOnboardingDTO dto = TeamOnboardingDTO.builder()
                 .teamName("Lions").coachEmail("coach@test.com").city("Montreal").build();
 
@@ -61,8 +65,21 @@ class TeamOnboardingServiceTest {
         assertEquals("coach@test.com", result.getCoachEmail());
         assertNotNull(result.getCoachTempPassword());
         assertNotNull(result.getDivisionInviteCode());
-        verify(emailService).sendTeamProvisioningEmail(eq("coach@test.com"), eq("Lions"), anyString(), anyString());
-        verify(notificationService).send(eq(1L), eq("TEAM_PROVISIONED"), anyString(), anyString(), any());
+
+        // Orchestrator publishes one TeamProvisioned event; fanout (email,
+        // notification, audit) is handled by listeners.
+        ArgumentCaptor<TeamProvisioned> captor = ArgumentCaptor.forClass(TeamProvisioned.class);
+        verify(events).publishEvent(captor.capture());
+        TeamProvisioned published = captor.getValue();
+        assertThat(published.teamId()).isEqualTo(1L);
+        assertThat(published.teamName()).isEqualTo("Lions");
+        assertThat(published.coachEmail()).isEqualTo("coach@test.com");
+        assertThat(published.coachUserId()).isEqualTo(1L);
+        assertThat(published.isNewCoachUser()).isTrue();
+        assertThat(published.divisionInviteCode()).isEqualTo("LION-ELITE-P-1234");
+
+        // Orchestrator no longer talks to email / notification / audit directly.
+        verifyNoInteractions(emailService, auditService);
     }
 
     @Test
@@ -85,6 +102,11 @@ class TeamOnboardingServiceTest {
 
         assertNull(result.getCoachTempPassword()); // existing user gets no temp password
         assertEquals(UserRole.COACH, existingUser.getRole()); // upgraded
+
+        ArgumentCaptor<TeamProvisioned> captor = ArgumentCaptor.forClass(TeamProvisioned.class);
+        verify(events).publishEvent(captor.capture());
+        assertThat(captor.getValue().isNewCoachUser()).isFalse();
+        assertThat(captor.getValue().coachUserId()).isEqualTo(5L);
     }
 
     @Test

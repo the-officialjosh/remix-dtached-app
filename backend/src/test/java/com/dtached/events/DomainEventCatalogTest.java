@@ -1,0 +1,143 @@
+package com.dtached.events;
+
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Contract tests for the sealed domain event catalog. Covers the cross-cutting
+ * {@link DomainEvent} fields and each record's canonical constructor
+ * guards.
+ */
+class DomainEventCatalogTest {
+
+    @Test
+    void teamProvisionedOfStampsRequiredFields() {
+        TeamProvisioned e = TeamProvisioned.of(1L, "Lions", "DTX-ABCDEF",
+                "Montreal", 10L, "coach@test.com", "TempPass1", "LION-ELITE-P");
+
+        assertThat(e.eventId()).isNotNull();
+        assertThat(e.occurredAt()).isNotNull();
+        assertThat(e.version()).isEqualTo(1);
+        assertThat(e.teamId()).isEqualTo(1L);
+        assertThat(e.teamName()).isEqualTo("Lions");
+        assertThat(e.isNewCoachUser()).isTrue();
+    }
+
+    @Test
+    void teamProvisionedMarksExistingCoachWhenNoTempPassword() {
+        TeamProvisioned e = TeamProvisioned.of(1L, "Lions", "DTX-ABCDEF", null,
+                10L, "coach@test.com", null, "LION-ELITE-P");
+        assertThat(e.isNewCoachUser()).isFalse();
+    }
+
+    @Test
+    void teamProvisionedRejectsNullRequiredFields() {
+        assertThatThrownBy(() -> new TeamProvisioned(
+                null, Instant.now(), 1, 1L, "Lions", "DTX", null,
+                1L, "c@t.com", null, "CODE"))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void checkoutCompletedOfStampsRequiredFields() {
+        CheckoutCompleted e = CheckoutCompleted.of(42L, 10L, "cs_test_123",
+                BigDecimal.valueOf(100), "CAD", "TEAM_ENTRY", 5L);
+
+        assertThat(e.eventId()).isNotNull();
+        assertThat(e.version()).isEqualTo(1);
+        assertThat(e.purpose()).isEqualTo("TEAM_ENTRY");
+    }
+
+    @Test
+    void playerJoinedTeamDefensivelyCopiesDivisionIds() {
+        List<Long> mutable = new java.util.ArrayList<>(List.of(1L, 2L, 3L));
+        PlayerJoinedTeam e = PlayerJoinedTeam.of(1L, 2L, 3L, "Lions",
+                "p@t.com", mutable);
+        mutable.add(99L);
+        assertThat(e.divisionIds()).containsExactly(1L, 2L, 3L);
+    }
+
+    @Test
+    void playerJoinedTeamAllowsNullDivisionIds() {
+        PlayerJoinedTeam e = PlayerJoinedTeam.of(1L, 2L, 3L, "Lions", "p@t.com", null);
+        assertThat(e.divisionIds()).isEmpty();
+    }
+
+    @Test
+    void paymentFulfilledOfStampsRequiredFields() {
+        PaymentFulfilled e = PaymentFulfilled.of(7L, 10L, "PLAYER_CARD",
+                2500, "CAD", 99L);
+        assertThat(e.paymentType()).isEqualTo("PLAYER_CARD");
+        assertThat(e.amountCents()).isEqualTo(2500);
+    }
+
+    @Test
+    void eventRegisteredOfStampsRequiredFields() {
+        EventRegistered e = EventRegistered.of(1L, 2L, 3L, 4L,
+                "u@t.com", "TEAM", "PENDING_PAYMENT");
+        assertThat(e.registrationType()).isEqualTo("TEAM");
+        assertThat(e.status()).isEqualTo("PENDING_PAYMENT");
+    }
+
+    @Test
+    void teamMembershipRevokedOfStampsRequiredFields() {
+        TeamMembershipRevoked e = TeamMembershipRevoked.of("PLAYER", 1L, 2L,
+                "p@t.com", 3L, "Lions", "REJECTED", 99L);
+        assertThat(e.memberType()).isEqualTo("PLAYER");
+        assertThat(e.reason()).isEqualTo("REJECTED");
+    }
+
+    @Test
+    void coachInvitedDefensivelyCopiesDivisionIds() {
+        List<Long> mutable = new java.util.ArrayList<>(List.of(1L));
+        CoachInvited e = CoachInvited.of(1L, 2L, "c@t.com", 3L, "Lions",
+                "ASSISTANT_COACH", mutable, 99L);
+        mutable.clear();
+        assertThat(e.divisionIds()).containsExactly(1L);
+    }
+
+    @Test
+    void playerCardIssuedOfStampsRequiredFields() {
+        PlayerCardIssued e = PlayerCardIssued.of(1L, 2L, 3L, "PC-000001", "PENDING");
+        assertThat(e.status()).isEqualTo("PENDING");
+        assertThat(e.cardNumber()).isEqualTo("PC-000001");
+    }
+
+    @Test
+    void allEventsAreSealedDomainEvents() {
+        // Compile-time guard: exhaustive switch over sealed catalog.
+        DomainEvent[] events = {
+                TeamProvisioned.of(1L, "t", "TAG", null, 1L, "c@t.com", null, "X"),
+                CheckoutCompleted.of(1L, 1L, "cs", BigDecimal.ONE, "CAD", "X", 1L),
+                PaymentFulfilled.of(1L, 1L, "X", 1, "CAD", 1L),
+                PlayerJoinedTeam.of(1L, 1L, 1L, "t", "u@t.com", List.of()),
+                EventRegistered.of(1L, 1L, 1L, 1L, "u@t.com", "TEAM", "X"),
+                TeamMembershipRevoked.of("PLAYER", 1L, 1L, "u@t.com", 1L, "t", "X", null),
+                CoachInvited.of(1L, 1L, "u@t.com", 1L, "t", "ASSISTANT_COACH", List.of(), null),
+                PlayerCardIssued.of(1L, 1L, 1L, "PC-1", "PENDING"),
+        };
+        for (DomainEvent e : events) {
+            // If any event escapes the sealed hierarchy this test fails to compile.
+            String name = switch (e) {
+                case TeamProvisioned tp -> "TeamProvisioned:" + tp.teamId();
+                case CheckoutCompleted cc -> "CheckoutCompleted:" + cc.paymentId();
+                case PaymentFulfilled pf -> "PaymentFulfilled:" + pf.paymentId();
+                case PlayerJoinedTeam pj -> "PlayerJoinedTeam:" + pj.playerId();
+                case EventRegistered er -> "EventRegistered:" + er.registrationId();
+                case TeamMembershipRevoked mr -> "TeamMembershipRevoked:" + mr.memberId();
+                case CoachInvited ci -> "CoachInvited:" + ci.teamStaffId();
+                case PlayerCardIssued pc -> "PlayerCardIssued:" + pc.playerCardId();
+            };
+            assertThat(name).isNotNull();
+            UUID id = e.eventId();
+            assertThat(id).isNotNull();
+        }
+    }
+}

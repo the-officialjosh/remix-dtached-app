@@ -1,10 +1,15 @@
 package com.dtached.service;
 
+import com.dtached.events.CoachInvited;
+import com.dtached.events.PlayerCardIssued;
+import com.dtached.events.PlayerJoinedTeam;
+import com.dtached.events.TeamMembershipRevoked;
 import com.dtached.model.*;
 import com.dtached.model.enums.*;
 import com.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +36,7 @@ public class MembershipService {
     private final TeamDivisionRepository teamDivisionRepository;
     private final TeamRepository teamRepository;
     private final AuditService auditService;
+    private final ApplicationEventPublisher events;
 
     // ─── Account Type Guard ─────────────────────────────────────
 
@@ -112,7 +118,7 @@ public class MembershipService {
                 .build());
 
         // Create player card
-        playerCardRepository.save(PlayerCard.builder()
+        PlayerCard card = playerCardRepository.save(PlayerCard.builder()
                 .player(player)
                 .cardNumber("PC-" + String.format("%06d", player.getId()))
                 .status("PENDING")
@@ -121,10 +127,19 @@ public class MembershipService {
 
         addDivisionAssignments(player, divisionIds);
 
-        auditService.logAction("PLAYERS", player.getId(), "JOIN_REQUEST", null, null,
-                "Player " + user.getEmail() + " requested to join " + team.getName());
-
         log.info("[MEMBERSHIP] Player {} requested to join team {}", user.getEmail(), team.getName());
+
+        // RFC B1: audit + head-coach notification are handled by listeners.
+        // One physical join request emits two events because the player and
+        // the card are independent aggregates consumed by different listeners.
+        events.publishEvent(PlayerJoinedTeam.of(
+                player.getId(), user.getId(), team.getId(),
+                team.getName(), user.getEmail(),
+                divisionIds == null ? List.of() : divisionIds));
+        events.publishEvent(PlayerCardIssued.of(
+                card.getId(), player.getId(), user.getId(),
+                card.getCardNumber(), card.getStatus()));
+
         return player;
     }
 
@@ -183,8 +198,18 @@ public class MembershipService {
         divAssignments.forEach(da -> da.setStatus(DivisionAssignmentStatus.REJECTED));
         playerDivisionAssignmentRepository.saveAll(divAssignments);
 
-        auditService.logAction("PLAYERS", playerId, "MEMBERSHIP_REJECTED", null, null,
-                "Membership rejected by user " + rejecterUserId);
+        // RFC B1: audit + user-facing notification handled by listeners.
+        String userEmail = player.getUser() != null ? player.getUser().getEmail() : null;
+        Long userId = player.getUser() != null ? player.getUser().getId() : null;
+        events.publishEvent(TeamMembershipRevoked.of(
+                "PLAYER",
+                playerId,
+                userId,
+                userEmail,
+                player.getTeam().getId(),
+                player.getTeam().getName(),
+                "REJECTED",
+                rejecterUserId));
     }
 
     /**
@@ -271,8 +296,13 @@ public class MembershipService {
                     .build());
         }
 
-        auditService.logAction("TEAM_STAFF", staff.getId(), "JOIN_REQUEST", null, null,
-                "Coach " + user.getEmail() + " requested to join " + team.getName() + " as " + role);
+        // RFC B1: audit + head-coach notification handled by listeners.
+        events.publishEvent(CoachInvited.of(
+                staff.getId(), user.getId(), user.getEmail(),
+                team.getId(), team.getName(),
+                role == null ? null : role.name(),
+                divisionIds,
+                null /* invitedByUserId — join-request flow has no inviter */));
         return staff;
     }
 

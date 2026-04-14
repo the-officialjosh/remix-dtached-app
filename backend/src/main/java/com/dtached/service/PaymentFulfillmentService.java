@@ -1,5 +1,7 @@
 package com.dtached.service;
 
+import com.dtached.events.CheckoutCompleted;
+import com.dtached.events.PaymentFulfilled;
 import com.dtached.model.Payment;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
@@ -14,20 +16,32 @@ import com.stripe.net.Webhook;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Consumes Stripe webhook events and updates {@link Payment} rows, delegating
- * any downstream effect on {@code EventRegistration} to the
- * {@link RegistrationFulfillmentGateway} port.
+ * Consumes Stripe webhook events and updates {@link Payment} rows.
  *
  * <p>Per RFC C1, this service imports ZERO Event models — registration updates
- * travel exclusively as sealed {@link RegistrationFulfillment} intents.</p>
+ * travel exclusively as sealed {@link RegistrationFulfillment} intents through
+ * the {@link RegistrationFulfillmentGateway} port.
+ *
+ * <p>Per RFC B1 (#328), downstream side effects (receipt emails, in-app
+ * notifications, audit trail for non-disputed flows) are no longer inline: this
+ * service publishes {@link PaymentFulfilled} per completed payment and one
+ * {@link CheckoutCompleted} per session. Listeners in
+ * {@code com.dtached.events.listener} own the subsequent fanout.
+ *
+ * <p>Dispute handling stays inline with a direct
+ * {@link AuditService#logAction audit call} — it is a single-step
+ * status update, not a fanout orchestration, and we want the audit to fail the
+ * transaction if persistence fails.
  */
 @Service
 @RequiredArgsConstructor
@@ -38,6 +52,7 @@ public class PaymentFulfillmentService {
     private final PlayerRepository playerRepository;
     private final RegistrationFulfillmentGateway fulfillmentGateway;
     private final AuditService auditService;
+    private final ApplicationEventPublisher events;
 
     @Value("${stripe.webhook-secret:whsec_placeholder}")
     private String webhookSecret;
@@ -92,6 +107,7 @@ public class PaymentFulfillmentService {
             return;
         }
 
+        int fulfilled = 0;
         for (Payment payment : payments) {
             // Idempotency: skip already-fulfilled payments (e.g. Stripe webhook retry)
             if ("COMPLETED".equals(payment.getStatus())) {
@@ -111,9 +127,45 @@ public class PaymentFulfillmentService {
                 case "PACKAGE_UPGRADE" -> fulfillPackageUpgrade(payment, session.getMetadata());
                 default -> log.warn("Unknown payment type: {}", payment.getPaymentType());
             }
+
+            // RFC B1: downstream side effects (receipt email, in-app notification)
+            // are now handled by AFTER_COMMIT listeners on PaymentFulfilled.
+            events.publishEvent(PaymentFulfilled.of(
+                    payment.getId(),
+                    payment.getUserId(),
+                    payment.getPaymentType(),
+                    payment.getAmountCents(),
+                    payment.getCurrency(),
+                    targetIdFor(payment)));
+            fulfilled++;
+        }
+
+        // One CheckoutCompleted per session (distinct from per-payment fanout) —
+        // lets a listener tie together bulk-payment UX like "3 registrations
+        // confirmed in one receipt".
+        if (fulfilled > 0) {
+            Payment primary = payments.get(0);
+            events.publishEvent(CheckoutCompleted.of(
+                    primary.getId(),
+                    primary.getUserId(),
+                    session.getId(),
+                    BigDecimal.valueOf(primary.getAmountCents())
+                            .movePointLeft(2),
+                    primary.getCurrency(),
+                    primary.getPaymentType(),
+                    targetIdFor(primary)));
         }
 
         log.info("Fulfilled {} payment(s) for session {}", payments.size(), session.getId());
+    }
+
+    /** Map a payment to the id of its downstream target (player, registration, …). */
+    private Long targetIdFor(Payment payment) {
+        return switch (payment.getPaymentType()) {
+            case "PLAYER_CARD" -> payment.getPlayerId();
+            case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY", "PACKAGE_UPGRADE" -> payment.getEventRegistrationId();
+            default -> null;
+        };
     }
 
     private void handleChargeRefunded(Charge charge) {
