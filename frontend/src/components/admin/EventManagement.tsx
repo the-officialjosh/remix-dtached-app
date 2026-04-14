@@ -1,21 +1,17 @@
-import type { Division, Field, EventPackage, EventRegistration } from "../../types";
+import type { EventPackage } from "../../types";
 import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, MapPin, Plus, Trash2, Users, Trophy, Edit3, ChevronDown, ChevronUp, Check, X, Image, Copy, Tent, Award, Download } from 'lucide-react';
+import { Calendar, Plus, Trash2, Users, Trophy, Edit3, Image, Copy, Tent, Award, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/apiService';
 import { API_URL as API } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../hooks/useToast';
-
-interface TournamentEvent {
-  id: number; name: string; nameFr?: string; description?: string; descriptionFr?: string; location?: string; address?: string;
-  city?: string; provinceState?: string; startDate: string; endDate: string;
-  registrationDeadline?: string; format: string; status: string; maxTeams?: number;
-  bannerUrl?: string; createdAt: string; eventType?: string;
-  divisions?: Division[]; fields?: Field[]; packages?: EventPackage[]; registrations?: EventRegistration[]; playerRegistrations?: EventRegistration[]; registeredTeams?: number; registeredPlayers?: number;
-}
+import { EventListItem, type TournamentEvent } from './event-management/EventListItem';
+import { DivisionSection, type DivisionFormState } from './event-management/DivisionSection';
+import { FieldSection, type FieldFormState } from './event-management/FieldSection';
+import { RegistrationSection } from './event-management/RegistrationSection';
 
 // Pre-built event templates
 const EVENT_TEMPLATES: Record<string, Partial<typeof EMPTY_FORM>> = {
@@ -46,8 +42,8 @@ export default function EventManagement() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ ...EMPTY_FORM });
-  const [divForm, setDivForm] = useState({ name: '', nameFr: '', ageGroup: '', maxTeams: '', format: '' });
-  const [fieldForm, setFieldForm] = useState({ name: '', location: '', capacity: '', surfaceType: 'GRASS' });
+  const [divForm, setDivForm] = useState<DivisionFormState>({ name: '', nameFr: '', ageGroup: '', maxTeams: '', format: '' });
+  const [fieldForm, setFieldForm] = useState<FieldFormState>({ name: '', location: '', capacity: '', surfaceType: 'GRASS' });
   const [pkgForm, setPkgForm] = useState({ name: '', nameFr: '', price: '', description: '', descriptionFr: '', scope: 'TEAM' as string });
   const [saving, setSaving] = useState(false);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
@@ -487,7 +483,6 @@ export default function EventManagement() {
                 </div>
                 <div className="space-y-3">
           {groupEvents.map((event, eventIdx) => {
-            const Icon = typeIcons[event.eventType || 'TOURNAMENT'] || Trophy;
             const statusTint = event.status === 'PUBLISHED' || event.status === 'IN_PROGRESS' ? 'bg-green-500/5' : event.status === 'DRAFT' ? 'bg-yellow-500/5' : event.status === 'CANCELLED' ? 'bg-red-500/5' : '';
             return (
             <motion.div
@@ -498,42 +493,13 @@ export default function EventManagement() {
               className={cn("bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl overflow-hidden hover:shadow-lg hover:shadow-black/20 transition-shadow", statusTint)}
             >
               {/* Event Header — clean card */}
-              <button onClick={() => toggleExpand(event.id)} className="w-full flex items-center gap-4 p-4 md:p-5 text-left hover:bg-zinc-800/20 transition-all group">
-                {event.bannerUrl ? (
-                  <div className="w-12 h-12 rounded-xl overflow-hidden border border-zinc-700/50 shrink-0">
-                    <img src={event.bannerUrl} alt="" className="w-full h-full object-cover" />
-                  </div>
-                ) : (
-                  <div className="w-12 h-12 rounded-xl bg-pink-500/8 border border-pink-500/15 flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5 text-pink-400" />
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <h4 className="text-white font-bold text-sm truncate">{event.name}</h4>
-                    <span className={cn('px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider shrink-0', statusColors[event.status] || 'bg-zinc-700 text-zinc-300')}>{event.status.replace(/_/g, ' ')}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-[11px] text-zinc-500 mt-1">
-                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-zinc-600" /> {event.startDate}</span>
-                    <span className="text-zinc-700">&mdash;</span>
-                    <span>{event.endDate}</span>
-                    {event.city && <><span className="text-zinc-700">|</span><span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-zinc-600" /> {event.city}</span></>}
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="hidden md:flex items-center gap-2 text-[10px] text-zinc-600">
-                    <span>{event.format}</span>
-                    {event.eventType && <><span>&middot;</span><span>{event.eventType}</span></>}
-                  </div>
-                  <motion.div
-                    animate={{ rotate: expandedId === event.id ? 180 : 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="w-7 h-7 rounded-lg bg-zinc-800/50 flex items-center justify-center group-hover:bg-zinc-700/50 transition-colors"
-                  >
-                    <ChevronDown className="w-4 h-4 text-zinc-500"/>
-                  </motion.div>
-                </div>
-              </button>
+              <EventListItem
+                event={event}
+                expanded={expandedId === event.id}
+                onToggle={() => toggleExpand(event.id)}
+                statusColors={statusColors}
+                typeIcons={typeIcons}
+              />
 
               {/* Expanded Detail */}
               <AnimatePresence initial={false}>
@@ -702,49 +668,22 @@ export default function EventManagement() {
                   </div>
 
                   {/* Divisions */}
-                  <div>
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="w-1 h-4 bg-yellow-500/40 rounded-full" />
-                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Divisions</h5>
-                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.divisions?.length ?? 0}</span>
-                    </div>
-                    <div className="space-y-1.5">
-                      {event.divisions?.map((d: Division) => (
-                        <div key={d.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-2.5 group hover:border-zinc-700/40 transition-colors">
-                          <span className="text-white text-sm font-medium">{d.name} {d.ageGroup && <span className="text-zinc-500 font-normal text-xs">({d.ageGroup})</span>}</span>
-                          <button onClick={() => deleteDivision(d.id, event.id)} className="text-red-400/60 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"><Trash2 className="w-3.5 h-3.5"/></button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex gap-2 mt-3">
-                      <input placeholder="Division Name" value={divForm.name} onChange={e => setDivForm({...divForm, name: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
-                      <input placeholder="Nom (FR)" value={divForm.nameFr} onChange={e => setDivForm({...divForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
-                      <input placeholder="Age Group" value={divForm.ageGroup} onChange={e => setDivForm({...divForm, ageGroup: e.target.value})} className="w-28 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
-                      <button onClick={() => addDivision(event.id)} disabled={!divForm.name} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)] hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"><Plus className="w-3.5 h-3.5"/></button>
-                    </div>
-                  </div>
+                  <DivisionSection
+                    event={event}
+                    divForm={divForm}
+                    setDivForm={setDivForm}
+                    onAdd={addDivision}
+                    onDelete={deleteDivision}
+                  />
 
                   {/* Fields */}
-                  <div>
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="w-1 h-4 bg-green-500/40 rounded-full" />
-                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Fields</h5>
-                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.fields?.length ?? 0}</span>
-                    </div>
-                    <div className="space-y-1.5">
-                      {event.fields?.map((f: Field) => (
-                        <div key={f.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-2.5 group hover:border-zinc-700/40 transition-colors">
-                          <span className="text-white text-sm font-medium">{f.name} <span className="text-zinc-500 font-normal text-xs">{f.surfaceType} · Cap: {f.capacity ?? '—'}</span></span>
-                          <button onClick={() => deleteField(f.id, event.id)} className="text-red-400/60 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"><Trash2 className="w-3.5 h-3.5"/></button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex gap-2 mt-3">
-                      <input placeholder="Field Name" value={fieldForm.name} onChange={e => setFieldForm({...fieldForm, name: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
-                      <input type="number" placeholder="Capacity" value={fieldForm.capacity} onChange={e => setFieldForm({...fieldForm, capacity: e.target.value})} className="w-24 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
-                      <button onClick={() => addField(event.id)} disabled={!fieldForm.name} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)] hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"><Plus className="w-3.5 h-3.5"/></button>
-                    </div>
-                  </div>
+                  <FieldSection
+                    event={event}
+                    fieldForm={fieldForm}
+                    setFieldForm={setFieldForm}
+                    onAdd={addField}
+                    onDelete={deleteField}
+                  />
 
                   {/* Packages */}
                   <div>
@@ -802,70 +741,12 @@ export default function EventManagement() {
                     </div>
                   </div>
 
-                  {/* Team Registrations Section */}
-                  <div>
-                    <div className="flex items-center gap-2.5 mb-3">
-                      <div className="p-1.5 bg-purple-500/10 border border-purple-500/20 rounded-lg">
-                        <Users className="w-3.5 h-3.5 text-purple-400" />
-                      </div>
-                      <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">Team Registrations</h5>
-                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.registrations?.length ?? 0}</span>
-                    </div>
-                    {(!event.registrations || event.registrations.length === 0) ? (
-                      <p className="text-zinc-600 text-xs italic">No teams registered yet.</p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {event.registrations.map((r: EventRegistration) => (
-                          <div key={r.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-3 hover:border-zinc-700/40 transition-colors">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-white font-medium text-sm">{r.teamName}</span>
-                              {r.divisionName && <span className="text-zinc-500 text-[11px]">({r.divisionName})</span>}
-                              <span className={cn('px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase', r.status === 'APPROVED' ? 'bg-green-500/15 text-green-400 border border-green-500/20' : r.status === 'REJECTED' ? 'bg-red-500/15 text-red-400 border border-red-500/20' : 'bg-amber-500/15 text-amber-400 border border-amber-500/20')}>{r.status}</span>
-                            </div>
-                            {r.status === 'PENDING' && (
-                              <div className="flex gap-1.5">
-                                <button onClick={() => updateRegStatus(r.id, 'APPROVED', event.id)} className="p-1.5 bg-green-500/10 text-green-400 rounded-lg hover:bg-green-500/20 border border-green-500/15 transition-all"><Check className="w-3.5 h-3.5"/></button>
-                                <button onClick={() => updateRegStatus(r.id, 'REJECTED', event.id)} className="p-1.5 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 border border-red-500/15 transition-all"><X className="w-3.5 h-3.5"/></button>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Player Registrations Section */}
-                  <div>
-                    <div className="flex items-center gap-2.5 mb-3">
-                      <div className="p-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-lg">
-                        <Users className="w-3.5 h-3.5 text-cyan-400" />
-                      </div>
-                      <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">Player Registrations</h5>
-                      <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.playerRegistrations?.length ?? 0}</span>
-                    </div>
-                    {(!event.playerRegistrations || event.playerRegistrations.length === 0) ? (
-                      <p className="text-zinc-600 text-xs italic">No players registered yet.</p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {event.playerRegistrations.map((r: EventRegistration) => (
-                          <div key={r.id} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-800/30 rounded-xl px-4 py-3 hover:border-zinc-700/40 transition-colors">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-white font-medium text-sm">{r.userName}</span>
-                              {r.packageName && <span className="text-zinc-500 text-[11px]">({r.packageName})</span>}
-                              {r.divisionName && <span className="text-zinc-600 text-[11px]">· {r.divisionName}</span>}
-                              <span className={cn('px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase', r.status === 'APPROVED' ? 'bg-green-500/15 text-green-400 border border-green-500/20' : r.status === 'REJECTED' ? 'bg-red-500/15 text-red-400 border border-red-500/20' : 'bg-amber-500/15 text-amber-400 border border-amber-500/20')}>{r.status}</span>
-                            </div>
-                            {r.status === 'PENDING' && (
-                              <div className="flex gap-1.5">
-                                <button onClick={() => updatePlayerRegStatus(r.id, 'APPROVED', event.id)} className="p-1.5 bg-green-500/10 text-green-400 rounded-lg hover:bg-green-500/20 border border-green-500/15 transition-all"><Check className="w-3.5 h-3.5"/></button>
-                                <button onClick={() => updatePlayerRegStatus(r.id, 'REJECTED', event.id)} className="p-1.5 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 border border-red-500/15 transition-all"><X className="w-3.5 h-3.5"/></button>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  {/* Team + Player Registrations */}
+                  <RegistrationSection
+                    event={event}
+                    onUpdateRegStatus={(regId, status) => updateRegStatus(regId, status, event.id)}
+                    onUpdatePlayerRegStatus={(regId, status) => updatePlayerRegStatus(regId, status, event.id)}
+                  />
                 </div>
                 </motion.div>
               )}
