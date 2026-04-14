@@ -8,6 +8,7 @@ import { api } from '../../../lib/apiService';
 import SecuritySettings from '../../shared/SecuritySettings';
 import { useOnboarding } from '../../../lib/onboarding/useOnboarding';
 import { useLanguage } from '../../../lib/LanguageContext';
+import { ErrorBanner } from '../../shared/ErrorBanner';
 
 /* ─── Shared UI Components ─── */
 const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: string; desc: string }) => (
@@ -25,12 +26,6 @@ const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: s
 const SuccessBanner = ({ message }: { message: string }) => (
   <div className="flex items-center gap-3 p-3 bg-green-500/10 rounded-xl border border-green-500/20 text-xs text-green-400">
     <CheckCircle className="w-4 h-4 shrink-0" /><p>{message}</p>
-  </div>
-);
-
-const ErrorBanner = ({ message }: { message: string }) => (
-  <div className="flex items-center gap-3 p-3 bg-red-500/10 rounded-xl border border-red-500/20 text-xs text-red-400">
-    <AlertTriangle className="w-4 h-4 shrink-0" /><p>{message}</p>
   </div>
 );
 

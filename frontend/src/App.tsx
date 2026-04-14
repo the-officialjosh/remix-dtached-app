@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { Player, TeamStandings, Game, TournamentEvent } from './types';
 import { fetchTournamentData } from './lib/api';
 import { api } from './lib/apiService';
+import { useToast } from './hooks/useToast';
 
 // --- Auth ---
 import { AuthProvider, useAuth } from './lib/AuthContext';
@@ -88,6 +89,7 @@ function getTabFromPath(pathname: string): string {
 function AppContent() {
   const { isAuthenticated, isImpersonating, user, logout } = useAuth();
   const flags = useFeatureFlags();
+  const { showToast, ToastOverlay } = useToast();
   const [activeTab, setActiveTabRaw] = useState<string>(() => getTabFromPath(window.location.pathname));
 
   const [tournamentType, setTournamentType] = useState<'7v7' | 'Flag'>('7v7');
@@ -98,7 +100,6 @@ function AppContent() {
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<TeamStandings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notifications, setNotifications] = useState<{ id: number; msg: string }[]>([]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [pendingEventId, setPendingEventId] = useState<number | null>(null);
@@ -157,10 +158,10 @@ function AppContent() {
     if (token && !resetTokenParam) {
       api.auth.confirmEmail(token)
         .then(() => {
-          addNotification('Email confirmed successfully!');
+          showToast('Email confirmed successfully!', 'success');
         })
         .catch(() => {
-          addNotification('Email confirmation failed or expired.');
+          showToast('Email confirmation failed or expired.', 'error');
         });
       // Clean URL
       window.history.replaceState({}, '', window.location.pathname);
@@ -179,11 +180,11 @@ function AppContent() {
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get('payment');
     if (paymentStatus === 'success') {
-      addNotification('✅ Payment successful! Your account has been updated.');
+      showToast('Payment successful! Your account has been updated.', 'success');
       setActiveTab('dashboard');
       window.history.replaceState({}, '', '/dashboard');
     } else if (paymentStatus === 'cancelled') {
-      addNotification('Payment was cancelled. No charge was made.');
+      showToast('Payment was cancelled. No charge was made.', 'info');
       setActiveTab('dashboard');
       window.history.replaceState({}, '', '/dashboard');
     }
@@ -215,16 +216,6 @@ function AppContent() {
       setActiveTab('login');
     }
   }, [isAuthenticated, activeTab]);
-
-  const addNotification = (msg: string) => {
-    const id = Date.now();
-    setNotifications(prev => [...prev, { id, msg }]);
-    setTimeout(() => {
-      setNotifications(prev => prev.filter(n => n.id !== id));
-    }, 5000);
-  };
-
-
 
   if (loading) return (
     <div className="min-h-screen bg-surface flex items-center justify-center">
@@ -442,23 +433,7 @@ function AppContent() {
         )}
       </AnimatePresence>
 
-      {/* Notifications */}
-      <div className="fixed top-24 right-6 z-[200] space-y-2">
-        <AnimatePresence>
-          {notifications.map(n => (
-            <motion.div
-              key={n.id}
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 50 }}
-              className="bg-zinc-900 border border-yellow-500/50 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3"
-            >
-              <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse" />
-              <p className="text-sm font-bold text-white">{n.msg}</p>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
+      {ToastOverlay}
       </div>
       <OnboardingOverlay />
     </OnboardingProvider>

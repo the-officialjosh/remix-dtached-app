@@ -214,16 +214,19 @@ export function ProgressBar({ label, value, accentColor = 'green', detail }: Pro
 interface EmptyStateProps {
   icon: LucideIcon;
   message: string;
+  title?: string;
+  description?: string;
   action?: { label: string; onClick: () => void };
 }
 
-export function EmptyState({ icon: Icon, message, action }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, message, title, description, action }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-10 text-center space-y-3">
       <div className="w-14 h-14 rounded-2xl bg-zinc-800/50 border border-zinc-700/50 flex items-center justify-center">
         <Icon className="w-7 h-7 text-zinc-600" />
       </div>
-      <p className="text-sm text-zinc-500 max-w-xs">{message}</p>
+      {title && <h4 className="text-sm font-bold text-white">{title}</h4>}
+      <p className="text-sm text-zinc-500 max-w-xs">{description || message}</p>
       {action && (
         <button onClick={action.onClick} className="text-xs font-bold text-yellow-500 uppercase tracking-widest hover:text-yellow-400 transition-colors flex items-center gap-1">
           {action.label} <ArrowRight className="w-3 h-3" />
