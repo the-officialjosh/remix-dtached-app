@@ -1,0 +1,198 @@
+package com.dtached.service;
+
+import com.dtached.dto.CoachApplicationSummaryDTO;
+import com.dtached.mapper.CoachApplicationMapper;
+import com.dtached.model.CoachApplication;
+import com.dtached.model.User;
+import com.dtached.model.enums.UserRole;
+import com.dtached.repository.CoachApplicationRepository;
+import com.dtached.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CoachApplicationServiceTest {
+
+    @Mock private CoachApplicationRepository applicationRepo;
+    @Mock private UserRepository userRepo;
+    @Mock private AuditService auditService;
+    @Mock private TeamOnboardingService teamOnboardingService;
+    @Mock private NotificationService notificationService;
+    @Mock private CoachApplicationMapper coachApplicationMapper;
+    @InjectMocks private CoachApplicationService service;
+
+    private User buildUser(Long id, String email) {
+        return User.builder().id(id).email(email).firstName("John").lastName("Doe").role(UserRole.PLAYER).build();
+    }
+
+    // ─── submit() ───
+
+    @Test
+    void submit_shouldCreateApplication() {
+        User user = buildUser(1L, "coach@test.com");
+        when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
+        when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        CoachApplication result = service.submit("coach@test.com", Map.of(
+                "teamName", "Tigers",
+                "city", "Montreal",
+                "phone", "514-555-1234"
+        ));
+
+        assertEquals("Tigers", result.getTeamName());
+        assertEquals("APPLIED", result.getStatus());
+        assertEquals("Montreal", result.getCity());
+    }
+
+    @Test
+    void submit_shouldRejectDuplicate() {
+        User user = buildUser(1L, "coach@test.com");
+        when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L))
+                .thenReturn(Optional.of(CoachApplication.builder().status("APPLIED").build()));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.submit("coach@test.com", Map.of()));
+    }
+
+    @Test
+    void submit_shouldAllowReapplyAfterRejection() {
+        User user = buildUser(1L, "coach@test.com");
+        when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L))
+                .thenReturn(Optional.of(CoachApplication.builder().status("REJECTED").build()));
+        when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        CoachApplication result = service.submit("coach@test.com", Map.of());
+
+        assertEquals("APPLIED", result.getStatus());
+    }
+
+    @Test
+    void submit_shouldThrowForUnknownUser() {
+        when(userRepo.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+                () -> service.submit("nobody@test.com", Map.of()));
+    }
+
+    // ─── submitPublic() ───
+
+    @Test
+    void submitPublic_shouldCreateWithoutUser() {
+        when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        CoachApplication result = service.submitPublic(Map.of(
+                "fullName", "Jane Smith",
+                "email", "jane@external.com",
+                "teamName", "Hawks"
+        ));
+
+        assertNull(result.getUser());
+        assertEquals("Jane Smith", result.getFullName());
+        assertEquals("APPLIED", result.getStatus());
+    }
+
+    // ─── getMyApplication() ───
+
+    @Test
+    void getMyApplication_shouldReturnExisting() {
+        User user = buildUser(1L, "coach@test.com");
+        CoachApplication app = CoachApplication.builder()
+                .id(5L).status("APPLIED").teamName("Lions")
+                .createdAt(LocalDateTime.of(2026, 3, 1, 12, 0)).build();
+        CoachApplicationSummaryDTO dto = CoachApplicationSummaryDTO.builder()
+                .id(5L).status("APPLIED").teamName("Lions")
+                .createdAt("2026-03-01T12:00").build();
+        when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.of(app));
+        when(coachApplicationMapper.toSummaryDTO(app)).thenReturn(dto);
+
+        Object result = service.getMyApplication("coach@test.com");
+
+        assertInstanceOf(CoachApplicationSummaryDTO.class, result);
+        CoachApplicationSummaryDTO summaryResult = (CoachApplicationSummaryDTO) result;
+        assertEquals("APPLIED", summaryResult.getStatus());
+        assertEquals("Lions", summaryResult.getTeamName());
+    }
+
+    @Test
+    void getMyApplication_shouldReturnNoneWhenNotApplied() {
+        User user = buildUser(1L, "new@test.com");
+        when(userRepo.findByEmail("new@test.com")).thenReturn(Optional.of(user));
+        when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
+
+        Object result = service.getMyApplication("new@test.com");
+
+        assertInstanceOf(CoachApplicationSummaryDTO.class, result);
+        assertEquals("NONE", ((CoachApplicationSummaryDTO) result).getStatus());
+    }
+
+    // ─── approve() ───
+
+    @Test
+    void approve_shouldUpgradeUserToCoach() {
+        User user = buildUser(1L, "coach@test.com");
+        CoachApplication app = CoachApplication.builder()
+                .id(5L).user(user).status("APPLIED").build();
+        when(applicationRepo.findById(5L)).thenReturn(Optional.of(app));
+
+        service.approve(5L);
+
+        assertEquals("APPROVED", app.getStatus());
+        assertEquals(UserRole.COACH, user.getRole());
+        verify(userRepo).save(user);
+        assertNotNull(app.getReviewedAt());
+    }
+
+    @Test
+    void approve_shouldHandleNullUser() {
+        CoachApplication app = CoachApplication.builder()
+                .id(5L).user(null).status("APPLIED").build();
+        when(applicationRepo.findById(5L)).thenReturn(Optional.of(app));
+
+        service.approve(5L);
+
+        assertEquals("APPROVED", app.getStatus());
+        verify(userRepo, never()).save(any());
+    }
+
+    // ─── reject() ───
+
+    @Test
+    void reject_shouldSetStatusAndNotes() {
+        CoachApplication app = CoachApplication.builder()
+                .id(5L).status("APPLIED").build();
+        when(applicationRepo.findById(5L)).thenReturn(Optional.of(app));
+        when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        CoachApplication result = service.reject(5L, "Not enough experience");
+
+        assertEquals("REJECTED", result.getStatus());
+        assertEquals("Not enough experience", result.getAdminNotes());
+        assertNotNull(result.getReviewedAt());
+    }
+
+    // ─── getAllApplications() ───
+
+    @Test
+    void getAllApplications_shouldReturnAll() {
+        when(applicationRepo.findAllByOrderByCreatedAtDesc())
+                .thenReturn(List.of(CoachApplication.builder().build()));
+
+        assertEquals(1, service.getAllApplications().size());
+    }
+}

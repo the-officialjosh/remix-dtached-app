@@ -1,0 +1,17 @@
+package com.dtached.repository;
+
+import com.dtached.model.PlayerDivisionAssignment;
+import com.dtached.model.enums.DivisionAssignmentStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface PlayerDivisionAssignmentRepository extends JpaRepository<PlayerDivisionAssignment, Long> {
+    List<PlayerDivisionAssignment> findByPlayerId(Long playerId);
+    List<PlayerDivisionAssignment> findByPlayerIdAndStatus(Long playerId, DivisionAssignmentStatus status);
+    List<PlayerDivisionAssignment> findByDivisionId(Long divisionId);
+    boolean existsByPlayerIdAndDivisionId(Long playerId, Long divisionId);
+    void deleteByDivisionId(Long divisionId);
+}

@@ -1,0 +1,288 @@
+package com.dtached.controller;
+
+import com.dtached.dto.PlayerSummaryDTO;
+import com.dtached.dto.TeamDTO;
+import com.dtached.dto.request.*;
+import com.dtached.model.TeamRequest;
+import com.dtached.model.TeamStaff;
+import com.dtached.model.User;
+import com.dtached.model.enums.TeamStaffRole;
+import com.dtached.repository.TeamStaffRepository;
+import com.dtached.repository.UserRepository;
+import com.dtached.service.PlayerService;
+import com.dtached.service.MembershipService;
+import com.dtached.service.TeamOnboardingService;
+import com.dtached.service.TeamRequestService;
+import com.dtached.service.TeamService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequiredArgsConstructor
+public class CoachController {
+
+    private final TeamService teamService;
+    private final PlayerService playerService;
+    private final TeamRequestService teamRequestService;
+    private final TeamOnboardingService teamOnboardingService;
+    private final MembershipService membershipService;
+    private final UserRepository userRepository;
+    private final TeamStaffRepository teamStaffRepository;
+
+    // ---- Team management ----
+    // Teams are now provisioned by admin, not self-registered by coaches
+
+    @GetMapping("/api/my/team")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<TeamDTO> getMyTeam(Authentication auth) {
+        return ResponseEntity.ok(teamService.getMyTeam(auth.getName()));
+    }
+
+    /** Multi-team aware: get a specific team by ID (must be staff on it). */
+    @GetMapping("/api/my/team/{teamId}")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<TeamDTO> getTeamById(Authentication auth, @PathVariable Long teamId) {
+        return ResponseEntity.ok(teamService.getTeamById(auth.getName(), teamId));
+    }
+
+    @PutMapping("/api/my/team")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<TeamDTO> updateMyTeam(
+            Authentication auth,
+            @Valid @RequestBody UpdateTeamRequest request
+    ) {
+        return ResponseEntity.ok(teamService.updateMyTeam(auth.getName(), request));
+    }
+
+    @GetMapping("/api/my/team/payment-summary")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, Object>> getMyTeamPaymentSummary(Authentication auth) {
+        return ResponseEntity.ok(teamService.getMyTeamPaymentSummary(auth.getName()));
+    }
+
+    @PutMapping("/api/my/team/roster/lock")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> lockRoster(Authentication auth) {
+        teamService.lockRoster(auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Roster locked"));
+    }
+
+    @PostMapping("/api/players/confirm-jersey")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> confirmJersey(
+            Authentication auth,
+            @Valid @RequestBody ConfirmJerseyRequest request
+    ) {
+        teamService.confirmJersey(auth.getName(), request.getPlayerId());
+        return ResponseEntity.ok(Map.of("message", "Jersey confirmed"));
+    }
+
+    // ---- Free agents ----
+
+    @GetMapping("/api/free-agents")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<List<PlayerSummaryDTO>> getFreeAgents(
+            @RequestParam(required = false) String position
+    ) {
+        return ResponseEntity.ok(playerService.getFreeAgents(position, false));
+    }
+
+    // ---- Team requests ----
+
+    @PostMapping("/api/team-requests/{playerId}")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> sendRequest(
+            Authentication auth,
+            @PathVariable Long playerId
+    ) {
+        teamRequestService.sendRequest(auth.getName(), playerId);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Map.of("message", "Request sent"));
+    }
+
+    // ---- Player request handling (player endpoints) ----
+
+    @GetMapping("/api/my/requests")
+    public ResponseEntity<List<TeamRequest>> getMyRequests(Authentication auth) {
+        return ResponseEntity.ok(teamRequestService.getPlayerRequests(auth.getName()));
+    }
+
+    @PutMapping("/api/team-requests/{id}/accept")
+    public ResponseEntity<Map<String, String>> acceptRequest(
+            Authentication auth,
+            @PathVariable Long id
+    ) {
+        teamRequestService.acceptRequest(auth.getName(), id);
+        return ResponseEntity.ok(Map.of("message", "Request accepted — you're on the team!"));
+    }
+
+    @PutMapping("/api/team-requests/{id}/reject")
+    public ResponseEntity<Map<String, String>> rejectRequest(
+            Authentication auth,
+            @PathVariable Long id
+    ) {
+        teamRequestService.rejectRequest(auth.getName(), id);
+        return ResponseEntity.ok(Map.of("message", "Request rejected"));
+    }
+
+    // ---- Player release ----
+
+    @DeleteMapping("/api/my/team/players/{playerId}")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> releasePlayer(
+            Authentication auth,
+            @PathVariable Long playerId
+    ) {
+        playerService.releasePlayer(auth.getName(), playerId);
+        return ResponseEntity.ok(Map.of("message", "Player released from roster"));
+    }
+
+    // ---- Roster unlock ----
+
+    @PutMapping("/api/my/team/roster/unlock")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> unlockRoster(Authentication auth) {
+        teamService.unlockRoster(auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Roster unlocked"));
+    }
+
+    // ---- Coach pending join requests (from invite codes) ----
+
+    @GetMapping("/api/my/team/requests")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<?> getCoachPendingRequests(Authentication auth) {
+        return ResponseEntity.ok(teamRequestService.getCoachPendingRequests(auth.getName()));
+    }
+
+    @PutMapping("/api/my/team/requests/{id}/approve")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> coachApproveRequest(
+            Authentication auth,
+            @PathVariable Long id
+    ) {
+        teamRequestService.coachApproveRequest(auth.getName(), id);
+        return ResponseEntity.ok(Map.of("message", "Player approved and added to roster"));
+    }
+
+    @PutMapping("/api/my/team/requests/{id}/reject")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> coachRejectRequest(
+            Authentication auth,
+            @PathVariable Long id
+    ) {
+        teamRequestService.coachRejectRequest(auth.getName(), id);
+        return ResponseEntity.ok(Map.of("message", "Join request rejected"));
+    }
+
+    // ---- Player football profile editing (permission-split) ----
+
+    @PutMapping("/api/my/team/players/{playerId}/football-profile")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> editPlayerFootballProfile(
+            Authentication auth,
+            @PathVariable Long playerId,
+            @Valid @RequestBody UpdateFootballProfileRequest request
+    ) {
+        playerService.updateFootballProfile(auth.getName(), playerId, request);
+        return ResponseEntity.ok(Map.of("message", "Player football profile updated"));
+    }
+
+    // ---- Invite Code Regeneration ----
+
+    @PostMapping("/api/divisions/{divisionId}/regenerate-codes")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<?> regenerateDivisionCodes(@PathVariable Long divisionId, Authentication auth) {
+        membershipService.regenerateDivisionInviteCodes(divisionId, auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Division invite codes regenerated"));
+    }
+
+    // ---- Staff Management (HEAD_COACH only) ----
+
+    @GetMapping("/api/my/team/staff")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<?> getMyTeamStaff(Authentication auth) {
+        TeamDTO team = teamService.getMyTeam(auth.getName());
+        return ResponseEntity.ok(teamOnboardingService.getTeamStaff(team.getId()));
+    }
+
+    @PutMapping("/api/my/team/staff/{staffId}/role")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Map<String, String>> changeStaffRole(
+            Authentication auth,
+            @PathVariable Long staffId,
+            @Valid @RequestBody SetStaffRoleRequest request
+    ) {
+        User requester = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        TeamDTO team = teamService.getMyTeam(auth.getName());
+        TeamStaffRole newRole = TeamStaffRole.valueOf(request.getRole());
+        teamOnboardingService.changeStaffRole(staffId, newRole, requester, team.getId());
+        return ResponseEntity.ok(Map.of("message", "Role updated"));
+    }
+
+    @DeleteMapping("/api/my/team/staff/{staffId}")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Map<String, String>> removeStaff(
+            Authentication auth,
+            @PathVariable Long staffId
+    ) {
+        User requester = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        TeamDTO team = teamService.getMyTeam(auth.getName());
+        teamOnboardingService.removeStaff(staffId, requester, team.getId());
+        return ResponseEntity.ok(Map.of("message", "Staff member removed"));
+    }
+
+    @PutMapping("/api/my/team/staff/{staffId}/promote-head-coach")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Map<String, String>> transferHeadCoach(
+            Authentication auth,
+            @PathVariable Long staffId
+    ) {
+        User requester = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        TeamDTO team = teamService.getMyTeam(auth.getName());
+        teamOnboardingService.transferHeadCoach(staffId, requester, team.getId());
+        return ResponseEntity.ok(Map.of("message", "Head Coach role transferred"));
+    }
+
+    // ---- My Teams (multi-team support) ----
+
+    @GetMapping("/api/my/teams")
+    public ResponseEntity<List<Map<String, Object>>> getMyTeams(Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        List<TeamStaff> staffEntries = teamStaffRepository.findByUserId(user.getId());
+        List<Map<String, Object>> teams = new java.util.ArrayList<>();
+        for (TeamStaff s : staffEntries) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", s.getTeam().getId());
+            m.put("teamId", s.getTeam().getId());
+            m.put("name", s.getTeam().getName());
+            m.put("teamName", s.getTeam().getName());
+            m.put("teamTag", s.getTeam().getTeamTag());
+            m.put("city", s.getTeam().getCity());
+            m.put("logoUrl", s.getTeam().getLogoUrl());
+            m.put("role", s.getRole().name());
+            teams.add(m);
+        }
+        return ResponseEntity.ok(teams);
+    }
+
+    // ---- Team Archival (soft-delete) ----
+
+    @PutMapping("/api/my/team/archive")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Map<String, String>> archiveTeam(Authentication auth) {
+        teamService.archiveTeam(auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Team archived. Contact admin to restore."));
+    }
+}
