@@ -41,7 +41,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
 
   // 2FA state
   const [show2fa, setShow2fa] = useState(false);
-  const [tfaEmail, setTfaEmail] = useState('');
+  const [tfaPendingAuthToken, setTfaPendingAuthToken] = useState('');
   const [tfaCode, setTfaCode] = useState('');
   const [tfaLoading, setTfaLoading] = useState(false);
 
@@ -63,11 +63,12 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     setLoading(true);
     try {
       // Try login — check if 2FA is required
-      const data = await api.auth.login({ email: email.toLowerCase().trim(), password }) as unknown as { requires2fa?: boolean; email?: string; token?: string };
+      const data = await api.auth.login({ email: email.toLowerCase().trim(), password }) as unknown as { requires2fa?: boolean; email?: string; token?: string; pendingAuthToken?: string };
 
       if (data.requires2fa) {
-        // Show 2FA code input
-        setTfaEmail(data.email);
+        // Show 2FA code input. pendingAuthToken is the short-lived JWT
+        // (purpose=pending_auth) that proves the first factor succeeded.
+        setTfaPendingAuthToken(data.pendingAuthToken || '');
         setShow2fa(true);
         setLoading(false);
         return;
@@ -86,7 +87,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     setTfaLoading(true);
     setError('');
     try {
-      const data = await api.twoFactor.authenticate({ email: tfaEmail, code: tfaCode }) as AuthResult;
+      const data = await api.twoFactor.authenticate({ pendingAuthToken: tfaPendingAuthToken, code: tfaCode }) as AuthResult;
       // Got a token — complete login
       if (data.token) {
         localStorage.setItem('dtached_token', data.token);
