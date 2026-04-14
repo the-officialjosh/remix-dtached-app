@@ -1,5 +1,7 @@
 package com.dtached.service;
 
+import com.dtached.auth.facade.AuthContext;
+import com.dtached.auth.facade.AuthMethod;
 import com.dtached.model.LoginSession;
 import com.dtached.model.User;
 import com.dtached.repository.LoginSessionRepository;
@@ -24,12 +26,28 @@ public class LoginTrackingService {
     private boolean mailEnabled;
 
     /**
+     * Track a login via the facade pipeline, using AuthContext as the sole
+     * source of ip/ua. The auth method is recorded in logs but kept out of
+     * the LoginSession entity until schema catches up.
+     */
+    @Transactional
+    public void trackFacadeLogin(User user, AuthContext context, AuthMethod method) {
+        String ip = context != null ? context.ipAddress() : null;
+        String userAgent = context != null ? context.userAgent() : null;
+        recordSession(user, ip, userAgent, method != null ? method.name() : null);
+    }
+
+    /**
      * Track a login — saves session info and optionally sends alert for new devices.
      */
     @Transactional
     public void trackLogin(User user, HttpServletRequest request) {
         String ip = extractIp(request);
         String userAgent = request.getHeader("User-Agent");
+        recordSession(user, ip, userAgent, null);
+    }
+
+    private void recordSession(User user, String ip, String userAgent, String method) {
         String deviceLabel = parseDeviceLabel(userAgent);
 
         // Check if this is a new IP for this user
@@ -60,7 +78,8 @@ public class LoginTrackingService {
         }
 
         if (isNewDevice) {
-            log.info("🆕 NEW DEVICE LOGIN: {} from IP {} ({})", user.getEmail(), ip, deviceLabel);
+            log.info("🆕 NEW DEVICE LOGIN: {} from IP {} ({}) method={}",
+                    user.getEmail(), ip, deviceLabel, method);
         }
     }
 
