@@ -3,10 +3,14 @@ package com.dtached.service;
 import com.dtached.model.CoachApplication;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
+import com.dtached.provisioning.CoachDetails;
+import com.dtached.provisioning.ProvisionedTeam;
+import com.dtached.provisioning.ProvisioningContext;
+import com.dtached.provisioning.TeamDetails;
+import com.dtached.provisioning.TeamProvisioningCommand;
+import com.dtached.provisioning.TeamProvisioningFacade;
 import com.dtached.repository.CoachApplicationRepository;
 import com.dtached.repository.UserRepository;
-import com.dtached.dto.OnboardingResultDTO;
-import com.dtached.dto.TeamOnboardingDTO;
 import com.dtached.dto.CoachApplicationSummaryDTO;
 import com.dtached.mapper.CoachApplicationMapper;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +30,7 @@ public class CoachApplicationService {
     private final CoachApplicationRepository applicationRepo;
     private final UserRepository userRepo;
     private final AuditService auditService;
-    private final TeamOnboardingService teamOnboardingService;
+    private final TeamProvisioningFacade teamProvisioningFacade;
     private final NotificationService notificationService;
     private final CoachApplicationMapper coachApplicationMapper;
 
@@ -153,6 +157,11 @@ public class CoachApplicationService {
     /**
      * Admin: approve and auto-provision a team from the application data.
      * Used when the application contains team info (team name, city, etc.).
+     *
+     * <p>Delegates persistence + event fanout to
+     * {@link TeamProvisioningFacade} — the email, audit, and in-app
+     * notification side effects for the new team come from listeners on
+     * the published {@code TeamProvisioned} event (see RFC B1 / #328).
      */
     @Transactional
     public Map<String, Object> approveAndProvision(Long applicationId) {
@@ -162,27 +171,26 @@ public class CoachApplicationService {
             return Map.of("message", "Approved (no team to provision)", "applicationId", app.getId());
         }
 
-        // Build provisioning DTO from application data
-        TeamOnboardingDTO dto = new TeamOnboardingDTO();
-        dto.setTeamName(app.getTeamName());
-        dto.setCoachEmail(app.getEmail());
-        dto.setCoachName(app.getFullName());
-        dto.setCity(app.getCity());
+        TeamProvisioningCommand cmd = new TeamProvisioningCommand(
+                TeamDetails.fromApplication(app),
+                CoachDetails.fromApplication(app),
+                ProvisioningContext.fromApplication(app, app.getUser()));
 
         try {
-            OnboardingResultDTO result = teamOnboardingService.provisionTeam(dto);
-            log.info("✅ AUTO-PROVISIONED team '{}' from coach app #{}", result.getTeamName(), app.getId());
+            ProvisionedTeam result = teamProvisioningFacade.provision(cmd);
+            log.info("Auto-provisioned team '{}' from coach app #{} (correlationId={})",
+                    result.teamName(), app.getId(), cmd.context().correlationId());
 
             return Map.of(
                     "message", "Approved & team provisioned",
                     "applicationId", app.getId(),
-                    "teamId", result.getTeamId(),
-                    "teamName", result.getTeamName(),
-                    "teamTag", result.getTeamTag(),
-                    "divisionInviteCode", result.getDivisionInviteCode()
+                    "teamId", result.teamId(),
+                    "teamName", result.teamName(),
+                    "teamTag", result.teamTag(),
+                    "divisionInviteCode", result.divisionInviteCode()
             );
         } catch (Exception e) {
-            log.warn("⚠️ Coach app #{} approved but team provisioning failed: {}", app.getId(), e.getMessage());
+            log.warn("Coach app #{} approved but team provisioning failed: {}", app.getId(), e.getMessage());
             return Map.of(
                     "message", "Approved but team provisioning failed: " + e.getMessage(),
                     "applicationId", app.getId()

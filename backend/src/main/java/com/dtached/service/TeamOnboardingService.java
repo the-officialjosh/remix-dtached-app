@@ -1,38 +1,34 @@
 package com.dtached.service;
 
-import com.dtached.dto.OnboardingResultDTO;
-import com.dtached.dto.TeamOnboardingDTO;
-import com.dtached.events.TeamProvisioned;
 import com.dtached.model.*;
 import com.dtached.model.enums.TeamStaffRole;
-import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
-import com.dtached.util.TagGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * Orchestrates team onboarding.
+ * Legacy helpers for team onboarding workflows that are not the core
+ * provisioning path.
  *
- * <p>Per RFC B1 (#328), {@link #provisionTeam(TeamOnboardingDTO)} now performs
- * only the core invariant writes (team + coach user + default division + head-
- * coach staff row) and publishes a {@link TeamProvisioned} event. Audit,
- * coach welcome email, and in-app notification are handled by listeners in
- * {@code com.dtached.events.listener} under the right transactional phase.
- *
- * <p>The legacy helpers ({@code resendProvisioningEmail}, {@code submitRequest},
- * staff-management methods) still call {@link EmailService} / {@link AuditService}
- * directly because they are narrow, user-initiated ops, not transactional
- * orchestrations — keeping them inline avoids spurious events and preserves
- * their synchronous error surface.
+ * <p>Core provisioning moved to
+ * {@link com.dtached.provisioning.TeamProvisioningFacade} in RFC B2 (#329).
+ * What remains here is:
+ * <ul>
+ *   <li>{@code resendProvisioningEmail} — narrow user-initiated op,
+ *       synchronous error surface preferred over an event.</li>
+ *   <li>Public onboarding-request submission + rejection
+ *       ({@code submitRequest}, {@code rejectRequest},
+ *       {@code markRequestApproved}, read helpers) — the request is a
+ *       separate model from the provisioning aggregate.</li>
+ *   <li>Staff management ({@code changeStaffRole}, {@code removeStaff},
+ *       {@code transferHeadCoach}, {@code getTeamStaff}) — scoped to an
+ *       existing team, unrelated to provisioning.</li>
+ * </ul>
  */
 @Service
 @RequiredArgsConstructor
@@ -40,123 +36,10 @@ import java.util.*;
 public class TeamOnboardingService {
 
     private final TeamRepository teamRepository;
-    private final UserRepository userRepository;
     private final TeamStaffRepository teamStaffRepository;
     private final TeamOnboardingRequestRepository onboardingRequestRepository;
-    private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final AuditService auditService;
-    private final MembershipService membershipService;
-    private final ApplicationEventPublisher events;
-
-    private static final String TEMP_PASSWORD_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-    private static final SecureRandom RANDOM = new SecureRandom();
-
-    // ─── Admin: Provision a new team ───
-    // Only requires: team name, city, coach email.
-    // Creates team + coach user account + HEAD_COACH staff link.
-
-    @Transactional
-    public OnboardingResultDTO provisionTeam(TeamOnboardingDTO dto) {
-        if (dto.getTeamName() == null || dto.getTeamName().isBlank()) {
-            throw new IllegalArgumentException("Team name is required");
-        }
-        if (dto.getCoachEmail() == null || dto.getCoachEmail().isBlank()) {
-            throw new IllegalArgumentException("Coach email is required");
-        }
-
-        // Guard against duplicate team names
-        String trimmedName = dto.getTeamName().trim();
-        if (teamRepository.existsByNameIgnoreCase(trimmedName)) {
-            throw new IllegalArgumentException("A team with the name '" + trimmedName + "' already exists");
-        }
-
-        String coachEmail = dto.getCoachEmail().toLowerCase().trim();
-
-        // Check if coach already has an account
-        User coachUser;
-        String coachTempPassword = null;
-        boolean existingUser = userRepository.existsByEmail(coachEmail);
-
-        if (existingUser) {
-            // Existing user — link them to the new team without creating a new account
-            coachUser = userRepository.findByEmail(coachEmail)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-            // Upgrade role to COACH if they're only a PLAYER
-            if (coachUser.getRole() == UserRole.PLAYER) {
-                coachUser.setRole(UserRole.COACH);
-                userRepository.save(coachUser);
-            }
-        } else {
-            // New user — create account with temp password
-            coachTempPassword = generateTempPassword();
-            // Extract first/last name from coachName if provided
-            String coachFirstName = "Coach";
-            String coachLastName = "";
-            if (dto.getCoachName() != null && !dto.getCoachName().isBlank()) {
-                String[] parts = dto.getCoachName().trim().split("\\s+", 2);
-                coachFirstName = parts[0];
-                coachLastName = parts.length > 1 ? parts[1] : "";
-            }
-            coachUser = userRepository.save(User.builder()
-                    .email(coachEmail)
-                    .passwordHash(passwordEncoder.encode(coachTempPassword))
-                    .firstName(coachFirstName)
-                    .lastName(coachLastName)
-                    .role(UserRole.COACH)
-                    .emailConfirmed(true)
-                    .mustResetPassword(true)
-                    .build());
-        }
-
-        // Generate team tag (uppercase)
-        String teamTag = ("DTX-" + TagGenerator.generate().substring(0, 6)).toUpperCase();
-
-        Team team = teamRepository.save(Team.builder()
-                .name(trimmedName)
-                .type("7v7")
-                .city(dto.getCity() != null ? dto.getCity().trim() : null)
-                .provinceState(dto.getProvinceState() != null ? dto.getProvinceState().trim() : null)
-                .teamTag(teamTag)
-                .status("APPROVED")
-                .build());
-
-        // Create default division for the new team
-        TeamDivision defaultDivision = membershipService.createDivision(team.getId(), "Elite", null);
-        String divisionInviteCode = defaultDivision.getPlayerInviteCode();
-
-        // Link coach as HEAD_COACH
-        teamStaffRepository.save(TeamStaff.builder()
-                .user(coachUser)
-                .team(team)
-                .role(TeamStaffRole.HEAD_COACH)
-                .build());
-
-        log.info("✅ TEAM PROVISIONED: {} | Tag: {} | Division Invite: {} | Coach: {}",
-                team.getName(), teamTag, divisionInviteCode, coachEmail);
-
-        // RFC B1: fanout (audit, email, notification) is handled by listeners
-        // under com.dtached.events.listener. Audit runs in this transaction; the
-        // email + in-app notification run AFTER_COMMIT on the notificationExecutor.
-        events.publishEvent(TeamProvisioned.of(
-                team.getId(),
-                team.getName(),
-                teamTag,
-                team.getCity(),
-                coachUser.getId(),
-                coachEmail,
-                coachTempPassword,
-                divisionInviteCode));
-
-        return OnboardingResultDTO.builder()
-                .teamId(team.getId())
-                .teamName(team.getName())
-                .teamTag(teamTag)
-                .divisionInviteCode(divisionInviteCode)
-                .coachEmail(coachEmail)
-                .coachTempPassword(coachTempPassword) // null if existing user
-                .build();
-    }
 
     /** Re-send the team provisioning email to the head coach (no temp password). */
     public void resendProvisioningEmail(Long teamId) {
@@ -338,13 +221,4 @@ public class TeamOnboardingService {
         onboardingRequestRepository.save(request);
     }
 
-    // ─── Helpers ───
-
-    private String generateTempPassword() {
-        StringBuilder sb = new StringBuilder(12);
-        for (int i = 0; i < 12; i++) {
-            sb.append(TEMP_PASSWORD_CHARS.charAt(RANDOM.nextInt(TEMP_PASSWORD_CHARS.length())));
-        }
-        return sb.toString();
-    }
 }
