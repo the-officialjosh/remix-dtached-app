@@ -1,5 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import { translations } from '../lib/translations';
+
+// Derive English fallback for keys that aren't explicitly translated.
+// Mirrors the smart fallback in LanguageContext.tsx so unit tests behave the
+// same way the app does when keys are missing.
+function deriveFallback(key: string): string {
+  const last = key.split('.').pop() ?? key;
+  return last.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// Test t() mimics the real LanguageContext: look up the key, return the
+// English translation, and fall back to a derived title-cased string.
+// Without this, the DOM contains raw translation keys (e.g.
+// "admin.settings.platform_config") and text-based assertions fail.
+function testTranslate(key: string): string {
+  const entry = translations[key];
+  if (entry) return entry.en || deriveFallback(key);
+  return deriveFallback(key);
+}
 
 const { mockUseLanguage, mockApi, mockShowToast, mockToastOverlay } = vi.hoisted(() => ({
   mockUseLanguage: vi.fn(),
@@ -28,7 +47,7 @@ import AdminSettings from '../components/admin/AdminSettings';
 describe('AdminSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseLanguage.mockReturnValue({ t: (key: string) => key });
+    mockUseLanguage.mockReturnValue({ t: testTranslate });
     mockApi.admin.getSettings.mockResolvedValue({});
     mockApi.payments.getTiers.mockResolvedValue([]);
   });
