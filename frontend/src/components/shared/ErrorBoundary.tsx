@@ -18,6 +18,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
   declare props: Props;
   declare state: State;
   declare setState: React.Component<Props, State>['setState'];
+  private rejectionHandler?: (event: PromiseRejectionEvent) => void;
 
   constructor(props: Props) {
     super(props);
@@ -26,6 +27,22 @@ export default class ErrorBoundary extends React.Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
+  }
+
+  componentDidMount() {
+    this.rejectionHandler = (event: PromiseRejectionEvent) => {
+      // Ignore auth errors (handled by AuthContext)
+      const reason = event.reason;
+      if (reason?.status === 401 || reason?.status === 403) return;
+      console.warn('[ErrorBoundary] Unhandled promise rejection:', reason);
+    };
+    window.addEventListener('unhandledrejection', this.rejectionHandler);
+  }
+
+  componentWillUnmount() {
+    if (this.rejectionHandler) {
+      window.removeEventListener('unhandledrejection', this.rejectionHandler);
+    }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
