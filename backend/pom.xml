@@ -272,10 +272,11 @@
         </dependency>
 
         <!-- ArchUnit — enforces bounded-context boundaries (RFC C1) -->
+        <!-- 1.4.1+ required for Java 25 bytecode (major version 69) support -->
         <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
-            <version>1.3.0</version>
+            <version>1.4.1</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
