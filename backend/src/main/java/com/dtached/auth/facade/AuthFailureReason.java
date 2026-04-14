@@ -1,0 +1,33 @@
+package com.dtached.auth.facade;
+
+/**
+ * Canonical reasons a login attempt can fail.
+ *
+ * <p>Validators return a reason enum — the facade chooses the user-facing
+ * message key. Keeps error taxonomy in one place and lets us differentiate
+ * audit events without leaking verification internals to clients.
+ */
+public enum AuthFailureReason {
+    /** User not found for the supplied principal (email/subject). */
+    UNKNOWN_PRINCIPAL,
+    /** Password/OAuth/WebAuthn signature did not match. */
+    INVALID_CREDENTIALS,
+    /** Account exists but is deactivated by admin. */
+    ACCOUNT_DEACTIVATED,
+    /** Email address has not yet been confirmed. */
+    EMAIL_NOT_CONFIRMED,
+    /** TOTP 6-digit code is incorrect or expired. */
+    INVALID_TOTP_CODE,
+    /** Pending-auth JWT is absent, expired, or not a step-up token. */
+    INVALID_PENDING_AUTH_TOKEN,
+    /** Supplied provider token (Google ID token etc.) failed verification. */
+    INVALID_PROVIDER_TOKEN,
+    /** WebAuthn challenge expired or unknown. */
+    INVALID_ASSERTION,
+    /** OAuth provider returned an unverified email claim. */
+    EMAIL_NOT_VERIFIED_BY_PROVIDER,
+    /** Feature is disabled or misconfigured (e.g. missing Google client id). */
+    AUTH_METHOD_UNAVAILABLE,
+    /** Malformed request payload (missing fields, bad format). */
+    MALFORMED_REQUEST
+}
