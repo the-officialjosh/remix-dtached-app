@@ -1,11 +1,26 @@
 package com.dtached.service;
 
-import com.dtached.model.*;
+import com.dtached.model.Payment;
+import com.dtached.model.Player;
+import com.dtached.model.PricingTier;
+import com.dtached.model.Team;
+import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
-import com.dtached.repository.*;
+import com.dtached.payment.port.CheckoutContext;
+import com.dtached.payment.port.EventGateway;
+import com.dtached.payment.port.PackageSnapshot;
+import com.dtached.payment.port.RegistrationFulfillment;
+import com.dtached.payment.port.RegistrationFulfillmentGateway;
+import com.dtached.payment.port.RegistrationPaymentStatus;
+import com.dtached.repository.PaymentRepository;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.PricingTierRepository;
+import com.dtached.repository.TeamRepository;
+import com.dtached.repository.UserRepository;
 import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -17,26 +32,41 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PaymentServiceTest {
 
-    @Mock private PaymentRepository paymentRepository;
-    @Mock private PricingTierRepository pricingTierRepository;
-    @Mock private PlayerRepository playerRepository;
-    @Mock private UserRepository userRepository;
-    @Mock private TeamRepository teamRepository;
-    @Mock private TeamStaffRepository teamStaffRepository;
-    @Mock private EventRegistrationRepository registrationRepository;
-    @Mock private EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
-    @Mock private com.dtached.repository.EventPackageRepository packageRepository;
-    @Mock private AuditService auditService;
-    @InjectMocks private PaymentService paymentService;
-    @InjectMocks private PaymentQueryService paymentQueryService;
-    @InjectMocks private PaymentFulfillmentService paymentFulfillmentService;
+    @Mock
+    private PaymentRepository paymentRepository;
+    @Mock
+    private PricingTierRepository pricingTierRepository;
+    @Mock
+    private PlayerRepository playerRepository;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private TeamRepository teamRepository;
+    @Mock
+    private EventGateway eventGateway;
+    @Mock
+    private RegistrationFulfillmentGateway fulfillmentGateway;
+    @Mock
+    private AuditService auditService;
+
+    @InjectMocks
+    private PaymentService paymentService;
+    @InjectMocks
+    private PaymentQueryService paymentQueryService;
+    @InjectMocks
+    private PaymentFulfillmentService paymentFulfillmentService;
 
     // ─── isStripeConfigured ───
 
@@ -165,36 +195,100 @@ class PaymentServiceTest {
         ReflectionTestUtils.setField(paymentService, "stripeSecretKey", "sk_test_configured");
 
         User coach = User.builder().id(7L).email("coach@test.com").role(UserRole.COACH).build();
-        Team team = Team.builder().id(1L).name("Lions").build();
-        TournamentEvent event = TournamentEvent.builder().id(4L).name("Spring Cup").build();
-        EventRegistration registration = EventRegistration.builder()
-                .id(5L)
-                .team(team)
-                .event(event)
-                .purchasedSlots(2)
-                .paidSlots(0)
-                .build();
+        CheckoutContext ctx = new CheckoutContext(
+                5L, 1L, "Lions", 4L, "Spring Cup",
+                RegistrationPaymentStatus.UNPAID,
+                new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
+                true, "CAD");
 
         when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
-        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
-        when(teamStaffRepository.findByUserIdAndTeamId(7L, 1L)).thenReturn(Optional.empty());
+        when(eventGateway.loadCheckoutContext(5L, 7L)).thenReturn(ctx);
+        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(false);
 
         assertThrows(AccessDeniedException.class,
                 () -> paymentService.createTeamEntryCheckout("coach@test.com", 1L, 5L));
     }
 
     @Test
-    void fulfillTeamEntry_shouldOnlyVerifyCoveredPlayers() {
-        Team team = Team.builder().id(1L).name("Lions").build();
-        EventRegistration registration = EventRegistration.builder()
-                .id(9L)
-                .team(team)
-                .purchasedSlots(3)
-                .paidSlots(0)
-                .status("PENDING")
-                .build();
-        Player coveredPlayer = Player.builder().id(10L).isVerified(false).build();
-        Player uncoveredPlayer = Player.builder().id(11L).isVerified(false).build();
+    void createTeamEntryCheckout_shouldRejectAlreadyPaid() {
+        ReflectionTestUtils.setField(paymentService, "stripeSecretKey", "sk_test_configured");
+
+        User coach = User.builder().id(7L).email("coach@test.com").role(UserRole.COACH).build();
+        CheckoutContext ctx = new CheckoutContext(
+                5L, 1L, "Lions", 4L, "Spring Cup",
+                RegistrationPaymentStatus.PAID,
+                new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
+                true, "CAD");
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(eventGateway.loadCheckoutContext(5L, 7L)).thenReturn(ctx);
+        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+
+        assertThrows(IllegalStateException.class,
+                () -> paymentService.createTeamEntryCheckout("coach@test.com", 1L, 5L));
+    }
+
+    @Test
+    void createTeamEntryCheckout_shouldRejectClosedRegistration() {
+        ReflectionTestUtils.setField(paymentService, "stripeSecretKey", "sk_test_configured");
+
+        User coach = User.builder().id(7L).email("coach@test.com").role(UserRole.COACH).build();
+        CheckoutContext ctx = new CheckoutContext(
+                5L, 1L, "Lions", 4L, "Spring Cup",
+                RegistrationPaymentStatus.UNPAID,
+                new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
+                false, "CAD");
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(eventGateway.loadCheckoutContext(5L, 7L)).thenReturn(ctx);
+        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+
+        assertThrows(IllegalStateException.class,
+                () -> paymentService.createTeamEntryCheckout("coach@test.com", 1L, 5L));
+    }
+
+    @Test
+    void createTeamEntryCheckout_shouldRejectMissingPackage() {
+        ReflectionTestUtils.setField(paymentService, "stripeSecretKey", "sk_test_configured");
+
+        User coach = User.builder().id(7L).email("coach@test.com").role(UserRole.COACH).build();
+        CheckoutContext ctx = new CheckoutContext(
+                5L, 1L, "Lions", 4L, "Spring Cup",
+                RegistrationPaymentStatus.UNPAID,
+                null,
+                true, "CAD");
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(eventGateway.loadCheckoutContext(5L, 7L)).thenReturn(ctx);
+        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+
+        assertThrows(IllegalStateException.class,
+                () -> paymentService.createTeamEntryCheckout("coach@test.com", 1L, 5L));
+    }
+
+    @Test
+    void createTeamEntryCheckout_shouldRejectWhenUrlTeamMismatchesRegistrationTeam() {
+        ReflectionTestUtils.setField(paymentService, "stripeSecretKey", "sk_test_configured");
+
+        User coach = User.builder().id(7L).email("coach@test.com").role(UserRole.COACH).build();
+        // registration belongs to team 1, but URL says team 99
+        CheckoutContext ctx = new CheckoutContext(
+                5L, 1L, "Lions", 4L, "Spring Cup",
+                RegistrationPaymentStatus.UNPAID,
+                new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
+                true, "CAD");
+
+        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(eventGateway.loadCheckoutContext(5L, 7L)).thenReturn(ctx);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> paymentService.createTeamEntryCheckout("coach@test.com", 99L, 5L));
+    }
+
+    // ─── fulfillTeamEntry — dispatches TeamEntryPaid intent ───
+
+    @Test
+    void fulfillTeamEntry_shouldDispatchTeamEntryPaidIntent() {
         Payment payment = Payment.builder()
                 .teamId(1L)
                 .eventRegistrationId(9L)
@@ -202,13 +296,27 @@ class PaymentServiceTest {
                 .description("2 slot(s) — Spring Cup — Lions")
                 .build();
 
-        when(registrationRepository.findById(9L)).thenReturn(Optional.of(registration));
+        ReflectionTestUtils.invokeMethod(paymentFulfillmentService, "fulfillTeamEntry", payment);
+
+        ArgumentCaptor<RegistrationFulfillment> captor =
+                ArgumentCaptor.forClass(RegistrationFulfillment.class);
+        verify(fulfillmentGateway).apply(captor.capture());
+        RegistrationFulfillment captured = captor.getValue();
+        assertEquals(9L, captured.registrationId());
+        assertEquals(RegistrationFulfillment.TeamEntryPaid.class, captured.getClass());
+        assertEquals(2, ((RegistrationFulfillment.TeamEntryPaid) captured).slotsPaid());
+    }
+
+    @Test
+    void fulfillTeamEntry_shouldSkipWhenNoRegistrationId() {
+        Payment payment = Payment.builder()
+                .teamId(1L)
+                .paymentType("TEAM_ENTRY")
+                .build();
 
         ReflectionTestUtils.invokeMethod(paymentFulfillmentService, "fulfillTeamEntry", payment);
 
-        assertEquals("PAID", registration.getPaymentStatus());
-        assertEquals("CONFIRMED", registration.getStatus());
-        verify(registrationRepository).save(registration);
+        verify(fulfillmentGateway, never()).apply(any());
     }
 
     // ─── handleCheckoutComplete — idempotency ───
