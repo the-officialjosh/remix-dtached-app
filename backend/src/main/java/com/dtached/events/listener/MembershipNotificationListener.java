@@ -1,0 +1,113 @@
+package com.dtached.events.listener;
+
+import com.dtached.events.CoachInvited;
+import com.dtached.events.PlayerCardIssued;
+import com.dtached.events.PlayerJoinedTeam;
+import com.dtached.events.TeamMembershipRevoked;
+import com.dtached.service.NotificationService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+/**
+ * AFTER_COMMIT async notifications for membership lifecycle events.
+ *
+ * <p>Each listener catches and logs its own exceptions so a notification
+ * failure cannot propagate back to the publisher thread or roll back the
+ * underlying write. Retries (if any) are the concern of Resilience4j or
+ * a durable outbox — not this layer.
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class MembershipNotificationListener {
+
+    private final NotificationService notificationService;
+
+    @Async("notificationExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(PlayerJoinedTeam event) {
+        try {
+            // Notify the joining user that their request is in.
+            notificationService.send(
+                    event.userId(),
+                    "PLAYER_JOIN_REQUESTED",
+                    "Join request sent for " + event.teamName(),
+                    "Your request to join " + event.teamName()
+                            + " is pending approval from the head coach.",
+                    null);
+        } catch (Exception ex) {
+            log.error("Failed to send player-join notification playerId={} eventId={}: {}",
+                    event.playerId(), event.eventId(), ex.getMessage(), ex);
+        }
+    }
+
+    @Async("notificationExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(CoachInvited event) {
+        try {
+            notificationService.send(
+                    event.userId(),
+                    "COACH_JOIN_REQUESTED",
+                    "Join request sent for " + event.teamName(),
+                    "Your request to join " + event.teamName() + " as " + event.role()
+                            + " is pending approval from the head coach.",
+                    null);
+        } catch (Exception ex) {
+            log.error("Failed to send coach-invited notification teamStaffId={} eventId={}: {}",
+                    event.teamStaffId(), event.eventId(), ex.getMessage(), ex);
+        }
+    }
+
+    @Async("notificationExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(TeamMembershipRevoked event) {
+        if (event.userId() == null) {
+            // No user to notify (legacy / system-removed row).
+            return;
+        }
+        try {
+            String title = "STAFF".equals(event.memberType())
+                    ? "Removed from " + event.teamName()
+                    : "Membership rejected for " + event.teamName();
+            notificationService.send(
+                    event.userId(),
+                    "MEMBERSHIP_REVOKED",
+                    title,
+                    "Reason: " + event.reason() + ".",
+                    null);
+        } catch (Exception ex) {
+            log.error("Failed to send revoked-membership notification memberId={} eventId={}: {}",
+                    event.memberId(), event.eventId(), ex.getMessage(), ex);
+        }
+    }
+
+    @Async("notificationExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(PlayerCardIssued event) {
+        // Only notify on state transitions that matter to the player — creation
+        // of the PENDING placeholder is silent.
+        if (event.userId() == null || "PENDING".equals(event.status())) {
+            return;
+        }
+        try {
+            String title = switch (event.status()) {
+                case "ACTIVE" -> "Your player card is active";
+                case "PAID"   -> "Player card purchase confirmed";
+                default        -> "Player card " + event.status();
+            };
+            notificationService.send(
+                    event.userId(),
+                    "PLAYER_CARD_" + event.status(),
+                    title,
+                    "Card " + event.cardNumber() + " is now " + event.status() + ".",
+                    null);
+        } catch (Exception ex) {
+            log.error("Failed to send player-card notification cardId={} eventId={}: {}",
+                    event.playerCardId(), event.eventId(), ex.getMessage(), ex);
+        }
+    }
+}
