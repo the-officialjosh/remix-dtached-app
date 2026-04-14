@@ -26,7 +26,7 @@ app:
   auth:
     spring-security-enabled: true
   jwt:
-    secret: smoke-test-secret-key-for-jwt-that-must-be-at-least-256-bits-long-1234
+    secret: test-secret-key-for-jwt-that-must-be-at-least-256-bits-long-1234567890
     expiration-ms: 3600000
     refresh-expiration-ms: 604800000
     pending-auth-expiration-ms: 300000

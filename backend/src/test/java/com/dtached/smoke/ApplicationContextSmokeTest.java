@@ -1,6 +1,7 @@
 package com.dtached.smoke;
 
 import com.dtached.auth.facade.AuthenticationFacade;
+import com.dtached.auth.facade.validator.GoogleOAuthTokenVerifier;
 import com.dtached.auth.spring.events.LockoutEventListener;
 import com.dtached.auth.spring.events.LoginTrackingListener;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
@@ -49,6 +50,7 @@ class ApplicationContextSmokeTest {
     @Autowired private LockoutEventListener lockoutEventListener;
     @Autowired private LoginTrackingListener loginTrackingListener;
     @Autowired private JwtService jwtService;
+    @Autowired private GoogleOAuthTokenVerifier googleOAuthTokenVerifier;
     @Autowired private RegistrationService registrationService;
     @Autowired private PaymentService paymentService;
     @Autowired private TeamProvisioningFacade teamProvisioningFacade;
@@ -65,6 +67,7 @@ class ApplicationContextSmokeTest {
         assertThat(lockoutEventListener).isNotNull();
         assertThat(loginTrackingListener).isNotNull();
         assertThat(jwtService).isNotNull();
+        assertThat(googleOAuthTokenVerifier).isNotNull();
         assertThat(registrationService).isNotNull();
         assertThat(paymentService).isNotNull();
         assertThat(teamProvisioningFacade).isNotNull();
