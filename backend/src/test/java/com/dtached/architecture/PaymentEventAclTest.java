@@ -1,5 +1,6 @@
 package com.dtached.architecture;
 
+import com.dtached.payment.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.EventGateway;
 import com.dtached.service.PaymentService;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -28,12 +29,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class PaymentEventAclTest {
 
-    // Anchor the scan on both the port package AND the service package so
-    // Payment* service classes are guaranteed to be in the import set.
+    // Anchor the scan on the port package, the service package, AND the
+    // checkout package so every relevant class is in the import set.
     private static final JavaClasses PRODUCTION_CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_JARS)
-            .importPackagesOf(EventGateway.class, PaymentService.class);
+            .importPackagesOf(EventGateway.class, PaymentService.class, CheckoutOrchestrator.class);
 
     @Test
     void classpathIncludesPaymentPortPackage() {
@@ -128,6 +129,49 @@ class PaymentEventAclTest {
                         "Payment* services must go through the EventGateway / "
                                 + "RegistrationFulfillmentGateway ports. Repository access "
                                 + "is reserved for the event.adapter.EventGatewayAdapter.");
+
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    // ─── RFC C2 extension: checkout orchestrator + strategies ─────────
+
+    @Test
+    void checkoutLayerMustNotImportEventEntities() {
+        // The strategies + orchestrator live under com.dtached.payment.checkout.
+        // They face the same ACL as the PaymentService used to — RFC C2
+        // didn't broaden the blast radius, it narrowed it.
+        ArchRule rule = classes()
+                .that().resideInAPackage("com.dtached.payment.checkout..")
+                .should().onlyDependOnClassesThat(new com.tngtech.archunit.base.DescribedPredicate<>(
+                        "not in com.dtached.event.. and not an Event entity") {
+                    @Override
+                    public boolean test(JavaClass javaClass) {
+                        String name = javaClass.getFullName();
+                        if (name.startsWith("com.dtached.event.")) {
+                            return false;
+                        }
+                        return !name.equals("com.dtached.model.EventRegistration")
+                                && !name.equals("com.dtached.model.EventPackage")
+                                && !name.equals("com.dtached.model.TournamentEvent");
+                    }
+                })
+                .because("RFC C2: checkout strategies + orchestrator must stay "
+                        + "behind the payment.port interfaces. Direct Event-entity "
+                        + "imports would defeat the RFC C1 ACL.");
+
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void checkoutLayerMustNotUseEventRepositoriesDirectly() {
+        ArchRule rule = noClasses()
+                .that().resideInAPackage("com.dtached.payment.checkout..")
+                .should().dependOnClassesThat().haveFullyQualifiedName(
+                        "com.dtached.repository.EventRegistrationRepository")
+                .orShould().dependOnClassesThat().haveFullyQualifiedName(
+                        "com.dtached.repository.EventPackageRepository")
+                .because("Strategy beans must reach Event state via the gateway, "
+                        + "not by injecting its repositories.");
 
         rule.check(PRODUCTION_CLASSES);
     }

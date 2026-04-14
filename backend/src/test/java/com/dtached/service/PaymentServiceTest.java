@@ -6,24 +6,19 @@ import com.dtached.model.PricingTier;
 import com.dtached.model.Team;
 import com.dtached.model.User;
 import com.dtached.payment.checkout.CheckoutOrchestrator;
-import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.repository.PaymentRepository;
 import com.dtached.repository.PlayerRepository;
 import com.dtached.repository.PricingTierRepository;
 import com.dtached.repository.TeamRepository;
 import com.dtached.repository.UserRepository;
-import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,10 +26,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -200,83 +191,6 @@ class PaymentServiceTest {
                 () -> paymentService.refundPayment(1L, "admin@test.com", null));
     }
 
-    // ─── fulfillTeamEntry — dispatches TeamEntryPaid intent (FulfillmentService) ───
-
-    @Test
-    void fulfillTeamEntry_shouldDispatchTeamEntryPaidIntent() {
-        Payment payment = Payment.builder()
-                .teamId(1L)
-                .eventRegistrationId(9L)
-                .paymentType("TEAM_ENTRY")
-                .description("2 slot(s) — Spring Cup — Lions")
-                .build();
-
-        ReflectionTestUtils.invokeMethod(paymentFulfillmentService, "fulfillTeamEntry", payment);
-
-        ArgumentCaptor<RegistrationFulfillment> captor =
-                ArgumentCaptor.forClass(RegistrationFulfillment.class);
-        verify(fulfillmentGateway).apply(captor.capture());
-        RegistrationFulfillment captured = captor.getValue();
-        assertEquals(9L, captured.registrationId());
-        assertEquals(RegistrationFulfillment.TeamEntryPaid.class, captured.getClass());
-        assertEquals(2, ((RegistrationFulfillment.TeamEntryPaid) captured).slotsPaid());
-    }
-
-    @Test
-    void fulfillTeamEntry_shouldSkipWhenNoRegistrationId() {
-        Payment payment = Payment.builder()
-                .teamId(1L)
-                .paymentType("TEAM_ENTRY")
-                .build();
-
-        ReflectionTestUtils.invokeMethod(paymentFulfillmentService, "fulfillTeamEntry", payment);
-
-        verify(fulfillmentGateway, never()).apply(any());
-    }
-
-    // ─── handleCheckoutComplete — idempotency (FulfillmentService) ───
-
-    @Test
-    void handleCheckoutComplete_shouldSkipAlreadyCompletedPayments() {
-        Payment alreadyCompleted = Payment.builder()
-                .id(1L)
-                .status("COMPLETED")
-                .paymentType("PLAYER_CARD")
-                .playerId(10L)
-                .amountCents(2500)
-                .currency("CAD")
-                .completedAt(LocalDateTime.now().minusMinutes(5))
-                .stripePaymentIntentId("pi_existing")
-                .build();
-
-        Payment pendingPayment = Payment.builder()
-                .id(2L)
-                .status("PENDING")
-                .paymentType("PLAYER_CARD")
-                .playerId(11L)
-                .amountCents(2500)
-                .currency("CAD")
-                .build();
-
-        when(paymentRepository.findAllByStripeSessionId("cs_test_123"))
-                .thenReturn(List.of(alreadyCompleted, pendingPayment));
-        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        Player player = Player.builder().id(11L).isVerified(false).build();
-        when(playerRepository.findById(11L)).thenReturn(Optional.of(player));
-
-        Session session = mock(Session.class);
-        when(session.getId()).thenReturn("cs_test_123");
-        when(session.getPaymentIntent()).thenReturn("pi_new");
-
-        ReflectionTestUtils.invokeMethod(paymentFulfillmentService, "handleCheckoutComplete", session);
-
-        verify(paymentRepository, never()).save(alreadyCompleted);
-        assertEquals("COMPLETED", alreadyCompleted.getStatus());
-        assertEquals("pi_existing", alreadyCompleted.getStripePaymentIntentId());
-
-        verify(paymentRepository).save(pendingPayment);
-        assertEquals("COMPLETED", pendingPayment.getStatus());
-        assertEquals("pi_new", pendingPayment.getStripePaymentIntentId());
-    }
+    // Checkout-completion tests moved to PaymentFulfillmentServiceTest.
+    // Per-row settlement tests moved to the individual strategy tests.
 }
