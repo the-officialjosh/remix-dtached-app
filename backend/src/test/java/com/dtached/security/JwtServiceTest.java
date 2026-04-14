@@ -156,4 +156,93 @@ class JwtServiceTest {
 
         assertNotEquals(token1, token2);
     }
+
+    // ─── Pending-auth (2FA step-up) Tokens ───
+
+    @Test
+    void generatePendingAuthToken_shouldProduceValidToken() {
+        String token = jwtService.generatePendingAuthToken("user@test.com");
+
+        assertNotNull(token);
+        assertFalse(token.isBlank());
+        String[] parts = token.split("\\.");
+        assertEquals(3, parts.length);
+    }
+
+    @Test
+    void generatePendingAuthToken_shouldIncludePurposeClaim() {
+        String token = jwtService.generatePendingAuthToken("user@test.com");
+
+        String purpose = jwtService.extractPurpose(token);
+        assertEquals(JwtService.PURPOSE_PENDING_AUTH, purpose);
+    }
+
+    @Test
+    void validatePendingAuthToken_shouldAcceptPendingAuthToken() {
+        String token = jwtService.generatePendingAuthToken("user@test.com");
+
+        // No exception should be thrown
+        String email = jwtService.validatePendingAuthTokenAndExtractEmail(token);
+        assertEquals("user@test.com", email);
+    }
+
+    @Test
+    void validatePendingAuthToken_shouldRejectRegularAccessToken() {
+        // CRITICAL SECURITY TEST — a regular access token must NEVER be
+        // accepted as a pending-auth token even if signature/expiry are fine.
+        String accessToken = jwtService.generateToken("user@test.com", "PLAYER");
+
+        assertThrows(
+                io.jsonwebtoken.JwtException.class,
+                () -> jwtService.validatePendingAuthTokenAndExtractEmail(accessToken)
+        );
+    }
+
+    @Test
+    void isAccessToken_shouldReturnFalseForPendingAuthToken() {
+        // CRITICAL SECURITY TEST — a pending-auth token must NEVER be
+        // accepted as an access token.
+        String pendingAuthToken = jwtService.generatePendingAuthToken("user@test.com");
+
+        assertFalse(jwtService.isAccessToken(pendingAuthToken));
+    }
+
+    @Test
+    void isAccessToken_shouldReturnTrueForRegularToken() {
+        String accessToken = jwtService.generateToken("user@test.com", "PLAYER");
+
+        assertTrue(jwtService.isAccessToken(accessToken));
+    }
+
+    @Test
+    void isTokenValid_shouldReturnFalseForPendingAuthToken() {
+        // isTokenValid backs JwtAuthFilter — if this returned true for a
+        // pending-auth token, the token could establish a Spring Security
+        // context. It must return false to keep that attack path closed.
+        String pendingAuthToken = jwtService.generatePendingAuthToken("user@test.com");
+
+        assertFalse(jwtService.isTokenValid(pendingAuthToken));
+    }
+
+    @Test
+    void validatePendingAuthToken_shouldRejectExpiredToken() {
+        JwtService instantExpiry = new JwtService(TEST_SECRET, EXPIRATION_MS, 604800000L, 0L);
+        String token = instantExpiry.generatePendingAuthToken("user@test.com");
+
+        assertThrows(
+                io.jsonwebtoken.JwtException.class,
+                () -> instantExpiry.validatePendingAuthTokenAndExtractEmail(token)
+        );
+    }
+
+    @Test
+    void validatePendingAuthToken_shouldRejectTamperedToken() {
+        String token = jwtService.generatePendingAuthToken("user@test.com");
+        String tampered = token.substring(0, token.length() - 2) + "xx";
+
+        assertThrows(
+                io.jsonwebtoken.JwtException.class,
+                () -> jwtService.validatePendingAuthTokenAndExtractEmail(tampered)
+        );
+    }
 }
