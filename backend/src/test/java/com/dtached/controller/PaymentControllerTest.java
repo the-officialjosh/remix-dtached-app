@@ -1,6 +1,9 @@
 package com.dtached.controller;
 
 import com.dtached.model.PricingTier;
+import com.dtached.payment.checkout.CheckoutIntent;
+import com.dtached.payment.checkout.CheckoutOrchestrator;
+import com.dtached.payment.checkout.CheckoutSession;
 import com.dtached.service.PaymentFulfillmentService;
 import com.dtached.service.PaymentQueryService;
 import com.dtached.service.PaymentService;
@@ -33,10 +36,15 @@ class PaymentControllerTest {
     private static final UsernamePasswordAuthenticationToken COACH_AUTH =
             new UsernamePasswordAuthenticationToken("coach@test.com", null, List.of());
 
+    @Mock private CheckoutOrchestrator orchestrator;
     @Mock private PaymentService paymentService;
     @Mock private PaymentFulfillmentService paymentFulfillmentService;
     @Mock private PaymentQueryService paymentQueryService;
     @InjectMocks private PaymentController controller;
+
+    private static CheckoutSession session(String url) {
+        return new CheckoutSession("cs_test_abc", url, 1L, 2500L, "CAD");
+    }
 
     @BeforeEach
     void setUp() {
@@ -62,8 +70,8 @@ class PaymentControllerTest {
 
     @Test
     void checkoutPlayerCard_shouldReturn200() throws Exception {
-        when(paymentService.createPlayerCardCheckout("player@test.com"))
-                .thenReturn(Map.of("url", "https://stripe.com/pay"));
+        when(orchestrator.start(any(CheckoutIntent.PlayerCardSelf.class)))
+                .thenReturn(session("https://stripe.com/pay"));
 
         mockMvc.perform(post("/api/payments/checkout/player-card").principal(PLAYER_AUTH))
                 .andExpect(status().isOk())
@@ -72,7 +80,7 @@ class PaymentControllerTest {
 
     @Test
     void checkoutPlayerCard_shouldReturn400OnIllegalState() throws Exception {
-        when(paymentService.createPlayerCardCheckout("player@test.com"))
+        when(orchestrator.start(any(CheckoutIntent.PlayerCardSelf.class)))
                 .thenThrow(new IllegalStateException("Already purchased"));
 
         mockMvc.perform(post("/api/payments/checkout/player-card").principal(PLAYER_AUTH))
@@ -82,7 +90,7 @@ class PaymentControllerTest {
 
     @Test
     void checkoutPlayerCard_shouldReturn502OnStripeError() throws Exception {
-        when(paymentService.createPlayerCardCheckout("player@test.com"))
+        when(orchestrator.start(any(CheckoutIntent.PlayerCardSelf.class)))
                 .thenThrow(mock(StripeException.class));
 
         mockMvc.perform(post("/api/payments/checkout/player-card").principal(PLAYER_AUTH))
@@ -93,8 +101,8 @@ class PaymentControllerTest {
 
     @Test
     void checkoutPlayerCardByCoach_shouldReturn200() throws Exception {
-        when(paymentService.createPlayerCardCheckoutByCoach("coach@test.com", 1L))
-                .thenReturn(Map.of("url", "https://stripe.com/pay"));
+        when(orchestrator.start(any(CheckoutIntent.PlayerCardByCoach.class)))
+                .thenReturn(session("https://stripe.com/pay"));
 
         mockMvc.perform(post("/api/payments/checkout/player-card-by-coach")
                         .principal(COACH_AUTH)
@@ -118,13 +126,13 @@ class PaymentControllerTest {
 
     @Test
     void checkoutTeamEntry_shouldReturn200() throws Exception {
-        when(paymentService.createTeamEntryCheckout(eq("coach@test.com"), eq(1L), any()))
-                .thenReturn(Map.of("url", "https://stripe.com/pay"));
+        when(orchestrator.start(any(CheckoutIntent.TeamEntry.class)))
+                .thenReturn(session("https://stripe.com/pay"));
 
         mockMvc.perform(post("/api/payments/checkout/team-entry")
                         .principal(COACH_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"teamId\":1}"))
+                        .content("{\"teamId\":1,\"eventRegistrationId\":5}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://stripe.com/pay"));
     }
@@ -142,16 +150,15 @@ class PaymentControllerTest {
     // ── Player Event Checkout ──
 
     @Test
-    void checkoutPlayerEvent_shouldReturn200() throws Exception {
-        when(paymentService.createPlayerEventCheckout("player@test.com", 5L))
-                .thenReturn(Map.of("url", "https://stripe.com/pay"));
-
+    void checkoutPlayerEvent_shouldReturn400AsUnsupported() throws Exception {
+        // Deprecated endpoint — always returns 400 with a migration note.
         mockMvc.perform(post("/api/payments/checkout/player-event")
                         .principal(PLAYER_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"eventRegistrationId\":5}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.url").value("https://stripe.com/pay"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(
+                        org.hamcrest.Matchers.containsString("no longer supported")));
     }
 
     @Test

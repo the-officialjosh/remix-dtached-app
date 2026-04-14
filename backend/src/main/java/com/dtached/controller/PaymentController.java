@@ -3,6 +3,9 @@ package com.dtached.controller;
 import com.dtached.dto.request.*;
 import com.dtached.model.Payment;
 import com.dtached.model.PricingTier;
+import com.dtached.payment.checkout.CheckoutIntent;
+import com.dtached.payment.checkout.CheckoutOrchestrator;
+import com.dtached.payment.checkout.CheckoutSession;
 import com.dtached.service.PaymentFulfillmentService;
 import com.dtached.service.PaymentQueryService;
 import com.dtached.service.PaymentService;
@@ -18,11 +21,21 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Stripe checkout endpoints — delegate to {@link CheckoutOrchestrator} for
+ * all checkout flows (RFC C2 #331). The controller builds sealed
+ * {@link CheckoutIntent} variants from validated request DTOs and returns the
+ * wire-compatible {sessionId, url} map via {@link CheckoutSession#toClientMap}.
+ *
+ * <p>Lifecycle endpoints (history queries, revenue summary, refund) still
+ * route through {@link PaymentService} / {@link PaymentQueryService}.</p>
+ */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/payments")
 public class PaymentController {
 
+    private final CheckoutOrchestrator orchestrator;
     private final PaymentService paymentService;
     private final PaymentFulfillmentService paymentFulfillmentService;
     private final PaymentQueryService paymentQueryService;
@@ -36,28 +49,25 @@ public class PaymentController {
     }
 
     /**
-     * Create checkout session for Player Card purchase.
+     * Create checkout session for Player Card purchase (self-paid).
      */
     @PostMapping("/checkout/player-card")
     @PreAuthorize("hasRole('PLAYER')")
     public ResponseEntity<Map<String, String>> checkoutPlayerCard(Authentication auth) {
         try {
-            Map<String, String> result = paymentService.createPlayerCardCheckout(auth.getName());
-            return ResponseEntity.ok(result);
+            CheckoutSession session = orchestrator.start(
+                    new CheckoutIntent.PlayerCardSelf(auth.getName()));
+            return ResponseEntity.ok(session.toClientMap());
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", e.getMessage()));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 
     /**
-     * Create checkout session for Player Card — paid by coach/manager on behalf of player.
+     * Create checkout session for Player Card — paid by coach/manager.
      */
     @PostMapping("/checkout/player-card-by-coach")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
@@ -66,23 +76,19 @@ public class PaymentController {
             @Valid @RequestBody PlayerCardCoachCheckoutRequest request
     ) {
         try {
-            Map<String, String> result = paymentService.createPlayerCardCheckoutByCoach(
-                    auth.getName(), request.getPlayerId());
-            return ResponseEntity.ok(result);
+            CheckoutSession session = orchestrator.start(
+                    new CheckoutIntent.PlayerCardByCoach(auth.getName(), request.getPlayerId()));
+            return ResponseEntity.ok(session.toClientMap());
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", e.getMessage()));
-        } catch (IllegalStateException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 
     /**
      * Create checkout session for Team Tournament Entry.
-     * Uses flat package pricing — no more per-slot math.
      */
     @PostMapping("/checkout/team-entry")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
@@ -91,15 +97,21 @@ public class PaymentController {
             @Valid @RequestBody TeamEntryCheckoutRequest request
     ) {
         try {
-            Map<String, String> result = paymentService.createTeamEntryCheckout(
-                    auth.getName(), request.getTeamId(), request.getEventRegistrationId());
-            return ResponseEntity.ok(result);
+            if (request.getEventRegistrationId() == null) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "eventRegistrationId is required for team entry checkout."));
+            }
+            CheckoutSession session = orchestrator.start(
+                    new CheckoutIntent.TeamEntry(
+                            auth.getName(),
+                            request.getTeamId(),
+                            request.getEventRegistrationId()));
+            return ResponseEntity.ok(session.toClientMap());
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 
@@ -113,39 +125,37 @@ public class PaymentController {
             @Valid @RequestBody PackageUpgradeCheckoutRequest request
     ) {
         try {
-            Map<String, String> result = paymentService.createPackageUpgradeCheckout(
-                    auth.getName(), request.getTeamId(), request.getEventRegistrationId(), request.getNewPackageId());
-            return ResponseEntity.ok(result);
+            CheckoutSession session = orchestrator.start(
+                    new CheckoutIntent.PackageUpgrade(
+                            auth.getName(),
+                            request.getTeamId(),
+                            request.getEventRegistrationId(),
+                            request.getNewPackageId()));
+            return ResponseEntity.ok(session.toClientMap());
         } catch (StripeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 
     /**
-     * Create checkout session for Player paying own event entry.
+     * Player paying own event entry — deprecated; event fees are team-level.
      */
     @PostMapping("/checkout/player-event")
     @PreAuthorize("hasRole('PLAYER')")
     public ResponseEntity<Map<String, String>> checkoutPlayerEvent(
-            Authentication auth,
-            @Valid @RequestBody PlayerEventCheckoutRequest request
+            @Valid @RequestBody PlayerEventCheckoutRequest ignoredRequest
     ) {
-        try {
-            Map<String, String> result = paymentService.createPlayerEventCheckout(
-                    auth.getName(), request.getEventRegistrationId());
-            return ResponseEntity.ok(result);
-        } catch (StripeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.badRequest()
+                .body(Map.of("error",
+                        "Individual player event payments are no longer supported. "
+                                + "Event fees are managed at the team level."));
     }
 
     /**
-     * Create checkout session for Coach paying for multiple items at once.
+     * Coach paying multiple items at once.
      */
     @PostMapping("/checkout/coach-bulk")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
@@ -154,24 +164,21 @@ public class PaymentController {
             @Valid @RequestBody BulkCheckoutRequest request
     ) {
         try {
-            List<Long> playerCardPlayerIds = request.getPlayerCardPlayerIds() != null
+            List<Long> cardIds = request.getPlayerCardPlayerIds() != null
                     ? request.getPlayerCardPlayerIds() : List.of();
+            List<Long> regIds = request.getEventEntries() != null
+                    ? request.getEventEntries().stream()
+                            .map(BulkCheckoutRequest.BulkCheckoutEventEntry::getEventRegistrationId)
+                            .toList()
+                    : List.of();
 
-            // Convert DTO event entries to the Map format the service expects
-            List<Map<String, Object>> eventEntries = null;
-            if (request.getEventEntries() != null) {
-                eventEntries = request.getEventEntries().stream()
-                        .map(e -> Map.<String, Object>of("eventRegistrationId", e.getEventRegistrationId()))
-                        .toList();
-            }
-
-            Map<String, String> result = paymentService.createBulkCoachCheckout(
-                    auth.getName(), playerCardPlayerIds, eventEntries);
-            return ResponseEntity.ok(result);
+            CheckoutSession session = orchestrator.start(
+                    new CheckoutIntent.BulkCoach(auth.getName(), cardIds, regIds));
+            return ResponseEntity.ok(session.toClientMap());
         } catch (StripeException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalStateException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
