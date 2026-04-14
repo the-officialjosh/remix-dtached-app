@@ -6,6 +6,7 @@ import com.dtached.auth.facade.OAuthProvider;
 import com.dtached.auth.spring.token.OAuthAuthenticationToken;
 import com.dtached.auth.spring.token.PasswordAuthenticationToken;
 import com.dtached.auth.spring.token.TotpAuthenticationToken;
+import com.dtached.auth.spring.token.WebAuthnAuthenticationToken;
 import com.dtached.model.User;
 import com.dtached.service.LoginTrackingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -96,6 +97,19 @@ class LoginTrackingListenerTest {
         listener.onAuthenticationSuccess(success(auth));
 
         verify(loginTrackingService).trackFacadeLogin(eq(user), eq(ctx), eq(AuthMethod.TOTP));
+    }
+
+    @Test
+    @DisplayName("WebAuthn success delegates to tracking service with WEBAUTHN method")
+    void webauthnTokenIsTracked() {
+        AuthContext ctx = new AuthContext("10.0.0.1", "curl/8", null, null);
+        WebAuthnAuthenticationToken auth = WebAuthnAuthenticationToken.authenticated(
+                user, ctx, AuthMethod.WEBAUTHN,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+
+        listener.onAuthenticationSuccess(success(auth));
+
+        verify(loginTrackingService).trackFacadeLogin(eq(user), eq(ctx), eq(AuthMethod.WEBAUTHN));
     }
 
     @Test
