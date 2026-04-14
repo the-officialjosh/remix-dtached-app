@@ -1,12 +1,23 @@
 package com.dtached.service;
 
-import com.dtached.model.*;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.*;
+import com.dtached.model.Payment;
+import com.dtached.model.Player;
+import com.dtached.model.PricingTier;
+import com.dtached.model.User;
+import com.dtached.payment.port.CheckoutContext;
+import com.dtached.payment.port.EventGateway;
+import com.dtached.payment.port.PackageQuote;
+import com.dtached.payment.port.PackageSnapshot;
+import com.dtached.payment.port.RegistrationPaymentStatus;
+import com.dtached.repository.PaymentRepository;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.PricingTierRepository;
+import com.dtached.repository.UserRepository;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,10 +25,18 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.annotation.PostConstruct;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Creates Stripe checkout sessions and records the corresponding {@link Payment}
+ * rows.
+ *
+ * <p>Event-side data (registrations, packages, team ownership) is accessed
+ * exclusively through {@link EventGateway} — enforced by ArchUnit. Payment
+ * never imports {@code EventRegistration}, {@code EventPackage}, or
+ * {@code TournamentEvent}. See RFC C1 (#330).</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -27,10 +46,7 @@ public class PaymentService {
     private final PricingTierRepository pricingTierRepository;
     private final PlayerRepository playerRepository;
     private final UserRepository userRepository;
-    private final TeamRepository teamRepository;
-    private final TeamStaffRepository teamStaffRepository;
-    private final EventRegistrationRepository registrationRepository;
-    private final com.dtached.repository.EventPackageRepository packageRepository;
+    private final EventGateway eventGateway;
     private final AuditService auditService;
 
     @Value("${stripe.secret-key:sk_test_placeholder}")
@@ -124,7 +140,10 @@ public class PaymentService {
             throw new IllegalStateException("Player is not on a team");
         }
 
-        requireManagedTeam(coach, player.getTeam().getId());
+        Long teamId = player.getTeam().getId();
+        if (!eventGateway.isTeamAuthorized(coach.getId(), teamId)) {
+            throw new AccessDeniedException("You are not authorized to manage this team");
+        }
 
         PricingTier tier = pricingTierRepository.findByName("PLAYER_CARD")
                 .orElseThrow(() -> new RuntimeException("PLAYER_CARD tier not found"));
@@ -157,7 +176,7 @@ public class PaymentService {
         Payment payment = Payment.builder()
                 .userId(coach.getId())
                 .playerId(player.getId())
-                .teamId(player.getTeam().getId())
+                .teamId(teamId)
                 .pricingTier(tier)
                 .stripeSessionId(session.getId())
                 .amountCents(tier.getPriceCents())
@@ -173,40 +192,44 @@ public class PaymentService {
 
     /**
      * Create a Stripe Checkout Session for a Team Tournament Entry.
-     * Uses the selected EventPackage for pricing.
+     * Uses the selected EventPackage for pricing (via {@link EventGateway}).
      */
     @Transactional
     public Map<String, String> createTeamEntryCheckout(String email, Long teamId, Long eventRegistrationId) throws StripeException {
         if (!isStripeConfigured()) {
             throw new IllegalStateException("Payments are not yet available. Please try again later.");
         }
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
         if (eventRegistrationId == null) {
             throw new IllegalArgumentException("eventRegistrationId is required for team entry checkout.");
         }
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Team team = requireManagedTeam(user, teamId);
-        EventRegistration registration = requireManagedRegistration(user, teamId, eventRegistrationId);
+        CheckoutContext ctx = eventGateway.loadCheckoutContext(eventRegistrationId, user.getId());
 
-        if ("PAID".equals(registration.getPaymentStatus())) {
+        if (teamId == null || ctx.teamId() != teamId.longValue()) {
+            // The URL-bound teamId must match the registration's team
+            throw new IllegalArgumentException("Registration does not belong to this team");
+        }
+        if (!eventGateway.isTeamAuthorized(user.getId(), ctx.teamId())) {
+            throw new AccessDeniedException("You are not authorized to manage this team");
+        }
+        if (ctx.paymentStatus() == RegistrationPaymentStatus.PAID) {
             throw new IllegalStateException("This registration is already paid.");
         }
+        if (!ctx.registrationOpen()) {
+            throw new IllegalStateException("Registration is closed for this event.");
+        }
 
-        // Package-based pricing (flat team fee)
-        TournamentEvent event = registration.getEvent();
-
-        if (registration.getSelectedPackage() == null) {
+        PackageSnapshot pkg = ctx.selectedPackage();
+        if (pkg == null) {
             throw new IllegalStateException("No package selected for this registration. Please select a package first.");
         }
-
-        java.math.BigDecimal packagePrice = registration.getSelectedPackage().getPrice();
-        if (packagePrice == null || packagePrice.compareTo(java.math.BigDecimal.ZERO) <= 0) {
+        if (pkg.priceCents() <= 0) {
             throw new IllegalStateException("Selected package has no valid price.");
         }
-        long totalCents = packagePrice.multiply(java.math.BigDecimal.valueOf(100)).longValue();
-        String description = registration.getSelectedPackage().getName() + " — " + event.getName() + " — " + team.getName();
+
+        String description = pkg.name() + " — " + ctx.eventName() + " — " + ctx.teamName();
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
@@ -217,17 +240,17 @@ public class PaymentService {
                 .addLineItem(SessionCreateParams.LineItem.builder()
                         .setQuantity(1L)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                                .setCurrency("cad")
-                                .setUnitAmount(totalCents)
+                                .setCurrency(ctx.currency().toLowerCase())
+                                .setUnitAmount(pkg.priceCents())
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                        .setName(event.getName() + " — Team Entry")
+                                        .setName(ctx.eventName() + " — Team Entry")
                                         .setDescription(description)
                                         .build())
                                 .build())
                         .build())
                 .putMetadata("payment_type", "TEAM_ENTRY")
                 .putMetadata("user_id", user.getId().toString())
-                .putMetadata("team_id", team.getId().toString())
+                .putMetadata("team_id", String.valueOf(ctx.teamId()))
                 .putMetadata("event_registration_id", eventRegistrationId.toString())
                 .build();
 
@@ -235,10 +258,10 @@ public class PaymentService {
 
         Payment payment = Payment.builder()
                 .userId(user.getId())
-                .teamId(teamId)
+                .teamId(ctx.teamId())
                 .stripeSessionId(session.getId())
-                .amountCents((int) totalCents)
-                .currency("CAD")
+                .amountCents((int) pkg.priceCents())
+                .currency(ctx.currency())
                 .status("PENDING")
                 .paymentType("TEAM_ENTRY")
                 .description(description)
@@ -261,33 +284,19 @@ public class PaymentService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Team team = requireManagedTeam(user, teamId);
-        EventRegistration registration = requireManagedRegistration(user, teamId, eventRegistrationId);
+        CheckoutContext ctx = eventGateway.loadCheckoutContext(eventRegistrationId, user.getId());
 
-        EventPackage currentPkg = registration.getSelectedPackage();
-        if (currentPkg == null) {
-            throw new IllegalStateException("Registration has no package selected.");
+        if (teamId == null || ctx.teamId() != teamId.longValue()) {
+            throw new IllegalArgumentException("Registration does not belong to this team");
+        }
+        if (!eventGateway.isTeamAuthorized(user.getId(), ctx.teamId())) {
+            throw new AccessDeniedException("You are not authorized to manage this team");
         }
 
-        EventPackage newPkg = packageRepository.findById(newPackageId)
-                .orElseThrow(() -> new RuntimeException("Package not found"));
-        if (!"TEAM".equals(newPkg.getScope())) {
-            throw new IllegalStateException("Target package is not a team package.");
-        }
-        if (!newPkg.getEvent().getId().equals(registration.getEvent().getId())) {
-            throw new IllegalStateException("Target package does not belong to this event.");
-        }
+        // quote handles: current pkg exists, new pkg exists, TEAM scope, same event, positive diff
+        PackageQuote quote = eventGateway.quotePackage(newPackageId, eventRegistrationId);
 
-        java.math.BigDecimal currentPrice = currentPkg.getPrice() != null ? currentPkg.getPrice() : java.math.BigDecimal.ZERO;
-        java.math.BigDecimal newPrice = newPkg.getPrice() != null ? newPkg.getPrice() : java.math.BigDecimal.ZERO;
-        java.math.BigDecimal difference = newPrice.subtract(currentPrice);
-
-        if (difference.compareTo(java.math.BigDecimal.ZERO) <= 0) {
-            throw new IllegalStateException("New package is not more expensive than current package.");
-        }
-
-        long diffCents = difference.multiply(java.math.BigDecimal.valueOf(100)).longValue();
-        String description = "Upgrade: " + currentPkg.getName() + " → " + newPkg.getName() + " — " + registration.getEvent().getName() + " — " + team.getName();
+        String description = quote.description() + " — " + ctx.teamName();
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
@@ -298,17 +307,17 @@ public class PaymentService {
                 .addLineItem(SessionCreateParams.LineItem.builder()
                         .setQuantity(1L)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                                .setCurrency("cad")
-                                .setUnitAmount(diffCents)
+                                .setCurrency(ctx.currency().toLowerCase())
+                                .setUnitAmount(quote.differenceCents())
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                        .setName("Package Upgrade — " + registration.getEvent().getName())
+                                        .setName("Package Upgrade — " + ctx.eventName())
                                         .setDescription(description)
                                         .build())
                                 .build())
                         .build())
                 .putMetadata("payment_type", "PACKAGE_UPGRADE")
                 .putMetadata("user_id", user.getId().toString())
-                .putMetadata("team_id", team.getId().toString())
+                .putMetadata("team_id", String.valueOf(ctx.teamId()))
                 .putMetadata("event_registration_id", eventRegistrationId.toString())
                 .putMetadata("new_package_id", newPackageId.toString())
                 .build();
@@ -317,10 +326,10 @@ public class PaymentService {
 
         Payment payment = Payment.builder()
                 .userId(user.getId())
-                .teamId(teamId)
+                .teamId(ctx.teamId())
                 .stripeSessionId(session.getId())
-                .amountCents((int) diffCents)
-                .currency("CAD")
+                .amountCents((int) quote.differenceCents())
+                .currency(ctx.currency())
                 .status("PENDING")
                 .paymentType("PACKAGE_UPGRADE")
                 .description(description)
@@ -383,7 +392,10 @@ public class PaymentService {
                     throw new IllegalStateException("Player is not on a team");
                 }
 
-                requireManagedTeam(coach, player.getTeam().getId());
+                Long playerTeamId = player.getTeam().getId();
+                if (!eventGateway.isTeamAuthorized(coach.getId(), playerTeamId)) {
+                    throw new AccessDeniedException("You are not authorized to manage team " + playerTeamId);
+                }
 
                 builder.addLineItem(SessionCreateParams.LineItem.builder()
                         .setQuantity(1L)
@@ -403,7 +415,7 @@ public class PaymentService {
                 paymentRepository.save(Payment.builder()
                         .userId(coach.getId())
                         .playerId(playerId)
-                        .teamId(player.getTeam() != null ? player.getTeam().getId() : null)
+                        .teamId(playerTeamId)
                         .pricingTier(tier)
                         .amountCents(tier.getPriceCents())
                         .currency(tier.getCurrency())
@@ -422,32 +434,27 @@ public class PaymentService {
             for (Map<String, Object> entry : eventEntries) {
                 Long regId = ((Number) entry.get("eventRegistrationId")).longValue();
 
-                EventRegistration reg = registrationRepository.findById(regId)
-                        .orElseThrow(() -> new RuntimeException("Registration not found: " + regId));
-                requireManagedTeam(coach, reg.getTeam().getId());
+                CheckoutContext entryCtx = eventGateway.loadCheckoutContext(regId, coach.getId());
+                if (!eventGateway.isTeamAuthorized(coach.getId(), entryCtx.teamId())) {
+                    throw new AccessDeniedException("You are not authorized to manage team " + entryCtx.teamId());
+                }
 
-                if ("PAID".equals(reg.getPaymentStatus())) continue;
+                if (entryCtx.paymentStatus() == RegistrationPaymentStatus.PAID) continue;
 
-                TournamentEvent event = reg.getEvent();
-
-                // Use flat package price if available, fall back to legacy slot math
-                long lineTotal;
-                String lineDesc;
-                if (reg.getSelectedPackage() != null) {
-                    lineTotal = reg.getSelectedPackage().getPrice().multiply(java.math.BigDecimal.valueOf(100)).longValue();
-                    lineDesc = reg.getSelectedPackage().getName() + " — " + event.getName() + " — " + reg.getTeam().getName();
-                } else {
-                    // No package selected — cannot proceed without a package
+                PackageSnapshot pkg = entryCtx.selectedPackage();
+                if (pkg == null) {
                     throw new IllegalStateException("Event registration requires a package selection. No entryFee fallback.");
                 }
+                long lineTotal = pkg.priceCents();
+                String lineDesc = pkg.name() + " — " + entryCtx.eventName() + " — " + entryCtx.teamName();
 
                 builder.addLineItem(SessionCreateParams.LineItem.builder()
                         .setQuantity(1L)
                         .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                                .setCurrency("cad")
+                                .setCurrency(entryCtx.currency().toLowerCase())
                                 .setUnitAmount(lineTotal)
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                        .setName(event.getName() + " — Team Entry")
+                                        .setName(entryCtx.eventName() + " — Team Entry")
                                         .setDescription(lineDesc)
                                         .build())
                                 .build())
@@ -457,9 +464,9 @@ public class PaymentService {
 
                 paymentRepository.save(Payment.builder()
                         .userId(coach.getId())
-                        .teamId(reg.getTeam().getId())
+                        .teamId(entryCtx.teamId())
                         .amountCents((int) lineTotal)
-                        .currency("CAD")
+                        .currency(entryCtx.currency())
                         .status("PENDING_BULK")
                         .paymentType("TEAM_ENTRY")
                         .description(lineDesc)
@@ -467,7 +474,7 @@ public class PaymentService {
                         .build());
 
                 if (descParts.length() > 0) descParts.append(", ");
-                descParts.append(event.getName()).append(": ").append(lineDesc);
+                descParts.append(entryCtx.eventName()).append(": ").append(lineDesc);
             }
         }
 
@@ -485,7 +492,7 @@ public class PaymentService {
             paymentRepository.save(p);
         }
 
-        log.info("✅ BULK CHECKOUT created: {} items, total {}¢ — {}", bulkPayments.size(), totalCents, descParts);
+        log.info("BULK CHECKOUT created: {} items, total {}c — {}", bulkPayments.size(), totalCents, descParts);
 
         return Map.of("sessionId", session.getId(), "url", session.getUrl());
     }
@@ -523,12 +530,12 @@ public class PaymentService {
         paymentRepository.save(payment);
 
         long refundedAmount = amountCents != null ? amountCents : payment.getAmountCents();
-        log.info("Payment {} {}refunded ({}¢) by admin {} — Stripe refund: {}",
+        log.info("Payment {} {}refunded ({}c) by admin {} — Stripe refund: {}",
                 paymentId, isPartial ? "partially " : "", refundedAmount, adminEmail, refund.getId());
 
         // Audit trail for refund actions
         auditService.logAction("PAYMENTS", paymentId, isPartial ? "PARTIAL_REFUND" : "REFUND", null, null,
-                "Admin " + adminEmail + " refunded " + refundedAmount + "¢ — Stripe ID: " + refund.getId());
+                "Admin " + adminEmail + " refunded " + refundedAmount + "c — Stripe ID: " + refund.getId());
 
         return Map.of(
                 "message", isPartial ? "Partial refund issued" : "Payment refunded successfully",
@@ -558,35 +565,5 @@ public class PaymentService {
                 .setSuccessUrl(frontendUrl + "?payment=success")
                 .setCancelUrl(frontendUrl + "?payment=cancelled")
                 .setCustomerEmail(customerEmail);
-    }
-
-    private Team requireManagedTeam(String email, Long teamId) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        return requireManagedTeam(user, teamId);
-    }
-
-    private Team requireManagedTeam(User user, Long teamId) {
-        Team team = teamRepository.findById(teamId)
-                .orElseThrow(() -> new RuntimeException("Team not found"));
-
-        if (user.getRole() == UserRole.ADMIN) {
-            return team;
-        }
-
-        return teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
-                .filter(staff -> "ACTIVE".equals(staff.getStatus()))
-                .map(TeamStaff::getTeam)
-                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
-    }
-
-    private EventRegistration requireManagedRegistration(User user, Long teamId, Long registrationId) {
-        EventRegistration registration = registrationRepository.findById(registrationId)
-                .orElseThrow(() -> new RuntimeException("Registration not found"));
-        Team team = requireManagedTeam(user, teamId);
-        if (!registration.getTeam().getId().equals(team.getId())) {
-            throw new IllegalArgumentException("Registration does not belong to this team");
-        }
-        return registration;
     }
 }

@@ -270,6 +270,15 @@
             <artifactId>webauthn-server-core</artifactId>
             <version>2.5.2</version>
         </dependency>
+
+        <!-- ArchUnit — enforces bounded-context boundaries (RFC C1) -->
+        <!-- 1.4.1+ required for Java 25 bytecode (major version 69) support -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.4.1</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
