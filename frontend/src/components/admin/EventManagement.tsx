@@ -14,29 +14,30 @@ import { FieldSection, type FieldFormState } from './event-management/FieldSecti
 import { RegistrationSection } from './event-management/RegistrationSection';
 
 // Pre-built event templates
-const EVENT_TEMPLATES: Record<string, Partial<typeof EMPTY_FORM>> = {
+const makeEventTemplates = (t: (key: string) => string): Record<string, Partial<typeof EMPTY_FORM>> => ({
   CAMP: {
     eventType: 'CAMP', format: '7v7', status: 'DRAFT',
-    description: 'Intensive training camp focused on skill development, position coaching, and competitive drills.',
+    description: t('admin.events.template_camp_desc'),
   },
   TOURNAMENT: {
     eventType: 'TOURNAMENT', format: '7v7', status: 'DRAFT',
-    description: '7v7 Boys & Flag Girls — Competitive tournament with pool play into single-elimination brackets.',
+    description: t('admin.events.template_tournament_desc'),
   },
   SHOWCASE: {
     eventType: 'SHOWCASE', format: '7v7', status: 'DRAFT',
-    description: 'Player showcase event for exposure to scouts and recruiters.',
+    description: t('admin.events.template_showcase_desc'),
   },
   COMBINE: {
     eventType: 'COMBINE', format: '7v7', status: 'DRAFT',
-    description: 'Athletic testing and position drills for all prospects.',
+    description: t('admin.events.template_combine_desc'),
   },
-};
+});
 
 const EMPTY_FORM = { name: '', nameFr: '', description: '', descriptionFr: '', location: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', status: 'DRAFT', eventType: 'TOURNAMENT', maxTeams: '', bannerUrl: '' };
 
 export default function EventManagement() {
   const { t } = useLanguage();
+  const EVENT_TEMPLATES = makeEventTemplates(t);
   const [events, setEvents] = useState<TournamentEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -102,7 +103,7 @@ export default function EventManagement() {
         setForm(prev => ({ ...prev, bannerUrl }));
       }
     } catch (e) {
-      showToast('Failed to upload banner image', 'error');
+      showToast(t('admin.events.toast_banner_failed'), 'error');
     }
   };
 
@@ -113,7 +114,7 @@ export default function EventManagement() {
         ...form,
         maxTeams: form.maxTeams ? parseInt(form.maxTeams) : null,
       });
-      setShowCreate(false); setForm({ ...EMPTY_FORM }); showToast('Event created'); fetchEvents();
+      setShowCreate(false); setForm({ ...EMPTY_FORM }); showToast(t('admin.events.toast_event_created')); fetchEvents();
     } catch (err) { console.warn('Failed to create event:', (err as Error).message); }
     setSaving(false);
   };
@@ -142,7 +143,7 @@ export default function EventManagement() {
     else delete payload.maxTeams;
     await api.events.update(id, payload);
     setEditingEventId(null);
-    showToast('Changes saved');
+    showToast(t('admin.events.toast_changes_saved'));
     fetchEvents();
     const expanded = id;
     setTimeout(() => { setExpandedId(expanded); fetchEventDetail(expanded); }, 300);
@@ -153,7 +154,7 @@ export default function EventManagement() {
     await api.events.delete(id);
     setExpandedId(null);
     setConfirmDeleteId(null);
-    showToast('Event deleted');
+    showToast(t('admin.events.toast_event_deleted'));
     fetchEvents();
   };
 
@@ -188,9 +189,9 @@ export default function EventManagement() {
     await api.events.updatePlayerRegistrationStatus(regId, { status });
     fetchEventDetail(eventId);
     if (status === 'APPROVED') {
-      showToast('Registration approved — notification email sent to player');
+      showToast(t('admin.events.toast_reg_approved'));
     } else if (status === 'REJECTED') {
-      showToast('Registration rejected — notification email sent to player');
+      showToast(t('admin.events.toast_reg_rejected'));
     }
   };
 
@@ -274,14 +275,14 @@ export default function EventManagement() {
             <Calendar className="w-5 h-5 text-pink-400" />
           </div>
           <div>
-            <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Events & Tournaments</h3>
-            <p className="text-[10px] text-zinc-500 mt-0.5">Create, manage, and track event registrations</p>
+            <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">{t('admin.events.title')}</h3>
+            <p className="text-[10px] text-zinc-500 mt-0.5">{t('admin.events.subtitle')}</p>
           </div>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => api.admin.exportRegistrations()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-400 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800/60 rounded-xl transition-all hover:text-white hover:border-zinc-700"><Download className="w-3.5 h-3.5" /> Export</button>
+          <button onClick={() => api.admin.exportRegistrations()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-400 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800/60 rounded-xl transition-all hover:text-white hover:border-zinc-700"><Download className="w-3.5 h-3.5" /> {t('admin.events.export')}</button>
           <button onClick={() => setShowCreate(!showCreate)} className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all shadow-[0_0_20px_rgba(234,179,8,0.15)] hover:shadow-[0_0_30px_rgba(234,179,8,0.25)]">
-            <Plus className="w-4 h-4" /> New Event
+            <Plus className="w-4 h-4" /> {t('admin.events.new_event')}
           </button>
         </div>
       </motion.div>
@@ -297,10 +298,10 @@ export default function EventManagement() {
           className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-black text-white uppercase tracking-widest">Create Event</h4>
+            <h4 className="text-sm font-black text-white uppercase tracking-widest">{t('admin.events.create_event')}</h4>
             {/* Template buttons */}
             <div className="flex gap-2 items-center">
-              <span className="text-[10px] text-zinc-600 uppercase font-bold mr-1">Templates:</span>
+              <span className="text-[10px] text-zinc-600 uppercase font-bold mr-1">{t('admin.events.templates')}:</span>
               {Object.keys(EVENT_TEMPLATES).map(key => (
                 <button key={key} onClick={() => applyTemplate(key)}
                   className={cn("px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all",
@@ -316,16 +317,16 @@ export default function EventManagement() {
             <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={e => handleBannerUpload(e.target.files?.[0])} />
             {form.bannerUrl ? (
               <div className="relative h-32 rounded-xl overflow-hidden group">
-                <img src={form.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
+                <img src={form.bannerUrl} alt={t('admin.events.banner_alt')} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center gap-3">
-                  <button onClick={() => bannerRef.current?.click()} className="px-3 py-1.5 bg-zinc-100/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">Change</button>
-                  <button onClick={() => setForm({ ...form, bannerUrl: '' })} className="px-3 py-1.5 bg-red-500/20 backdrop-blur-md text-red-400 text-xs font-bold rounded-lg">Remove</button>
+                  <button onClick={() => bannerRef.current?.click()} className="px-3 py-1.5 bg-zinc-100/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">{t('admin.events.change')}</button>
+                  <button onClick={() => setForm({ ...form, bannerUrl: '' })} className="px-3 py-1.5 bg-red-500/20 backdrop-blur-md text-red-400 text-xs font-bold rounded-lg">{t('admin.events.remove')}</button>
                 </div>
               </div>
             ) : (
               <button onClick={() => bannerRef.current?.click()}
                 className="w-full h-24 border-2 border-dashed border-zinc-700/60 rounded-xl flex items-center justify-center gap-2 text-zinc-500 hover:border-pink-500/30 hover:text-pink-400 transition-all bg-zinc-900/30">
-                <Image className="w-5 h-5" /> Upload Event Banner
+                <Image className="w-5 h-5" /> {t('admin.events.upload_banner')}
               </button>
             )}
           </div>
@@ -345,7 +346,7 @@ export default function EventManagement() {
                 <input placeholder={t('event.field.name')} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
               </div>
               <div>
-                <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">optional</span></label>
+                <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">{t('admin.events.fr_optional')}</span></label>
                 <input placeholder={t('event.field.name_fr')} value={form.nameFr} onChange={e => setForm({ ...form, nameFr: e.target.value })} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-blue-400/30" />
               </div>
             </div>
@@ -443,16 +444,16 @@ export default function EventManagement() {
                 <textarea placeholder={t('event.field.description')} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none resize-none transition-colors placeholder:text-zinc-600" />
               </div>
               <div>
-                <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">optional</span></label>
+                <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">{t('admin.events.fr_optional')}</span></label>
                 <textarea placeholder={t('event.field.description_fr')} value={form.descriptionFr} onChange={e => setForm({ ...form, descriptionFr: e.target.value })} rows={3} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none resize-none transition-colors placeholder:text-blue-400/30" />
               </div>
             </div>
           </div>
           <div className="flex gap-3 pt-2">
             <button onClick={handleCreate} disabled={saving || !form.name || !form.startDate || !form.endDate} className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-40 shadow-[0_0_20px_rgba(234,179,8,0.15)] hover:shadow-[0_0_30px_rgba(234,179,8,0.25)]">
-              {saving ? 'Creating...' : 'Create Event'}
+              {saving ? t('admin.events.creating') : t('admin.events.create_event')}
             </button>
-            <button onClick={() => setShowCreate(false)} className="px-5 py-2 bg-zinc-800/60 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-xl hover:text-white hover:bg-zinc-700/60 border border-zinc-700/40 transition-all">Cancel</button>
+            <button onClick={() => setShowCreate(false)} className="px-5 py-2 bg-zinc-800/60 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-xl hover:text-white hover:bg-zinc-700/60 border border-zinc-700/40 transition-all">{t('admin.events.cancel')}</button>
           </div>
         </motion.div>
       )}
@@ -463,14 +464,14 @@ export default function EventManagement() {
           <div className="w-16 h-16 bg-zinc-800/50 border border-zinc-700/30 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Calendar className="w-8 h-8 text-zinc-600" />
           </div>
-          <p className="text-zinc-500 text-sm">No events yet. Create your first tournament!</p>
+          <p className="text-zinc-500 text-sm">{t('admin.events.no_events')}</p>
         </div>
       ) : (
         <div className="space-y-8">
           {[
-            { label: 'Live & Active', statuses: ['PUBLISHED', 'IN_PROGRESS', 'REGISTRATION_CLOSED'], color: 'text-green-400', dot: 'bg-green-500' },
-            { label: 'Drafts & Upcoming', statuses: ['DRAFT'], color: 'text-zinc-400', dot: 'bg-zinc-500' },
-            { label: 'Past & Archived', statuses: ['COMPLETED', 'CANCELLED'], color: 'text-zinc-600', dot: 'bg-zinc-700' },
+            { label: t('admin.events.group_live'), statuses: ['PUBLISHED', 'IN_PROGRESS', 'REGISTRATION_CLOSED'], color: 'text-green-400', dot: 'bg-green-500' },
+            { label: t('admin.events.group_drafts'), statuses: ['DRAFT'], color: 'text-zinc-400', dot: 'bg-zinc-500' },
+            { label: t('admin.events.group_past'), statuses: ['COMPLETED', 'CANCELLED'], color: 'text-zinc-600', dot: 'bg-zinc-700' },
           ].map(group => {
             const groupEvents = events.filter(e => group.statuses.includes(e.status));
             if (groupEvents.length === 0) return null;
@@ -519,15 +520,15 @@ export default function EventManagement() {
                       <input ref={editBannerRef} type="file" accept="image/*" className="hidden" onChange={e => handleBannerUpload(e.target.files?.[0], true, event.id)} />
                       {event.bannerUrl ? (
                         <div className="relative h-32 rounded-xl overflow-hidden group">
-                          <img src={event.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
+                          <img src={event.bannerUrl} alt={t('admin.events.banner_alt')} className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center">
-                            <button onClick={() => editBannerRef.current?.click()} className="px-3 py-1.5 bg-zinc-100/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">Change Banner</button>
+                            <button onClick={() => editBannerRef.current?.click()} className="px-3 py-1.5 bg-zinc-100/20 backdrop-blur-md text-white text-xs font-bold rounded-lg">{t('admin.events.change_banner')}</button>
                           </div>
                         </div>
                       ) : (
                         <button onClick={() => editBannerRef.current?.click()}
                           className="w-full h-20 border-2 border-dashed border-zinc-700/40 rounded-xl flex items-center justify-center gap-2 text-zinc-600 hover:border-pink-500/30 hover:text-pink-400 transition-all text-xs bg-zinc-900/20">
-                          <Image className="w-4 h-4" /> Add Event Banner
+                          <Image className="w-4 h-4" /> {t('admin.events.add_banner')}
                         </button>
                       )}
                     </div>
@@ -538,31 +539,31 @@ export default function EventManagement() {
                     {event.status === 'PUBLISHED' ? (
                       <button onClick={() => updateStatus(event.id, 'DRAFT')}
                         className="px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition-all">
-                        Unpublish
+                        {t('admin.events.unpublish')}
                       </button>
                     ) : (
                       <button onClick={() => updateStatus(event.id, 'PUBLISHED')}
                         className="px-4 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 transition-all">
-                        Publish
+                        {t('admin.events.publish')}
                       </button>
                     )}
                     <button onClick={() => editingEventId === event.id ? setEditingEventId(null) : startEditEvent(event)}
                       className="px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 hover:bg-yellow-500/20 transition-all flex items-center gap-1">
-                      <Edit3 className="w-3 h-3" /> {editingEventId === event.id ? 'Cancel Edit' : 'Edit Details'}
+                      <Edit3 className="w-3 h-3" /> {editingEventId === event.id ? t('admin.events.cancel_edit') : t('admin.events.edit_details')}
                     </button>
                     <button onClick={() => duplicateEvent(event)} disabled={saving}
                       className="px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-all flex items-center gap-1">
-                      <Copy className="w-3 h-3" /> Duplicate
+                      <Copy className="w-3 h-3" /> {t('admin.events.duplicate')}
                     </button>
                     {confirmDeleteId === event.id ? (
                       <div className="ml-auto flex items-center gap-2 bg-red-500/5 border border-red-500/20 rounded-xl px-3 py-1.5">
-                        <span className="text-[10px] text-red-400">Delete event?</span>
-                        <button onClick={() => deleteEvent(event.id)} className="px-3 py-1 bg-red-500 text-white text-[9px] font-bold uppercase rounded-lg hover:bg-red-600 transition-colors">Yes</button>
-                        <button onClick={() => setConfirmDeleteId(null)} className="px-3 py-1 bg-zinc-700/60 text-zinc-300 text-[9px] font-bold uppercase rounded-lg hover:bg-zinc-600/60 transition-colors">No</button>
+                        <span className="text-[10px] text-red-400">{t('admin.events.delete_confirm')}</span>
+                        <button onClick={() => deleteEvent(event.id)} className="px-3 py-1 bg-red-500 text-white text-[9px] font-bold uppercase rounded-lg hover:bg-red-600 transition-colors">{t('admin.events.delete_yes')}</button>
+                        <button onClick={() => setConfirmDeleteId(null)} className="px-3 py-1 bg-zinc-700/60 text-zinc-300 text-[9px] font-bold uppercase rounded-lg hover:bg-zinc-600/60 transition-colors">{t('admin.events.delete_no')}</button>
                       </div>
                     ) : (
                       <button onClick={() => setConfirmDeleteId(event.id)} className="ml-auto px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-all flex items-center gap-1">
-                        <Trash2 className="w-3 h-3" /> Delete
+                        <Trash2 className="w-3 h-3" /> {t('admin.events.delete')}
                       </button>
                     )}
                   </div>
@@ -584,7 +585,7 @@ export default function EventManagement() {
                       transition={{ duration: 0.2 }}
                       className="bg-zinc-900/60 backdrop-blur-sm border border-yellow-500/15 rounded-2xl p-5 space-y-4"
                     >
-                      <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">Editing Event Details</p>
+                      <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">{t('admin.events.editing_details')}</p>
 
                       {/* Identity */}
                       <div className="space-y-2">
@@ -595,7 +596,7 @@ export default function EventManagement() {
                             <input placeholder={t('event.field.name')} value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors" />
                           </div>
                           <div>
-                            <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">optional</span></label>
+                            <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">{t('admin.events.fr_optional')}</span></label>
                             <input placeholder={t('event.field.name_fr')} value={editForm.nameFr} onChange={e => setEditForm({ ...editForm, nameFr: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors placeholder:text-blue-400/30" />
                           </div>
                           <select value={editForm.eventType} onChange={e => setEditForm({ ...editForm, eventType: e.target.value })} className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none transition-colors">
@@ -644,27 +645,27 @@ export default function EventManagement() {
                           <textarea placeholder={t('event.field.description')} value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} rows={3} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none resize-none transition-colors" />
                         </div>
                         <div>
-                          <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">optional</span></label>
+                          <label className="text-[10px] text-blue-400/50 uppercase font-bold tracking-wider mb-1 block flex items-center gap-1">FR <span className="text-zinc-600 normal-case tracking-normal font-normal">{t('admin.events.fr_optional')}</span></label>
                           <textarea placeholder={t('event.field.description_fr')} value={editForm.descriptionFr} onChange={e => setEditForm({ ...editForm, descriptionFr: e.target.value })} rows={3} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-xl px-3 py-2 text-white text-sm focus:border-yellow-500/50 outline-none resize-none transition-colors placeholder:text-blue-400/30" />
                         </div>
                       </div>
                       <div className="flex gap-3 pt-1">
                         <button onClick={() => saveEventEdit(event.id)} disabled={saving || !editForm.name}
                           className="px-5 py-2 bg-yellow-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-40 shadow-[0_0_15px_rgba(234,179,8,0.15)] hover:shadow-[0_0_25px_rgba(234,179,8,0.25)]">
-                          {saving ? 'Saving...' : 'Save Changes'}
+                          {saving ? t('admin.events.saving') : t('admin.events.save_changes')}
                         </button>
-                        <button onClick={() => setEditingEventId(null)} className="px-5 py-2 bg-zinc-800/50 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-xl hover:text-white border border-zinc-700/30 transition-all">Cancel</button>
+                        <button onClick={() => setEditingEventId(null)} className="px-5 py-2 bg-zinc-800/50 text-zinc-400 font-bold uppercase text-xs tracking-widest rounded-xl hover:text-white border border-zinc-700/30 transition-all">{t('admin.events.cancel')}</button>
                       </div>
                     </motion.div>
                   )}
 
                   {/* Info */}
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm">
-                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Type</p><p className="text-white font-bold text-base mt-0.5">{event.eventType || 'EVENT'}</p></div>
-                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Teams</p><p className="text-white font-bold text-base mt-0.5">{event.registeredTeams ?? 0}{event.maxTeams ? <span className="text-zinc-500">/{event.maxTeams}</span> : ''}</p></div>
-                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Players</p><p className="text-white font-bold text-base mt-0.5">{event.registeredPlayers ?? 0}</p></div>
-                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Packages</p><p className="text-white font-bold text-base mt-0.5">{event.packages?.length ?? 0}</p></div>
-                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">Divisions</p><p className="text-white font-bold text-base mt-0.5">{event.divisions?.length ?? 0}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.events.info_type')}</p><p className="text-white font-bold text-base mt-0.5">{event.eventType || t('admin.events.info_event_fallback')}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.events.info_teams')}</p><p className="text-white font-bold text-base mt-0.5">{event.registeredTeams ?? 0}{event.maxTeams ? <span className="text-zinc-500">/{event.maxTeams}</span> : ''}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.events.info_players')}</p><p className="text-white font-bold text-base mt-0.5">{event.registeredPlayers ?? 0}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.events.info_packages')}</p><p className="text-white font-bold text-base mt-0.5">{event.packages?.length ?? 0}</p></div>
+                    <div className="bg-zinc-900/50 border border-zinc-800/40 rounded-xl p-3"><p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.events.info_divisions')}</p><p className="text-white font-bold text-base mt-0.5">{event.divisions?.length ?? 0}</p></div>
                   </div>
 
                   {/* Divisions */}
@@ -689,7 +690,7 @@ export default function EventManagement() {
                   <div>
                     <div className="flex items-center gap-2 mb-3">
                       <div className="w-1 h-4 bg-blue-500/40 rounded-full" />
-                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Packages</h5>
+                      <h5 className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">{t('admin.events.packages')}</h5>
                       <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.packages?.length ?? 0}</span>
                     </div>
                     <div className="space-y-1.5">
@@ -697,17 +698,17 @@ export default function EventManagement() {
                         editingPkgId === p.id ? (
                           <div key={p.id} className="bg-zinc-900/50 border border-zinc-800/30 rounded-xl px-4 py-3 space-y-2">
                             <div className="flex gap-2 flex-wrap">
-                              <input value={editPkgForm.name} onChange={e => setEditPkgForm({...editPkgForm, name: e.target.value})} placeholder="Name" className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
-                              <input value={editPkgForm.nameFr} onChange={e => setEditPkgForm({...editPkgForm, nameFr: e.target.value})} placeholder="Nom (FR)" className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
-                              <input type="number" step="0.01" value={editPkgForm.price} onChange={e => setEditPkgForm({...editPkgForm, price: e.target.value})} placeholder="Price" className="w-24 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
+                              <input value={editPkgForm.name} onChange={e => setEditPkgForm({...editPkgForm, name: e.target.value})} placeholder={t('admin.events.pkg_name_plain')} className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
+                              <input value={editPkgForm.nameFr} onChange={e => setEditPkgForm({...editPkgForm, nameFr: e.target.value})} placeholder={t('admin.events.package_name_fr')} className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+                              <input type="number" step="0.01" value={editPkgForm.price} onChange={e => setEditPkgForm({...editPkgForm, price: e.target.value})} placeholder={t('admin.events.price')} className="w-24 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
                             </div>
                             <div className="flex gap-2 flex-wrap">
-                              <input value={editPkgForm.description} onChange={e => setEditPkgForm({...editPkgForm, description: e.target.value})} placeholder="Description" className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
-                              <input value={editPkgForm.descriptionFr} onChange={e => setEditPkgForm({...editPkgForm, descriptionFr: e.target.value})} placeholder="Description (FR)" className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+                              <input value={editPkgForm.description} onChange={e => setEditPkgForm({...editPkgForm, description: e.target.value})} placeholder={t('admin.events.description')} className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors" />
+                              <input value={editPkgForm.descriptionFr} onChange={e => setEditPkgForm({...editPkgForm, descriptionFr: e.target.value})} placeholder={t('admin.events.description_fr')} className="flex-1 bg-zinc-800/40 border border-zinc-700/30 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
                             </div>
                             <div className="flex gap-2 justify-end">
-                              <button onClick={() => setEditingPkgId(null)} className="px-3 py-1 text-zinc-500 text-xs font-bold uppercase hover:text-white transition-colors">Cancel</button>
-                              <button onClick={() => saveEditPackage(p.id, event.id)} className="px-3 py-1 bg-yellow-500 text-black text-xs font-bold rounded-lg hover:bg-yellow-400 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)]">Save</button>
+                              <button onClick={() => setEditingPkgId(null)} className="px-3 py-1 text-zinc-500 text-xs font-bold uppercase hover:text-white transition-colors">{t('common.cancel')}</button>
+                              <button onClick={() => saveEditPackage(p.id, event.id)} className="px-3 py-1 bg-yellow-500 text-black text-xs font-bold rounded-lg hover:bg-yellow-400 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)]">{t('common.save')}</button>
                             </div>
                           </div>
                         ) : (
@@ -728,15 +729,15 @@ export default function EventManagement() {
                       ))}
                     </div>
                     <div className="flex gap-2 mt-3 flex-wrap">
-                      <input placeholder="Package Name" value={pkgForm.name} onChange={e => setPkgForm({...pkgForm, name: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
-                      <input placeholder="Nom (FR)" value={pkgForm.nameFr} onChange={e => setPkgForm({...pkgForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
-                      <input type="number" step="0.01" placeholder="Price" value={pkgForm.price} onChange={e => setPkgForm({...pkgForm, price: e.target.value})} className="w-24 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <input placeholder={t('admin.events.package_name')} value={pkgForm.name} onChange={e => setPkgForm({...pkgForm, name: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <input placeholder={t('admin.events.package_name_fr')} value={pkgForm.nameFr} onChange={e => setPkgForm({...pkgForm, nameFr: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+                      <input type="number" step="0.01" placeholder={t('admin.events.price')} value={pkgForm.price} onChange={e => setPkgForm({...pkgForm, price: e.target.value})} className="w-24 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
                       <select value={pkgForm.scope} onChange={e => setPkgForm({...pkgForm, scope: e.target.value})} className="w-24 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-2 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors">
-                        <option value="TEAM">Team</option>
-                        <option value="PLAYER">Player</option>
+                        <option value="TEAM">{t('admin.events.scope_team')}</option>
+                        <option value="PLAYER">{t('admin.events.scope_player')}</option>
                       </select>
-                      <input placeholder="Description" value={pkgForm.description} onChange={e => setPkgForm({...pkgForm, description: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
-                      <input placeholder="Description (FR)" value={pkgForm.descriptionFr} onChange={e => setPkgForm({...pkgForm, descriptionFr: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
+                      <input placeholder={t('admin.events.description')} value={pkgForm.description} onChange={e => setPkgForm({...pkgForm, description: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-zinc-600" />
+                      <input placeholder={t('admin.events.description_fr')} value={pkgForm.descriptionFr} onChange={e => setPkgForm({...pkgForm, descriptionFr: e.target.value})} className="flex-1 bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-1.5 text-white text-xs outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
                       <button onClick={() => addPackage(event.id)} disabled={!pkgForm.name || !pkgForm.price} className="px-3 py-1.5 bg-yellow-500 text-black font-bold text-xs rounded-lg hover:bg-yellow-400 disabled:opacity-40 transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)] hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"><Plus className="w-3.5 h-3.5"/></button>
                     </div>
                   </div>

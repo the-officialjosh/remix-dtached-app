@@ -370,8 +370,8 @@ export default function UsersManagement() {
                         {emailComposeOpen && selectedUser && (
                           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
                             <div className="p-4 bg-zinc-900/60 border border-zinc-800/40 rounded-xl space-y-3 mt-3">
-                              <input placeholder="Subject" value={emailForm.subject} onChange={e => setEmailForm(f => ({...f, subject: e.target.value}))} className="w-full bg-zinc-800/60 border border-zinc-700/40 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500/40 focus:outline-none" />
-                              <textarea placeholder="Write your message..." rows={4} value={emailForm.body} onChange={e => setEmailForm(f => ({...f, body: e.target.value}))} className="w-full bg-zinc-800/60 border border-zinc-700/40 rounded-lg px-3 py-2 text-sm text-white resize-none focus:border-blue-500/40 focus:outline-none" />
+                              <input placeholder={t('admin.users_mgmt.email_subject_placeholder')} value={emailForm.subject} onChange={e => setEmailForm(f => ({...f, subject: e.target.value}))} className="w-full bg-zinc-800/60 border border-zinc-700/40 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500/40 focus:outline-none" />
+                              <textarea placeholder={t('admin.users_mgmt.email_body_placeholder')} rows={4} value={emailForm.body} onChange={e => setEmailForm(f => ({...f, body: e.target.value}))} className="w-full bg-zinc-800/60 border border-zinc-700/40 rounded-lg px-3 py-2 text-sm text-white resize-none focus:border-blue-500/40 focus:outline-none" />
                               <div className="flex items-center gap-2">
                                 <button onClick={handleSendEmail} disabled={emailSending || !emailForm.subject || !emailForm.body} className="px-4 py-2 bg-blue-500 text-white text-xs font-bold uppercase rounded-lg hover:bg-blue-400 disabled:opacity-50 transition-all">
                                   {emailSending ? 'Sending...' : 'Send'}

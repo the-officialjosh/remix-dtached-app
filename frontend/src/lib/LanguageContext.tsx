@@ -19,6 +19,18 @@ const LanguageContext = createContext<LanguageContextType>({
   t: (key: string) => key,
 });
 
+/**
+ * Derive a human-readable English fallback from a translation key.
+ * Used when a key is missing from translations (dev warns, prod shows this silently).
+ * Example: 'admin.operation' -> 'Operation', 'common.retry_now' -> 'Retry Now'
+ */
+function deriveFallback(key: string): string {
+  const last = key.split('.').pop() ?? key;
+  return last
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('dtached-lang');
@@ -40,8 +52,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const t = (key: string): string => {
     const entry = translations[key];
-    if (!entry) return key;
-    return entry[language] || entry.en || key;
+    if (entry) {
+      return entry[language] || entry.en || deriveFallback(key);
+    }
+    if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
+      console.warn(`[i18n] Missing key: ${key}`);
+    }
+    return deriveFallback(key);
   };
 
   return (

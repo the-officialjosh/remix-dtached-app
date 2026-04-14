@@ -145,7 +145,7 @@ export default function SchedulePage({ games, tournamentType }: SchedulePageProp
 
           {/* Two-Day Schedule Skeleton */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
-            {[{ label: t('schedule.day_one'), slots: SKELETON_DAY1 }, { label: 'Day 2 — Sunday', slots: SKELETON_DAY2 }].map((day, di) => (
+            {[{ label: t('schedule.day_one'), slots: SKELETON_DAY1 }, { label: t('schedule.day_two'), slots: SKELETON_DAY2 }].map((day, di) => (
               <motion.div
                 key={di}
                 initial={{ opacity: 0, y: 20 }}

@@ -46,7 +46,7 @@ export default function RoleSelectionPage() {
             }}
             className="px-8 py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all"
           >
-            {t('common.retry') || 'Retry'}
+            {t('common.retry')}
           </button>
         </div>
       </motion.div>

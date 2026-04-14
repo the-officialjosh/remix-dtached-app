@@ -208,9 +208,9 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 </select>
                 <input type="datetime-local" className={inputClasses} value={editingGame.startTime?.slice(0, 16) || ''} onChange={e => setEditingGame({...editingGame, startTime: e.target.value})} />
                 <div className="flex items-center gap-2">
-                  <input type="number" placeholder="Home" className={cn(inputClasses, 'w-full font-mono')} value={editingGame.homeScore ?? 0} onChange={e => setEditingGame({...editingGame, homeScore: parseInt(e.target.value)})} />
+                  <input type="number" placeholder={t('admin.games_mgmt.home_placeholder')} className={cn(inputClasses, 'w-full font-mono')} value={editingGame.homeScore ?? 0} onChange={e => setEditingGame({...editingGame, homeScore: parseInt(e.target.value)})} />
                   <span className="text-zinc-600 font-black text-lg">-</span>
-                  <input type="number" placeholder="Away" className={cn(inputClasses, 'w-full font-mono')} value={editingGame.awayScore ?? 0} onChange={e => setEditingGame({...editingGame, awayScore: parseInt(e.target.value)})} />
+                  <input type="number" placeholder={t('admin.games_mgmt.away_placeholder')} className={cn(inputClasses, 'w-full font-mono')} value={editingGame.awayScore ?? 0} onChange={e => setEditingGame({...editingGame, awayScore: parseInt(e.target.value)})} />
                 </div>
               </div>
               <div className="flex justify-end gap-3 pt-2">
@@ -359,7 +359,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               >
                 <div className="flex items-center gap-2">
                   <Link className="w-4 h-4 text-zinc-600 flex-shrink-0" />
-                  <input placeholder="Stream URL (YouTube, Twitch, etc.)" value={streamUrl} onChange={e => setStreamUrl(e.target.value)} className={cn(inputClasses, 'flex-1')} />
+                  <input placeholder={t('admin.games_mgmt.stream_url_placeholder')} value={streamUrl} onChange={e => setStreamUrl(e.target.value)} className={cn(inputClasses, 'flex-1')} />
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
@@ -402,7 +402,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
 
             <div className="flex items-center gap-2">
               <Link className="w-4 h-4 text-zinc-600 flex-shrink-0" />
-              <input placeholder="Media URL (image or video link)" value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} className={cn(inputClasses, 'flex-1')} required />
+              <input placeholder={t('admin.games_mgmt.media_url_placeholder')} value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} className={cn(inputClasses, 'flex-1')} required />
             </div>
             <select value={mediaType} onChange={e => setMediaType(e.target.value as 'photo' | 'video')} className={cn(inputClasses, 'w-full')}>
               <option value="photo">{t('game.photo')}</option>

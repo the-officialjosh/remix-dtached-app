@@ -4,11 +4,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CreditCard, Download, Receipt, CheckSquare, Square } from 'lucide-react';
 import { api } from '../../../lib/apiService';
 import { useAuth } from '../../../lib/AuthContext';
+import { useLanguage } from '../../../lib/LanguageContext';
 import PaymentConfirmModal from '../../shared/PaymentConfirmModal';
 
 type PaymentTab = 'cards' | 'events' | 'history';
 
 export default function PaymentsTab({ team }: { team: Team }) {
+  const { t } = useLanguage();
   const [subTab, setSubTab] = useState<PaymentTab>('cards');
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
   const [tiers, setTiers] = useState<PaymentTier[]>([]);
@@ -43,7 +45,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Failed to load payment data');
+        setError(err instanceof Error ? err.message : t('coach.payments.err_load'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -83,7 +85,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
       const data = await api.payments.checkoutPlayerCardByCoach({ playerIds: [playerId] });
       if (data.url) { window.location.href = data.url; return; }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to start checkout');
+      setError(err instanceof Error ? err.message : t('coach.payments.err_checkout'));
     } finally {
       setCheckoutLoading(false);
     }
@@ -121,7 +123,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
       });
       if (data.url) { window.location.href = data.url; return; }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to start checkout');
+      setError(err instanceof Error ? err.message : t('coach.payments.err_checkout'));
     } finally {
       setCheckoutLoading(false);
     }
@@ -161,14 +163,14 @@ export default function PaymentsTab({ team }: { team: Team }) {
     <>
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Payments</h3>
+        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('coach.payments.title')}</h3>
       </div>
 
       <div className="flex gap-2 border-b border-zinc-800 pb-2">
         {[
-          ['cards', 'Player Cards'],
-          ['events', 'Team Entry'],
-          ['history', 'Billing History'],
+          ['cards', t('coach.payments.tab_cards')],
+          ['events', t('coach.payments.tab_events')],
+          ['history', t('coach.payments.tab_history')],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -191,14 +193,14 @@ export default function PaymentsTab({ team }: { team: Team }) {
           {subTab === 'cards' && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <SummaryCard label="Roster" value={summary?.rosterCount ?? roster.length} />
-                <SummaryCard label="Verified" value={summary?.verifiedRosterCount ?? verifiedPlayerIds.size} accent="text-green-400" />
-                <SummaryCard label="Needs Card" value={summary?.unverifiedRosterCount ?? unverifiedPlayers.length} accent="text-red-400" />
+                <SummaryCard label={t('coach.payments.card_roster')} value={summary?.rosterCount ?? roster.length} />
+                <SummaryCard label={t('coach.payments.card_verified')} value={summary?.verifiedRosterCount ?? verifiedPlayerIds.size} accent="text-green-400" />
+                <SummaryCard label={t('coach.payments.card_needs')} value={summary?.unverifiedRosterCount ?? unverifiedPlayers.length} accent="text-red-400" />
               </div>
 
               <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
                 <AlertCircle className="w-4 h-4 shrink-0 text-zinc-500" />
-                Select players to cover their card fees. You can pay for multiple at once or individually.
+                {t('coach.payments.cards_info')}
               </div>
 
               <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
@@ -216,9 +218,9 @@ export default function PaymentsTab({ team }: { team: Team }) {
                           </button>
                         )}
                       </th>
-                      <th className="px-4 py-3">Player</th>
-                      <th className="px-4 py-3">Card Status</th>
-                      <th className="px-4 py-3 text-right">Action</th>
+                      <th className="px-4 py-3">{t('coach.payments.col_player')}</th>
+                      <th className="px-4 py-3">{t('coach.payments.col_card_status')}</th>
+                      <th className="px-4 py-3 text-right">{t('coach.payments.col_action')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -247,17 +249,17 @@ export default function PaymentsTab({ team }: { team: Team }) {
                             <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${
                               verified ? 'text-green-400 bg-green-500/10' : 'text-red-400 bg-red-500/10'
                             }`}>
-                              {verified ? 'Verified' : 'Needs Player Card'}
+                              {verified ? t('coach.payments.status_verified') : t('coach.payments.needs_player_card')}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right text-[10px] uppercase tracking-widest text-zinc-500">
-                            {verified ? 'Covered' : (
+                            {verified ? t('coach.payments.covered') : (
                               <button
                                 onClick={() => setPayModal({ type: 'player-card', playerId })}
                                 disabled={checkoutLoading}
                                 className="px-3 py-1 bg-zinc-700 text-zinc-300 font-black text-[10px] uppercase rounded-lg hover:bg-zinc-600 disabled:opacity-50 transition-all"
                               >
-                                {checkoutLoading ? '...' : `Pay ${playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : ''}`}
+                                {checkoutLoading ? '...' : `${t('coach.payments.pay_prefix')} ${playerCardTier ? formatCurrency(playerCardTier.priceCents || playerCardTier.price_cents || 0) : ''}`}
                               </button>
                             )}
                           </td>
@@ -266,7 +268,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                     })}
                     {roster.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-zinc-500">No players on roster</td>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-zinc-500">{t('coach.payments.no_players_roster')}</td>
                       </tr>
                     )}
                   </tbody>
@@ -283,7 +285,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                 {/* Explainer */}
                 <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
                   <AlertCircle className="w-4 h-4 shrink-0 text-zinc-500" />
-                  Select events to pay for. You can pay individually or combine with player cards.
+                  {t('coach.payments.events_info')}
                 </div>
 
                 {/* Per-Registration Cards */}
@@ -308,15 +310,15 @@ export default function PaymentsTab({ team }: { team: Team }) {
                                 </button>
                               )}
                               <div>
-                                <p className="text-sm font-bold text-white">{reg.eventName || 'Event'}</p>
+                                <p className="text-sm font-bold text-white">{reg.eventName || t('coach.payments.event_fallback')}</p>
                                 <p className="text-xs text-zinc-400 mt-0.5">
                                   {reg.packageName ? `${reg.packageName} — $${packagePrice.toFixed(2)}` : `$${packagePrice.toFixed(2)}`}
-                                  {fullyPaid ? ' · Paid ✓' : ' · Payment required'}
+                                  {fullyPaid ? t('coach.payments.paid_check') : t('coach.payments.payment_required')}
                                 </p>
                               </div>
                             </div>
                             <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${fullyPaid ? 'text-green-400 bg-green-500/10' : 'text-orange-400 bg-orange-500/10'}`}>
-                              {reg.status || 'PENDING'}
+                              {reg.status || t('coach.payments.status_pending')}
                             </span>
                           </div>
 
@@ -330,7 +332,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                                   const data = await api.payments.checkoutTeamEntry({ eventId: 0, teamId: team.id, registrationId: reg.id });
                                   if (data.url) window.location.href = data.url;
                                 } catch (err: unknown) {
-                                  setError(err instanceof Error ? err.message : 'Unable to start checkout');
+                                  setError(err instanceof Error ? err.message : t('coach.payments.err_checkout'));
                                 } finally {
                                   setCheckoutLoading(false);
                                 }
@@ -338,7 +340,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                               disabled={checkoutLoading}
                               className="w-full py-2.5 bg-zinc-700 text-zinc-300 text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-zinc-600 disabled:opacity-60"
                             >
-                              {checkoutLoading ? 'Starting...' : `Pay Team Entry ($${packagePrice.toFixed(2)})`}
+                              {checkoutLoading ? t('coach.payments.starting') : `${t('coach.payments.pay_team_entry')} ($${packagePrice.toFixed(2)})`}
                             </button>
                           )}
                         </div>
@@ -348,8 +350,8 @@ export default function PaymentsTab({ team }: { team: Team }) {
                 ) : (
                   <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl px-4 py-8 text-center">
                     <CreditCard className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
-                    <p className="text-sm text-zinc-500">No event registrations yet.</p>
-                    <p className="text-xs text-zinc-600 mt-1">Go to the Events tab to register your team for an event.</p>
+                    <p className="text-sm text-zinc-500">{t('coach.payments.no_event_reg')}</p>
+                    <p className="text-xs text-zinc-600 mt-1">{t('coach.payments.go_events')}</p>
                   </div>
                 )}
 
@@ -359,16 +361,16 @@ export default function PaymentsTab({ team }: { team: Team }) {
                     <table className="w-full text-left">
                       <thead>
                         <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
-                          <th className="px-4 py-3">Event</th>
-                          <th className="px-4 py-3">Amount</th>
-                          <th className="px-4 py-3">Status</th>
-                          <th className="px-4 py-3">Date</th>
+                          <th className="px-4 py-3">{t('coach.payments.col_event')}</th>
+                          <th className="px-4 py-3">{t('coach.payments.col_amount')}</th>
+                          <th className="px-4 py-3">{t('coach.payments.col_status')}</th>
+                          <th className="px-4 py-3">{t('coach.payments.col_date')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {teamEntryPayments.map((payment: Payment) => (
                           <tr key={payment.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
-                            <td className="px-4 py-3 text-sm font-bold text-white">{payment.description || 'Team Entry'}</td>
+                            <td className="px-4 py-3 text-sm font-bold text-white">{payment.description || t('coach.payments.team_entry_fallback')}</td>
                             <td className="px-4 py-3 text-sm text-white">{formatCurrency(payment.amountCents || payment.amount_cents || 0)}</td>
                             <td className="px-4 py-3">
                               <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${
@@ -376,7 +378,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                                   ? 'text-green-400 bg-green-500/10'
                                   : 'text-orange-400 bg-orange-500/10'
                               }`}>
-                                {payment.status || 'PENDING'}
+                                {payment.status || t('coach.payments.status_pending')}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-sm text-zinc-400">{formatDate(payment.createdAt || payment.created_at)}</td>
@@ -394,18 +396,18 @@ export default function PaymentsTab({ team }: { team: Team }) {
             <div className="space-y-4">
               <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl text-zinc-400 text-xs">
                 <AlertCircle className="w-4 h-4 text-zinc-500 shrink-0" />
-                Completed and pending payments are read directly from the payments table for this team.
+                {t('coach.payments.history_info')}
               </div>
 
               <div className="bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
                 <table className="w-full text-left">
                   <thead>
                     <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
-                      <th className="px-4 py-3">Date</th>
-                      <th className="px-4 py-3">Description</th>
-                      <th className="px-4 py-3">Amount</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3 text-right">Receipt</th>
+                      <th className="px-4 py-3">{t('coach.payments.col_date')}</th>
+                      <th className="px-4 py-3">{t('coach.payments.col_description')}</th>
+                      <th className="px-4 py-3">{t('coach.payments.col_amount')}</th>
+                      <th className="px-4 py-3">{t('coach.payments.col_status')}</th>
+                      <th className="px-4 py-3 text-right">{t('coach.payments.col_receipt')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -424,7 +426,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                     ))}
                     {sortedPayments.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-sm text-zinc-500">No team billing history yet.</td>
+                        <td colSpan={5} className="px-4 py-8 text-center text-sm text-zinc-500">{t('coach.payments.no_billing')}</td>
                       </tr>
                     )}
                   </tbody>
@@ -447,11 +449,11 @@ export default function PaymentsTab({ team }: { team: Team }) {
         <div className="sticky bottom-0 bg-zinc-900/95 backdrop-blur-md border-t border-zinc-800 -mx-6 px-6 py-4 flex items-center justify-between gap-4">
           <div>
             <p className="text-sm text-white font-bold">
-              {selectedCardPlayerIds.size > 0 && `${selectedCardPlayerIds.size} card${selectedCardPlayerIds.size > 1 ? 's' : ''}`}
+              {selectedCardPlayerIds.size > 0 && `${selectedCardPlayerIds.size} ${selectedCardPlayerIds.size > 1 ? t('coach.payments.cards_suffix') : t('coach.payments.card_suffix')}`}
               {selectedCardPlayerIds.size > 0 && selectedEventEntries.size > 0 && ' + '}
-              {selectedEventEntries.size > 0 && `${selectedEventEntries.size} event${selectedEventEntries.size > 1 ? 's' : ''}`}
+              {selectedEventEntries.size > 0 && `${selectedEventEntries.size} ${selectedEventEntries.size > 1 ? t('coach.payments.events_suffix') : t('coach.payments.event_suffix')}`}
             </p>
-            <p className="text-[10px] text-zinc-500">Tax calculated at checkout</p>
+            <p className="text-[10px] text-zinc-500">{t('coach.payments.tax_note')}</p>
           </div>
           <button
             onClick={handleBulkCheckout}
@@ -459,7 +461,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
             className="px-6 py-3 bg-yellow-500 text-black font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-400 disabled:opacity-60 transition-all flex items-center gap-2"
           >
             <CreditCard className="w-4 h-4" />
-            {checkoutLoading ? 'Starting...' : `Pay All — ${formatCurrency(bulkTotal)}`}
+            {checkoutLoading ? t('coach.payments.starting') : `${t('coach.payments.pay_all')} — ${formatCurrency(bulkTotal)}`}
           </button>
         </div>
       )}
@@ -476,8 +478,8 @@ export default function PaymentsTab({ team }: { team: Team }) {
             }
             setPayModal(null);
           }}
-          title="Player Card Payment"
-          description="Covering player card fee for a roster player"
+          title={t('coach.payments.modal_title')}
+          description={t('coach.payments.modal_desc')}
           priceCents={playerCardTier?.priceCents || playerCardTier?.price_cents || 0}
         />
       )}
