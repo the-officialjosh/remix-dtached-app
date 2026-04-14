@@ -161,6 +161,18 @@
   transition-property: none !important;
 }
 
+/* Toast slide-in from right */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 /* Sidebar stagger animation */
 @keyframes fadeSlideIn {
   from {
