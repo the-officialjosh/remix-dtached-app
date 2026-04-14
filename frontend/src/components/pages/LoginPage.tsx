@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { LogIn, UserPlus, Mail, Lock, AlertCircle, Fingerprint, Shield, Eye, EyeOff } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, AlertCircle, Fingerprint, Shield, Eye, EyeOff, Clock } from 'lucide-react';
 import { api } from '../../lib/apiService';
 
 interface PasskeyLoginOptions {
@@ -29,6 +29,15 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  useEffect(() => {
+    const expired = sessionStorage.getItem('dtached_session_expired');
+    if (expired) {
+      sessionStorage.removeItem('dtached_session_expired');
+      setSessionExpired(true);
+    }
+  }, []);
 
   // 2FA state
   const [show2fa, setShow2fa] = useState(false);
@@ -205,6 +214,13 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
           <h1 className="text-3xl font-black text-white tracking-tight">{t('auth.welcome_back')}</h1>
           <p className="text-zinc-500 mt-2">{t('auth.sign_in_subtitle')}</p>
         </div>
+
+        {sessionExpired && (
+          <div className="flex items-center gap-2 px-4 py-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-yellow-400 text-sm mb-4">
+            <Clock className="w-4 h-4 shrink-0" />
+            Your session has expired. Please sign in again.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 space-y-5">
           {error && (

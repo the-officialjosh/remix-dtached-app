@@ -32,6 +32,8 @@ import FreeAgentSearch from './coach-view/FreeAgentSearch';
 import { CoachOverviewTab } from './coach-view/CoachOverviewTab';
 import { CoachStaffTab } from './coach-view/CoachStaffTab';
 import { CoachJoinRequestsTab } from './coach-view/CoachJoinRequestsTab';
+import { TabBar } from '../shared/TabBar';
+import type { TabItem } from '../shared/TabBar';
 
 export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
   const { t } = useLanguage();
@@ -311,23 +313,14 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 bg-zinc-900 p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
-        {TABS.map(t => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-              tab === t.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white'
-            }`}
-          >
-            <t.icon className="w-3.5 h-3.5" />
-            {t.label}
-            {t.key === 'requests' && pendingJoins.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 bg-blue-500 text-white text-[8px] rounded-full">{pendingJoins.length}</span>
-            )}
-          </button>
-        ))}
-      </div>
+      <TabBar
+        tabs={TABS.map(t => ({
+          ...t,
+          badge: t.key === 'requests' ? pendingJoins.length : undefined,
+        } as TabItem))}
+        active={tab}
+        onChange={(key) => setTab(key as Tab)}
+      />
 
       {/* Content */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8">

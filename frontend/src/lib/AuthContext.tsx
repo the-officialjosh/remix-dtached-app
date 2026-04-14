@@ -128,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return null;
     } catch {
+      sessionStorage.setItem('dtached_session_expired', 'true');
       logout();
       return null;
     }
@@ -145,9 +146,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(parseUser(data));
     } catch (e) {
       if ((e as any).status === 401 || (e as any).status === 403) {
+        sessionStorage.setItem('dtached_session_expired', 'true');
         logout();
         return;
       }
+      sessionStorage.setItem('dtached_session_expired', 'true');
       logout();
     }
   }, [token, logout]);
