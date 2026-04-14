@@ -38,7 +38,7 @@ import java.util.Set;
 @Service
 @Transactional
 @RequiredArgsConstructor
-public final class RegistrationService {
+public class RegistrationService {  // intentionally non-final: Spring CGLIB proxy required for @Transactional
 
     private final TeamRegistrationHandler teamHandler;
     private final IndividualRegistrationHandler individualHandler;
