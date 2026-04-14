@@ -1,5 +1,7 @@
 package com.dtached.service.registration;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -60,7 +62,7 @@ public sealed interface RegistrationView {
             BigDecimal packagePrice,
             List<Long> assignedPlayerIds
     ) implements RegistrationView {
-        @Override public Kind kind() { return Kind.TEAM; }
+        @Override @JsonProperty("kind") public Kind kind() { return Kind.TEAM; }
     }
 
     /**
@@ -87,7 +89,7 @@ public sealed interface RegistrationView {
             String videoUrl,
             String notes
     ) implements RegistrationView {
-        @Override public Kind kind() { return Kind.INDIVIDUAL; }
+        @Override @JsonProperty("kind") public Kind kind() { return Kind.INDIVIDUAL; }
     }
 
     /**
@@ -106,6 +108,6 @@ public sealed interface RegistrationView {
             Long divisionId,
             String divisionName
     ) implements RegistrationView {
-        @Override public Kind kind() { return Kind.TEAM_ASSIGNED; }
+        @Override @JsonProperty("kind") public Kind kind() { return Kind.TEAM_ASSIGNED; }
     }
 }

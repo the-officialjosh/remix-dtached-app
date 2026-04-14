@@ -2,9 +2,11 @@ package com.dtached.controller;
 
 import com.dtached.dto.EventDTO;
 import com.dtached.dto.EventPackageDTO;
-import com.dtached.dto.EventRegistrationDTO;
-import com.dtached.service.EventRegistrationService;
 import com.dtached.service.EventService;
+import com.dtached.service.registration.RegistrationHandle;
+import com.dtached.service.registration.RegistrationIntent;
+import com.dtached.service.registration.RegistrationService;
+import com.dtached.service.registration.RegistrationView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +34,7 @@ class EventControllerTest {
             new UsernamePasswordAuthenticationToken("coach@test.com", null, List.of());
 
     @Mock private EventService eventService;
-    @Mock private EventRegistrationService eventRegistrationService;
+    @Mock private RegistrationService registrationService;
     @InjectMocks private EventController controller;
 
     @BeforeEach
@@ -108,32 +110,119 @@ class EventControllerTest {
 
     @Test
     void registerTeam_shouldReturn200() throws Exception {
-        EventRegistrationDTO reg = EventRegistrationDTO.builder().id(1L).status("REGISTERED").build();
-        when(eventRegistrationService.registerTeam(eq(1L), eq("coach@test.com"), any())).thenReturn(reg);
+        RegistrationView.TeamView view = new RegistrationView.TeamView(
+                100L, 1L, "Summer Cup", "PENDING", "UNPAID", "2026-01-15T10:00",
+                7L, "Hawks", null, null, 11L, "Gold",
+                false, 0, 0, null, List.of());
+        when(registrationService.register(any(RegistrationIntent.class), eq("coach@test.com")))
+                .thenReturn(view);
 
         mockMvc.perform(post("/api/events/1/register")
                         .principal(AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"packageId\":1}"))
+                        .content("{\"teamId\":7,\"packageId\":11}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("REGISTERED"));
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.kind").value("TEAM"))
+                .andExpect(jsonPath("$.teamName").value("Hawks"));
     }
 
     @Test
-    void registerTeam_shouldReturn400OnError() throws Exception {
-        when(eventRegistrationService.registerTeam(eq(1L), eq("coach@test.com"), any())).thenThrow(new RuntimeException("Already registered"));
+    void registerTeam_shouldReturn400OnBusinessError() throws Exception {
+        when(registrationService.register(any(RegistrationIntent.class), eq("coach@test.com")))
+                .thenThrow(new IllegalStateException("Team is already registered for this event"));
 
         mockMvc.perform(post("/api/events/1/register")
                         .principal(AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"packageId\":1}"))
+                        .content("{\"teamId\":7,\"packageId\":11}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Already registered"));
+                .andExpect(jsonPath("$.message").value("Team is already registered for this event"));
     }
 
     @Test
-    void getMyRegistrations_shouldReturn200() throws Exception {
-        when(eventRegistrationService.getMyRegistrations("coach@test.com")).thenReturn(List.of());
+    void registerTeam_shouldReturn400OnMissingTeamId() throws Exception {
+        mockMvc.perform(post("/api/events/1/register")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"packageId\":11}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void registerPlayer_shouldReturn200() throws Exception {
+        RegistrationView.IndividualView view = new RegistrationView.IndividualView(
+                500L, 1L, "Summer Cup", "PENDING", "TEAM_MANAGED", "2026-01-15T10:00",
+                77L, "Jane Doe", null, null, 12L, "Player Entry",
+                "L", "M", null, "SKILLS", false, null, null);
+        when(registrationService.register(any(RegistrationIntent.class), eq("coach@test.com")))
+                .thenReturn(view);
+
+        mockMvc.perform(post("/api/events/1/register/player")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jerseySize\":\"L\",\"shortsSize\":\"M\",\"category\":\"SKILLS\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.kind").value("INDIVIDUAL"))
+                .andExpect(jsonPath("$.jerseySize").value("L"));
+    }
+
+    @Test
+    void updateRegistrationStatus_dispatchesTeamHandle() throws Exception {
+        RegistrationView.TeamView view = new RegistrationView.TeamView(
+                1L, 1L, "Summer Cup", "ACCEPTED", "UNPAID", "2026-01-15T10:00",
+                7L, "Hawks", null, null, null, null,
+                false, 0, 0, null, List.of());
+        when(registrationService.transition(eq(RegistrationHandle.team(1L)), eq("ACCEPTED"), eq("coach@test.com")))
+                .thenReturn(view);
+
+        mockMvc.perform(put("/api/events/registrations/1/status")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"ACCEPTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACCEPTED"));
+    }
+
+    @Test
+    void updatePlayerRegStatus_dispatchesIndividualHandle() throws Exception {
+        RegistrationView.IndividualView view = new RegistrationView.IndividualView(
+                500L, 1L, "Summer Cup", "ACCEPTED", "TEAM_MANAGED", "2026-01-15T10:00",
+                77L, "Jane Doe", null, null, null, null,
+                null, null, null, null, false, null, null);
+        when(registrationService.transition(eq(RegistrationHandle.individual(500L)), eq("ACCEPTED"), eq("coach@test.com")))
+                .thenReturn(view);
+
+        mockMvc.perform(put("/api/events/player-registrations/500/status")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"ACCEPTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kind").value("INDIVIDUAL"));
+    }
+
+    @Test
+    void getMyRegistrations_returnsListWithKindDiscriminator() throws Exception {
+        RegistrationView.IndividualView iv = new RegistrationView.IndividualView(
+                500L, 1L, "Summer Cup", "PENDING", "TEAM_MANAGED", "2026-01-15T10:00",
+                77L, "Jane Doe", null, null, null, null,
+                null, null, null, null, false, null, null);
+        RegistrationView.TeamAssignedView ta = new RegistrationView.TeamAssignedView(
+                200L, 43L, "Fall Classic", "ACCEPTED", "TEAM_MANAGED", "2026-01-15T10:00",
+                7L, "Hawks", null, null);
+        when(registrationService.listForUser("coach@test.com")).thenReturn(List.of(iv, ta));
+
+        mockMvc.perform(get("/api/events/my-registrations").principal(AUTH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[0].kind").value("INDIVIDUAL"))
+                .andExpect(jsonPath("$[1].kind").value("TEAM_ASSIGNED"));
+    }
+
+    @Test
+    void getMyRegistrations_emptyListReturns200() throws Exception {
+        when(registrationService.listForUser("coach@test.com")).thenReturn(List.of());
 
         mockMvc.perform(get("/api/events/my-registrations").principal(AUTH))
                 .andExpect(status().isOk())
