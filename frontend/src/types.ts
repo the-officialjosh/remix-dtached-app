@@ -291,12 +291,97 @@ export interface EventRegistration {
   packagePrice?: number;
   status?: string;
   paymentStatus?: string;
+  /** @deprecated use `kind` from the sealed RegistrationView discriminated union instead. */
   registeredVia?: string;
   divisionName?: string;
   userName?: string;
   assignedPlayers?: number[];
+  assignedPlayerIds?: number[];
   createdAt?: string;
+  registeredAt?: string;
+  /**
+   * Discriminator from the backend's sealed {@code RegistrationView}.
+   * Frontend consumers that need to distinguish team-owned vs individual vs
+   * team-assigned entries should switch on this field.
+   */
+  kind?: RegistrationKind;
+  // Individual-only fields (present on IndividualRegistrationView)
+  userId?: number;
+  jerseySize?: string;
+  shortsSize?: string;
+  category?: string;
+  hasTeam?: boolean;
+  videoUrl?: string;
+  rosterLocked?: boolean;
+  notes?: string;
 }
+
+// ─── Registration discriminated union (matches backend sealed RegistrationView) ───
+
+export type RegistrationKind = 'TEAM' | 'INDIVIDUAL' | 'TEAM_ASSIGNED';
+
+interface BaseRegistrationView {
+  id: number;
+  eventId: number;
+  eventName: string;
+  status: string;
+  paymentStatus: string;
+  registeredAt: string | null;
+  kind: RegistrationKind;
+}
+
+export interface TeamRegistrationView extends BaseRegistrationView {
+  kind: 'TEAM';
+  teamId: number | null;
+  teamName: string | null;
+  divisionId: number | null;
+  divisionName: string | null;
+  packageId: number | null;
+  packageName: string | null;
+  rosterLocked: boolean | null;
+  purchasedSlots: number | null;
+  paidSlots: number | null;
+  packagePrice: number | null;
+  assignedPlayerIds: number[];
+}
+
+export interface IndividualRegistrationView extends BaseRegistrationView {
+  kind: 'INDIVIDUAL';
+  userId: number | null;
+  userName: string | null;
+  divisionId: number | null;
+  divisionName: string | null;
+  packageId: number | null;
+  packageName: string | null;
+  jerseySize: string | null;
+  shortsSize: string | null;
+  teamName: string | null;
+  category: string | null;
+  hasTeam: boolean | null;
+  videoUrl: string | null;
+  notes: string | null;
+}
+
+export interface TeamAssignedRegistrationView extends BaseRegistrationView {
+  kind: 'TEAM_ASSIGNED';
+  teamId: number | null;
+  teamName: string | null;
+  divisionId: number | null;
+  divisionName: string | null;
+}
+
+export type RegistrationView =
+  | TeamRegistrationView
+  | IndividualRegistrationView
+  | TeamAssignedRegistrationView;
+
+// Type guards for narrowing
+export const isTeamRegistration = (v: RegistrationView): v is TeamRegistrationView =>
+  v.kind === 'TEAM';
+export const isIndividualRegistration = (v: RegistrationView): v is IndividualRegistrationView =>
+  v.kind === 'INDIVIDUAL';
+export const isTeamAssignedRegistration = (v: RegistrationView): v is TeamAssignedRegistrationView =>
+  v.kind === 'TEAM_ASSIGNED';
 
 // ─── Event domain ───
 
