@@ -1,0 +1,39 @@
+# Smoke-test profile — loads the full ApplicationContext to prove every
+# Spring-managed bean is wireable on the PR branch. Intentionally bypasses
+# Flyway (which uses PostgreSQL-only SQL that H2 rejects) and lets Hibernate
+# build the schema from entities, because the contract verified here is bean
+# wiring, not migration semantics.
+spring:
+  datasource:
+    url: jdbc:h2:mem:smokedb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  flyway:
+    enabled: false
+  mail:
+    host: localhost
+    port: 25
+
+app:
+  auth:
+    spring-security-enabled: true
+  jwt:
+    secret: smoke-test-secret-key-for-jwt-that-must-be-at-least-256-bits-long-1234
+    expiration-ms: 3600000
+    refresh-expiration-ms: 604800000
+    pending-auth-expiration-ms: 300000
+  mail:
+    enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.dtached: INFO
