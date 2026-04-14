@@ -168,18 +168,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, [token, silentRefresh]);
 
+  const handleAuthResponse = (data: any) => {
+    if (data.token) {
+      storage.setToken(data.token);
+      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
+      setToken(data.token);
+    }
+    setUser(parseUser(data as RawAuthResponse));
+  };
+
+  const handleAuthError = (e: unknown, fallbackMsg: string): never => {
+    const err = e as any;
+    if (err.status === 429) {
+      throw new Error(err.data?.message || 'Too many attempts. Please wait and try again.');
+    }
+    throw new Error(err.data?.message || err.message || fallbackMsg);
+  };
+
   const login = async (email: string, password: string) => {
     try {
-      const data = await api.auth.login({ email: email.toLowerCase().trim(), password }) as unknown as RawAuthResponse;
-      storage.setToken(data.token!);
-      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
-      setToken(data.token!);
-      setUser(parseUser(data));
+      const data = await api.auth.login({ email: email.toLowerCase().trim(), password });
+      handleAuthResponse(data);
     } catch (e) {
-      if ((e as any).status === 429) {
-        throw new Error((e as any).data?.message || 'Too many attempts. Please wait and try again.');
-      }
-      throw new Error((e as any).data?.message || 'Invalid email or password');
+      handleAuthError(e, 'Invalid email or password');
     }
   };
 
@@ -191,61 +202,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         firstName: regData.firstName.trim(),
         lastName: regData.lastName.trim(),
       });
-      storage.setToken(data.token);
-      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
-      setToken(data.token);
-      setUser(parseUser(data as RawAuthResponse));
+      handleAuthResponse(data);
     } catch (e) {
-      if ((e as any).status === 429) {
-        throw new Error((e as any).data?.message || 'Too many attempts. Please wait and try again.');
-      }
-      throw new Error((e as any).data?.message || 'Registration failed');
+      handleAuthError(e, 'Registration failed');
     }
   };
 
   const selectRole = async (role: string) => {
     if (!token) throw new Error('Not authenticated');
-
     try {
       const data = await api.auth.selectRole({ role });
-      // Update token with new role
-      if (data.token) {
-        storage.setToken(data.token);
-        setToken(data.token);
-      }
-      setUser(parseUser(data as RawAuthResponse));
+      handleAuthResponse(data);
     } catch (e) {
-      throw new Error((e as any).data?.message || 'Role selection failed');
+      handleAuthError(e, 'Role selection failed');
     }
   };
 
   const forceResetPassword = async (newPassword: string) => {
     if (!token) throw new Error('Not authenticated');
-
     try {
       const data = await api.auth.forceResetPassword({ newPassword });
-      if (data.token) {
-        storage.setToken(data.token);
-        setToken(data.token);
-      }
-      setUser(parseUser(data as RawAuthResponse));
+      handleAuthResponse(data);
     } catch (e) {
-      throw new Error((e as any).data?.message || 'Password reset failed');
+      handleAuthError(e, 'Password reset failed');
     }
   };
 
   const changePassword = async (currentPassword: string, newPassword: string) => {
     if (!token) throw new Error('Not authenticated');
-
     try {
       const data = await api.auth.changePassword({ currentPassword, newPassword });
-      if (data.token) {
-        storage.setToken(data.token);
-        setToken(data.token);
-      }
-      setUser(parseUser(data as RawAuthResponse));
+      handleAuthResponse(data);
     } catch (e) {
-      throw new Error((e as any).data?.message || 'Password change failed');
+      handleAuthError(e, 'Password change failed');
     }
   };
 
