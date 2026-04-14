@@ -11,6 +11,7 @@
  */
 
 import { API_URL } from './api';
+import type { RegistrationView } from '../types';
 
 interface ApiError extends Error {
   status?: number;
@@ -339,8 +340,14 @@ export const api = {
       request('DELETE', `/events/${eventId}`),
     getPackages: (eventId: number) =>
       request('GET', `/events/${eventId}/packages`),
-    getMyRegistrations: () =>
-      request('GET', '/events/my-registrations'),
+    /**
+     * Returns a typed discriminated union. Consumers should narrow on `kind`:
+     *   - 'TEAM': team-owned registration (coach can mutate)
+     *   - 'INDIVIDUAL': player's own registration (player can mutate)
+     *   - 'TEAM_ASSIGNED': read-only slot inside a coach-owned team reg
+     */
+    getMyRegistrations: (): Promise<RegistrationView[]> =>
+      request<RegistrationView[]>('GET', '/events/my-registrations'),
     registerTeam: (eventId: number, body: Record<string, unknown>) =>
       request('POST', `/events/${eventId}/register`, { body }),
     updateTeamRegistration: (eventId: number, body: Record<string, unknown>) =>
