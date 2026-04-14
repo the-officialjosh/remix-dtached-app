@@ -12,13 +12,6 @@ server:
 
 # JWT config
 app:
-  auth:
-    # RFC E Phase 1 feature flag.
-    # true  = Spring Security oauth2 resource server drives bearer-token auth
-    # false = legacy JwtAuthFilter path (emergency rollback)
-    # Flip to false via env var APP_AUTH_SPRING_SECURITY_ENABLED=false on Railway
-    # if Phase 1 smoke tests regress. Delete the flag in Phase 3 cleanup.
-    spring-security-enabled: ${APP_AUTH_SPRING_SECURITY_ENABLED:true}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: 86400000  # 24 hours

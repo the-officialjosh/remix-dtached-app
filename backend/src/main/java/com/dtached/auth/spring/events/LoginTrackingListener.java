@@ -19,9 +19,10 @@ import org.springframework.stereotype.Component;
  *
  * <p>Contract:
  * <ul>
- *   <li>Handles any {@link FacadeAuthenticationToken} (Password / OAuth /
- *       TOTP today; WebAuthn joins after Phase 3). The marker interface
- *       unifies the metadata extraction across credential types.</li>
+ *   <li>Handles any {@link FacadeAuthenticationToken} — Password, OAuth,
+ *       TOTP, and WebAuthn all route through the same
+ *       {@code AuthenticationManager} pipeline and emit success events the
+ *       marker interface unifies.</li>
  *   <li>Skips step-up results ({@code requiresSecondFactor=true}) — the
  *       user hasn't actually finished logging in, the full-session login
  *       event fires after TOTP passes.</li>

@@ -14,9 +14,8 @@ import com.dtached.auth.facade.AuthMethod;
  *   <li>{@link PasswordAuthenticationToken}</li>
  *   <li>{@link OAuthAuthenticationToken}</li>
  *   <li>{@link TotpAuthenticationToken}</li>
+ *   <li>{@link WebAuthnAuthenticationToken}</li>
  * </ul>
- * WebAuthn still runs on the legacy validator-registry branch and does not
- * implement this marker until Phase 3.
  */
 public interface FacadeAuthenticationToken {
 

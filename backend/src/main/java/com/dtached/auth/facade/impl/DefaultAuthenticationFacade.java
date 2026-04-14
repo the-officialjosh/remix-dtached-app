@@ -6,7 +6,6 @@ import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthMethod;
 import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.AuthenticationFacade;
-import com.dtached.auth.facade.CredentialValidator;
 import com.dtached.auth.facade.OAuthCredential;
 import com.dtached.auth.facade.PasswordCredential;
 import com.dtached.auth.facade.TotpStepUpCredential;
@@ -17,14 +16,13 @@ import com.dtached.auth.spring.token.FacadeAuthenticationToken;
 import com.dtached.auth.spring.token.OAuthAuthenticationToken;
 import com.dtached.auth.spring.token.PasswordAuthenticationToken;
 import com.dtached.auth.spring.token.TotpAuthenticationToken;
+import com.dtached.auth.spring.token.WebAuthnAuthenticationToken;
 import com.dtached.dto.AuthResponse;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
-import com.dtached.service.LoginTrackingService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -41,25 +39,30 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.EnumSet;
-import java.util.Map;
 import java.util.Optional;
 
 /**
  * Default implementation of the {@link AuthenticationFacade}.
  *
- * <p>RFC E Phase 2 routing:
+ * <p>RFC E complete: every credential type routes through Spring
+ * Security's {@link AuthenticationManager}:
  * <ul>
- *   <li>{@link PasswordCredential} (flag on), {@link OAuthCredential}, and
- *       {@link TotpStepUpCredential} → routed through Spring Security's
- *       {@link AuthenticationManager} via the matching
- *       {@link FacadeAuthenticationToken} subclass. The {@code ProviderManager}
- *       publishes success/failure events that {@code LoginTrackingListener}
- *       and {@code LockoutEventListener} consume.</li>
- *   <li>{@link PasswordCredential} (flag off) → legacy validator-registry
- *       path for emergency rollback. Lockout is not active on this path.</li>
- *   <li>{@link WebAuthnCredential} → legacy validator-registry path. Phase 3
- *       will migrate WebAuthn through {@code AuthenticationManager}.</li>
+ *   <li>{@link PasswordCredential} → {@link PasswordAuthenticationToken}
+ *       → {@code PasswordAuthenticationProvider}</li>
+ *   <li>{@link OAuthCredential} → {@code OAuthAuthenticationToken}
+ *       → {@code OAuthAuthenticationProvider}</li>
+ *   <li>{@link TotpStepUpCredential} → {@code TotpAuthenticationToken}
+ *       → {@code TotpAuthenticationProvider}</li>
+ *   <li>{@link WebAuthnCredential} → {@code WebAuthnAuthenticationToken}
+ *       → {@code WebAuthnAuthenticationProvider}</li>
  * </ul>
+ *
+ * <p>Lockout counters, login tracking, and failure-side bookkeeping are
+ * driven by event listeners
+ * ({@code LockoutEventListener}, {@code LoginTrackingListener}) on the
+ * {@code AuthenticationSuccessEvent} / {@code AuthenticationFailureBadCredentialsEvent}
+ * fired by {@code ProviderManager}. The facade's only job is to mint JWTs
+ * and assemble the {@link AuthResult} from the authenticated principal.
  *
  * <p>Refresh + logout are unchanged from RFC D.
  */
@@ -70,42 +73,31 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final int LOCKOUT_MINUTES = 15;
 
-    private final Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> registry;
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuthenticationManager authenticationManager;
     private final DtachedJwtEncoder jwtEncoder;
-    private final LoginTrackingService loginTrackingService;
-    private final boolean springSecurityEnabled;
 
     public DefaultAuthenticationFacade(
-            Map<Class<? extends AuthCredential>, CredentialValidator<? extends AuthCredential>> validatorRegistry,
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
             AuthenticationManager authenticationManager,
-            DtachedJwtEncoder jwtEncoder,
-            LoginTrackingService loginTrackingService,
-            @Value("${app.auth.spring-security-enabled:true}") boolean springSecurityEnabled
+            DtachedJwtEncoder jwtEncoder
     ) {
-        this.registry = validatorRegistry;
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
-        this.loginTrackingService = loginTrackingService;
-        this.springSecurityEnabled = springSecurityEnabled;
     }
 
     @Override
     @Transactional
     public AuthResult authenticate(AuthCredential credential) {
         return switch (credential) {
-            case PasswordCredential pc -> springSecurityEnabled
-                    ? authenticateViaManager(
-                            PasswordAuthenticationToken.unauthenticated(
-                                    pc.email(), pc.password(), pc.context()),
-                            pc.email())
-                    : authenticateLegacy(credential);
+            case PasswordCredential pc -> authenticateViaManager(
+                    PasswordAuthenticationToken.unauthenticated(
+                            pc.email(), pc.password(), pc.context()),
+                    pc.email());
             case OAuthCredential oc -> authenticateViaManager(
                     OAuthAuthenticationToken.unauthenticated(
                             oc.provider(), oc.idToken(), oc.context()),
@@ -114,11 +106,12 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                     TotpAuthenticationToken.unauthenticated(
                             tc.pendingAuthToken(), tc.code(), tc.context()),
                     null);
-            case WebAuthnCredential wc -> authenticateLegacy(credential);
+            case WebAuthnCredential wc -> authenticateViaManager(
+                    WebAuthnAuthenticationToken.unauthenticated(
+                            wc.challengeId(), wc.responseJson(), wc.context()),
+                    null);
         };
     }
-
-    // ─────────────────────── Spring Security driven path ───────────────────────
 
     private AuthResult authenticateViaManager(AbstractAuthenticationToken input,
                                               String emailHintForLockout) {
@@ -218,53 +211,6 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         return new AuthResult.LockedOut(retryAfter, attempts);
     }
 
-    // ───────────── Legacy registry branch — WebAuthn + flag-off Password ─────────────
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private AuthResult authenticateLegacy(AuthCredential credential) {
-        CredentialValidator validator = registry.get(credential.getClass());
-        if (validator == null) {
-            log.error("No validator registered for credential class {}", credential.getClass().getName());
-            return new AuthResult.Failed(
-                    AuthFailureReason.AUTH_METHOD_UNAVAILABLE,
-                    reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
-        }
-        CredentialValidator.ValidationOutcome outcome = validator.validate(credential);
-
-        if (outcome instanceof CredentialValidator.ValidationOutcome.Rejected rejected) {
-            return new AuthResult.Failed(rejected.reason(), reasonToMessageKey(rejected.reason()));
-        }
-
-        CredentialValidator.ValidationOutcome.Verified verified =
-                (CredentialValidator.ValidationOutcome.Verified) outcome;
-        User user = verified.user();
-
-        if (verified.requiresSecondFactor()) {
-            String pendingToken = jwtEncoder.issuePendingAuthToken(user.getEmail());
-            Instant expiry = Instant.now().plus(jwtEncoder.getPendingAuthTtl());
-            return new AuthResult.TwoFactorRequired(
-                    pendingToken,
-                    user.getEmail(),
-                    EnumSet.of(TwoFactorMethod.TOTP),
-                    expiry);
-        }
-
-        String accessToken = jwtEncoder.issueAccessToken(user);
-        String refreshTokenStr = issueRefreshToken(user);
-        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
-
-        trackLoginSession(user, credential, verified.method());
-
-        AuthResponse response = buildAuthResponse(user, accessToken, refreshTokenStr);
-        return new AuthResult.Authenticated(
-                user.getId(),
-                accessToken,
-                refreshTokenStr,
-                accessExpiry,
-                verified.method(),
-                response);
-    }
-
     // ───────────────────────── Refresh + logout (unchanged) ─────────────────────────
 
     @Override
@@ -323,14 +269,6 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 .build();
         refreshTokenRepository.save(refreshToken);
         return tokenStr;
-    }
-
-    private void trackLoginSession(User user, AuthCredential credential, AuthMethod method) {
-        try {
-            loginTrackingService.trackFacadeLogin(user, credential.context(), method);
-        } catch (Exception e) {
-            log.error("Failed to track login session for {}", user.getEmail(), e);
-        }
     }
 
     private AuthResponse buildAuthResponse(User user, String accessToken, String refreshToken) {
