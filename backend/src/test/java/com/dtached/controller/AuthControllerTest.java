@@ -1,17 +1,24 @@
 package com.dtached.controller;
 
+import com.dtached.auth.facade.AuthContext;
+import com.dtached.auth.facade.AuthMethod;
+import com.dtached.auth.facade.AuthResult;
+import com.dtached.auth.facade.AuthResultHttpMapper;
+import com.dtached.auth.facade.AuthenticationFacade;
+import com.dtached.auth.facade.OAuthCredential;
+import com.dtached.auth.facade.PasswordCredential;
+import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.LoginRequest;
 import com.dtached.dto.RegisterRequest;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.AuthService;
 import com.dtached.service.LoginTrackingService;
-import com.dtached.service.OAuthService;
-import com.dtached.service.TotpService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,8 +27,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -37,15 +44,34 @@ class AuthControllerTest {
             new UsernamePasswordAuthenticationToken("test@test.com", null, List.of());
 
     @Mock private AuthService authService;
-    @Mock private TotpService totpService;
-    @Mock private OAuthService oAuthService;
+    @Mock private AuthenticationFacade authenticationFacade;
     @Mock private LoginTrackingService loginTrackingService;
     @Mock private UserRepository userRepository;
     @InjectMocks private AuthController authController;
 
+    // Use the real mapper — it's a simple sealed-switch translator, no injected state.
+    private final AuthResultHttpMapper responseMapper = new AuthResultHttpMapper();
+
     @BeforeEach
     void setUp() {
+        // @InjectMocks cannot pick a concrete instance; inject via the constructor-style setter.
+        java.lang.reflect.Field mapperField;
+        try {
+            mapperField = AuthController.class.getDeclaredField("responseMapper");
+            mapperField.setAccessible(true);
+            mapperField.set(authController, responseMapper);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
         mockMvc = MockMvcBuilders.standaloneSetup(authController).build();
+    }
+
+    private AuthResult.Authenticated authenticated(String token) {
+        AuthResponse response = AuthResponse.builder()
+                .token(token).email("test@test.com").role("PLAYER").build();
+        return new AuthResult.Authenticated(
+                1L, token, "refresh", Instant.now().plusSeconds(3600),
+                AuthMethod.PASSWORD, response);
     }
 
     @Test
@@ -69,21 +95,66 @@ class AuthControllerTest {
     }
 
     @Test
-    void login_shouldReturn200WithToken() throws Exception {
+    void login_shouldDelegateToFacade() throws Exception {
         LoginRequest req = new LoginRequest();
         req.setEmail("test@test.com");
         req.setPassword("password123");
 
-        AuthResponse response = AuthResponse.builder()
-                .token("jwt-token").email("test@test.com").role("PLAYER").build();
-        when(authService.login(any(LoginRequest.class))).thenReturn(response);
-        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.empty());
+        when(authenticationFacade.authenticate(any())).thenReturn(authenticated("jwt-token"));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("jwt-token"));
+
+        ArgumentCaptor<PasswordCredential> captor = ArgumentCaptor.forClass(PasswordCredential.class);
+        verify(authenticationFacade).authenticate(captor.capture());
+        PasswordCredential sent = captor.getValue();
+        assert sent.email().equals("test@test.com");
+        assert sent.password().equals("password123");
+        assert sent.context() != null;
+    }
+
+    @Test
+    void authenticate2fa_shouldDelegateToFacadeWithPendingAuthToken() throws Exception {
+        when(authenticationFacade.authenticate(any())).thenReturn(authenticated("jwt-2fa"));
+
+        mockMvc.perform(post("/api/auth/2fa/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pendingAuthToken\":\"pending-tok\",\"code\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt-2fa"));
+
+        ArgumentCaptor<TotpStepUpCredential> captor = ArgumentCaptor.forClass(TotpStepUpCredential.class);
+        verify(authenticationFacade).authenticate(captor.capture());
+        assert captor.getValue().pendingAuthToken().equals("pending-tok");
+        assert captor.getValue().code().equals("123456");
+    }
+
+    @Test
+    void googleLogin_shouldDelegateToFacade() throws Exception {
+        when(authenticationFacade.authenticate(any())).thenReturn(authenticated("jwt-google"));
+
+        mockMvc.perform(post("/api/auth/oauth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"g-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt-google"));
+
+        ArgumentCaptor<OAuthCredential> captor = ArgumentCaptor.forClass(OAuthCredential.class);
+        verify(authenticationFacade).authenticate(captor.capture());
+        assert captor.getValue().idToken().equals("g-token");
+    }
+
+    @Test
+    void googleLogin_shouldReturn400WhenMissingToken() throws Exception {
+        mockMvc.perform(post("/api/auth/oauth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authenticationFacade);
     }
 
     @Test
@@ -109,9 +180,9 @@ class AuthControllerTest {
     }
 
     @Test
-    void refreshToken_shouldReturn200() throws Exception {
-        AuthResponse response = AuthResponse.builder().token("new-jwt").build();
-        when(authService.refreshAccessToken("old-refresh")).thenReturn(response);
+    void refreshToken_shouldDelegateToFacade() throws Exception {
+        when(authenticationFacade.refresh(eq("old-refresh"), any(AuthContext.class)))
+                .thenReturn(authenticated("new-jwt"));
 
         mockMvc.perform(post("/api/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -126,6 +197,18 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"\"}"))
                 .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authenticationFacade);
+    }
+
+    @Test
+    void logout_shouldDelegateToFacade() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"rt\"}"))
+                .andExpect(status().isOk());
+
+        verify(authenticationFacade).logout(eq("rt"), any(AuthContext.class));
     }
 
     @Test
