@@ -162,6 +162,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'schedule.preview': { fr: 'Aperçu de l\'horaire', en: 'Schedule Preview' },
   'schedule.sample': { fr: 'Exemple', en: 'Sample' },
   'schedule.day_one': { fr: 'Jour 1 — Samedi', en: 'Day 1 — Saturday' },
+  'schedule.day_two': { fr: 'Jour 2 — Dimanche', en: 'Day 2 — Sunday' },
   'schedule.games_label': { fr: 'matchs', en: 'games' },
 
   // --- Leaderboard Empty State ---
@@ -313,6 +314,7 @@ export const translations: Record<string, { fr: string; en: string }> = {
   'common.details': { fr: 'Détails', en: 'Details' },
   'common.close': { fr: 'Fermer', en: 'Close' },
   'common.verify': { fr: 'Vérifier', en: 'Verify' },
+  'common.retry': { fr: 'Réessayer', en: 'Retry' },
   'common.events': { fr: 'Événements', en: 'Events' },
   'common.payments': { fr: 'Paiements', en: 'Payments' },
 
