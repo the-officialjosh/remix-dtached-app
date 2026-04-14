@@ -234,6 +234,25 @@ class DefaultAuthenticationFacadeTest {
     }
 
     @Test
+    @DisplayName("Flag off: requires2fa=true → TwoFactorRequired, no access token minted")
+    void flagOffPasswordRequires2faIssuesPendingAuth() {
+        DefaultAuthenticationFacade legacyFacade = new DefaultAuthenticationFacade(
+                registry, userRepository, refreshTokenRepository,
+                authenticationManager, jwtEncoder, loginTrackingService, false);
+        doReturn(new CredentialValidator.ValidationOutcome.Verified(user, AuthMethod.PASSWORD, true))
+                .when(passwordValidator).validate(any());
+
+        AuthResult result = legacyFacade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        var twoFactor = assertInstanceOf(AuthResult.TwoFactorRequired.class, result);
+        assertEquals("pending-token", twoFactor.pendingAuthToken());
+        assertTrue(twoFactor.availableMethods().contains(TwoFactorMethod.TOTP));
+        verify(jwtEncoder, never()).issueAccessToken(any());
+        verify(authenticationManager, never()).authenticate(any());
+    }
+
+    @Test
     @DisplayName("Flag off: validator Rejected → Failed, AuthenticationManager still skipped")
     void flagOffPasswordRejectedMapsToFailed() {
         DefaultAuthenticationFacade legacyFacade = new DefaultAuthenticationFacade(

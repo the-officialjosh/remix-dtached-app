@@ -97,14 +97,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     @Transactional
     public AuthResult authenticate(AuthCredential credential) {
         if (credential instanceof PasswordCredential pc) {
-            // Flag gate: springSecurityEnabled=false routes passwords through the
-            // same legacy registry path as the other credential types, mirroring
-            // SecurityConfig's filter-chain toggle. Closes the rollback gap where
-            // a bug in Phase 1's PasswordAuthenticationProvider or
-            // DtachedJwtEncoder could still be reached even with the flag off.
-            return springSecurityEnabled
-                    ? authenticatePassword(pc)
-                    : authenticateLegacy(credential);
+            return springSecurityEnabled ? authenticatePassword(pc) : authenticateLegacy(credential);
         }
         return authenticateLegacy(credential);
     }
