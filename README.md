@@ -360,19 +360,19 @@ wc -l frontend/src/lib/apiService.ts                      # API endpoints
 
 ---
 
-## Documentation Index
+## Documentation
+
+**In repo** (code-dependent):
 
 | Document | What's Inside |
 |----------|---------------|
-| [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Full REST API endpoint catalog |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Production release notes |
 | [`docs/DESIGN_TOKENS.md`](docs/DESIGN_TOKENS.md) | Visual design system reference |
-| [`docs/FLOW_AUDIT.md`](docs/FLOW_AUDIT.md) | Web-to-Expo sharing matrix |
-| [`docs/HARDENING_AUDIT_v1.1.0.md`](docs/HARDENING_AUDIT_v1.1.0.md) | Security audit findings |
-| [`docs/MULTI_TEAM_ARCHITECTURE.md`](docs/MULTI_TEAM_ARCHITECTURE.md) | Multi-team coach architecture |
-| [`docs/SECURITY_ROADMAP.md`](docs/SECURITY_ROADMAP.md) | Security improvement plan |
-| [`docs/WORK_LOG.md`](docs/WORK_LOG.md) | Development work log |
 | [`AGENTS.md`](AGENTS.md) | AI agent integration guidelines |
+
+**In Confluence** ([dtached.atlassian.net/wiki](https://dtached.atlassian.net/wiki/spaces/SD)):
+
+API Reference, Security Roadmap, Hardening Audit, Multi-Team Architecture, Flow Audit, Work Log, Component Docs
 
 ---
 
