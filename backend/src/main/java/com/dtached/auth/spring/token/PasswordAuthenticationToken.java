@@ -24,7 +24,8 @@ import java.util.Collection;
  *       carries the {@code User} principal plus step-up hint.</li>
  * </ul>
  */
-public class PasswordAuthenticationToken extends UsernamePasswordAuthenticationToken {
+public class PasswordAuthenticationToken extends UsernamePasswordAuthenticationToken
+        implements FacadeAuthenticationToken {
 
     private final transient AuthContext authContext;
     private final transient AuthMethod authMethod;

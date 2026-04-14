@@ -11,8 +11,12 @@ import com.dtached.auth.facade.OAuthCredential;
 import com.dtached.auth.facade.PasswordCredential;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
+import com.dtached.auth.facade.WebAuthnCredential;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
+import com.dtached.auth.spring.token.FacadeAuthenticationToken;
+import com.dtached.auth.spring.token.OAuthAuthenticationToken;
 import com.dtached.auth.spring.token.PasswordAuthenticationToken;
+import com.dtached.auth.spring.token.TotpAuthenticationToken;
 import com.dtached.dto.AuthResponse;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
@@ -21,6 +25,7 @@ import com.dtached.repository.UserRepository;
 import com.dtached.service.LoginTrackingService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -42,20 +47,18 @@ import java.util.Optional;
 /**
  * Default implementation of the {@link AuthenticationFacade}.
  *
- * <p>RFC E Phase 1 hybrid mode:
+ * <p>RFC E Phase 2 routing:
  * <ul>
- *   <li>{@link PasswordCredential} (with {@code app.auth.spring-security-enabled=true},
- *       the default) → routed through Spring Security's
- *       {@link AuthenticationManager} via {@link PasswordAuthenticationToken}.
- *       Lockout counters / login tracking are driven by event listeners
- *       ({@code LockoutEventListener}, {@code LoginTrackingListener}).</li>
- *   <li>{@link PasswordCredential} (with {@code app.auth.spring-security-enabled=false})
- *       → falls through to the legacy registry path ({@code PasswordValidator}).
- *       Lockout is temporarily unavailable in this mode; the flag is intended
- *       as emergency rollback only (pair with
- *       {@code SecurityConfig}'s filter-chain gate on the same flag).</li>
- *   <li>OAuth / WebAuthn / TOTP → still dispatched through the legacy
- *       {@code validatorRegistry} path. Phase 2/3 will migrate these.</li>
+ *   <li>{@link PasswordCredential} (flag on), {@link OAuthCredential}, and
+ *       {@link TotpStepUpCredential} → routed through Spring Security's
+ *       {@link AuthenticationManager} via the matching
+ *       {@link FacadeAuthenticationToken} subclass. The {@code ProviderManager}
+ *       publishes success/failure events that {@code LoginTrackingListener}
+ *       and {@code LockoutEventListener} consume.</li>
+ *   <li>{@link PasswordCredential} (flag off) → legacy validator-registry
+ *       path for emergency rollback. Lockout is not active on this path.</li>
+ *   <li>{@link WebAuthnCredential} → legacy validator-registry path. Phase 3
+ *       will migrate WebAuthn through {@code AuthenticationManager}.</li>
  * </ul>
  *
  * <p>Refresh + logout are unchanged from RFC D.
@@ -96,23 +99,34 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     @Override
     @Transactional
     public AuthResult authenticate(AuthCredential credential) {
-        if (credential instanceof PasswordCredential pc) {
-            return springSecurityEnabled ? authenticatePassword(pc) : authenticateLegacy(credential);
-        }
-        return authenticateLegacy(credential);
+        return switch (credential) {
+            case PasswordCredential pc -> springSecurityEnabled
+                    ? authenticateViaManager(
+                            PasswordAuthenticationToken.unauthenticated(
+                                    pc.email(), pc.password(), pc.context()),
+                            pc.email())
+                    : authenticateLegacy(credential);
+            case OAuthCredential oc -> authenticateViaManager(
+                    OAuthAuthenticationToken.unauthenticated(
+                            oc.provider(), oc.idToken(), oc.context()),
+                    null);
+            case TotpStepUpCredential tc -> authenticateViaManager(
+                    TotpAuthenticationToken.unauthenticated(
+                            tc.pendingAuthToken(), tc.code(), tc.context()),
+                    null);
+            case WebAuthnCredential wc -> authenticateLegacy(credential);
+        };
     }
 
-    // ───────────────────────── Phase 1 password branch ─────────────────────────
+    // ─────────────────────── Spring Security driven path ───────────────────────
 
-    private AuthResult authenticatePassword(PasswordCredential credential) {
-        PasswordAuthenticationToken input = PasswordAuthenticationToken.unauthenticated(
-                credential.email(), credential.password(), credential.context());
-
+    private AuthResult authenticateViaManager(AbstractAuthenticationToken input,
+                                              String emailHintForLockout) {
         Authentication authed;
         try {
             authed = authenticationManager.authenticate(input);
         } catch (LockedException e) {
-            return mapLockedException(e, credential.email());
+            return mapLockedException(e, emailHintForLockout);
         } catch (DisabledException e) {
             return new AuthResult.Failed(
                     AuthFailureReason.ACCOUNT_DEACTIVATED,
@@ -122,27 +136,30 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                     AuthFailureReason.INVALID_CREDENTIALS,
                     reasonToMessageKey(AuthFailureReason.INVALID_CREDENTIALS));
         } catch (AuthenticationException e) {
-            log.warn("Unexpected AuthenticationException during password login: {}", e.getMessage());
+            log.warn("Unexpected AuthenticationException: {}", e.getMessage());
             return new AuthResult.Failed(
                     AuthFailureReason.INVALID_CREDENTIALS,
                     reasonToMessageKey(AuthFailureReason.INVALID_CREDENTIALS));
         }
 
-        // Contract: PasswordAuthenticationProvider returns a PasswordAuthenticationToken
-        // whose principal is a User and which carries the requires-2fa hint.
-        if (!(authed instanceof PasswordAuthenticationToken passwordToken)
-                || !(passwordToken.getPrincipal() instanceof User user)) {
-            log.error("AuthenticationManager returned unexpected token: {}",
-                    authed != null ? authed.getClass() : "null");
+        if (!(authed.getPrincipal() instanceof User user)) {
+            log.error("AuthenticationManager returned unexpected principal type: {}",
+                    authed.getPrincipal() != null ? authed.getPrincipal().getClass() : "null");
             return new AuthResult.Failed(
                     AuthFailureReason.AUTH_METHOD_UNAVAILABLE,
                     reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
         }
 
-        AuthMethod method = passwordToken.getAuthMethod() != null
-                ? passwordToken.getAuthMethod() : AuthMethod.PASSWORD;
+        AuthMethod method = AuthMethod.PASSWORD;
+        boolean requires2fa = false;
+        if (authed instanceof FacadeAuthenticationToken facadeToken) {
+            if (facadeToken.getAuthMethod() != null) {
+                method = facadeToken.getAuthMethod();
+            }
+            requires2fa = facadeToken.isRequiresSecondFactor();
+        }
 
-        if (passwordToken.isRequiresSecondFactor()) {
+        if (requires2fa) {
             String pendingToken = jwtEncoder.issuePendingAuthToken(user.getEmail());
             Instant expiry = Instant.now().plus(jwtEncoder.getPendingAuthTtl());
             return new AuthResult.TwoFactorRequired(
@@ -193,13 +210,10 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         return new AuthResult.LockedOut(retryAfter, attempts);
     }
 
-    // ──────────────── Legacy registry branch (OAuth / WebAuthn / TOTP) ────────────────
+    // ───────────── Legacy registry branch — WebAuthn + flag-off Password ─────────────
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private AuthResult authenticateLegacy(AuthCredential credential) {
-        // Lockout is password-specific — non-password flows have their own
-        // anti-abuse properties. The password branch above is Spring-Security-driven;
-        // these legacy branches remain registry-driven until Phase 2/3.
         CredentialValidator validator = registry.get(credential.getClass());
         if (validator == null) {
             log.error("No validator registered for credential class {}", credential.getClass().getName());
@@ -348,16 +362,5 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             case AUTH_METHOD_UNAVAILABLE -> "auth.unavailable";
             case MALFORMED_REQUEST -> "auth.malformed";
         };
-    }
-
-    // Suppress unused-private warnings for records imported only for sealed exhaustiveness.
-    @SuppressWarnings("unused")
-    private static void _exhaustivenessHint(AuthCredential c) {
-        switch (c) {
-            case PasswordCredential __ -> {}
-            case OAuthCredential __ -> {}
-            case com.dtached.auth.facade.WebAuthnCredential __ -> {}
-            case TotpStepUpCredential __ -> {}
-        }
     }
 }

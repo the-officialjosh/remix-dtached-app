@@ -7,16 +7,20 @@ import com.dtached.auth.facade.CredentialValidator;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.model.User;
 import com.dtached.repository.UserRepository;
-import com.dtached.security.JwtService;
 import com.dtached.service.EncryptionService;
-import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,16 +30,19 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class TotpValidatorTest {
 
-    @Mock private JwtService jwtService;
+    @Mock private JwtDecoder pendingAuthJwtDecoder;
     @Mock private UserRepository userRepository;
     @Mock private EncryptionService encryptionService;
     @Mock private TotpCodeVerifier totpCodeVerifier;
-    @InjectMocks private TotpValidator validator;
 
+    private TotpValidator validator;
     private User user;
 
     @BeforeEach
     void setUp() {
+        validator = new TotpValidator(
+                pendingAuthJwtDecoder, userRepository, encryptionService, totpCodeVerifier);
+
         user = User.builder()
                 .id(1L)
                 .email("p@test.com")
@@ -56,7 +63,7 @@ class TotpValidatorTest {
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.MALFORMED_REQUEST, rejected.reason());
-        verifyNoInteractions(jwtService, userRepository, totpCodeVerifier);
+        verifyNoInteractions(pendingAuthJwtDecoder, userRepository, totpCodeVerifier);
     }
 
     @Test
@@ -68,14 +75,16 @@ class TotpValidatorTest {
     }
 
     /**
-     * CRITICAL SECURITY TEST — a regular access token replayed into the
-     * 2FA endpoint must be rejected because JwtService throws on mismatched
-     * purpose claim.
+     * CRITICAL SECURITY TEST — an access token replayed into the 2FA endpoint
+     * must be rejected. The {@code pendingAuthJwtDecoder} bean is wired with
+     * {@link com.dtached.auth.spring.jwt.PendingAuthPurposeValidator}, which
+     * throws {@link BadJwtException} for any non-pending-auth token.
      */
     @Test
+    @DisplayName("Access token with purpose=access is rejected at decode — 2FA bypass prevented")
     void validate_rejectsAccessTokenAsPendingAuthToken() {
-        when(jwtService.validatePendingAuthTokenAndExtractEmail("access-token"))
-                .thenThrow(new JwtException("Token is not a pending-auth token (purpose=access)"));
+        when(pendingAuthJwtDecoder.decode("access-token"))
+                .thenThrow(new BadJwtException("JWT purpose claim 'access' is not a pending-auth token"));
 
         var outcome = validator.validate(
                 new TotpStepUpCredential("access-token", "123456", AuthContext.empty()));
@@ -87,8 +96,8 @@ class TotpValidatorTest {
 
     @Test
     void validate_rejectsExpiredPendingAuthToken() {
-        when(jwtService.validatePendingAuthTokenAndExtractEmail("tok"))
-                .thenThrow(new JwtException("expired"));
+        when(pendingAuthJwtDecoder.decode("tok"))
+                .thenThrow(new BadJwtException("expired"));
 
         var outcome = validator.validate(new TotpStepUpCredential("tok", "123456", AuthContext.empty()));
 
@@ -98,7 +107,7 @@ class TotpValidatorTest {
 
     @Test
     void validate_returnsUnknownPrincipal_whenUserNotFound() {
-        when(jwtService.validatePendingAuthTokenAndExtractEmail("tok")).thenReturn("missing@test.com");
+        when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("missing@test.com"));
         when(userRepository.findByEmail("missing@test.com")).thenReturn(Optional.empty());
 
         var outcome = validator.validate(new TotpStepUpCredential("tok", "123456", AuthContext.empty()));
@@ -110,7 +119,7 @@ class TotpValidatorTest {
     @Test
     void validate_returnsDeactivated_whenUserInactive() {
         user.setIsActive(false);
-        when(jwtService.validatePendingAuthTokenAndExtractEmail("tok")).thenReturn("p@test.com");
+        when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("p@test.com"));
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
 
         var outcome = validator.validate(new TotpStepUpCredential("tok", "123456", AuthContext.empty()));
@@ -122,7 +131,7 @@ class TotpValidatorTest {
     @Test
     void validate_returnsInvalidPendingAuthToken_when2faDisabled() {
         user.setTwoFactorEnabled(false);
-        when(jwtService.validatePendingAuthTokenAndExtractEmail("tok")).thenReturn("p@test.com");
+        when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("p@test.com"));
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
 
         var outcome = validator.validate(new TotpStepUpCredential("tok", "123456", AuthContext.empty()));
@@ -133,7 +142,7 @@ class TotpValidatorTest {
 
     @Test
     void validate_returnsInvalidTotpCode_whenCodeWrong() {
-        when(jwtService.validatePendingAuthTokenAndExtractEmail("tok")).thenReturn("p@test.com");
+        when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("p@test.com"));
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
         when(encryptionService.decrypt("encrypted-secret")).thenReturn("plaintext-secret");
         when(totpCodeVerifier.isValid("plaintext-secret", "000000")).thenReturn(false);
@@ -146,7 +155,7 @@ class TotpValidatorTest {
 
     @Test
     void validate_returnsInvalidTotpCode_whenDecryptionFails() {
-        when(jwtService.validatePendingAuthTokenAndExtractEmail("tok")).thenReturn("p@test.com");
+        when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("p@test.com"));
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
         when(encryptionService.decrypt(any())).thenThrow(new RuntimeException("decrypt failed"));
 
@@ -158,7 +167,7 @@ class TotpValidatorTest {
 
     @Test
     void validate_returnsVerified_forCorrectPendingAuthAndCode() {
-        when(jwtService.validatePendingAuthTokenAndExtractEmail("tok")).thenReturn("p@test.com");
+        when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("p@test.com"));
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
         when(encryptionService.decrypt("encrypted-secret")).thenReturn("plaintext-secret");
         when(totpCodeVerifier.isValid("plaintext-secret", "123456")).thenReturn(true);
@@ -169,5 +178,16 @@ class TotpValidatorTest {
         assertEquals(AuthMethod.TOTP, verified.method());
         assertEquals(user, verified.user());
         assertFalse(verified.requiresSecondFactor());
+    }
+
+    private static Jwt jwtWithSubject(String subject) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("sub", subject);
+        claims.put("purpose", "pending_auth");
+        return new Jwt("token-value",
+                Instant.now(),
+                Instant.now().plusSeconds(300),
+                Map.of("alg", "HS256"),
+                claims);
     }
 }
