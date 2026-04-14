@@ -1,5 +1,10 @@
 package com.dtached.controller;
 
+import com.dtached.auth.facade.AuthContext;
+import com.dtached.auth.facade.AuthResultHttpMapper;
+import com.dtached.auth.facade.AuthenticationFacade;
+import com.dtached.auth.facade.WebAuthnCredential;
+import com.dtached.dto.AuthResponse;
 import com.dtached.service.WebAuthnService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +20,8 @@ import java.util.Map;
 public class WebAuthnController {
 
     private final WebAuthnService webAuthnService;
+    private final AuthenticationFacade authenticationFacade;
+    private final AuthResultHttpMapper responseMapper;
 
     // ── Registration (authenticated user adds a passkey) ──
 
@@ -39,11 +46,28 @@ public class WebAuthnController {
         return ResponseEntity.ok(webAuthnService.beginAuthentication());
     }
 
+    /**
+     * Passkey login finish — delegates to the AuthenticationFacade so the
+     * refresh token, lockout bookkeeping, and login-session tracking
+     * pipeline are identical to password/OAuth logins.
+     */
     @PostMapping("/login/finish")
-    public ResponseEntity<Map<String, Object>> finishAuthentication(
-            @RequestBody Map<String, Object> assertion
+    public ResponseEntity<AuthResponse> finishAuthentication(
+            @RequestBody Map<String, Object> assertion,
+            jakarta.servlet.http.HttpServletRequest httpRequest
     ) {
-        return ResponseEntity.ok(webAuthnService.finishAuthentication(assertion));
+        String credentialId = (String) assertion.get("id");
+        String challenge = (String) assertion.get("challenge");
+        Long signCount = null;
+        Object signCountObj = assertion.get("signCount");
+        if (signCountObj instanceof Number n) {
+            signCount = n.longValue();
+        }
+
+        return responseMapper.toResponseAcceptedForStepUp(
+                authenticationFacade.authenticate(new WebAuthnCredential(
+                        credentialId, challenge, signCount,
+                        AuthContext.fromHttp(httpRequest))));
     }
 
     // ── Management (authenticated user manages passkeys) ──

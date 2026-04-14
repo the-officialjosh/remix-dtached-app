@@ -22,6 +22,7 @@ public class AuthResponse {
     private boolean notifyEventEligibility;
     private boolean notifyRosterLocks;
     private boolean requires2fa;       // true if login needs TOTP code before issuing JWT
+    private String pendingAuthToken;   // short-lived purpose=pending_auth JWT for step-up 2FA
     private boolean twoFactorEnabled;  // whether user has 2FA set up
     private String refreshToken;       // refresh token for silent JWT renewal
     private String accountType;        // PLAYER or COACH — null if not yet chosen

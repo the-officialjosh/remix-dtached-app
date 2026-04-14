@@ -1,7 +1,6 @@
 package com.dtached.service;
 
 import com.dtached.dto.AuthResponse;
-import com.dtached.dto.LoginRequest;
 import com.dtached.dto.RegisterRequest;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
@@ -22,6 +21,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Covers the user-lifecycle methods AuthService still owns after the
+ * RFC-D facade migration. Login/OAuth/2FA/refresh/logout assertions moved
+ * to {@code DefaultAuthenticationFacadeTest} and the per-validator tests.
+ */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
@@ -91,62 +95,6 @@ class AuthServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> authService.register(request));
         verify(userRepository, never()).save(any());
-    }
-
-    // ─── Login ───
-
-    @Test
-    void login_shouldReturnTokenForValidCredentials() {
-        LoginRequest request = new LoginRequest();
-        request.setEmail("player@test.com");
-        request.setPassword("correct-password");
-
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
-        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
-        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"), anyInt())).thenReturn("jwt-token");
-
-        AuthResponse response = authService.login(request);
-
-        assertNotNull(response);
-        assertEquals("jwt-token", response.getToken());
-        assertEquals("PLAYER", response.getRole());
-    }
-
-    @Test
-    void login_shouldRejectInvalidPassword() {
-        LoginRequest request = new LoginRequest();
-        request.setEmail("player@test.com");
-        request.setPassword("wrong-password");
-
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
-        when(passwordEncoder.matches("wrong-password", "hashed-password")).thenReturn(false);
-
-        assertThrows(BadCredentialsException.class, () -> authService.login(request));
-    }
-
-    @Test
-    void login_shouldRejectNonExistentUser() {
-        LoginRequest request = new LoginRequest();
-        request.setEmail("nobody@test.com");
-        request.setPassword("any");
-
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
-
-        assertThrows(BadCredentialsException.class, () -> authService.login(request));
-    }
-
-    @Test
-    void login_shouldRejectDeactivatedAccount() {
-        testUser.setIsActive(false);
-
-        LoginRequest request = new LoginRequest();
-        request.setEmail("player@test.com");
-        request.setPassword("correct-password");
-
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
-        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
-
-        assertThrows(BadCredentialsException.class, () -> authService.login(request));
     }
 
     // ─── Password Change ───
@@ -225,76 +173,7 @@ class AuthServiceTest {
                 () -> authService.selectRole("player@test.com", "PLAYER"));
     }
 
-    // ─── 2FA Login Flow ───
-
-    @Test
-    void login_shouldReturnRequires2faWhenEnabled() {
-        testUser.setTwoFactorEnabled(true);
-
-        LoginRequest request = new LoginRequest();
-        request.setEmail("player@test.com");
-        request.setPassword("correct-password");
-
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
-        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
-
-        AuthResponse response = authService.login(request);
-
-        assertNotNull(response);
-        assertTrue(response.isRequires2fa());
-        assertNull(response.getToken()); // No JWT issued yet
-        assertEquals("player@test.com", response.getEmail());
-    }
-
-    @Test
-    void login_shouldNotRequire2faWhenDisabled() {
-        testUser.setTwoFactorEnabled(false);
-
-        LoginRequest request = new LoginRequest();
-        request.setEmail("player@test.com");
-        request.setPassword("correct-password");
-
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
-        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
-        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"), anyInt())).thenReturn("jwt-token");
-
-        AuthResponse response = authService.login(request);
-
-        assertNotNull(response);
-        assertFalse(response.isRequires2fa());
-        assertEquals("jwt-token", response.getToken());
-    }
-
-    @Test
-    void verify2faLogin_shouldIssueTokenForUser() {
-        testUser.setTwoFactorEnabled(true);
-
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
-        when(jwtService.generateToken(eq("player@test.com"), eq("PLAYER"), anyInt())).thenReturn("2fa-jwt");
-
-        AuthResponse response = authService.verify2faLogin("player@test.com", "123456");
-
-        assertNotNull(response);
-        assertEquals("2fa-jwt", response.getToken());
-        assertEquals("player@test.com", response.getEmail());
-    }
-
-    @Test
-    void verify2faLogin_shouldThrowWhen2faNotEnabled() {
-        testUser.setTwoFactorEnabled(false);
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
-
-        assertThrows(IllegalStateException.class,
-                () -> authService.verify2faLogin("player@test.com", "123456"));
-    }
-
-    @Test
-    void verify2faLogin_shouldThrowForNonExistentUser() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
-
-        assertThrows(BadCredentialsException.class,
-                () -> authService.verify2faLogin("nobody@test.com", "123456"));
-    }
+    // ─── Force reset / reset-password flows ───
 
     @Test
     void forceResetPassword_shouldInvalidateExistingSessions() {

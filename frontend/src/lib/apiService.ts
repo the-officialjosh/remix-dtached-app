@@ -717,7 +717,7 @@ export const api = {
       request<{ success: boolean }>('DELETE', '/auth/2fa'),
     status: () =>
       request<{ enabled: boolean }>('GET', '/auth/2fa/status'),
-    authenticate: (body: { email: string; code: string }) =>
+    authenticate: (body: { pendingAuthToken: string; code: string }) =>
       request('POST', '/auth/2fa/authenticate', { body, noAuth: true }),
   },
 

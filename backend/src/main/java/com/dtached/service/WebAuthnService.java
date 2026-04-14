@@ -1,23 +1,31 @@
 package com.dtached.service;
 
+import com.dtached.auth.facade.validator.WebAuthnChallengeStore;
 import com.dtached.model.User;
 import com.dtached.model.UserCredential;
 import com.dtached.repository.UserCredentialRepository;
 import com.dtached.repository.UserRepository;
-import com.dtached.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
-import java.security.SecureRandom;
-import java.util.*;
-import java.util.concurrent.TimeUnit;
-
+/**
+ * Owns the non-login WebAuthn flows: registration begin/finish, list, delete,
+ * and the authentication challenge issuer. Login {@code finish} is handled by
+ * the {@link com.dtached.auth.facade.AuthenticationFacade} via
+ * {@link com.dtached.auth.facade.validator.WebAuthnValidator}.
+ *
+ * <p>The challenge store is now a standalone {@link WebAuthnChallengeStore}
+ * bean so both this service and the validator share eviction/TTL policy.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -25,7 +33,7 @@ public class WebAuthnService {
 
     private final UserCredentialRepository credentialRepository;
     private final UserRepository userRepository;
-    private final JwtService jwtService;
+    private final WebAuthnChallengeStore challengeStore;
 
     @Value("${app.webauthn.rp-id:localhost}")
     private String rpId;
@@ -36,12 +44,6 @@ public class WebAuthnService {
     @Value("${app.webauthn.origin:http://localhost:5173}")
     private String origin;
 
-    // Challenge store with automatic TTL eviction (5 min) — prevents memory leaks
-    private final Cache<String, ChallengeData> pendingChallenges = Caffeine.newBuilder()
-            .expireAfterWrite(5, TimeUnit.MINUTES)
-            .maximumSize(10_000)
-            .build();
-
     /**
      * Begin passkey registration — return options for navigator.credentials.create()
      */
@@ -49,14 +51,9 @@ public class WebAuthnService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        byte[] challenge = new byte[32];
-        new SecureRandom().nextBytes(challenge);
-        String challengeB64 = Base64.getUrlEncoder().withoutPadding().encodeToString(challenge);
+        String challengeB64 = challengeStore.newChallenge();
+        challengeStore.storeRegistrationChallenge(email, challengeB64, user.getId());
 
-        // Store challenge for verification
-        pendingChallenges.put(email + ":register", new ChallengeData(challengeB64, user.getId()));
-
-        // Get existing credentials to exclude
         List<Map<String, Object>> excludeCredentials = credentialRepository.findByUserId(user.getId()).stream()
                 .map(c -> Map.<String, Object>of(
                         "type", "public-key",
@@ -96,8 +93,9 @@ public class WebAuthnService {
      */
     @Transactional
     public boolean finishRegistration(String email, Map<String, Object> credential) {
-        ChallengeData challengeData = pendingChallenges.asMap().remove(email + ":register");
-        if (challengeData == null) {
+        Optional<WebAuthnChallengeStore.ChallengeData> challengeData =
+                challengeStore.consumeRegistrationChallenge(email);
+        if (challengeData.isEmpty()) {
             throw new RuntimeException("No pending registration challenge");
         }
 
@@ -110,7 +108,7 @@ public class WebAuthnService {
         }
 
         UserCredential cred = UserCredential.builder()
-                .userId(challengeData.userId)
+                .userId(challengeData.get().userId())
                 .credentialId(credentialId)
                 .publicKey(publicKey)
                 .signCount(0L)
@@ -118,76 +116,29 @@ public class WebAuthnService {
                 .build();
 
         credentialRepository.save(cred);
-        log.info("Passkey registered for user #{}: {}", challengeData.userId, displayName);
+        log.info("Passkey registered for user #{}: {}", challengeData.get().userId(), displayName);
         return true;
     }
 
     /**
      * Begin passkey authentication — return options for navigator.credentials.get()
+     *
+     * <p>Login {@code finish} is handled by the facade via WebAuthnCredential
+     * — this endpoint only issues the challenge that the validator later
+     * consumes.
      */
     public Map<String, Object> beginAuthentication() {
-        byte[] challenge = new byte[32];
-        new SecureRandom().nextBytes(challenge);
-        String challengeB64 = Base64.getUrlEncoder().withoutPadding().encodeToString(challenge);
-
-        pendingChallenges.put("auth:" + challengeB64, new ChallengeData(challengeB64, null));
+        String challengeB64 = challengeStore.newChallenge();
+        challengeStore.storeAuthenticationChallenge(challengeB64);
 
         Map<String, Object> options = new LinkedHashMap<>();
         options.put("challenge", challengeB64);
         options.put("rpId", rpId);
         options.put("timeout", 60000);
         options.put("userVerification", "required");
-        // Empty allowCredentials = discoverable credential (resident key)
         options.put("allowCredentials", List.of());
 
         return options;
-    }
-
-    /**
-     * Complete passkey authentication — verify and return JWT.
-     */
-    public Map<String, Object> finishAuthentication(Map<String, Object> assertion) {
-        String credentialId = (String) assertion.get("id");
-        String challengeB64 = (String) assertion.get("challenge");
-
-        if (credentialId == null || challengeB64 == null) {
-            throw new RuntimeException("Invalid assertion");
-        }
-
-        // Verify challenge exists
-        ChallengeData challengeData = pendingChallenges.asMap().remove("auth:" + challengeB64);
-        if (challengeData == null) {
-            throw new RuntimeException("Invalid or expired challenge");
-        }
-
-        // Find credential
-        UserCredential cred = credentialRepository.findByCredentialId(credentialId)
-                .orElseThrow(() -> new RuntimeException("Unknown credential"));
-
-        // Update sign count
-        Object signCountObj = assertion.get("signCount");
-        if (signCountObj instanceof Number) {
-            cred.setSignCount(((Number) signCountObj).longValue());
-        }
-        credentialRepository.save(cred);
-
-        // Find user and issue JWT
-        User user = userRepository.findById(cred.getUserId())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        String roleName = user.getRole() != null ? user.getRole().name() : "UNCONFIRMED";
-        String token = jwtService.generateToken(user.getEmail(), roleName);
-
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("token", token);
-        result.put("email", user.getEmail());
-        result.put("role", roleName);
-        result.put("firstName", user.getFirstName());
-        result.put("lastName", user.getLastName());
-        result.put("userId", user.getId());
-
-        log.info("Passkey login for user: {}", user.getEmail());
-        return result;
     }
 
     /**
@@ -217,6 +168,4 @@ public class WebAuthnService {
         credentialRepository.deleteByIdAndUserId(credentialId, user.getId());
         log.info("Passkey #{} deleted for user: {}", credentialId, email);
     }
-
-    private record ChallengeData(String challenge, Long userId) {}
 }
