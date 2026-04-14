@@ -7,6 +7,7 @@ import { uploadImage } from '../../../lib/api';
 import { api } from '../../../lib/apiService';
 import { formatRole, cn } from '../../../lib/utils';
 import { useLanguage } from '../../../lib/LanguageContext';
+import { ErrorBanner } from '../../shared/ErrorBanner';
 
 /* ═══════════════════════════════════════════════════════════
  *  Coach Profile Tab — enriched with photo, password, premium feel
@@ -51,16 +52,6 @@ const SuccessBanner = ({ message }: { message: string }) => (
     className="flex items-center gap-3 p-3 bg-emerald-500/8 rounded-xl border border-emerald-500/15 text-xs text-emerald-400"
   >
     <CheckCircle className="w-4 h-4 shrink-0" /><p>{message}</p>
-  </motion.div>
-);
-
-const ErrorBanner = ({ message }: { message: string }) => (
-  <motion.div
-    initial={{ opacity: 0, height: 0 }}
-    animate={{ opacity: 1, height: 'auto' }}
-    className="flex items-center gap-3 p-3 bg-red-500/8 rounded-xl border border-red-500/15 text-xs text-red-400"
-  >
-    <AlertTriangle className="w-4 h-4 shrink-0" /><p>{message}</p>
   </motion.div>
 );
 
