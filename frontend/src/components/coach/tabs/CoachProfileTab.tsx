@@ -150,7 +150,7 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
       await refreshUser();
       setSaved(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to save profile');
+      setError(err instanceof Error ? err.message : t('coach.profile.err_save'));
     } finally {
       setSaving(false);
     }
@@ -166,7 +166,7 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
       setPhotoPreview(url);
       setSaved(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Photo upload failed.');
+      setError(err instanceof Error ? err.message : t('coach.profile.err_upload'));
     } finally {
       setUploading(false);
     }
@@ -176,14 +176,14 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
   const savePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwSaving(true); setPwSaved(false); setPwError('');
-    if (pw.new.length < 8) { setPwSaving(false); setPwError('New password must be at least 8 characters.'); return; }
-    if (pw.new !== pw.confirm) { setPwSaving(false); setPwError('Passwords do not match.'); return; }
+    if (pw.new.length < 8) { setPwSaving(false); setPwError(t('coach.profile.err_min_length')); return; }
+    if (pw.new !== pw.confirm) { setPwSaving(false); setPwError(t('coach.profile.err_no_match')); return; }
     try {
       await changePassword(pw.current, pw.new);
       setPw({ current: '', new: '', confirm: '' });
       setPwSaved(true);
     } catch (err: unknown) {
-      setPwError(err instanceof Error ? err.message : 'Failed to update password');
+      setPwError(err instanceof Error ? err.message : t('coach.profile.err_update_password'));
     } finally {
       setPwSaving(false);
     }
@@ -266,13 +266,13 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
             label={t('coach.profile.first_name')}
             value={form.firstName}
             onChange={v => { setForm(f => ({ ...f, firstName: v })); setSaved(false); }}
-            placeholder="First name"
+            placeholder={t('coach.profile.first_name_placeholder')}
           />
           <InputField
             label={t('coach.profile.last_name')}
             value={form.lastName}
             onChange={v => { setForm(f => ({ ...f, lastName: v })); setSaved(false); }}
-            placeholder="Last name"
+            placeholder={t('coach.profile.last_name_placeholder')}
           />
         </div>
 
@@ -322,7 +322,7 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
               type="password"
               value={pw.current}
               onChange={v => { setPw(p => ({ ...p, current: v })); setPwSaved(false); }}
-              placeholder="Enter current password"
+              placeholder={t('coach.profile.current_placeholder')}
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <InputField
@@ -330,14 +330,14 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
                 type="password"
                 value={pw.new}
                 onChange={v => { setPw(p => ({ ...p, new: v })); setPwSaved(false); }}
-                placeholder="Min 8 characters"
+                placeholder={t('coach.profile.new_placeholder')}
               />
               <InputField
                 label={t('coach.profile.confirm_password')}
                 type="password"
                 value={pw.confirm}
                 onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwSaved(false); }}
-                placeholder="Re-enter new password"
+                placeholder={t('coach.profile.confirm_placeholder')}
               />
             </div>
 

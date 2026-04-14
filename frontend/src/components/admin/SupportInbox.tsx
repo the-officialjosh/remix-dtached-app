@@ -7,12 +7,14 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/apiService';
 import { timeAgo } from '../../lib/timeAgo';
+import { useLanguage } from '../../lib/LanguageContext';
 
 // ─── Tab type ──────────────────────────────────────────────────────
 type Tab = 'new' | 'resolved';
 
 // ─── Component ─────────────────────────────────────────────────────
 export default function SupportInbox() {
+  const { t } = useLanguage();
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState<number | null>(null);
@@ -78,8 +80,8 @@ export default function SupportInbox() {
       const { subject, message } = parseNotes(ticket.notes || '');
       await api.admin.sendSupportReply({
         to: ticket.email,
-        recipientName: ticket.fullName || 'there',
-        originalSubject: subject || 'General Inquiry',
+        recipientName: ticket.fullName || t('admin.inbox.fallback_recipient'),
+        originalSubject: subject || t('admin.inbox.fallback_subject'),
         originalMessage: message || '',
         replyBody: replyText.trim(),
       });
@@ -125,7 +127,7 @@ export default function SupportInbox() {
           className="flex items-center gap-2 text-zinc-400 hover:text-white text-sm transition-colors group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          Back to inbox
+          {t('admin.inbox.back')}
         </button>
 
         {/* Message header card */}
@@ -134,7 +136,7 @@ export default function SupportInbox() {
             <div className="min-w-0 flex-1">
               {/* Subject */}
               <h2 className="text-lg sm:text-xl font-bold text-white leading-tight mb-3">
-                {subject || 'No Subject'}
+                {subject || t('admin.inbox.no_subject')}
               </h2>
               {/* Sender info */}
               <div className="flex items-center gap-3">
@@ -143,7 +145,7 @@ export default function SupportInbox() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white truncate">
-                    {selectedTicket.fullName || 'Anonymous'}
+                    {selectedTicket.fullName || t('admin.inbox.anonymous')}
                   </p>
                   <p className="text-xs text-zinc-500 truncate">{selectedTicket.email}</p>
                 </div>
@@ -156,9 +158,9 @@ export default function SupportInbox() {
                 {timeAgo(selectedTicket.createdAt || '')}
               </span>
               {isNew ? (
-                <span className="text-[10px] font-semibold text-cyan-400 tracking-wide uppercase">New</span>
+                <span className="text-[10px] font-semibold text-cyan-400 tracking-wide uppercase">{t('admin.inbox.status_new')}</span>
               ) : (
-                <span className="text-[10px] font-semibold text-zinc-500 tracking-wide uppercase">Resolved</span>
+                <span className="text-[10px] font-semibold text-zinc-500 tracking-wide uppercase">{t('admin.inbox.status_resolved')}</span>
               )}
             </div>
           </div>
@@ -167,11 +169,11 @@ export default function SupportInbox() {
         {/* Message body */}
         <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-5 sm:p-6">
           <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">
-            {message || 'No message content.'}
+            {message || t('admin.inbox.no_message')}
           </p>
           {selectedTicket.phone && (
             <p className="mt-4 pt-4 border-t border-zinc-800/50 text-xs text-zinc-500">
-              Phone: {selectedTicket.phone}
+              {t('admin.inbox.phone')}: {selectedTicket.phone}
             </p>
           )}
         </div>
@@ -186,7 +188,7 @@ export default function SupportInbox() {
               className="flex items-center gap-2 px-4 py-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl"
             >
               <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span className="text-sm text-emerald-400">Reply sent successfully</span>
+              <span className="text-sm text-emerald-400">{t('admin.inbox.reply_sent')}</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -194,13 +196,13 @@ export default function SupportInbox() {
         {/* Reply textarea */}
         <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 sm:p-5">
           <label className="text-xs font-medium text-zinc-400 block mb-2">
-            Reply to {selectedTicket.fullName || selectedTicket.email}
+            {t('admin.inbox.reply_label')} {selectedTicket.fullName || selectedTicket.email}
           </label>
           <textarea
             ref={textareaRef}
             value={replyText}
             onChange={(e) => setReplyText(e.target.value)}
-            placeholder="Write your reply..."
+            placeholder={t('admin.inbox.reply_placeholder')}
             rows={5}
             className="w-full bg-zinc-950/60 border border-zinc-800 rounded-xl p-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-cyan-500/40 focus:ring-1 focus:ring-cyan-500/20 resize-none transition-all"
           />
@@ -212,7 +214,7 @@ export default function SupportInbox() {
                 className="flex items-center gap-2 px-5 py-2.5 bg-cyan-500 text-white text-sm font-medium rounded-xl hover:bg-cyan-400 transition-all disabled:opacity-40 disabled:hover:bg-cyan-500"
               >
                 <Send className="w-3.5 h-3.5" />
-                {sending ? 'Sending...' : 'Send Reply'}
+                {sending ? t('admin.inbox.sending') : t('admin.inbox.send_reply')}
               </button>
             </div>
             {/* Actions for new tickets */}
@@ -223,14 +225,14 @@ export default function SupportInbox() {
                   disabled={processing === selectedTicket.id}
                   className="flex items-center gap-1.5 px-3 py-2 text-emerald-400 text-xs font-medium rounded-lg hover:bg-emerald-500/10 transition-all disabled:opacity-40"
                 >
-                  <CheckCircle className="w-3.5 h-3.5" /> Resolve
+                  <CheckCircle className="w-3.5 h-3.5" /> {t('admin.inbox.resolve')}
                 </button>
                 <button
                   onClick={() => handleAction(selectedTicket.id, 'reject')}
                   disabled={processing === selectedTicket.id}
                   className="flex items-center gap-1.5 px-3 py-2 text-zinc-500 text-xs font-medium rounded-lg hover:bg-zinc-800 transition-all disabled:opacity-40"
                 >
-                  <XCircle className="w-3.5 h-3.5" /> Dismiss
+                  <XCircle className="w-3.5 h-3.5" /> {t('admin.inbox.dismiss')}
                 </button>
               </div>
             )}
@@ -245,12 +247,12 @@ export default function SupportInbox() {
     <div className="space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-white">Support Inbox</h3>
+        <h3 className="text-lg font-bold text-white">{t('admin.inbox.title')}</h3>
         <button
           onClick={() => { setLoading(true); loadTickets(); }}
           className="flex items-center gap-1.5 px-3 py-1.5 text-zinc-400 text-xs font-medium rounded-lg hover:bg-zinc-800 hover:text-zinc-200 transition-all"
         >
-          <RefreshCw className="w-3.5 h-3.5" /> Refresh
+          <RefreshCw className="w-3.5 h-3.5" /> {t('admin.inbox.refresh')}
         </button>
       </div>
 
@@ -268,7 +270,7 @@ export default function SupportInbox() {
               }`}
             >
               <span className="flex items-center gap-2">
-                {tab === 'new' ? 'New' : 'Resolved'}
+                {tab === 'new' ? t('admin.inbox.tab_new') : t('admin.inbox.tab_resolved')}
                 {count > 0 && (
                   <span className={`text-[11px] tabular-nums ${
                     isActive
@@ -317,13 +319,13 @@ export default function SupportInbox() {
             </div>
             <p className="text-sm font-medium text-zinc-400">
               {activeTab === 'new'
-                ? 'No new messages'
-                : 'No resolved messages'}
+                ? t('admin.inbox.empty_new')
+                : t('admin.inbox.empty_resolved')}
             </p>
             <p className="text-xs text-zinc-600 mt-1 max-w-[240px]">
               {activeTab === 'new'
-                ? 'New messages from the contact form will appear here.'
-                : 'Resolved and dismissed messages will show up here.'}
+                ? t('admin.inbox.empty_new_desc')
+                : t('admin.inbox.empty_resolved_desc')}
             </p>
           </motion.div>
         ) : (
@@ -344,6 +346,7 @@ export default function SupportInbox() {
                 wasSent={sentIds.has(ticket.id)}
                 onSelect={() => setSelectedTicket(ticket)}
                 parseNotes={parseNotes}
+                t={t}
               />
             ))}
           </motion.div>
@@ -361,6 +364,7 @@ interface MessageCardProps {
   wasSent: boolean;
   onSelect: () => void;
   parseNotes: (notes: string) => { subject: string; message: string };
+  t: (key: string) => string;
 }
 
 const MessageCard: React.FC<MessageCardProps> = ({
@@ -370,6 +374,7 @@ const MessageCard: React.FC<MessageCardProps> = ({
   wasSent,
   onSelect,
   parseNotes,
+  t,
 }) => {
   const { subject, message } = parseNotes(ticket.notes || '');
 
@@ -405,7 +410,7 @@ const MessageCard: React.FC<MessageCardProps> = ({
               <span className={`text-sm font-semibold truncate ${
                 isResolved ? 'text-zinc-400' : 'text-white'
               }`}>
-                {ticket.fullName || 'Anonymous'}
+                {ticket.fullName || t('admin.inbox.anonymous')}
               </span>
               <span className="text-xs text-zinc-600 truncate hidden sm:inline">
                 {ticket.email}
@@ -420,12 +425,12 @@ const MessageCard: React.FC<MessageCardProps> = ({
           <p className={`text-sm font-medium truncate mb-1 ${
             isResolved ? 'text-zinc-500' : 'text-zinc-200'
           }`}>
-            {subject || 'No Subject'}
+            {subject || t('admin.inbox.no_subject')}
           </p>
 
           {/* Message preview — 2 lines max */}
           <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
-            {message || 'No message content.'}
+            {message || t('admin.inbox.no_message')}
           </p>
 
           {/* Bottom meta row */}
@@ -434,25 +439,25 @@ const MessageCard: React.FC<MessageCardProps> = ({
             {!isResolved && (
               <span className="flex items-center gap-1 text-[11px] text-cyan-500/70 font-medium">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-500/60" />
-                New
+                {t('admin.inbox.status_new')}
               </span>
             )}
             {isResolved && ticket.status === 'APPROVED' && (
               <span className="flex items-center gap-1 text-[11px] text-zinc-600 font-medium">
                 <CheckCircle className="w-3 h-3" />
-                Resolved
+                {t('admin.inbox.status_resolved')}
               </span>
             )}
             {isResolved && ticket.status === 'REJECTED' && (
               <span className="flex items-center gap-1 text-[11px] text-zinc-600 font-medium">
                 <XCircle className="w-3 h-3" />
-                Dismissed
+                {t('admin.inbox.status_dismissed')}
               </span>
             )}
             {wasSent && (
               <span className="flex items-center gap-1 text-[11px] text-emerald-500/70 font-medium">
                 <Send className="w-3 h-3" />
-                Replied
+                {t('admin.inbox.status_replied')}
               </span>
             )}
             {/* Mobile email fallback */}

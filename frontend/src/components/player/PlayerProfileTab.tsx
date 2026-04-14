@@ -114,7 +114,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         const url = await uploadImage(file);
         setPhotoPreview(url);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Failed to upload photo');
+        setError(err instanceof Error ? err.message : t('player.profile.err_upload_photo'));
       }
     }
   };
@@ -126,7 +126,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         const url = await uploadImage(file);
         setPlayerPhotoPreview(url);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Failed to upload player photo');
+        setError(err instanceof Error ? err.message : t('player.profile.err_upload_player_photo'));
       }
     }
   };
@@ -157,7 +157,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       await refreshUser();
       onRefresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to save profile');
+      setError(err instanceof Error ? err.message : t('player.profile.err_save'));
     } finally {
       setSaving(false);
     }
@@ -172,18 +172,18 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         </div>
         <div>
           <h3 className="text-xl font-black text-white uppercase tracking-tighter">{t('player.tab.profile')}</h3>
-          <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Manage your player profile and details</p>
+          <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">{t('player.profile.subtitle')}</p>
         </div>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Photos */}
         <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-          <SectionHeader icon={Camera} title="Photos" desc="Profile picture and player card photo" />
+          <SectionHeader icon={Camera} title={t('player.profile.photos_title')} desc={t('player.profile.photos_desc')} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Profile Photo */}
             <div className="space-y-3">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Profile Picture</p>
+              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.profile_picture')}</p>
               <div className="flex items-center gap-4">
                 <div className="relative group">
                   <div className="w-20 h-20 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden">
@@ -201,8 +201,8 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">Account avatar</p>
-                  <p className="text-[10px] text-zinc-600 mt-0.5">Used across the platform</p>
+                  <p className="text-sm font-bold text-white">{t('player.profile.account_avatar')}</p>
+                  <p className="text-[10px] text-zinc-600 mt-0.5">{t('player.profile.avatar_desc')}</p>
                 </div>
               </div>
             </div>
@@ -210,8 +210,8 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
             {/* Player Photo */}
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">Player Card Photo</p>
-                <span className="px-1.5 py-0.5 bg-yellow-500/10 text-yellow-500 text-[8px] font-black uppercase rounded tracking-widest border border-yellow-500/20">Card</span>
+                <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">{t('player.profile.card_photo')}</p>
+                <span className="px-1.5 py-0.5 bg-yellow-500/10 text-yellow-500 text-[8px] font-black uppercase rounded tracking-widest border border-yellow-500/20">{t('player.profile.card_badge')}</span>
               </div>
               <div className="flex items-center gap-4">
                 <div className="relative group">
@@ -230,8 +230,8 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">Action shot</p>
-                  <p className="text-[10px] text-zinc-600 mt-0.5">Appears on your Digital Player Card. Portrait recommended.</p>
+                  <p className="text-sm font-bold text-white">{t('player.profile.action_shot')}</p>
+                  <p className="text-[10px] text-zinc-600 mt-0.5">{t('player.profile.action_shot_desc')}</p>
                 </div>
               </div>
             </div>
@@ -242,34 +242,34 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
             (playerPhotoPreview !== (player?.playerPhotoUrl || null))) && (
             <div className="flex items-center gap-3 p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-xs text-amber-400">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <p>Photo uploaded — hit <span className="font-black">Save Profile</span> to apply.</p>
+              <p>{t('player.profile.photo_uploaded_pre')} <span className="font-black">{t('player.profile.save_profile')}</span> {t('player.profile.photo_uploaded_post')}</p>
             </div>
           )}
         </section>
 
         {/* My Account */}
         <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-          <SectionHeader icon={User} title="My Account" desc="Your profile and account details" />
+          <SectionHeader icon={User} title={t('player.profile.my_account')} desc={t('player.profile.my_account_desc')} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <InputField label="Email" value={user?.email || ''} onChange={() => {}} icon={Mail} disabled />
-            <InputField label="Role" value={formatRole(user?.role)} onChange={() => {}} icon={Shield} disabled />
+            <InputField label={t('player.profile.email')} value={user?.email || ''} onChange={() => {}} icon={Mail} disabled />
+            <InputField label={t('player.profile.role')} value={formatRole(user?.role)} onChange={() => {}} icon={Shield} disabled />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <InputField label="First Name" value={form.firstName} onChange={v => update('firstName', v)} icon={User} placeholder="First name" />
-            <InputField label="Last Name" value={form.lastName} onChange={v => update('lastName', v)} placeholder="Last name" />
+            <InputField label={t('player.profile.first_name')} value={form.firstName} onChange={v => update('firstName', v)} icon={User} placeholder={t('player.profile.first_name_placeholder')} />
+            <InputField label={t('player.profile.last_name')} value={form.lastName} onChange={v => update('lastName', v)} placeholder={t('player.profile.last_name_placeholder')} />
           </div>
         </section>
 
         {/* Personal Info */}
         <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-          <SectionHeader icon={MapPin} title="Personal Info" desc="Location and demographic details" />
+          <SectionHeader icon={MapPin} title={t('player.profile.personal_info')} desc={t('player.profile.personal_info_desc')} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <InputField label="City" value={form.city} onChange={v => update('city', v)} icon={MapPin} placeholder="e.g. Toronto" />
-            <InputField label="Prov / State" value={form.province} onChange={v => update('province', v)} placeholder="e.g. ON" />
+            <InputField label={t('player.profile.city')} value={form.city} onChange={v => update('city', v)} icon={MapPin} placeholder={t('player.profile.city_placeholder')} />
+            <InputField label={t('player.profile.province')} value={form.province} onChange={v => update('province', v)} placeholder={t('player.profile.province_placeholder')} />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Date of Birth</label>
+              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.dob')}</label>
               <div className="relative overflow-hidden">
                 <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
@@ -281,7 +281,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Gender</label>
+              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.gender')}</label>
               <div className="flex gap-2">
                 {['Boy', 'Girl'].map((g) => (
                   <button
@@ -306,10 +306,10 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
 
         {/* Player Details */}
         <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-          <SectionHeader icon={Shield} title="Player Details" desc="Position, stats, and football profile" />
+          <SectionHeader icon={Shield} title={t('player.profile.player_details')} desc={t('player.profile.player_details_desc')} />
 
           <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Position</label>
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.position')}</label>
             <div className="flex flex-wrap gap-1.5">
               {POSITIONS.map((pos) => (
                 <button
@@ -330,7 +330,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Category</label>
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.category')}</label>
             <div className="flex flex-wrap gap-1.5">
               {['14U Boys', '14U Girls', '16U Boys', '16U Girls', '18U Boys', '18U Girls', 'Elite Boys', 'Elite Girls'].map((cat) => (
                 <button
@@ -352,52 +352,52 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Height</label>
+              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.height')}</label>
               <div className="relative">
                 <Ruler className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <select value={form.height} onChange={e => update('height', e.target.value)} className={cn("w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-sm pl-11 pr-4 focus:border-yellow-500 transition-colors", form.height ? 'text-white' : 'text-zinc-500')}>
-                  <option value="" disabled>Select height</option>
+                  <option value="" disabled>{t('player.profile.select_height')}</option>
                   {Array.from({ length: 37 }, (_, i) => { const feet = Math.floor((i + 48) / 12); const inches = (i + 48) % 12; const val = `${feet}'${inches}"`; return <option key={val} value={val}>{val}</option>; })}
                 </select>
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Weight</label>
+              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.weight')}</label>
               <div className="relative">
                 <Weight className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <select value={form.weight} onChange={e => update('weight', e.target.value)} className={cn("w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-sm pl-11 pr-4 focus:border-yellow-500 transition-colors", form.weight ? 'text-white' : 'text-zinc-500')}>
-                  <option value="" disabled>Select weight</option>
+                  <option value="" disabled>{t('player.profile.select_weight')}</option>
                   {Array.from({ length: 55 }, (_, i) => { const lbs = 80 + i * 5; const val = `${lbs} lbs`; return <option key={val} value={val}>{val}</option>; })}
                 </select>
               </div>
             </div>
-            <InputField label="Jersey #" value={form.jerseyNumber} onChange={v => update('jerseyNumber', v)} icon={Hash} placeholder="7" type="number" />
+            <InputField label={t('player.profile.jersey')} value={form.jerseyNumber} onChange={v => update('jerseyNumber', v)} icon={Hash} placeholder="7" type="number" />
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Bio</label>
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.bio')}</label>
             <textarea
               value={form.bio}
               onChange={(e) => update('bio', e.target.value)}
               rows={3}
               className="w-full px-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm placeholder-zinc-600 focus:border-yellow-500 transition-colors resize-none"
-              placeholder="Tell us about yourself..."
+              placeholder={t('player.profile.bio_placeholder')}
             />
           </div>
         </section>
 
         {/* Highlight Video */}
         <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-          <SectionHeader icon={Video} title="Highlight Video" desc="Share film with coaches and scouts" />
+          <SectionHeader icon={Video} title={t('player.profile.highlight_video')} desc={t('player.profile.highlight_desc')} />
           <InputField
-            label="Video URL"
+            label={t('player.profile.video_url')}
             value={form.videoUrl}
             onChange={v => update('videoUrl', v)}
-            placeholder="https://youtube.com/watch?v=... or drive.google.com/..."
+            placeholder={t('player.profile.video_url_placeholder')}
             type="url"
           />
           {form.videoUrl && (
-            <p className="text-[10px] text-green-400 font-bold uppercase tracking-widest">Video link saved</p>
+            <p className="text-[10px] text-green-400 font-bold uppercase tracking-widest">{t('player.profile.video_saved')}</p>
           )}
         </section>
 
@@ -411,7 +411,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         {saved && (
           <div className="flex items-center gap-2 px-4 py-3 bg-green-500/10 border border-green-500/20 rounded-xl text-green-400 text-sm">
             <CheckCircle className="w-4 h-4 flex-shrink-0" />
-            Profile saved successfully!
+            {t('player.profile.saved_success')}
           </div>
         )}
 
@@ -422,7 +422,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           className="w-full py-4 bg-yellow-500 text-black font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           <Save className="w-4 h-4" />
-          {saving ? 'Saving...' : 'Save Profile'}
+          {saving ? t('player.profile.saving') : t('player.profile.save_profile')}
         </button>
       </form>
     </div>
