@@ -5,7 +5,7 @@ import {
 import { StatCard } from './CoachViewComponents';
 import { InfoRow } from './CoachViewComponents';
 import { formatStaffRole } from '../../../lib/utils';
-import type { Player, TeamStaffMember, EventRegistration, Team, TeamJoinRequest, TournamentEvent } from '../../../types';
+import type { Player, TeamStaffMember, RegistrationView, Team, TeamJoinRequest, TournamentEvent } from '../../../types';
 
 type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
 
@@ -17,7 +17,7 @@ export interface CoachOverviewTabProps {
   teamStatus: string;
   pendingJoins: TeamJoinRequest[];
   staffList: TeamStaffMember[];
-  myRegistrations: EventRegistration[];
+  myRegistrations: RegistrationView[];
   events: TournamentEvent[];
   setTab: (tab: Tab) => void;
 }
@@ -153,11 +153,11 @@ export function CoachOverviewTab({
           <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Events & Registrations</p>
           {myRegistrations.length > 0 ? (
             <div className="space-y-2">
-              {myRegistrations.slice(0, 4).map((reg: EventRegistration) => (
-                <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 px-4 py-2.5 rounded-xl">
+              {myRegistrations.slice(0, 4).map((reg) => (
+                <div key={`${reg.kind}-${reg.id}`} className="flex items-center justify-between bg-zinc-800/50 px-4 py-2.5 rounded-xl">
                   <div className="flex items-center gap-3">
                     <CalendarCheck className="w-4 h-4 text-cyan-400" />
-                    <span className="text-sm text-white">{reg.eventName || reg.eventName || 'Event'}</span>
+                    <span className="text-sm text-white">{reg.eventName || 'Event'}</span>
                   </div>
                   <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
                     reg.status === 'APPROVED' ? 'bg-green-500/10 text-green-400'

@@ -1,11 +1,11 @@
-import type { Player, TeamJoinRequest, Payment, EventRegistration } from '../../types';
+import type { Player, TeamJoinRequest, Payment, RegistrationView } from '../../types';
 import { Bell, Calendar, CreditCard, AlertTriangle, type LucideIcon } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
 
 export interface PlayerNotificationsTabProps {
   player: Player;
   teamRequests: TeamJoinRequest[];
-  registrations: EventRegistration[];
+  registrations: RegistrationView[];
   payments: Payment[];
 }
 
@@ -35,9 +35,9 @@ export default function PlayerNotificationsTab({ player, teamRequests, registrat
       });
     });
 
-  registrations.slice(0, 3).forEach((registration: EventRegistration) => {
+  registrations.slice(0, 3).forEach((registration) => {
     items.push({
-      id: `registration-${registration.id}`,
+      id: `registration-${registration.kind}-${registration.id}`,
       icon: Calendar,
       color: 'text-yellow-500',
       title: registration.eventName || 'Event Registration',

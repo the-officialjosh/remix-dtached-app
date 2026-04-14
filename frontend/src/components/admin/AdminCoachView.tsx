@@ -23,7 +23,7 @@ const TAB_KEYS: { key: Tab; icon: LucideIcon; labelKey: string }[] = [
   { key: 'settings', icon: Settings, labelKey: 'admin.coach_view.settings' },
 ];
 
-import type { Player, TeamStaffMember, TeamJoinRequest, EventRegistration, TournamentEvent, FreeAgent, Team } from '../../types';
+import type { Player, TeamStaffMember, TeamJoinRequest, RegistrationView, TournamentEvent, FreeAgent, Team } from '../../types';
 import { useAuth } from '../../lib/AuthContext';
 
 interface MyTeamEntry {
@@ -52,7 +52,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
   const [loading, setLoading] = useState(true);
   const [pendingJoins, setPendingJoins] = useState<TeamJoinRequest[]>([]);
   const [events, setEvents] = useState<TournamentEvent[]>([]);
-  const [myRegistrations, setMyRegistrations] = useState<EventRegistration[]>([]);
+  const [myRegistrations, setMyRegistrations] = useState<RegistrationView[]>([]);
   const [copied, setCopied] = useState(false);
   const [regStatus, setRegStatus] = useState<Record<number, 'idle' | 'success' | 'error'>>({});
   const [regError, setRegError] = useState<Record<number, string>>({});
@@ -564,11 +564,14 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             {myRegistrations.length > 0 && (
               <div className="space-y-3">
                 <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.your_registrations')}</p>
-                {myRegistrations.map((reg: EventRegistration) => (
-                  <div key={reg.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
+                {myRegistrations.map((reg) => {
+                  // All three RegistrationView variants expose divisionName.
+                  const divisionName = reg.divisionName || '';
+                  return (
+                  <div key={`${reg.kind}-${reg.id}`} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
                     <div>
-                      <p className="text-sm font-bold text-white">{reg.eventName || reg.eventName || t('admin.coach_view.events')}</p>
-                      <p className="text-[10px] text-zinc-500">{reg.divisionName || reg.divisionName || ''}</p>
+                      <p className="text-sm font-bold text-white">{reg.eventName || t('admin.coach_view.events')}</p>
+                      <p className="text-[10px] text-zinc-500">{divisionName}</p>
                     </div>
                     <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
                       reg.status === 'APPROVED' ? 'bg-green-500/10 text-green-400'
@@ -576,7 +579,8 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                       : 'bg-orange-500/10 text-orange-400'
                     }`}>{reg.status}</span>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 

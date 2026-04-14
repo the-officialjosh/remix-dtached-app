@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import type { Player, Team, TeamJoinRequest, EventRegistration } from '../../types';
+import type { Player, Team, TeamJoinRequest, RegistrationView } from '../../types';
 import {
   Users, AlertTriangle, CheckCircle, Lock, Unlock, Calendar,
   ChevronRight, Shield, UserPlus, Fingerprint, MapPin,
@@ -19,7 +19,7 @@ export interface PlayerTeamTabProps {
   player: Player;
   teamDetails: Team | null;
   teamRequests: TeamJoinRequest[];
-  registrations?: EventRegistration[];
+  registrations?: RegistrationView[];
 }
 
 // ── Glass utility ─────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ function FreeAgentView({
 }: {
   player: Player;
   teamRequests: TeamJoinRequest[];
-  registrations: EventRegistration[];
+  registrations: RegistrationView[];
 }) {
   const { t } = useLanguage();
   const { token } = useAuth();
@@ -210,7 +210,7 @@ function EventsSection({
   registrations = [],
   hasTeam,
 }: {
-  registrations: EventRegistration[];
+  registrations: RegistrationView[];
   hasTeam: boolean;
 }) {
   const { t } = useLanguage();
@@ -247,12 +247,14 @@ function EventsSection({
           </div>
         ) : (
           <div className="space-y-2.5">
-            {registrations.map((reg: EventRegistration, index: number) => {
+            {registrations.map((reg, index: number) => {
               const isConfirmed = reg.status === 'CONFIRMED' || reg.paymentStatus === 'PAID';
+              // teamName exists on TeamView and TeamAssignedView; optional on IndividualView.
+              const teamName = 'teamName' in reg ? reg.teamName : null;
 
               return (
                 <motion.div
-                  key={reg.id}
+                  key={`${reg.kind}-${reg.id}`}
                   initial={{ opacity: 0, x: -16 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.1 + index * 0.05, duration: 0.35 }}
@@ -273,10 +275,10 @@ function EventsSection({
                         <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">
                           {reg.divisionName || 'Open'}
                         </span>
-                        {reg.teamName && (
+                        {teamName && (
                           <>
                             <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                            <span className="text-[10px] text-zinc-500 font-bold">{reg.teamName}</span>
+                            <span className="text-[10px] text-zinc-500 font-bold">{teamName}</span>
                           </>
                         )}
                       </div>

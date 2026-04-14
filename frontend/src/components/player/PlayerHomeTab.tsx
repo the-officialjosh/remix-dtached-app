@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import type { Player, Team, TeamJoinRequest, EventRegistration, PaymentTier } from '../../types';
+import type { Player, Team, TeamJoinRequest, RegistrationView, PaymentTier } from '../../types';
 import {
   Users, Calendar, CheckCircle, Camera, User,
   ClipboardCheck, FileCheck, Zap, ChevronRight,
@@ -15,7 +15,7 @@ import DigitalPlayerCard from './DigitalPlayerCard';
 export interface PlayerHomeTabProps {
   player: Player;
   teamRequests: TeamJoinRequest[];
-  registrations: EventRegistration[];
+  registrations: RegistrationView[];
   pricingTiers: PaymentTier[];
   teamDetails: Team | null;
   onNavigate: (tab: string) => void;

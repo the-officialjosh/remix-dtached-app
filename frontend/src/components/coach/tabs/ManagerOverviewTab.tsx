@@ -1,4 +1,4 @@
-import type { Team, Player, EventRegistration } from '../../../types';
+import type { Team, RegistrationView } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -18,7 +18,7 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
   const rosterPlayers = team.roster || [];
   const rosterCount = rosterPlayers.length;
 
-  const [myRegistrations, setMyRegistrations] = useState<EventRegistration[]>([]);
+  const [myRegistrations, setMyRegistrations] = useState<RegistrationView[]>([]);
   const [paymentSummary, setPaymentSummary] = useState<{ outstandingBalance?: number; outstanding_balance?: number; totalCollected?: number; total_collected?: number; paidCount?: number; paid_count?: number; totalPlayers?: number; total_players?: number } | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
@@ -111,8 +111,8 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
               <button onClick={() => onNavigate('events')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">View All <ArrowRight className="w-3 h-3" /></button>
             </div>
             <div className="space-y-1">
-              {myRegistrations.slice(0, 4).map((reg: EventRegistration) => (
-                <div key={reg.id} className="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
+              {myRegistrations.slice(0, 4).map((reg) => (
+                <div key={`${reg.kind}-${reg.id}`} className="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
                   <div className="flex items-center gap-2.5">
                     <CalendarCheck className="w-4 h-4 text-cyan-400/60" />
                     <span className="text-xs text-white font-medium">{reg.eventName || 'Event'}</span>

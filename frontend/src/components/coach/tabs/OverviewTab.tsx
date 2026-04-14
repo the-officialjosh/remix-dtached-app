@@ -1,4 +1,4 @@
-import type { Team } from '../../../types';
+import type { Team, RegistrationView } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../../lib/utils';
@@ -37,7 +37,7 @@ export default function OverviewTab({
   const rosterPlayers = team.roster || [];
   const rosterCount = rosterPlayers.length;
 
-  const [myRegistrations, setMyRegistrations] = useState<{ id: number }[]>([]);
+  const [myRegistrations, setMyRegistrations] = useState<RegistrationView[]>([]);
   const [divisions, setDivisions] = useState<DivisionInfo[]>([]);
   const [selectedDivIdx, setSelectedDivIdx] = useState(0);
   const [copied, setCopied] = useState(false);

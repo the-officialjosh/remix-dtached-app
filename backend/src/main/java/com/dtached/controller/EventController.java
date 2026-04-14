@@ -1,13 +1,22 @@
 package com.dtached.controller;
 
-import com.dtached.service.EventRegistrationService;
+import com.dtached.dto.request.RegisterIndividualRequest;
+import com.dtached.dto.request.RegisterTeamRequest;
+import com.dtached.dto.request.UpdateRegistrationStatusRequest;
 import com.dtached.service.EventService;
+import com.dtached.service.registration.RegistrationHandle;
+import com.dtached.service.registration.RegistrationIntent;
+import com.dtached.service.registration.RegistrationService;
+import com.dtached.service.registration.RegistrationView;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -16,7 +25,7 @@ import java.util.Map;
 public class EventController {
 
     private final EventService eventService;
-    private final EventRegistrationService eventRegistrationService;
+    private final RegistrationService registrationService;
 
     // ========== PUBLIC ==========
 
@@ -125,18 +134,38 @@ public class EventController {
     // ========== TEAM REGISTRATION ==========
 
     @PostMapping("/{eventId}/register")
-    public ResponseEntity<?> registerTeam(@PathVariable Long eventId, Authentication auth, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> registerTeam(@PathVariable Long eventId,
+                                          Authentication auth,
+                                          @Valid @RequestBody RegisterTeamRequest request) {
         try {
-            return ResponseEntity.ok(eventRegistrationService.registerTeam(eventId, auth.getName(), body));
+            RegistrationIntent intent = toTeamIntent(eventId, request);
+            RegistrationView.TeamView view = (RegistrationView.TeamView)
+                    registrationService.register(intent, auth.getName());
+            return ResponseEntity.ok(view);
+        } catch (AccessDeniedException e) {
+            throw e;
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
 
     @PutMapping("/{eventId}/register")
-    public ResponseEntity<?> updateTeamRegistration(@PathVariable Long eventId, Authentication auth, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> updateTeamRegistration(@PathVariable Long eventId,
+                                                    Authentication auth,
+                                                    @Valid @RequestBody RegisterTeamRequest request) {
         try {
-            return ResponseEntity.ok(eventRegistrationService.updateTeamRegistration(eventId, auth.getName(), body));
+            RegistrationIntent intent = toTeamIntent(eventId, request);
+            // Legacy endpoint: look up registration by eventId + teamId, then update by handle.
+            Long teamId = request.getTeamId();
+            RegistrationView.TeamView existing = registrationService.listForTeam(teamId, auth.getName()).stream()
+                    .filter(tv -> tv.eventId().equals(eventId))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Registration not found for this event and team"));
+            RegistrationView.TeamView view = (RegistrationView.TeamView)
+                    registrationService.update(RegistrationHandle.team(existing.id()), intent, auth.getName());
+            return ResponseEntity.ok(view);
+        } catch (AccessDeniedException e) {
+            throw e;
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
@@ -144,21 +173,33 @@ public class EventController {
 
     @GetMapping("/team/{teamId}/registrations")
     public ResponseEntity<?> getTeamRegistrations(@PathVariable Long teamId, Authentication auth) {
-        return ResponseEntity.ok(eventRegistrationService.getTeamRegistrations(teamId, auth.getName()));
+        List<RegistrationView.TeamView> views = registrationService.listForTeam(teamId, auth.getName());
+        return ResponseEntity.ok(views);
     }
 
     @PutMapping("/registrations/{registrationId}/status")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updateRegistrationStatus(@PathVariable Long registrationId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventRegistrationService.updateRegistrationStatus(registrationId, (String) body.get("status")));
+    public ResponseEntity<?> updateRegistrationStatus(@PathVariable Long registrationId,
+                                                      Authentication auth,
+                                                      @Valid @RequestBody UpdateRegistrationStatusRequest request) {
+        RegistrationView view = registrationService.transition(
+                RegistrationHandle.team(registrationId), request.getStatus(), auth.getName());
+        return ResponseEntity.ok(view);
     }
 
     // ========== PLAYER REGISTRATION ==========
 
     @PostMapping("/{eventId}/register/player")
-    public ResponseEntity<?> registerPlayer(@PathVariable Long eventId, Authentication auth, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> registerPlayer(@PathVariable Long eventId,
+                                            Authentication auth,
+                                            @Valid @RequestBody RegisterIndividualRequest request) {
         try {
-            return ResponseEntity.ok(eventRegistrationService.registerPlayer(eventId, auth.getName(), body));
+            RegistrationIntent intent = toIndividualIntent(eventId, request);
+            RegistrationView.IndividualView view = (RegistrationView.IndividualView)
+                    registrationService.register(intent, auth.getName());
+            return ResponseEntity.ok(view);
+        } catch (AccessDeniedException e) {
+            throw e;
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
@@ -166,12 +207,46 @@ public class EventController {
 
     @PutMapping("/player-registrations/{regId}/status")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updatePlayerRegStatus(@PathVariable Long regId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventRegistrationService.updatePlayerRegStatus(regId, (String) body.get("status")));
+    public ResponseEntity<?> updatePlayerRegStatus(@PathVariable Long regId,
+                                                   Authentication auth,
+                                                   @Valid @RequestBody UpdateRegistrationStatusRequest request) {
+        RegistrationView view = registrationService.transition(
+                RegistrationHandle.individual(regId), request.getStatus(), auth.getName());
+        return ResponseEntity.ok(view);
     }
 
     @GetMapping("/my-registrations")
     public ResponseEntity<?> getMyRegistrations(Authentication auth) {
-        return ResponseEntity.ok(eventRegistrationService.getMyRegistrations(auth.getName()));
+        List<RegistrationView> views = registrationService.listForUser(auth.getName());
+        return ResponseEntity.ok(views);
+    }
+
+    // ========== helpers ==========
+
+    private static RegistrationIntent.TeamIntent toTeamIntent(Long eventId, RegisterTeamRequest r) {
+        return new RegistrationIntent.TeamIntent(
+                eventId,
+                r.getTeamId(),
+                r.getPackageId(),
+                r.getDivisionId(),
+                r.getAssignedPlayers() != null ? r.getAssignedPlayers() : List.of(),
+                r.getPurchasedSlots() != null ? r.getPurchasedSlots() : 0,
+                r.getNotes()
+        );
+    }
+
+    private static RegistrationIntent.IndividualIntent toIndividualIntent(Long eventId, RegisterIndividualRequest r) {
+        return new RegistrationIntent.IndividualIntent(
+                eventId,
+                r.getPackageId(),
+                r.getDivisionId(),
+                r.getJerseySize(),
+                r.getShortsSize(),
+                r.getTeamName(),
+                r.getCategory(),
+                r.getHasTeam(),
+                r.getVideoUrl(),
+                r.getNotes()
+        );
     }
 }

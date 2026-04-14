@@ -284,10 +284,13 @@ export default function RegistrationFlow({
               <div className="max-h-64 overflow-y-auto divide-y divide-zinc-800/40">
                 {roster.map((p: Player) => {
                   const isAssigned = assignedPlayers.includes(p.id);
-                  const otherEvents = registrations.filter((r: EventRegistration) =>
-                    (r.eventId || r.event_id) !== activeEvent.id &&
-                    (r.assignedPlayers || []).includes(p.id)
-                  );
+                  const otherEvents = registrations.filter((r: EventRegistration) => {
+                    const regEventId = r.eventId || r.event_id;
+                    if (regEventId === activeEvent.id) return false;
+                    // New TeamView uses assignedPlayerIds; legacy shape used assignedPlayers.
+                    const ids = r.assignedPlayerIds || r.assignedPlayers || [];
+                    return ids.includes(p.id);
+                  });
                   const clashEventNames = otherEvents.map((r: EventRegistration) => {
                     const ev = events.find((e: TournamentEvent) => e.id === (r.eventId || r.event_id));
                     return ev?.name || 'another event';
