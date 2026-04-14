@@ -93,13 +93,13 @@ export default function AdminProfileTab() {
         className="space-y-6"
       >
         <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
-          <SectionHeader icon={User} title="My Account" desc={t('admin.settings.profile_desc')} />
+          <SectionHeader icon={User} title={t('admin.profile.my_account')} desc={t('admin.settings.profile_desc')} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <InputField label="First Name" value={profileForm.firstName} onChange={v => setProfileForm(p => ({ ...p, firstName: v }))} placeholder="First name" />
-            <InputField label="Last Name" value={profileForm.lastName} onChange={v => setProfileForm(p => ({ ...p, lastName: v }))} placeholder="Last name" />
+            <InputField label={t('admin.profile.first_name')} value={profileForm.firstName} onChange={v => setProfileForm(p => ({ ...p, firstName: v }))} placeholder={t('admin.profile.first_name_placeholder')} />
+            <InputField label={t('admin.profile.last_name')} value={profileForm.lastName} onChange={v => setProfileForm(p => ({ ...p, lastName: v }))} placeholder={t('admin.profile.last_name_placeholder')} />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Email</label>
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.profile.email')}</label>
             <input disabled value={user?.email || ''} className="w-full bg-zinc-800/30 border border-zinc-800/40 rounded-xl px-4 py-2.5 text-sm text-zinc-500 cursor-not-allowed" />
           </div>
           <button
@@ -108,22 +108,22 @@ export default function AdminProfileTab() {
               try {
                 await api.profile.update({ firstName: profileForm.firstName.trim(), lastName: profileForm.lastName.trim() });
                 await refreshUser();
-                showToast('Profile saved');
-              } catch { showToast('Failed to save profile', 'error'); }
+                showToast(t('admin.profile.toast_saved'));
+              } catch { showToast(t('admin.profile.toast_save_failed'), 'error'); }
               setProfileSaving(false);
             }}
             disabled={profileSaving}
             className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60 shadow-lg shadow-yellow-500/10"
           >
-            <Save className="w-3.5 h-3.5" /> {profileSaving ? 'Saving...' : 'Save Profile'}
+            <Save className="w-3.5 h-3.5" /> {profileSaving ? t('admin.profile.saving') : t('admin.profile.save_profile')}
           </button>
 
           <div className="border-t border-zinc-800/40 pt-5 space-y-4">
             <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.settings.change_password')}</p>
-            <InputField label="Current Password" type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwMsg(null); }} placeholder="Enter current password" />
+            <InputField label={t('admin.profile.current_password')} type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwMsg(null); }} placeholder={t('admin.profile.current_placeholder')} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <InputField label="New Password" type="password" value={pw.next} onChange={v => { setPw(p => ({ ...p, next: v })); setPwMsg(null); }} placeholder="Min 8 characters" />
-              <InputField label="Confirm" type="password" value={pw.confirm} onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwMsg(null); }} placeholder="Re-enter new password" />
+              <InputField label={t('admin.profile.new_password')} type="password" value={pw.next} onChange={v => { setPw(p => ({ ...p, next: v })); setPwMsg(null); }} placeholder={t('admin.profile.new_placeholder')} />
+              <InputField label={t('admin.profile.confirm_password')} type="password" value={pw.confirm} onChange={v => { setPw(p => ({ ...p, confirm: v })); setPwMsg(null); }} placeholder={t('admin.profile.confirm_placeholder')} />
             </div>
             {pwMsg && (
               <div className={`flex items-center gap-2 p-3 rounded-xl text-xs ${pwMsg.ok ? 'bg-green-500/10 border border-green-500/20 text-green-400' : 'bg-red-500/10 border border-red-500/20 text-red-400'}`}>
@@ -132,22 +132,22 @@ export default function AdminProfileTab() {
             )}
             <button
               onClick={async () => {
-                if (pw.next.length < 8) { setPwMsg({ text: 'At least 8 characters', ok: false }); return; }
-                if (pw.next !== pw.confirm) { setPwMsg({ text: 'Passwords do not match', ok: false }); return; }
+                if (pw.next.length < 8) { setPwMsg({ text: t('admin.profile.err_min_length'), ok: false }); return; }
+                if (pw.next !== pw.confirm) { setPwMsg({ text: t('admin.profile.err_no_match'), ok: false }); return; }
                 setPwSaving(true);
                 try {
                   await changePassword(pw.current, pw.next);
                   setPw({ current: '', next: '', confirm: '' });
-                  setPwMsg({ text: 'Password updated', ok: true });
+                  setPwMsg({ text: t('admin.profile.password_updated'), ok: true });
                 } catch (err: unknown) {
-                  setPwMsg({ text: err instanceof Error ? err.message : 'Failed', ok: false });
+                  setPwMsg({ text: err instanceof Error ? err.message : t('admin.profile.password_failed'), ok: false });
                 }
                 setPwSaving(false);
               }}
               disabled={pwSaving}
               className="px-5 py-2.5 bg-yellow-500 text-black text-xs font-black uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-60 shadow-lg shadow-yellow-500/10"
             >
-              {pwSaving ? 'Saving...' : 'Update Password'}
+              {pwSaving ? t('admin.profile.saving') : t('admin.profile.update_password')}
             </button>
           </div>
         </section>

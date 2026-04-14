@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Users, Heart } from 'lucide-react';
 import { api } from '../../../lib/apiService';
+import { useLanguage } from '../../../lib/LanguageContext';
 import type { FreeAgent } from '../../../types';
 
 export default function FreeAgentSearch({ teamId }: { teamId: number }) {
+  const { t } = useLanguage();
   const [agents, setAgents] = useState<FreeAgent[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
@@ -33,14 +35,14 @@ export default function FreeAgentSearch({ teamId }: { teamId: number }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Free Agent Market</h3>
-        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{agents.length} Available</span>
+        <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('admin.fa_search.title')}</h3>
+        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{agents.length} {t('admin.fa_search.available_suffix')}</span>
       </div>
 
       <div className="relative">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
         <input
-          placeholder="Search by name or position..."
+          placeholder={t('admin.fa_search.search_placeholder')}
           value={filter}
           onChange={e => setFilter(e.target.value)}
           className="w-full pl-11 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 outline-none transition-colors"
@@ -50,7 +52,7 @@ export default function FreeAgentSearch({ teamId }: { teamId: number }) {
       {filtered.length === 0 ? (
         <div className="text-center py-12">
           <Users className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-          <p className="text-zinc-500 text-sm">{agents.length === 0 ? 'No free agents available right now.' : 'No matches for your search.'}</p>
+          <p className="text-zinc-500 text-sm">{agents.length === 0 ? t('admin.fa_search.empty_none') : t('admin.fa_search.empty_filter')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -74,14 +76,14 @@ export default function FreeAgentSearch({ teamId }: { teamId: number }) {
                 </div>
                 {sent ? (
                   <span className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-full border border-green-500/20">
-                    <Heart className="w-3 h-3" /> Interest Sent
+                    <Heart className="w-3 h-3" /> {t('admin.fa_search.interest_sent')}
                   </span>
                 ) : (
                   <button
                     onClick={() => expressInterest(agent.id)}
                     className="flex items-center gap-1.5 px-4 py-2 bg-yellow-500/10 text-yellow-500 text-[10px] font-bold uppercase rounded-full hover:bg-yellow-500/20 transition-all border border-yellow-500/20"
                   >
-                    <Heart className="w-3.5 h-3.5" /> Express Interest
+                    <Heart className="w-3.5 h-3.5" /> {t('admin.fa_search.express_interest')}
                   </button>
                 )}
               </div>

@@ -38,11 +38,11 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
   useEffect(() => { loadPlayers(); }, [statusFilter, positionFilter]);
 
   const deletePlayer = async (playerId: number) => {
-    if (!confirm('Permanently delete this player?')) return;
+    if (!confirm(t('admin.players.confirm_delete'))) return;
     try {
       await api.admin.deletePlayer(playerId);
-      showToast('Player deleted'); loadPlayers(); onUpdate();
-    } catch { showToast('Failed to delete player', 'error'); }
+      showToast(t('admin.players.toast_deleted')); loadPlayers(); onUpdate();
+    } catch { showToast(t('admin.players.toast_delete_failed'), 'error'); }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -65,24 +65,24 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       } else {
         await api.admin.createPlayer(payload);
       }
-      showToast(editingPlayer.id ? 'Player updated' : 'Player created');
+      showToast(editingPlayer.id ? t('admin.players.toast_updated') : t('admin.players.toast_created'));
       setEditingPlayer(null);
       onUpdate();
       loadPlayers();
     } catch (e: unknown) {
-      showToast(e instanceof Error ? e.message : 'Failed to save player', 'error');
+      showToast(e instanceof Error ? e.message : t('admin.players.toast_save_failed'), 'error');
     }
   };
 
   const STAT_FIELDS = [
-    { key: 'totalYards', label: 'Total Yards' },
-    { key: 'totalCatches', label: 'Catches' },
-    { key: 'totalTouchdowns', label: 'Touchdowns' },
-    { key: 'totalInterceptions', label: 'Interceptions' },
-    { key: 'totalPassYards', label: 'Pass Yards' },
-    { key: 'totalPassAttempts', label: 'Pass Att' },
-    { key: 'totalPassCompletions', label: 'Pass Comp' },
-    { key: 'totalSacks', label: 'Sacks' },
+    { key: 'totalYards', label: t('admin.players.stat_total_yards') },
+    { key: 'totalCatches', label: t('admin.players.stat_catches') },
+    { key: 'totalTouchdowns', label: t('admin.players.stat_touchdowns') },
+    { key: 'totalInterceptions', label: t('admin.players.stat_interceptions') },
+    { key: 'totalPassYards', label: t('admin.players.stat_pass_yards') },
+    { key: 'totalPassAttempts', label: t('admin.players.stat_pass_attempts') },
+    { key: 'totalPassCompletions', label: t('admin.players.stat_pass_completions') },
+    { key: 'totalSacks', label: t('admin.players.stat_sacks') },
   ];
 
   const saveStats = async () => {
@@ -90,8 +90,8 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
     setSavingStats(true);
     try {
       await api.admin.updateStats({ playerId: editingPlayer.id, stats: statsForm });
-      showToast('Stats updated');
-    } catch { showToast('Failed to save stats', 'error'); }
+      showToast(t('admin.players.toast_stats_updated'));
+    } catch { showToast(t('admin.players.toast_stats_failed'), 'error'); }
     setSavingStats(false);
   };
 
@@ -158,22 +158,22 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
             <UserCheck className="w-5 h-5 text-green-400" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Player Management</h3>
-            <p className="text-[11px] text-zinc-500 mt-0.5">Manage athlete profiles, stats, and verification status</p>
+            <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">{t('admin.players.title')}</h3>
+            <p className="text-[11px] text-zinc-500 mt-0.5">{t('admin.players.subtitle')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => api.admin.exportPlayers()} className="group flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-zinc-400 bg-zinc-900/60 hover:text-white hover:bg-zinc-800/80 border border-zinc-800/50 hover:border-zinc-700 rounded-xl transition-all">
-            <Download className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 transition-colors" /> Export CSV
+            <Download className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 transition-colors" /> {t('admin.players.export_csv')}
           </button>
           <div className="w-px h-6 bg-zinc-800/40" />
-          <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{displayPlayers.length} players</span>
+          <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{displayPlayers.length} {t('admin.players.count_suffix')}</span>
           <div className="w-px h-6 bg-zinc-800/40" />
           <button
             onClick={() => setEditingPlayer({ firstName: '', lastName: '', number: 0, position: 'WR', team_id: null, dob: '', gender: 'Boy' })}
             className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all"
           >
-            <Plus className="w-4 h-4" /> Create Profile
+            <Plus className="w-4 h-4" /> {t('admin.players.create_profile')}
           </button>
         </div>
       </motion.div>
@@ -189,7 +189,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
             type="text"
-            placeholder="Search by name or position..."
+            placeholder={t('admin.players.search_placeholder')}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2 bg-zinc-900/80 border border-zinc-800/50 rounded-xl text-sm text-white placeholder:text-zinc-600 focus:border-yellow-500/50 focus:outline-none transition-colors"
@@ -245,19 +245,19 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
               <Sparkles className="w-3.5 h-3.5 text-zinc-300" />
             </div>
             <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">
-              {editingPlayer.id ? 'Edit Player Profile' : 'Create Player Profile'}
+              {editingPlayer.id ? t('admin.players.edit_title') : t('admin.players.create_title')}
             </h4>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <input
-              placeholder="First Name"
+              placeholder={t('admin.players.first_name_placeholder')}
               className="bg-zinc-900/80 border border-zinc-800/50 rounded-xl p-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none transition-colors"
               value={editingPlayer.firstName || ''}
               onChange={e => setEditingPlayer({...editingPlayer, firstName: e.target.value})}
               required
             />
             <input
-              placeholder="Last Name"
+              placeholder={t('admin.players.last_name_placeholder')}
               className="bg-zinc-900/80 border border-zinc-800/50 rounded-xl p-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none transition-colors"
               value={editingPlayer.lastName || ''}
               onChange={e => setEditingPlayer({...editingPlayer, lastName: e.target.value})}
@@ -265,7 +265,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
             />
             <input
               type="number"
-              placeholder="Number"
+              placeholder={t('admin.players.number_placeholder')}
               className="bg-zinc-900/80 border border-zinc-800/50 rounded-xl p-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none transition-colors"
               value={editingPlayer.number ?? ''}
               onChange={e => setEditingPlayer({...editingPlayer, number: parseInt(e.target.value)})}
@@ -291,7 +291,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
             </select>
             <input
               type="date"
-              placeholder="DOB"
+              placeholder={t('admin.players.dob_placeholder')}
               className="bg-zinc-900/80 border border-zinc-800/50 rounded-xl p-3 text-sm text-white focus:border-yellow-500/50 focus:outline-none transition-colors"
               value={editingPlayer.dob || ''}
               onChange={e => setEditingPlayer({...editingPlayer, dob: e.target.value})}
@@ -310,9 +310,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           {editingPlayer.id && (
             <div className="border-t border-zinc-800/50 pt-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h5 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em] flex items-center gap-1.5"><BarChart3 className="w-3 h-3" /> Player Stats</h5>
+                <h5 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em] flex items-center gap-1.5"><BarChart3 className="w-3 h-3" /> {t('admin.players.stats_title')}</h5>
                 <button type="button" onClick={saveStats} disabled={savingStats} className="px-4 py-1.5 bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase rounded-lg hover:bg-blue-500/20 hover:shadow-lg hover:shadow-blue-500/10 disabled:opacity-50 flex items-center gap-1 transition-all">
-                  <Save className="w-3 h-3" /> {savingStats ? 'Saving...' : 'Save Stats'}
+                  <Save className="w-3 h-3" /> {savingStats ? t('admin.players.saving_stats') : t('admin.players.save_stats')}
                 </button>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -332,9 +332,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           )}
 
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setEditingPlayer(null)} className="px-6 py-2 text-zinc-500 hover:text-white font-bold text-xs uppercase transition-colors">Cancel</button>
+            <button type="button" onClick={() => setEditingPlayer(null)} className="px-6 py-2 text-zinc-500 hover:text-white font-bold text-xs uppercase transition-colors">{t('common.cancel')}</button>
             <button type="submit" className="px-6 py-2 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2 hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all">
-              <Save className="w-4 h-4" /> Save Profile
+              <Save className="w-4 h-4" /> {t('admin.players.save_profile')}
             </button>
           </div>
         </motion.form>
@@ -348,12 +348,12 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           {/* Table header */}
           <div className="grid grid-cols-[40px_1fr_80px_50px_1fr_90px_70px_28px] gap-2 px-5 py-2.5 bg-zinc-900/60 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">
             <span></span>
-            <span>Name</span>
-            <span>Position</span>
+            <span>{t('admin.players.col_name')}</span>
+            <span>{t('admin.players.col_position')}</span>
             <span>#</span>
-            <span>Team</span>
-            <span>Status</span>
-            <span>Card</span>
+            <span>{t('admin.players.col_team')}</span>
+            <span>{t('admin.players.col_status')}</span>
+            <span>{t('admin.players.col_card')}</span>
             <span></span>
           </div>
           {displayPlayers.map((p: AdminPlayer, i: number) => {
@@ -385,7 +385,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                     )}
                   </div>
                   {/* Name */}
-                  <span className="text-sm font-bold text-white truncate">{playerName || 'Unnamed'}</span>
+                  <span className="text-sm font-bold text-white truncate">{playerName || t('admin.players.unnamed')}</span>
                   {/* Position */}
                   <span className="text-xs text-zinc-300 font-bold">{p.position || '—'}</span>
                   {/* Number */}
@@ -398,9 +398,9 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                   </span>
                   {/* Verified */}
                   {p.isVerified ? (
-                    <span className="flex items-center gap-0.5 text-[9px] text-green-400 font-bold"><CheckCircle className="w-3 h-3" /> Verified</span>
+                    <span className="flex items-center gap-0.5 text-[9px] text-green-400 font-bold"><CheckCircle className="w-3 h-3" /> {t('admin.players.verified')}</span>
                   ) : (
-                    <span className="flex items-center gap-0.5 text-[9px] text-zinc-400 font-bold"><XCircle className="w-3 h-3" /> Pending</span>
+                    <span className="flex items-center gap-0.5 text-[9px] text-zinc-400 font-bold"><XCircle className="w-3 h-3" /> {t('admin.players.pending')}</span>
                   )}
                   {/* Chevron */}
                   <motion.div animate={{ rotate: isExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
@@ -422,12 +422,12 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                     <div className="flex items-start gap-6 flex-wrap">
                       {/* Info */}
                       <div className="flex-1 min-w-[200px] grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-xs">
-                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">City</span><span className="text-zinc-300">{p.city || '—'}{p.provinceState ? `, ${p.provinceState}` : ''}</span></div>
-                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">DOB</span><span className="text-zinc-300">{p.dob || '—'}</span></div>
-                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">Gender</span><span className="text-zinc-300">{p.gender || '—'}</span></div>
-                        {p.height && <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">Height</span><span className="text-zinc-300">{p.height}</span></div>}
-                        {p.weight && <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">Weight</span><span className="text-zinc-300">{p.weight}</span></div>}
-                        {p.jerseySize && <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">Jersey</span><span className="text-zinc-300">{p.jerseySize}</span></div>}
+                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_city')}</span><span className="text-zinc-300">{p.city || '—'}{p.provinceState ? `, ${p.provinceState}` : ''}</span></div>
+                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_dob')}</span><span className="text-zinc-300">{p.dob || '—'}</span></div>
+                        <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_gender')}</span><span className="text-zinc-300">{p.gender || '—'}</span></div>
+                        {p.height && <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_height')}</span><span className="text-zinc-300">{p.height}</span></div>}
+                        {p.weight && <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_weight')}</span><span className="text-zinc-300">{p.weight}</span></div>}
+                        {p.jerseySize && <div><span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_jersey')}</span><span className="text-zinc-300">{p.jerseySize}</span></div>}
                       </div>
 
                       {/* Actions */}
@@ -436,7 +436,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                           onClick={() => openEdit(p)}
                           className="flex items-center gap-1 px-3 py-1.5 bg-zinc-800/80 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-zinc-700 hover:shadow-lg hover:shadow-zinc-900/20 border border-zinc-700/50 transition-all"
                         >
-                          <Edit2 className="w-3 h-3" /> Edit
+                          <Edit2 className="w-3 h-3" /> {t('admin.players.btn_edit')}
                         </button>
                         <div className="w-px h-5 bg-zinc-800/40" />
                         {!p.isVerified && (
@@ -445,12 +445,12 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                               onClick={async () => {
                                 try {
                                   await api.admin.verifyPlayer(p.id);
-                                  showToast('Player verified (grace)'); loadPlayers();
-                                } catch { showToast('Failed to verify', 'error'); }
+                                  showToast(t('admin.players.toast_verified')); loadPlayers();
+                                } catch { showToast(t('admin.players.toast_verify_failed'), 'error'); }
                               }}
                               className="flex items-center gap-1 px-3 py-1.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 hover:shadow-lg hover:shadow-green-500/10 transition-all"
                             >
-                              <CheckCircle className="w-3 h-3" /> Verify
+                              <CheckCircle className="w-3 h-3" /> {t('admin.players.btn_verify')}
                             </button>
                             <div className="w-px h-5 bg-zinc-800/40" />
                           </>
@@ -459,7 +459,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
                           onClick={() => deletePlayer(p.id)}
                           className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20 hover:shadow-lg hover:shadow-red-500/10 transition-all"
                         >
-                          <Trash2 className="w-3 h-3" /> Delete
+                          <Trash2 className="w-3 h-3" /> {t('admin.players.btn_delete')}
                         </button>
                       </div>
                     </div>
@@ -478,7 +478,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           className="p-12 text-center bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 border-dashed rounded-2xl"
         >
           <Search className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
-          <p className="text-zinc-500 font-medium italic">No players match your filters.</p>
+          <p className="text-zinc-500 font-medium italic">{t('admin.players.empty_filter')}</p>
         </motion.div>
       )}
     </div>

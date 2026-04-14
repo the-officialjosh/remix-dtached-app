@@ -73,15 +73,15 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Free Agent Market</h3>
-          <p className="text-sm text-zinc-400 mt-1">Discover unassigned, eligible players actively looking for teams.</p>
+          <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('coach.fa.title')}</h3>
+          <p className="text-sm text-zinc-400 mt-1">{t('coach.fa.subtitle')}</p>
         </div>
       </div>
 
       {/* Free Agent Search */}
       <div className="bg-zinc-800/50 border border-zinc-800 p-4 rounded-xl flex flex-col md:flex-row gap-4 items-end">
         <div className="flex-1 w-full space-y-1">
-          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Position</label>
+          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('coach.fa.position')}</label>
           <select
             className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 rounded-lg text-sm text-white focus:outline-none focus:border-yellow-500/50"
             value={searchParams.position}
@@ -94,11 +94,11 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
           </select>
         </div>
         <div className="flex-1 w-full space-y-1">
-          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">City</label>
+          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('coach.fa.city')}</label>
           <div className="relative">
             <input
               type="text"
-              placeholder="City name"
+              placeholder={t('coach.fa.city_placeholder')}
               className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 pl-9 rounded-lg text-sm text-white focus:outline-none focus:border-yellow-500/50"
               value={searchParams.city}
               onChange={(e) => setSearchParams({ ...searchParams, city: e.target.value })}
@@ -107,13 +107,13 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
           </div>
         </div>
         <div className="flex-1 w-full space-y-1">
-          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Division</label>
+          <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('coach.fa.division')}</label>
           <select
             className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 rounded-lg text-sm text-white focus:outline-none focus:border-yellow-500/50"
             value={searchParams.division}
             onChange={(e) => setSearchParams({ ...searchParams, division: e.target.value })}
           >
-            <option value="">All Divisions</option>
+            <option value="">{t('coach.fa.all_divisions')}</option>
             {['Elite', '18U', '16U', '14U', 'Flag Girls'].map(d => (
               <option key={d} value={d}>{d}</option>
             ))}
@@ -127,20 +127,20 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
             checked={searchParams.verifiedOnly}
             onChange={(e) => setSearchParams({ ...searchParams, verifiedOnly: e.target.checked })}
           />
-          <label htmlFor="verifiedOnly" className="text-sm text-white font-bold cursor-pointer">Verified Cards Only</label>
+          <label htmlFor="verifiedOnly" className="text-sm text-white font-bold cursor-pointer">{t('coach.fa.verified_only')}</label>
         </div>
         <button
           onClick={searchAgents}
           className="px-6 py-2 bg-yellow-500 text-black font-black uppercase text-sm rounded-lg hover:bg-yellow-400 transition-colors flex items-center justify-center gap-2 h-[42px]"
         >
-          <Search className="w-4 h-4" /> Find
+          <Search className="w-4 h-4" /> {t('coach.fa.find')}
         </button>
       </div>
 
       {isLocked && (
         <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/20 px-4 py-3 rounded-xl">
           <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-          <p className="text-sm text-red-400">Roster is locked. You cannot recruit or send interest to free agents right now.</p>
+          <p className="text-sm text-red-400">{t('coach.fa.locked')}</p>
         </div>
       )}
 
@@ -151,12 +151,12 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
       ) : agents.length === 0 ? (
         <div className="py-12 text-center border border-dashed border-zinc-800 rounded-2xl">
           <UserCheck className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-          <p className="text-sm text-zinc-400">{hasSearched ? 'No free agents matched your filters.' : 'Use the filters above to discover players.'}</p>
-          <p className="text-[10px] text-zinc-600 uppercase tracking-widest mt-2">Only unattached, visible players are shown.</p>
+          <p className="text-sm text-zinc-400">{hasSearched ? t('coach.fa.no_match_filter') : t('coach.fa.use_filters')}</p>
+          <p className="text-[10px] text-zinc-600 uppercase tracking-widest mt-2">{t('coach.fa.only_visible')}</p>
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-xs text-zinc-500">{agents.length} player{agents.length !== 1 ? 's' : ''} found</p>
+          <p className="text-xs text-zinc-500">{agents.length} {agents.length !== 1 ? t('coach.fa.player_plural') : t('coach.fa.player_single')} {t('coach.fa.found_suffix')}</p>
           <div className="space-y-2">
           {agents.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map(a => (
             <div key={a.id} className="bg-zinc-800/30 border border-zinc-800 px-5 py-4 rounded-xl hover:border-zinc-700 transition-colors flex items-center gap-4">
@@ -166,21 +166,21 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <h4 className="font-bold text-white text-sm truncate">{a.firstName} {a.lastName}</h4>
-                  <ShieldCheck className="w-3.5 h-3.5 text-green-400 shrink-0" title="Verified Player" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-green-400 shrink-0" title={t('coach.fa.verified_title')} />
                 </div>
                 <div className="flex items-center gap-3 mt-0.5 text-xs text-zinc-400">
                   <span className="text-yellow-500 font-bold uppercase">{a.position}</span>
                   {a.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{a.city}</span>}
-                  <span className="italic">{a.height || 'N/A'} / {a.weight || 'N/A'}</span>
+                  <span className="italic">{a.height || t('coach.fa.na')} / {a.weight || t('coach.fa.na')}</span>
                 </div>
               </div>
               <div className="shrink-0">
                 {interestSent.has(a.id) ? (
-                  <span className="px-3 py-1.5 bg-green-500/10 text-green-400 font-bold text-[10px] uppercase rounded-lg border border-green-500/20">Sent</span>
+                  <span className="px-3 py-1.5 bg-green-500/10 text-green-400 font-bold text-[10px] uppercase rounded-lg border border-green-500/20">{t('coach.fa.sent')}</span>
                 ) : confirmInterestId === a.id ? (
                   <div className="flex items-center gap-1.5">
-                    <button onClick={() => sendInterest(a.id)} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-[9px] font-bold uppercase rounded-lg">Yes</button>
-                    <button onClick={() => setConfirmInterestId(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">No</button>
+                    <button onClick={() => sendInterest(a.id)} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-[9px] font-bold uppercase rounded-lg">{t('coach.fa.yes')}</button>
+                    <button onClick={() => setConfirmInterestId(null)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">{t('coach.fa.no')}</button>
                   </div>
                 ) : (
                   <button
