@@ -2,6 +2,7 @@ package com.dtached.security;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -34,11 +35,18 @@ public class JwtService {
     private final long refreshExpirationMs;
     private final long pendingAuthExpirationMs;
 
+    @Autowired
     public JwtService(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-ms}") long expirationMs,
             @Value("${app.jwt.refresh-expiration-ms:604800000}") long refreshExpirationMs
     ) {
+        // @Autowired is REQUIRED here: this class has two public constructors,
+        // and Spring 6+ refuses to auto-select one when multiple are ambiguous.
+        // Without the annotation, Spring falls back to looking for a no-arg
+        // constructor and throws BeanInstantiationException: "No default
+        // constructor found" at context refresh. The 4-arg constructor below
+        // is test-only and must NEVER be chosen by the container.
         this(secret, expirationMs, refreshExpirationMs, 300_000L); // 5 minutes default for pending-auth
     }
 

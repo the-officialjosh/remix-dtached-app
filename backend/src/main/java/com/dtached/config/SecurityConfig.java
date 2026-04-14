@@ -2,26 +2,53 @@ package com.dtached.config;
 
 import com.dtached.security.JwtAuthFilter;
 import com.dtached.security.RateLimitFilter;
+import com.dtached.auth.spring.jwt.TokenVersionCheckFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import java.util.Arrays;
+import java.util.List;
 
+/**
+ * Central Spring Security configuration.
+ *
+ * <p>Two filter-chain paths are supported during Phase 1 of RFC E, gated on
+ * {@code app.auth.spring-security-enabled}:
+ * <ul>
+ *   <li>{@code true} (default): Spring Security's oauth2 resource-server
+ *       drives bearer-token auth via {@link BearerTokenAuthenticationFilter}
+ *       + {@link JwtDecoder}, followed by {@link TokenVersionCheckFilter}
+ *       for revocation.</li>
+ *   <li>{@code false}: the legacy {@link JwtAuthFilter} runs as before —
+ *       emergency rollback if Railway smoke tests fail.</li>
+ * </ul>
+ *
+ * <p>All 70+ URL matchers are preserved byte-for-byte across both paths —
+ * only the mechanism that ESTABLISHES an Authentication changes.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -32,6 +59,17 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final RateLimitFilter rateLimitFilter;
     private final Environment environment;
+    // Optional in the legacy path — Phase 1 adds them but they only fire
+    // when springSecurityEnabled=true. ObjectProvider lets the bean
+    // resolution stay lazy so a spun-down config doesn't need to wire
+    // every oauth2 bean when toggled off.
+    private final ObjectProvider<JwtDecoder> jwtDecoderProvider;
+    private final ObjectProvider<JwtAuthenticationConverter> jwtAuthenticationConverterProvider;
+    private final ObjectProvider<TokenVersionCheckFilter> tokenVersionCheckFilterProvider;
+    private final ObjectProvider<AuthenticationProvider> authenticationProviderList;
+
+    @Value("${app.auth.spring-security-enabled:true}")
+    private boolean springSecurityEnabled;
 
     /**
      * Prevent Spring Boot from auto-registering JwtAuthFilter as a standalone servlet filter.
@@ -230,12 +268,13 @@ public class SecurityConfig {
 
                 // Everything else requires auth
                 auth.anyRequest().authenticated();
-            })
-            // Both custom filters go before Spring's UsernamePasswordAuthenticationFilter.
-            // addFilterBefore anchor must be a registered Spring Security filter class.
-            // Order: RateLimitFilter → JwtAuthFilter → UsernamePasswordAuthenticationFilter
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
+            });
+
+        if (springSecurityEnabled) {
+            configureResourceServerPath(http);
+        } else {
+            configureLegacyFilterPath(http);
+        }
 
         // Security headers
         http.headers(headers -> {
@@ -259,9 +298,81 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * RFC E Phase 1 path — Spring Security's oauth2 resource server drives
+     * bearer-token validation. Filter order:
+     *
+     * <pre>
+     *   RateLimitFilter → BearerTokenAuthenticationFilter → TokenVersionCheckFilter → controllers
+     * </pre>
+     */
+    private void configureResourceServerPath(HttpSecurity http) throws Exception {
+        JwtDecoder decoder = jwtDecoderProvider.getObject();
+        JwtAuthenticationConverter converter = jwtAuthenticationConverterProvider.getObject();
+        TokenVersionCheckFilter tokenVersionCheckFilter = tokenVersionCheckFilterProvider.getObject();
+
+        http.oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwt -> jwt
+                        .decoder(decoder)
+                        .jwtAuthenticationConverter(converter))
+                .authenticationEntryPoint(jsonAuthenticationEntryPoint()))
+            // Rate limit needs to run before bearer decoding — otherwise we waste JWT-parsing
+            // cycles on flooded traffic.
+            .addFilterBefore(rateLimitFilter, BearerTokenAuthenticationFilter.class)
+            // Revocation check runs AFTER bearer decoding so it has a JwtAuthenticationToken
+            // in the SecurityContext to inspect.
+            .addFilterAfter(tokenVersionCheckFilter, BearerTokenAuthenticationFilter.class);
+    }
+
+    /**
+     * Legacy path — kept behind {@code app.auth.spring-security-enabled=false}
+     * for emergency rollback during Phase 1 bake-in. Filter order is the
+     * pre-migration wiring verbatim.
+     */
+    private void configureLegacyFilterPath(HttpSecurity http) {
+        http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
+    }
+
+    /**
+     * JSON authentication entry point — returns a 401 body that matches the
+     * shape produced by GlobalExceptionHandler for BadCredentialsException,
+     * so the frontend's existing 401 handler keeps working unchanged.
+     */
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-        return config.getAuthenticationManager();
+    public AuthenticationEntryPoint jsonAuthenticationEntryPoint() {
+        return (request, response, exception) -> {
+            response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json");
+            String message = exception != null && exception.getMessage() != null
+                    ? exception.getMessage() : "Unauthorized";
+            String body = "{\"timestamp\":\"" + java.time.LocalDateTime.now() + "\""
+                    + ",\"status\":401"
+                    + ",\"error\":\"Unauthorized\""
+                    + ",\"message\":\"" + escapeJson(message) + "\"}";
+            response.getWriter().write(body);
+        };
+    }
+
+    private static String escapeJson(String s) {
+        return s == null ? ""
+                : s.replace("\\", "\\\\").replace("\"", "\\\"")
+                   .replace("\n", "\\n").replace("\r", "");
+    }
+
+    /**
+     * AuthenticationManager built from the list of injected
+     * {@link AuthenticationProvider} beans. Sets
+     * {@code eraseCredentialsAfterAuthentication=false} because the facade's
+     * Authenticated-result branch reads the User principal after the manager
+     * hands back the token — the default would wipe it.
+     */
+    @Bean
+    public AuthenticationManager authenticationManager() {
+        List<AuthenticationProvider> providers = authenticationProviderList.stream().toList();
+        ProviderManager manager = new ProviderManager(providers);
+        manager.setEraseCredentialsAfterAuthentication(false);
+        return manager;
     }
 
     @Bean

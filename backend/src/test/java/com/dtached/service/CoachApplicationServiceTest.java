@@ -5,10 +5,14 @@ import com.dtached.mapper.CoachApplicationMapper;
 import com.dtached.model.CoachApplication;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
+import com.dtached.provisioning.ProvisionedTeam;
+import com.dtached.provisioning.TeamProvisioningCommand;
+import com.dtached.provisioning.TeamProvisioningFacade;
 import com.dtached.repository.CoachApplicationRepository;
 import com.dtached.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -28,7 +33,7 @@ class CoachApplicationServiceTest {
     @Mock private CoachApplicationRepository applicationRepo;
     @Mock private UserRepository userRepo;
     @Mock private AuditService auditService;
-    @Mock private TeamOnboardingService teamOnboardingService;
+    @Mock private TeamProvisioningFacade teamProvisioningFacade;
     @Mock private NotificationService notificationService;
     @Mock private CoachApplicationMapper coachApplicationMapper;
     @InjectMocks private CoachApplicationService service;
@@ -194,5 +199,74 @@ class CoachApplicationServiceTest {
                 .thenReturn(List.of(CoachApplication.builder().build()));
 
         assertEquals(1, service.getAllApplications().size());
+    }
+
+    // ─── approveAndProvision() ───
+
+    @Test
+    void approveAndProvision_shouldDelegateToFacade_whenTeamInfoPresent() {
+        User user = buildUser(1L, "coach@test.com");
+        CoachApplication app = CoachApplication.builder()
+                .id(5L).user(user).status("APPLIED")
+                .fullName("Alice Smith").email("coach@test.com")
+                .teamName("Lions").city("Montreal").build();
+        when(applicationRepo.findById(5L)).thenReturn(Optional.of(app));
+        when(teamProvisioningFacade.provision(any(TeamProvisioningCommand.class)))
+                .thenReturn(new ProvisionedTeam(
+                        100L, "Lions", "DTX-ABC123",
+                        1L, 200L, "LION-P-0001",
+                        "coach@test.com", "tempPw123", true));
+
+        Map<String, Object> result = service.approveAndProvision(5L);
+
+        assertEquals("Approved & team provisioned", result.get("message"));
+        assertEquals(100L, result.get("teamId"));
+        assertEquals("Lions", result.get("teamName"));
+        assertEquals("DTX-ABC123", result.get("teamTag"));
+        assertEquals("LION-P-0001", result.get("divisionInviteCode"));
+
+        ArgumentCaptor<TeamProvisioningCommand> captor =
+                ArgumentCaptor.forClass(TeamProvisioningCommand.class);
+        verify(teamProvisioningFacade).provision(captor.capture());
+        TeamProvisioningCommand cmd = captor.getValue();
+        assertThat(cmd.team().name()).isEqualTo("Lions");
+        assertThat(cmd.team().city()).isEqualTo("Montreal");
+        assertThat(cmd.coach().email()).isEqualTo("coach@test.com");
+        assertThat(cmd.coach().firstName()).isEqualTo("Alice");
+        assertThat(cmd.coach().lastName()).isEqualTo("Smith");
+        assertThat(cmd.context().source()).isEqualTo(
+                com.dtached.provisioning.ProvisioningContext.Source.COACH_APPLICATION_APPROVAL);
+        assertThat(cmd.context().idempotencyKey()).isEqualTo("coach-app-5");
+        assertThat(cmd.context().adminUserId()).isEqualTo(1L);
+    }
+
+    @Test
+    void approveAndProvision_shouldSkipProvisioningWhenNoTeamName() {
+        User user = buildUser(1L, "coach@test.com");
+        CoachApplication app = CoachApplication.builder()
+                .id(5L).user(user).status("APPLIED").teamName(null).build();
+        when(applicationRepo.findById(5L)).thenReturn(Optional.of(app));
+
+        Map<String, Object> result = service.approveAndProvision(5L);
+
+        assertEquals("Approved (no team to provision)", result.get("message"));
+        verifyNoInteractions(teamProvisioningFacade);
+    }
+
+    @Test
+    void approveAndProvision_shouldTolerateProvisioningFailure() {
+        User user = buildUser(1L, "coach@test.com");
+        CoachApplication app = CoachApplication.builder()
+                .id(5L).user(user).status("APPLIED")
+                .fullName("Alice Smith").email("coach@test.com")
+                .teamName("Lions").build();
+        when(applicationRepo.findById(5L)).thenReturn(Optional.of(app));
+        when(teamProvisioningFacade.provision(any(TeamProvisioningCommand.class)))
+                .thenThrow(new IllegalArgumentException("duplicate team name"));
+
+        Map<String, Object> result = service.approveAndProvision(5L);
+
+        assertThat((String) result.get("message")).contains("Approved but team provisioning failed");
+        assertEquals(5L, result.get("applicationId"));
     }
 }
