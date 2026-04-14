@@ -550,8 +550,8 @@ export const api = {
     // Settings
     getSettings: () =>
       request('GET', '/admin/settings'),
-    updateSettings: (body: Record<string, string>) =>
-      request('PUT', '/admin/settings', { body }),
+    updateSettings: (settings: Record<string, string>) =>
+      request('PUT', '/admin/settings', { body: { settings } }),
 
     // Coach Applications / Support Inbox
     getCoachApplications: () =>
