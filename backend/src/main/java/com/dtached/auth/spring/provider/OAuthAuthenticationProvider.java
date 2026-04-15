@@ -60,9 +60,8 @@ public class OAuthAuthenticationProvider implements AuthenticationProvider {
                 ? Collections.emptyList()
                 : List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
 
-        AuthMethod method = verified.method() != null ? verified.method() : AuthMethod.OAUTH_GOOGLE;
         return OAuthAuthenticationToken.authenticated(
-                user, input.getProvider(), context, method, authorities);
+                user, input.getProvider(), context, verified.method(), authorities);
     }
 
     @Override

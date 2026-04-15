@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -133,5 +134,36 @@ class PasswordValidatorTest {
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.MALFORMED_REQUEST, rejected.reason());
         verifyNoInteractions(userRepository);
+    }
+
+    /**
+     * Legacy rollback path (#384): when the Spring Security feature flag is off,
+     * password auth flows through this validator directly instead of
+     * {@code PasswordAuthenticationProvider}. In that path, we must still honour
+     * the lockout window so a locked account can't be brute-forced during an
+     * emergency rollback. Rejection uses {@code INVALID_CREDENTIALS} to match
+     * the anti-enumeration contract everywhere else in this class.
+     */
+    @Test
+    void validate_returnsRejectedInvalidCredentials_whenAccountLocked() {
+        user.setLockedUntil(LocalDateTime.now().plusMinutes(5));
+        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+
+        var outcome = validator.validate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.INVALID_CREDENTIALS, rejected.reason());
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void validate_proceedsNormally_whenLockoutExpired() {
+        user.setLockedUntil(LocalDateTime.now().minusMinutes(1));
+        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("pw", "hash")).thenReturn(true);
+
+        var outcome = validator.validate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
     }
 }

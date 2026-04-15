@@ -84,7 +84,7 @@ public class PasswordAuthenticationProvider implements AuthenticationProvider {
 
         return PasswordAuthenticationToken.authenticated(
                 user, authorities, context,
-                verified.method() != null ? verified.method() : AuthMethod.PASSWORD,
+                verified.method(),
                 verified.requiresSecondFactor());
     }
 
