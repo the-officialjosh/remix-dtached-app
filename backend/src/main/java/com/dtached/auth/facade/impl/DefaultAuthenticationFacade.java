@@ -211,6 +211,11 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
 
     private void auditAuthFailure(String emailHint, AuthFailureReason reason, String subReason) {
         try {
+            // A findByEmail lookup here is intentional — we want the audit row keyed
+            // on the user id when resolvable. This is a second index lookup on top of
+            // LockoutEventListener's existing one, but both unknown and known emails
+            // now pay the same number of queries, so the relative timing does not
+            // widen the enumeration oracle RFC E Phase 1 already narrowed (#213).
             Long entityId = null;
             if (emailHint != null && !emailHint.isBlank()) {
                 entityId = userRepository.findByEmail(emailHint.toLowerCase().trim())
