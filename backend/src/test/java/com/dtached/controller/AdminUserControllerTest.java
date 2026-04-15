@@ -141,12 +141,16 @@ class AdminUserControllerTest {
                 .role(UserRole.PLAYER).firstName("Jane").lastName("Doe")
                 .tokenVersion(0).build();
         when(userRepository.findById(5L)).thenReturn(Optional.of(target));
-        when(jwtEncoder.issueAccessToken(target)).thenReturn("impersonation-jwt");
+        when(jwtEncoder.issueImpersonationToken(target, "admin@test.com"))
+                .thenReturn("impersonation-jwt");
 
         mockMvc.perform(post("/api/admin/users/5/impersonate").principal(ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("impersonation-jwt"))
                 .andExpect(jsonPath("$.email").value("player@test.com"));
+
+        verify(jwtEncoder).issueImpersonationToken(target, "admin@test.com");
+        verify(jwtEncoder, never()).issueAccessToken(any());
     }
 
     @Test
