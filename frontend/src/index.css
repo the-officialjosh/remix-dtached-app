@@ -96,6 +96,7 @@
 /* Yellow buttons: keep black text on yellow regardless of theme */
 [data-theme="light"] .bg-yellow-500,
 [data-theme="light"] .bg-yellow-400,
+[data-theme="light"] .hover\:bg-yellow-500:hover,
 [data-theme="light"] .hover\:bg-yellow-400:hover {
   color: #000000;
 }
