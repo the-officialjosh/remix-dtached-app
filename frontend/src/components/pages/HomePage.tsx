@@ -306,14 +306,16 @@ export default function HomePage({
             description={t('home.expect.desc')}
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Bento mosaic — one hero tile (wide, 2 rows) + 5 smaller tiles on lg.
+              Degrades to 2-col on md (hero spans 2) and 1-col stack on mobile. */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 md:gap-5 lg:auto-rows-fr">
             {([
-              { icon: Trophy, label: t('home.expect.leaderboard'), desc: t('home.expect.leaderboard_desc'), accent: 'yellow' },
-              { icon: Users, label: t('home.expect.standings'), desc: t('home.expect.standings_desc'), accent: 'cyan' },
-              { icon: Calendar, label: t('home.expect.schedule'), desc: t('home.expect.schedule_desc'), accent: 'green' },
-              { icon: Camera, label: t('home.expect.media'), desc: t('home.expect.media_desc'), accent: 'purple' },
-              { icon: Radio, label: t('home.expect.livestream'), desc: t('home.expect.livestream_desc'), accent: 'red' },
-              { icon: Shield, label: t('home.expect.compete'), desc: t('home.expect.compete_desc'), accent: 'pink' },
+              { icon: Trophy, label: t('home.expect.leaderboard'), desc: t('home.expect.leaderboard_desc'), accent: 'yellow', span: 'md:col-span-2 lg:col-span-8 lg:row-span-2', hero: true },
+              { icon: Users, label: t('home.expect.standings'), desc: t('home.expect.standings_desc'), accent: 'cyan', span: 'lg:col-span-4', hero: false },
+              { icon: Calendar, label: t('home.expect.schedule'), desc: t('home.expect.schedule_desc'), accent: 'green', span: 'lg:col-span-4', hero: false },
+              { icon: Camera, label: t('home.expect.media'), desc: t('home.expect.media_desc'), accent: 'purple', span: 'lg:col-span-4', hero: false },
+              { icon: Radio, label: t('home.expect.livestream'), desc: t('home.expect.livestream_desc'), accent: 'red', span: 'lg:col-span-4', hero: false },
+              { icon: Shield, label: t('home.expect.compete'), desc: t('home.expect.compete_desc'), accent: 'pink', span: 'lg:col-span-4', hero: false },
             ] as const).map((feature, i) => (
               <motion.div
                 key={feature.label}
@@ -321,12 +323,28 @@ export default function HomePage({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
+                className={feature.span}
               >
                 <FeatureCard
                   icon={feature.icon}
                   title={feature.label}
                   description={feature.desc}
                   accent={feature.accent}
+                  className={cn(
+                    'h-full',
+                    feature.hero && [
+                      // Hero tile — larger breathing room, bigger icon + title, subtle radial accent.
+                      'md:p-8 lg:p-10',
+                      // Subtle mobile tint; desktop relies on the bento layout + radial overlay below.
+                      'bg-yellow-500/5 md:bg-yellow-500/[0.02]',
+                      'bg-[radial-gradient(ellipse_at_top_right,_rgba(246,216,6,0.08),_transparent_55%)]',
+                      '[&>div:first-child]:gap-4',
+                      '[&_.fc-icon-slot]:w-14 [&_.fc-icon-slot]:h-14 [&_.fc-icon-slot]:rounded-2xl',
+                      '[&_.fc-icon-slot_svg]:w-7 [&_.fc-icon-slot_svg]:h-7',
+                      '[&_h3]:text-2xl [&_h3]:tracking-tighter [&_h3]:italic [&_h3]:leading-none md:[&_h3]:text-3xl',
+                      '[&_p]:text-sm [&_p]:leading-relaxed [&_p]:mt-2 md:[&_p]:text-base',
+                    ],
+                  )}
                 />
               </motion.div>
             ))}

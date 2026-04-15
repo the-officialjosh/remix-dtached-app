@@ -104,7 +104,7 @@ export default function FeatureCard({
       )}
     >
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-surface-card border border-edge">
+        <div className="fc-icon-slot w-10 h-10 rounded-xl flex items-center justify-center bg-surface-card border border-edge">
           <Icon className={cn('w-5 h-5', tone.icon)} />
         </div>
         <h3 className="text-sm font-black text-content-heading uppercase tracking-wider">
