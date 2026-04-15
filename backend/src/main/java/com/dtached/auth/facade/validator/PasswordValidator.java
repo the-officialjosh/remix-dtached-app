@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -54,6 +55,16 @@ public class PasswordValidator implements CredentialValidator<PasswordCredential
         }
 
         User user = found.get();
+
+        // Rollback-path lockout gate (#384). Spring Security's PasswordAuthenticationProvider
+        // pre-checks lockout and throws LockedException before delegating; when the facade
+        // feature flag is off, this validator is the only gate the request passes through.
+        // Same reason as wrong-password to preserve the anti-enumeration contract.
+        LocalDateTime lockedUntil = user.getLockedUntil();
+        if (lockedUntil != null && lockedUntil.isAfter(LocalDateTime.now())) {
+            return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_CREDENTIALS);
+        }
+
         if (!passwordEncoder.matches(credential.password(), user.getPasswordHash())) {
             return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_CREDENTIALS);
         }
