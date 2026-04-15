@@ -131,12 +131,23 @@
 }
 
 /* ── Image overlay protection ──
-   Containers with dark image overlays need real black/white preserved.
+   Containers with dark image overlays need the full dark palette preserved.
    Add .preserve-overlay to the parent container. */
 [data-theme="light"] .preserve-overlay,
 [data-theme="light"] .preserve-overlay * {
   --color-black: #000000;
   --color-white: #ffffff;
+  --color-zinc-950: #09090b;
+  --color-zinc-900: #18181b;
+  --color-zinc-800: #27272a;
+  --color-zinc-700: #3f3f46;
+  --color-zinc-600: #52525b;
+  --color-zinc-500: #71717a;
+  --color-zinc-400: #a1a1aa;
+  --color-zinc-300: #d4d4d8;
+  --color-zinc-200: #e4e4e7;
+  --color-zinc-100: #f4f4f5;
+  --color-zinc-50: #fafafa;
 }
 
 /* Light mode image filter — brighten & desaturate images on overlays */
@@ -145,6 +156,45 @@
   filter: brightness(1.15) saturate(0.7);
 }
 
+/* Stats section: swap to light bg in light mode */
+[data-theme="light"] .stats-section {
+  background-color: #fafafa;
+  border-color: #e4e4e7;
+}
+
+/* ── Stat number glow pulse ── */
+@keyframes statPulse {
+  0%, 100% { text-shadow: 0 0 20px rgba(246, 216, 6, 0); }
+  50%      { text-shadow: 0 0 40px rgba(246, 216, 6, 0.3); }
+}
+.stat-number {
+  animation: statPulse 3s ease-in-out infinite;
+}
+
+/* ── Lenis smooth scroll ── */
+html.lenis, html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* ── Reduced motion: disable all animations & smooth scroll ── */
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg {
+    animation: none !important;
+  }
+  .stat-number {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
 
 /* ── Smooth theme transition ── */
 *,
@@ -159,6 +209,11 @@
 .animate-spin,
 .animate-pulse,
 [class*="animate-"] {
+  transition-property: none !important;
+}
+
+/* Prevent theme transitions from fighting GSAP transforms */
+.will-change-transform {
   transition-property: none !important;
 }
 
