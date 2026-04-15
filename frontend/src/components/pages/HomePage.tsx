@@ -126,12 +126,12 @@ export default function HomePage({
             </div>
           </motion.div>
 
-          {/* Single primary CTA — path selection happens in the registration flow */}
+          {/* CTA buttons */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.6 }}
-            className="mt-10"
+            className="flex flex-col sm:flex-row gap-4 mt-10"
           >
             <button
               onClick={() => onRegister()}
@@ -141,6 +141,12 @@ export default function HomePage({
                 {t('home.hero.register')}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </span>
+            </button>
+            <button
+              onClick={() => onNavigate('signup')}
+              className="px-10 py-4 border-2 border-zinc-600 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-all backdrop-blur-sm"
+            >
+              {t('home.hero.details')}
             </button>
           </motion.div>
 

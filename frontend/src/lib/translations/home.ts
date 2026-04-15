@@ -5,7 +5,7 @@ export const homeTranslations: Record<string, { fr: string; en: string }> = {
   'home.hero.title2': { fr: 'DTACHED', en: 'DTACHED' },
   'home.hero.subtitle': { fr: "Là où la prochaine génération d'athlètes canadiens se fait remarquer.", en: "Where Canada's Next Athletes Get Noticed." },
   'home.hero.date': { fr: '27–28 JUIN, 2026 • MONTRÉAL', en: 'JUNE 27–28, 2026 • MONTRÉAL' },
-  'home.hero.register': { fr: 'Rejoindre le Tournoi', en: 'Join the Tournament' },
+  'home.hero.register': { fr: "Demander une Invitation d'Équipe", en: 'Request Team Invite' },
   'home.hero.details': { fr: "S'inscrire comme Joueur", en: 'Register as Player' },
   'home.hero.details_btn': { fr: 'Voir Détails', en: 'View Details' },
   'home.hero.edition': { fr: '1re Édition', en: '1st Edition' },
