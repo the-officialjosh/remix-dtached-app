@@ -110,21 +110,28 @@ class OAuthValidatorTest {
     }
 
     @Test
-    void validate_linksExistingLocalAccount_whenEmailMatches() throws Exception {
+    void validate_rejectsLinkRequired_whenEmailMatchesExistingLocalAccountWithNoProvider() throws Exception {
+        // #214: a Google login that matches an existing local/password account's
+        // email must NOT silently link. The user must explicitly link from
+        // account settings — any silent link is account takeover.
         var payload = objectMapper.readTree(
                 "{\"email\":\"a@g.com\",\"sub\":\"sub1\",\"email_verified\":true}");
         when(tokenVerifier.verify(any(), any())).thenReturn(payload);
-        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "sub1")).thenReturn(Optional.empty());
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "sub1"))
+                .thenReturn(Optional.empty());
         User local = User.builder().id(20L).email("a@g.com").authProvider(AuthProvider.LOCAL).build();
         when(userRepository.findByEmail("a@g.com")).thenReturn(Optional.of(local));
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        var outcome = validator.validate(
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
 
-        var verified = assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
-        assertEquals(local, verified.user());
-        assertEquals(AuthProvider.GOOGLE, local.getAuthProvider());
-        assertEquals("sub1", local.getProviderId());
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, rejected.reason());
+        verify(userRepository, never()).save(any(User.class));
+        assertEquals(AuthProvider.LOCAL, local.getAuthProvider(),
+                "fail-closed path must not mutate the local account's provider fields");
+        assertNull(local.getProviderId(),
+                "fail-closed path must not mutate the local account's providerId");
     }
 
     @Test

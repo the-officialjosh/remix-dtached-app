@@ -28,6 +28,14 @@ public enum AuthFailureReason {
     EMAIL_NOT_VERIFIED_BY_PROVIDER,
     /** Feature is disabled or misconfigured (e.g. missing Google client id). */
     AUTH_METHOD_UNAVAILABLE,
+    /**
+     * OAuth login matched an existing local (password) account by email, but
+     * the two have not been explicitly linked by the user. Fail closed so that
+     * an attacker who controls a matching Google account cannot silently
+     * co-opt the password account — the user must log in with password and
+     * link Google from account settings (tracks #214).
+     */
+    ACCOUNT_LINK_REQUIRED,
     /** Malformed request payload (missing fields, bad format). */
     MALFORMED_REQUEST
 }

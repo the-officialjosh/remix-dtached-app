@@ -1,5 +1,6 @@
 package com.dtached.auth.spring.provider;
 
+import com.dtached.auth.facade.AccountLinkRequiredException;
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthMethod;
@@ -128,5 +129,19 @@ class OAuthAuthenticationProviderTest {
         assertThrows(BadCredentialsException.class,
                 () -> provider.authenticate(OAuthAuthenticationToken.unauthenticated(
                         OAuthProvider.GOOGLE, "id-token", AuthContext.empty())));
+    }
+
+    @Test
+    @DisplayName("#214 — Rejected(ACCOUNT_LINK_REQUIRED) → AccountLinkRequiredException (not BadCredentials)")
+    void accountLinkRequiredThrowsDistinctException() {
+        when(validator.validate(any()))
+                .thenReturn(new CredentialValidator.ValidationOutcome.Rejected(
+                        AuthFailureReason.ACCOUNT_LINK_REQUIRED));
+
+        AccountLinkRequiredException thrown = assertThrows(
+                AccountLinkRequiredException.class,
+                () -> provider.authenticate(OAuthAuthenticationToken.unauthenticated(
+                        OAuthProvider.GOOGLE, "id-token", AuthContext.empty())));
+        assertNotNull(thrown.getMessage());
     }
 }
