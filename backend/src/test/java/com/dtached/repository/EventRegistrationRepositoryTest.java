@@ -4,15 +4,15 @@ import com.dtached.model.EventPackage;
 import com.dtached.model.EventRegistration;
 import com.dtached.model.Team;
 import com.dtached.model.TournamentEvent;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,18 +20,25 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Canonical {@link DataJpaTest} example (tracks issue #338).
  *
  * <p>Validates that {@link EventRegistrationRepository#findByIdWithEventTeamPackage}
- * hydrates all JOIN FETCH associations so callers can read {@code event}, {@code team},
- * and {@code selectedPackage} outside the persistence context without
- * {@link org.hibernate.LazyInitializationException}. Future changes to the JPQL
- * (typo, renamed association, removed JOIN FETCH) will fail here instead of
- * surfacing first on the checkout hot path in production.
+ * returns a fully-hydrated entity graph — {@code event}, {@code team}, and
+ * {@code selectedPackage} are eagerly fetched via {@code JOIN FETCH} so callers
+ * can read them without triggering lazy loads. A regression where someone
+ * drops a {@code JOIN FETCH} clause will fail at this test instead of silently
+ * degrading the checkout hot path to N+1 queries.
  *
- * <p>Uses the {@code smoke} profile because it disables Flyway and sets
- * {@code ddl-auto: create-drop} — the default test profile runs PostgreSQL-only
- * migrations that would fail against H2.
+ * <p>Assertions use {@link Hibernate#isInitialized} because {@code @DataJpaTest}
+ * wraps each method in an open transaction; simply reading a lazy association
+ * would transparently resolve it via an extra SELECT, masking the bug.
+ *
+ * <p>Flyway is disabled via {@code @TestPropertySource} so Hibernate can build
+ * the schema from entities against H2 — the production Flyway migrations use
+ * PostgreSQL-only syntax that H2 rejects.
  */
 @DataJpaTest
-@ActiveProfiles("smoke")
+@TestPropertySource(properties = {
+        "spring.flyway.enabled=false",
+        "spring.jpa.hibernate.ddl-auto=create-drop"
+})
 class EventRegistrationRepositoryTest {
 
     @Autowired private TestEntityManager em;
@@ -61,17 +68,23 @@ class EventRegistrationRepositoryTest {
         em.flush();
         em.clear();
 
-        Optional<EventRegistration> found = repository.findByIdWithEventTeamPackage(reg.getId());
+        EventRegistration found = repository.findByIdWithEventTeamPackage(reg.getId())
+                .orElseThrow();
 
-        assertThat(found).isPresent();
-        EventRegistration r = found.get();
-        assertThat(r.getEvent().getName()).isEqualTo("Spring Cup");
-        assertThat(r.getTeam().getName()).isEqualTo("Bandits");
-        assertThat(r.getSelectedPackage().getName()).isEqualTo("Standard");
+        assertThat(Hibernate.isInitialized(found.getEvent()))
+                .as("event must be eager-fetched by JOIN FETCH").isTrue();
+        assertThat(Hibernate.isInitialized(found.getTeam()))
+                .as("team must be eager-fetched by JOIN FETCH").isTrue();
+        assertThat(Hibernate.isInitialized(found.getSelectedPackage()))
+                .as("selectedPackage must be eager-fetched by LEFT JOIN FETCH").isTrue();
+
+        assertThat(found.getEvent().getName()).isEqualTo("Spring Cup");
+        assertThat(found.getTeam().getName()).isEqualTo("Bandits");
+        assertThat(found.getSelectedPackage().getName()).isEqualTo("Standard");
     }
 
     @Test
     void findByIdWithEventTeamPackage_returnsEmptyForUnknownId() {
-        assertThat(repository.findByIdWithEventTeamPackage(999_999L)).isEmpty();
+        assertThat(repository.findByIdWithEventTeamPackage(Long.MAX_VALUE)).isEmpty();
     }
 }

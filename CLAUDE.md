@@ -34,7 +34,7 @@ See [`README.md`](README.md) for setup, tech stack, and architecture.
 - `@EqualsAndHashCode(of = "id")` on every JPA entity.
 - Soft delete via `@SQLRestriction("deleted_at IS NULL")` on core entities.
 - `@Transactional` on service methods that mutate multiple entities.
-- `@DataJpaTest` slice test for every custom `@Query` (JPQL or native). Seed entities via `TestEntityManager`, call `em.clear()` before invoking the repository method, then assert returned associations are readable outside the persistence context — this proves JOIN FETCH hydration. Use `@ActiveProfiles("smoke")` so Flyway is disabled and Hibernate builds the schema against H2. Canonical example: [`EventRegistrationRepositoryTest`](backend/src/test/java/com/dtached/repository/EventRegistrationRepositoryTest.java).
+- `@DataJpaTest` slice test for every custom `@Query` (JPQL or native). Seed entities via `TestEntityManager`; assert JOIN FETCH hydration with `org.hibernate.Hibernate.isInitialized(entity.getAssoc())` — NOT by reading the association value, because `@DataJpaTest` keeps the transaction/session open and lazy reads are transparently resolved, masking a dropped `JOIN FETCH`. Disable Flyway per-class via `@TestPropertySource(properties = {"spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"})` — PostgreSQL-only migrations won't run on H2. Canonical example: [`EventRegistrationRepositoryTest`](backend/src/test/java/com/dtached/repository/EventRegistrationRepositoryTest.java).
 
 ### Frontend Patterns
 - State lives in parent components; children get props + callbacks.
