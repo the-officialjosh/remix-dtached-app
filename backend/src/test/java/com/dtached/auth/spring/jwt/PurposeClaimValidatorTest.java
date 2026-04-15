@@ -60,6 +60,16 @@ class PurposeClaimValidatorTest {
     }
 
     @Test
+    @DisplayName("purpose=impersonation passes validation (admin-acting-as-user session)")
+    void purposeImpersonationIsAccepted() {
+        OAuth2TokenValidatorResult result = validator.validate(buildJwt("impersonation"));
+        assertFalse(result.hasErrors(),
+                "impersonation tokens must be accepted on the access path — "
+                        + "the admin is acting as the target user, so protected "
+                        + "endpoints must honour the bearer.");
+    }
+
+    @Test
     @DisplayName("Unknown purpose values are rejected")
     void unknownPurposeIsRejected() {
         OAuth2TokenValidatorResult result = validator.validate(buildJwt("something-else"));

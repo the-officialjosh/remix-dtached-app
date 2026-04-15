@@ -70,4 +70,19 @@ class PendingAuthPurposeBoundaryTest {
         assertThatThrownBy(() -> jwtDecoder.decode(pendingAuthToken))
                 .isInstanceOf(JwtException.class);
     }
+
+    @Test
+    @DisplayName("Impersonation token must be rejected by the pending-auth decoder — impersonation must not bypass 2FA")
+    void impersonationTokenIsRejectedByPendingAuthDecoder() {
+        User target = User.builder()
+                .id(2L)
+                .email("target@test.com")
+                .role(UserRole.PLAYER)
+                .tokenVersion(0)
+                .build();
+        String impersonationToken = jwtEncoder.issueImpersonationToken(target, "admin@test.com");
+
+        assertThatThrownBy(() -> pendingAuthJwtDecoder.decode(impersonationToken))
+                .isInstanceOf(JwtException.class);
+    }
 }
