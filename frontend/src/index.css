@@ -83,6 +83,10 @@
   --color-content-muted: var(--color-text-muted);
   --color-edge: var(--color-border);
   --color-edge-subtle: var(--color-border-subtle);
+
+  /* Athletic typography — Barlow Condensed (headings) + Barlow (body) */
+  --font-heading: 'Barlow Condensed', 'Impact', sans-serif;
+  --font-body: 'Barlow', 'Inter', system-ui, sans-serif;
 }
 
 /* ── Light mode specific overrides ── */
@@ -145,6 +149,19 @@
   filter: brightness(1.15) saturate(0.7);
 }
 
+/* Hero section: always dark regardless of theme */
+[data-theme="light"] .hero-section,
+[data-theme="light"] .hero-section * {
+  --color-white: #ffffff;
+  --color-black: #000000;
+}
+
+/* Stats section: light bg in light mode */
+[data-theme="light"] .stats-section {
+  background-color: #fafafa;
+  border-color: #e4e4e7;
+}
+
 
 /* ── Smooth theme transition ── */
 *,
@@ -160,6 +177,54 @@
 .animate-pulse,
 [class*="animate-"] {
   transition-property: none !important;
+}
+
+/* ── Athletic utility classes ── */
+
+.athletic-heading {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-style: italic;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+}
+
+.section-label {
+  font-family: var(--font-heading);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: var(--color-yellow-500);
+}
+
+/* ── Landing page keyframes ── */
+
+/* Hero background slow Ken Burns pan */
+@keyframes heroPan {
+  0%   { transform: scale(1.05) translate(0, 0); }
+  50%  { transform: scale(1.08) translate(-1%, -0.5%); }
+  100% { transform: scale(1.05) translate(0, 0); }
+}
+
+/* Diagonal sweep for hero light streaks */
+@keyframes diagonalSweep {
+  0%   { transform: translateX(-100%) rotate(-45deg); opacity: 0; }
+  50%  { opacity: 1; }
+  100% { transform: translateX(200%) rotate(-45deg); opacity: 0; }
+}
+
+/* Stat number subtle glow pulse */
+@keyframes statPulse {
+  0%, 100% { text-shadow: 0 0 20px rgba(246, 216, 6, 0); }
+  50%      { text-shadow: 0 0 40px rgba(246, 216, 6, 0.3); }
+}
+
+/* ── Accessibility: reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg { animation: none !important; }
+  * { transition-duration: 0.01ms !important; }
 }
 
 /* Toast slide-in from right */
