@@ -352,37 +352,48 @@ export default function HomePage({
         </section>
 
         {/* ═══════════════════════════════════════════════
-            SECTION 3 — By the Numbers / Stats
+            SECTION 3 — By the Numbers / Stats (editorial inline strip)
         ═══════════════════════════════════════════════ */}
         <motion.section
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="relative overflow-hidden rounded-3xl bg-zinc-900 border border-zinc-800 p-10 md:p-14"
+          className="space-y-10"
         >
-          <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 via-transparent to-transparent" />
-          <div className="relative">
-            <SectionHeader
-              align="left"
-              label={t('home.stats.label')}
-              title={t('home.stats.title')}
-              className="mb-10"
-            />
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <SectionHeader
+            align="left"
+            label={t('home.stats.label')}
+            title={t('home.stats.title')}
+          />
+
+          <div className="py-16 md:py-20">
+            <div className="h-px w-full bg-gradient-to-r from-transparent via-edge to-transparent" />
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-y-10 gap-x-6 py-12 md:py-16">
               {[
-                { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
-                { value: 30, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
-                { value: 5, suffix: '+', label: t('home.stats.events'), color: 'text-green-400' },
-                { value: 3, suffix: '', label: t('home.stats.cities'), color: 'text-pink-400' },
-              ].map((stat) => (
-                <div key={stat.label} className="text-center space-y-2">
-                  <p className={`text-5xl md:text-6xl font-black ${stat.color} tracking-tight`}>
+                { value: 200, suffix: '+', label: t('home.stats.athletes') },
+                { value: 30, suffix: '+', label: t('home.stats.teams') },
+                { value: 5, suffix: '+', label: t('home.stats.events') },
+                { value: 3, suffix: '', label: t('home.stats.cities') },
+              ].map((stat, idx) => (
+                <div
+                  key={stat.label}
+                  className={cn(
+                    'flex flex-col items-center justify-center gap-3 text-center',
+                    idx > 0 && 'md:border-l md:border-edge/40',
+                  )}
+                >
+                  <p className="text-5xl md:text-6xl lg:text-7xl font-black italic text-content-heading tracking-tighter leading-none">
                     <AnimatedNumber target={stat.value} suffix={stat.suffix} />
                   </p>
-                  <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">{stat.label}</p>
+                  <p className="text-[10px] md:text-xs font-black uppercase tracking-[0.25em] text-content-muted">
+                    {stat.label}
+                  </p>
                 </div>
               ))}
             </div>
+
+            <div className="h-px w-full bg-gradient-to-r from-transparent via-edge to-transparent" />
           </div>
         </motion.section>
 
