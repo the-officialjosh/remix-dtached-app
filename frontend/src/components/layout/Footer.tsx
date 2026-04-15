@@ -55,26 +55,26 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
   ];
 
   return (
-    <footer className="bg-zinc-950 border-t border-zinc-800 mt-20">
+    <footer className="bg-zinc-950 border-t border-edge mt-20">
       <div className="max-w-7xl mx-auto px-6 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8">
 
           {/* ── Brand Column ── */}
           <div className="md:col-span-4 space-y-5">
             <img src="/logo.png" alt="Dtached" style={{ width: '140px', height: 'auto' }} />
-            <p className="text-sm text-zinc-500 leading-relaxed max-w-xs">
+            <p className="text-sm text-content-muted leading-relaxed max-w-xs">
               {t('footer.tagline')}
             </p>
 
             {/* Social Icons */}
             <div className="space-y-3">
-              <p className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em]">{t('footer.follow_us')}</p>
+              <p className="text-[10px] font-black text-content-muted uppercase tracking-[0.2em]">{t('footer.follow_us')}</p>
               <div className="flex gap-2">
                 <a
                   href="https://www.instagram.com/dtachedsports/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-zinc-500 transition-all duration-200"
+                  className="w-9 h-9 bg-surface-card border border-edge rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-content-muted transition-all duration-200"
                 >
                   <Instagram className="w-4 h-4" />
                 </a>
@@ -82,13 +82,13 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
                   href="https://www.tiktok.com/@dtachedsports"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-zinc-500 transition-all duration-200"
+                  className="w-9 h-9 bg-surface-card border border-edge rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-content-muted transition-all duration-200"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.73a8.19 8.19 0 004.76 1.52v-3.4a4.85 4.85 0 01-1-.16z"/></svg>
                 </a>
                 <a
                   href="mailto:info@dtachedsports.com"
-                  className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-zinc-500 transition-all duration-200"
+                  className="w-9 h-9 bg-surface-card border border-edge rounded-xl flex items-center justify-center hover:bg-yellow-500 hover:border-yellow-500 hover:text-zinc-950 text-content-muted transition-all duration-200"
                 >
                   <Mail className="w-4 h-4" />
                 </a>
@@ -98,14 +98,14 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
 
           {/* ── Quick Links ── */}
           <div className="md:col-span-2 space-y-4">
-            <h4 className="text-[10px] font-black text-white uppercase tracking-[0.2em]">{t('footer.quick_links')}</h4>
+            <h4 className="text-[10px] font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.quick_links')}</h4>
             <ul className="space-y-2.5">
               {quickLinks.map(link => (
                 <li key={link.label}>
                   <a
                     href={link.href}
                     {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors flex items-center gap-1 group"
+                    className="text-sm text-content-muted hover:text-yellow-500 transition-colors flex items-center gap-1 group"
                   >
                     {link.label}
                     {link.external && <ExternalLink className="w-3 h-3 opacity-50" />}
@@ -117,8 +117,8 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
 
           {/* ── Event Info ── */}
           <div className="md:col-span-3 space-y-4">
-            <h4 className="text-[10px] font-black text-white uppercase tracking-[0.2em]">{t('footer.event_info')}</h4>
-            <ul className="space-y-3 text-sm text-zinc-500">
+            <h4 className="text-[10px] font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.event_info')}</h4>
+            <ul className="space-y-3 text-sm text-content-muted">
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 bg-yellow-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
                   <Calendar className="w-3.5 h-3.5 text-yellow-500" />
@@ -142,13 +142,13 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
 
           {/* ── Support / Legal ── */}
           <div className="md:col-span-3 space-y-4">
-            <h4 className="text-[10px] font-black text-white uppercase tracking-[0.2em]">{t('footer.support')}</h4>
+            <h4 className="text-[10px] font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.support')}</h4>
             <ul className="space-y-2.5">
               {supportLinks.map(link => (
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors"
+                    className="text-sm text-content-muted hover:text-yellow-500 transition-colors"
                   >
                     {link.label}
                   </a>
@@ -157,7 +157,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
               <li>
                 <a
                   href="mailto:info@dtachedsports.com"
-                  className="text-sm text-zinc-500 hover:text-yellow-500 transition-colors flex items-center gap-1.5"
+                  className="text-sm text-content-muted hover:text-yellow-500 transition-colors flex items-center gap-1.5"
                 >
                   <Mail className="w-3 h-3" /> {t('footer.email')}
                 </a>
@@ -167,11 +167,11 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
         </div>
 
         {/* ── Bottom Bar ── */}
-        <div className="mt-12 pt-6 border-t border-zinc-800/60 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="mt-12 pt-6 border-t border-edge/60 flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-3">
-            <p className="text-[10px] text-zinc-600 uppercase tracking-widest">{t('footer.copyright')}</p>
-            <span className="hidden md:inline text-zinc-800">•</span>
-            <p className="text-[10px] text-zinc-700 flex items-center gap-1">
+            <p className="text-[10px] text-content-muted uppercase tracking-widest">{t('footer.copyright')}</p>
+            <span className="hidden md:inline text-content-muted opacity-40">•</span>
+            <p className="text-[10px] text-content-muted flex items-center gap-1">
               {t('footer.built_with')} <Heart className="w-2.5 h-2.5 text-red-500 fill-red-500" /> {t('footer.in_montreal')}
             </p>
           </div>
@@ -180,21 +180,21 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
-              className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-full p-1 px-2"
+              className="flex items-center gap-1.5 bg-surface-card border border-edge rounded-full p-1 px-2"
               aria-label="Toggle theme"
             >
-              {isDark ? <Sun className="w-3.5 h-3.5 text-yellow-500" /> : <Moon className="w-3.5 h-3.5 text-zinc-400" />}
-              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">{isDark ? 'Light' : 'Dark'}</span>
+              {isDark ? <Sun className="w-3.5 h-3.5 text-yellow-500" /> : <Moon className="w-3.5 h-3.5 text-content-muted" />}
+              <span className="text-[10px] font-black uppercase tracking-widest text-content-muted">{isDark ? 'Light' : 'Dark'}</span>
             </button>
 
             {/* Language Switcher */}
-            <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full p-1">
-              <Globe className="w-3 h-3 text-zinc-500 ml-2" />
+            <div className="flex items-center gap-2 bg-surface-card border border-edge rounded-full p-1">
+              <Globe className="w-3 h-3 text-content-muted ml-2" />
               <button
                 onClick={() => setLanguage('fr')}
                 className={cn(
                   "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
-                  language === 'fr' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
+                  language === 'fr' ? "bg-yellow-500 text-black" : "text-content-muted hover:text-content-heading"
                 )}
               >
                 FR
@@ -203,7 +203,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
                 onClick={() => setLanguage('en')}
                 className={cn(
                   "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
-                  language === 'en' ? "bg-yellow-500 text-black" : "text-zinc-500 hover:text-white"
+                  language === 'en' ? "bg-yellow-500 text-black" : "text-content-muted hover:text-content-heading"
                 )}
               >
                 EN
