@@ -33,14 +33,14 @@ export default function SectionHeader({
         className,
       )}
     >
-      <p className="font-black text-yellow-500 uppercase tracking-[0.2em] text-[10px] mb-3">
+      <p className="font-heading font-bold text-yellow-500 uppercase tracking-[0.3em] text-[10px] mb-3">
         {label}
       </p>
-      <h2 className="text-4xl md:text-5xl font-black text-content-heading tracking-tighter italic uppercase">
+      <h2 className="font-heading text-4xl md:text-5xl font-black text-content-heading tracking-tighter italic uppercase">
         {title}
       </h2>
       {description && (
-        <p className="text-content-muted mt-3 text-sm md:text-base">
+        <p className="font-body text-content-muted mt-3 text-sm md:text-base">
           {description}
         </p>
       )}

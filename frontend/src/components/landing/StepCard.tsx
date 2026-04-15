@@ -29,13 +29,13 @@ export default function StepCard({
         className,
       )}
     >
-      <span className="block text-5xl font-black italic text-content-heading opacity-20">
+      <span className="block font-heading text-5xl font-black italic text-content-heading opacity-20">
         {number}
       </span>
-      <h3 className="text-base font-black text-content-heading uppercase tracking-wider">
+      <h3 className="font-heading text-base font-bold text-content-heading uppercase tracking-wider">
         {title}
       </h3>
-      <p className="text-xs text-content-muted leading-relaxed">{description}</p>
+      <p className="font-body text-xs text-content-muted leading-relaxed">{description}</p>
     </div>
   );
 }
