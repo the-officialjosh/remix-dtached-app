@@ -25,6 +25,41 @@ interface HomePageProps {
   onNavigate: (tab: string, eventId?: number) => void;
 }
 
+/* ─── Highlights accent lookup ───
+   Static class lookup so Tailwind's JIT sees complete class names at build
+   time — dynamic `from-${accent}-500/20` would be purged. Used by the
+   Platform Highlights section to colour each card's imagery slot. */
+type HighlightAccent = 'yellow' | 'cyan' | 'red' | 'purple';
+const HIGHLIGHT_ACCENTS: Record<
+  HighlightAccent,
+  { gradient: string; border: string; iconOnSlot: string; hoverBorder: string }
+> = {
+  yellow: {
+    gradient: 'from-yellow-500/20 via-yellow-500/5 to-transparent',
+    border: 'border-yellow-500/20',
+    iconOnSlot: 'text-yellow-400/50',
+    hoverBorder: 'hover:border-yellow-500/30',
+  },
+  cyan: {
+    gradient: 'from-cyan-500/20 via-cyan-500/5 to-transparent',
+    border: 'border-cyan-500/20',
+    iconOnSlot: 'text-cyan-400/50',
+    hoverBorder: 'hover:border-cyan-500/30',
+  },
+  red: {
+    gradient: 'from-red-500/20 via-red-500/5 to-transparent',
+    border: 'border-red-500/20',
+    iconOnSlot: 'text-red-400/50',
+    hoverBorder: 'hover:border-red-500/30',
+  },
+  purple: {
+    gradient: 'from-purple-500/20 via-purple-500/5 to-transparent',
+    border: 'border-purple-500/20',
+    iconOnSlot: 'text-purple-400/50',
+    hoverBorder: 'hover:border-purple-500/30',
+  },
+};
+
 /* ─── Animated Counter ─── */
 function AnimatedNumber({ target, duration = 2000, suffix = '' }: { target: number; duration?: number; suffix?: string }) {
   const [value, setValue] = useState(0);
@@ -399,34 +434,58 @@ export default function HomePage({
 
         {/* ═══════════════════════════════════════════════
             SECTION 4 — Platform Highlights
+            Mobile: horizontal scroll-snap carousel (swipe one card at a time).
+            Desktop (lg+): 4-up grid with taller editorial tiles, each with a
+            gradient imagery slot keyed to the card's accent colour.
         ═══════════════════════════════════════════════ */}
         <motion.section
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
         >
-          {([
-            { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), accent: 'yellow' },
-            { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), accent: 'cyan' },
-            { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), accent: 'red' },
-            { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), accent: 'purple' },
-          ] as const).map((feature, i) => (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-            >
-              <FeatureCard
-                icon={feature.icon}
-                title={feature.title}
-                description={feature.desc}
-                accent={feature.accent}
-              />
-            </motion.div>
-          ))}
+          <div className="flex lg:grid lg:grid-cols-4 gap-5 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scroll-px-6 -mx-6 px-6 pb-6 lg:mx-0 lg:px-0 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {([
+              { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), accent: 'yellow' },
+              { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), accent: 'cyan' },
+              { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), accent: 'red' },
+              { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), accent: 'purple' },
+            ] as const).map((feature, i) => {
+              const tone = HIGHLIGHT_ACCENTS[feature.accent];
+              const Icon = feature.icon;
+              return (
+                <motion.div
+                  key={feature.title}
+                  initial={{ opacity: 0, y: 40 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.08 }}
+                  className="snap-start shrink-0 w-[85%] sm:w-[60%] md:w-[45%] lg:w-auto lg:shrink"
+                >
+                  <div className={cn(
+                    'h-full min-h-[360px] rounded-3xl bg-surface-card border border-edge p-6 lg:p-7 space-y-5 transition-colors',
+                    tone.hoverBorder,
+                  )}>
+                    <div className={cn(
+                      'h-48 lg:h-52 rounded-2xl bg-gradient-to-br border relative overflow-hidden flex items-center justify-center',
+                      tone.gradient,
+                      tone.border,
+                    )}>
+                      <Icon className={cn('w-16 h-16', tone.iconOnSlot)} />
+                      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(255,255,255,0.03),_transparent_70%)]" />
+                    </div>
+                    <div className="space-y-2">
+                      <h3 className="text-xl font-black italic uppercase tracking-tight text-content-heading">
+                        {feature.title}
+                      </h3>
+                      <p className="text-sm text-content-muted leading-relaxed">
+                        {feature.desc}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
         </motion.section>
 
         {/* ═══════════════════════════════════════════════
