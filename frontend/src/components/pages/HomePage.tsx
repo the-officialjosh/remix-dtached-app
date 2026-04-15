@@ -126,12 +126,12 @@ export default function HomePage({
             </div>
           </motion.div>
 
-          {/* CTA buttons */}
+          {/* Single primary CTA — path selection happens in the registration flow */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.6 }}
-            className="flex flex-col sm:flex-row gap-4 mt-10"
+            className="mt-10"
           >
             <button
               onClick={() => onRegister()}
@@ -141,12 +141,6 @@ export default function HomePage({
                 {t('home.hero.register')}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </span>
-            </button>
-            <button
-              onClick={() => onNavigate('signup')}
-              className="px-10 py-4 border-2 border-zinc-600 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-all backdrop-blur-sm"
-            >
-              {t('home.hero.details')}
             </button>
           </motion.div>
 
@@ -171,39 +165,7 @@ export default function HomePage({
       <div className="space-y-24 mt-16">
 
         {/* ═══════════════════════════════════════════════
-            SECTION 1 — Platform Highlights
-        ═══════════════════════════════════════════════ */}
-        <motion.section
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
-        >
-          {[
-            { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
-            { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), color: 'text-cyan-400', bg: 'bg-cyan-500/5 border-cyan-500/20' },
-            { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
-            { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), color: 'text-purple-400', bg: 'bg-purple-500/5 border-purple-500/20' },
-          ].map((feature, i) => (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className={`${feature.bg} border rounded-3xl p-6 space-y-4 hover:scale-[1.02] transition-all group`}
-            >
-              <div className={`w-12 h-12 rounded-2xl bg-zinc-900 flex items-center justify-center`}>
-                <feature.icon className={`w-6 h-6 ${feature.color}`} />
-              </div>
-              <h3 className="text-lg font-black text-white uppercase tracking-tight">{feature.title}</h3>
-              <p className="text-sm text-zinc-500 leading-relaxed">{feature.desc}</p>
-            </motion.div>
-          ))}
-        </motion.section>
-
-        {/* ═══════════════════════════════════════════════
-            SECTION 2 — Events (Dynamic from Backend)
+            SECTION 1 — Events (Dynamic from Backend)
         ═══════════════════════════════════════════════ */}
         {publishedEvents.length > 0 && (
           <section className="space-y-8">
@@ -319,38 +281,7 @@ export default function HomePage({
         )}
 
         {/* ═══════════════════════════════════════════════
-            SECTION 3 — By the Numbers / Stats
-        ═══════════════════════════════════════════════ */}
-        <motion.section
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          className="relative overflow-hidden rounded-3xl bg-zinc-900 border border-zinc-800 p-10 md:p-14"
-        >
-          <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 via-transparent to-transparent" />
-          <div className="relative">
-            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.stats.label')}</p>
-            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">{t('home.stats.title')}</h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              {[
-                { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
-                { value: 30, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
-                { value: 5, suffix: '+', label: t('home.stats.events'), color: 'text-green-400' },
-                { value: 3, suffix: '', label: t('home.stats.cities'), color: 'text-pink-400' },
-              ].map((stat) => (
-                <div key={stat.label} className="text-center space-y-2">
-                  <p className={`text-5xl md:text-6xl font-black ${stat.color} tracking-tight`}>
-                    <AnimatedNumber target={stat.value} suffix={stat.suffix} />
-                  </p>
-                  <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </motion.section>
-
-        {/* ═══════════════════════════════════════════════
-            SECTION 4 — What to Expect
+            SECTION 2 — What to Expect
         ═══════════════════════════════════════════════ */}
         <section className="space-y-10">
           <div className="text-center max-w-2xl mx-auto">
@@ -391,6 +322,69 @@ export default function HomePage({
             ))}
           </div>
         </section>
+
+        {/* ═══════════════════════════════════════════════
+            SECTION 3 — By the Numbers / Stats
+        ═══════════════════════════════════════════════ */}
+        <motion.section
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          className="relative overflow-hidden rounded-3xl bg-zinc-900 border border-zinc-800 p-10 md:p-14"
+        >
+          <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 via-transparent to-transparent" />
+          <div className="relative">
+            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.stats.label')}</p>
+            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">{t('home.stats.title')}</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+              {[
+                { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
+                { value: 30, suffix: '+', label: t('home.stats.teams'), color: 'text-cyan-400' },
+                { value: 5, suffix: '+', label: t('home.stats.events'), color: 'text-green-400' },
+                { value: 3, suffix: '', label: t('home.stats.cities'), color: 'text-pink-400' },
+              ].map((stat) => (
+                <div key={stat.label} className="text-center space-y-2">
+                  <p className={`text-5xl md:text-6xl font-black ${stat.color} tracking-tight`}>
+                    <AnimatedNumber target={stat.value} suffix={stat.suffix} />
+                  </p>
+                  <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+
+        {/* ═══════════════════════════════════════════════
+            SECTION 4 — Platform Highlights
+        ═══════════════════════════════════════════════ */}
+        <motion.section
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, margin: "-100px" }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
+        >
+          {[
+            { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
+            { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), color: 'text-cyan-400', bg: 'bg-cyan-500/5 border-cyan-500/20' },
+            { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
+            { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), color: 'text-purple-400', bg: 'bg-purple-500/5 border-purple-500/20' },
+          ].map((feature, i) => (
+            <motion.div
+              key={feature.title}
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className={`${feature.bg} border rounded-3xl p-6 space-y-4 hover:scale-[1.02] transition-all group`}
+            >
+              <div className={`w-12 h-12 rounded-2xl bg-zinc-900 flex items-center justify-center`}>
+                <feature.icon className={`w-6 h-6 ${feature.color}`} />
+              </div>
+              <h3 className="text-lg font-black text-white uppercase tracking-tight">{feature.title}</h3>
+              <p className="text-sm text-zinc-500 leading-relaxed">{feature.desc}</p>
+            </motion.div>
+          ))}
+        </motion.section>
 
         {/* ═══════════════════════════════════════════════
             SECTION 5 — How It Works
