@@ -92,8 +92,9 @@ class WebAuthnServiceTest {
     void beginRegistration_throwsForNonExistentUser() {
         when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class,
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> webAuthnService.beginRegistration("nobody@test.com"));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
     }
 
     @Test
@@ -180,8 +181,9 @@ class WebAuthnServiceTest {
     void deleteCredential_throwsForNonExistentUser() {
         when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class,
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> webAuthnService.deleteCredential("nobody@test.com", 1L));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────
