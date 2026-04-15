@@ -3,6 +3,7 @@ package com.dtached.auth.facade.impl;
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthMethod;
+import com.dtached.auth.facade.AuthProviderMisregistrationException;
 import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.PasswordCredential;
 import com.dtached.auth.facade.TotpStepUpCredential;
@@ -299,17 +300,21 @@ class DefaultAuthenticationFacadeTest {
      * #388: if a misregistered provider returns a vanilla Spring auth
      * instead of a {@link com.dtached.auth.spring.token.FacadeAuthenticationToken},
      * the facade must fail loud instead of silently defaulting AuthMethod to
-     * PASSWORD and leaking corrupted audit rows.
+     * PASSWORD and leaking corrupted audit rows. The dedicated exception
+     * extends {@link RuntimeException} (not {@code IllegalStateException}) so
+     * {@code GlobalExceptionHandler} maps it to HTTP 500 with a generic
+     * message — the offending class name goes to logs, not the client.
      */
     @Test
-    @DisplayName("#388 — non-FacadeAuthenticationToken return throws IllegalStateException")
+    @DisplayName("#388 — non-FacadeAuthenticationToken return throws AuthProviderMisregistrationException")
     void nonFacadeAuthenticationTokenThrows() {
         UsernamePasswordAuthenticationToken vanilla = new UsernamePasswordAuthenticationToken(
                 user, null, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
         when(authenticationManager.authenticate(any())).thenReturn(vanilla);
 
-        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
-                facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty())));
+        AuthProviderMisregistrationException ex = assertThrows(
+                AuthProviderMisregistrationException.class,
+                () -> facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty())));
         assertTrue(ex.getMessage().contains("FacadeAuthenticationToken"),
                 "expected error to name the marker interface, got: " + ex.getMessage());
     }

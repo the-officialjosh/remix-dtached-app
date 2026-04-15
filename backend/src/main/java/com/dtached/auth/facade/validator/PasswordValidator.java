@@ -16,7 +16,8 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Verifies {@link PasswordCredential} — bcrypt compare + 2FA detection.
+ * Verifies {@link PasswordCredential} — bcrypt compare + 2FA detection + a
+ * read-only lockout gate.
  *
  * <p>Does NOT mutate lockout counters, refresh tokens, or issue JWTs.
  * The facade owns those concerns. This validator is INTENTIONALLY narrow
@@ -26,6 +27,18 @@ import java.util.Optional;
  * {@code requiresSecondFactor=true} when the user has 2FA enabled — the
  * facade translates that into a {@link com.dtached.auth.facade.AuthResult.TwoFactorRequired}
  * response rather than issuing an access token.
+ *
+ * <p><b>Lockout gate (#384):</b> at steady-state this path is only reached
+ * after {@code PasswordAuthenticationProvider.checkLockout()} has already
+ * thrown {@code LockedException}, so the gate here is defence-in-depth —
+ * guards against the validator being invoked through any future direct
+ * path (legacy rollback, batch job, test harness) without the provider's
+ * pre-check. Returns {@code INVALID_CREDENTIALS} rather than a dedicated
+ * {@code ACCOUNT_LOCKED} reason because (a) no UX divergence surfaces today
+ * (the provider path is the only live caller, and it emits
+ * {@link com.dtached.auth.facade.AuthResult.LockedOut} via
+ * {@code LockedException} before reaching here) and (b) the reason set
+ * exposed to clients deliberately stays minimal.
  */
 @Component
 @RequiredArgsConstructor

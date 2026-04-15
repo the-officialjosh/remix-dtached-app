@@ -4,6 +4,7 @@ import com.dtached.auth.facade.AuthCredential;
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthMethod;
+import com.dtached.auth.facade.AuthProviderMisregistrationException;
 import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.AuthenticationFacade;
 import com.dtached.auth.facade.OAuthCredential;
@@ -149,10 +150,11 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         // audit rows for every subsequent WebAuthn / TOTP success — a programming
         // error, not a credential failure, so fail loud rather than degrade.
         if (!(authed instanceof FacadeAuthenticationToken facadeToken)) {
-            throw new IllegalStateException(
-                    "AuthenticationManager returned non-FacadeAuthenticationToken ("
-                            + authed.getClass().getName()
-                            + "); every registered AuthenticationProvider must return a "
+            log.error("AuthenticationManager returned non-FacadeAuthenticationToken: {}",
+                    authed.getClass().getName());
+            throw new AuthProviderMisregistrationException(
+                    "AuthenticationManager returned a non-FacadeAuthenticationToken; "
+                            + "every registered AuthenticationProvider must return a "
                             + "FacadeAuthenticationToken subclass.");
         }
         AuthMethod method = facadeToken.getAuthMethod();
