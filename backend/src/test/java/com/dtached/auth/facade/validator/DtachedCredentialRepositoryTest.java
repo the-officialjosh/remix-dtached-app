@@ -83,6 +83,8 @@ class DtachedCredentialRepositoryTest {
 
     @Test
     void lookup_returnsEmptyAndLogsWarn_forNonBase64UrlCredentialId() {
+        // '!' is outside base64url's RFC 4648 §5 alphabet; ByteArray.fromBase64Url
+        // throws Base64UrlException deterministically here.
         ByteArray queriedId = new ByteArray(new byte[]{9, 9, 9});
         UserCredential stored = UserCredential.builder()
                 .id(7L).userId(42L)
@@ -97,7 +99,8 @@ class DtachedCredentialRepositoryTest {
                 repository.lookup(queriedId, DtachedCredentialRepository.userIdToHandle(42L));
 
         assertTrue(result.isEmpty(), "malformed credentialId must fail closed to empty");
-        assertTrue(hasWarn(), "fail-closed path must emit a WARN log");
+        assertTrue(hasWarnContaining("cannot be parsed"),
+                "fail-closed path must emit a WARN naming the parse failure");
     }
 
     @Test
@@ -116,7 +119,40 @@ class DtachedCredentialRepositoryTest {
                 repository.lookup(credentialId, DtachedCredentialRepository.userIdToHandle(42L));
 
         assertTrue(result.isEmpty(), "malformed publicKey must fail closed to empty");
-        assertTrue(hasWarn(), "fail-closed path must emit a WARN log");
+        assertTrue(hasWarnContaining("cannot be parsed"),
+                "fail-closed path must emit a WARN naming the parse failure");
+    }
+
+    /**
+     * Documents current behaviour — {@code ByteArray.fromBase64Url("")} returns an
+     * empty {@code ByteArray} (not a parse error), and Yubico's
+     * {@code RegisteredCredential.builder()} accepts an empty {@code publicKeyCose}
+     * without complaint; COSE-shape validation happens later during assertion
+     * verification. So an empty stored public key does NOT trigger the fail-closed
+     * WARN here — the request would instead fail during signature check, which
+     * crashes the specific assertion rather than silently skipping the credential.
+     *
+     * <p>Follow-up #407 tracks tightening the helper to pre-reject empty publicKey
+     * so the fail-closed path handles it uniformly with unparseable inputs.
+     */
+    @Test
+    void lookup_acceptsEmptyPublicKey_forNow() {
+        ByteArray credentialId = new ByteArray(new byte[]{1, 2, 3, 4});
+        UserCredential stored = UserCredential.builder()
+                .id(13L).userId(42L)
+                .credentialId(credentialId.getBase64Url())
+                .publicKey("")
+                .signCount(0L)
+                .build();
+        when(credentials.findByCredentialId(credentialId.getBase64Url()))
+                .thenReturn(Optional.of(stored));
+
+        Optional<RegisteredCredential> result =
+                repository.lookup(credentialId, DtachedCredentialRepository.userIdToHandle(42L));
+
+        assertTrue(result.isPresent(), "empty publicKey is currently accepted by the helper");
+        assertEquals(0, result.get().getPublicKeyCose().size(),
+                "empty input propagates to an empty publicKeyCose — assertion verification will reject it");
     }
 
     @Test
@@ -152,10 +188,18 @@ class DtachedCredentialRepositoryTest {
         var descriptors = repository.getCredentialIdsForUsername("u@test.com");
 
         assertEquals(1, descriptors.size(), "malformed descriptors must be silently dropped");
-        assertTrue(hasWarn(), "dropping a descriptor must emit a WARN log");
+        assertTrue(hasWarnContaining("not valid base64url"),
+                "dropping a descriptor must emit a WARN naming the parse failure");
     }
 
     private boolean hasWarn() {
         return logAppender.list.stream().anyMatch(e -> e.getLevel() == Level.WARN);
+    }
+
+    private boolean hasWarnContaining(String fragment) {
+        return logAppender.list.stream()
+                .filter(e -> e.getLevel() == Level.WARN)
+                .anyMatch(e -> e.getFormattedMessage() != null
+                        && e.getFormattedMessage().contains(fragment));
     }
 }
