@@ -74,7 +74,7 @@ class PurposeClaimValidatorTest {
     void unknownPurposeIsRejected() {
         OAuth2TokenValidatorResult result = validator.validate(buildJwt("something-else"));
         assertTrue(result.hasErrors(),
-                "Any purpose claim other than 'access' must be rejected on the "
+                "Any purpose claim other than 'access' or 'impersonation' must be rejected on the "
                         + "access path to avoid leaking special-purpose tokens.");
     }
 }
