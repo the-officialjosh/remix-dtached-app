@@ -8,6 +8,9 @@ import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import type { Player, TeamStandings, TournamentEvent } from '../../types';
+import SectionHeader from '../landing/SectionHeader';
+import FeatureCard from '../landing/FeatureCard';
+import StepCard from '../landing/StepCard';
 
 interface HomePageProps {
   players: Player[];
@@ -175,12 +178,11 @@ export default function HomePage({
         ═══════════════════════════════════════════════ */}
         {publishedEvents.length > 0 && (
           <section className="space-y-8">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.events.upcoming')}</p>
-                <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.events')}</h2>
-              </div>
-            </div>
+            <SectionHeader
+              align="left"
+              label={t('home.events.upcoming')}
+              title={t('home.events')}
+            />
             <div className={cn("grid gap-8", publishedEvents.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
               {publishedEvents.map((event: TournamentEvent, idx: number) => {
                 const eventDate = formatShortDate(event.startDate, event.endDate);
@@ -290,40 +292,34 @@ export default function HomePage({
             SECTION 2 — What to Expect
         ═══════════════════════════════════════════════ */}
         <section className="space-y-10">
-          <div className="text-center max-w-2xl mx-auto">
-            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-3">{t('home.expect.label')}</p>
-            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.expect.title')}</h2>
-            <p className="text-zinc-400 mt-3 text-sm md:text-base">{t('home.expect.desc')}</p>
-          </div>
+          <SectionHeader
+            label={t('home.expect.label')}
+            title={t('home.expect.title')}
+            description={t('home.expect.desc')}
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              { icon: Trophy, label: t('home.expect.leaderboard'), desc: t('home.expect.leaderboard_desc'), accent: 'from-yellow-500 to-amber-400', bg: 'bg-yellow-500/8', border: 'border-yellow-500/15', text: 'text-yellow-500' },
-              { icon: Users, label: t('home.expect.standings'), desc: t('home.expect.standings_desc'), accent: 'from-cyan-500 to-blue-400', bg: 'bg-cyan-500/8', border: 'border-cyan-500/15', text: 'text-cyan-400' },
-              { icon: Calendar, label: t('home.expect.schedule'), desc: t('home.expect.schedule_desc'), accent: 'from-green-500 to-emerald-400', bg: 'bg-green-500/8', border: 'border-green-500/15', text: 'text-green-400' },
-              { icon: Camera, label: t('home.expect.media'), desc: t('home.expect.media_desc'), accent: 'from-purple-500 to-violet-400', bg: 'bg-purple-500/8', border: 'border-purple-500/15', text: 'text-purple-400' },
-              { icon: Radio, label: t('home.expect.livestream'), desc: t('home.expect.livestream_desc'), accent: 'from-red-500 to-rose-400', bg: 'bg-red-500/8', border: 'border-red-500/15', text: 'text-red-400' },
-              { icon: Shield, label: t('home.expect.compete'), desc: t('home.expect.compete_desc'), accent: 'from-pink-500 to-rose-400', bg: 'bg-pink-500/8', border: 'border-pink-500/15', text: 'text-pink-400' },
-            ].map((feature, i) => (
+            {([
+              { icon: Trophy, label: t('home.expect.leaderboard'), desc: t('home.expect.leaderboard_desc'), accent: 'yellow' },
+              { icon: Users, label: t('home.expect.standings'), desc: t('home.expect.standings_desc'), accent: 'cyan' },
+              { icon: Calendar, label: t('home.expect.schedule'), desc: t('home.expect.schedule_desc'), accent: 'green' },
+              { icon: Camera, label: t('home.expect.media'), desc: t('home.expect.media_desc'), accent: 'purple' },
+              { icon: Radio, label: t('home.expect.livestream'), desc: t('home.expect.livestream_desc'), accent: 'red' },
+              { icon: Shield, label: t('home.expect.compete'), desc: t('home.expect.compete_desc'), accent: 'pink' },
+            ] as const).map((feature, i) => (
               <motion.div
-                key={i}
+                key={feature.label}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
-                className={cn("group relative rounded-2xl border overflow-hidden transition-all duration-300 hover:scale-[1.02]", feature.border)}
               >
-                <div className={cn("absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r", feature.accent)} />
-                <div className={cn("absolute inset-0", feature.bg)} />
-                <div className="relative p-6 space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-zinc-800/60 border border-zinc-700/30">
-                      <feature.icon className={cn("w-5 h-5", feature.text)} />
-                    </div>
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">{feature.label}</h3>
-                  </div>
-                  <p className="text-xs text-zinc-400 leading-relaxed">{feature.desc}</p>
-                </div>
+                <FeatureCard
+                  icon={feature.icon}
+                  title={feature.label}
+                  description={feature.desc}
+                  accent={feature.accent}
+                />
               </motion.div>
             ))}
           </div>
@@ -340,8 +336,12 @@ export default function HomePage({
         >
           <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 via-transparent to-transparent" />
           <div className="relative">
-            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.stats.label')}</p>
-            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">{t('home.stats.title')}</h2>
+            <SectionHeader
+              align="left"
+              label={t('home.stats.label')}
+              title={t('home.stats.title')}
+              className="mb-10"
+            />
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               {[
                 { value: 200, suffix: '+', label: t('home.stats.athletes'), color: 'text-yellow-500' },
@@ -369,25 +369,25 @@ export default function HomePage({
           viewport={{ once: true, margin: "-100px" }}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
         >
-          {[
-            { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
-            { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), color: 'text-cyan-400', bg: 'bg-cyan-500/5 border-cyan-500/20' },
-            { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
-            { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), color: 'text-purple-400', bg: 'bg-purple-500/5 border-purple-500/20' },
-          ].map((feature, i) => (
+          {([
+            { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), accent: 'yellow' },
+            { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), accent: 'cyan' },
+            { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), accent: 'red' },
+            { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), accent: 'purple' },
+          ] as const).map((feature, i) => (
             <motion.div
               key={feature.title}
               initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
-              className={`${feature.bg} border rounded-3xl p-6 space-y-4 hover:scale-[1.02] transition-all group`}
             >
-              <div className={`w-12 h-12 rounded-2xl bg-zinc-900 flex items-center justify-center`}>
-                <feature.icon className={`w-6 h-6 ${feature.color}`} />
-              </div>
-              <h3 className="text-lg font-black text-white uppercase tracking-tight">{feature.title}</h3>
-              <p className="text-sm text-zinc-500 leading-relaxed">{feature.desc}</p>
+              <FeatureCard
+                icon={feature.icon}
+                title={feature.title}
+                description={feature.desc}
+                accent={feature.accent}
+              />
             </motion.div>
           ))}
         </motion.section>
@@ -396,28 +396,29 @@ export default function HomePage({
             SECTION 5 — How It Works
         ═══════════════════════════════════════════════ */}
         <section className="space-y-10">
-          <div className="text-center">
-            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-3">{t('home.how.label')}</p>
-            <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.how.title')}</h2>
-          </div>
+          <SectionHeader
+            label={t('home.how.label')}
+            title={t('home.how.title')}
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
             {[
-              { step: '01', title: t('home.how.step1_title'), desc: t('home.how.step1_desc'), accent: 'text-yellow-500', border: 'border-yellow-500/20' },
-              { step: '02', title: t('home.how.step2_title'), desc: t('home.how.step2_desc'), accent: 'text-cyan-400', border: 'border-cyan-500/20' },
-              { step: '03', title: t('home.how.step3_title'), desc: t('home.how.step3_desc'), accent: 'text-green-400', border: 'border-green-500/20' },
+              { step: '01', title: t('home.how.step1_title'), desc: t('home.how.step1_desc') },
+              { step: '02', title: t('home.how.step2_title'), desc: t('home.how.step2_desc') },
+              { step: '03', title: t('home.how.step3_title'), desc: t('home.how.step3_desc') },
             ].map((item, i) => (
               <motion.div
-                key={i}
+                key={item.step}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className={cn("relative bg-zinc-900/40 border rounded-2xl p-8 text-center space-y-4", item.border)}
               >
-                <span className={cn("text-5xl font-black italic", item.accent, "opacity-20")}>{item.step}</span>
-                <h3 className="text-base font-black text-white uppercase tracking-wider">{item.title}</h3>
-                <p className="text-xs text-zinc-400 leading-relaxed">{item.desc}</p>
+                <StepCard
+                  number={item.step}
+                  title={item.title}
+                  description={item.desc}
+                />
               </motion.div>
             ))}
           </div>
