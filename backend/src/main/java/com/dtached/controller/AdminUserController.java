@@ -125,7 +125,7 @@ public class AdminUserController {
         if (target.getRole() == UserRole.ADMIN) {
             return ResponseEntity.badRequest().body(Map.of("message", "Cannot impersonate another admin"));
         }
-        String token = jwtEncoder.issueAccessToken(target);
+        String token = jwtEncoder.issueImpersonationToken(target, auth.getName());
         auditService.logAction("USERS", target.getId(), "IMPERSONATE", null, null,
                 "Admin " + auth.getName() + " impersonated user " + target.getEmail());
         return ResponseEntity.ok(Map.of(
