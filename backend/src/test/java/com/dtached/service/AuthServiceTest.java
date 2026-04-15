@@ -208,4 +208,19 @@ class AuthServiceTest {
         verify(refreshTokenRepository).revokeAllByUser(testUser);
         verify(userRepository).save(testUser);
     }
+
+    /**
+     * Parity with register / forceResetPassword / changePassword — the
+     * reset-via-token path must enforce the same strong-password policy
+     * (Passay: 8–128 chars + 1 uppercase + 1 digit). Before PR #401 the
+     * controller only checked length ≥ 8; this test locks in the service-
+     * layer gate that brought reset in line with the rest.
+     */
+    @Test
+    void resetPassword_shouldRejectWeakPassword() {
+        assertThrows(IllegalArgumentException.class,
+                () -> authService.resetPassword("reset-token", "alllower8"));
+
+        verifyNoInteractions(userRepository);
+    }
 }

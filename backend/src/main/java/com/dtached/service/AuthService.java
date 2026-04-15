@@ -242,6 +242,10 @@ public class AuthService {
      */
     @Transactional
     public void resetPassword(String token, String newPassword) {
+        // Matches the policy enforced by register / forceResetPassword / changePassword —
+        // reset-via-token was the one public password path that bypassed it (#355 follow-up).
+        com.dtached.util.PasswordValidator.requireStrong(newPassword);
+
         User user = userRepository.findByPasswordResetToken(token)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid reset token"));
 
