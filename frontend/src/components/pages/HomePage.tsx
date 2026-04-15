@@ -77,7 +77,7 @@ export default function HomePage({
           HERO — Full-viewport cinematic landing
       ═══════════════════════════════════════════════ */}
       <div className="preserve-overlay relative mb-0" style={{ height: 'calc(100vh - 73px)', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', marginTop: '-3rem', width: '100vw' }}>
-        <div className="hero-bg absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('/tournoi.png')` }} />
+        <div className="hero-bg absolute inset-0 bg-cover bg-center bg-no-repeat opacity-80" style={{ backgroundImage: `url('/tournoi.png')` }} />
         <div className="absolute inset-0 bg-black/60" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black" />
 
@@ -89,6 +89,9 @@ export default function HomePage({
         </div>
 
         <div className="relative h-full flex flex-col items-center justify-center text-center px-6">
+          {/* Radial text-floor — darkens behind hero copy so the title/subtitle
+              read forward regardless of how bright the underlying image is. */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,0,0,0.55),_transparent_70%)] pointer-events-none" />
 
           {/* Main title — static Dtached branding */}
           <motion.h1
@@ -108,7 +111,7 @@ export default function HomePage({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
-            className="mt-6 text-zinc-400 text-base md:text-lg font-medium max-w-xl"
+            className="mt-6 text-zinc-100/95 drop-shadow-sm text-base md:text-lg font-medium max-w-xl"
           >
             {t('home.hero.subtitle')}
           </motion.p>
@@ -120,15 +123,15 @@ export default function HomePage({
             transition={{ delay: 0.5 }}
             className="flex flex-wrap items-center justify-center gap-3 mt-8"
           >
-            <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
+            <div className="flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md border border-white/20 rounded-full">
               <Calendar className="w-3.5 h-3.5 text-yellow-500" />
               <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{t('home.hero.date')}</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
+            <div className="flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md border border-white/20 rounded-full">
               <MapPin className="w-3.5 h-3.5 text-yellow-500" />
               <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">Montréal, QC</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
+            <div className="flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md border border-white/20 rounded-full">
               <Users className="w-3.5 h-3.5 text-yellow-500" />
               <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">7v7 • Flag Football</span>
             </div>
