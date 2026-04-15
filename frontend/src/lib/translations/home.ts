@@ -3,9 +3,9 @@ export const homeTranslations: Record<string, { fr: string; en: string }> = {
   // --- Home Page Hero ---
   'home.hero.title1': { fr: 'TOURNOI', en: 'TOURNOI' },
   'home.hero.title2': { fr: 'DTACHED', en: 'DTACHED' },
-  'home.hero.subtitle': { fr: "7c7 Garçons & Flag Filles — Le tournoi #1 de football amateur au Canada.", en: "7v7 Boys & Flag Girls — Canada's #1 Amateur Football Tournament." },
+  'home.hero.subtitle': { fr: "Là où la prochaine génération d'athlètes canadiens se fait remarquer.", en: "Where Canada's Next Athletes Get Noticed." },
   'home.hero.date': { fr: '27–28 JUIN, 2026 • MONTRÉAL', en: 'JUNE 27–28, 2026 • MONTRÉAL' },
-  'home.hero.register': { fr: "Demander une Invitation d'Équipe", en: 'Request Team Invite' },
+  'home.hero.register': { fr: 'Rejoindre le Tournoi', en: 'Join the Tournament' },
   'home.hero.details': { fr: "S'inscrire comme Joueur", en: 'Register as Player' },
   'home.hero.details_btn': { fr: 'Voir Détails', en: 'View Details' },
   'home.hero.edition': { fr: '1re Édition', en: '1st Edition' },
@@ -13,8 +13,8 @@ export const homeTranslations: Record<string, { fr: string; en: string }> = {
   // --- Home Page Platform Highlights ---
   'home.highlights.competition.title': { fr: 'Compétition Élite', en: 'Elite Competition' },
   'home.highlights.competition.desc': { fr: 'Les meilleurs talents de flag football 7c7 en compétition au plus haut niveau', en: 'Top 7v7 flag football talent competing at the highest level' },
-  'home.highlights.scouting.title': { fr: 'Recrutement Pro', en: 'Pro Scouting' },
-  'home.highlights.scouting.desc': { fr: 'Performance suivie avec classements en temps réel et analytiques', en: 'Performance tracked with real-time leaderboards and analytics' },
+  'home.highlights.scouting.title': { fr: 'Faites-vous Remarquer', en: 'Get Noticed' },
+  'home.highlights.scouting.desc': { fr: 'Faites-vous repérer par les recruteurs grâce au suivi de performance en direct, aux classements et aux séquences vidéo.', en: 'Get seen by scouts through live performance tracking, rankings, and game footage.' },
   'home.highlights.coverage.title': { fr: 'Couverture En Direct', en: 'Live Coverage' },
   'home.highlights.coverage.desc': { fr: 'Matchs diffusés en direct avec pointage et faits saillants', en: 'Livestreamed games with play-by-play scoring and highlights' },
   'home.highlights.showcase.title': { fr: 'Vitrine Joueurs', en: 'Player Showcase' },
@@ -56,7 +56,7 @@ export const homeTranslations: Record<string, { fr: string; en: string }> = {
   // --- Home Page – What to Expect ---
   'home.expect.label': { fr: 'L\'Expérience Complète', en: 'The Full Experience' },
   'home.expect.title': { fr: 'À Quoi S\'Attendre', en: 'What to Expect' },
-  'home.expect.desc': { fr: 'Tout ce dont vous avez besoin pour vivre le tournoi — des classements en direct au contenu exclusif.', en: 'Everything you need to experience the tournament — from live rankings to exclusive content.' },
+  'home.expect.desc': { fr: "Tout ce qu'il vous faut pour compétitionner, vous faire remarquer, et vivre le tournoi à son plus haut niveau.", en: 'Everything you need to compete, get noticed, and experience the tournament at its highest level.' },
   'home.expect.leaderboard': { fr: 'Classement', en: 'Leaderboard' },
   'home.expect.leaderboard_desc': { fr: 'Classements en temps réel des joueurs par catégorie: passes, réceptions, touchés, et plus.', en: 'Real-time player rankings across categories: passing, receiving, touchdowns, and more.' },
   'home.expect.standings': { fr: 'Classement Équipes', en: 'Team Standings' },
