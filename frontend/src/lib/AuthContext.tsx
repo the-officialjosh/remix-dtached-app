@@ -172,6 +172,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, [token, silentRefresh]);
 
+  // Cross-tab logout sync (#216): when another tab clears an auth key via
+  // localStorage.removeItem, the browser fires a `storage` event on every
+  // *other* same-origin tab. Drop in-memory state so this tab stops showing
+  // an authenticated shell. Only reacts to removals (newValue === null) to
+  // avoid spurious logout when another tab logs in.
+  useEffect(() => {
+    const AUTH_KEYS = new Set([
+      'dtached_token',
+      'dtached_refresh_token',
+      'dtached_admin_token',
+    ]);
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || !AUTH_KEYS.has(e.key)) return;
+      if (e.newValue !== null) return;
+      setUser(null);
+      setToken(null);
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
   const handleAuthResponse = (data: unknown) => {
     const resp = data as RawAuthResponse;
     if (resp.token) {
