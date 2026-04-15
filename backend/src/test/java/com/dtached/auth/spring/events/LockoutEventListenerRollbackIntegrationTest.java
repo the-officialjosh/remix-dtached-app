@@ -13,7 +13,10 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.UnexpectedRollbackException;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,8 +46,11 @@ class LockoutEventListenerRollbackIntegrationTest {
 
     @Test
     void failureCounter_persistsThroughOuterRollback() {
+        // Unique email per test run so this test doesn't couple to other smoke-profile
+        // tests that might land later and query the users table.
+        String email = "lockout-rollback-" + UUID.randomUUID() + "@test.com";
         User seeded = userRepository.save(User.builder()
-                .email("lockout-rollback@test.com")
+                .email(email)
                 .passwordHash("x")
                 .role(UserRole.PLAYER)
                 .isActive(true)
@@ -57,19 +63,23 @@ class LockoutEventListenerRollbackIntegrationTest {
             tx.executeWithoutResult(status -> {
                 publisher.publishEvent(new AuthenticationFailureBadCredentialsEvent(
                         PasswordAuthenticationToken.unauthenticated(
-                                "lockout-rollback@test.com", "wrong-pw", AuthContext.empty()),
+                                email, "wrong-pw", AuthContext.empty()),
                         new BadCredentialsException("simulated")));
                 status.setRollbackOnly();
             });
-        } catch (Exception ignored) {
-            // The rollback is the point; TransactionTemplate may or may not throw
-            // depending on how Spring bubbles the rollback marker — either way,
-            // the REQUIRES_NEW commit has already happened by the time we get here.
+        } catch (UnexpectedRollbackException ignored) {
+            // setRollbackOnly() causes Spring to raise UnexpectedRollbackException on
+            // commit; the REQUIRES_NEW inner transaction has already committed by then,
+            // so swallowing is safe. Narrow so real test-setup failures (NPE etc.)
+            // surface as their actual cause rather than a misleading counter check.
         }
 
         User after = userRepository.findById(seeded.getId()).orElseThrow();
         assertThat(after.getFailedLoginAttempts())
                 .as("REQUIRES_NEW must commit counter independently of outer rollback")
                 .isGreaterThan(0);
+        assertThat(after.getLockedUntil())
+                .as("single failure must not engage lockout (MAX_FAILED_ATTEMPTS = 5)")
+                .isNull();
     }
 }
