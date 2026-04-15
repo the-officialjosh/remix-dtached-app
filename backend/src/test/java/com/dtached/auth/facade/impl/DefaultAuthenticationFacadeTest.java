@@ -24,6 +24,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.time.Duration;
@@ -292,5 +293,24 @@ class DefaultAuthenticationFacadeTest {
         facade.logout("", AuthContext.empty());
         facade.logout(null, AuthContext.empty());
         verifyNoInteractions(refreshTokenRepository);
+    }
+
+    /**
+     * #388: if a misregistered provider returns a vanilla Spring auth
+     * instead of a {@link com.dtached.auth.spring.token.FacadeAuthenticationToken},
+     * the facade must fail loud instead of silently defaulting AuthMethod to
+     * PASSWORD and leaking corrupted audit rows.
+     */
+    @Test
+    @DisplayName("#388 — non-FacadeAuthenticationToken return throws IllegalStateException")
+    void nonFacadeAuthenticationTokenThrows() {
+        UsernamePasswordAuthenticationToken vanilla = new UsernamePasswordAuthenticationToken(
+                user, null, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+        when(authenticationManager.authenticate(any())).thenReturn(vanilla);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+                facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty())));
+        assertTrue(ex.getMessage().contains("FacadeAuthenticationToken"),
+                "expected error to name the marker interface, got: " + ex.getMessage());
     }
 }
