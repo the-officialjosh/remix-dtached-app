@@ -25,8 +25,10 @@ import com.yubico.webauthn.data.UserVerificationRequirement;
 import com.yubico.webauthn.exception.RegistrationFailedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -63,7 +65,7 @@ public class WebAuthnService {
      */
     public Map<String, Object> beginRegistration(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         UserIdentity identity = UserIdentity.builder()
                 .name(email)
@@ -94,25 +96,23 @@ public class WebAuthnService {
      * extracts the COSE public key we store.
      */
     @Transactional
-    public boolean finishRegistration(String email, Map<String, Object> credential) {
+    public boolean finishRegistration(String email, String responseJson, String displayName) {
         Optional<WebAuthnChallengeStore.RegistrationCeremony> ceremony =
                 challengeStore.consumeRegistrationRequest(email);
         if (ceremony.isEmpty()) {
-            throw new RuntimeException("No pending registration challenge");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "No pending registration challenge");
         }
 
-        String responseJson = (String) credential.get("responseJson");
-        String displayName = (String) credential.getOrDefault("displayName", "Passkey");
-
-        if (responseJson == null || responseJson.isBlank()) {
-            throw new RuntimeException("Invalid credential");
-        }
+        String resolvedDisplayName = (displayName == null || displayName.isBlank())
+                ? "Passkey" : displayName;
 
         PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> response;
         try {
             response = PublicKeyCredential.parseRegistrationResponseJson(responseJson);
         } catch (IOException e) {
-            throw new RuntimeException("Malformed registration response", e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Malformed registration response", e);
         }
 
         RegistrationResult result;
@@ -124,7 +124,8 @@ public class WebAuthnService {
                             .build());
         } catch (RegistrationFailedException e) {
             log.warn("WebAuthn registration failed: {}", e.getMessage());
-            throw new RuntimeException("Registration verification failed", e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Registration verification failed", e);
         }
 
         ByteArray credentialId = result.getKeyId().getId();
@@ -135,11 +136,11 @@ public class WebAuthnService {
                 .credentialId(credentialId.getBase64Url())
                 .publicKey(publicKeyCose.getBase64Url())
                 .signCount(result.getSignatureCount())
-                .displayName(displayName)
+                .displayName(resolvedDisplayName)
                 .build();
 
         credentialRepository.save(cred);
-        log.info("Passkey registered for user #{}: {}", ceremony.get().userId(), displayName);
+        log.info("Passkey registered for user #{}: {}", ceremony.get().userId(), resolvedDisplayName);
         return true;
     }
 
@@ -170,7 +171,7 @@ public class WebAuthnService {
      */
     public List<Map<String, Object>> listCredentials(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         return credentialRepository.findByUserId(user.getId()).stream()
                 .map(c -> {
                     Map<String, Object> m = new LinkedHashMap<>();
@@ -188,7 +189,7 @@ public class WebAuthnService {
     @Transactional
     public void deleteCredential(String email, Long credentialId) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         credentialRepository.deleteByIdAndUserId(credentialId, user.getId());
         log.info("Passkey #{} deleted for user: {}", credentialId, email);
     }
@@ -208,7 +209,8 @@ public class WebAuthnService {
             }
             return wrapped;
         } catch (JsonProcessingException e) {
-            throw new RuntimeException("Failed to serialize registration options", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to serialize registration options", e);
         }
     }
 
@@ -225,7 +227,8 @@ public class WebAuthnService {
             }
             return wrapped;
         } catch (JsonProcessingException e) {
-            throw new RuntimeException("Failed to serialize assertion options", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to serialize assertion options", e);
         }
     }
 
@@ -237,7 +240,8 @@ public class WebAuthnService {
             // so we can return it as the response body.
             return objectMapper.readValue(json, Map.class);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to parse WebAuthn options JSON", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to parse WebAuthn options JSON", e);
         }
     }
 }
