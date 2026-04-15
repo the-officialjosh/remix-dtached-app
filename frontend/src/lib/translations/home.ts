@@ -11,6 +11,8 @@ export const homeTranslations: Record<string, { fr: string; en: string }> = {
   'home.hero.edition': { fr: '1re Édition', en: '1st Edition' },
 
   // --- Home Page Platform Highlights ---
+  'home.highlights.label': { fr: 'La Plateforme', en: 'The Platform' },
+  'home.highlights.title': { fr: 'Pourquoi Dtached', en: 'Why Dtached' },
   'home.highlights.competition.title': { fr: 'Compétition Élite', en: 'Elite Competition' },
   'home.highlights.competition.desc': { fr: 'Les meilleurs talents de flag football 7c7 en compétition au plus haut niveau', en: 'Top 7v7 flag football talent competing at the highest level' },
   'home.highlights.scouting.title': { fr: 'Faites-vous Remarquer', en: 'Get Noticed' },
