@@ -352,95 +352,136 @@ export default function HomePage({
         )}
 
         {/* ═══════════════════════════════════════════════
-            SECTION 2 — What to Expect
+            SECTION 2 — What to Expect (Magazine layout)
+            Two hero cards at top with vivid gradient panels,
+            four compact feature strips below.
         ═══════════════════════════════════════════════ */}
-        <section className="relative space-y-10">
-          {/* Decorative diagonal line */}
-          <div className="absolute top-12 right-0 w-[200px] h-px bg-gradient-to-r from-transparent via-yellow-500/10 to-transparent rotate-12 pointer-events-none" />
-
+        <section className="space-y-10">
           <SectionHeader
             label={t('home.expect.label')}
             title={t('home.expect.title')}
             description={t('home.expect.desc')}
           />
 
-          {/* Clean 3×2 grid — equal-weight tiles with accent borders */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Hero feature row — 2 large cards with vivid gradient panels */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {([
-              { icon: Trophy, label: t('home.expect.leaderboard'), desc: t('home.expect.leaderboard_desc'), accent: 'yellow' },
-              { icon: Users, label: t('home.expect.standings'), desc: t('home.expect.standings_desc'), accent: 'cyan' },
-              { icon: Calendar, label: t('home.expect.schedule'), desc: t('home.expect.schedule_desc'), accent: 'green' },
-              { icon: Camera, label: t('home.expect.media'), desc: t('home.expect.media_desc'), accent: 'purple' },
-              { icon: Radio, label: t('home.expect.livestream'), desc: t('home.expect.livestream_desc'), accent: 'red' },
-              { icon: Shield, label: t('home.expect.compete'), desc: t('home.expect.compete_desc'), accent: 'pink' },
-            ] as const).map((feature, i) => (
-              <motion.div
-                key={feature.label}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.06 }}
-              >
-                <FeatureCard
-                  icon={feature.icon}
-                  title={feature.label}
-                  description={feature.desc}
-                  accent={feature.accent}
-                  className="h-full"
-                />
-              </motion.div>
-            ))}
+              { icon: Trophy, label: t('home.expect.leaderboard'), desc: t('home.expect.leaderboard_desc'), gradient: 'from-yellow-500/30 via-yellow-600/20 to-amber-900/10', iconColor: 'text-yellow-400', borderColor: 'border-yellow-500/20' },
+              { icon: Users, label: t('home.expect.standings'), desc: t('home.expect.standings_desc'), gradient: 'from-cyan-500/30 via-cyan-600/20 to-blue-900/10', iconColor: 'text-cyan-400', borderColor: 'border-cyan-500/20' },
+            ] as const).map((feature, i) => {
+              const Icon = feature.icon;
+              return (
+                <motion.div
+                  key={feature.label}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                  className={cn('rounded-2xl border overflow-hidden bg-surface-card', feature.borderColor)}
+                >
+                  {/* Vivid gradient panel — visual weight */}
+                  <div className={cn('relative h-40 md:h-48 bg-gradient-to-br flex items-center justify-center', feature.gradient)}>
+                    <Icon className={cn('w-16 h-16 md:w-20 md:h-20 opacity-60', feature.iconColor)} />
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(255,255,255,0.04),_transparent_70%)]" />
+                  </div>
+                  {/* Text content */}
+                  <div className="p-6 md:p-8 space-y-2">
+                    <h3 className="font-heading text-xl md:text-2xl font-bold uppercase tracking-tight text-content-heading">{feature.label}</h3>
+                    <p className="font-body text-sm text-content-muted leading-relaxed">{feature.desc}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Compact feature strip — 4 items, horizontal on desktop */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {([
+              { icon: Calendar, label: t('home.expect.schedule'), desc: t('home.expect.schedule_desc'), color: 'bg-emerald-500', iconColor: 'text-emerald-950' },
+              { icon: Camera, label: t('home.expect.media'), desc: t('home.expect.media_desc'), color: 'bg-purple-500', iconColor: 'text-purple-950' },
+              { icon: Radio, label: t('home.expect.livestream'), desc: t('home.expect.livestream_desc'), color: 'bg-red-500', iconColor: 'text-red-950' },
+              { icon: Shield, label: t('home.expect.compete'), desc: t('home.expect.compete_desc'), color: 'bg-pink-500', iconColor: 'text-pink-950' },
+            ] as const).map((feature, i) => {
+              const Icon = feature.icon;
+              return (
+                <motion.div
+                  key={feature.label}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.2 + i * 0.06 }}
+                  className="flex items-start gap-4 p-5 rounded-2xl bg-surface-card border border-edge"
+                >
+                  <div className={cn('shrink-0 w-10 h-10 rounded-xl flex items-center justify-center', feature.color)}>
+                    <Icon className={cn('w-5 h-5', feature.iconColor)} />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-content-heading">{feature.label}</h3>
+                    <p className="font-body text-xs text-content-muted leading-relaxed">{feature.desc}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════
             SECTION 3 — By the Numbers / Stats (editorial inline strip)
         ═══════════════════════════════════════════════ */}
+        {/* ═══════════════════════════════════════════════
+            SECTION 3 — Stats (Full-bleed scoreboard)
+            Breaks out of the container like a stadium jumbotron.
+            Angled top/bottom edges via clip-path. Massive numbers.
+        ═══════════════════════════════════════════════ */}
         <motion.section
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="stats-section space-y-10"
+          className="stats-section preserve-overlay relative -mx-6 md:-mx-10 lg:-mx-16"
         >
-          <SectionHeader
-            align="left"
-            label={t('home.stats.label')}
-            title={t('home.stats.title')}
-          />
+          <div className="relative bg-zinc-950 py-20 md:py-28" style={{ clipPath: 'polygon(0 4%, 100% 0, 100% 96%, 0 100%)' }}>
+            {/* Diagonal stripe texture */}
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_40px,rgba(246,216,6,0.03)_40px,rgba(246,216,6,0.03)_41px)] pointer-events-none" />
+            {/* Radial glow behind numbers */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(246,216,6,0.06),_transparent_60%)] pointer-events-none" />
 
-          {/* Contained editorial strip */}
-          <div className="relative rounded-3xl bg-zinc-900 border border-zinc-800 p-10 md:p-16 overflow-hidden">
-            {/* Diagonal stripe pattern */}
-            <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_40px,rgba(246,216,6,0.02)_40px,rgba(246,216,6,0.02)_41px)] pointer-events-none" />
+            <div className="relative max-w-5xl mx-auto px-6">
+              {/* Section label */}
+              <div className="text-center mb-12">
+                <span className="section-label">{t('home.stats.label')}</span>
+                <h2 className="font-heading text-4xl md:text-6xl font-black text-white tracking-tighter italic uppercase mt-2">{t('home.stats.title')}</h2>
+              </div>
 
-            {/* Decorative yellow bar */}
-            <div className="w-12 h-0.5 bg-yellow-500 mb-8" />
-
-            <div className="relative grid grid-cols-2 md:grid-cols-4 gap-y-10 gap-x-6">
-              {[
-                { value: 200, suffix: '+', label: t('home.stats.athletes') },
-                { value: 30, suffix: '+', label: t('home.stats.teams') },
-                { value: 5, suffix: '+', label: t('home.stats.events') },
-                { value: 3, suffix: '', label: t('home.stats.cities') },
-              ].map((stat, idx) => (
-                <div
-                  key={stat.label}
-                  className={cn(
-                    'flex flex-col items-center justify-center gap-3 text-center',
-                    idx > 0 && 'md:border-l md:border-zinc-800',
-                  )}
-                >
-                  <p
-                    className="font-heading text-6xl md:text-8xl font-black text-white tracking-tighter leading-none"
-                    style={{ animation: 'statPulse 3s ease-in-out infinite' }}
+              {/* Stat panels */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                {[
+                  { value: 200, suffix: '+', label: t('home.stats.athletes') },
+                  { value: 30, suffix: '+', label: t('home.stats.teams') },
+                  { value: 5, suffix: '+', label: t('home.stats.events') },
+                  { value: 3, suffix: '', label: t('home.stats.cities') },
+                ].map((stat, idx) => (
+                  <motion.div
+                    key={stat.label}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    whileInView={{ opacity: 1, scale: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: idx * 0.1 }}
+                    className="relative bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6 md:p-8 text-center overflow-hidden"
                   >
-                    <AnimatedNumber target={stat.value} suffix={stat.suffix} />
-                  </p>
-                  <p className="font-heading text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-500">
-                    {stat.label}
-                  </p>
-                </div>
-              ))}
+                    {/* Yellow accent top edge */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-yellow-500/60 via-yellow-500 to-yellow-500/60" />
+                    <p
+                      className="font-heading text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white tracking-tighter leading-none"
+                      style={{ animation: 'statPulse 3s ease-in-out infinite' }}
+                    >
+                      <AnimatedNumber target={stat.value} suffix={stat.suffix} />
+                    </p>
+                    <p className="font-heading text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] text-zinc-500 mt-3">
+                      {stat.label}
+                    </p>
+                  </motion.div>
+                ))}
+              </div>
             </div>
           </div>
         </motion.section>
@@ -451,74 +492,67 @@ export default function HomePage({
             Desktop (lg+): 4-up grid with taller editorial tiles, each with a
             gradient imagery slot keyed to the card's accent colour.
         ═══════════════════════════════════════════════ */}
-        <motion.section
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, margin: "-100px" }}
-          className="space-y-10"
-        >
-          {/* Section header — uses new translation keys */}
+        {/* ═══════════════════════════════════════════════
+            SECTION 4 — Platform Highlights (Alternating strips)
+            Full-width horizontal cards that alternate icon/text
+            direction, creating a zigzag visual pattern.
+        ═══════════════════════════════════════════════ */}
+        <section className="space-y-10">
           <SectionHeader
             label={t('home.highlights.label')}
             title={t('home.highlights.title')}
           />
 
-          <div className="flex lg:grid lg:grid-cols-4 gap-5 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scroll-px-6 -mx-6 px-6 pb-6 lg:mx-0 lg:px-0 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="space-y-5">
             {([
-              { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), accent: 'yellow' },
-              { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), accent: 'cyan' },
-              { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), accent: 'red' },
-              { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), accent: 'purple' },
-            ] as const).map((feature, i) => {
+              { icon: Target, title: t('home.highlights.competition.title'), desc: t('home.highlights.competition.desc'), accent: 'yellow' as HighlightAccent },
+              { icon: Medal, title: t('home.highlights.scouting.title'), desc: t('home.highlights.scouting.desc'), accent: 'cyan' as HighlightAccent },
+              { icon: Play, title: t('home.highlights.coverage.title'), desc: t('home.highlights.coverage.desc'), accent: 'red' as HighlightAccent },
+              { icon: Sparkles, title: t('home.highlights.showcase.title'), desc: t('home.highlights.showcase.desc'), accent: 'purple' as HighlightAccent },
+            ]).map((feature, i) => {
               const tone = HIGHLIGHT_ACCENTS[feature.accent];
               const Icon = feature.icon;
+              const isReversed = i % 2 === 1;
               return (
                 <motion.div
                   key={feature.title}
-                  initial={{ opacity: 0, y: 40 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, x: isReversed ? 40 : -40 }}
+                  whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.08 }}
-                  className="snap-start shrink-0 w-[85%] sm:w-[60%] md:w-[45%] lg:w-auto lg:shrink"
+                  className={cn(
+                    'rounded-2xl border overflow-hidden bg-surface-card flex flex-col md:flex-row',
+                    isReversed && 'md:flex-row-reverse',
+                    tone.border,
+                  )}
                 >
+                  {/* Vivid gradient panel — large visual area */}
                   <div className={cn(
-                    'h-full min-h-[360px] rounded-3xl bg-surface-card border border-edge overflow-hidden transition-colors',
-                    tone.hoverBorder,
+                    'relative w-full md:w-2/5 min-h-[160px] md:min-h-[200px] bg-gradient-to-br flex items-center justify-center shrink-0',
+                    tone.gradient.replace('/20', '/30').replace('/5', '/15'),
                   )}>
-                    {/* Accent gradient bar at top */}
-                    <div className={cn('h-1 bg-gradient-to-r', tone.topBar)} />
-
-                    <div className="p-6 lg:p-7 space-y-5">
-                      <div className={cn(
-                        'h-48 lg:h-52 rounded-2xl bg-gradient-to-br border relative overflow-hidden flex items-center justify-center',
-                        tone.gradient,
-                        tone.border,
-                      )}>
-                        <Icon className={cn('w-16 h-16', tone.iconOnSlot)} />
-                        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(255,255,255,0.03),_transparent_70%)]" />
-                      </div>
-                      <div className="space-y-2">
-                        <h3 className="font-heading text-xl font-bold uppercase tracking-tight text-content-heading">
-                          {feature.title}
-                        </h3>
-                        <p className="font-body text-sm text-content-muted leading-relaxed">
-                          {feature.desc}
-                        </p>
-                      </div>
-                    </div>
+                    <Icon className={cn('w-16 h-16 md:w-20 md:h-20 opacity-50', tone.iconOnSlot.replace('/50', ''))} />
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(255,255,255,0.05),_transparent_70%)]" />
+                  </div>
+                  {/* Text content */}
+                  <div className="flex-1 p-6 md:p-8 flex flex-col justify-center space-y-3">
+                    <h3 className="font-heading text-xl md:text-2xl font-bold uppercase tracking-tight text-content-heading">
+                      {feature.title}
+                    </h3>
+                    <p className="font-body text-sm md:text-base text-content-muted leading-relaxed">
+                      {feature.desc}
+                    </p>
                   </div>
                 </motion.div>
               );
             })}
           </div>
-        </motion.section>
+        </section>
 
         {/* ═══════════════════════════════════════════════
-            SECTION 5 — How It Works (numbered horizontal timeline)
-            Desktop (md+): 3 nodes connected by a horizontal yellow gradient
-            line. Mobile: stacked vertical flow; the zero-padded numerals
-            carry the directional cue so we skip an explicit connector to
-            keep the mobile layout airy.
+            SECTION 5 — How It Works (Vertical timeline)
+            Left-edge timeline line with numbered node circles.
+            Cards extend to the right with title + description.
         ═══════════════════════════════════════════════ */}
         <section className="space-y-10">
           <SectionHeader
@@ -526,90 +560,99 @@ export default function HomePage({
             title={t('home.how.title')}
           />
 
-          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-6 max-w-4xl mx-auto">
-            {/* Desktop connector — animated scaleX on viewport entry */}
+          <div className="relative max-w-2xl mx-auto pl-16 md:pl-24">
+            {/* Vertical timeline line */}
             <motion.div
-              initial={{ scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
+              initial={{ scaleY: 0 }}
+              whileInView={{ scaleY: 1 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-              className="hidden md:block absolute top-8 left-[calc(16.67%+1rem)] right-[calc(16.67%+1rem)] h-px bg-gradient-to-r from-yellow-500/40 via-yellow-500/60 to-yellow-500/40 origin-left"
+              transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute left-6 md:left-10 top-0 bottom-0 w-px bg-gradient-to-b from-yellow-500 via-yellow-500/40 to-transparent origin-top"
             />
 
-            {[
-              { step: '01', title: t('home.how.step1_title'), desc: t('home.how.step1_desc') },
-              { step: '02', title: t('home.how.step2_title'), desc: t('home.how.step2_desc') },
-              { step: '03', title: t('home.how.step3_title'), desc: t('home.how.step3_desc') },
-            ].map((item, i) => (
-              <motion.div
-                key={item.step}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="relative flex flex-col items-center text-center md:items-start md:text-left"
-              >
-                {/* Massive watermark number behind content */}
-                <span className="absolute -top-6 left-1/2 -translate-x-1/2 md:left-0 md:translate-x-0 font-heading text-[80px] md:text-[100px] font-black italic text-content-heading opacity-[0.06] leading-none pointer-events-none select-none">
-                  {item.step}
-                </span>
+            <div className="space-y-12">
+              {[
+                { step: '01', title: t('home.how.step1_title'), desc: t('home.how.step1_desc') },
+                { step: '02', title: t('home.how.step2_title'), desc: t('home.how.step2_desc') },
+                { step: '03', title: t('home.how.step3_title'), desc: t('home.how.step3_desc') },
+              ].map((item, i) => (
+                <motion.div
+                  key={item.step}
+                  initial={{ opacity: 0, x: -30 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.2 + i * 0.15 }}
+                  className="relative"
+                >
+                  {/* Node circle on the timeline */}
+                  <div className="absolute -left-16 md:-left-24 top-0 w-12 h-12 md:w-14 md:h-14 rounded-full bg-yellow-500 text-zinc-950 flex items-center justify-center font-heading font-black text-lg md:text-xl italic shadow-[0_0_30px_rgba(246,216,6,0.3)] z-10">
+                    {item.step}
+                  </div>
 
-                <div className="relative z-10 w-16 h-16 rounded-full bg-yellow-500 text-zinc-950 flex items-center justify-center font-heading font-black text-2xl italic shadow-[0_0_40px_rgba(246,216,6,0.25)]">
-                  {item.step}
-                </div>
-                <div className="mt-6 space-y-2 max-w-xs md:max-w-none">
-                  <h3 className="font-heading text-xl md:text-2xl font-black italic text-content-heading">
-                    {item.title}
-                  </h3>
-                  <p className="font-body text-sm text-content-muted leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              </motion.div>
-            ))}
+                  {/* Card content */}
+                  <div className="relative bg-surface-card border border-edge rounded-2xl p-6 md:p-8 overflow-hidden">
+                    {/* Giant watermark number */}
+                    <span className="absolute -top-4 -right-2 font-heading text-[120px] md:text-[160px] font-black italic text-content-heading opacity-[0.04] leading-none pointer-events-none select-none">
+                      {item.step}
+                    </span>
+                    <div className="relative space-y-2">
+                      <h3 className="font-heading text-xl md:text-2xl font-black italic text-content-heading uppercase">
+                        {item.title}
+                      </h3>
+                      <p className="font-body text-sm md:text-base text-content-muted leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════
-            SECTION 6 — Final CTA
+            SECTION 6 — Final CTA (Image-backed bookend)
+            Reuses tournoi.png to create a cinematic closer
+            that mirrors the hero. Full-bleed with dark overlay.
         ═══════════════════════════════════════════════ */}
         <motion.section
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="relative overflow-hidden rounded-3xl px-6 py-16 md:px-12 md:py-20 lg:py-28 text-center"
+          className="preserve-overlay relative -mx-6 md:-mx-10 lg:-mx-16 overflow-hidden"
         >
-          {/* Background layers */}
-          <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 via-zinc-900 to-zinc-900 border border-yellow-500/10 rounded-3xl" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(246,216,6,0.08),_transparent_60%)]" />
+          <div className="relative py-24 md:py-32 lg:py-40">
+            {/* Background image — same as hero for bookend effect */}
+            <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/tournoi.png')" }} />
+            <div className="absolute inset-0 bg-black/80" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60" />
+            {/* Radial yellow glow */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(246,216,6,0.08),_transparent_50%)] pointer-events-none" />
 
-          {/* Thin diagonal yellow accent lines */}
-          <div className="absolute top-16 left-0 w-[40%] h-px bg-gradient-to-r from-yellow-500/5 to-transparent rotate-6 pointer-events-none" />
-          <div className="absolute bottom-20 right-0 w-[35%] h-px bg-gradient-to-l from-yellow-500/5 to-transparent -rotate-6 pointer-events-none" />
-
-          <div className="relative space-y-6 md:space-y-8">
-            <h2 className="font-heading text-5xl md:text-7xl font-black text-white tracking-tighter italic uppercase">
-              {t('home.cta.title')}
-            </h2>
-            <p className="font-body text-content-muted text-base md:text-lg max-w-lg mx-auto leading-relaxed">
-              {t('home.cta.desc')}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
-              <button
-                onClick={() => onRegister()}
-                className="group w-full sm:w-auto px-12 py-4 bg-yellow-500 text-black font-heading font-bold text-sm uppercase tracking-[0.2em] rounded-xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(234,179,8,0.25)] hover:shadow-[0_0_80px_rgba(234,179,8,0.4)] hover:scale-[1.02] cursor-pointer"
-              >
-                <span className="flex items-center justify-center gap-2">
-                  {t('home.cta.register')}
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </span>
-              </button>
-              <button
-                onClick={() => onNavigate('signup')}
-                className="w-full sm:w-auto px-12 py-4 border-2 border-zinc-600 text-white font-heading font-bold text-sm uppercase tracking-[0.2em] rounded-xl hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-all backdrop-blur-sm cursor-pointer"
-              >
-                {t('home.cta.events')}
-              </button>
+            <div className="relative text-center px-6 space-y-8">
+              <h2 className="font-heading text-5xl md:text-7xl lg:text-8xl font-black text-white tracking-tighter italic uppercase">
+                {t('home.cta.title')}
+              </h2>
+              <p className="font-body text-zinc-300 text-base md:text-lg max-w-lg mx-auto leading-relaxed">
+                {t('home.cta.desc')}
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+                <button
+                  onClick={() => onRegister()}
+                  className="group w-full sm:w-auto px-12 py-4 bg-yellow-500 text-black font-heading font-bold text-sm uppercase tracking-[0.2em] rounded-xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(234,179,8,0.3)] hover:shadow-[0_0_80px_rgba(234,179,8,0.5)] hover:scale-[1.02] cursor-pointer"
+                >
+                  <span className="flex items-center justify-center gap-2">
+                    {t('home.cta.register')}
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </button>
+                <button
+                  onClick={() => onNavigate('signup')}
+                  className="w-full sm:w-auto px-12 py-4 border-2 border-zinc-500 text-white font-heading font-bold text-sm uppercase tracking-[0.2em] rounded-xl hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-all backdrop-blur-sm cursor-pointer"
+                >
+                  {t('home.cta.events')}
+                </button>
+              </div>
             </div>
           </div>
         </motion.section>
