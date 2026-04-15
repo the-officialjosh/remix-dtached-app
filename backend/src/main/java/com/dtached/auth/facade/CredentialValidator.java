@@ -2,6 +2,8 @@ package com.dtached.auth.facade;
 
 import com.dtached.model.User;
 
+import java.util.Objects;
+
 /**
  * Strategy SPI for verifying a single {@link AuthCredential} variant.
  *
@@ -43,8 +45,22 @@ public interface CredentialValidator<C extends AuthCredential> {
      * right {@link AuthResult.Failed} status.
      */
     sealed interface ValidationOutcome {
+        /**
+         * Successful verification outcome.
+         *
+         * <p>{@code user} and {@code method} are both required — the {@code method}
+         * is load-bearing security metadata that flows into audit rows, login
+         * tracking, and {@link AuthResult.Authenticated}. Any silent
+         * {@code null → AuthMethod.PASSWORD} fallback downstream would mask a
+         * real contract violation (#388), so the canonical constructor fails
+         * fast instead.
+         */
         record Verified(User user, AuthMethod method, boolean requiresSecondFactor)
                 implements ValidationOutcome {
+            public Verified {
+                Objects.requireNonNull(user, "user");
+                Objects.requireNonNull(method, "method");
+            }
         }
 
         record Rejected(AuthFailureReason reason) implements ValidationOutcome {
