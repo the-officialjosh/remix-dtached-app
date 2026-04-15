@@ -143,22 +143,20 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                     reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
         }
 
-        AuthMethod method = AuthMethod.PASSWORD;
-        boolean requires2fa = false;
-        if (authed instanceof FacadeAuthenticationToken facadeToken) {
-            if (facadeToken.getAuthMethod() != null) {
-                method = facadeToken.getAuthMethod();
-            }
-            requires2fa = facadeToken.isRequiresSecondFactor();
-        } else {
-            // Defensive: every production provider we register returns a
-            // FacadeAuthenticationToken subclass. Hitting this branch means
-            // some new provider slipped in without implementing the marker,
-            // and the caller would get the wrong AuthMethod on their result.
-            log.warn("AuthenticationManager returned non-FacadeAuthenticationToken ({}); "
-                    + "AuthMethod defaults to PASSWORD. Register a FacadeAuthenticationToken "
-                    + "subclass for this provider.", authed.getClass().getName());
+        // Every registered provider must return a FacadeAuthenticationToken subclass
+        // (the marker carries AuthMethod + AuthContext). Silently defaulting to
+        // AuthMethod.PASSWORD when this contract is violated would leak corrupted
+        // audit rows for every subsequent WebAuthn / TOTP success — a programming
+        // error, not a credential failure, so fail loud rather than degrade.
+        if (!(authed instanceof FacadeAuthenticationToken facadeToken)) {
+            throw new IllegalStateException(
+                    "AuthenticationManager returned non-FacadeAuthenticationToken ("
+                            + authed.getClass().getName()
+                            + "); every registered AuthenticationProvider must return a "
+                            + "FacadeAuthenticationToken subclass.");
         }
+        AuthMethod method = facadeToken.getAuthMethod();
+        boolean requires2fa = facadeToken.isRequiresSecondFactor();
 
         if (requires2fa) {
             String pendingToken = jwtEncoder.issuePendingAuthToken(user.getEmail());
