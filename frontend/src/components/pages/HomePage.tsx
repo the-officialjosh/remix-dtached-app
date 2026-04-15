@@ -10,7 +10,6 @@ import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import type { Player, TeamStandings, TournamentEvent } from '../../types';
 import SectionHeader from '../landing/SectionHeader';
 import FeatureCard from '../landing/FeatureCard';
-import StepCard from '../landing/StepCard';
 import { withDevEventsFallback } from '../../lib/devSeed/mockEvents';
 
 interface HomePageProps {
@@ -489,7 +488,11 @@ export default function HomePage({
         </motion.section>
 
         {/* ═══════════════════════════════════════════════
-            SECTION 5 — How It Works
+            SECTION 5 — How It Works (numbered horizontal timeline)
+            Desktop (md+): 3 nodes connected by a horizontal yellow gradient
+            line. Mobile: stacked vertical flow; the zero-padded numerals
+            carry the directional cue so we skip an explicit connector to
+            keep the mobile layout airy.
         ═══════════════════════════════════════════════ */}
         <section className="space-y-10">
           <SectionHeader
@@ -497,7 +500,12 @@ export default function HomePage({
             title={t('home.how.title')}
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-6 max-w-4xl mx-auto">
+            {/* Desktop connector — gradient line across the three node centers.
+                Each column is 1/3 of the grid; padding 1rem from the column edges
+                keeps the line clear of the nodes' rounded edges. */}
+            <div className="hidden md:block absolute top-8 left-[calc(16.67%+1rem)] right-[calc(16.67%+1rem)] h-px bg-gradient-to-r from-yellow-500/40 via-yellow-500/60 to-yellow-500/40" />
+
             {[
               { step: '01', title: t('home.how.step1_title'), desc: t('home.how.step1_desc') },
               { step: '02', title: t('home.how.step2_title'), desc: t('home.how.step2_desc') },
@@ -509,12 +517,19 @@ export default function HomePage({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
+                className="relative flex flex-col items-center text-center md:items-start md:text-left"
               >
-                <StepCard
-                  number={item.step}
-                  title={item.title}
-                  description={item.desc}
-                />
+                <div className="relative z-10 w-16 h-16 rounded-full bg-yellow-500 text-zinc-950 flex items-center justify-center font-black text-2xl italic shadow-[0_0_40px_rgba(246,216,6,0.25)]">
+                  {item.step}
+                </div>
+                <div className="mt-6 space-y-2 max-w-xs md:max-w-none">
+                  <h3 className="text-xl md:text-2xl font-black italic text-content-heading">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-content-muted leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
               </motion.div>
             ))}
           </div>
