@@ -544,27 +544,27 @@ export default function HomePage({
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="relative overflow-hidden rounded-3xl p-12 md:p-20 text-center"
+          className="relative overflow-hidden rounded-3xl px-6 py-16 md:px-12 md:py-20 lg:py-24 text-center"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 via-zinc-900 to-zinc-900 border border-yellow-500/10 rounded-3xl" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(234,179,8,0.08),_transparent_50%)]" />
-          <div className="relative space-y-6">
-            <h2 className="text-4xl md:text-6xl font-black text-white tracking-tighter italic uppercase">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(246,216,6,0.07),_transparent_60%)]" />
+          <div className="relative space-y-6 md:space-y-8">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white tracking-tighter italic uppercase">
               {t('home.cta.title')}
             </h2>
-            <p className="text-zinc-400 text-base md:text-lg max-w-lg mx-auto">
+            <p className="text-content-muted text-base md:text-lg max-w-2xl mx-auto">
               {t('home.cta.desc')}
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
               <button
                 onClick={() => onRegister()}
-                className="px-10 py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(234,179,8,0.2)] hover:shadow-[0_0_80px_rgba(234,179,8,0.35)] hover:scale-[1.02]"
+                className="w-full sm:w-auto px-8 py-4 sm:px-10 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(246,216,6,0.25)] hover:shadow-[0_0_80px_rgba(246,216,6,0.4)]"
               >
                 {t('home.cta.register')}
               </button>
               <button
                 onClick={() => onNavigate('signup')}
-                className="px-10 py-4 border-2 border-zinc-700 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 transition-all"
+                className="w-full sm:w-auto px-8 py-4 sm:px-10 bg-transparent border border-edge text-content-heading font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 hover:text-yellow-500 transition-colors"
               >
                 {t('home.cta.events')}
               </button>
