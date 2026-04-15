@@ -45,9 +45,11 @@ public class AuthResultHttpMapper {
             }
             case AuthResult.Failed f -> throw new BadCredentialsException(failureMessage(f));
             case AuthResult.LockedOut l -> throw new LockedException(
+                    // Intentionally omit failedAttempts from the user-visible message —
+                    // a live counter is a weak enumeration aid (attackers know the
+                    // threshold anyway). Server-side logging retains the count (#356).
                     "Account is locked for too many failed attempts. "
-                            + "Retry after " + l.retryAfter() + " (failed attempts: "
-                            + l.failedAttempts() + ")");
+                            + "Retry after " + l.retryAfter());
         };
     }
 

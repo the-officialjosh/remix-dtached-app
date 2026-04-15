@@ -23,6 +23,7 @@ import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
+import com.dtached.service.AuditService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -78,17 +79,20 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuthenticationManager authenticationManager;
     private final DtachedJwtEncoder jwtEncoder;
+    private final AuditService auditService;
 
     public DefaultAuthenticationFacade(
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
             AuthenticationManager authenticationManager,
-            DtachedJwtEncoder jwtEncoder
+            DtachedJwtEncoder jwtEncoder,
+            AuditService auditService
     ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
+        this.auditService = auditService;
     }
 
     @Override
@@ -120,17 +124,21 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         try {
             authed = authenticationManager.authenticate(input);
         } catch (LockedException e) {
+            auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "locked");
             return mapLockedException(e, emailHintForLockout);
         } catch (DisabledException e) {
+            auditAuthFailure(emailHintForLockout, AuthFailureReason.ACCOUNT_DEACTIVATED, "disabled");
             return new AuthResult.Failed(
                     AuthFailureReason.ACCOUNT_DEACTIVATED,
                     reasonToMessageKey(AuthFailureReason.ACCOUNT_DEACTIVATED));
         } catch (BadCredentialsException e) {
+            auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "bad-credentials");
             return new AuthResult.Failed(
                     AuthFailureReason.INVALID_CREDENTIALS,
                     reasonToMessageKey(AuthFailureReason.INVALID_CREDENTIALS));
         } catch (AuthenticationException e) {
             log.warn("Unexpected AuthenticationException: {}", e.getMessage());
+            auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "auth-exception");
             return new AuthResult.Failed(
                     AuthFailureReason.INVALID_CREDENTIALS,
                     reasonToMessageKey(AuthFailureReason.INVALID_CREDENTIALS));
@@ -174,6 +182,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         String refreshTokenStr = issueRefreshToken(user);
         Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
 
+        auditAuthSuccess(user, method);
+
         AuthResponse response = buildAuthResponse(user, accessToken, refreshTokenStr);
         return new AuthResult.Authenticated(
                 user.getId(),
@@ -182,6 +192,46 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 accessExpiry,
                 method,
                 response);
+    }
+
+    private void auditAuthSuccess(User user, AuthMethod method) {
+        try {
+            auditService.logAction(
+                    "USER",
+                    user.getId(),
+                    "AUTH_SUCCESS",
+                    user.getId(),
+                    auditService.buildSnapshot("method", method.name()),
+                    "Login succeeded via " + method.name());
+        } catch (Exception e) {
+            // Audit must never block the login response.
+            log.error("Failed to audit AUTH_SUCCESS for user #{}", user.getId(), e);
+        }
+    }
+
+    private void auditAuthFailure(String emailHint, AuthFailureReason reason, String subReason) {
+        try {
+            // A findByEmail lookup here is intentional — we want the audit row keyed
+            // on the user id when resolvable. This is a second index lookup on top of
+            // LockoutEventListener's existing one, but both unknown and known emails
+            // now pay the same number of queries, so the relative timing does not
+            // widen the enumeration oracle RFC E Phase 1 already narrowed (#213).
+            Long entityId = null;
+            if (emailHint != null && !emailHint.isBlank()) {
+                entityId = userRepository.findByEmail(emailHint.toLowerCase().trim())
+                        .map(User::getId)
+                        .orElse(null);
+            }
+            auditService.logAction(
+                    "USER",
+                    entityId,
+                    "AUTH_FAILED",
+                    entityId,
+                    auditService.buildSnapshot("reason", reason.name(), "subReason", subReason),
+                    "Login failed: " + reason.name() + " (" + subReason + ")");
+        } catch (Exception e) {
+            log.error("Failed to audit AUTH_FAILED", e);
+        }
     }
 
     /**

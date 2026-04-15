@@ -18,6 +18,7 @@ import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
+import com.dtached.service.AuditService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,7 @@ class DefaultAuthenticationFacadeTest {
     private RefreshTokenRepository refreshTokenRepository;
     private AuthenticationManager authenticationManager;
     private DtachedJwtEncoder jwtEncoder;
+    private AuditService auditService;
 
     private DefaultAuthenticationFacade facade;
     private User user;
@@ -64,9 +66,10 @@ class DefaultAuthenticationFacadeTest {
         refreshTokenRepository = mock(RefreshTokenRepository.class);
         authenticationManager = mock(AuthenticationManager.class);
         jwtEncoder = mock(DtachedJwtEncoder.class);
+        auditService = mock(AuditService.class);
 
         facade = new DefaultAuthenticationFacade(
-                userRepository, refreshTokenRepository, authenticationManager, jwtEncoder);
+                userRepository, refreshTokenRepository, authenticationManager, jwtEncoder, auditService);
 
         user = User.builder()
                 .id(1L)
@@ -294,6 +297,45 @@ class DefaultAuthenticationFacadeTest {
         facade.logout("", AuthContext.empty());
         facade.logout(null, AuthContext.empty());
         verifyNoInteractions(refreshTokenRepository);
+    }
+
+    /**
+     * #356: every successful password login MUST generate an AUTH_SUCCESS
+     * audit row so security investigations (who logged in from where, how
+     * many failed attempts before success) have a persistent trail —
+     * SLF4J info logs alone don't survive a log-rotation window.
+     */
+    @Test
+    @DisplayName("#356 — password success wires AUTH_SUCCESS audit call")
+    void passwordSuccessAuditsAuthSuccess() {
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")),
+                AuthContext.empty(), AuthMethod.PASSWORD, false);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        verify(auditService).logAction(
+                eq("USER"), eq(1L), eq("AUTH_SUCCESS"), eq(1L), any(), anyString());
+    }
+
+    /**
+     * #356: password failure (bad credentials) MUST generate an AUTH_FAILED
+     * audit row keyed on the user (if resolvable) with the reason in the
+     * snapshot — supports "N failed attempts from these IPs in a window"
+     * queries during incident response.
+     */
+    @Test
+    @DisplayName("#356 — password bad-credentials failure wires AUTH_FAILED audit call")
+    void passwordFailureAuditsAuthFailed() {
+        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new BadCredentialsException("nope"));
+
+        facade.authenticate(new PasswordCredential("p@test.com", "wrong", AuthContext.empty()));
+
+        verify(auditService).logAction(
+                eq("USER"), eq(1L), eq("AUTH_FAILED"), eq(1L), any(), anyString());
     }
 
     /**
