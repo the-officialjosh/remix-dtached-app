@@ -5,8 +5,10 @@ import com.dtached.auth.facade.AuthResultHttpMapper;
 import com.dtached.auth.facade.AuthenticationFacade;
 import com.dtached.auth.facade.WebAuthnCredential;
 import com.dtached.dto.AuthResponse;
+import com.dtached.dto.request.WebAuthnFinishAuthenticationRequest;
+import com.dtached.dto.request.WebAuthnFinishRegistrationRequest;
 import com.dtached.service.WebAuthnService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +27,6 @@ public class WebAuthnController {
     private final WebAuthnService webAuthnService;
     private final AuthenticationFacade authenticationFacade;
     private final AuthResultHttpMapper responseMapper;
-    private final ObjectMapper objectMapper;
 
     // ── Registration (authenticated user adds a passkey) ──
 
@@ -37,9 +38,10 @@ public class WebAuthnController {
     @PostMapping("/register/finish")
     public ResponseEntity<Map<String, Object>> finishRegistration(
             Authentication authentication,
-            @RequestBody Map<String, Object> credential
+            @Valid @RequestBody WebAuthnFinishRegistrationRequest request
     ) {
-        boolean success = webAuthnService.finishRegistration(authentication.getName(), credential);
+        boolean success = webAuthnService.finishRegistration(
+                authentication.getName(), request.getResponseJson(), request.getDisplayName());
         return ResponseEntity.ok(Map.of("success", success));
     }
 
@@ -70,34 +72,13 @@ public class WebAuthnController {
      */
     @PostMapping("/login/finish")
     public ResponseEntity<AuthResponse> finishAuthentication(
-            @RequestBody Map<String, Object> body,
+            @Valid @RequestBody WebAuthnFinishAuthenticationRequest request,
             jakarta.servlet.http.HttpServletRequest httpRequest
     ) {
-        String challengeId = (String) body.get("challengeId");
-        // responseJson may arrive either as a raw string or (for backwards
-        // compatibility with hand-rolled clients) as a nested JSON object —
-        // normalize to a string before handing to the validator.
-        Object response = body.get("responseJson");
-        String responseJson = switch (response) {
-            case String s -> s;
-            case Map<?, ?> m -> writeJsonSafe(m);
-            case null -> null;
-            default -> response.toString();
-        };
-
         return responseMapper.toResponseAcceptedForStepUp(
                 authenticationFacade.authenticate(new WebAuthnCredential(
-                        challengeId, responseJson,
+                        request.getChallengeId(), request.getResponseJson(),
                         AuthContext.fromHttp(httpRequest))));
-    }
-
-    private String writeJsonSafe(Object value) {
-        try {
-            return objectMapper.writeValueAsString(value);
-        } catch (Exception e) {
-            log.warn("Failed to serialize nested assertion payload", e);
-            return null;
-        }
     }
 
     // ── Management (authenticated user manages passkeys) ──
