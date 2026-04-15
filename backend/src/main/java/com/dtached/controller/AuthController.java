@@ -12,6 +12,12 @@ import com.dtached.dto.ChangePasswordRequest;
 import com.dtached.dto.LoginRequest;
 import com.dtached.dto.RegisterRequest;
 import com.dtached.dto.TotpAuthenticateRequest;
+import com.dtached.dto.request.ForceResetPasswordRequest;
+import com.dtached.dto.request.ForgotPasswordRequest;
+import com.dtached.dto.request.LogoutRequest;
+import com.dtached.dto.request.RefreshTokenRequest;
+import com.dtached.dto.request.ResetPasswordRequest;
+import com.dtached.dto.request.SelectRoleRequest;
 import com.dtached.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -67,13 +73,9 @@ public class AuthController {
     @PostMapping("/select-role")
     public ResponseEntity<AuthResponse> selectRole(
             Authentication authentication,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody SelectRoleRequest request
     ) {
-        String role = body.get("role");
-        if (role == null || role.isBlank()) {
-            throw new IllegalArgumentException("Role is required");
-        }
-        return ResponseEntity.ok(authService.selectRole(authentication.getName(), role));
+        return ResponseEntity.ok(authService.selectRole(authentication.getName(), request.getRole()));
     }
 
     @PostMapping("/resend-confirmation")
@@ -82,36 +84,23 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<Map<String, String>> forgotPassword(@RequestBody Map<String, String> body) {
-        String email = body.get("email");
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("Email is required");
-        }
-        authService.requestPasswordReset(email);
+    public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.requestPasswordReset(request.getEmail());
         return ResponseEntity.ok(Map.of("message", "If an account exists, a reset link has been sent."));
     }
 
     @PostMapping("/reset-password")
-    public ResponseEntity<Map<String, String>> resetPassword(@RequestBody Map<String, String> body) {
-        String token = body.get("token");
-        String password = body.get("password");
-        if (token == null || password == null || password.length() < 8) {
-            throw new IllegalArgumentException("Valid token and password (min 8 chars) required");
-        }
-        authService.resetPassword(token, password);
+    public ResponseEntity<Map<String, String>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request.getToken(), request.getPassword());
         return ResponseEntity.ok(Map.of("message", "Password reset successfully"));
     }
 
     @PostMapping("/force-reset-password")
     public ResponseEntity<AuthResponse> forceResetPassword(
             Authentication authentication,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody ForceResetPasswordRequest request
     ) {
-        String newPassword = body.get("newPassword");
-        if (newPassword == null || newPassword.length() < 8) {
-            throw new IllegalArgumentException("Password must be at least 8 characters");
-        }
-        return ResponseEntity.ok(authService.forceResetPassword(authentication.getName(), newPassword));
+        return ResponseEntity.ok(authService.forceResetPassword(authentication.getName(), request.getNewPassword()));
     }
 
     @PostMapping("/change-password")
@@ -130,9 +119,9 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout(@RequestBody(required = false) Map<String, String> body,
+    public ResponseEntity<Map<String, String>> logout(@RequestBody(required = false) LogoutRequest request,
                                                       jakarta.servlet.http.HttpServletRequest httpRequest) {
-        String refreshToken = body != null ? body.get("refreshToken") : null;
+        String refreshToken = request != null ? request.getRefreshToken() : null;
         authenticationFacade.logout(refreshToken, AuthContext.fromHttp(httpRequest));
         return ResponseEntity.ok(Map.of("message", "Logged out"));
     }
@@ -147,14 +136,10 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refreshToken(@RequestBody Map<String, String> body,
+    public ResponseEntity<AuthResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request,
                                                      jakarta.servlet.http.HttpServletRequest httpRequest) {
-        String refreshToken = body.get("refreshToken");
-        if (refreshToken == null || refreshToken.isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
         return responseMapper.toResponse(
-                authenticationFacade.refresh(refreshToken, AuthContext.fromHttp(httpRequest)));
+                authenticationFacade.refresh(request.getRefreshToken(), AuthContext.fromHttp(httpRequest)));
     }
 
     // ── OAuth2 Social Login ──────────────────────────────────────
