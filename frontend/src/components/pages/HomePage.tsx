@@ -11,6 +11,7 @@ import type { Player, TeamStandings, TournamentEvent } from '../../types';
 import SectionHeader from '../landing/SectionHeader';
 import FeatureCard from '../landing/FeatureCard';
 import StepCard from '../landing/StepCard';
+import { withDevEventsFallback } from '../../lib/devSeed/mockEvents';
 
 interface HomePageProps {
   players: Player[];
@@ -46,6 +47,10 @@ export default function HomePage({
   const { t, language } = useLanguage();
   const flags = useFeatureFlags();
   const hasData = players.length > 0;
+  // In dev, render seeded mock events when the DB is empty so the
+  // Events section is always present in local preview. In prod this
+  // is a no-op and the seed data tree-shakes out via `import.meta.env.DEV`.
+  const displayEvents = withDevEventsFallback(publishedEvents);
 
   // ── Date formatting for event cards ──
   const FR_MONTHS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -176,15 +181,15 @@ export default function HomePage({
         {/* ═══════════════════════════════════════════════
             SECTION 1 — Events (Dynamic from Backend)
         ═══════════════════════════════════════════════ */}
-        {publishedEvents.length > 0 && (
+        {displayEvents.length > 0 && (
           <section className="space-y-8">
             <SectionHeader
               align="left"
               label={t('home.events.upcoming')}
               title={t('home.events')}
             />
-            <div className={cn("grid gap-8", publishedEvents.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
-              {publishedEvents.map((event: TournamentEvent, idx: number) => {
+            <div className={cn("grid gap-8", displayEvents.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
+              {displayEvents.map((event: TournamentEvent, idx: number) => {
                 const eventDate = formatShortDate(event.startDate, event.endDate);
                 const eventCity = event.city || 'Montréal';
                 const rawName = (language === 'fr' && event.nameFr) ? event.nameFr : (event.name || '');
@@ -208,7 +213,7 @@ export default function HomePage({
                     viewport={{ once: true }}
                     className={cn(
                       "preserve-overlay relative rounded-3xl overflow-hidden group cursor-pointer",
-                      publishedEvents.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]"
+                      displayEvents.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]"
                     )}
                     onClick={() => onNavigate('register', event.id)}
                   >
