@@ -10,6 +10,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -41,6 +42,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException ex) {
         return buildError(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /**
+     * Preserve the status carried by a {@link ResponseStatusException} — without
+     * this, the broader {@code @ExceptionHandler(RuntimeException.class)} below
+     * catches first (both are runtime exceptions; the resolver picks the nearest
+     * ancestor) and returns 500 with a generic message, silently discarding the
+     * intended 4xx/5xx mapping.
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatus(ResponseStatusException ex) {
+        HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
+        String message = ex.getReason() != null ? ex.getReason() : status.getReasonPhrase();
+        return buildError(status, message);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
