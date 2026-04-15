@@ -22,6 +22,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -98,24 +100,19 @@ class WebAuthnServiceTest {
     void finishRegistration_throwsWithoutPendingChallenge() {
         when(challengeStore.consumeRegistrationRequest("user@test.com")).thenReturn(Optional.empty());
 
-        Map<String, Object> credential = Map.of(
-                "responseJson", "{}"
-        );
-
-        assertThrows(RuntimeException.class,
-                () -> webAuthnService.finishRegistration("user@test.com", credential));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> webAuthnService.finishRegistration("user@test.com", "{}", "key"));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
     }
 
     @Test
-    void finishRegistration_rejectsBlankResponseJson() {
+    void finishRegistration_throwsBadRequestOnMalformedResponseJson() {
         when(challengeStore.consumeRegistrationRequest("user@test.com")).thenReturn(
                 Optional.of(new WebAuthnChallengeStore.RegistrationCeremony(fixedCreationOptions(), 1L)));
 
-        Map<String, Object> credential = new HashMap<>();
-        credential.put("responseJson", "");
-
-        assertThrows(RuntimeException.class,
-                () -> webAuthnService.finishRegistration("user@test.com", credential));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> webAuthnService.finishRegistration("user@test.com", "not-json", "key"));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
     }
 
     // ─── Authentication Begin ───
