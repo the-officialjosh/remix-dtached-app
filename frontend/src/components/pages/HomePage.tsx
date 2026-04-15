@@ -108,44 +108,48 @@ export default function HomePage({
   return (
     <div>
       {/* ═══════════════════════════════════════════════
-          HERO — Full-viewport cinematic landing
+          HERO — Cinematic opener with Ken Burns pan
       ═══════════════════════════════════════════════ */}
-      <div className="preserve-overlay relative mb-0" style={{ height: 'calc(100vh - 73px)', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', marginTop: '-3rem', width: '100vw' }}>
-        <div className="hero-bg absolute inset-0 bg-cover bg-center bg-no-repeat opacity-80" style={{ backgroundImage: `url('/tournoi.png')` }} />
+      <div className="hero-section preserve-overlay relative mb-0" style={{ height: 'calc(100vh - 73px)', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)', marginTop: '-3rem', width: '100vw' }}>
+        <div className="hero-bg absolute inset-0 bg-cover bg-center bg-no-repeat opacity-80" style={{ backgroundImage: `url('/tournoi.png')`, animation: 'heroPan 25s ease-in-out infinite' }} />
         <div className="absolute inset-0 bg-black/60" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black" />
+        {/* Radial vignette */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_40%,_rgba(0,0,0,0.4))]" />
 
-        {/* Animated light streaks */}
+        {/* Diagonal sweep light streaks */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 -left-20 w-96 h-px bg-gradient-to-r from-transparent via-yellow-500/30 to-transparent rotate-12 animate-pulse" />
-          <div className="absolute top-1/3 -right-20 w-80 h-px bg-gradient-to-r from-transparent via-yellow-500/20 to-transparent -rotate-12 animate-pulse" style={{ animationDelay: '1s' }} />
-          <div className="absolute bottom-1/3 left-1/4 w-64 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent rotate-45 animate-pulse" style={{ animationDelay: '2s' }} />
+          <div className="absolute top-1/4 -left-20 w-96 h-px bg-gradient-to-r from-transparent via-yellow-500/30 to-transparent" style={{ animation: 'diagonalSweep 8s linear infinite' }} />
+          <div className="absolute top-1/3 -right-20 w-80 h-px bg-gradient-to-r from-transparent via-yellow-500/20 to-transparent" style={{ animation: 'diagonalSweep 8s linear infinite 2s' }} />
+          <div className="absolute bottom-1/3 left-1/4 w-64 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" style={{ animation: 'diagonalSweep 8s linear infinite 4s' }} />
         </div>
 
         <div className="relative h-full flex flex-col items-center justify-center text-center px-6">
-          {/* Radial text-floor — darkens behind hero copy so the title/subtitle
-              read forward regardless of how bright the underlying image is. */}
+          {/* Radial text-floor */}
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,0,0,0.55),_transparent_70%)] pointer-events-none" />
 
-          {/* Main title — static Dtached branding */}
+          {/* Diagonal yellow accent bar behind title */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60%] h-1 bg-yellow-500/15 -rotate-3 pointer-events-none" />
+
+          {/* Main title — Barlow Condensed display */}
           <motion.h1
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-            className="text-white"
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+            className="text-white relative z-10"
           >
-            <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.3em] text-zinc-300">{t('home.hero.title1')}</span>
-            <span className="block text-6xl md:text-9xl font-black uppercase tracking-tighter italic mt-2 leading-none">
+            <span className="section-label block text-base md:text-xl tracking-[0.5em]">{t('home.hero.title1')}</span>
+            <span className="block font-heading text-7xl md:text-[10rem] font-black uppercase tracking-tighter italic mt-2 leading-none">
               {t('home.hero.title2')} <span className="text-yellow-500">2026</span>
             </span>
           </motion.h1>
 
-          {/* Subtitle — static */}
+          {/* Subtitle */}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="mt-6 text-zinc-100/95 drop-shadow-sm text-base md:text-lg font-medium max-w-xl"
+            transition={{ delay: 0.3, duration: 0.5 }}
+            className="font-body mt-6 text-zinc-100/95 drop-shadow-sm text-base md:text-lg font-light max-w-xl relative z-10"
           >
             {t('home.hero.subtitle')}
           </motion.p>
@@ -154,20 +158,20 @@ export default function HomePage({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="flex flex-wrap items-center justify-center gap-3 mt-8"
+            transition={{ delay: 0.4, duration: 0.5 }}
+            className="flex flex-wrap items-center justify-center gap-3 mt-8 relative z-10"
           >
             <div className="flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md border border-white/20 rounded-full">
               <Calendar className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{t('home.hero.date')}</span>
+              <span className="font-heading text-xs font-semibold text-zinc-300 uppercase tracking-wider">{t('home.hero.date')}</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md border border-white/20 rounded-full">
               <MapPin className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">Montréal, QC</span>
+              <span className="font-heading text-xs font-semibold text-zinc-300 uppercase tracking-wider">Montréal, QC</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md border border-white/20 rounded-full">
               <Users className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">7v7 • Flag Football</span>
+              <span className="font-heading text-xs font-semibold text-zinc-300 uppercase tracking-wider">7v7 • Flag Football</span>
             </div>
           </motion.div>
 
@@ -175,12 +179,12 @@ export default function HomePage({
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="flex flex-col sm:flex-row gap-4 mt-10"
+            transition={{ delay: 0.5, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col sm:flex-row gap-4 mt-10 relative z-10"
           >
             <button
               onClick={() => onRegister()}
-              className="group relative px-10 py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(234,179,8,0.25)] hover:shadow-[0_0_80px_rgba(234,179,8,0.4)] hover:scale-[1.02]"
+              className="group relative px-12 py-4 bg-yellow-500 text-black font-heading font-bold text-sm uppercase tracking-[0.2em] rounded-xl hover:bg-yellow-400 transition-all shadow-[0_0_60px_rgba(234,179,8,0.25)] hover:shadow-[0_0_80px_rgba(234,179,8,0.4)] hover:scale-[1.02] cursor-pointer"
             >
               <span className="relative z-10 flex items-center gap-2">
                 {t('home.hero.register')}
@@ -189,7 +193,7 @@ export default function HomePage({
             </button>
             <button
               onClick={() => onNavigate('signup')}
-              className="px-10 py-4 border-2 border-zinc-600 text-white font-black uppercase tracking-widest rounded-2xl hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-all backdrop-blur-sm"
+              className="px-12 py-4 border-2 border-zinc-600 text-white font-heading font-bold text-sm uppercase tracking-[0.2em] rounded-xl hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-all backdrop-blur-sm cursor-pointer"
             >
               {t('home.hero.details')}
             </button>
@@ -201,6 +205,7 @@ export default function HomePage({
             animate={{ opacity: 1 }}
             transition={{ delay: 1.5 }}
             className="absolute bottom-8 left-1/2 -translate-x-1/2"
+            aria-hidden="true"
           >
             <div className="w-6 h-10 border-2 border-zinc-600 rounded-full flex justify-center pt-2">
               <motion.div
