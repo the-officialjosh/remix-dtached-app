@@ -61,8 +61,7 @@ public class TotpAuthenticationProvider implements AuthenticationProvider {
                 ? Collections.emptyList()
                 : List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
 
-        AuthMethod method = verified.method() != null ? verified.method() : AuthMethod.TOTP;
-        return TotpAuthenticationToken.authenticated(user, context, method, authorities);
+        return TotpAuthenticationToken.authenticated(user, context, verified.method(), authorities);
     }
 
     @Override

@@ -62,8 +62,7 @@ public class WebAuthnAuthenticationProvider implements AuthenticationProvider {
                 ? Collections.emptyList()
                 : List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
 
-        AuthMethod method = verified.method() != null ? verified.method() : AuthMethod.WEBAUTHN;
-        return WebAuthnAuthenticationToken.authenticated(user, context, method, authorities);
+        return WebAuthnAuthenticationToken.authenticated(user, context, verified.method(), authorities);
     }
 
     @Override

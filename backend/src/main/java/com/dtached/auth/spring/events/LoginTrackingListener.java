@@ -53,8 +53,16 @@ public class LoginTrackingListener {
         }
         AuthContext context = facadeToken.getAuthContext() != null
                 ? facadeToken.getAuthContext() : AuthContext.empty();
-        AuthMethod method = facadeToken.getAuthMethod() != null
-                ? facadeToken.getAuthMethod() : AuthMethod.PASSWORD;
+        AuthMethod method = facadeToken.getAuthMethod();
+        if (method == null) {
+            // CredentialValidator.Verified enforces non-null method at construction,
+            // so reaching here means a provider built a FacadeAuthenticationToken
+            // without the marker — programming error. Skip rather than mislabel the
+            // audit row with a PASSWORD default.
+            log.error("FacadeAuthenticationToken with null authMethod for {}; skipping login tracking",
+                    user.getEmail());
+            return;
+        }
 
         try {
             loginTrackingService.trackFacadeLogin(user, context, method);
