@@ -1,5 +1,6 @@
 package com.dtached.auth.facade.impl;
 
+import com.dtached.auth.facade.AccountLinkRequiredException;
 import com.dtached.auth.facade.AuthCredential;
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthFailureReason;
@@ -131,6 +132,17 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             return new AuthResult.Failed(
                     AuthFailureReason.ACCOUNT_DEACTIVATED,
                     reasonToMessageKey(AuthFailureReason.ACCOUNT_DEACTIVATED));
+        } catch (AccountLinkRequiredException e) {
+            // #214: OAuthAuthenticationProvider throws this specific subclass
+            // ahead of BadCredentialsException so the reason survives the
+            // Spring Security round-trip. The generic AuthenticationException
+            // catch below would otherwise flatten it to INVALID_CREDENTIALS and
+            // hide the "link from account settings" guidance from the client.
+            auditAuthFailure(emailHintForLockout,
+                    AuthFailureReason.ACCOUNT_LINK_REQUIRED, "account-link-required");
+            return new AuthResult.Failed(
+                    AuthFailureReason.ACCOUNT_LINK_REQUIRED,
+                    reasonToMessageKey(AuthFailureReason.ACCOUNT_LINK_REQUIRED));
         } catch (BadCredentialsException e) {
             auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "bad-credentials");
             return new AuthResult.Failed(
@@ -356,6 +368,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             case INVALID_ASSERTION -> "auth.webauthn.invalid";
             case EMAIL_NOT_VERIFIED_BY_PROVIDER -> "auth.oauth.unverified";
             case AUTH_METHOD_UNAVAILABLE -> "auth.unavailable";
+            case ACCOUNT_LINK_REQUIRED -> "auth.oauth.link-required";
             case MALFORMED_REQUEST -> "auth.malformed";
         };
     }

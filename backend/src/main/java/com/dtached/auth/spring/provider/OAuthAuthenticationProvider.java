@@ -1,5 +1,6 @@
 package com.dtached.auth.spring.provider;
 
+import com.dtached.auth.facade.AccountLinkRequiredException;
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthMethod;
 import com.dtached.auth.facade.CredentialValidator;
@@ -71,9 +72,9 @@ public class OAuthAuthenticationProvider implements AuthenticationProvider {
 
     private AuthenticationException mapRejectionToSpringException(
             CredentialValidator.ValidationOutcome.Rejected rejected) {
-        // OAuthValidator currently only emits: MALFORMED_REQUEST, AUTH_METHOD_UNAVAILABLE,
-        // INVALID_PROVIDER_TOKEN, EMAIL_NOT_VERIFIED_BY_PROVIDER. The default arm keeps us
-        // safe if a new reason is added later.
+        // OAuthValidator emits: MALFORMED_REQUEST, AUTH_METHOD_UNAVAILABLE,
+        // INVALID_PROVIDER_TOKEN, EMAIL_NOT_VERIFIED_BY_PROVIDER, ACCOUNT_LINK_REQUIRED.
+        // The default arm keeps us safe if a new reason is added later.
         return switch (rejected.reason()) {
             case MALFORMED_REQUEST ->
                     new BadCredentialsException("Missing or malformed provider token");
@@ -81,6 +82,9 @@ public class OAuthAuthenticationProvider implements AuthenticationProvider {
                     new BadCredentialsException("Provider reports email not verified");
             case AUTH_METHOD_UNAVAILABLE ->
                     new BadCredentialsException("OAuth verification unavailable");
+            case ACCOUNT_LINK_REQUIRED ->
+                    new AccountLinkRequiredException(
+                            "Existing password account with this email; explicit link required");
             default -> new BadCredentialsException("Invalid provider token");
         };
     }

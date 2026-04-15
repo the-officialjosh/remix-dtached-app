@@ -1,10 +1,13 @@
 package com.dtached.auth.facade.impl;
 
+import com.dtached.auth.facade.AccountLinkRequiredException;
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthMethod;
 import com.dtached.auth.facade.AuthProviderMisregistrationException;
 import com.dtached.auth.facade.AuthResult;
+import com.dtached.auth.facade.OAuthCredential;
+import com.dtached.auth.facade.OAuthProvider;
 import com.dtached.auth.facade.PasswordCredential;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
@@ -37,6 +40,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 
 /**
@@ -359,5 +363,32 @@ class DefaultAuthenticationFacadeTest {
                 () -> facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty())));
         assertTrue(ex.getMessage().contains("FacadeAuthenticationToken"),
                 "expected error to name the marker interface, got: " + ex.getMessage());
+    }
+
+    /**
+     * #214: the OAuth provider throws {@link AccountLinkRequiredException} when
+     * a Google login would silently link to a password account of the same
+     * email. The facade must catch that specific subclass ahead of the generic
+     * {@code BadCredentialsException} branch so the reason survives to the
+     * client as {@code ACCOUNT_LINK_REQUIRED} / message-key
+     * {@code auth.oauth.link-required} — a generic INVALID_CREDENTIALS here
+     * would mask the takeover attempt and hide the "link from settings" guidance.
+     */
+    @Test
+    @DisplayName("#214 — AccountLinkRequiredException maps to Failed(ACCOUNT_LINK_REQUIRED) with audit row")
+    void oauthLinkRequiredMapsToFailed() {
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new AccountLinkRequiredException(
+                        "Existing password account with this email; explicit link required"));
+
+        AuthResult result = facade.authenticate(
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
+        assertEquals("auth.oauth.link-required", failed.userMessageKey());
+        verify(auditService).logAction(
+                eq("USER"), any(), eq("AUTH_FAILED"), any(), any(),
+                contains("ACCOUNT_LINK_REQUIRED"));
     }
 }

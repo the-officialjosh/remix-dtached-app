@@ -75,8 +75,10 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
         String photoUrl = payload.has("picture") ? payload.get("picture").asText() : null;
         AuthProvider providerEnum = mapProvider(credential);
 
-        User user = findOrCreate(email, providerId, firstName, lastName, photoUrl, providerEnum);
-        return new ValidationOutcome.Verified(user, AuthMethod.OAUTH_GOOGLE, false);
+        return findOrCreate(email, providerId, firstName, lastName, photoUrl, providerEnum)
+                .map(u -> (CredentialValidator.ValidationOutcome)
+                        new ValidationOutcome.Verified(u, AuthMethod.OAUTH_GOOGLE, false))
+                .orElse(new ValidationOutcome.Rejected(AuthFailureReason.ACCOUNT_LINK_REQUIRED));
     }
 
     private AuthProvider mapProvider(OAuthCredential credential) {
@@ -85,8 +87,8 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
         };
     }
 
-    private User findOrCreate(String email, String providerId, String firstName,
-                              String lastName, String photoUrl, AuthProvider provider) {
+    private Optional<User> findOrCreate(String email, String providerId, String firstName,
+                                        String lastName, String photoUrl, AuthProvider provider) {
         Optional<User> existingSocial = userRepository.findByAuthProviderAndProviderId(provider, providerId);
         if (existingSocial.isPresent()) {
             User user = existingSocial.get();
@@ -94,20 +96,16 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
                 user.setPhotoUrl(photoUrl);
                 userRepository.save(user);
             }
-            return user;
+            return Optional.of(user);
         }
 
         Optional<User> existingByEmail = userRepository.findByEmail(email.toLowerCase());
         if (existingByEmail.isPresent()) {
-            User user = existingByEmail.get();
-            user.setAuthProvider(provider);
-            user.setProviderId(providerId);
-            if (photoUrl != null && user.getPhotoUrl() == null) {
-                user.setPhotoUrl(photoUrl);
-            }
-            userRepository.save(user);
-            log.info("LINKED {} account to existing user: {} (userId={})", provider, email, user.getId());
-            return user;
+            // #214: refuse silent link. The user must log in with their existing
+            // credentials and explicitly link Google from account settings.
+            log.warn("Refused silent OAuth link: email {} already belongs to user #{} without {} provider",
+                    email, existingByEmail.get().getId(), provider);
+            return Optional.empty();
         }
 
         User newUser = User.builder()
@@ -123,6 +121,6 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
 
         newUser = userRepository.save(newUser);
         log.info("NEW SOCIAL USER via {}: {} (userId={})", provider, email, newUser.getId());
-        return newUser;
+        return Optional.of(newUser);
     }
 }

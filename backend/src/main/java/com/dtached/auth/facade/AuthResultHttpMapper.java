@@ -84,6 +84,9 @@ public class AuthResultHttpMapper {
             case INVALID_PROVIDER_TOKEN, EMAIL_NOT_VERIFIED_BY_PROVIDER -> "Invalid Google token";
             case INVALID_ASSERTION -> "Invalid passkey";
             case AUTH_METHOD_UNAVAILABLE -> "Authentication method unavailable";
+            case ACCOUNT_LINK_REQUIRED ->
+                    "This email is already registered with a password. Sign in with your "
+                            + "password and link Google from account settings.";
             case MALFORMED_REQUEST -> "Invalid request";
         };
     }
