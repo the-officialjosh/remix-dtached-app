@@ -9,23 +9,23 @@ const { mockLogout, mockExitImpersonation, mockUseAuth, mockUseFeatureFlags } = 
   mockUseFeatureFlags: vi.fn(),
 }));
 
-vi.mock('../lib/LanguageContext', () => ({
+vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('../lib/AuthContext', () => ({
+vi.mock('@/lib/AuthContext', () => ({
   useAuth: mockUseAuth,
 }));
 
-vi.mock('../lib/useFeatureFlags', () => ({
+vi.mock('@/lib/useFeatureFlags', () => ({
   useFeatureFlags: mockUseFeatureFlags,
 }));
 
-vi.mock('../lib/ThemeContext', () => ({
+vi.mock('@/lib/ThemeContext', () => ({
   useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn(), isDark: true }),
 }));
 
-vi.mock('../components/layout/NotificationBell', () => ({
+vi.mock('@/components/layout/NotificationBell', () => ({
   default: () => <div data-testid="notification-bell">Bell</div>,
 }));
 
@@ -39,7 +39,7 @@ vi.mock('motion/react', () => ({
   AnimatePresence: (props: { children: ReactNode }) => <>{props.children}</>,
 }));
 
-import Header from '../components/layout/Header';
+import Header from '@/components/layout/Header';
 
 describe('Header', () => {
   const setActiveTab = vi.fn();

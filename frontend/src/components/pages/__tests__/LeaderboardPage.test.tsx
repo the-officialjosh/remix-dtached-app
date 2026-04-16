@@ -1,17 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import type { Player, TeamStandings } from '../types';
+import type { Player, TeamStandings } from '@/types';
 
 const { mockUseLanguage, mockUseFeatureFlags } = vi.hoisted(() => ({
   mockUseLanguage: vi.fn(),
   mockUseFeatureFlags: vi.fn(),
 }));
 
-vi.mock('../lib/LanguageContext', () => ({
+vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: mockUseLanguage,
 }));
 
-vi.mock('../lib/useFeatureFlags', () => ({
+vi.mock('@/lib/useFeatureFlags', () => ({
   useFeatureFlags: mockUseFeatureFlags,
 }));
 
@@ -24,7 +24,7 @@ vi.mock('motion/react', () => {
   return { motion: motionProxy };
 });
 
-import LeaderboardPage from '../components/pages/LeaderboardPage';
+import LeaderboardPage from '@/components/pages/LeaderboardPage';
 
 describe('LeaderboardPage', () => {
   const onPlayerClick = vi.fn();

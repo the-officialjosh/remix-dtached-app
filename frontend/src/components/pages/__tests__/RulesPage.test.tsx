@@ -17,7 +17,7 @@ const chromeTranslations = {
   'rules.jump_to': { fr: 'Acces rapide', en: 'Quick jump' },
 } satisfies Record<string, { fr: string; en: string }>;
 
-vi.mock('../lib/LanguageContext', () => ({
+vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: () => ({
     language: mockLanguageState.value,
     t: (key: string) => chromeTranslations[key]?.[mockLanguageState.value] ?? key,
@@ -33,7 +33,7 @@ vi.mock('motion/react', () => ({
   },
 }));
 
-import RulesPage from '../components/pages/RulesPage';
+import RulesPage from '@/components/pages/RulesPage';
 
 describe('RulesPage', () => {
   beforeEach(() => {

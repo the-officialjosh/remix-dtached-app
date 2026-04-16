@@ -6,7 +6,7 @@ const { mockAuthMe, mockSetRefreshHandler } = vi.hoisted(() => ({
   mockSetRefreshHandler: vi.fn(),
 }));
 
-vi.mock('../lib/apiService', () => ({
+vi.mock('@/lib/apiService', () => ({
   api: {
     auth: {
       me: (...args: unknown[]) => mockAuthMe(...args),
@@ -15,7 +15,7 @@ vi.mock('../lib/apiService', () => ({
   setRefreshHandler: (...args: unknown[]) => mockSetRefreshHandler(...args),
 }));
 
-import { AuthProvider, useAuth } from '../lib/AuthContext';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
 
 /** Tiny consumer that surfaces auth state for assertions. */
 function AuthStateProbe() {

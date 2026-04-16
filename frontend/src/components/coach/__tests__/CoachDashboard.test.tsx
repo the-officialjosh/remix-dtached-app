@@ -6,15 +6,15 @@ const { mockUseAuth, mockFetch } = vi.hoisted(() => ({
   mockFetch: vi.fn(),
 }));
 
-vi.mock('../lib/AuthContext', () => ({
+vi.mock('@/lib/AuthContext', () => ({
   useAuth: mockUseAuth,
 }));
 
-vi.mock('../lib/LanguageContext', () => ({
+vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: () => ({ t: (key: string) => key, language: 'en' }),
 }));
 
-vi.mock('../lib/onboarding/useOnboarding', () => ({
+vi.mock('@/lib/onboarding/useOnboarding', () => ({
   useOnboarding: () => ({
     state: { status: 'completed', currentStep: 0, role: 'COACH', completedAt: null, skippedAt: null },
     isActive: false,
@@ -32,52 +32,52 @@ vi.mock('../lib/onboarding/useOnboarding', () => ({
   }),
 }));
 
-vi.mock('../lib/api', () => ({
+vi.mock('@/lib/api', () => ({
   API_URL: 'http://localhost:8080/api',
 }));
 
-vi.mock('../lib/utils', () => ({
+vi.mock('@/lib/utils', () => ({
   formatRole: (r: string) => r || 'COACH',
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
-vi.mock('../lib/timeAgo', () => ({
+vi.mock('@/lib/timeAgo', () => ({
   timeAgo: () => '2h ago',
 }));
 
 // Mock all tab imports
-vi.mock('../components/coach/tabs/OverviewTab', () => ({
+vi.mock('@/components/coach/tabs/OverviewTab', () => ({
   default: (props: { team: unknown }) => <div data-testid="overview-tab">Overview</div>,
 }));
-vi.mock('../components/coach/tabs/TeamTab', () => ({
+vi.mock('@/components/coach/tabs/TeamTab', () => ({
   default: () => <div data-testid="team-tab">Team</div>,
 }));
-vi.mock('../components/coach/tabs/RosterTab', () => ({
+vi.mock('@/components/coach/tabs/RosterTab', () => ({
   default: () => <div data-testid="roster-tab">Roster</div>,
 }));
-vi.mock('../components/coach/tabs/RequestsTab', () => ({
+vi.mock('@/components/coach/tabs/RequestsTab', () => ({
   default: () => <div data-testid="requests-tab">Requests</div>,
 }));
-vi.mock('../components/coach/tabs/FreeAgentsTab', () => ({
+vi.mock('@/components/coach/tabs/FreeAgentsTab', () => ({
   default: () => <div data-testid="free-agents-tab">FreeAgents</div>,
 }));
-vi.mock('../components/coach/tabs/EventsTab', () => ({
+vi.mock('@/components/coach/tabs/EventsTab', () => ({
   default: () => <div data-testid="events-tab">Events</div>,
 }));
-vi.mock('../components/coach/tabs/PaymentsTab', () => ({
+vi.mock('@/components/coach/tabs/PaymentsTab', () => ({
   default: () => <div data-testid="payments-tab">Payments</div>,
 }));
-vi.mock('../components/coach/tabs/SettingsTab', () => ({
+vi.mock('@/components/coach/tabs/SettingsTab', () => ({
   default: () => <div data-testid="settings-tab">Settings</div>,
 }));
-vi.mock('../components/coach/MembershipApprovals', () => ({
+vi.mock('@/components/coach/MembershipApprovals', () => ({
   default: () => <div data-testid="memberships">Memberships</div>,
 }));
-vi.mock('../components/coach/DivisionManager', () => ({
+vi.mock('@/components/coach/DivisionManager', () => ({
   default: () => <div data-testid="divisions">Divisions</div>,
 }));
 
-import CoachDashboard from '../components/coach/CoachDashboard';
+import CoachDashboard from '@/components/coach/CoachDashboard';
 
 describe('CoachDashboard', () => {
   const onUpdate = vi.fn();
