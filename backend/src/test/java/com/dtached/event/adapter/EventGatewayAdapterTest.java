@@ -16,15 +16,18 @@ import com.dtached.repository.EventPackageRepository;
 import com.dtached.repository.EventRegistrationRepository;
 import com.dtached.repository.TeamStaffRepository;
 import com.dtached.repository.UserRepository;
+import com.dtached.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -34,6 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +64,8 @@ class EventGatewayAdapterTest {
     private TeamStaffRepository teamStaffRepo;
     @Mock
     private UserRepository userRepo;
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private EventGatewayAdapter adapter;
@@ -353,10 +360,44 @@ class EventGatewayAdapterTest {
         EventPackage original = reg.getSelectedPackage();
         when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
         when(packageRepo.findById(31L)).thenReturn(Optional.empty());
+        when(userRepo.findByRole(UserRole.ADMIN)).thenReturn(List.of());
 
         adapter.apply(new RegistrationFulfillment.PackageUpgraded(40L, 31L));
 
         assertEquals(original, reg.getSelectedPackage());
+    }
+
+    @Test
+    void apply_packageUpgraded_missingPackageNotifiesAllAdmins() {
+        User admin1 = User.builder().id(1L).role(UserRole.ADMIN).build();
+        User admin2 = User.builder().id(2L).role(UserRole.ADMIN).build();
+        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
+        when(packageRepo.findById(31L)).thenReturn(Optional.empty());
+        when(userRepo.findByRole(UserRole.ADMIN)).thenReturn(List.of(admin1, admin2));
+
+        adapter.apply(new RegistrationFulfillment.PackageUpgraded(40L, 31L));
+
+        verify(notificationService).send(eq(1L), eq("SYSTEM"),
+                contains("Package upgrade failed"),
+                contains("Registration 40"),
+                eq(null));
+        verify(notificationService).send(eq(2L), eq("SYSTEM"),
+                contains("Package upgrade failed"),
+                contains("Registration 40"),
+                eq(null));
+    }
+
+    @Test
+    void apply_packageUpgraded_missingPackageStillSavesRegistration() {
+        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
+        when(packageRepo.findById(31L)).thenReturn(Optional.empty());
+        when(userRepo.findByRole(UserRole.ADMIN)).thenReturn(List.of());
+
+        adapter.apply(new RegistrationFulfillment.PackageUpgraded(40L, 31L));
+
+        // The save must still be called so other fulfillment work on the same
+        // registration is not lost.
+        verify(registrationRepo).save(reg);
     }
 
     // ─── apply(Refunded) ───
