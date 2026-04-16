@@ -50,7 +50,7 @@ import java.util.Map;
 public class CheckoutOrchestrator {
 
     private final Map<Class<? extends CheckoutIntent>, CheckoutStrategy<?>> registry;
-    /** Keyed by intent class simple name, used by settle() to look up by IntentEnvelope. */
+    /** Keyed by intent class simple name; used by settle() via paymentTypeFallback, not via IntentEnvelope. */
     private final Map<String, CheckoutStrategy<?>> registryBySimpleName;
     /** Fallback for settle(): maps per-row paymentType → strategy class simple name. */
     private final Map<String, String> paymentTypeFallback;

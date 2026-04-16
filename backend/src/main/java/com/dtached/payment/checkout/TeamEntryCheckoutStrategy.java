@@ -1,5 +1,6 @@
 package com.dtached.payment.checkout;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.Payment;
 import com.dtached.model.User;
 import com.dtached.payment.port.CheckoutContext;
@@ -45,7 +46,7 @@ public class TeamEntryCheckoutStrategy implements CheckoutStrategy<CheckoutInten
     @Override
     public ResolvedCheckout resolve(CheckoutIntent.TeamEntry intent) {
         User user = userRepository.findByEmail(intent.actorEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + intent.actorEmail()));
 
         CheckoutContext ctx = eventGateway.loadCheckoutContext(
                 intent.eventRegistrationId(), user.getId());

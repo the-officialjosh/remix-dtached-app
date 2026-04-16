@@ -1,5 +1,6 @@
 package com.dtached.payment.checkout;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.Payment;
 import com.dtached.model.User;
 import com.dtached.payment.port.CheckoutContext;
@@ -47,7 +48,7 @@ public class PackageUpgradeCheckoutStrategy
     @Override
     public ResolvedCheckout resolve(CheckoutIntent.PackageUpgrade intent) {
         User user = userRepository.findByEmail(intent.actorEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + intent.actorEmail()));
 
         CheckoutContext ctx = eventGateway.loadCheckoutContext(
                 intent.eventRegistrationId(), user.getId());
@@ -92,6 +93,7 @@ public class PackageUpgradeCheckoutStrategy
                 .paymentType("PACKAGE_UPGRADE")
                 .description(description)
                 .eventRegistrationId(intent.eventRegistrationId())
+                .newPackageId(intent.newPackageId())
                 .build();
 
         return new ResolvedCheckout(params, List.of(draft),
@@ -105,21 +107,30 @@ public class PackageUpgradeCheckoutStrategy
             return;
         }
 
-        String newPkgIdStr = stripeMetadata != null ? stripeMetadata.get("new_package_id") : null;
-        if (newPkgIdStr == null) {
-            log.warn("No new_package_id in session metadata for PACKAGE_UPGRADE payment {}; skipping upgrade",
-                    payment.getId());
-            return;
+        // Prefer the value persisted on the Payment row at checkout time.
+        // Fall back to Stripe session metadata for legacy rows that pre-date
+        // the newPackageId column (issue #380).
+        Long newPkgId = payment.getNewPackageId();
+        if (newPkgId == null) {
+            String newPkgIdStr = stripeMetadata != null ? stripeMetadata.get("new_package_id") : null;
+            if (newPkgIdStr == null) {
+                log.warn("No new_package_id on payment {} row or session metadata; skipping upgrade",
+                        payment.getId());
+                return;
+            }
+            try {
+                newPkgId = Long.parseLong(newPkgIdStr);
+            } catch (NumberFormatException e) {
+                log.error("Invalid new_package_id '{}' in metadata for payment {}", newPkgIdStr, payment.getId());
+                return;
+            }
         }
 
         try {
-            long newPkgId = Long.parseLong(newPkgIdStr);
             fulfillmentGateway.apply(new RegistrationFulfillment.PackageUpgraded(
                     payment.getEventRegistrationId(), newPkgId));
             log.info("Registration {} upgrade intent dispatched (new package id {})",
                     payment.getEventRegistrationId(), newPkgId);
-        } catch (NumberFormatException e) {
-            log.error("Invalid new_package_id '{}' in metadata for payment {}", newPkgIdStr, payment.getId());
         } catch (java.util.NoSuchElementException ex) {
             log.error("PACKAGE_UPGRADE payment {} references missing registration {}",
                     payment.getId(), payment.getEventRegistrationId());

@@ -53,6 +53,14 @@ public class Payment {
     @Column(name = "event_registration_id")
     private Long eventRegistrationId;
 
+    /**
+     * For PACKAGE_UPGRADE payments: the target package the team is upgrading to.
+     * Persisted at checkout time so the webhook settle path can resolve it from
+     * the Payment row instead of relying on Stripe session metadata integrity.
+     */
+    @Column(name = "new_package_id")
+    private Long newPackageId;
+
     @Column(name = "created_at", nullable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
