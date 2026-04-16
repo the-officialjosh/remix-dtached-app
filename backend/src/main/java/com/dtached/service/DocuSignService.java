@@ -11,8 +11,10 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -175,7 +177,8 @@ public class DocuSignService {
     public void handleWebhook(String payload, String hmacHeader) {
         // Always require webhook secret — reject if not configured
         if (webhookSecret == null || webhookSecret.isBlank()) {
-            throw new IllegalStateException("DocuSign webhook secret not configured");
+            log.warn("DocuSign webhook rejected: secret not configured");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Webhook secret not configured");
         }
 
         // Verify HMAC signature using constant-time comparison to prevent timing attacks
@@ -183,7 +186,8 @@ public class DocuSignService {
         byte[] computedBytes = Base64.getDecoder().decode(computed);
         byte[] headerBytes = Base64.getDecoder().decode(hmacHeader);
         if (!MessageDigest.isEqual(computedBytes, headerBytes)) {
-            throw new RuntimeException("Invalid DocuSign webhook signature");
+            log.warn("DocuSign webhook rejected: invalid signature");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid webhook signature");
         }
 
         // Parse the JSON payload (REST v2.1 format)
