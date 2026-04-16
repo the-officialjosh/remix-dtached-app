@@ -7,54 +7,54 @@ const { mockUseAuth, mockUseLanguage, mockFetch } = vi.hoisted(() => ({
   mockFetch: vi.fn(),
 }));
 
-vi.mock('../lib/AuthContext', () => ({
+vi.mock('@/lib/AuthContext', () => ({
   useAuth: mockUseAuth,
 }));
 
-vi.mock('../lib/LanguageContext', () => ({
+vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: mockUseLanguage,
 }));
 
-vi.mock('../lib/api', () => ({
+vi.mock('@/lib/api', () => ({
   API_URL: 'http://localhost:8080/api',
   uploadImage: vi.fn(),
 }));
 
-vi.mock('../lib/utils', () => ({
+vi.mock('@/lib/utils', () => ({
   cn: (...args: string[]) => args.filter(Boolean).join(' '),
   formatRole: (r: string) => r || 'PLAYER',
 }));
 
 // Mock sub-components
-vi.mock('../components/player/DigitalPlayerCard', () => ({
+vi.mock('@/components/player/DigitalPlayerCard', () => ({
   default: () => <div data-testid="digital-player-card">Card</div>,
 }));
 
-vi.mock('../components/shared/SecuritySettings', () => ({
+vi.mock('@/components/shared/SecuritySettings', () => ({
   default: () => <div data-testid="security-settings">SecuritySettings</div>,
 }));
 
-vi.mock('../components/player/PlayerProfileTab', () => ({
+vi.mock('@/components/player/PlayerProfileTab', () => ({
   default: () => <div data-testid="player-profile-tab">PlayerProfileTab</div>,
 }));
 
-vi.mock('../components/player/PlayerSecurityTab', () => ({
+vi.mock('@/components/player/PlayerSecurityTab', () => ({
   default: () => <div data-testid="player-security-tab">PlayerSecurityTab</div>,
 }));
 
-vi.mock('../components/player/PlayerSettingsNewTab', () => ({
+vi.mock('@/components/player/PlayerSettingsNewTab', () => ({
   default: () => <div data-testid="player-settings-new-tab">PlayerSettingsNewTab</div>,
 }));
 
-vi.mock('../components/shared/TeamSwitcher', () => ({
+vi.mock('@/components/shared/TeamSwitcher', () => ({
   default: () => <div data-testid="team-switcher">TeamSwitcher</div>,
 }));
 
-vi.mock('../components/shared/PendingInvites', () => ({
+vi.mock('@/components/shared/PendingInvites', () => ({
   default: () => <div data-testid="pending-invites">PendingInvites</div>,
 }));
 
-vi.mock('../lib/onboarding/useOnboarding', () => ({
+vi.mock('@/lib/onboarding/useOnboarding', () => ({
   useOnboarding: () => ({
     state: { status: 'completed', currentStep: 0, role: 'PLAYER', completedAt: null, skippedAt: null },
     isActive: false,
@@ -72,11 +72,11 @@ vi.mock('../lib/onboarding/useOnboarding', () => ({
   }),
 }));
 
-vi.mock('../components/layout/NotificationBell', () => ({
+vi.mock('@/components/layout/NotificationBell', () => ({
   default: () => <div data-testid="notification-bell">Bell</div>,
 }));
 
-import PlayerDashboard from '../components/pages/PlayerDashboard';
+import PlayerDashboard from '@/components/pages/PlayerDashboard';
 
 describe('PlayerDashboard', () => {
   beforeEach(() => {

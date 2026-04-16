@@ -17,20 +17,20 @@ const { mockTwoFactor, mockPasskeys } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../lib/apiService', () => ({
+vi.mock('@/lib/apiService', () => ({
   api: {
     twoFactor: mockTwoFactor,
     passkeys: mockPasskeys,
   },
 }));
 
-vi.mock('../lib/LanguageContext', () => ({
+vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: () => ({
     t: (key: string) => key,
   }),
 }));
 
-vi.mock('../lib/AuthContext', () => ({
+vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({
     logout: vi.fn(),
   }),
@@ -45,7 +45,7 @@ vi.mock('motion/react', () => ({
   },
 }));
 
-import SecuritySettings from '../components/shared/SecuritySettings';
+import SecuritySettings from '@/components/shared/SecuritySettings';
 
 describe('SecuritySettings', () => {
   beforeEach(() => {

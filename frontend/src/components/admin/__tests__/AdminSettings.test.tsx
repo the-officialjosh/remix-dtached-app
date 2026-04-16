@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { translations } from '../lib/translations';
+import { translations } from '@/lib/translations';
 
 // Derive English fallback for keys that aren't explicitly translated.
 // Mirrors the smart fallback in LanguageContext.tsx so unit tests behave the
@@ -30,19 +30,19 @@ const { mockUseLanguage, mockApi, mockShowToast, mockToastOverlay } = vi.hoisted
   mockToastOverlay: null,
 }));
 
-vi.mock('../lib/LanguageContext', () => ({
+vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: mockUseLanguage,
 }));
 
-vi.mock('../lib/apiService', () => ({
+vi.mock('@/lib/apiService', () => ({
   api: mockApi,
 }));
 
-vi.mock('../hooks/useToast', () => ({
+vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ showToast: mockShowToast, ToastOverlay: mockToastOverlay }),
 }));
 
-import AdminSettings from '../components/admin/AdminSettings';
+import AdminSettings from '@/components/admin/AdminSettings';
 
 describe('AdminSettings', () => {
   beforeEach(() => {

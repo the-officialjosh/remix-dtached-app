@@ -9,20 +9,20 @@ const { mockLogin, mockSocialLogin, mockApiTwoFactor, mockPasskeys, mockAuthLogi
   mockAuthLogin: vi.fn(),
 }));
 
-vi.mock('../lib/AuthContext', () => ({
+vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({
     login: mockLogin,
     socialLogin: mockSocialLogin,
   }),
 }));
 
-vi.mock('../lib/LanguageContext', () => ({
+vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: () => ({
     t: (key: string) => key,
   }),
 }));
 
-vi.mock('../lib/apiService', () => ({
+vi.mock('@/lib/apiService', () => ({
   api: {
     auth: { login: (...args: unknown[]) => mockAuthLogin(...args) },
     twoFactor: mockApiTwoFactor,
@@ -30,7 +30,7 @@ vi.mock('../lib/apiService', () => ({
   },
 }));
 
-vi.mock('../lib/api', () => ({
+vi.mock('@/lib/api', () => ({
   API_URL: 'http://localhost:8080/api',
 }));
 
@@ -43,7 +43,7 @@ vi.mock('motion/react', () => ({
   },
 }));
 
-import LoginPage from '../components/pages/LoginPage';
+import LoginPage from '@/components/pages/LoginPage';
 
 describe('LoginPage', () => {
   const onSwitchToRegister = vi.fn();

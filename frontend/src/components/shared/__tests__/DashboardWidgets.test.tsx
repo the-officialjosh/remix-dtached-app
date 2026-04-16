@@ -24,7 +24,7 @@ import {
   QuickActionGrid,
   DashboardPanel,
   ActivityFeed,
-} from '../components/shared/DashboardWidgets';
+} from '@/components/shared/DashboardWidgets';
 import { Users, AlertTriangle, Trophy, Home, Calendar } from 'lucide-react';
 
 describe('DashboardWidgets', () => {
