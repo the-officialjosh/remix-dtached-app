@@ -4,8 +4,10 @@ import com.dtached.events.CheckoutCompleted;
 import com.dtached.events.PaymentFulfilled;
 import com.dtached.model.Payment;
 import com.dtached.payment.checkout.CheckoutOrchestrator;
+import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.repository.PaymentRepository;
+import com.stripe.model.Charge;
 import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,9 +20,11 @@ import org.springframework.context.ApplicationEventPublisher;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -124,6 +128,70 @@ class PaymentFulfillmentServiceTest {
         // session). No events, no registration writes.
         verify(events, never()).publishEvent(any());
         verify(fulfillmentGateway, never()).apply(any());
+    }
+
+    private static void invokeHandleChargeRefunded(PaymentFulfillmentService service, Charge charge) {
+        try {
+            Method m = PaymentFulfillmentService.class
+                    .getDeclaredMethod("handleChargeRefunded", Charge.class);
+            m.setAccessible(true);
+            m.invoke(service, charge);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Failed to invoke handleChargeRefunded", e);
+        }
+    }
+
+    private Charge mockFullyRefundedCharge(String paymentIntentId) {
+        Charge charge = mock(Charge.class);
+        when(charge.getPaymentIntent()).thenReturn(paymentIntentId);
+        when(charge.getRefunded()).thenReturn(Boolean.TRUE);
+        return charge;
+    }
+
+    @Test
+    void handleChargeRefunded_propagatesRefundedIntent_forTeamEntryPayment() {
+        Payment payment = Payment.builder()
+                .id(200L).userId(9L).eventRegistrationId(777L)
+                .stripePaymentIntentId("pi_team_entry")
+                .amountCents(10000).currency("CAD")
+                .status("COMPLETED").paymentType("TEAM_ENTRY").build();
+
+        when(paymentRepository.findByStripePaymentIntentId("pi_team_entry"))
+                .thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any())).thenReturn(payment);
+
+        Charge charge = mockFullyRefundedCharge("pi_team_entry");
+        invokeHandleChargeRefunded(service, charge);
+
+        ArgumentCaptor<RegistrationFulfillment> intentCaptor =
+                ArgumentCaptor.forClass(RegistrationFulfillment.class);
+        verify(fulfillmentGateway).apply(intentCaptor.capture());
+
+        RegistrationFulfillment captured = intentCaptor.getValue();
+        assertThat(captured).isInstanceOf(RegistrationFulfillment.Refunded.class);
+        assertThat(captured.registrationId()).isEqualTo(777L);
+        assertThat(payment.getStatus()).isEqualTo("REFUNDED");
+    }
+
+    @Test
+    void handleChargeRefunded_doesNotPropagate_forPlayerCardPayment() {
+        Payment payment = Payment.builder()
+                .id(201L).userId(9L).playerId(88L)
+                .stripePaymentIntentId("pi_player_card")
+                .amountCents(2500).currency("CAD")
+                .status("COMPLETED").paymentType("PLAYER_CARD").build();
+
+        when(paymentRepository.findByStripePaymentIntentId("pi_player_card"))
+                .thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any())).thenReturn(payment);
+
+        Charge charge = mockFullyRefundedCharge("pi_player_card");
+        invokeHandleChargeRefunded(service, charge);
+
+        // PLAYER_CARD has no eventRegistrationId and is not a registration
+        // payment type — fulfillmentGateway must never be called.
+        verify(fulfillmentGateway, never()).apply(any());
+        assertThat(payment.getStatus()).isEqualTo("REFUNDED");
     }
 
     @Test
