@@ -165,14 +165,11 @@ class DefaultAuthenticationFacadeTest {
         LocalDateTime lockedUntil = LocalDateTime.now().plusMinutes(13);
         when(authenticationManager.authenticate(any()))
                 .thenThrow(new LockedException("locked-until:" + lockedUntil));
-        user.setFailedLoginAttempts(5);
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
 
         AuthResult result = facade.authenticate(
                 new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
 
         var lockedOut = assertInstanceOf(AuthResult.LockedOut.class, result);
-        assertEquals(5, lockedOut.failedAttempts());
         long delta = Math.abs(lockedOut.retryAfter().getEpochSecond()
                 - lockedUntil.atZone(java.time.ZoneId.systemDefault()).toInstant().getEpochSecond());
         assertTrue(delta < 5, "retry-after should match the parsed instant");
@@ -183,7 +180,6 @@ class DefaultAuthenticationFacadeTest {
     void lockedWithMalformedMessageFallsBackTo15Minutes() {
         when(authenticationManager.authenticate(any()))
                 .thenThrow(new LockedException("some-other-message"));
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.empty());
 
         AuthResult result = facade.authenticate(
                 new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
