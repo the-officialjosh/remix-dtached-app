@@ -4,6 +4,7 @@ import com.dtached.events.CoachInvited;
 import com.dtached.events.PlayerCardIssued;
 import com.dtached.events.PlayerJoinedTeam;
 import com.dtached.events.TeamMembershipRevoked;
+import com.dtached.service.AuditService;
 import com.dtached.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class MembershipNotificationListener {
 
     private final NotificationService notificationService;
+    private final AuditService auditService;
 
     @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -42,6 +44,8 @@ public class MembershipNotificationListener {
         } catch (Exception ex) {
             log.error("Failed to send player-join notification playerId={} eventId={}: {}",
                     event.playerId(), event.eventId(), ex.getMessage(), ex);
+            auditService.logAction("TEAMS", event.teamId(), "NOTIFICATION_FAILED", null, null,
+                    "Failed to send player-join notification: " + ex.getMessage());
         }
     }
 
@@ -59,6 +63,8 @@ public class MembershipNotificationListener {
         } catch (Exception ex) {
             log.error("Failed to send coach-invited notification teamStaffId={} eventId={}: {}",
                     event.teamStaffId(), event.eventId(), ex.getMessage(), ex);
+            auditService.logAction("TEAMS", event.teamId(), "NOTIFICATION_FAILED", null, null,
+                    "Failed to send coach-invited notification: " + ex.getMessage());
         }
     }
 
@@ -82,6 +88,8 @@ public class MembershipNotificationListener {
         } catch (Exception ex) {
             log.error("Failed to send revoked-membership notification memberId={} eventId={}: {}",
                     event.memberId(), event.eventId(), ex.getMessage(), ex);
+            auditService.logAction("TEAMS", event.teamId(), "NOTIFICATION_FAILED", null, null,
+                    "Failed to send revoked-membership notification: " + ex.getMessage());
         }
     }
 
@@ -108,6 +116,8 @@ public class MembershipNotificationListener {
         } catch (Exception ex) {
             log.error("Failed to send player-card notification cardId={} eventId={}: {}",
                     event.playerCardId(), event.eventId(), ex.getMessage(), ex);
+            auditService.logAction("TEAMS", event.playerCardId(), "NOTIFICATION_FAILED", null, null,
+                    "Failed to send player-card notification: " + ex.getMessage());
         }
     }
 }

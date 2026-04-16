@@ -1,7 +1,9 @@
 package com.dtached.events.listener;
 
 import com.dtached.events.TeamProvisioned;
+import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -20,8 +22,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * <i>async</i> (so the webhook/HTTP call returning to the admin caller
  * does not wait on email delivery).
  *
- * <p>Exceptions are caught and logged — they must never propagate back
- * into the event-publishing thread.
+ * <p>Resilience4j retries up to 3 times with exponential back-off before
+ * invoking {@link #recordTeamEmailFailure} as the final fallback, which
+ * writes an {@code EMAIL_FAILED} audit row so the failure is observable.
  */
 @Component
 @RequiredArgsConstructor
@@ -29,24 +32,26 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class TeamEmailListener {
 
     private final EmailService emailService;
+    private final AuditService auditService;
 
     @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Retry(name = "email", fallbackMethod = "recordTeamEmailFailure")
     public void on(TeamProvisioned event) {
-        try {
-            emailService.sendTeamProvisioningEmail(
-                    event.coachEmail(),
-                    event.teamName(),
-                    event.teamTag(),
-                    event.coachTempPassword());
-            log.debug("TeamEmailListener delivered welcome email for teamId={} eventId={}",
-                    event.teamId(), event.eventId());
-        } catch (Exception ex) {
-            // Swallow: a failed email must not roll back or leak to the
-            // publisher thread. Retries (if any) belong to a dedicated
-            // Resilience4j policy or an outbox worker, not here.
-            log.error("Failed to send team welcome email for teamId={} coachEmail={} eventId={}: {}",
-                    event.teamId(), event.coachEmail(), event.eventId(), ex.getMessage(), ex);
-        }
+        emailService.sendTeamProvisioningEmail(
+                event.coachEmail(),
+                event.teamName(),
+                event.teamTag(),
+                event.coachTempPassword());
+        log.debug("TeamEmailListener delivered welcome email for teamId={} eventId={}",
+                event.teamId(), event.eventId());
+    }
+
+    private void recordTeamEmailFailure(TeamProvisioned event, Exception ex) {
+        log.error("Failed to send team welcome email after retries for teamId={} coachEmail={} eventId={}: {}",
+                event.teamId(), event.coachEmail(), event.eventId(), ex.getMessage(), ex);
+        auditService.logAction("TEAMS", event.teamId(), "EMAIL_FAILED", null, null,
+                "Failed to send team provisioning email to " + event.coachEmail()
+                + " for event " + event.eventId() + ": " + ex.getMessage());
     }
 }
