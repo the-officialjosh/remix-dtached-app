@@ -79,13 +79,15 @@ class PaymentControllerTest {
     }
 
     @Test
-    void checkoutPlayerCard_shouldReturn400OnIllegalState() throws Exception {
+    void checkoutPlayerCard_shouldReturn409OnIllegalState() throws Exception {
+        // IllegalStateException (e.g. "Already purchased") maps to 409 Conflict
+        // via GlobalExceptionHandler — semantically correct: it is a state conflict.
         when(orchestrator.start(any(CheckoutIntent.PlayerCardSelf.class)))
                 .thenThrow(new IllegalStateException("Already purchased"));
 
         mockMvc.perform(post("/api/payments/checkout/player-card").principal(PLAYER_AUTH))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Already purchased"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Already purchased"));
     }
 
     @Test

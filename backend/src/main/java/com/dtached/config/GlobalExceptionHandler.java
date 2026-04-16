@@ -1,6 +1,8 @@
 package com.dtached.config;
 
 import com.dtached.dto.ErrorResponse;
+import com.dtached.exception.UserNotFoundException;
+import com.stripe.exception.StripeException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +29,21 @@ public class GlobalExceptionHandler {
         }
         return ResponseEntity.badRequest().body(
                 new ErrorResponse(400, "Validation Failed", "One or more fields are invalid", fieldErrors));
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleUserNotFound(UserNotFoundException ex) {
+        return buildError(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    /**
+     * Stripe API failures — surface as 502 Bad Gateway so callers can
+     * distinguish a downstream outage from a client error.
+     */
+    @ExceptionHandler(StripeException.class)
+    public ResponseEntity<ErrorResponse> handleStripe(StripeException ex) {
+        log.error("Stripe API error: {}", ex.getMessage());
+        return buildError(HttpStatus.BAD_GATEWAY, "Payment service error: " + ex.getMessage());
     }
 
     @ExceptionHandler(BadCredentialsException.class)

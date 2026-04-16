@@ -12,7 +12,6 @@ import com.dtached.service.PaymentService;
 import com.stripe.exception.StripeException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -29,6 +28,11 @@ import java.util.Map;
  *
  * <p>Lifecycle endpoints (history queries, revenue summary, refund) still
  * route through {@link PaymentService} / {@link PaymentQueryService}.</p>
+ *
+ * <p>Exception mapping is handled centrally by
+ * {@link com.dtached.config.GlobalExceptionHandler}:
+ * {@code StripeException} → 502, {@code IllegalArgumentException} → 400,
+ * {@code IllegalStateException} → 409, {@code UserNotFoundException} → 404.</p>
  */
 @RestController
 @RequiredArgsConstructor
@@ -53,17 +57,11 @@ public class PaymentController {
      */
     @PostMapping("/checkout/player-card")
     @PreAuthorize("hasRole('PLAYER')")
-    public ResponseEntity<Map<String, String>> checkoutPlayerCard(Authentication auth) {
-        try {
-            CheckoutSession session = orchestrator.start(
-                    new CheckoutIntent.PlayerCardSelf(auth.getName()));
-            return ResponseEntity.ok(session.toClientMap());
-        } catch (StripeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+    public ResponseEntity<Map<String, String>> checkoutPlayerCard(Authentication auth)
+            throws StripeException {
+        CheckoutSession session = orchestrator.start(
+                new CheckoutIntent.PlayerCardSelf(auth.getName()));
+        return ResponseEntity.ok(session.toClientMap());
     }
 
     /**
@@ -74,17 +72,10 @@ public class PaymentController {
     public ResponseEntity<Map<String, String>> checkoutPlayerCardByCoach(
             Authentication auth,
             @Valid @RequestBody PlayerCardCoachCheckoutRequest request
-    ) {
-        try {
-            CheckoutSession session = orchestrator.start(
-                    new CheckoutIntent.PlayerCardByCoach(auth.getName(), request.getPlayerId()));
-            return ResponseEntity.ok(session.toClientMap());
-        } catch (StripeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+    ) throws StripeException {
+        CheckoutSession session = orchestrator.start(
+                new CheckoutIntent.PlayerCardByCoach(auth.getName(), request.getPlayerId()));
+        return ResponseEntity.ok(session.toClientMap());
     }
 
     /**
@@ -95,24 +86,17 @@ public class PaymentController {
     public ResponseEntity<Map<String, String>> checkoutTeamEntry(
             Authentication auth,
             @Valid @RequestBody TeamEntryCheckoutRequest request
-    ) {
-        try {
-            if (request.getEventRegistrationId() == null) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("error", "eventRegistrationId is required for team entry checkout."));
-            }
-            CheckoutSession session = orchestrator.start(
-                    new CheckoutIntent.TeamEntry(
-                            auth.getName(),
-                            request.getTeamId(),
-                            request.getEventRegistrationId()));
-            return ResponseEntity.ok(session.toClientMap());
-        } catch (StripeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+    ) throws StripeException {
+        if (request.getEventRegistrationId() == null) {
+            throw new IllegalArgumentException(
+                    "eventRegistrationId is required for team entry checkout.");
         }
+        CheckoutSession session = orchestrator.start(
+                new CheckoutIntent.TeamEntry(
+                        auth.getName(),
+                        request.getTeamId(),
+                        request.getEventRegistrationId()));
+        return ResponseEntity.ok(session.toClientMap());
     }
 
     /**
@@ -123,21 +107,14 @@ public class PaymentController {
     public ResponseEntity<Map<String, String>> checkoutPackageUpgrade(
             Authentication auth,
             @Valid @RequestBody PackageUpgradeCheckoutRequest request
-    ) {
-        try {
-            CheckoutSession session = orchestrator.start(
-                    new CheckoutIntent.PackageUpgrade(
-                            auth.getName(),
-                            request.getTeamId(),
-                            request.getEventRegistrationId(),
-                            request.getNewPackageId()));
-            return ResponseEntity.ok(session.toClientMap());
-        } catch (StripeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+    ) throws StripeException {
+        CheckoutSession session = orchestrator.start(
+                new CheckoutIntent.PackageUpgrade(
+                        auth.getName(),
+                        request.getTeamId(),
+                        request.getEventRegistrationId(),
+                        request.getNewPackageId()));
+        return ResponseEntity.ok(session.toClientMap());
     }
 
     /**
@@ -162,29 +139,27 @@ public class PaymentController {
     public ResponseEntity<Map<String, String>> checkoutCoachBulk(
             Authentication auth,
             @Valid @RequestBody BulkCheckoutRequest request
-    ) {
-        try {
-            List<Long> cardIds = request.getPlayerCardPlayerIds() != null
-                    ? request.getPlayerCardPlayerIds() : List.of();
-            List<Long> regIds = request.getEventEntries() != null
-                    ? request.getEventEntries().stream()
-                            .map(BulkCheckoutRequest.BulkCheckoutEventEntry::getEventRegistrationId)
-                            .toList()
-                    : List.of();
+    ) throws StripeException {
+        List<Long> cardIds = request.getPlayerCardPlayerIds() != null
+                ? request.getPlayerCardPlayerIds() : List.of();
+        List<Long> regIds = request.getEventEntries() != null
+                ? request.getEventEntries().stream()
+                        .map(BulkCheckoutRequest.BulkCheckoutEventEntry::getEventRegistrationId)
+                        .toList()
+                : List.of();
 
-            CheckoutSession session = orchestrator.start(
-                    new CheckoutIntent.BulkCoach(auth.getName(), cardIds, regIds));
-            return ResponseEntity.ok(session.toClientMap());
-        } catch (StripeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Map.of("error", "Payment service error: " + e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+        CheckoutSession session = orchestrator.start(
+                new CheckoutIntent.BulkCoach(auth.getName(), cardIds, regIds));
+        return ResponseEntity.ok(session.toClientMap());
     }
 
     /**
      * Stripe webhook handler — no auth required.
+     *
+     * <p>Intentionally keeps its own try-catch: the webhook path has special
+     * response-body semantics (plain String, not JSON ErrorResponse) and must
+     * distinguish "Invalid webhook signature" → 403 from generic failures →
+     * 400 without going through the JSON-body ControllerAdvice.</p>
      */
     @PostMapping("/webhook")
     public ResponseEntity<String> handleWebhook(
@@ -236,19 +211,12 @@ public class PaymentController {
      */
     @PostMapping("/admin/{paymentId}/refund")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> refundPayment(
+    public ResponseEntity<Map<String, String>> refundPayment(
             @PathVariable Long paymentId,
             @RequestBody(required = false) RefundRequest request,
-            Authentication auth) {
-        try {
-            Long amountCents = request != null ? request.getAmountCents() : null;
-            Map<String, String> result = paymentService.refundPayment(paymentId, auth.getName(), amountCents);
-            return ResponseEntity.ok(result);
-        } catch (StripeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Map.of("error", "Stripe refund failed: " + e.getMessage()));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+            Authentication auth) throws StripeException {
+        Long amountCents = request != null ? request.getAmountCents() : null;
+        return ResponseEntity.ok(
+                paymentService.refundPayment(paymentId, auth.getName(), amountCents));
     }
 }

@@ -87,6 +87,13 @@ public final class IntentEnvelope {
             // Legacy sessions may encode payer variant in a separate key; we
             // lose that distinction here, but the per-payment target ids on
             // the Payment row are sufficient for settlement.
+            // NOTE: "PlayerCard" is not a valid sealed-class simple name — the two
+            // variants are PlayerCardSelf and PlayerCardByCoach.  The settle() path
+            // never calls this method; it dispatches via paymentTypeFallback (keyed
+            // on the Payment row's paymentType field), which maps "PLAYER_CARD" →
+            // PlayerCardSelf.getSimpleName() directly.  This branch is dead for
+            // the webhook path; the string is kept as-is so any future callers
+            // querying intent type from raw metadata can still pattern-match it.
             case "PLAYER_CARD" -> Optional.of("PlayerCard");
             case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY" -> Optional.of("TeamEntry");
             case "PACKAGE_UPGRADE" -> Optional.of("PackageUpgrade");
