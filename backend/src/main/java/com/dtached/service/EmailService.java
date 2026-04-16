@@ -111,6 +111,18 @@ public class EmailService {
         }
     }
 
+    // ─── Templated send helper ───
+
+    /**
+     * Common pattern: build vars, render a named template, send via specified stream.
+     * Returns the send result (true if sent or mail disabled, false if error).
+     */
+    private boolean sendTemplated(String to, String subject, String templateName,
+                                   Map<String, String> vars, boolean broadcast) {
+        String html = render(templateName, vars);
+        return broadcast ? sendBroadcast(to, subject, html) : send(to, subject, html);
+    }
+
     // ─── Template rendering ───
 
     private String render(String templateName, Map<String, String> vars) {
@@ -171,37 +183,39 @@ public class EmailService {
 
     /** Signup email confirmation (24h link). */
     public void sendConfirmationEmail(String to, String firstName, String confirmToken) {
-        String confirmUrl = frontendUrl + "/?token=" + confirmToken;
-        Map<String, String> vars = new HashMap<>();
-        vars.put("first_name", firstName);
-        vars.put("confirm_url", confirmUrl);
-        send(to, "Confirm Your Email — Dtached", render("email-confirmation", vars));
+        sendTemplated(to, "Confirm Your Email — Dtached", "email-confirmation",
+                new HashMap<>(Map.of(
+                        "first_name", firstName,
+                        "confirm_url", frontendUrl + "/?token=" + confirmToken)),
+                false);
     }
 
     /** Welcome email after email is confirmed. */
     public void sendWelcomeEmail(String to, String playerName, String teamName) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("player_name", playerName);
-        vars.put("team_name", teamName != null ? teamName : "your team");
-        vars.put("dashboard_url", frontendUrl + "/dashboard");
-        send(to, "Welcome to Dtached, " + playerName + "!", render("welcome", vars));
+        sendTemplated(to, "Welcome to Dtached, " + playerName + "!", "welcome",
+                new HashMap<>(Map.of(
+                        "player_name", playerName,
+                        "team_name", teamName != null ? teamName : "your team",
+                        "dashboard_url", frontendUrl + "/dashboard")),
+                false);
     }
 
     /** Password reset email (1h link). */
     public void sendPasswordResetEmail(String to, String firstName, String resetToken) {
-        String resetUrl = frontendUrl + "/?reset_token=" + resetToken;
-        Map<String, String> vars = new HashMap<>();
-        vars.put("first_name", firstName);
-        vars.put("reset_url", resetUrl);
-        send(to, "Reset Your Password — Dtached", render("password-reset", vars));
+        sendTemplated(to, "Reset Your Password — Dtached", "password-reset",
+                new HashMap<>(Map.of(
+                        "first_name", firstName,
+                        "reset_url", frontendUrl + "/?reset_token=" + resetToken)),
+                false);
     }
 
     /** Security notification of password change. */
     public void sendPasswordChangedEmail(String to, String firstName) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("first_name", firstName);
-        vars.put("dashboard_url", frontendUrl + "/dashboard");
-        send(to, "Password Changed — Dtached", render("password-changed", vars));
+        sendTemplated(to, "Password Changed — Dtached", "password-changed",
+                new HashMap<>(Map.of(
+                        "first_name", firstName,
+                        "dashboard_url", frontendUrl + "/dashboard")),
+                false);
     }
 
     /** Account lockout notification after too many failed login attempts. */
@@ -220,14 +234,15 @@ public class EmailService {
     /** Team provisioning credentials to a new or existing coach. */
     public void sendTeamProvisioningEmail(String coachEmail, String teamName, String teamTag,
                                            String tempPassword) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("team_name", teamName);
-        vars.put("team_tag", teamTag);
-        vars.put("coach_email", coachEmail);
-        vars.put("temp_password", tempPassword != null ? tempPassword : "");
-        vars.put("login_url", frontendUrl + "/login");
-        send(coachEmail, "Your Team \"" + teamName + "\" Has Been Created — Dtached",
-                render("team-provisioning", vars));
+        sendTemplated(coachEmail, "Your Team \"" + teamName + "\" Has Been Created — Dtached",
+                "team-provisioning",
+                new HashMap<>(Map.of(
+                        "team_name", teamName,
+                        "team_tag", teamTag,
+                        "coach_email", coachEmail,
+                        "temp_password", tempPassword != null ? tempPassword : "",
+                        "login_url", frontendUrl + "/login")),
+                false);
     }
 
     public void sendTeamAddedToExistingCoach(String coachEmail, String teamName, String teamTag) {
@@ -236,24 +251,26 @@ public class EmailService {
 
     /** Team interest form confirmation with account creation nudge. */
     public void sendTeamInterestConfirmation(String to, String contactName, String teamName) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("contact_name", contactName);
-        vars.put("team_name", teamName);
-        vars.put("signup_url", frontendUrl + "/register");
-        send(to, "Team Interest Received — Dtached", render("team-interest-received", vars));
+        sendTemplated(to, "Team Interest Received — Dtached", "team-interest-received",
+                new HashMap<>(Map.of(
+                        "contact_name", contactName,
+                        "team_name", teamName,
+                        "signup_url", frontendUrl + "/register")),
+                false);
     }
 
     /** Event registration confirmation. */
     public void sendEventConfirmation(String to, String playerName, String eventName,
                                        String eventDate, String eventVenue, String teamName) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("player_name", playerName != null ? playerName : "");
-        vars.put("event_name", eventName);
-        vars.put("event_date", eventDate);
-        vars.put("event_venue", eventVenue);
-        vars.put("team_name", teamName != null ? teamName : "");
-        vars.put("event_url", frontendUrl + "/events");
-        send(to, "Registration Confirmed — " + eventName, render("event-confirmation", vars));
+        sendTemplated(to, "Registration Confirmed — " + eventName, "event-confirmation",
+                new HashMap<>(Map.of(
+                        "player_name", playerName != null ? playerName : "",
+                        "event_name", eventName,
+                        "event_date", eventDate,
+                        "event_venue", eventVenue,
+                        "team_name", teamName != null ? teamName : "",
+                        "event_url", frontendUrl + "/events")),
+                false);
     }
 
     /** New device login alert. */
@@ -279,81 +296,90 @@ public class EmailService {
      */
     public void sendAdminReply(String to, String recipientName, String originalSubject,
                                 String originalMessage, String replyBody) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("recipient_name", recipientName != null ? recipientName : "there");
-        vars.put("original_subject", originalSubject != null ? originalSubject : "");
-        vars.put("original_message", originalMessage != null ? originalMessage : "");
-        vars.put("reply_body", replyBody);
-        vars.put("dashboard_url", frontendUrl);
-        send(to, "Re: " + (originalSubject != null ? originalSubject : "Your Dtached Inquiry") + " — Dtached Support",
-                render("admin-reply", vars));
+        sendTemplated(to,
+                "Re: " + (originalSubject != null ? originalSubject : "Your Dtached Inquiry") + " — Dtached Support",
+                "admin-reply",
+                new HashMap<>(Map.of(
+                        "recipient_name", recipientName != null ? recipientName : "there",
+                        "original_subject", originalSubject != null ? originalSubject : "",
+                        "original_message", originalMessage != null ? originalMessage : "",
+                        "reply_body", replyBody,
+                        "dashboard_url", frontendUrl)),
+                false);
     }
 
     /** Reminder for teamless players to turn on visibility or use an invite code. */
     public void sendFreeAgentReminder(String to, String firstName) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("first_name", firstName != null ? firstName : "there");
-        vars.put("dashboard_url", frontendUrl + "/dashboard");
-        sendBroadcast(to, "Join a Team on Dtached", render("free-agent-reminder", vars));
+        sendTemplated(to, "Join a Team on Dtached", "free-agent-reminder",
+                new HashMap<>(Map.of(
+                        "first_name", firstName != null ? firstName : "there",
+                        "dashboard_url", frontendUrl + "/dashboard")),
+                true);
     }
 
     /** Notify a player that their event registration was processed by an admin. */
     public void sendPlayerRegistrationNotice(String email, String firstName, String eventName, boolean hasTeam) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("first_name", firstName != null ? firstName : "there");
-        vars.put("event_name", eventName != null ? eventName : "the event");
-        vars.put("hasTeam", hasTeam ? "true" : "");
-        vars.put("dashboard_url", frontendUrl + "/dashboard");
-        send(email, "Your Event Registration on Dtached", render("player-registration-notice", vars));
+        sendTemplated(email, "Your Event Registration on Dtached", "player-registration-notice",
+                new HashMap<>(Map.of(
+                        "first_name", firstName != null ? firstName : "there",
+                        "event_name", eventName != null ? eventName : "the event",
+                        "hasTeam", hasTeam ? "true" : "",
+                        "dashboard_url", frontendUrl + "/dashboard")),
+                false);
     }
 
     public void sendAdminDigest(String to, Map<String, String> digestVars) {
         digestVars.put("dashboard_url", frontendUrl + "/admin");
-        send(to, "Daily Platform Digest — Dtached", render("admin-digest", digestVars));
+        sendTemplated(to, "Daily Platform Digest — Dtached", "admin-digest", digestVars, false);
     }
 
     /** Reminder for players with incomplete profiles to finish setup. */
     public void sendIncompleteProfileReminder(String to, String firstName) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("first_name", firstName != null ? firstName : "there");
-        vars.put("dashboard_url", frontendUrl + "/dashboard");
-        sendBroadcast(to, "Complete Your Player Profile", render("incomplete-profile-reminder", vars));
+        sendTemplated(to, "Complete Your Player Profile", "incomplete-profile-reminder",
+                new HashMap<>(Map.of(
+                        "first_name", firstName != null ? firstName : "there",
+                        "dashboard_url", frontendUrl + "/dashboard")),
+                true);
     }
 
     /** Reminder for coaches whose approved team has no players yet. */
     public void sendCoachesNoPlayersReminder(String to, String coachName, String teamName) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("coach_name", coachName != null ? coachName : "Coach");
-        vars.put("team_name", teamName != null ? teamName : "your team");
-        vars.put("dashboard_url", frontendUrl + "/dashboard");
-        sendBroadcast(to, "Your Team Needs Players", render("coaches-no-players", vars));
+        sendTemplated(to, "Your Team Needs Players", "coaches-no-players",
+                new HashMap<>(Map.of(
+                        "coach_name", coachName != null ? coachName : "Coach",
+                        "team_name", teamName != null ? teamName : "your team",
+                        "dashboard_url", frontendUrl + "/dashboard")),
+                true);
     }
 
     /** Reminder about an upcoming event registration deadline. */
     public void sendEventDeadlineReminder(String to, String recipientName, String eventName, String deadline) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("recipient_name", recipientName != null ? recipientName : "there");
-        vars.put("event_name", eventName != null ? eventName : "the event");
-        vars.put("deadline", deadline != null ? deadline : "soon");
-        vars.put("event_url", frontendUrl + "/events");
-        sendBroadcast(to, "Event Registration Deadline Approaching", render("event-deadline-reminder", vars));
+        sendTemplated(to, "Event Registration Deadline Approaching", "event-deadline-reminder",
+                new HashMap<>(Map.of(
+                        "recipient_name", recipientName != null ? recipientName : "there",
+                        "event_name", eventName != null ? eventName : "the event",
+                        "deadline", deadline != null ? deadline : "soon",
+                        "event_url", frontendUrl + "/events")),
+                true);
     }
 
     /** Reminder for players with pending player-card payment. */
     public void sendPaymentReminder(String to, String firstName) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("first_name", firstName != null ? firstName : "there");
-        vars.put("dashboard_url", frontendUrl + "/dashboard");
-        sendBroadcast(to, "Player Card Payment Pending", render("payment-reminder", vars));
+        sendTemplated(to, "Player Card Payment Pending", "payment-reminder",
+                new HashMap<>(Map.of(
+                        "first_name", firstName != null ? firstName : "there",
+                        "dashboard_url", frontendUrl + "/dashboard")),
+                true);
     }
 
     /** Custom admin-authored email to any recipient. */
     public void sendCustomAdminEmail(String to, String recipientName, String subject, String body) {
-        Map<String, String> vars = new HashMap<>();
-        vars.put("recipient_name", recipientName != null ? recipientName : "there");
-        vars.put("body", body != null ? body : "");
-        vars.put("dashboard_url", frontendUrl);
-        sendBroadcast(to, subject, render("custom-admin-email", vars));
+        sendTemplated(to, subject, "custom-admin-email",
+                new HashMap<>(Map.of(
+                        "recipient_name", recipientName != null ? recipientName : "there",
+                        "body", body != null ? body : "",
+                        "dashboard_url", frontendUrl)),
+                true);
     }
 
     // ─── Helpers ───
