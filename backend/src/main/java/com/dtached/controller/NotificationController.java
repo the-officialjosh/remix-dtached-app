@@ -51,17 +51,17 @@ public class NotificationController {
 
     @DeleteMapping("/{id}")
     @Transactional
-    public ResponseEntity<?> deleteNotification(@PathVariable Long id, Authentication auth) {
+    public ResponseEntity<Void> deleteNotification(@PathVariable Long id, Authentication auth) {
         Long userId = getUserId(auth);
         notificationRepository.deleteByUserIdAndId(userId, id);
-        return ResponseEntity.ok(Map.of("message", "Notification deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/clear")
     @Transactional
-    public ResponseEntity<?> clearNotifications(Authentication auth) {
+    public ResponseEntity<Void> clearNotifications(Authentication auth) {
         Long userId = getUserId(auth);
         notificationRepository.deleteByUserId(userId);
-        return ResponseEntity.ok(Map.of("message", "All notifications cleared"));
+        return ResponseEntity.noContent().build();
     }
 }

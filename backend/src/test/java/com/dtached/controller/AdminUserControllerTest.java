@@ -81,10 +81,9 @@ class AdminUserControllerTest {
     }
 
     @Test
-    void deleteUser_shouldReturn200() throws Exception {
+    void deleteUser_shouldReturn204() throws Exception {
         mockMvc.perform(delete("/api/admin/users/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("User deleted"));
+                .andExpect(status().isNoContent());
 
         verify(adminService).deleteUser(1L);
     }

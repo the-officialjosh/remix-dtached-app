@@ -137,12 +137,12 @@ public class CoachController {
 
     @DeleteMapping("/api/my/team/players/{playerId}")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
-    public ResponseEntity<Map<String, String>> releasePlayer(
+    public ResponseEntity<Void> releasePlayer(
             Authentication auth,
             @PathVariable Long playerId
     ) {
         playerService.releasePlayer(auth.getName(), playerId);
-        return ResponseEntity.ok(Map.of("message", "Player released from roster"));
+        return ResponseEntity.noContent().build();
     }
 
     // ---- Roster unlock ----
@@ -230,7 +230,7 @@ public class CoachController {
 
     @DeleteMapping("/api/my/team/staff/{staffId}")
     @PreAuthorize("hasRole('COACH')")
-    public ResponseEntity<Map<String, String>> removeStaff(
+    public ResponseEntity<Void> removeStaff(
             Authentication auth,
             @PathVariable Long staffId
     ) {
@@ -238,7 +238,7 @@ public class CoachController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         TeamDTO team = teamService.getMyTeam(auth.getName());
         teamOnboardingService.removeStaff(staffId, requester, team.getId());
-        return ResponseEntity.ok(Map.of("message", "Staff member removed"));
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/api/my/team/staff/{staffId}/promote-head-coach")

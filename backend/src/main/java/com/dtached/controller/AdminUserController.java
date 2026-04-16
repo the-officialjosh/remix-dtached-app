@@ -83,9 +83,9 @@ public class AdminUserController {
     }
 
     @DeleteMapping("/{userId}")
-    public ResponseEntity<?> deleteUser(@PathVariable Long userId) {
+    public ResponseEntity<Void> deleteUser(@PathVariable Long userId) {
         adminService.deleteUser(userId);
-        return ResponseEntity.ok(Map.of("message", "User deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{userId}/role")

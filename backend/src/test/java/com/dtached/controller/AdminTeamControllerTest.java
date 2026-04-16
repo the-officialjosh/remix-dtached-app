@@ -82,10 +82,9 @@ class AdminTeamControllerTest {
     }
 
     @Test
-    void deleteTeam_shouldReturn200() throws Exception {
+    void deleteTeam_shouldReturn204() throws Exception {
         mockMvc.perform(delete("/api/admin/teams/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Team deleted"));
+                .andExpect(status().isNoContent());
         verify(adminService).deleteTeam(1L);
     }
 
@@ -107,14 +106,13 @@ class AdminTeamControllerTest {
     }
 
     @Test
-    void removeTeamStaff_shouldReturn200() throws Exception {
+    void removeTeamStaff_shouldReturn204() throws Exception {
         Team team = Team.builder().id(1L).build();
         TeamStaff staff = TeamStaff.builder().id(5L).team(team).build();
         when(teamStaffRepository.findById(5L)).thenReturn(Optional.of(staff));
 
         mockMvc.perform(delete("/api/admin/teams/1/staff/5"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Staff removed from team"));
+                .andExpect(status().isNoContent());
         verify(teamStaffRepository).delete(staff);
     }
 

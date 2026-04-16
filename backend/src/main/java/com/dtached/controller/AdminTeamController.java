@@ -14,6 +14,7 @@ import com.dtached.service.TeamOnboardingService;
 import com.dtached.service.TeamService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -46,7 +47,7 @@ public class AdminTeamController {
 
     @PostMapping("/teams")
     public ResponseEntity<TeamDTO> createTeam(@Valid @RequestBody AdminTeamUpsertRequest data) {
-        return ResponseEntity.ok(adminService.createTeam(data));
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createTeam(data));
     }
 
     @PutMapping("/teams/{id}")
@@ -68,9 +69,9 @@ public class AdminTeamController {
     }
 
     @DeleteMapping("/teams/{teamId}")
-    public ResponseEntity<?> deleteTeam(@PathVariable Long teamId) {
+    public ResponseEntity<Void> deleteTeam(@PathVariable Long teamId) {
         adminService.deleteTeam(teamId);
-        return ResponseEntity.ok(Map.of("message", "Team deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/teams/{teamId}/restore")
@@ -103,7 +104,7 @@ public class AdminTeamController {
             return ResponseEntity.badRequest().body(Map.of("message", "Staff not on this team"));
         }
         teamStaffRepository.delete(target);
-        return ResponseEntity.ok(Map.of("message", "Staff removed from team"));
+        return ResponseEntity.noContent().build();
     }
 
     // ─── Team Onboarding ───
