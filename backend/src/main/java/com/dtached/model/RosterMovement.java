@@ -4,6 +4,16 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
 
+/**
+ * Immutable audit record of a player joining, leaving, or transferring between teams.
+ *
+ * <p><b>Intentional denormalization:</b> {@code playerName}, {@code teamName},
+ * {@code performedByName}, and {@code previousTeamName} are stored as snapshot
+ * values captured at movement time. They are NOT entity references because the
+ * audit trail must preserve the name the player/team had at that moment — a
+ * later name change must not rewrite history. Stale names are a feature, not
+ * a bug.</p>
+ */
 @Entity
 @Table(name = "roster_movements")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder

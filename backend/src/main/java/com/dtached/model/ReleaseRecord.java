@@ -4,6 +4,14 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
 
+/**
+ * Immutable audit record of a player being released from a team.
+ *
+ * <p><b>Intentional denormalization:</b> {@code playerName}, {@code teamName},
+ * and {@code releasedByName} are snapshot values captured at release time.
+ * They must NOT be replaced with entity references — the audit trail preserves
+ * the names as they were when the release occurred.</p>
+ */
 @Entity
 @Table(name = "release_records")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
