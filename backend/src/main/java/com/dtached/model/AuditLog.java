@@ -33,7 +33,7 @@ public class AuditLog {
     private Long performedBy;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "previous_data", columnDefinition = "jsonb")
+    @Column(name = "previous_data")
     private Map<String, Object> previousData;
 
     @Column
