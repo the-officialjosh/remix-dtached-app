@@ -4,6 +4,7 @@ import com.dtached.events.CoachInvited;
 import com.dtached.events.PlayerCardIssued;
 import com.dtached.events.PlayerJoinedTeam;
 import com.dtached.events.TeamMembershipRevoked;
+import com.dtached.service.AuditService;
 import com.dtached.service.NotificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,7 +14,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -26,6 +26,7 @@ import static org.mockito.Mockito.verify;
 class MembershipNotificationListenerTest {
 
     @Mock private NotificationService notificationService;
+    @Mock private AuditService auditService;
     @InjectMocks private MembershipNotificationListener listener;
 
     @Test
@@ -88,11 +89,14 @@ class MembershipNotificationListenerTest {
     }
 
     @Test
-    void notificationFailuresAreSwallowed() {
+    void notificationFailure_writesAuditRow() {
         doThrow(new RuntimeException("DB blip"))
                 .when(notificationService).send(any(), any(), any(), any(), any());
-        assertThatCode(() -> listener.on(PlayerJoinedTeam.of(
-                100L, 1L, 10L, "Lions", "p@t.com", List.of())))
-                .doesNotThrowAnyException();
+
+        listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", List.of()));
+
+        verify(auditService).logAction(
+                eq("TEAMS"), eq(10L), eq("NOTIFICATION_FAILED"), isNull(), isNull(),
+                contains("DB blip"));
     }
 }

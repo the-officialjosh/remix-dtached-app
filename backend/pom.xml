@@ -266,6 +266,13 @@
             <version>1.4.1</version>
             <scope>test</scope>
         </dependency>
+
+        <!-- Resilience4j — retry / circuit-breaker for AFTER_COMMIT async listeners -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot3</artifactId>
+            <version>2.2.0</version>
+        </dependency>
     </dependencies>
 
     <build>
