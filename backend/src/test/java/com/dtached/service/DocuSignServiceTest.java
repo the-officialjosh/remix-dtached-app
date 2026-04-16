@@ -9,7 +9,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -63,12 +65,29 @@ class DocuSignServiceTest {
     }
 
     @Test
+    void handleWebhook_rejectsMissingSecret() {
+        ReflectionTestUtils.setField(docuSignService, "webhookSecret", "");
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> docuSignService.handleWebhook("{}", "signature"));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+    }
+
+    @Test
+    void handleWebhook_rejectsNullSecret() {
+        ReflectionTestUtils.setField(docuSignService, "webhookSecret", null);
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> docuSignService.handleWebhook("{}", "signature"));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+    }
+
+    @Test
     void handleWebhook_rejectsInvalidHmac() {
         String payload = "{\"event\":\"envelope-completed\",\"data\":{\"envelopeId\":\"abc\",\"envelopeSummary\":{\"status\":\"completed\"}}}";
-        String badHmac = "definitely-not-valid";
+        String badHmac = Base64.getEncoder().encodeToString("definitely-not-valid".getBytes());
 
-        assertThrows(RuntimeException.class,
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> docuSignService.handleWebhook(payload, badHmac));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
     }
 
     @Test
