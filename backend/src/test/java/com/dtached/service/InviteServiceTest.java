@@ -16,16 +16,25 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Tests for the InviteService facade.
+ *
+ * <p>sendInvite/revokeInvite/getTeamInvites delegate to DirectInviteService;
+ * acceptInvite delegates to redeemInvite which fans across division + team-invite
+ * paths.
+ */
 @ExtendWith(MockitoExtension.class)
 class InviteServiceTest {
 
+    // ─── Collaborators injected into InviteService ──────────────
+    @Mock private DivisionInviteService divisionInviteService;
+    @Mock private DirectInviteService directInviteService;
     @Mock private TeamInviteRepository teamInviteRepository;
     @Mock private InviteRedemptionRepository inviteRedemptionRepository;
-    @Mock private TeamStaffRepository teamStaffRepository;
-    @Mock private TeamDivisionRepository teamDivisionRepository;
     @Mock private TeamRepository teamRepository;
     @Mock private UserRepository userRepository;
     @Mock private MembershipService membershipService;
+
     @InjectMocks private InviteService inviteService;
 
     private User buildUser(Long id, String email) {
@@ -40,81 +49,39 @@ class InviteServiceTest {
         return TeamStaff.builder().user(user).team(team).build();
     }
 
-    // ─── sendInvite() (delegates to sendDirectInvite) ───
+    // ─── sendInvite() — delegates to DirectInviteService ────────
 
     @Test
-    void sendInvite_shouldCreateInvite() {
-        User coach = buildUser(1L, "coach@test.com");
-        User target = buildUser(2L, "player@test.com");
-        Team team = buildTeam(1L, "Tigers", "APPROVED");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(target));
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(buildStaff(coach, team)));
-        when(teamInviteRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+    void sendInvite_shouldDelegateToDirectInviteService() {
+        TeamInvite expected = TeamInvite.builder()
+                .inviteCode("DIR-ABCDEFGH").status("PENDING_ACCEPTANCE").build();
+        when(directInviteService.sendInvite("coach@test.com", 1L, "player@test.com"))
+                .thenReturn(expected);
 
         TeamInvite result = inviteService.sendInvite("coach@test.com", 1L, "player@test.com");
 
         assertEquals("PENDING_ACCEPTANCE", result.getStatus());
-        assertNotNull(result.getInviteCode());
         assertTrue(result.getInviteCode().startsWith("DIR-"));
+        verify(directInviteService).sendInvite("coach@test.com", 1L, "player@test.com");
     }
 
-    @Test
-    void sendInvite_shouldRejectIfNotStaffOnTeam() {
-        User coach = buildUser(1L, "coach@test.com");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of());
-
-        assertThrows(RuntimeException.class,
-                () -> inviteService.sendInvite("coach@test.com", 1L, "p@test.com"));
-    }
-
-    @Test
-    void sendInvite_shouldRejectIfTeamNotApproved() {
-        User coach = buildUser(1L, "coach@test.com");
-        Team team = buildTeam(1L, "Pending Team", "PENDING");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(buildStaff(coach, team)));
-
-        assertThrows(IllegalStateException.class,
-                () -> inviteService.sendInvite("coach@test.com", 1L, "p@test.com"));
-    }
-
-    @Test
-    void sendInvite_shouldCreateInviteEvenIfTargetUserNotFound() {
-        User coach = buildUser(1L, "coach@test.com");
-        Team team = buildTeam(1L, "Tigers", "APPROVED");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(buildStaff(coach, team)));
-        when(userRepository.findByEmail("unknown@test.com")).thenReturn(Optional.empty());
-        when(teamInviteRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-
-        TeamInvite result = inviteService.sendInvite("coach@test.com", 1L, "unknown@test.com");
-
-        assertEquals("PENDING_ACCEPTANCE", result.getStatus());
-        assertNotNull(result.getInviteCode());
-    }
-
-    // ─── acceptInvite() → redeemInvite() ───
+    // ─── acceptInvite() → redeemInvite(): division code path ────
 
     @Test
     void acceptInvite_shouldRedeemViaDivisionCode() {
-        Team team = buildTeam(1L, "Team", "APPROVED");
-        User user = buildUser(5L, "player@test.com");
-        Player player = Player.builder().id(10L).user(user).membershipStatus("PENDING_APPROVAL").build();
-        TeamDivision div = TeamDivision.builder().id(1L).name("Elite").team(team).status("ACTIVE").playerInviteCode("DIV-ABC").build();
-
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(teamDivisionRepository.findByPlayerInviteCode("DIV-ABC")).thenReturn(Optional.of(div));
-        when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(1);
-        when(membershipService.joinTeamAsPlayer(5L, 1L, List.of(1L))).thenReturn(player);
+        when(divisionInviteService.redeemInvite("player@test.com", "DIV-ABC"))
+                .thenReturn(Optional.of(java.util.Map.of(
+                        "message", "Request submitted for Team. Awaiting coach approval.",
+                        "teamId", 1L)));
 
         String result = inviteService.acceptInvite("player@test.com", "DIV-ABC");
 
         assertNotNull(result);
-        verify(membershipService).joinTeamAsPlayer(5L, 1L, List.of(1L));
-        verify(teamDivisionRepository).incrementPlayerCodeUseCount(1L);
+        verify(divisionInviteService).redeemInvite("player@test.com", "DIV-ABC");
+        verify(userRepository, never()).findByEmail(any());
     }
+
+    // ─── acceptInvite() → redeemInvite(): team invite path ──────
 
     @Test
     void acceptInvite_shouldRedeemViaTeamInvite() {
@@ -126,13 +93,11 @@ class InviteServiceTest {
                 .maxUses(10).useCount(0)
                 .expiresAt(LocalDateTime.now().plusDays(1)).build();
 
+        when(divisionInviteService.redeemInvite("player@test.com", "INV-ABC123"))
+                .thenReturn(Optional.empty());
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(teamDivisionRepository.findByPlayerInviteCode("INV-ABC123")).thenReturn(Optional.empty());
-        when(teamDivisionRepository.findByCoachInviteCode("INV-ABC123")).thenReturn(Optional.empty());
         when(teamInviteRepository.findByInviteCode("INV-ABC123")).thenReturn(Optional.of(invite));
         when(membershipService.joinTeamAsPlayer(5L, 1L, List.of())).thenReturn(player);
-        when(inviteRedemptionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(teamInviteRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         String result = inviteService.acceptInvite("player@test.com", "INV-ABC123");
 
@@ -148,9 +113,9 @@ class InviteServiceTest {
                 .maxUses(10).useCount(0)
                 .expiresAt(LocalDateTime.now().minusDays(1)).build();
 
+        when(divisionInviteService.redeemInvite("p@test.com", "INV-OLD"))
+                .thenReturn(Optional.empty());
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        when(teamDivisionRepository.findByPlayerInviteCode("INV-OLD")).thenReturn(Optional.empty());
-        when(teamDivisionRepository.findByCoachInviteCode("INV-OLD")).thenReturn(Optional.empty());
         when(teamInviteRepository.findByInviteCode("INV-OLD")).thenReturn(Optional.of(invite));
         when(teamInviteRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
@@ -164,9 +129,9 @@ class InviteServiceTest {
         TeamInvite invite = TeamInvite.builder()
                 .inviteCode("INV-USED").status("USED").build();
 
+        when(divisionInviteService.redeemInvite("p@test.com", "INV-USED"))
+                .thenReturn(Optional.empty());
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
-        when(teamDivisionRepository.findByPlayerInviteCode("INV-USED")).thenReturn(Optional.empty());
-        when(teamDivisionRepository.findByCoachInviteCode("INV-USED")).thenReturn(Optional.empty());
         when(teamInviteRepository.findByInviteCode("INV-USED")).thenReturn(Optional.of(invite));
 
         assertThrows(IllegalStateException.class,
@@ -181,9 +146,9 @@ class InviteServiceTest {
                 .maxUses(10).useCount(0)
                 .expiresAt(LocalDateTime.now().plusDays(1)).build();
 
+        when(divisionInviteService.redeemInvite("wrong@test.com", "INV-EMAIL"))
+                .thenReturn(Optional.empty());
         when(userRepository.findByEmail("wrong@test.com")).thenReturn(Optional.of(user));
-        when(teamDivisionRepository.findByPlayerInviteCode("INV-EMAIL")).thenReturn(Optional.empty());
-        when(teamDivisionRepository.findByCoachInviteCode("INV-EMAIL")).thenReturn(Optional.empty());
         when(teamInviteRepository.findByInviteCode("INV-EMAIL")).thenReturn(Optional.of(invite));
 
         assertThrows(IllegalStateException.class,
@@ -192,56 +157,29 @@ class InviteServiceTest {
 
     @Test
     void acceptInvite_shouldRejectIfUserNotFound() {
+        when(divisionInviteService.redeemInvite("ghost@test.com", "ANY-CODE"))
+                .thenReturn(Optional.empty());
         when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class,
                 () -> inviteService.acceptInvite("ghost@test.com", "ANY-CODE"));
     }
 
-    // ─── revokeInvite() ───
+    // ─── revokeInvite() — delegates to DirectInviteService ──────
 
     @Test
-    void revokeInvite_shouldSetStatusRevoked() {
-        User coach = buildUser(1L, "coach@test.com");
-        Team team = buildTeam(1L, "Team", "APPROVED");
-        TeamInvite invite = TeamInvite.builder()
-                .id(10L).team(team).status("PENDING").build();
-
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(buildStaff(coach, team)));
-        when(teamInviteRepository.findById(10L)).thenReturn(Optional.of(invite));
-
+    void revokeInvite_shouldDelegateToDirectInviteService() {
         inviteService.revokeInvite("coach@test.com", 1L, 10L);
-
-        assertEquals("REVOKED", invite.getStatus());
+        verify(directInviteService).revokeInvite("coach@test.com", 1L, 10L);
     }
 
-    @Test
-    void revokeInvite_shouldRejectInviteForWrongTeam() {
-        User coach = buildUser(1L, "coach@test.com");
-        Team team = buildTeam(1L, "Team", "APPROVED");
-        Team otherTeam = buildTeam(2L, "Other", "APPROVED");
-        TeamInvite invite = TeamInvite.builder()
-                .id(10L).team(otherTeam).status("PENDING").build();
-
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(buildStaff(coach, team)));
-        when(teamInviteRepository.findById(10L)).thenReturn(Optional.of(invite));
-
-        assertThrows(RuntimeException.class,
-                () -> inviteService.revokeInvite("coach@test.com", 1L, 10L));
-    }
-
-    // ─── getTeamInvites() ───
+    // ─── getTeamInvites() — delegates to DirectInviteService ────
 
     @Test
-    void getTeamInvites_shouldReturnInvites() {
-        User coach = buildUser(1L, "coach@test.com");
-        Team team = buildTeam(1L, "Team", "APPROVED");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(buildStaff(coach, team)));
-        when(teamInviteRepository.findByTeamId(1L)).thenReturn(List.of());
+    void getTeamInvites_shouldDelegateToDirectInviteService() {
+        when(directInviteService.getTeamInvites("coach@test.com", 1L)).thenReturn(List.of());
 
         assertEquals(0, inviteService.getTeamInvites("coach@test.com", 1L).size());
+        verify(directInviteService).getTeamInvites("coach@test.com", 1L);
     }
 }
