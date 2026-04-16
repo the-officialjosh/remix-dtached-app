@@ -73,7 +73,6 @@ import java.util.Optional;
 @Slf4j
 public class DefaultAuthenticationFacade implements AuthenticationFacade {
 
-    private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final int LOCKOUT_MINUTES = 15;
 
     private final UserRepository userRepository;
@@ -264,13 +263,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 // keep fallback
             }
         }
-        int attempts = MAX_FAILED_ATTEMPTS;
-        if (email != null && !email.isBlank()) {
-            attempts = userRepository.findByEmail(email.toLowerCase().trim())
-                    .map(User::getFailedLoginAttempts)
-                    .orElse(MAX_FAILED_ATTEMPTS);
-        }
-        return new AuthResult.LockedOut(retryAfter, attempts);
+        return new AuthResult.LockedOut(retryAfter);
     }
 
     // ───────────────────────── Refresh + logout (unchanged) ─────────────────────────

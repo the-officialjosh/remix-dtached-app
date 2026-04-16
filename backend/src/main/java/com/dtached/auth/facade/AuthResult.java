@@ -17,8 +17,7 @@ import java.util.Set;
  *       carries a {@code pendingAuthToken} the client must echo back.</li>
  *   <li>{@link Failed} — recoverable failure (bad password, etc.); reason is
  *       a {@link AuthFailureReason} so controllers can pick status codes.</li>
- *   <li>{@link LockedOut} — lockout window active; includes retry timestamp
- *       and failed-attempt count for user-facing messaging.</li>
+ *   <li>{@link LockedOut} — lockout window active; includes retry timestamp.</li>
  * </ul>
  *
  * <p>Exhaustive {@code switch} in {@code AuthController#respond(...)} means
@@ -67,6 +66,6 @@ public sealed interface AuthResult
      * Account is in a lockout window from prior failed attempts. No further
      * validation will be attempted until {@code retryAfter}.
      */
-    record LockedOut(Instant retryAfter, int failedAttempts) implements AuthResult {
+    record LockedOut(Instant retryAfter) implements AuthResult {
     }
 }
