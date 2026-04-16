@@ -13,6 +13,7 @@ import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.facade.WebAuthnCredential;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
+import com.dtached.auth.spring.token.OAuthAuthenticationToken;
 import com.dtached.auth.spring.token.PasswordAuthenticationToken;
 import com.dtached.auth.spring.token.TotpAuthenticationToken;
 import com.dtached.auth.spring.token.WebAuthnAuthenticationToken;
@@ -340,6 +341,66 @@ class DefaultAuthenticationFacadeTest {
 
         verify(auditService).logAction(
                 eq("USER"), eq(1L), eq("AUTH_FAILED"), eq(1L), any(), anyString());
+    }
+
+    /**
+     * #405: OAuth (Google) success MUST generate an AUTH_SUCCESS audit row
+     * with method=OAUTH_GOOGLE so the security trail covers non-password logins.
+     */
+    @Test
+    @DisplayName("#405 — OAuth success wires AUTH_SUCCESS audit call with method=OAUTH_GOOGLE")
+    void oauthSuccessAuditsAuthSuccess() {
+        OAuthAuthenticationToken authed = OAuthAuthenticationToken.authenticated(
+                user, OAuthProvider.GOOGLE, AuthContext.empty(), AuthMethod.OAUTH_GOOGLE,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        facade.authenticate(new OAuthCredential(OAuthProvider.GOOGLE, "id-token", AuthContext.empty()));
+
+        verify(auditService).buildSnapshot("method", "OAUTH_GOOGLE");
+        verify(auditService).logAction(
+                eq("USER"), eq(1L), eq("AUTH_SUCCESS"), eq(1L), any(),
+                contains("OAUTH_GOOGLE"));
+    }
+
+    /**
+     * #405: TOTP step-up success MUST generate an AUTH_SUCCESS audit row
+     * with method=TOTP so the security trail covers second-factor completions.
+     */
+    @Test
+    @DisplayName("#405 — TOTP success wires AUTH_SUCCESS audit call with method=TOTP")
+    void totpSuccessAuditsAuthSuccess() {
+        TotpAuthenticationToken authed = TotpAuthenticationToken.authenticated(
+                user, AuthContext.empty(), AuthMethod.TOTP,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        facade.authenticate(new TotpStepUpCredential("pending-tok", "123456", AuthContext.empty()));
+
+        verify(auditService).buildSnapshot("method", "TOTP");
+        verify(auditService).logAction(
+                eq("USER"), eq(1L), eq("AUTH_SUCCESS"), eq(1L), any(),
+                contains("TOTP"));
+    }
+
+    /**
+     * #405: WebAuthn assertion success MUST generate an AUTH_SUCCESS audit row
+     * with method=WEBAUTHN so the security trail covers passkey logins.
+     */
+    @Test
+    @DisplayName("#405 — WebAuthn success wires AUTH_SUCCESS audit call with method=WEBAUTHN")
+    void webauthnSuccessAuditsAuthSuccess() {
+        WebAuthnAuthenticationToken authed = WebAuthnAuthenticationToken.authenticated(
+                user, AuthContext.empty(), AuthMethod.WEBAUTHN,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        facade.authenticate(new WebAuthnCredential("challenge-id", "{}", AuthContext.empty()));
+
+        verify(auditService).buildSnapshot("method", "WEBAUTHN");
+        verify(auditService).logAction(
+                eq("USER"), eq(1L), eq("AUTH_SUCCESS"), eq(1L), any(),
+                contains("WEBAUTHN"));
     }
 
     /**
