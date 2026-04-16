@@ -17,7 +17,7 @@ app:
     expiration-ms: 86400000  # 24 hours
     refresh-expiration-ms: 604800000  # 7 days
     pending-auth-expiration-ms: 300000  # 5 minutes
-    impersonation-expiration-ms: 1800000  # 30 minutes
+    impersonation-expiration-ms: ${APP_JWT_IMPERSONATION_EXPIRATION_MS:1800000}  # 30 minutes
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:noreply@dtached.com}
