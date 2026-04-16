@@ -107,7 +107,16 @@ public class AdminMediaController {
         response.put("successCount", uploaded.size());
         response.put("errorCount", errors.size());
 
-        return ResponseEntity.ok(response);
+        if (errors.isEmpty()) {
+            // All files succeeded
+            return ResponseEntity.ok(response);
+        } else if (uploaded.isEmpty()) {
+            // All files failed
+            return ResponseEntity.status(500).body(response);
+        } else {
+            // Partial success — 207 Multi-Status
+            return ResponseEntity.status(207).body(response);
+        }
     }
 
     /**
