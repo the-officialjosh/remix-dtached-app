@@ -8,11 +8,13 @@ import com.dtached.repository.UserRepository;
 import com.dtached.service.AdminService;
 import com.dtached.service.AuditService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.Map;
 
 @RestController
@@ -25,6 +27,9 @@ public class AdminUserController {
     private final UserRepository userRepository;
     private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
+
+    @Value("${app.jwt.impersonation-expiration-ms:1800000}")
+    private long impersonationExpirationMs;
 
     @GetMapping
     public ResponseEntity<?> getAllUsers(
@@ -126,8 +131,10 @@ public class AdminUserController {
             return ResponseEntity.badRequest().body(Map.of("message", "Cannot impersonate another admin"));
         }
         String token = jwtEncoder.issueImpersonationToken(target, auth.getName());
+        Instant expiresAt = Instant.now().plusMillis(impersonationExpirationMs);
         auditService.logAction("USERS", target.getId(), "IMPERSONATE", null, null,
-                "Admin " + auth.getName() + " impersonated user " + target.getEmail());
+                "Admin " + auth.getName() + " impersonated user " + target.getEmail()
+                + " (expires at " + expiresAt + ")");
         return ResponseEntity.ok(Map.of(
                 "token", token,
                 "email", target.getEmail(),
