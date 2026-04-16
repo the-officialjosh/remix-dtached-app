@@ -101,6 +101,15 @@ public class DtachedCredentialRepository implements CredentialRepository {
         try {
             ByteArray credentialId = ByteArray.fromBase64Url(stored.getCredentialId());
             ByteArray publicKeyCose = ByteArray.fromBase64Url(stored.getPublicKey());
+
+            // Pre-reject empty publicKey — COSE shape validation happens later during
+            // assertion verification, but an empty key always fails there anyway.
+            // Failing here is uniform with the unparseable-credential fail-closed path.
+            if (publicKeyCose.size() == 0) {
+                log.warn("Passkey #{} has empty publicKey — user must re-register", stored.getId());
+                return Optional.empty();
+            }
+
             long signatureCount = stored.getSignCount() == null ? 0L : stored.getSignCount();
             ByteArray handle = userHandle != null ? userHandle : userIdToHandle(stored.getUserId());
             return Optional.of(RegisteredCredential.builder()

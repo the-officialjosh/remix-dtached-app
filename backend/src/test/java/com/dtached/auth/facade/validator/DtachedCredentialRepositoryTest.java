@@ -124,19 +124,13 @@ class DtachedCredentialRepositoryTest {
     }
 
     /**
-     * Documents current behaviour — {@code ByteArray.fromBase64Url("")} returns an
-     * empty {@code ByteArray} (not a parse error), and Yubico's
-     * {@code RegisteredCredential.builder()} accepts an empty {@code publicKeyCose}
-     * without complaint; COSE-shape validation happens later during assertion
-     * verification. So an empty stored public key does NOT trigger the fail-closed
-     * WARN here — the request would instead fail during signature check, which
-     * crashes the specific assertion rather than silently skipping the credential.
-     *
-     * <p>Follow-up #407 tracks tightening the helper to pre-reject empty publicKey
-     * so the fail-closed path handles it uniformly with unparseable inputs.
+     * Tightened in #407: an empty stored public key is now pre-rejected by the
+     * helper — uniform with the existing fail-closed path for unparseable inputs.
+     * Previously the empty key slipped through and only failed later during
+     * assertion verification.
      */
     @Test
-    void lookup_acceptsEmptyPublicKey_forNow() {
+    void lookup_returnsEmptyAndLogsWarn_forEmptyPublicKey() {
         ByteArray credentialId = new ByteArray(new byte[]{1, 2, 3, 4});
         UserCredential stored = UserCredential.builder()
                 .id(13L).userId(42L)
@@ -150,9 +144,9 @@ class DtachedCredentialRepositoryTest {
         Optional<RegisteredCredential> result =
                 repository.lookup(credentialId, DtachedCredentialRepository.userIdToHandle(42L));
 
-        assertTrue(result.isPresent(), "empty publicKey is currently accepted by the helper");
-        assertEquals(0, result.get().getPublicKeyCose().size(),
-                "empty input propagates to an empty publicKeyCose — assertion verification will reject it");
+        assertTrue(result.isEmpty(), "empty publicKey must now fail closed to empty");
+        assertTrue(hasWarnContaining("empty publicKey"),
+                "fail-closed path must emit a WARN naming the empty key");
     }
 
     @Test
