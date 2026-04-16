@@ -16,6 +16,7 @@ import com.dtached.repository.EventPackageRepository;
 import com.dtached.repository.EventRegistrationRepository;
 import com.dtached.repository.TeamStaffRepository;
 import com.dtached.repository.UserRepository;
+import com.dtached.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -63,6 +64,7 @@ public class EventGatewayAdapter
     private final EventPackageRepository packageRepo;
     private final TeamStaffRepository teamStaffRepo;
     private final UserRepository userRepo;
+    private final NotificationService notificationService;
 
     // ─── EventGateway (read-side) ─────────────────────────────────────
 
@@ -197,8 +199,21 @@ public class EventGatewayAdapter
                     reg.setSelectedPackage(newPkg);
                     log.info("Registration {} upgraded to package {}", reg.getId(), newPkg.getId());
                 },
-                () -> log.error("PackageUpgraded intent references unknown package {} for registration {}",
-                        u.newPackageId(), reg.getId()));
+                () -> {
+                    log.error("PackageUpgraded intent references unknown package {} for registration {}",
+                            u.newPackageId(), reg.getId());
+                    notifyAdminsOfFailedUpgrade(reg.getId(), u.newPackageId());
+                });
+    }
+
+    private void notifyAdminsOfFailedUpgrade(long registrationId, long missingPackageId) {
+        String title = "Package upgrade failed — deleted package";
+        String message = String.format(
+                "Registration %d was upgraded to package %d, but that package no longer exists. "
+                + "The customer was charged but the upgrade was not applied. Manual resolution required.",
+                registrationId, missingPackageId);
+        userRepo.findByRole(UserRole.ADMIN).forEach(admin ->
+                notificationService.send(admin.getId(), "SYSTEM", title, message, null));
     }
 
     private void applyRefunded(EventRegistration reg,
