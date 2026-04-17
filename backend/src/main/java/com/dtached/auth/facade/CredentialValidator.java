@@ -63,7 +63,22 @@ public interface CredentialValidator<C extends AuthCredential> {
             }
         }
 
-        record Rejected(AuthFailureReason reason) implements ValidationOutcome {
+        /**
+         * Rejection outcome.
+         *
+         * <p>{@code targetEmail} is an optional hint used by
+         * {@code OAuthAuthenticationProvider} when the reason is
+         * {@link AuthFailureReason#ACCOUNT_LINK_REQUIRED}: it carries the
+         * email of the existing account so the provider can pass it into
+         * {@link AccountLinkRequiredException} and the facade can resolve the
+         * userId for the {@code AUTH_FAILED} audit row. {@code null} is
+         * acceptable for all other rejection reasons. See issue #410.
+         */
+        record Rejected(AuthFailureReason reason, String targetEmail) implements ValidationOutcome {
+            /** Convenience constructor — no target-email hint (all non-link-required cases). */
+            public Rejected(AuthFailureReason reason) {
+                this(reason, null);
+            }
         }
     }
 }
