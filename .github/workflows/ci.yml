@@ -68,7 +68,7 @@ jobs:
         run: npm ci
 
       - name: Type-check
-        run: npx tsc --noEmit || true
+        run: npx tsc --noEmit
 
       - name: Lint
         run: npx eslint src/ --max-warnings=0 || true
