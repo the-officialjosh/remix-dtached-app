@@ -186,7 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     // Revoke refresh token on backend (fire-and-forget)
-    const refreshTokenStr = localStorage.getItem('dtached_refresh_token');
+    const refreshTokenStr = storage.getRefreshToken();
     if (refreshTokenStr) {
       api.auth.logout({ refreshToken: refreshTokenStr }).catch(() => {});
     }

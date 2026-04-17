@@ -1,5 +1,6 @@
 import type { Player, TeamStandings, Game } from '../types';
 import { API_URL } from './api/config';
+import { uploadsApi } from './api/media';
 
 // Re-export the api service so consumers can import `api` from the same path
 // they use for `fetchTournamentData`, `uploadImage`, and `API_URL`.
@@ -28,12 +29,14 @@ export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
 
 /**
  * Upload an image file to Railway Bucket storage.
- * Falls back to base64 data URL if bucket is not configured (local dev).
+ * Falls back to base64 data URL if bucket is not configured (local dev / 503).
  * Returns the public URL or data URL of the image.
+ *
+ * Uses uploadsApi.image() so the request goes through the shared `request`
+ * function and honours any setTokenProvider override (e.g. React Native
+ * AsyncStorage) rather than reading localStorage directly.
  */
 export async function uploadImage(file: File): Promise<string> {
-  const token = localStorage.getItem('dtached_token');
-
   // Client-side validation
   const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
   if (!ALLOWED_TYPES.includes(file.type)) {
@@ -43,35 +46,28 @@ export async function uploadImage(file: File): Promise<string> {
     throw new Error('Image must be under 5MB.');
   }
 
-  // Try bucket upload first
+  // Try bucket upload first via the shared request helper (honours setTokenProvider)
   try {
     const formData = new FormData();
     formData.append('file', file);
 
-    const res = await fetch(`${API_URL}/uploads/image`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: formData,
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      // If the URL is a relative proxy path (e.g. /api/files/...), prepend the backend base
-      const baseUrl = import.meta.env.VITE_API_URL || '';
-      const url = data.url.startsWith('/api/') ? `${baseUrl}${data.url}` : data.url;
-      return url;
-    }
+    const data = await uploadsApi.image(formData);
+    // If the URL is a relative proxy path (e.g. /api/files/...), prepend the backend base
+    const baseUrl = import.meta.env.VITE_API_URL || '';
+    const url = data.url.startsWith('/api/') ? `${baseUrl}${data.url}` : data.url;
+    return url;
+  } catch (e: unknown) {
+    const err = e as { status?: number; message?: string };
 
     // 503 = bucket not configured, fall back to base64
-    if (res.status === 503) {
+    if (err.status === 503) {
       return fileToBase64(file);
     }
 
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Upload failed');
-  } catch (e: unknown) {
-    // Network error — fall back to base64
-    if (e instanceof Error && e.message === 'Upload failed') throw e;
+    // Explicit upload error — surface it
+    if (err.message === 'Upload failed') throw e;
+
+    // Network error or any other non-2xx — fall back to base64
     return fileToBase64(file);
   }
 }
