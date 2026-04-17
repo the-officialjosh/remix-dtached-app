@@ -1,15 +1,13 @@
 package com.dtached.service;
 
 import com.dtached.model.*;
-import com.dtached.model.enums.TeamStaffRole;
-import com.dtached.repository.*;
+import com.dtached.repository.EmailLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -20,14 +18,9 @@ import java.util.stream.Collectors;
 public class AdminEmailService {
 
     private final EmailService emailService;
-    private final PlayerRepository playerRepository;
-    private final UserRepository userRepository;
-    private final TeamRepository teamRepository;
-    private final TeamStaffRepository teamStaffRepository;
-    private final EventRepository eventRepository;
-    private final EventRegistrationRepository eventRegistrationRepository;
     private final EmailLogRepository emailLogRepository;
     private final AuditService auditService;
+    private final RecipientResolverService recipientResolverService;
 
     // ─── Preview ───
 
@@ -100,31 +93,7 @@ public class AdminEmailService {
                                                 List<Long> specificUserIds, Long adminUserId) {
         String batchId = UUID.randomUUID().toString();
 
-        List<User> users = switch (recipientGroup) {
-            case "all-players" -> {
-                List<Player> players = playerRepository.findAll();
-                yield players.stream()
-                        .map(Player::getUser)
-                        .filter(Objects::nonNull)
-                        .distinct()
-                        .collect(Collectors.toList());
-            }
-            case "all-coaches" -> {
-                List<TeamStaff> coaches = teamStaffRepository.findByRole(TeamStaffRole.HEAD_COACH);
-                yield coaches.stream()
-                        .map(TeamStaff::getUser)
-                        .filter(Objects::nonNull)
-                        .distinct()
-                        .collect(Collectors.toList());
-            }
-            case "specific" -> {
-                if (specificUserIds == null || specificUserIds.isEmpty()) {
-                    yield List.<User>of();
-                }
-                yield userRepository.findAllById(specificUserIds);
-            }
-            default -> throw new IllegalArgumentException("Unknown recipient group: " + recipientGroup);
-        };
+        List<User> users = recipientResolverService.resolveCustomRecipientUsers(recipientGroup, specificUserIds);
 
         int successCount = 0;
         int failureCount = 0;
@@ -170,8 +139,7 @@ public class AdminEmailService {
     // ─── Individual email ───
 
     public Map<String, Object> sendIndividualEmail(Long userId, String subject, String body, Long adminUserId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+        User user = recipientResolverService.resolveUserById(userId);
 
         String batchId = UUID.randomUUID().toString();
         String recipientName = buildUserName(user);
@@ -216,98 +184,13 @@ public class AdminEmailService {
      * Used by the controller to pass the admin ID into bulk/custom/individual email operations.
      */
     public Long resolveAdminId(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Admin user not found"));
-        return user.getId();
+        return recipientResolverService.resolveUserByEmail(email).getId();
     }
 
     // ─── Private: resolve recipients by type ───
 
     private List<Map<String, Object>> resolveRecipients(String type) {
-        return switch (type) {
-            case "incomplete-profiles" -> buildIncompleteProfileRecipients();
-            case "coaches-no-players" -> buildCoachesNoPlayersRecipients();
-            case "free-agents" -> buildFreeAgentRecipients();
-            case "event-deadline" -> buildEventDeadlineRecipients();
-            case "payment-reminder" -> buildPaymentReminderRecipients();
-            default -> throw new IllegalArgumentException("Unknown email type: " + type);
-        };
-    }
-
-    private List<Map<String, Object>> buildIncompleteProfileRecipients() {
-        return playerRepository.findPlayersWithIncompleteProfiles().stream()
-                .filter(p -> p.getUser() != null)
-                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), buildUserName(p.getUser())))
-                .collect(Collectors.toList());
-    }
-
-    private List<Map<String, Object>> buildCoachesNoPlayersRecipients() {
-        List<Team> teams = teamRepository.findApprovedTeamsWithNoPlayers();
-        List<Map<String, Object>> recipients = new ArrayList<>();
-
-        for (Team team : teams) {
-            List<TeamStaff> staff = teamStaffRepository.findByTeamId(team.getId());
-            staff.stream()
-                    .filter(s -> s.getRole() == TeamStaffRole.HEAD_COACH)
-                    .findFirst()
-                    .ifPresent(coach -> {
-                        User user = coach.getUser();
-                        if (user != null) {
-                            Map<String, Object> r = recipientMap(user.getId(), user.getEmail(), buildUserName(user));
-                            r.put("teamName", team.getName());
-                            recipients.add(r);
-                        }
-                    });
-        }
-        return recipients;
-    }
-
-    private List<Map<String, Object>> buildFreeAgentRecipients() {
-        return playerRepository.findByStatus("FREE_AGENT").stream()
-                .filter(p -> p.getUser() != null)
-                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), buildUserName(p.getUser())))
-                .collect(Collectors.toList());
-    }
-
-    private List<Map<String, Object>> buildEventDeadlineRecipients() {
-        LocalDate now = LocalDate.now();
-        LocalDate deadline = now.plusDays(7);
-        List<TournamentEvent> events = eventRepository.findWithUpcomingDeadline(now, deadline);
-
-        Set<Long> seenUserIds = new HashSet<>();
-        List<Map<String, Object>> recipients = new ArrayList<>();
-
-        for (TournamentEvent event : events) {
-            List<EventRegistration> registrations = eventRegistrationRepository.findByEventId(event.getId());
-            for (EventRegistration reg : registrations) {
-                Team team = reg.getTeam();
-                if (team == null) continue;
-
-                List<TeamStaff> staff = teamStaffRepository.findByTeamId(team.getId());
-                staff.stream()
-                        .filter(s -> s.getRole() == TeamStaffRole.HEAD_COACH)
-                        .findFirst()
-                        .ifPresent(coach -> {
-                            User user = coach.getUser();
-                            if (user != null && seenUserIds.add(user.getId())) {
-                                Map<String, Object> r = recipientMap(user.getId(), user.getEmail(), buildUserName(user));
-                                r.put("eventName", event.getName());
-                                r.put("deadline", event.getRegistrationDeadline() != null
-                                        ? event.getRegistrationDeadline().toString() : "soon");
-                                recipients.add(r);
-                            }
-                        });
-            }
-        }
-        return recipients;
-    }
-
-    private List<Map<String, Object>> buildPaymentReminderRecipients() {
-        return playerRepository.findAll().stream()
-                .filter(p -> p.getIsVerified() == null || !p.getIsVerified())
-                .filter(p -> p.getUser() != null)
-                .map(p -> recipientMap(p.getUser().getId(), p.getUser().getEmail(), buildUserName(p.getUser())))
-                .collect(Collectors.toList());
+        return recipientResolverService.resolve(type);
     }
 
     // ─── Private: send helpers ───
@@ -357,18 +240,7 @@ public class AdminEmailService {
         };
     }
 
-    private Map<String, Object> recipientMap(Long userId, String email, String name) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("userId", userId);
-        map.put("email", email);
-        map.put("name", name);
-        return map;
-    }
-
     private String buildUserName(User user) {
-        String first = user.getFirstName() != null ? user.getFirstName() : "";
-        String last = user.getLastName() != null ? user.getLastName() : "";
-        String full = (first + " " + last).trim();
-        return full.isEmpty() ? "there" : full;
+        return RecipientResolverService.buildUserName(user);
     }
 }
