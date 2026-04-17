@@ -4,6 +4,7 @@ import {
   UserX, Users, AlertTriangle, Paintbrush, CalendarClock, CreditCard,
   Eye, Send, CheckCircle, XCircle, Search, Loader2,
 } from 'lucide-react';
+import { useListContainerVariants, useListItemVariants } from '../../../lib/motionPresets';
 
 // ─── Types ─────────────────────────────────────────────────────────
 export interface PreviewData {
@@ -23,16 +24,8 @@ export interface CustomFormState {
   userIds: number[];
 }
 
-// ─── Animation variants ────────────────────────────────────────────
-const containerVariants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.06 } },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
-};
+// Animation variants are pulled from shared, reduced-motion-aware hooks
+// inside the component; see `lib/motionPresets.ts`.
 
 // ─── Action Card Definitions ───────────────────────────────────────
 const EMAIL_ACTIONS = [
@@ -148,6 +141,8 @@ export function BulkActionsGrid({
   searchResults,
   searchLoading,
 }: BulkActionsGridProps) {
+  const containerVariants = useListContainerVariants(0.06);
+  const cardVariants = useListItemVariants();
   return (
     <motion.div
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"

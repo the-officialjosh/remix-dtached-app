@@ -6,6 +6,7 @@ import { api } from '../../../lib/api';
 import { API_URL } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
+import { useListContainerVariants, useListItemVariants } from '../../../lib/motionPresets';
 
 // ─── Types ─────────────────────────────────────────────────────────
 interface MediaItem {
@@ -38,27 +39,19 @@ interface FileWithPreview {
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
-// ─── Animation Variants ────────────────────────────────────────────
-const containerVariants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.05 } },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
-  show: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] },
-  },
-};
+// Animation variants provided via reduced-motion-aware hooks; see
+// `lib/motionPresets.ts`. Photos grids can easily pass 50+ items, and
+// staggering them on every render is the #1 performance hit on this page.
 
 // ─── Main Component ────────────────────────────────────────────────
 export default function AdminMediaManager() {
   const { t } = useLanguage();
   const { showToast, ToastOverlay } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Reduced-motion-aware variants
+  const containerVariants = useListContainerVariants(0.05);
+  const cardVariants = useListItemVariants();
 
   // State
   const [events, setEvents] = useState<TournamentEvent[]>([]);
@@ -645,6 +638,7 @@ interface PhotoCardProps {
 function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, t }: PhotoCardProps) {
   const [captionValue, setCaptionValue] = useState(photo.caption || '');
   const [editingCaption, setEditingCaption] = useState(false);
+  const cardVariants = useListItemVariants();
   const isConfirming = confirmDeleteId === photo.id;
 
   const resolveUrl = (url: string) => {
