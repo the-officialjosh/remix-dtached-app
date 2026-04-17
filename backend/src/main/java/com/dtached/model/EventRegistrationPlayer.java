@@ -34,4 +34,45 @@ public class EventRegistrationPlayer {
     @Column(name = "created_at", nullable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    // --- Bidirectional relationship helpers (issue #243) -------------------
+    // EventRegistration is the parent with orphanRemoval = true. Use these
+    // helpers instead of the Lombok setter so the parent's
+    // registrationPlayers collection stays consistent in-memory.
+
+    /**
+     * Attaches this entry to the given registration, keeping both sides of
+     * the bidirectional relationship in sync.
+     *
+     * <p>If this entry was attached to a different registration, it is
+     * removed from that parent's collection first. Passing {@code null} is
+     * equivalent to {@link #removeFromRegistration()}.
+     */
+    public void assignToRegistration(EventRegistration registration) {
+        if (this.eventRegistration == registration) {
+            if (registration != null && !registration.getRegistrationPlayers().contains(this)) {
+                registration.getRegistrationPlayers().add(this);
+            }
+            return;
+        }
+        if (this.eventRegistration != null) {
+            this.eventRegistration.getRegistrationPlayers().remove(this);
+        }
+        this.eventRegistration = registration;
+        if (registration != null && !registration.getRegistrationPlayers().contains(this)) {
+            registration.getRegistrationPlayers().add(this);
+        }
+    }
+
+    /**
+     * Detaches this entry from its current registration, keeping both sides
+     * in sync. No-op if the entry has no registration.
+     */
+    public void removeFromRegistration() {
+        if (this.eventRegistration == null) {
+            return;
+        }
+        this.eventRegistration.getRegistrationPlayers().remove(this);
+        this.eventRegistration = null;
+    }
 }
