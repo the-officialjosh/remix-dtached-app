@@ -1,5 +1,7 @@
 package com.dtached.payment.port;
 
+import java.util.List;
+
 /**
  * Payment-owned read-side port into the Event bounded context.
  *
@@ -31,6 +33,30 @@ public interface EventGateway {
      * @throws java.util.NoSuchElementException if the registration is missing
      */
     CheckoutContext loadCheckoutContext(long registrationId, long actingUserId);
+
+    /**
+     * Batched variant of {@link #loadCheckoutContext} for bulk checkout — loads
+     * N contexts in a single DB round trip.
+     *
+     * <p>The adapter issues one {@code JOIN FETCH ... WHERE id IN (?)} query,
+     * cutting {@code N} loads to 1. Used by the bulk-coach flow so a coach
+     * paying for 10 team-entry registrations hits the DB once, not ten
+     * times.</p>
+     *
+     * <p>Any registration id that does not resolve to a row is silently
+     * omitted from the result — authorization/existence checks are the
+     * caller's responsibility, same as {@code findAllById}. If order matters,
+     * callers should index the result by
+     * {@link CheckoutContext#registrationId()}.</p>
+     *
+     * @param registrationIds the registration ids to load; empty list returns
+     *                        an empty list without issuing a query
+     * @param actingUserId    the user attempting checkout (audit trail only —
+     *                        authorization is via {@link #isTeamAuthorized})
+     * @return hydrated contexts; may be smaller than {@code registrationIds}
+     *         if some ids are missing
+     */
+    List<CheckoutContext> loadCheckoutContexts(List<Long> registrationIds, long actingUserId);
 
     /**
      * Compute the price delta for upgrading a registration to a new package.

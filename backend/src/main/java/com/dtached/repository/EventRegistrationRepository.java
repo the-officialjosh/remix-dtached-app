@@ -38,4 +38,23 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
             + "LEFT JOIN FETCH r.selectedPackage "
             + "WHERE r.id = :id")
     Optional<EventRegistration> findByIdWithEventTeamPackage(Long id);
+
+    /**
+     * Batched variant of {@link #findByIdWithEventTeamPackage} for bulk checkout
+     * flows — hydrates N registrations in a single round trip.
+     *
+     * <p>Used by the bulk-coach checkout strategy so that a single Stripe
+     * session covering {@code N} registrations executes O(1) DB round trips for
+     * registration hydration instead of O(N).</p>
+     *
+     * <p>Result order is not guaranteed to match the input id order; callers
+     * that need lookup-by-id should index the result into a {@code Map} by
+     * {@link EventRegistration#getId()}.</p>
+     */
+    @Query("SELECT r FROM EventRegistration r "
+            + "JOIN FETCH r.event "
+            + "JOIN FETCH r.team "
+            + "LEFT JOIN FETCH r.selectedPackage "
+            + "WHERE r.id IN :ids")
+    List<EventRegistration> findAllByIdWithEventTeamPackage(List<Long> ids);
 }
