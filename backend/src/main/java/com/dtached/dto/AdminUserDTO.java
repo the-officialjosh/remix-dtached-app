@@ -1,17 +1,24 @@
 package com.dtached.dto;
 
-import com.dtached.model.User;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 /**
  * DTO for admin user management. Excludes sensitive fields like
  * passwordHash, confirmationToken, tokenVersion, failedLoginAttempts, etc.
+ *
+ * <p>Mapping is handled by {@link com.dtached.mapper.UserMapper} — the
+ * legacy {@code AdminUserDTO.from(User)} static factory was removed in
+ * #196 in favor of the MapStruct-everywhere convention.
  */
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class AdminUserDTO {
     private Long id;
     private String email;
@@ -28,24 +35,4 @@ public class AdminUserDTO {
     private String authProvider;
     private LocalDateTime createdAt;
     private LocalDateTime deletedAt;
-
-    public static AdminUserDTO from(User u) {
-        return AdminUserDTO.builder()
-                .id(u.getId())
-                .email(u.getEmail())
-                .firstName(u.getFirstName())
-                .lastName(u.getLastName())
-                .photoUrl(u.getPhotoUrl())
-                .role(u.getRole() != null ? u.getRole().name() : null)
-                .accountType(u.getAccountType() != null ? u.getAccountType().name() : null)
-                .isActive(u.getIsActive())
-                .emailConfirmed(u.getEmailConfirmed())
-                .mustResetPassword(u.getMustResetPassword())
-                .twoFactorEnabled(u.getTwoFactorEnabled())
-                .userTag(u.getUserTag())
-                .authProvider(u.getAuthProvider() != null ? u.getAuthProvider().name() : null)
-                .createdAt(u.getCreatedAt())
-                .deletedAt(u.getDeletedAt())
-                .build();
-    }
 }

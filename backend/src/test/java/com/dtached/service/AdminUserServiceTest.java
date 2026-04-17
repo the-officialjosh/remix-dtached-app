@@ -45,6 +45,7 @@ class AdminUserServiceTest {
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuditService auditService;
+    @Mock private com.dtached.mapper.UserMapper userMapper;
 
     @InjectMocks private AdminUserService adminUserService;
 
@@ -103,19 +104,26 @@ class AdminUserServiceTest {
         @Test
         @DisplayName("passes role and search term to repository and maps results")
         void shouldReturnMappedUsers() {
-            when(userRepository.searchUsers("PLAYER", "jane")).thenReturn(List.of(baseUser));
+            List<User> users = List.of(baseUser);
+            List<AdminUserDTO> dtos = List.of(AdminUserDTO.builder().email("user@test.com").build());
+            when(userRepository.searchUsers("PLAYER", "jane")).thenReturn(users);
+            when(userMapper.toAdminUserDTOList(users)).thenReturn(dtos);
 
             List<AdminUserDTO> results = adminUserService.searchUsers("PLAYER", "jane");
 
             assertThat(results).hasSize(1);
             assertThat(results.get(0).getEmail()).isEqualTo("user@test.com");
             verify(userRepository).searchUsers("PLAYER", "jane");
+            verify(userMapper).toAdminUserDTOList(users);
         }
 
         @Test
         @DisplayName("passes null role and null search when both inputs are blank")
         void shouldPassNullsForBlankInputs() {
-            when(userRepository.searchUsers(null, null)).thenReturn(List.of(baseUser));
+            List<User> users = List.of(baseUser);
+            List<AdminUserDTO> dtos = List.of(AdminUserDTO.builder().email("user@test.com").build());
+            when(userRepository.searchUsers(null, null)).thenReturn(users);
+            when(userMapper.toAdminUserDTOList(users)).thenReturn(dtos);
 
             List<AdminUserDTO> results = adminUserService.searchUsers("  ", "  ");
 
