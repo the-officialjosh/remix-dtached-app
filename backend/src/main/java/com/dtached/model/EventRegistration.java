@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -74,5 +75,37 @@ public class EventRegistration {
     private LocalDateTime registeredAt = LocalDateTime.now();
 
     @OneToMany(mappedBy = "eventRegistration", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<EventRegistrationPlayer> registrationPlayers;
+    @Builder.Default
+    private List<EventRegistrationPlayer> registrationPlayers = new ArrayList<>();
+
+    // --- Bidirectional relationship helpers (issue #243) -------------------
+    // orphanRemoval = true fires whenever an EventRegistrationPlayer leaves
+    // this collection. These helpers keep both sides in sync so orphan
+    // removal behaves predictably and validators/listeners see the real
+    // in-memory graph before flush.
+
+    /**
+     * Adds a registration-player link to this registration, keeping both
+     * sides of the bidirectional relationship in sync. If the child was
+     * attached to a different registration, it is moved off that parent
+     * first.
+     */
+    public void addRegistrationPlayer(EventRegistrationPlayer entry) {
+        if (entry == null) {
+            return;
+        }
+        entry.assignToRegistration(this);
+    }
+
+    /**
+     * Removes a registration-player link from this registration, keeping
+     * both sides in sync. No-op if the child belongs to a different
+     * registration.
+     */
+    public void removeRegistrationPlayer(EventRegistrationPlayer entry) {
+        if (entry == null || entry.getEventRegistration() != this) {
+            return;
+        }
+        entry.removeFromRegistration();
+    }
 }

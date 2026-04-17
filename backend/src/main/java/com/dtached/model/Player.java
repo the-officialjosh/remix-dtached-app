@@ -132,4 +132,48 @@ public class Player {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    // --- Bidirectional relationship helpers (issue #243) -------------------
+    // Lombok's @Setter generates a setter that only updates the owning FK on
+    // this side; the inverse Team.players collection stays stale inside the
+    // current persistence session. Prefer these helpers to keep both ends in
+    // sync for in-memory traversal, validators, and listeners.
+
+    /**
+     * Assigns this player to the given team, keeping both sides of the
+     * bidirectional relationship in sync.
+     *
+     * <p>If the player was on a different team, they are removed from that
+     * team's roster first. Passing {@code null} is equivalent to
+     * {@link #removeFromTeam()}.
+     */
+    public void assignToTeam(Team team) {
+        if (this.team == team) {
+            // Already on this team — ensure the inverse collection is in sync
+            // (handles cases where the FK was set via the Lombok setter).
+            if (team != null && !team.getPlayers().contains(this)) {
+                team.getPlayers().add(this);
+            }
+            return;
+        }
+        if (this.team != null) {
+            this.team.getPlayers().remove(this);
+        }
+        this.team = team;
+        if (team != null && !team.getPlayers().contains(this)) {
+            team.getPlayers().add(this);
+        }
+    }
+
+    /**
+     * Removes this player from their current team, keeping both sides of the
+     * bidirectional relationship in sync. No-op if the player has no team.
+     */
+    public void removeFromTeam() {
+        if (this.team == null) {
+            return;
+        }
+        this.team.getPlayers().remove(this);
+        this.team = null;
+    }
 }
