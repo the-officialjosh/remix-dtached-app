@@ -89,7 +89,6 @@ function AppContent() {
     // Replace the initial history entry with state so back works
     window.history.replaceState({ tab: activeTab }, '', window.location.pathname + window.location.search);
     return () => window.removeEventListener('popstate', onPopState);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleCategory = (key: string) => {
