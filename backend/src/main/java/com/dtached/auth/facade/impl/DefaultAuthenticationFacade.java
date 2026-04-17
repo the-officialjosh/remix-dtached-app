@@ -356,6 +356,12 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                     reasonToMessageKey(AuthFailureReason.INVALID_PROVIDER_TOKEN));
         }
 
+        if (!payload.has("email_verified") || !payload.get("email_verified").asBoolean()) {
+            return new AuthResult.Failed(
+                    AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER,
+                    reasonToMessageKey(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER));
+        }
+
         if (!payload.has("email") || !payload.has("sub")) {
             return new AuthResult.Failed(
                     AuthFailureReason.INVALID_PROVIDER_TOKEN,
@@ -391,7 +397,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                     currentUser.getId(), googleSubject);
             String accessToken = jwtEncoder.issueAccessToken(currentUser);
             String refreshTokenStr = issueRefreshToken(currentUser);
-            java.time.Instant accessExpiry = java.time.Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
+            Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
             AuthResponse response = buildAuthResponse(currentUser, accessToken, refreshTokenStr);
             return new AuthResult.Authenticated(
                     currentUser.getId(), accessToken, refreshTokenStr, accessExpiry,
@@ -420,7 +426,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
 
         String accessToken = jwtEncoder.issueAccessToken(currentUser);
         String refreshTokenStr = issueRefreshToken(currentUser);
-        java.time.Instant accessExpiry = java.time.Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
+        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
         AuthResponse response = buildAuthResponse(currentUser, accessToken, refreshTokenStr);
         return new AuthResult.Authenticated(
                 currentUser.getId(), accessToken, refreshTokenStr, accessExpiry,

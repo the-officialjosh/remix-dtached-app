@@ -218,6 +218,71 @@ class LinkOAuthFacadeTest {
         verify(auditService, never()).logAction(any(), any(), eq("OAUTH_LINKED"), any(), any(), any());
     }
 
+    // ─── email_verified check ─────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Payload with email_verified=false → Failed(EMAIL_NOT_VERIFIED_BY_PROVIDER)")
+    void emailNotVerified_returnsEmailNotVerifiedFailure() {
+        ObjectNode payload = mapper.createObjectNode();
+        payload.put("email", "player@test.com");
+        payload.put("sub", "google-sub-unverified");
+        payload.put("email_verified", false);
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "unverified-tok")).thenReturn(payload);
+
+        AuthResult result = facade.linkOAuth(currentUser, "unverified-tok");
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER, failed.reason());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Payload missing email_verified field → Failed(EMAIL_NOT_VERIFIED_BY_PROVIDER)")
+    void missingEmailVerifiedField_returnsEmailNotVerifiedFailure() {
+        ObjectNode payload = mapper.createObjectNode();
+        payload.put("email", "player@test.com");
+        payload.put("sub", "google-sub-noverified");
+        // email_verified intentionally absent
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "noverified-tok")).thenReturn(payload);
+
+        AuthResult result = facade.linkOAuth(currentUser, "noverified-tok");
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER, failed.reason());
+    }
+
+    // ─── missing payload fields ───────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Payload missing email field → Failed(INVALID_PROVIDER_TOKEN)")
+    void missingEmailField_returnsInvalidProviderToken() {
+        ObjectNode payload = mapper.createObjectNode();
+        payload.put("sub", "google-sub-noemail");
+        payload.put("email_verified", true);
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "noemail-tok")).thenReturn(payload);
+
+        AuthResult result = facade.linkOAuth(currentUser, "noemail-tok");
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, failed.reason());
+    }
+
+    @Test
+    @DisplayName("Payload missing sub field → Failed(INVALID_PROVIDER_TOKEN)")
+    void missingSubField_returnsInvalidProviderToken() {
+        ObjectNode payload = mapper.createObjectNode();
+        payload.put("email", "player@test.com");
+        payload.put("email_verified", true);
+        // sub intentionally absent
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "nosub-tok")).thenReturn(payload);
+
+        AuthResult result = facade.linkOAuth(currentUser, "nosub-tok");
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, failed.reason());
+    }
+
     // ─── invalid token ────────────────────────────────────────────────────────
 
     @Test
