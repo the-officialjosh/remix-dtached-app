@@ -1,8 +1,10 @@
 package com.dtached.controller;
 
 import com.dtached.dto.AuditLogDTO;
+import com.dtached.dto.RestoreResponseDTO;
 import com.dtached.mapper.AuditLogMapper;
 import com.dtached.service.AuditService;
+import com.dtached.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -11,7 +13,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -21,6 +22,7 @@ public class AuditController {
 
     private final AuditService auditService;
     private final AuditLogMapper auditLogMapper;
+    private final UserService userService;
 
     @GetMapping("/audit-log")
     public ResponseEntity<Page<AuditLogDTO>> getAuditLog(
@@ -41,17 +43,23 @@ public class AuditController {
     }
 
     @PostMapping("/restore/{entityType}/{entityId}")
-    public ResponseEntity<Map<String, Object>> restore(
+    public ResponseEntity<RestoreResponseDTO> restore(
             @PathVariable String entityType,
             @PathVariable Long entityId,
             Authentication authentication
     ) {
-        // performedBy = extract userId from auth later; for now just log
-        boolean restored = auditService.restore(entityType, entityId, null);
+        Long performedBy = userService.findByEmail(authentication.getName()).getId();
+        boolean restored = auditService.restore(entityType, entityId, performedBy);
         if (restored) {
-            return ResponseEntity.ok(Map.of("success", true, "message", "Entity restored"));
+            return ResponseEntity.ok(RestoreResponseDTO.builder()
+                    .success(true)
+                    .message("Entity restored")
+                    .build());
         }
-        return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Entity not found or not deleted"));
+        return ResponseEntity.badRequest().body(RestoreResponseDTO.builder()
+                .success(false)
+                .message("Entity not found or not deleted")
+                .build());
     }
 
     @GetMapping("/audit-log/{entityType}/{entityId}")
