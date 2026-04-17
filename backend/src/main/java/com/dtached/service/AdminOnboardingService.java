@@ -76,7 +76,7 @@ public class AdminOnboardingService {
                 ProvisioningContext.fromOnboardingRequest(requestId, callingAdmin));
         ProvisionedTeam result = teamProvisioningFacade.provision(command);
 
-        Team team = teamService.findTeamById(result.teamId());
+        Team team = teamService.findById(result.teamId());
         teamOnboardingService.markRequestApproved(requestId, team);
 
         log.info("✅ ONBOARDING REQUEST APPROVED: id={} teamId={} teamName={}",

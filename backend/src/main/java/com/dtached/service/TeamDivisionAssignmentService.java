@@ -40,7 +40,7 @@ public class TeamDivisionAssignmentService {
      */
     @Transactional
     public TeamDivision createDivision(Long teamId, String name, String nameFr) {
-        Team team = teamService.findTeamById(teamId);
+        Team team = teamService.findById(teamId);
 
         TeamDivision div = TeamDivision.builder()
                 .team(team)

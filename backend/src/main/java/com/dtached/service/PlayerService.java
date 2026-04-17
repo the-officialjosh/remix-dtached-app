@@ -249,6 +249,12 @@ public class PlayerService {
         return playerRepository.countByIsVerifiedFalse();
     }
 
+    /** Count of players with a given status — used by dashboard aggregations. */
+    @Transactional(readOnly = true)
+    public long countByStatus(String status) {
+        return playerRepository.countByStatus(status);
+    }
+
     /**
      * Returns all player entities for staff/admin list views.
      * Callers map to their own DTO shape (e.g. StaffPlayerDTO via StaffMapper).

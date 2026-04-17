@@ -60,7 +60,7 @@ class CoachMembershipServiceTest {
         TeamDivision div = TeamDivision.builder().id(7L).team(team).name("Elite").build();
 
         when(userService.findById(3L)).thenReturn(user);
-        when(teamService.findTeamById(1L)).thenReturn(team);
+        when(teamService.findById(1L)).thenReturn(team);
         when(teamStaffRepository.findByUserIdAndTeamId(3L, 1L)).thenReturn(Optional.empty());
         when(teamStaffRepository.save(any(TeamStaff.class))).thenAnswer(i -> {
             TeamStaff s = i.getArgument(0); s.setId(42L); return s;
@@ -81,7 +81,7 @@ class CoachMembershipServiceTest {
         user.setAccountType(AccountType.PLAYER);
         Team team = buildTeam(1L);
         when(userService.findById(3L)).thenReturn(user);
-        when(teamService.findTeamById(1L)).thenReturn(team);
+        when(teamService.findById(1L)).thenReturn(team);
 
         assertThrows(IllegalStateException.class,
                 () -> service.joinTeamAsCoach(3L, 1L, TeamStaffRole.ASSISTANT_COACH, List.of()));
@@ -94,7 +94,7 @@ class CoachMembershipServiceTest {
         TeamStaff existing = TeamStaff.builder().id(99L).user(user).team(team).build();
 
         when(userService.findById(3L)).thenReturn(user);
-        when(teamService.findTeamById(1L)).thenReturn(team);
+        when(teamService.findById(1L)).thenReturn(team);
         when(teamStaffRepository.findByUserIdAndTeamId(3L, 1L)).thenReturn(Optional.of(existing));
 
         assertThrows(IllegalStateException.class,
