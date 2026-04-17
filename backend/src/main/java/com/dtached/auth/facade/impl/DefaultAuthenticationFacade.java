@@ -10,6 +10,7 @@ import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.AuthenticationFacade;
 import com.dtached.auth.facade.OAuthCredential;
 import com.dtached.auth.facade.PasswordCredential;
+import com.dtached.auth.facade.TotpLockedOutException;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.facade.WebAuthnCredential;
@@ -151,6 +152,15 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             return new AuthResult.Failed(
                     AuthFailureReason.ACCOUNT_LINK_REQUIRED,
                     reasonToMessageKey(AuthFailureReason.ACCOUNT_LINK_REQUIRED));
+        } catch (TotpLockedOutException e) {
+            // #357 — per-user TOTP failure threshold reached. Emit a distinct
+            // audit row and expose TOTP_LOCKED_OUT so the HTTP mapper can
+            // direct the client to re-login instead of re-presenting the
+            // code on the same pending-auth session.
+            auditAuthFailure(emailHintForLockout, AuthFailureReason.TOTP_LOCKED_OUT, "totp-locked-out");
+            return new AuthResult.Failed(
+                    AuthFailureReason.TOTP_LOCKED_OUT,
+                    reasonToMessageKey(AuthFailureReason.TOTP_LOCKED_OUT));
         } catch (BadCredentialsException e) {
             auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "bad-credentials");
             return new AuthResult.Failed(
@@ -189,6 +199,16 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         boolean requires2fa = facadeToken.isRequiresSecondFactor();
 
         if (requires2fa) {
+            // #357 — a successful first-factor (password) verification starts
+            // a NEW pending-auth session. Reset the per-user TOTP failure
+            // counter so any residue from a previously-locked-out attempt
+            // does not poison this fresh flow. This is the only safe reset
+            // point: resetting inside TotpValidator on success is too late
+            // (the validator short-circuits before verifying the code when
+            // already locked out), and resetting inside the refresh flow
+            // would give bypass opportunities.
+            resetTotpFailureCounter(user);
+
             String pendingToken = jwtEncoder.issuePendingAuthToken(user.getEmail());
             Instant expiry = Instant.now().plus(jwtEncoder.getPendingAuthTtl());
             return new AuthResult.TwoFactorRequired(
@@ -407,6 +427,28 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     // ───────────────────────── Helpers ─────────────────────────
 
     /**
+     * Reset the per-user TOTP failure counter (#357).
+     *
+     * <p>Called when a new pending-auth session starts so a previously
+     * locked-out state does not leak into a fresh attempt. Best-effort: a
+     * DB error here does not derail the login response (the user can still
+     * see the pending-auth token and retry TOTP — worst case they hit the
+     * old residue again and get redirected back to login, which is the
+     * expected lockout behaviour).
+     */
+    private void resetTotpFailureCounter(User user) {
+        if (user == null || user.getTotpFailureCount() == null || user.getTotpFailureCount() == 0) {
+            return;
+        }
+        try {
+            user.setTotpFailureCount(0);
+            userRepository.save(user);
+        } catch (Exception e) {
+            log.error("Failed to reset TOTP failure counter for user #{}", user.getId(), e);
+        }
+    }
+
+    /**
      * Initial-login variant — a brand new rotation chain. The builder default
      * on {@link RefreshToken#familyId} generates a fresh UUID.
      */
@@ -466,6 +508,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             case EMAIL_NOT_VERIFIED_BY_PROVIDER -> "auth.oauth.unverified";
             case AUTH_METHOD_UNAVAILABLE -> "auth.unavailable";
             case ACCOUNT_LINK_REQUIRED -> "auth.oauth.link-required";
+            case TOTP_LOCKED_OUT -> "auth.totp.locked-out";
             case MALFORMED_REQUEST -> "auth.malformed";
         };
     }

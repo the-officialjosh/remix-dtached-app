@@ -9,6 +9,7 @@ import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.OAuthCredential;
 import com.dtached.auth.facade.OAuthProvider;
 import com.dtached.auth.facade.PasswordCredential;
+import com.dtached.auth.facade.TotpLockedOutException;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.facade.WebAuthnCredential;
@@ -223,6 +224,92 @@ class DefaultAuthenticationFacadeTest {
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
+    }
+
+    /**
+     * #357 — TOTP failure threshold reached: the provider throws
+     * {@link TotpLockedOutException} (a subclass of BadCredentialsException),
+     * and the facade must catch the subclass ahead of the generic
+     * BadCredentialsException handler so the reason surfaces as
+     * {@code TOTP_LOCKED_OUT} rather than the default INVALID_CREDENTIALS.
+     */
+    @Test
+    @DisplayName("#357 — TotpLockedOutException maps to Failed(TOTP_LOCKED_OUT)")
+    void totpLockedOutMapsToFailed() {
+        when(authenticationManager.authenticate(any(TotpAuthenticationToken.class)))
+                .thenThrow(new TotpLockedOutException("threshold reached"));
+
+        AuthResult result = facade.authenticate(
+                new TotpStepUpCredential("pending-tok", "000000", AuthContext.empty()));
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.TOTP_LOCKED_OUT, failed.reason());
+        assertEquals("auth.totp.locked-out", failed.userMessageKey());
+        verify(auditService).logAction(
+                eq("USER"), any(), eq("AUTH_FAILED"), any(), any(),
+                contains("TOTP_LOCKED_OUT"));
+    }
+
+    /**
+     * #357 — a fresh password success that transitions into the 2FA step-up
+     * path MUST reset the user's totp_failure_count. This is the only safe
+     * reset point: inside TotpValidator the short-circuit fires before any
+     * success path can run. Without this reset a previously-locked-out user
+     * would be unable to complete a subsequent legitimate login.
+     */
+    @Test
+    @DisplayName("#357 — password success with requires2fa resets totpFailureCount before issuing pending token")
+    void passwordStepUpResetsTotpFailureCounter() {
+        user.setTotpFailureCount(5);
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(), AuthContext.empty(), AuthMethod.PASSWORD, true);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        AuthResult result = facade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        assertInstanceOf(AuthResult.TwoFactorRequired.class, result);
+        assertEquals(0, user.getTotpFailureCount());
+        verify(userRepository).save(user);
+    }
+
+    /**
+     * #357 — a password-only (no 2FA) success does NOT touch the counter —
+     * there is no step-up session starting, so the counter should be left
+     * in place for the 2FA-enabled branch of any OTHER user. Also makes
+     * sure we don't accidentally save the user on every password login.
+     */
+    @Test
+    @DisplayName("#357 — password success without requires2fa does not save user or reset counter")
+    void passwordSuccessNoStepUpDoesNotResetTotpFailureCounter() {
+        user.setTotpFailureCount(3);
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")),
+                AuthContext.empty(), AuthMethod.PASSWORD, false);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        assertEquals(3, user.getTotpFailureCount());
+        verify(userRepository, never()).save(user);
+    }
+
+    /**
+     * #357 — avoid the unnecessary DB round-trip when the counter is already
+     * zero at the start of a step-up flow (common case for all first-time
+     * 2FA users).
+     */
+    @Test
+    @DisplayName("#357 — step-up with zero totpFailureCount does not trigger a save")
+    void passwordStepUpWithZeroCounterSkipsSave() {
+        user.setTotpFailureCount(0);
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(), AuthContext.empty(), AuthMethod.PASSWORD, true);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        verify(userRepository, never()).save(user);
     }
 
     // ───────────────────────── WebAuthn branch ─────────────────────────

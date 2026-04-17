@@ -87,6 +87,8 @@ public class AuthResultHttpMapper {
             case ACCOUNT_LINK_REQUIRED ->
                     "This email is already registered with a password. Sign in with your "
                             + "password and link Google from account settings.";
+            case TOTP_LOCKED_OUT ->
+                    "Too many invalid 2FA codes. Please sign in again from the beginning.";
             case MALFORMED_REQUEST -> "Invalid request";
         };
     }
