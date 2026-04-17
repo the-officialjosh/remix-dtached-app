@@ -167,9 +167,10 @@ class AuthServiceTest {
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("current", "hashed-password")).thenReturn(true);
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+        // PasswordValidator.requireStrong is the single policy owner — it throws
+        // IllegalArgumentException, which GlobalExceptionHandler maps to HTTP 400.
+        assertThrows(IllegalArgumentException.class,
                 () -> authService.changePassword("player@test.com", "current", "short"));
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
     }
 
     // ─── Role Selection ───
@@ -396,6 +397,46 @@ class AuthServiceTest {
 
         assertThrows(EmailAlreadyVerifiedException.class,
                 () -> authService.resendConfirmation("player@test.com"));
+    }
+
+    /**
+     * Happy-path: an unverified user gets a freshly-minted confirmation token,
+     * the user is re-saved with the new token + expiry, and the email service
+     * is invoked. resendConfirmation sends the email directly rather than
+     * publishing a domain event (unlike requestPasswordReset / confirmEmail),
+     * so we assert on emailService + userRepository interactions, not on
+     * ApplicationEventPublisher.
+     */
+    @Test
+    void resendConfirmation_shouldIssueNewTokenAndSendEmail() {
+        testUser.setEmailConfirmed(false);
+        testUser.setConfirmationToken(null);
+        testUser.setConfirmationExpiresAt(null);
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthResponse response = authService.resendConfirmation("player@test.com");
+
+        assertNotNull(response);
+        assertEquals("player@test.com", response.getEmail());
+        // No JWT is issued on resend — buildResponse is called with token = null.
+        assertNull(response.getToken());
+
+        // A fresh confirmation token + 24h expiry were written onto the user.
+        assertNotNull(testUser.getConfirmationToken());
+        assertNotNull(testUser.getConfirmationExpiresAt());
+        assertTrue(testUser.getConfirmationExpiresAt().isAfter(LocalDateTime.now().plusHours(23)));
+
+        // Persisted user carries the new token, and the email service is called
+        // with the same token value (capture proves they match).
+        ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+        verify(userRepository).save(testUser);
+        verify(emailService).sendConfirmationEmail(eq("player@test.com"), eq("Test"), tokenCaptor.capture());
+        assertEquals(testUser.getConfirmationToken(), tokenCaptor.getValue());
+
+        // resendConfirmation does not publish a domain event for this path.
+        verifyNoInteractions(eventPublisher);
     }
 
     // ─── getActiveSessions() ───

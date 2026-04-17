@@ -111,9 +111,8 @@ public class AuthService {
                     "Password reset not required for this account");
         }
 
-        if (newPassword == null || newPassword.length() < 6) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be at least 6 characters");
-        }
+        // PasswordValidator.requireStrong is the single source of truth for
+        // password-length and complexity policy; don't duplicate it here.
         com.dtached.util.PasswordValidator.requireStrong(newPassword);
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
@@ -142,9 +141,8 @@ public class AuthService {
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new BadCredentialsException("Current password is incorrect");
         }
-        if (newPassword == null || newPassword.length() < 6) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters");
-        }
+        // PasswordValidator.requireStrong is the single source of truth for
+        // password-length and complexity policy; don't duplicate it here.
         com.dtached.util.PasswordValidator.requireStrong(newPassword);
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
