@@ -209,6 +209,18 @@ public class AdminEmailService {
                 PageRequest.of(page, size));
     }
 
+    // ─── Admin identity resolution ───
+
+    /**
+     * Resolves the authenticated admin's user ID from their email address.
+     * Used by the controller to pass the admin ID into bulk/custom/individual email operations.
+     */
+    public Long resolveAdminId(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Admin user not found"));
+        return user.getId();
+    }
+
     // ─── Private: resolve recipients by type ───
 
     private List<Map<String, Object>> resolveRecipients(String type) {

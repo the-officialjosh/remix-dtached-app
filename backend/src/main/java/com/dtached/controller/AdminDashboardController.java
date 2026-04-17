@@ -2,7 +2,6 @@ package com.dtached.controller;
 
 import com.dtached.dto.ActivityFeedItemDTO;
 import com.dtached.dto.DashboardStatsDTO;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.AdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +17,6 @@ import java.util.List;
 public class AdminDashboardController {
 
     private final AdminService adminService;
-    private final UserRepository userRepository;
 
     @GetMapping("/dashboard")
     public ResponseEntity<DashboardStatsDTO> getDashboard() {
@@ -27,15 +25,6 @@ public class AdminDashboardController {
 
     @GetMapping("/recent-activity")
     public ResponseEntity<List<ActivityFeedItemDTO>> getRecentActivity() {
-        var recentUsers = userRepository.findTop10ByOrderByCreatedAtDesc();
-        var feed = recentUsers.stream().map(u -> ActivityFeedItemDTO.builder()
-                .type("registration")
-                .name(((u.getFirstName() != null ? u.getFirstName() : "") + " " + (u.getLastName() != null ? u.getLastName() : "")).trim())
-                .email(u.getEmail())
-                .role(u.getRole() != null ? u.getRole().name() : "UNSET")
-                .createdAt(u.getCreatedAt())
-                .build()
-        ).toList();
-        return ResponseEntity.ok(feed);
+        return ResponseEntity.ok(adminService.getRecentActivity());
     }
 }

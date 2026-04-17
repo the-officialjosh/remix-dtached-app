@@ -3,8 +3,7 @@ package com.dtached.controller;
 import com.dtached.dto.AdminPlayerUpsertRequest;
 import com.dtached.dto.PlayerDTO;
 import com.dtached.mapper.PlayerMapper;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.PricingTierRepository;
+import com.dtached.model.PricingTier;
 import com.dtached.service.AdminService;
 import com.dtached.service.AuditService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,8 +14,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -25,18 +28,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Status-code regression tests for AdminPlayerController — pinning the 201/204
- * codes introduced in PR #457.
+ * codes introduced in PR #457. Updated to reflect service-layer delegation (Wave 3A-1).
  */
 @ExtendWith(MockitoExtension.class)
 class AdminPlayerControllerTest {
 
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final UsernamePasswordAuthenticationToken ADMIN_AUTH =
+            new UsernamePasswordAuthenticationToken("admin@test.com", null, List.of());
 
     @Mock private AdminService adminService;
     @Mock private AuditService auditService;
-    @Mock private PlayerRepository playerRepository;
-    @Mock private PricingTierRepository pricingTierRepository;
     @Mock private PlayerMapper playerMapper;
     @InjectMocks private AdminPlayerController controller;
 
@@ -75,5 +78,56 @@ class AdminPlayerControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(adminService).deletePlayer(5L);
+    }
+
+    // ── POST /api/admin/players/{id}/verify → 200 ──
+
+    @Test
+    void graceVerifyPlayer_shouldReturn200() throws Exception {
+        doNothing().when(adminService).graceVerifyPlayer(3L);
+
+        mockMvc.perform(post("/api/admin/players/3/verify"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Player verified (grace)"));
+    }
+
+    // ── PUT /api/admin/pricing-tiers/{id} → 200 ──
+
+    @Test
+    void updatePricingTier_shouldReturn200() throws Exception {
+        PricingTier tier = PricingTier.builder().id(1L).name("Standard").priceCents(5000).build();
+        when(adminService.updatePricingTier(eq(1L), any())).thenReturn(tier);
+
+        mockMvc.perform(put("/api/admin/pricing-tiers/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"priceCents\":5000}"))
+                .andExpect(status().isOk());
+
+        verify(adminService).updatePricingTier(eq(1L), any());
+    }
+
+    // ── PUT /api/admin/{playerId}/waiver-status → 200 ──
+
+    @Test
+    void overrideWaiverStatus_shouldReturn200() throws Exception {
+        doNothing().when(adminService).overrideWaiverStatus(eq(2L), eq("SIGNED"), any());
+
+        mockMvc.perform(put("/api/admin/2/waiver-status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"SIGNED\"}")
+                        .principal(ADMIN_AUTH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Waiver status updated to SIGNED"));
+    }
+
+    // ── PUT /api/admin/{playerId}/verify → 200 ──
+
+    @Test
+    void forceVerifyPlayer_shouldReturn200() throws Exception {
+        doNothing().when(adminService).forceVerifyPlayer(eq(4L), any());
+
+        mockMvc.perform(put("/api/admin/4/verify").principal(ADMIN_AUTH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Player verified"));
     }
 }

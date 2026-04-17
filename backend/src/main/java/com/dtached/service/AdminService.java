@@ -6,13 +6,16 @@ import com.dtached.mapper.PlayerMapper;
 import com.dtached.mapper.TeamMapper;
 import com.dtached.model.Game;
 import com.dtached.model.Player;
+import com.dtached.model.PricingTier;
 import com.dtached.model.Team;
+import com.dtached.model.TeamStaff;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
 import com.dtached.util.TagGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +36,7 @@ public class AdminService {
     private final TeamStaffRepository teamStaffRepository;
     private final CoachApplicationRepository coachApplicationRepository;
     private final EventRepository eventRepository;
+    private final PricingTierRepository pricingTierRepository;
     private final GameMapper gameMapper;
     private final TeamMapper teamMapper;
     private final PlayerMapper playerMapper;
@@ -354,5 +358,194 @@ public class AdminService {
         auditService.logAction("USERS", userId, "PASSWORD_RESET", null, null,
                 "Admin reset password for: " + user.getEmail());
         log.info("🔑 ADMIN RESET PASSWORD: {} (id={})", user.getEmail(), userId);
+    }
+
+    // ─── Recent Activity (AdminDashboard) ───
+
+    /**
+     * Returns the 10 most recently registered users as an activity feed.
+     */
+    public List<ActivityFeedItemDTO> getRecentActivity() {
+        return userRepository.findTop10ByOrderByCreatedAtDesc().stream()
+                .map(u -> ActivityFeedItemDTO.builder()
+                        .type("registration")
+                        .name(((u.getFirstName() != null ? u.getFirstName() : "") + " "
+                                + (u.getLastName() != null ? u.getLastName() : "")).trim())
+                        .email(u.getEmail())
+                        .role(u.getRole() != null ? u.getRole().name() : "UNSET")
+                        .createdAt(u.getCreatedAt())
+                        .build())
+                .toList();
+    }
+
+    // ─── User mutations (AdminUserController) ───
+
+    /**
+     * List users with optional role + search filter.
+     */
+    public List<AdminUserDTO> searchUsers(String role, String search) {
+        String roleStr = (role != null && !role.isBlank()) ? role : null;
+        String searchTerm = (search != null && !search.isBlank()) ? search : null;
+        return userRepository.searchUsers(roleStr, searchTerm).stream()
+                .map(AdminUserDTO::from).toList();
+    }
+
+    /**
+     * Update basic user name fields.
+     */
+    @Transactional
+    public AdminUserDetailDTO updateUser(Long userId, Map<String, String> fields) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (fields.containsKey("firstName")
+                && fields.get("firstName") != null
+                && !fields.get("firstName").isBlank()) {
+            user.setFirstName(fields.get("firstName").trim());
+        }
+        if (fields.containsKey("lastName")
+                && fields.get("lastName") != null
+                && !fields.get("lastName").isBlank()) {
+            user.setLastName(fields.get("lastName").trim());
+        }
+        userRepository.save(user);
+        return getUserDetail(userId);
+    }
+
+    /**
+     * Activate a user account.
+     */
+    @Transactional
+    public void activateUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setIsActive(true);
+        userRepository.save(user);
+    }
+
+    /**
+     * Deactivate a user account.
+     */
+    @Transactional
+    public void deactivateUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setIsActive(false);
+        userRepository.save(user);
+    }
+
+    /**
+     * Issue an impersonation token for the given user.
+     * Returns the target User entity for the controller to build the JWT.
+     */
+    public User findUserForImpersonation(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    // ─── Player mutations (AdminPlayerController) ───
+
+    /**
+     * List players with optional status and position filters.
+     */
+    public List<Player> getPlayers(String status, String position) {
+        if (status != null && position != null) {
+            return playerRepository.findByStatusAndPosition(status, position);
+        } else if (status != null) {
+            return playerRepository.findByStatus(status);
+        } else {
+            return playerRepository.findAll();
+        }
+    }
+
+    /**
+     * Mark a player as grace-verified.
+     */
+    @Transactional
+    public void graceVerifyPlayer(Long playerId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setIsVerified(true);
+        playerRepository.save(player);
+    }
+
+    /**
+     * Override a player's waiver status.
+     */
+    @Transactional
+    public void overrideWaiverStatus(Long playerId, String newStatus, String adminEmail) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setWaiverStatus(newStatus);
+        if ("SIGNED".equals(newStatus)) {
+            player.setWaiverSignedAt(java.time.LocalDateTime.now());
+        }
+        playerRepository.save(player);
+        auditService.logAction("PLAYERS", playerId, "WAIVER_OVERRIDE", null, null,
+                "Admin " + adminEmail + " set waiver status to " + newStatus);
+    }
+
+    /**
+     * Force-verify a player's identity.
+     */
+    @Transactional
+    public void forceVerifyPlayer(Long playerId, String adminEmail) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setIsVerified(true);
+        playerRepository.save(player);
+        auditService.logAction("PLAYERS", playerId, "FORCE_VERIFY", null, null,
+                "Admin " + adminEmail + " force-verified player "
+                        + player.getFirstName() + " " + player.getLastName());
+    }
+
+    // ─── Pricing tier mutations (AdminPlayerController) ───
+
+    /**
+     * Update pricing tier fields.
+     */
+    @CacheEvict(value = "paymentTiers", allEntries = true)
+    @Transactional
+    public PricingTier updatePricingTier(Long tierId, Map<String, Object> fields) {
+        PricingTier tier = pricingTierRepository.findById(tierId)
+                .orElseThrow(() -> new RuntimeException("Pricing tier not found"));
+        if (fields.containsKey("priceCents")) {
+            tier.setPriceCents(((Number) fields.get("priceCents")).intValue());
+        }
+        if (fields.containsKey("description")) {
+            tier.setDescription((String) fields.get("description"));
+        }
+        if (fields.containsKey("isActive")) {
+            tier.setIsActive((Boolean) fields.get("isActive"));
+        }
+        return pricingTierRepository.save(tier);
+    }
+
+    // ─── Team staff mutations (AdminTeamController) ───
+
+    /**
+     * Remove a staff member from a team, guarding that the staff member belongs to
+     * the specified team.
+     *
+     * @return null if staff belongs to the team and was deleted; throws otherwise
+     * @throws IllegalArgumentException if the staff record doesn't belong to teamId
+     */
+    @Transactional
+    public void removeTeamStaff(Long teamId, Long staffId) {
+        TeamStaff target = teamStaffRepository.findById(staffId)
+                .orElseThrow(() -> new RuntimeException("Staff not found"));
+        if (!target.getTeam().getId().equals(teamId)) {
+            throw new IllegalArgumentException("Staff not on this team");
+        }
+        teamStaffRepository.delete(target);
+    }
+
+    /**
+     * Resolve the calling admin User entity for provisioning context attribution.
+     * Returns null when the principal cannot be resolved (controller @PreAuthorize
+     * already guarantees an admin is authenticated).
+     */
+    public User resolveCallingAdmin(String email) {
+        if (email == null) return null;
+        return userRepository.findByEmail(email).orElse(null);
     }
 }

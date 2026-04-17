@@ -5,23 +5,16 @@ import com.dtached.dto.RosterMovementDTO;
 import com.dtached.dto.TeamRequestDTO;
 import com.dtached.dto.request.SupportReplyRequest;
 import com.dtached.dto.request.UpdateSettingsRequest;
-import com.dtached.model.PlatformSetting;
-import com.dtached.repository.PlatformSettingRepository;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.RosterMovementRepository;
-import com.dtached.repository.TeamRequestRepository;
+import com.dtached.service.AdminOperationsService;
 import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
 import com.dtached.service.MatchingService;
-import com.dtached.service.TransferService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -31,12 +24,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AdminOperationsController {
 
-    private final TeamRequestRepository teamRequestRepository;
-    private final PlayerRepository playerRepository;
+    private final AdminOperationsService adminOperationsService;
     private final MatchingService matchingService;
-    private final TransferService transferService;
-    private final PlatformSettingRepository platformSettingRepository;
-    private final RosterMovementRepository rosterMovementRepository;
     private final EmailService emailService;
     private final AuditService auditService;
 
@@ -59,39 +48,18 @@ public class AdminOperationsController {
 
     @GetMapping("/requests")
     public ResponseEntity<List<TeamRequestDTO>> getPendingRequests() {
-        return ResponseEntity.ok(teamRequestRepository.findByStatus("PENDING")
-                .stream().map(TeamRequestDTO::from).toList());
+        return ResponseEntity.ok(adminOperationsService.getPendingRequests());
     }
 
     @PutMapping("/requests/{id}/approve")
     public ResponseEntity<?> approveRequest(@PathVariable Long id) {
-        var request = teamRequestRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Request not found"));
-
-        if ("TRANSFER".equals(request.getRequestType())) {
-            transferService.approveTransfer(id);
-        } else {
-            var player = request.getPlayer();
-            player.setTeam(request.getTeam());
-            player.setStatus("ON_TEAM");
-            playerRepository.save(player);
-            request.setStatus("APPROVED");
-            teamRequestRepository.save(request);
-        }
+        adminOperationsService.approveRequest(id);
         return ResponseEntity.ok(Map.of("message", "Request approved"));
     }
 
     @PutMapping("/requests/{id}/reject")
     public ResponseEntity<?> rejectRequest(@PathVariable Long id) {
-        var request = teamRequestRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Request not found"));
-
-        if ("TRANSFER".equals(request.getRequestType())) {
-            transferService.rejectTransfer(id);
-        } else {
-            request.setStatus("REJECTED");
-            teamRequestRepository.save(request);
-        }
+        adminOperationsService.rejectRequest(id);
         return ResponseEntity.ok(Map.of("message", "Request rejected"));
     }
 
@@ -119,24 +87,13 @@ public class AdminOperationsController {
 
     @GetMapping("/settings")
     public ResponseEntity<?> getSettings() {
-        var settings = platformSettingRepository.findAll();
-        var map = new LinkedHashMap<String, String>();
-        for (var s : settings) map.put(s.getSettingKey(), s.getSettingValue());
-        return ResponseEntity.ok(map);
+        return ResponseEntity.ok(adminOperationsService.getAllSettings());
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = "featureFlags", allEntries = true)
     @PutMapping("/settings")
     public ResponseEntity<?> updateSettings(@Valid @RequestBody UpdateSettingsRequest request) {
-        Map<String, String> updates = request.getSettings();
-        for (var entry : updates.entrySet()) {
-            var setting = platformSettingRepository.findById(entry.getKey())
-                    .orElse(PlatformSetting.builder()
-                            .settingKey(entry.getKey()).build());
-            setting.setSettingValue(entry.getValue());
-            setting.setUpdatedAt(LocalDateTime.now());
-            platformSettingRepository.save(setting);
-        }
+        adminOperationsService.updateSettings(request.getSettings());
         return ResponseEntity.ok(Map.of("message", "Settings updated"));
     }
 
@@ -144,7 +101,6 @@ public class AdminOperationsController {
 
     @GetMapping("/roster-movements")
     public ResponseEntity<List<RosterMovementDTO>> getRosterMovements() {
-        return ResponseEntity.ok(rosterMovementRepository.findAllByOrderByCreatedAtDesc()
-                .stream().map(RosterMovementDTO::from).toList());
+        return ResponseEntity.ok(adminOperationsService.getRosterMovements());
     }
 }

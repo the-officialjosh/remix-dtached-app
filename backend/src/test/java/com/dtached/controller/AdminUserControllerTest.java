@@ -1,9 +1,9 @@
 package com.dtached.controller;
 
 import com.dtached.dto.AdminUserDetailDTO;
+import com.dtached.dto.AdminUserDTO;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserRepository;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.service.AdminService;
 import com.dtached.service.AuditService;
@@ -20,7 +20,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -34,7 +33,6 @@ class AdminUserControllerTest {
             new UsernamePasswordAuthenticationToken("admin@test.com", null, List.of());
 
     @Mock private AdminService adminService;
-    @Mock private UserRepository userRepository;
     @Mock private DtachedJwtEncoder jwtEncoder;
     @Mock private AuditService auditService;
     @InjectMocks private AdminUserController controller;
@@ -60,20 +58,18 @@ class AdminUserControllerTest {
 
     @Test
     void activateUser_shouldReturn200() throws Exception {
-        User user = User.builder().id(1L).isActive(false).build();
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        doNothing().when(adminService).activateUser(1L);
 
         mockMvc.perform(put("/api/admin/users/1/activate"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("User activated"));
 
-        verify(userRepository).save(user);
+        verify(adminService).activateUser(1L);
     }
 
     @Test
     void deactivateUser_shouldReturn200() throws Exception {
-        User user = User.builder().id(1L).isActive(true).build();
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        doNothing().when(adminService).deactivateUser(1L);
 
         mockMvc.perform(put("/api/admin/users/1/deactivate"))
                 .andExpect(status().isOk())
@@ -141,7 +137,7 @@ class AdminUserControllerTest {
         User target = User.builder().id(5L).email("player@test.com")
                 .role(UserRole.PLAYER).firstName("Jane").lastName("Doe")
                 .tokenVersion(0).build();
-        when(userRepository.findById(5L)).thenReturn(Optional.of(target));
+        when(adminService.findUserForImpersonation(5L)).thenReturn(target);
         when(jwtEncoder.issueImpersonationToken(target, "admin@test.com"))
                 .thenReturn("impersonation-jwt");
 
@@ -158,7 +154,7 @@ class AdminUserControllerTest {
     void impersonateUser_shouldRejectAdminTarget() throws Exception {
         User target = User.builder().id(5L).email("other-admin@test.com")
                 .role(UserRole.ADMIN).build();
-        when(userRepository.findById(5L)).thenReturn(Optional.of(target));
+        when(adminService.findUserForImpersonation(5L)).thenReturn(target);
 
         mockMvc.perform(post("/api/admin/users/5/impersonate").principal(ADMIN_AUTH))
                 .andExpect(status().isBadRequest())

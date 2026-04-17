@@ -1,7 +1,5 @@
 package com.dtached.controller;
 
-import com.dtached.model.User;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.AdminEmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +17,6 @@ import java.util.Map;
 public class AdminEmailController {
 
     private final AdminEmailService adminEmailService;
-    private final UserRepository userRepository;
 
     @GetMapping("/preview/{type}")
     public ResponseEntity<Map<String, Object>> previewBulkEmail(@PathVariable String type) {
@@ -31,7 +28,7 @@ public class AdminEmailController {
             @RequestBody Map<String, String> body,
             Authentication auth
     ) {
-        Long adminUserId = resolveAdminId(auth);
+        Long adminUserId = adminEmailService.resolveAdminId(auth.getName());
         String type = body.get("type");
         return ResponseEntity.ok(adminEmailService.sendBulkEmail(type, adminUserId));
     }
@@ -42,7 +39,7 @@ public class AdminEmailController {
             @RequestBody Map<String, Object> body,
             Authentication auth
     ) {
-        Long adminUserId = resolveAdminId(auth);
+        Long adminUserId = adminEmailService.resolveAdminId(auth.getName());
         String subject = (String) body.get("subject");
         String emailBody = (String) body.get("body");
         String recipientGroup = (String) body.get("recipientGroup");
@@ -67,7 +64,7 @@ public class AdminEmailController {
             @RequestBody Map<String, Object> body,
             Authentication auth
     ) {
-        Long adminUserId = resolveAdminId(auth);
+        Long adminUserId = adminEmailService.resolveAdminId(auth.getName());
 
         Object rawUserId = body.get("userId");
         Long userId = rawUserId instanceof Number n ? n.longValue() : Long.parseLong(rawUserId.toString());
@@ -84,11 +81,5 @@ public class AdminEmailController {
             @RequestParam(defaultValue = "20") int size
     ) {
         return ResponseEntity.ok(adminEmailService.getEmailHistory(page, size));
-    }
-
-    private Long resolveAdminId(Authentication auth) {
-        User user = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("Admin user not found"));
-        return user.getId();
     }
 }
