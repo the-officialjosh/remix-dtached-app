@@ -3,6 +3,7 @@ package com.dtached.service;
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
 import com.dtached.events.EmailVerified;
+import com.dtached.events.PasswordChangeSource;
 import com.dtached.events.PasswordChanged;
 import com.dtached.events.PasswordResetRequested;
 import com.dtached.exception.EmailAlreadyVerifiedException;
@@ -149,7 +150,7 @@ class AuthServiceTest {
         PasswordChanged event = captor.getValue();
         assertEquals(1L, event.userId());
         assertEquals("player@test.com", event.email());
-        assertEquals("change-password", event.source());
+        assertEquals(PasswordChangeSource.CHANGE_PASSWORD, event.source());
     }
 
     @Test
@@ -166,8 +167,9 @@ class AuthServiceTest {
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("current", "hashed-password")).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class,
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> authService.changePassword("player@test.com", "current", "short"));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
     }
 
     // ─── Role Selection ───
@@ -245,7 +247,7 @@ class AuthServiceTest {
         verify(eventPublisher).publishEvent(captor.capture());
         PasswordChanged event = captor.getValue();
         assertEquals(1L, event.userId());
-        assertEquals("force-reset", event.source());
+        assertEquals(PasswordChangeSource.FORCE_RESET, event.source());
     }
 
     @Test
@@ -280,7 +282,7 @@ class AuthServiceTest {
         verify(eventPublisher).publishEvent(captor.capture());
         PasswordChanged event = captor.getValue();
         assertEquals(1L, event.userId());
-        assertEquals("self-reset", event.source());
+        assertEquals(PasswordChangeSource.SELF_RESET, event.source());
     }
 
     /**

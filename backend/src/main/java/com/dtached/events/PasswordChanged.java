@@ -23,8 +23,7 @@ import java.util.UUID;
  * @param userId     id of the user whose password changed
  * @param email      login email address (notification recipient)
  * @param firstName  given name (used in email greeting)
- * @param source     originating flow: {@code "self-reset"}, {@code "force-reset"},
- *                   or {@code "change-password"}
+ * @param source     originating flow — see {@link PasswordChangeSource}
  */
 public record PasswordChanged(
         UUID eventId,
@@ -33,7 +32,7 @@ public record PasswordChanged(
         Long userId,
         String email,
         String firstName,
-        String source
+        PasswordChangeSource source
 ) implements DomainEvent {
 
     public PasswordChanged {
@@ -45,7 +44,7 @@ public record PasswordChanged(
     }
 
     /** Stamp {@link #eventId}, {@link #occurredAt}, and {@link #version}. */
-    public static PasswordChanged of(Long userId, String email, String firstName, String source) {
+    public static PasswordChanged of(Long userId, String email, String firstName, PasswordChangeSource source) {
         return new PasswordChanged(
                 UUID.randomUUID(), Instant.now(), 1,
                 userId, email, firstName, source);

@@ -1,5 +1,6 @@
 package com.dtached.events.listener;
 
+import com.dtached.events.PasswordChangeSource;
 import com.dtached.events.PasswordChanged;
 import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
@@ -21,7 +22,7 @@ class PasswordChangedEmailListenerTest {
 
     @Test
     void on_shouldDelegateToEmailService() {
-        PasswordChanged event = PasswordChanged.of(5L, "user@test.com", "Carol", "change-password");
+        PasswordChanged event = PasswordChanged.of(5L, "user@test.com", "Carol", PasswordChangeSource.CHANGE_PASSWORD);
 
         listener.on(event);
 
@@ -31,7 +32,7 @@ class PasswordChangedEmailListenerTest {
 
     @Test
     void recordEmailFailure_shouldWriteAuditRowOnError() throws Exception {
-        PasswordChanged event = PasswordChanged.of(5L, "user@test.com", "Carol", "change-password");
+        PasswordChanged event = PasswordChanged.of(5L, "user@test.com", "Carol", PasswordChangeSource.CHANGE_PASSWORD);
         RuntimeException cause = new RuntimeException("SMTP down");
 
         java.lang.reflect.Method fallback = PasswordChangedEmailListener.class

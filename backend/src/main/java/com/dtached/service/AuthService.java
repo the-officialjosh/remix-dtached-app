@@ -3,6 +3,7 @@ package com.dtached.service;
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
 import com.dtached.events.EmailVerified;
+import com.dtached.events.PasswordChangeSource;
 import com.dtached.events.PasswordChanged;
 import com.dtached.events.PasswordResetRequested;
 import com.dtached.exception.EmailAlreadyVerifiedException;
@@ -111,7 +112,7 @@ public class AuthService {
         }
 
         if (newPassword == null || newPassword.length() < 6) {
-            throw new IllegalArgumentException("Password must be at least 6 characters");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be at least 6 characters");
         }
         com.dtached.util.PasswordValidator.requireStrong(newPassword);
 
@@ -123,7 +124,7 @@ public class AuthService {
         log.info("FORCE PASSWORD RESET completed for userId={}", user.getId());
 
         eventPublisher.publishEvent(
-                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), "force-reset"));
+                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), PasswordChangeSource.FORCE_RESET));
 
         String token = jwtEncoder.issueAccessToken(user);
 
@@ -136,13 +137,13 @@ public class AuthService {
                 .orElseThrow(() -> new UserNotFoundException("User not found: " + email));
 
         if (currentPassword == null || currentPassword.isBlank()) {
-            throw new IllegalArgumentException("Current password is required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is required");
         }
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new BadCredentialsException("Current password is incorrect");
         }
         if (newPassword == null || newPassword.length() < 6) {
-            throw new IllegalArgumentException("New password must be at least 6 characters");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters");
         }
         com.dtached.util.PasswordValidator.requireStrong(newPassword);
 
@@ -151,7 +152,7 @@ public class AuthService {
         userRepository.save(user);
 
         eventPublisher.publishEvent(
-                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), "change-password"));
+                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), PasswordChangeSource.CHANGE_PASSWORD));
 
         String token = jwtEncoder.issueAccessToken(user);
 
@@ -193,7 +194,7 @@ public class AuthService {
         try {
             role = UserRole.valueOf(roleStr.toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid role: " + roleStr);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid role: " + roleStr);
         }
 
         if (role == UserRole.ADMIN || role == UserRole.STAFF
@@ -284,7 +285,7 @@ public class AuthService {
         userRepository.save(user);
 
         eventPublisher.publishEvent(
-                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), "self-reset"));
+                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), PasswordChangeSource.SELF_RESET));
     }
 
     /**

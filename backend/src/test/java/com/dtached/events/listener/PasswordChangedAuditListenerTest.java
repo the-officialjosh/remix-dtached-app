@@ -1,5 +1,6 @@
 package com.dtached.events.listener;
 
+import com.dtached.events.PasswordChangeSource;
 import com.dtached.events.PasswordChanged;
 import com.dtached.service.AuditService;
 import org.junit.jupiter.api.Test;
@@ -19,31 +20,31 @@ class PasswordChangedAuditListenerTest {
 
     @Test
     void on_shouldWriteAuditRowWithSource() {
-        PasswordChanged event = PasswordChanged.of(7L, "user@test.com", "Bob", "self-reset");
+        PasswordChanged event = PasswordChanged.of(7L, "user@test.com", "Bob", PasswordChangeSource.SELF_RESET);
 
         listener.on(event);
 
         verify(auditService).logAction(eq("USERS"), eq(7L), eq("PASSWORD_CHANGED"),
-                eq(7L), isNull(), contains("self-reset"));
+                eq(7L), isNull(), contains("SELF_RESET"));
     }
 
     @Test
     void on_shouldWriteAuditRowForForceReset() {
-        PasswordChanged event = PasswordChanged.of(7L, "user@test.com", "Bob", "force-reset");
+        PasswordChanged event = PasswordChanged.of(7L, "user@test.com", "Bob", PasswordChangeSource.FORCE_RESET);
 
         listener.on(event);
 
         verify(auditService).logAction(eq("USERS"), eq(7L), eq("PASSWORD_CHANGED"),
-                eq(7L), isNull(), contains("force-reset"));
+                eq(7L), isNull(), contains("FORCE_RESET"));
     }
 
     @Test
     void on_shouldWriteAuditRowForChangePassword() {
-        PasswordChanged event = PasswordChanged.of(7L, "user@test.com", "Bob", "change-password");
+        PasswordChanged event = PasswordChanged.of(7L, "user@test.com", "Bob", PasswordChangeSource.CHANGE_PASSWORD);
 
         listener.on(event);
 
         verify(auditService).logAction(eq("USERS"), eq(7L), eq("PASSWORD_CHANGED"),
-                eq(7L), isNull(), contains("change-password"));
+                eq(7L), isNull(), contains("CHANGE_PASSWORD"));
     }
 }

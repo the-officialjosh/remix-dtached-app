@@ -1,5 +1,6 @@
 package com.dtached.events;
 
+import com.dtached.events.PasswordChangeSource;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -123,10 +124,10 @@ class DomainEventCatalogTest {
 
     @Test
     void passwordChangedOfStampsRequiredFields() {
-        PasswordChanged e = PasswordChanged.of(11L, "user@test.com", "Bob", "self-reset");
+        PasswordChanged e = PasswordChanged.of(11L, "user@test.com", "Bob", PasswordChangeSource.SELF_RESET);
         assertThat(e.eventId()).isNotNull();
         assertThat(e.userId()).isEqualTo(11L);
-        assertThat(e.source()).isEqualTo("self-reset");
+        assertThat(e.source()).isEqualTo(PasswordChangeSource.SELF_RESET);
         assertThat(e.version()).isEqualTo(1);
     }
 
@@ -153,7 +154,7 @@ class DomainEventCatalogTest {
                 CoachInvited.of(1L, 1L, "u@t.com", 1L, "t", "ASSISTANT_COACH", List.of(), null),
                 PlayerCardIssued.of(1L, 1L, 1L, "PC-1", "PENDING"),
                 PasswordResetRequested.of(1L, "u@t.com", "Test", "tok"),
-                PasswordChanged.of(1L, "u@t.com", "Test", "self-reset"),
+                PasswordChanged.of(1L, "u@t.com", "Test", PasswordChangeSource.SELF_RESET),
                 EmailVerified.of(1L, "u@t.com", "Test"),
         };
         for (DomainEvent e : events) {
