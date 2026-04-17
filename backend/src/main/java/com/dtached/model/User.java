@@ -126,4 +126,19 @@ public class User {
     @Column(name = "token_version", nullable = false)
     @Builder.Default
     private Integer tokenVersion = 0;
+
+    /**
+     * Per-user TOTP failure counter (#357).
+     *
+     * <p>Incremented every time {@link com.dtached.auth.facade.validator.TotpValidator}
+     * rejects a 6-digit code, reset on successful verification. Survives across
+     * IPs so a distributed brute-force attempt trips the threshold even when the
+     * per-IP RateLimitFilter would not. When the count reaches the threshold
+     * (see {@code TotpValidator#MAX_TOTP_FAILURES}) the validator returns
+     * {@code INVALID_PENDING_AUTH_TOKEN} — the pending-auth token is effectively
+     * invalidated and the user must start over with password + TOTP.
+     */
+    @Column(name = "totp_failure_count", nullable = false)
+    @Builder.Default
+    private Integer totpFailureCount = 0;
 }
