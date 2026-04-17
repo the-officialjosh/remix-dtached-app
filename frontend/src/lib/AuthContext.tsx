@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { api, setRefreshHandler } from './api';
+import { api, setRefreshHandler, clearCache } from './api';
 import { storage } from './storage';
 
 const GOOGLE_SIGNIN_TIMEOUT_MS = Number(import.meta.env.VITE_GOOGLE_SIGNIN_TIMEOUT_MS) || 60000;
@@ -195,6 +195,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setToken(null);
     storage.clearAuth();
+    clearCache();
   }, []);
 
   // Silent token refresh — single source of truth for all refresh operations.
@@ -278,6 +279,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (e.newValue !== null) return;
       setUser(null);
       setToken(null);
+      clearCache();
     };
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
