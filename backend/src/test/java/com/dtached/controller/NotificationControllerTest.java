@@ -2,6 +2,7 @@ package com.dtached.controller;
 
 import com.dtached.dto.NotificationDTO;
 import com.dtached.model.User;
+import com.dtached.repository.NotificationRepository;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,7 @@ class NotificationControllerTest {
             new UsernamePasswordAuthenticationToken("test@test.com", null, List.of());
 
     @Mock private NotificationService notificationService;
+    @Mock private NotificationRepository notificationRepository;
     @Mock private UserRepository userRepository;
     @InjectMocks private NotificationController controller;
 
@@ -70,5 +72,31 @@ class NotificationControllerTest {
                 .andExpect(status().isOk());
 
         verify(notificationService).markAllRead(1L);
+    }
+
+    // ── DELETE endpoints — status 204 (pinned from #457 refactor) ──
+
+    @Test
+    void deleteNotification_shouldReturn204() throws Exception {
+        User user = User.builder().id(1L).email("test@test.com").build();
+        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
+        doNothing().when(notificationRepository).deleteByUserIdAndId(1L, 99L);
+
+        mockMvc.perform(delete("/api/notifications/99").principal(AUTH))
+                .andExpect(status().isNoContent());
+
+        verify(notificationRepository).deleteByUserIdAndId(1L, 99L);
+    }
+
+    @Test
+    void clearNotifications_shouldReturn204() throws Exception {
+        User user = User.builder().id(1L).email("test@test.com").build();
+        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
+        doNothing().when(notificationRepository).deleteByUserId(1L);
+
+        mockMvc.perform(delete("/api/notifications/clear").principal(AUTH))
+                .andExpect(status().isNoContent());
+
+        verify(notificationRepository).deleteByUserId(1L);
     }
 }

@@ -1,0 +1,79 @@
+package com.dtached.controller;
+
+import com.dtached.dto.AdminPlayerUpsertRequest;
+import com.dtached.dto.PlayerDTO;
+import com.dtached.mapper.PlayerMapper;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.PricingTierRepository;
+import com.dtached.service.AdminService;
+import com.dtached.service.AuditService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * Status-code regression tests for AdminPlayerController — pinning the 201/204
+ * codes introduced in PR #457.
+ */
+@ExtendWith(MockitoExtension.class)
+class AdminPlayerControllerTest {
+
+    private MockMvc mockMvc;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Mock private AdminService adminService;
+    @Mock private AuditService auditService;
+    @Mock private PlayerRepository playerRepository;
+    @Mock private PricingTierRepository pricingTierRepository;
+    @Mock private PlayerMapper playerMapper;
+    @InjectMocks private AdminPlayerController controller;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new com.dtached.config.GlobalExceptionHandler())
+                .build();
+    }
+
+    // ── POST /api/admin/players → 201 CREATED ──
+
+    @Test
+    void createPlayer_shouldReturn201() throws Exception {
+        AdminPlayerUpsertRequest req = AdminPlayerUpsertRequest.builder()
+                .firstName("Josh")
+                .lastName("Smith")
+                .build();
+        PlayerDTO created = PlayerDTO.builder().id(1L).name("Josh Smith").build();
+        when(adminService.createPlayer(any(AdminPlayerUpsertRequest.class))).thenReturn(created);
+
+        mockMvc.perform(post("/api/admin/players")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    // ── DELETE /api/admin/players/{id} → 204 NO_CONTENT ──
+
+    @Test
+    void deletePlayer_shouldReturn204() throws Exception {
+        doNothing().when(adminService).deletePlayer(5L);
+
+        mockMvc.perform(delete("/api/admin/players/5"))
+                .andExpect(status().isNoContent());
+
+        verify(adminService).deletePlayer(5L);
+    }
+}

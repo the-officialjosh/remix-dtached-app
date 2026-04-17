@@ -8,6 +8,7 @@ import com.dtached.repository.MediaRepository;
 import com.dtached.service.StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -109,7 +110,7 @@ public class AdminMediaController {
 
         if (errors.isEmpty()) {
             // All files succeeded — 201 Created
-            return ResponseEntity.status(201).body(response);
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } else if (uploaded.isEmpty()) {
             // All files failed
             return ResponseEntity.status(500).body(response);
@@ -139,7 +140,7 @@ public class AdminMediaController {
      * Delete a media record and its file from S3.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteMedia(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteMedia(@PathVariable Long id) {
         Media media = mediaRepository.findById(id).orElse(null);
         if (media == null) {
             return ResponseEntity.notFound().build();
