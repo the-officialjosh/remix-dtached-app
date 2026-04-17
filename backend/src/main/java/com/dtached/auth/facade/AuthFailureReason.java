@@ -36,6 +36,18 @@ public enum AuthFailureReason {
      * link Google from account settings (tracks #214).
      */
     ACCOUNT_LINK_REQUIRED,
+    /**
+     * The Google ID token's email does not match the current user's email.
+     * Linking is only allowed when the Google account email equals the
+     * authenticated user's email (case-insensitive). See issue #408.
+     */
+    OAUTH_LINK_EMAIL_MISMATCH,
+    /**
+     * The Google subject ({@code sub}) is already bound to a different user
+     * account. Each Google account may only be linked to one Dtached account.
+     * See issue #408.
+     */
+    OAUTH_LINK_SUBJECT_CONFLICT,
     /** Malformed request payload (missing fields, bad format). */
     MALFORMED_REQUEST
 }

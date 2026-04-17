@@ -1,0 +1,266 @@
+package com.dtached.auth.facade.impl;
+
+import com.dtached.auth.facade.AuthFailureReason;
+import com.dtached.auth.facade.AuthResult;
+import com.dtached.auth.facade.validator.OAuthTokenVerifier;
+import com.dtached.auth.facade.OAuthProvider;
+import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
+import com.dtached.model.RefreshToken;
+import com.dtached.model.User;
+import com.dtached.model.enums.AuthProvider;
+import com.dtached.model.enums.UserRole;
+import com.dtached.repository.RefreshTokenRepository;
+import com.dtached.repository.UserRepository;
+import com.dtached.service.AuditService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+/**
+ * Unit tests for {@link DefaultAuthenticationFacade#linkOAuth(User, String)}.
+ *
+ * <p>Each case covers one cell of the behaviour matrix documented on
+ * {@link com.dtached.auth.facade.AuthenticationFacade#linkOAuth}.
+ *
+ * <p>See issue #408.
+ */
+class LinkOAuthFacadeTest {
+
+    private UserRepository userRepository;
+    private RefreshTokenRepository refreshTokenRepository;
+    private DtachedJwtEncoder jwtEncoder;
+    private AuditService auditService;
+    private OAuthTokenVerifier tokenVerifier;
+
+    private DefaultAuthenticationFacade facade;
+    private User currentUser;
+
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    @BeforeEach
+    void setUp() {
+        userRepository = mock(UserRepository.class);
+        refreshTokenRepository = mock(RefreshTokenRepository.class);
+        jwtEncoder = mock(DtachedJwtEncoder.class);
+        auditService = mock(AuditService.class);
+        tokenVerifier = mock(OAuthTokenVerifier.class);
+        AuthenticationManager authManager = mock(AuthenticationManager.class);
+
+        facade = new DefaultAuthenticationFacade(
+                userRepository, refreshTokenRepository, authManager,
+                jwtEncoder, auditService, tokenVerifier);
+
+        currentUser = User.builder()
+                .id(42L)
+                .email("player@test.com")
+                .role(UserRole.PLAYER)
+                .authProvider(AuthProvider.LOCAL)
+                .isActive(true)
+                .tokenVersion(0)
+                .build();
+
+        when(jwtEncoder.issueAccessToken(any(User.class))).thenReturn("access-jwt");
+        when(jwtEncoder.issueRefreshToken()).thenReturn("refresh-str");
+        when(jwtEncoder.getAccessExpirationMs()).thenReturn(3_600_000L);
+        when(jwtEncoder.getRefreshExpirationMs()).thenReturn(604_800_000L);
+        when(jwtEncoder.getPendingAuthTtl()).thenReturn(Duration.ofMinutes(5));
+
+        when(auditService.buildSnapshot(any())).thenReturn(new java.util.LinkedHashMap<>());
+    }
+
+    // ─── helper ───────────────────────────────────────────────────────────────
+
+    private ObjectNode validPayload(String email, String sub) {
+        ObjectNode node = mapper.createObjectNode();
+        node.put("email", email);
+        node.put("sub", sub);
+        node.put("email_verified", true);
+        node.put("given_name", "Test");
+        node.put("family_name", "User");
+        return node;
+    }
+
+    // ─── happy path ───────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Happy path — link writes GOOGLE provider, audits OAUTH_LINKED, returns access token")
+    void happyPath_linksProviderAndAudits() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "id-tok"))
+                .thenReturn(validPayload("player@test.com", "google-sub-123"));
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-123"))
+                .thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+
+        var auth = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals("access-jwt", auth.accessToken());
+
+        // User was saved with GOOGLE provider + subject
+        verify(userRepository).save(argThat(u ->
+                u.getAuthProvider() == AuthProvider.GOOGLE
+                        && "google-sub-123".equals(u.getProviderId())));
+
+        // Audit row written
+        verify(auditService).logAction(
+                eq("USER"), eq(42L), eq("OAUTH_LINKED"), eq(42L), any(), anyString());
+
+        // Refresh token persisted
+        verify(refreshTokenRepository).save(any(RefreshToken.class));
+    }
+
+    // ─── token verifier called ────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Token verifier is called with GOOGLE provider and the supplied id token")
+    void tokenVerifierIsCalled() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "my-id-token"))
+                .thenReturn(validPayload("player@test.com", "sub-xyz"));
+        when(userRepository.findByAuthProviderAndProviderId(any(), any())).thenReturn(Optional.empty());
+        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        facade.linkOAuth(currentUser, "my-id-token");
+
+        verify(tokenVerifier).verify(OAuthProvider.GOOGLE, "my-id-token");
+    }
+
+    // ─── email mismatch ───────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Email mismatch → Failed(OAUTH_LINK_EMAIL_MISMATCH)")
+    void emailMismatch_returnsEmailMismatchFailure() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "id-tok"))
+                .thenReturn(validPayload("different@gmail.com", "google-sub-123"));
+
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.OAUTH_LINK_EMAIL_MISMATCH, failed.reason());
+        assertEquals("auth.oauth.link.email-mismatch", failed.userMessageKey());
+
+        // No write, no audit
+        verify(userRepository, never()).save(any());
+        verify(auditService, never()).logAction(any(), any(), eq("OAUTH_LINKED"), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Email mismatch is case-insensitive — 'PLAYER@TEST.COM' vs 'player@test.com' must succeed")
+    void emailMatch_caseInsensitive() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "id-tok"))
+                .thenReturn(validPayload("PLAYER@TEST.COM", "google-sub-casetest"));
+        when(userRepository.findByAuthProviderAndProviderId(any(), eq("google-sub-casetest")))
+                .thenReturn(Optional.empty());
+        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+
+        assertInstanceOf(AuthResult.Authenticated.class, result);
+    }
+
+    // ─── subject conflict ─────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Subject already bound to a different user → Failed(OAUTH_LINK_SUBJECT_CONFLICT)")
+    void subjectConflict_returnsFailed() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "id-tok"))
+                .thenReturn(validPayload("player@test.com", "google-sub-taken"));
+
+        User otherUser = User.builder().id(99L).email("other@test.com").build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-taken"))
+                .thenReturn(Optional.of(otherUser));
+
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT, failed.reason());
+        assertEquals("auth.oauth.link.already-linked-elsewhere", failed.userMessageKey());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    // ─── idempotent: already linked to same user ──────────────────────────────
+
+    @Test
+    @DisplayName("Subject already linked to currentUser (idempotent) → Authenticated without a write")
+    void alreadyLinkedSameUser_idempotentSuccess() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "id-tok"))
+                .thenReturn(validPayload("player@test.com", "google-sub-same"));
+
+        // existingOwner IS currentUser
+        User linkedSelf = User.builder()
+                .id(42L) // same id as currentUser
+                .email("player@test.com")
+                .authProvider(AuthProvider.GOOGLE)
+                .providerId("google-sub-same")
+                .build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-same"))
+                .thenReturn(Optional.of(linkedSelf));
+
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+
+        var auth = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals("access-jwt", auth.accessToken());
+
+        // No write (idempotent) and no OAUTH_LINKED audit row
+        verify(userRepository, never()).save(any());
+        verify(auditService, never()).logAction(any(), any(), eq("OAUTH_LINKED"), any(), any(), any());
+    }
+
+    // ─── invalid token ────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Token verifier throws BadCredentialsException → Failed(INVALID_PROVIDER_TOKEN)")
+    void invalidToken_returnsFailed() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "bad-tok"))
+                .thenThrow(new BadCredentialsException("invalid"));
+
+        AuthResult result = facade.linkOAuth(currentUser, "bad-tok");
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, failed.reason());
+    }
+
+    @Test
+    @DisplayName("Token verifier throws IllegalStateException (misconfigured) → Failed(AUTH_METHOD_UNAVAILABLE)")
+    void verifierUnavailable_returnsFailed() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "any-tok"))
+                .thenThrow(new IllegalStateException("Google client id not configured"));
+
+        AuthResult result = facade.linkOAuth(currentUser, "any-tok");
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, failed.reason());
+    }
+
+    // ─── audit failure tolerance ──────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Audit exception must not abort the link — tokens are still issued")
+    void auditException_doesNotAbortLink() {
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "id-tok"))
+                .thenReturn(validPayload("player@test.com", "google-sub-audit-fail"));
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-audit-fail"))
+                .thenReturn(Optional.empty());
+        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        doThrow(new RuntimeException("audit DB down"))
+                .when(auditService).logAction(any(), any(), eq("OAUTH_LINKED"), any(), any(), any());
+
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+
+        // Tokens issued despite audit failure
+        assertInstanceOf(AuthResult.Authenticated.class, result);
+    }
+}
