@@ -34,6 +34,7 @@ public record TeamDetails(
 
     public TeamDetails {
         Objects.requireNonNull(name, "name");
+        name = name.trim();
         if (name.isBlank()) {
             throw new IllegalArgumentException("Team name is required");
         }
