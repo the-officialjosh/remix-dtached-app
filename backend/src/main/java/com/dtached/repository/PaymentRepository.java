@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
+    // Derived queries traverse the @ManyToOne to the FK column (user.id, team.id).
+    // Spring Data resolves p.user.id automatically — no explicit JPQL needed.
     List<Payment> findByUserId(Long userId);
     List<Payment> findByTeamId(Long teamId);
     Optional<Payment> findByStripeSessionId(String sessionId);

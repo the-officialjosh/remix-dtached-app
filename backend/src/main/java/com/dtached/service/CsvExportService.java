@@ -59,7 +59,10 @@ public class CsvExportService {
         sb.append("ID,User ID,Player ID,Team ID,Amount,Currency,Type,Status,Description,Created At,Completed At\n");
         for (Payment p : payments) {
             sb.append(csvRow(
-                    p.getId(), p.getUserId(), p.getPlayerId(), p.getTeamId(),
+                    p.getId(),
+                    p.getUser() != null ? p.getUser().getId() : null,
+                    p.getPlayer() != null ? p.getPlayer().getId() : null,
+                    p.getTeam() != null ? p.getTeam().getId() : null,
                     formatCents(p.getAmountCents()), p.getCurrency(),
                     p.getPaymentType(), p.getStatus(), p.getDescription(),
                     p.getCreatedAt(), p.getCompletedAt()

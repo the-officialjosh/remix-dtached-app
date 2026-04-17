@@ -3,6 +3,8 @@ package com.dtached.service;
 import com.dtached.events.CheckoutCompleted;
 import com.dtached.events.PaymentFulfilled;
 import com.dtached.model.Payment;
+import com.dtached.model.Player;
+import com.dtached.model.User;
 import com.dtached.payment.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
@@ -44,6 +46,14 @@ class PaymentFulfillmentServiceTest {
     @Mock private ApplicationEventPublisher events;
     @InjectMocks private PaymentFulfillmentService service;
 
+    private static User user(long id) {
+        return User.builder().id(id).email("u" + id + "@test.com").build();
+    }
+
+    private static Player player(long id) {
+        return Player.builder().id(id).firstName("P").lastName(String.valueOf(id)).build();
+    }
+
     private static void invokeHandleCheckoutComplete(PaymentFulfillmentService service, Session session) {
         try {
             Method m = PaymentFulfillmentService.class
@@ -64,7 +74,7 @@ class PaymentFulfillmentServiceTest {
     @Test
     void playerCardFulfilmentPublishesPaymentFulfilledAndCheckoutCompleted() {
         Payment payment = Payment.builder()
-                .id(100L).userId(7L).playerId(42L)
+                .id(100L).user(user(7L)).player(player(42L))
                 .stripeSessionId("cs_test_abc")
                 .amountCents(2500).currency("CAD")
                 .status("COMPLETED").paymentType("PLAYER_CARD_SELF").build();
@@ -99,7 +109,7 @@ class PaymentFulfillmentServiceTest {
     @Test
     void teamEntryFulfilmentRoutesThroughOrchestratorAndPublishesEvents() {
         Payment payment = Payment.builder()
-                .id(101L).userId(7L).eventRegistrationId(555L)
+                .id(101L).user(user(7L)).eventRegistrationId(555L)
                 .stripeSessionId("cs_test_team")
                 .amountCents(10000).currency("CAD")
                 .status("COMPLETED").paymentType("TEAM_ENTRY").description("3 slot").build();
@@ -151,7 +161,7 @@ class PaymentFulfillmentServiceTest {
     @Test
     void handleChargeRefunded_propagatesRefundedIntent_forTeamEntryPayment() {
         Payment payment = Payment.builder()
-                .id(200L).userId(9L).eventRegistrationId(777L)
+                .id(200L).user(user(9L)).eventRegistrationId(777L)
                 .stripePaymentIntentId("pi_team_entry")
                 .amountCents(10000).currency("CAD")
                 .status("COMPLETED").paymentType("TEAM_ENTRY").build();
@@ -176,7 +186,7 @@ class PaymentFulfillmentServiceTest {
     @Test
     void handleChargeRefunded_doesNotPropagate_forPlayerCardPayment() {
         Payment payment = Payment.builder()
-                .id(201L).userId(9L).playerId(88L)
+                .id(201L).user(user(9L)).player(player(88L))
                 .stripePaymentIntentId("pi_player_card")
                 .amountCents(2500).currency("CAD")
                 .status("COMPLETED").paymentType("PLAYER_CARD").build();
@@ -197,12 +207,12 @@ class PaymentFulfillmentServiceTest {
     @Test
     void bulkSessionPublishesOneCheckoutCompletedWithFirstRowAsPrimary() {
         Payment card = Payment.builder()
-                .id(10L).userId(7L).playerId(42L)
+                .id(10L).user(user(7L)).player(player(42L))
                 .stripeSessionId("cs_bulk")
                 .amountCents(2500).currency("CAD")
                 .status("COMPLETED").paymentType("PLAYER_CARD").build();
         Payment entry = Payment.builder()
-                .id(11L).userId(7L).eventRegistrationId(100L)
+                .id(11L).user(user(7L)).eventRegistrationId(100L)
                 .stripeSessionId("cs_bulk")
                 .amountCents(10000).currency("CAD")
                 .status("COMPLETED").paymentType("TEAM_ENTRY").build();
@@ -232,17 +242,17 @@ class PaymentFulfillmentServiceTest {
         // (90.00), so the receipt email / in-app notification misreported the
         // charge. The fix surfaces a dedicated totalAmountCents on the event.
         Payment entry1 = Payment.builder()
-                .id(21L).userId(7L).eventRegistrationId(100L)
+                .id(21L).user(user(7L)).eventRegistrationId(100L)
                 .stripeSessionId("cs_bulk_three")
                 .amountCents(3000).currency("CAD")
                 .status("COMPLETED").paymentType("TEAM_ENTRY").build();
         Payment entry2 = Payment.builder()
-                .id(22L).userId(7L).eventRegistrationId(101L)
+                .id(22L).user(user(7L)).eventRegistrationId(101L)
                 .stripeSessionId("cs_bulk_three")
                 .amountCents(3000).currency("CAD")
                 .status("COMPLETED").paymentType("TEAM_ENTRY").build();
         Payment entry3 = Payment.builder()
-                .id(23L).userId(7L).eventRegistrationId(102L)
+                .id(23L).user(user(7L)).eventRegistrationId(102L)
                 .stripeSessionId("cs_bulk_three")
                 .amountCents(3000).currency("CAD")
                 .status("COMPLETED").paymentType("TEAM_ENTRY").build();
@@ -266,7 +276,7 @@ class PaymentFulfillmentServiceTest {
     @Test
     void singleRowSessionTotalAmountCentsMatchesPrimaryAmount() {
         Payment payment = Payment.builder()
-                .id(100L).userId(7L).playerId(42L)
+                .id(100L).user(user(7L)).player(player(42L))
                 .stripeSessionId("cs_test_solo")
                 .amountCents(2500).currency("CAD")
                 .status("COMPLETED").paymentType("PLAYER_CARD_SELF").build();

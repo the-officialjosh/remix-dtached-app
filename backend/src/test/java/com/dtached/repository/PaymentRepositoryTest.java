@@ -1,6 +1,10 @@
 package com.dtached.repository;
 
 import com.dtached.model.Payment;
+import com.dtached.model.User;
+import com.dtached.model.enums.AuthProvider;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Query;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,19 +16,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * {@link DataJpaTest} for {@link PaymentRepository} soft-delete behavior (#237).
- *
- * <p>Validates that the {@code @SQLRestriction("deleted_at IS NULL")} on
- * {@link Payment} causes default repository reads to exclude soft-deleted rows
- * while the row remains physically present in the database — the project's
- * canonical soft-delete pattern, now extended to payments so financial records
- * can be hidden without hard-deletion.
+ * {@link DataJpaTest} for {@link PaymentRepository} soft-delete behavior (#237)
+ * and FK integrity on the new {@code @ManyToOne} entity refs (#238).
  *
  * <p>Flyway is disabled via {@code @TestPropertySource} so Hibernate can build
  * the schema from entities against H2 — the production Flyway migrations use
- * PostgreSQL-only syntax that H2 rejects.
+ * PostgreSQL-only syntax that H2 rejects.</p>
  */
 @DataJpaTest
 @TestPropertySource(properties = {
@@ -36,16 +36,25 @@ class PaymentRepositoryTest {
     @Autowired private TestEntityManager em;
     @Autowired private PaymentRepository repository;
 
+    private User persistUser(String email) {
+        User u = User.builder()
+                .email(email)
+                .authProvider(AuthProvider.LOCAL)
+                .build();
+        return em.persist(u);
+    }
+
     @Test
     void softDeletedPayment_isExcludedFromFindByUserId() {
+        User user = persistUser("soft-delete@example.com");
         Payment live = em.persist(Payment.builder()
-                .userId(1L)
+                .user(user)
                 .amountCents(5000)
                 .paymentType("PLAYER_PASS")
                 .status("COMPLETED")
                 .build());
         Payment dead = em.persist(Payment.builder()
-                .userId(1L)
+                .user(user)
                 .amountCents(5000)
                 .paymentType("PLAYER_PASS")
                 .status("COMPLETED")
@@ -55,7 +64,7 @@ class PaymentRepositoryTest {
         em.flush();
         em.clear();
 
-        List<Payment> payments = repository.findByUserId(1L);
+        List<Payment> payments = repository.findByUserId(user.getId());
 
         assertThat(payments)
                 .as("findByUserId should exclude soft-deleted payments via @SQLRestriction")
@@ -75,13 +84,15 @@ class PaymentRepositoryTest {
 
     @Test
     void softDeletedPayment_isExcludedFromFindAll() {
+        User u1 = persistUser("find-all-1@example.com");
+        User u2 = persistUser("find-all-2@example.com");
         em.persist(Payment.builder()
-                .userId(1L)
+                .user(u1)
                 .amountCents(1000)
                 .paymentType("TEAM_REG")
                 .build());
         em.persist(Payment.builder()
-                .userId(2L)
+                .user(u2)
                 .amountCents(2000)
                 .paymentType("TEAM_REG")
                 .deletedAt(LocalDateTime.now())
@@ -95,5 +106,33 @@ class PaymentRepositoryTest {
         assertThat(all)
                 .as("findAll should exclude soft-deleted payments")
                 .hasSize(1);
+    }
+
+    /**
+     * FK integrity: persisting a Payment whose {@code user} points to a
+     * transient (unpersisted) User must fail — the whole point of the #238
+     * refactor is letting JPA + DB enforce FK rather than application code.
+     */
+    @Test
+    void persistingPaymentWithTransientUser_fails() {
+        User ghost = User.builder()
+                .email("ghost@example.com")
+                .authProvider(AuthProvider.LOCAL)
+                .build();
+        // Note: intentionally NOT persisted — this is a transient instance.
+
+        Payment orphan = Payment.builder()
+                .user(ghost)
+                .amountCents(1000)
+                .paymentType("PLAYER_CARD_SELF")
+                .build();
+
+        EntityManager rawEm = em.getEntityManager();
+        assertThatThrownBy(() -> {
+            rawEm.persist(orphan);
+            rawEm.flush();
+        })
+                .as("JPA must refuse to persist a Payment whose user has no id yet — FK integrity")
+                .isInstanceOfAny(PersistenceException.class, IllegalStateException.class);
     }
 }

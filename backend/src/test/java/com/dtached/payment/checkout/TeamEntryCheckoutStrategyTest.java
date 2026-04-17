@@ -1,6 +1,7 @@
 package com.dtached.payment.checkout;
 
 import com.dtached.model.Payment;
+import com.dtached.model.Team;
 import com.dtached.model.User;
 import com.dtached.payment.port.CheckoutContext;
 import com.dtached.payment.port.EventGateway;
@@ -8,6 +9,7 @@ import com.dtached.payment.port.PackageSnapshot;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.payment.port.RegistrationPaymentStatus;
+import com.dtached.repository.TeamRepository;
 import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,10 +37,12 @@ class TeamEntryCheckoutStrategyTest {
     @Mock private EventGateway eventGateway;
     @Mock private RegistrationFulfillmentGateway fulfillmentGateway;
     @Mock private StripeSessionGateway stripe;
+    @Mock private TeamRepository teamRepository;
 
     @InjectMocks private TeamEntryCheckoutStrategy strategy;
 
     private final User coach = User.builder().id(7L).email("coach@test.com").build();
+    private final Team team = Team.builder().id(1L).name("Lions").build();
     private final CheckoutContext happyCtx = new CheckoutContext(
             100L, 1L, "Lions", 4L, "Spring Cup",
             RegistrationPaymentStatus.UNPAID,
@@ -68,6 +72,7 @@ class TeamEntryCheckoutStrategyTest {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(happyCtx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
 
         ResolvedCheckout resolved = strategy.resolve(
                 new CheckoutIntent.TeamEntry("coach@test.com", 1L, 100L));
@@ -77,8 +82,8 @@ class TeamEntryCheckoutStrategyTest {
         assertThat(resolved.drafts()).hasSize(1);
 
         Payment draft = resolved.drafts().get(0);
-        assertThat(draft.getUserId()).isEqualTo(7L);
-        assertThat(draft.getTeamId()).isEqualTo(1L);
+        assertThat(draft.getUser().getId()).isEqualTo(7L);
+        assertThat(draft.getTeam().getId()).isEqualTo(1L);
         assertThat(draft.getEventRegistrationId()).isEqualTo(100L);
         assertThat(draft.getPaymentType()).isEqualTo("TEAM_ENTRY");
         assertThat(draft.getAmountCents()).isEqualTo(10000);

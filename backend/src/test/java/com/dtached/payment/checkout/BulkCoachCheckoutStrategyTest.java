@@ -10,6 +10,7 @@ import com.dtached.payment.port.EventGateway;
 import com.dtached.payment.port.PackageSnapshot;
 import com.dtached.payment.port.RegistrationPaymentStatus;
 import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamRepository;
 import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,7 @@ class BulkCoachCheckoutStrategyTest {
     @Mock private PricingResolver pricingResolver;
     @Mock private EventGateway eventGateway;
     @Mock private StripeSessionGateway stripe;
+    @Mock private TeamRepository teamRepository;
 
     @InjectMocks private BulkCoachCheckoutStrategy strategy;
 
@@ -92,6 +94,7 @@ class BulkCoachCheckoutStrategyTest {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContexts(List.of(200L), 7L)).thenReturn(List.of(ctx));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+        when(teamRepository.findAllById(List.of(1L))).thenReturn(List.of(team));
 
         ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
                 "coach@test.com", List.of(), List.of(200L)));
@@ -162,7 +165,7 @@ class BulkCoachCheckoutStrategyTest {
                 "coach@test.com", List.of(11L, 12L), List.of()));
 
         assertThat(resolved.drafts()).hasSize(1);
-        assertThat(resolved.drafts().get(0).getPlayerId()).isEqualTo(12L);
+        assertThat(resolved.drafts().get(0).getPlayer().getId()).isEqualTo(12L);
     }
 
     @Test
@@ -194,6 +197,7 @@ class BulkCoachCheckoutStrategyTest {
         when(playerRepository.findAllById(List.of(11L))).thenReturn(List.of(p1));
         when(eventGateway.loadCheckoutContexts(List.of(200L), 7L)).thenReturn(List.of(ctx));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+        when(teamRepository.findAllById(List.of(1L))).thenReturn(List.of(team));
 
         ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
                 "coach@test.com", List.of(11L), List.of(200L)));
@@ -225,6 +229,7 @@ class BulkCoachCheckoutStrategyTest {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContexts(regIds, 7L)).thenReturn(contexts);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+        when(teamRepository.findAllById(List.of(1L))).thenReturn(List.of(team));
 
         ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
                 "coach@test.com", List.of(), regIds));

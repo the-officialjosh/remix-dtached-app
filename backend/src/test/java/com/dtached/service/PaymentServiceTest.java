@@ -105,7 +105,7 @@ class PaymentServiceTest {
         User user = User.builder().id(1L).email("test@test.com").build();
         when(userService.findByEmail("test@test.com")).thenReturn(user);
         when(paymentRepository.findByUserId(1L)).thenReturn(List.of(
-                Payment.builder().id(10L).userId(1L).status("COMPLETED").build()
+                Payment.builder().id(10L).user(user).status("COMPLETED").build()
         ));
 
         List<Payment> result = paymentQueryService.getUserPayments("test@test.com");

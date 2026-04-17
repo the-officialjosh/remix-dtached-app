@@ -114,7 +114,7 @@ public class PaymentFulfillmentService {
         for (Payment payment : settled) {
             events.publishEvent(PaymentFulfilled.of(
                     payment.getId(),
-                    payment.getUserId(),
+                    payment.getUser() != null ? payment.getUser().getId() : null,
                     payment.getPaymentType(),
                     payment.getAmountCents(),
                     payment.getCurrency(),
@@ -134,7 +134,7 @@ public class PaymentFulfillmentService {
                 .sum();
         events.publishEvent(CheckoutCompleted.of(
                 primary.getId(),
-                primary.getUserId(),
+                primary.getUser() != null ? primary.getUser().getId() : null,
                 session.getId(),
                 BigDecimal.valueOf(primary.getAmountCents()).movePointLeft(2),
                 totalCents,
@@ -148,7 +148,8 @@ public class PaymentFulfillmentService {
     /** Map a payment to the id of its downstream target (player, registration, …). */
     private Long targetIdFor(Payment payment) {
         return switch (payment.getPaymentType()) {
-            case "PLAYER_CARD_SELF", "PLAYER_CARD_BY_COACH" -> payment.getPlayerId();
+            case "PLAYER_CARD_SELF", "PLAYER_CARD_BY_COACH" ->
+                    payment.getPlayer() != null ? payment.getPlayer().getId() : null;
             case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY", "PACKAGE_UPGRADE" -> payment.getEventRegistrationId();
             default -> null;
         };

@@ -5,6 +5,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.dtached.model.Payment;
+import com.dtached.model.Player;
+import com.dtached.model.User;
 import com.dtached.repository.PaymentRepository;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -82,7 +84,8 @@ class CheckoutExtensibilityTest {
                             .build())
                     .build();
             Payment draft = Payment.builder()
-                    .userId(0L).amountCents(2500).currency("CAD")
+                    .user(User.builder().id(0L).email("test@test.com").build())
+                    .amountCents(2500).currency("CAD")
                     .status("PENDING").paymentType("PLAYER_CARD_SELF").build();
             return new ResolvedCheckout(params, List.of(draft), 2500L, "CAD");
         }
@@ -147,7 +150,8 @@ class CheckoutExtensibilityTest {
         when(stripe.create(any())).thenReturn(session);
 
         Payment saved = Payment.builder()
-                .id(99L).userId(0L).amountCents(2500).currency("CAD")
+                .id(99L).user(User.builder().id(0L).email("test@test.com").build())
+                .amountCents(2500).currency("CAD")
                 .status("PENDING").paymentType("PLAYER_CARD_SELF").build();
         when(writer.persist(any(), any())).thenReturn(List.of(saved));
 
@@ -181,7 +185,8 @@ class CheckoutExtensibilityTest {
 
         Payment p = Payment.builder()
                 .id(1L).status("PENDING").paymentType("PLAYER_CARD_SELF")
-                .userId(0L).amountCents(2500).currency("CAD")
+                .user(User.builder().id(0L).email("test@test.com").build())
+                .amountCents(2500).currency("CAD")
                 .stripeSessionId("cs_settle").build();
         when(paymentRepo.findAllByStripeSessionId("cs_settle")).thenReturn(List.of(p));
         when(paymentRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -227,7 +232,8 @@ class CheckoutExtensibilityTest {
         // "MERCH" is intentionally absent from paymentTypeFallback.
         Payment p = Payment.builder()
                 .id(7L).status("PENDING").paymentType("MERCH")
-                .userId(0L).amountCents(5000).currency("CAD")
+                .user(User.builder().id(0L).email("test@test.com").build())
+                .amountCents(5000).currency("CAD")
                 .stripeSessionId("cs_gap").build();
         when(paymentRepo.findAllByStripeSessionId("cs_gap")).thenReturn(List.of(p));
         when(paymentRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -293,7 +299,9 @@ class CheckoutExtensibilityTest {
 
         Payment p = Payment.builder()
                 .id(2L).status("PENDING").paymentType("PLAYER_CARD_BY_COACH")
-                .userId(7L).playerId(42L).amountCents(2500).currency("CAD")
+                .user(User.builder().id(7L).email("coach@test.com").build())
+                .player(Player.builder().id(42L).firstName("P").lastName("42").build())
+                .amountCents(2500).currency("CAD")
                 .stripeSessionId("cs_by_coach").build();
         when(paymentRepo.findAllByStripeSessionId("cs_by_coach")).thenReturn(List.of(p));
         when(paymentRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -329,7 +337,9 @@ class CheckoutExtensibilityTest {
 
         Payment p = Payment.builder()
                 .id(3L).status("PENDING").paymentType("PLAYER_CARD_SELF")
-                .userId(1L).playerId(10L).amountCents(2500).currency("CAD")
+                .user(User.builder().id(1L).email("self@test.com").build())
+                .player(Player.builder().id(10L).firstName("P").lastName("10").build())
+                .amountCents(2500).currency("CAD")
                 .stripeSessionId("cs_self").build();
         when(paymentRepo.findAllByStripeSessionId("cs_self")).thenReturn(List.of(p));
         when(paymentRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));

@@ -56,7 +56,8 @@ public class PlayerCardByCoachCheckoutStrategy
             throw new IllegalStateException("Player is not on a team");
         }
 
-        Long teamId = player.getTeam().getId();
+        com.dtached.model.Team team = player.getTeam();
+        Long teamId = team.getId();
         if (!eventGateway.isTeamAuthorized(coach.getId(), teamId)) {
             throw new AccessDeniedException("You are not authorized to manage this team");
         }
@@ -82,9 +83,9 @@ public class PlayerCardByCoachCheckoutStrategy
                 .build();
 
         Payment draft = Payment.builder()
-                .userId(coach.getId())
-                .playerId(player.getId())
-                .teamId(teamId)
+                .user(coach)
+                .player(player)
+                .team(team)
                 .pricingTier(tier)
                 .amountCents(tier.getPriceCents())
                 .currency(tier.getCurrency())
@@ -98,11 +99,11 @@ public class PlayerCardByCoachCheckoutStrategy
 
     @Override
     public void settle(Payment payment, String stripeSessionId, Map<String, String> stripeMetadata) {
-        if (payment.getPlayerId() == null) {
-            log.warn("PlayerCardByCoach settle called on payment {} with no player id", payment.getId());
+        if (payment.getPlayer() == null) {
+            log.warn("PlayerCardByCoach settle called on payment {} with no player", payment.getId());
             return;
         }
-        playerRepository.findById(payment.getPlayerId()).ifPresent(player -> {
+        playerRepository.findById(payment.getPlayer().getId()).ifPresent(player -> {
             player.setIsVerified(true);
             player.setStatus("FREE_AGENT");
             playerRepository.save(player);
