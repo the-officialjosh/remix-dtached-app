@@ -260,6 +260,9 @@ public class PlayerService {
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
 
+        // Auth check: release() will also throw if team is null, but we check first
+        // so we can give a more specific "not authorized" error vs "not on a team".
+        // Capture team-derived values before release() nulls the team reference.
         if (player.getTeam() == null) {
             throw new IllegalStateException("Player is not on any team");
         }
@@ -271,27 +274,25 @@ public class PlayerService {
             throw new IllegalStateException("You are not authorized to release players from this team");
         }
 
+        // Capture team-derived values before release() nulls the team reference
+        String teamName = player.getTeam().getName();
+        Long teamId = player.getTeam().getId();
+        Long playerUserId = player.getUser() != null ? player.getUser().getId() : null;
+
         // Create audit record
         ReleaseRecord record = ReleaseRecord.builder()
                 .playerId(player.getId())
                 .playerName(player.getFirstName() + " " + player.getLastName())
-                .teamId(player.getTeam().getId())
-                .teamName(player.getTeam().getName())
+                .teamId(teamId)
+                .teamName(teamName)
                 .releasedByUserId(staff.getId())
                 .releasedByName(staff.getFirstName() + " " + staff.getLastName())
                 .reason("COACH_RELEASE")
                 .build();
         releaseRecordRepository.save(record);
 
-        // Reset player state — clear team-specific data
-        String teamName = player.getTeam().getName();
-        Long playerUserId = player.getUser() != null ? player.getUser().getId() : null;
-        player.setTeam(null);
-        player.setStatus("FREE_AGENT");
-        player.setTeamPosition(null);
-        player.setNumber(null);
-        player.setOpenToOffers(false);
-        player.setFreeAgentVisible(false);
+        // Delegate the full state transition to the entity — see Player.release()
+        player.release();
         playerRepository.save(player);
 
         // Notify the player
