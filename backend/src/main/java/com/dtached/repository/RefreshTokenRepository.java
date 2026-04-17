@@ -43,7 +43,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
      *
      * @return the number of rows flipped from revoked=false to revoked=true
      */
-    @Modifying
+    @Modifying(clearAutomatically = true)
     @Query("UPDATE RefreshToken rt SET rt.revoked = true "
             + "WHERE rt.familyId = :familyId AND rt.revoked = false")
     int revokeFamily(@Param("familyId") UUID familyId);
