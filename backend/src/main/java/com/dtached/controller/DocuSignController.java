@@ -1,9 +1,6 @@
 package com.dtached.controller;
 
 import com.dtached.model.Player;
-import com.dtached.model.User;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.DocuSignService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,8 +16,6 @@ import java.util.Map;
 public class DocuSignController {
 
     private final DocuSignService docuSignService;
-    private final UserRepository userRepository;
-    private final PlayerRepository playerRepository;
 
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
@@ -30,12 +25,7 @@ public class DocuSignController {
             Authentication auth,
             @RequestParam(value = "returnPath", defaultValue = "/registration") String returnPath) {
         try {
-            String email = auth.getName();
-            User user = userRepository.findByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-            Player player = playerRepository.findFirstByUserId(user.getId())
-                    .orElseThrow(() -> new RuntimeException("No player profile found"));
-
+            Player player = docuSignService.getPlayerByEmail(auth.getName());
             String returnUrl = frontendUrl + returnPath + "?event=signing_complete";
             String signingUrl = docuSignService.createEnvelopeAndGetSigningUrl(player, returnUrl);
 
@@ -71,12 +61,7 @@ public class DocuSignController {
     @GetMapping("/status")
     public ResponseEntity<?> getWaiverStatus(Authentication auth) {
         try {
-            String email = auth.getName();
-            User user = userRepository.findByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-            Player player = playerRepository.findFirstByUserId(user.getId())
-                    .orElseThrow(() -> new RuntimeException("No player profile found"));
-
+            Player player = docuSignService.getPlayerByEmail(auth.getName());
             return ResponseEntity.ok(Map.of("waiverStatus", player.getWaiverStatus()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError()

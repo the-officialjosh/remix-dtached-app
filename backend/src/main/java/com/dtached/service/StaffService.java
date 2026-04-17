@@ -1,10 +1,18 @@
 package com.dtached.service;
 
 import com.dtached.dto.MediaDTO;
+import com.dtached.dto.StaffCoachAppDTO;
+import com.dtached.dto.StaffDashboardDTO;
+import com.dtached.dto.StaffGameDTO;
+import com.dtached.dto.StaffPlayerDTO;
+import com.dtached.dto.StaffRecentUserDTO;
+import com.dtached.dto.StaffTeamDTO;
 import com.dtached.mapper.MediaMapper;
+import com.dtached.mapper.StaffMapper;
 import com.dtached.model.Game;
 import com.dtached.model.Media;
 import com.dtached.model.User;
+import com.dtached.repository.CoachApplicationRepository;
 import com.dtached.repository.EventRepository;
 import com.dtached.repository.GameRepository;
 import com.dtached.repository.MediaRepository;
@@ -15,12 +23,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class StaffService {
 
+    private final CoachApplicationRepository coachApplicationRepository;
     private final EventRepository eventRepository;
     private final GameRepository gameRepository;
     private final MediaRepository mediaRepository;
@@ -28,6 +38,7 @@ public class StaffService {
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
     private final MediaMapper mediaMapper;
+    private final StaffMapper staffMapper;
 
     /**
      * Update livestream URL and live scores for a game.
@@ -106,5 +117,50 @@ public class StaffService {
 
         Media media = mediaRepository.save(builder.build());
         return mediaMapper.toDTO(media);
+    }
+
+    /** Aggregate counts for the staff dashboard. */
+    public StaffDashboardDTO getDashboard() {
+        return StaffDashboardDTO.builder()
+                .totalUsers(userRepository.count())
+                .totalTeams(teamRepository.count())
+                .totalPlayers(playerRepository.count())
+                .totalGames(gameRepository.count())
+                .unverifiedPlayers(playerRepository.countByIsVerifiedFalse())
+                .build();
+    }
+
+    /** Read-only player list mapped to staff DTOs. */
+    public List<StaffPlayerDTO> getPlayers() {
+        return staffMapper.toStaffPlayerDTOList(playerRepository.findAll());
+    }
+
+    /** Read-only team list mapped to staff DTOs. */
+    public List<StaffTeamDTO> getTeams() {
+        return staffMapper.toStaffTeamDTOList(teamRepository.findAll());
+    }
+
+    /** Read-only game list mapped to staff DTOs. */
+    public List<StaffGameDTO> getGames() {
+        return staffMapper.toStaffGameDTOList(gameRepository.findAll());
+    }
+
+    /** Verify a player by ID — sets isVerified to true. */
+    @Transactional
+    public void verifyPlayer(Long playerId) {
+        var player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setIsVerified(true);
+        playerRepository.save(player);
+    }
+
+    /** All coach applications mapped to staff DTOs. */
+    public List<StaffCoachAppDTO> getCoachApplications() {
+        return staffMapper.toStaffCoachAppDTOList(coachApplicationRepository.findAll());
+    }
+
+    /** Latest 10 user registrations mapped to staff DTOs. */
+    public List<StaffRecentUserDTO> getRecentActivity() {
+        return staffMapper.toStaffRecentUserDTOList(userRepository.findTop10ByOrderByCreatedAtDesc());
     }
 }

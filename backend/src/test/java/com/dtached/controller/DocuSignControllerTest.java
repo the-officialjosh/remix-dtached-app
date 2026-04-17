@@ -2,8 +2,6 @@ package com.dtached.controller;
 
 import com.dtached.model.Player;
 import com.dtached.model.User;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.DocuSignService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,12 +11,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -31,8 +27,6 @@ class DocuSignControllerTest {
     private MockMvc mockMvc;
 
     @Mock private DocuSignService docuSignService;
-    @Mock private UserRepository userRepository;
-    @Mock private PlayerRepository playerRepository;
     @InjectMocks private DocuSignController controller;
 
     @BeforeEach
@@ -46,8 +40,7 @@ class DocuSignControllerTest {
         Player player = Player.builder().id(1L).user(user).firstName("Test").lastName("Player")
                 .waiverStatus("PENDING").build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(docuSignService.getPlayerByEmail("player@test.com")).thenReturn(player);
         when(docuSignService.createEnvelopeAndGetSigningUrl(eq(player), anyString()))
                 .thenReturn("https://demo.docusign.net/signing/xyz");
 
@@ -62,8 +55,7 @@ class DocuSignControllerTest {
         User user = User.builder().id(1L).email("player@test.com").build();
         Player player = Player.builder().id(1L).user(user).firstName("Test").lastName("Player").build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(docuSignService.getPlayerByEmail("player@test.com")).thenReturn(player);
         when(docuSignService.createEnvelopeAndGetSigningUrl(eq(player), anyString()))
                 .thenThrow(new IllegalStateException("DocuSign is not configured"));
 
@@ -106,8 +98,7 @@ class DocuSignControllerTest {
         User user = User.builder().id(1L).email("player@test.com").build();
         Player player = Player.builder().id(1L).user(user).waiverStatus("PENDING").build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(docuSignService.getPlayerByEmail("player@test.com")).thenReturn(player);
 
         mockMvc.perform(get("/api/docusign/status")
                         .principal(new UsernamePasswordAuthenticationToken("player@test.com", null, List.of())))
@@ -117,10 +108,8 @@ class DocuSignControllerTest {
 
     @Test
     void status_shouldReturn500WhenNoPlayerProfile() throws Exception {
-        User user = User.builder().id(1L).email("player@test.com").build();
-
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
+        when(docuSignService.getPlayerByEmail("player@test.com"))
+                .thenThrow(new RuntimeException("No player profile found"));
 
         mockMvc.perform(get("/api/docusign/status")
                         .principal(new UsernamePasswordAuthenticationToken("player@test.com", null, List.of())))

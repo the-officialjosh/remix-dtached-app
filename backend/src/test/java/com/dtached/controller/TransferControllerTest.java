@@ -3,9 +3,6 @@ package com.dtached.controller;
 import com.dtached.model.Player;
 import com.dtached.model.Team;
 import com.dtached.model.TeamRequest;
-import com.dtached.model.User;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.TransferService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,9 +18,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -41,8 +36,6 @@ class TransferControllerTest {
             new UsernamePasswordAuthenticationToken("player@test.com", null, List.of());
 
     @Mock private TransferService transferService;
-    @Mock private UserRepository userRepository;
-    @Mock private PlayerRepository playerRepository;
     @InjectMocks private TransferController controller;
 
     @BeforeEach
@@ -56,7 +49,6 @@ class TransferControllerTest {
 
     @Test
     void requestTransfer_shouldReturn201() throws Exception {
-        User user = User.builder().id(1L).email("player@test.com").build();
         Player player = new Player();
         player.setId(5L);
 
@@ -67,8 +59,7 @@ class TransferControllerTest {
         teamRequest.setId(42L);
         teamRequest.setTeam(targetTeam);
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(transferService.getPlayerByEmail("player@test.com")).thenReturn(player);
         when(transferService.requestTransfer(5L, "EAGL-1234")).thenReturn(teamRequest);
 
         mockMvc.perform(post("/api/transfers")
