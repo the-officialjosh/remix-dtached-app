@@ -1,5 +1,7 @@
 package com.dtached.service;
 
+import com.dtached.dto.CoachTeamDTO;
+import com.dtached.mapper.TeamMapper;
 import com.dtached.model.Team;
 import com.dtached.model.TeamStaff;
 import com.dtached.model.User;
@@ -13,7 +15,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,6 +25,7 @@ class CoachServiceTest {
 
     @Mock private UserRepository userRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
+    @Mock private TeamMapper teamMapper;
     @InjectMocks private CoachService coachService;
 
     private User buildUser(Long id, String email) {
@@ -69,25 +71,30 @@ class CoachServiceTest {
         TeamStaff staffB = TeamStaff.builder()
                 .id(101L).user(user).team(teamB).role(TeamStaffRole.ASSISTANT_COACH).build();
 
+        CoachTeamDTO dtoA = CoachTeamDTO.builder()
+                .id(1L).name("Team Alpha").teamTag("ALPHA").city("Montreal").role("HEAD_COACH").build();
+        CoachTeamDTO dtoB = CoachTeamDTO.builder()
+                .id(2L).name("Team Beta").teamTag("BETA").city("Montreal").role("ASSISTANT_COACH").build();
+
         when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
         when(teamStaffRepository.findByUserId(10L)).thenReturn(List.of(staffA, staffB));
+        when(teamMapper.toCoachTeamDTO(teamA, "HEAD_COACH")).thenReturn(dtoA);
+        when(teamMapper.toCoachTeamDTO(teamB, "ASSISTANT_COACH")).thenReturn(dtoB);
 
-        List<Map<String, Object>> result = coachService.getMyTeamsData("coach@test.com");
+        List<CoachTeamDTO> result = coachService.getMyTeamsData("coach@test.com");
 
         assertEquals(2, result.size());
 
-        Map<String, Object> first = result.get(0);
-        assertEquals(1L, first.get("id"));
-        assertEquals(1L, first.get("teamId"));
-        assertEquals("Team Alpha", first.get("name"));
-        assertEquals("Team Alpha", first.get("teamName"));
-        assertEquals("ALPHA", first.get("teamTag"));
-        assertEquals("Montreal", first.get("city"));
-        assertEquals("HEAD_COACH", first.get("role"));
+        CoachTeamDTO first = result.get(0);
+        assertEquals(1L, first.getId());
+        assertEquals("Team Alpha", first.getName());
+        assertEquals("ALPHA", first.getTeamTag());
+        assertEquals("Montreal", first.getCity());
+        assertEquals("HEAD_COACH", first.getRole());
 
-        Map<String, Object> second = result.get(1);
-        assertEquals(2L, second.get("id"));
-        assertEquals("ASSISTANT_COACH", second.get("role"));
+        CoachTeamDTO second = result.get(1);
+        assertEquals(2L, second.getId());
+        assertEquals("ASSISTANT_COACH", second.getRole());
     }
 
     @Test
@@ -96,7 +103,7 @@ class CoachServiceTest {
         when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
         when(teamStaffRepository.findByUserId(10L)).thenReturn(List.of());
 
-        List<Map<String, Object>> result = coachService.getMyTeamsData("coach@test.com");
+        List<CoachTeamDTO> result = coachService.getMyTeamsData("coach@test.com");
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
