@@ -1,8 +1,6 @@
 package com.dtached.controller;
 
-import com.dtached.dto.request.RegisterIndividualRequest;
-import com.dtached.dto.request.RegisterTeamRequest;
-import com.dtached.dto.request.UpdateRegistrationStatusRequest;
+import com.dtached.dto.request.*;
 import com.dtached.service.EventService;
 import com.dtached.service.registration.RegistrationHandle;
 import com.dtached.service.registration.RegistrationIntent;
@@ -10,6 +8,7 @@ import com.dtached.service.registration.RegistrationService;
 import com.dtached.service.registration.RegistrationView;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -20,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/events")
 @RequiredArgsConstructor
@@ -64,14 +64,14 @@ public class EventController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createEvent(@RequestBody Map<String, Object> body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.createEvent(body));
+    public ResponseEntity<?> createEvent(@Valid @RequestBody CreateEventRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.createEvent(request));
     }
 
     @PutMapping("/{eventId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updateEvent(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventService.updateEvent(eventId, body));
+    public ResponseEntity<?> updateEvent(@PathVariable Long eventId, @Valid @RequestBody UpdateEventRequest request) {
+        return ResponseEntity.ok(eventService.updateEvent(eventId, request));
     }
 
     @DeleteMapping("/{eventId}")
@@ -85,8 +85,8 @@ public class EventController {
 
     @PostMapping("/{eventId}/divisions")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> addDivision(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addDivision(eventId, body));
+    public ResponseEntity<?> addDivision(@PathVariable Long eventId, @Valid @RequestBody AddDivisionRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addDivision(eventId, request));
     }
 
     @DeleteMapping("/divisions/{divisionId}")
@@ -100,8 +100,8 @@ public class EventController {
 
     @PostMapping("/{eventId}/packages")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> addPackage(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addPackage(eventId, body));
+    public ResponseEntity<?> addPackage(@PathVariable Long eventId, @Valid @RequestBody AddPackageRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addPackage(eventId, request));
     }
 
     @DeleteMapping("/packages/{packageId}")
@@ -113,16 +113,16 @@ public class EventController {
 
     @PutMapping("/packages/{packageId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updatePackage(@PathVariable Long packageId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventService.updatePackage(packageId, body));
+    public ResponseEntity<?> updatePackage(@PathVariable Long packageId, @Valid @RequestBody UpdatePackageRequest request) {
+        return ResponseEntity.ok(eventService.updatePackage(packageId, request));
     }
 
     // ========== ADMIN: FIELDS ==========
 
     @PostMapping("/{eventId}/fields")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> addField(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addField(eventId, body));
+    public ResponseEntity<?> addField(@PathVariable Long eventId, @Valid @RequestBody AddFieldRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addField(eventId, request));
     }
 
     @DeleteMapping("/fields/{fieldId}")
