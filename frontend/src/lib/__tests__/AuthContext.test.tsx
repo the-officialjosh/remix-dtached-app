@@ -1,29 +1,34 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 
-const { mockAuthMe, mockSetRefreshHandler } = vi.hoisted(() => ({
+const { mockAuthMe, mockAuthLogout, mockSetRefreshHandler, mockClearCache } = vi.hoisted(() => ({
   mockAuthMe: vi.fn(),
+  mockAuthLogout: vi.fn(),
   mockSetRefreshHandler: vi.fn(),
+  mockClearCache: vi.fn(),
 }));
 
 vi.mock('@/lib/api', () => ({
   api: {
     auth: {
       me: (...args: unknown[]) => mockAuthMe(...args),
+      logout: (...args: unknown[]) => mockAuthLogout(...args),
     },
   },
   setRefreshHandler: (...args: unknown[]) => mockSetRefreshHandler(...args),
+  clearCache: (...args: unknown[]) => mockClearCache(...args),
 }));
 
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 
 /** Tiny consumer that surfaces auth state for assertions. */
 function AuthStateProbe() {
-  const { user, token } = useAuth();
+  const { user, token, logout } = useAuth();
   return (
     <div>
       <span data-testid="user-email">{user?.email ?? 'NO_USER'}</span>
       <span data-testid="token">{token ?? 'NO_TOKEN'}</span>
+      <button data-testid="logout-btn" onClick={logout}>Logout</button>
     </div>
   );
 }
@@ -181,6 +186,39 @@ describe('AuthContext cross-tab logout sync', () => {
       expect(screen.getByTestId('user-email')).toHaveTextContent('NO_USER');
     });
     expect(screen.getByTestId('token')).toHaveTextContent('NO_TOKEN');
+  });
+
+  it('calls clearCache() on explicit logout so cached responses do not leak to next user on same tab (#206)', async () => {
+    await renderAuthenticated();
+    mockAuthLogout.mockResolvedValue(undefined);
+
+    act(() => {
+      screen.getByTestId('logout-btn').click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('NO_USER');
+    });
+    expect(mockClearCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls clearCache() on cross-tab logout so cached responses do not leak to next user on same tab (#206)', async () => {
+    await renderAuthenticated();
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'dtached_token',
+          newValue: null,
+          oldValue: 'old-token',
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('NO_USER');
+    });
+    expect(mockClearCache).toHaveBeenCalledTimes(1);
   });
 
   it('does not respond to storage events after component unmounts', async () => {

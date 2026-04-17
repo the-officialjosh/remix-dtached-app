@@ -10,7 +10,7 @@
  *   const events = await api.events.getPublished();
  */
 
-export { setTokenProvider, setRefreshHandler } from './client';
+export { setTokenProvider, setRefreshHandler, invalidateCache, clearCache } from './client';
 
 import { authApi, twoFactorApi, passkeysApi, docusignApi } from './auth';
 import { profileApi, playersApi, meApi, membershipApi, matchingApi, transfersApi, contactApi } from './player';
