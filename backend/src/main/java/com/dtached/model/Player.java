@@ -176,4 +176,28 @@ public class Player {
         this.team.getPlayers().remove(this);
         this.team = null;
     }
+
+    /**
+     * Release this player from their current team.
+     *
+     * <p>Encapsulates the full state transition: clears team/position/number, resets
+     * status to FREE_AGENT, and closes any offer visibility. Centralizing the transition
+     * here ensures every release path touches exactly the same fields — prior to this,
+     * the rules were spread across {@code PlayerService.releasePlayer} as a sequence
+     * of setter calls, where forgetting any one field would silently leak team-specific
+     * state onto a free-agent player.
+     *
+     * @throws IllegalStateException if the player is not currently on a team
+     */
+    public void release() {
+        if (this.team == null) {
+            throw new IllegalStateException("Player is not on any team");
+        }
+        this.team = null;
+        this.status = "FREE_AGENT";
+        this.teamPosition = null;
+        this.number = null;
+        this.openToOffers = false;
+        this.freeAgentVisible = false;
+    }
 }
