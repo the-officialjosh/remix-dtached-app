@@ -1,10 +1,8 @@
 package com.dtached.controller;
 
-import com.dtached.dto.AdminUserDTO;
 import com.dtached.dto.AdminUserDetailDTO;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.AdminService;
 import com.dtached.service.AuditService;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +22,6 @@ import java.util.Map;
 public class AdminUserController {
 
     private final AdminService adminService;
-    private final UserRepository userRepository;
     private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
 
@@ -36,10 +33,7 @@ public class AdminUserController {
             @RequestParam(required = false) String role,
             @RequestParam(required = false) String search
     ) {
-        String roleStr = (role != null && !role.isBlank()) ? role : null;
-        String searchTerm = (search != null && !search.isBlank()) ? search : null;
-        var users = userRepository.searchUsers(roleStr, searchTerm);
-        return ResponseEntity.ok(users.stream().map(AdminUserDTO::from).toList());
+        return ResponseEntity.ok(adminService.searchUsers(role, search));
     }
 
     @GetMapping("/{userId}")
@@ -52,33 +46,18 @@ public class AdminUserController {
             @PathVariable Long userId,
             @RequestBody Map<String, String> body
     ) {
-        var user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        if (body.containsKey("firstName") && body.get("firstName") != null && !body.get("firstName").isBlank()) {
-            user.setFirstName(body.get("firstName").trim());
-        }
-        if (body.containsKey("lastName") && body.get("lastName") != null && !body.get("lastName").isBlank()) {
-            user.setLastName(body.get("lastName").trim());
-        }
-        userRepository.save(user);
-        return ResponseEntity.ok(adminService.getUserDetail(userId));
+        return ResponseEntity.ok(adminService.updateUser(userId, body));
     }
 
     @PutMapping("/{userId}/activate")
     public ResponseEntity<?> activateUser(@PathVariable Long userId) {
-        var user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        user.setIsActive(true);
-        userRepository.save(user);
+        adminService.activateUser(userId);
         return ResponseEntity.ok(Map.of("message", "User activated"));
     }
 
     @PutMapping("/{userId}/deactivate")
     public ResponseEntity<?> deactivateUser(@PathVariable Long userId) {
-        var user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        user.setIsActive(false);
-        userRepository.save(user);
+        adminService.deactivateUser(userId);
         return ResponseEntity.ok(Map.of("message", "User deactivated"));
     }
 
@@ -125,8 +104,7 @@ public class AdminUserController {
 
     @PostMapping("/{userId}/impersonate")
     public ResponseEntity<?> impersonateUser(@PathVariable Long userId, Authentication auth) {
-        var target = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        var target = adminService.findUserForImpersonation(userId);
         if (target.getRole() == UserRole.ADMIN) {
             return ResponseEntity.badRequest().body(Map.of("message", "Cannot impersonate another admin"));
         }

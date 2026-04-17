@@ -1,6 +1,7 @@
 package com.dtached.controller;
 
 import com.dtached.dto.*;
+import com.dtached.model.Team;
 import com.dtached.model.User;
 import com.dtached.provisioning.CoachDetails;
 import com.dtached.provisioning.ProvisionedTeam;
@@ -34,9 +35,6 @@ public class AdminTeamController {
     private final TeamOnboardingService teamOnboardingService;
     private final TeamProvisioningFacade teamProvisioningFacade;
     private final PaymentQueryService paymentQueryService;
-    private final com.dtached.repository.TeamStaffRepository teamStaffRepository;
-    private final com.dtached.repository.TeamRepository teamRepository;
-    private final com.dtached.repository.UserRepository userRepository;
 
     // ─── Team CRUD ───
 
@@ -98,12 +96,11 @@ public class AdminTeamController {
             @PathVariable Long teamId,
             @PathVariable Long staffId
     ) {
-        var target = teamStaffRepository.findById(staffId)
-                .orElseThrow(() -> new RuntimeException("Staff not found"));
-        if (!target.getTeam().getId().equals(teamId)) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Staff not on this team"));
+        try {
+            adminService.removeTeamStaff(teamId, staffId);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
-        teamStaffRepository.delete(target);
         return ResponseEntity.noContent().build();
     }
 
@@ -156,8 +153,7 @@ public class AdminTeamController {
         ProvisionedTeam result = teamProvisioningFacade.provision(command);
 
         // Link the provisioned team to the request
-        var team = teamRepository.findById(result.teamId())
-                .orElseThrow(() -> new RuntimeException("Provisioned team not found"));
+        Team team = teamService.findTeamById(result.teamId());
         teamOnboardingService.markRequestApproved(id, team);
 
         return ResponseEntity.ok(result.toLegacyResult());
@@ -189,6 +185,6 @@ public class AdminTeamController {
         if (auth == null || auth.getName() == null) {
             return null;
         }
-        return userRepository.findByEmail(auth.getName()).orElse(null);
+        return adminService.resolveCallingAdmin(auth.getName());
     }
 }

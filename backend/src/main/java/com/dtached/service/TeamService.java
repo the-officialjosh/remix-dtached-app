@@ -214,4 +214,12 @@ public class TeamService {
         team.setStatus("APPROVED");
         teamRepository.save(team);
     }
+
+    /**
+     * Fetch a team by ID (used by admin provisioning flows).
+     */
+    public Team findTeamById(Long teamId) {
+        return teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Provisioned team not found"));
+    }
 }

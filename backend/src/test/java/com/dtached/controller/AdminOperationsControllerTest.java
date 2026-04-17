@@ -1,17 +1,11 @@
 package com.dtached.controller;
 
-import com.dtached.model.PlatformSetting;
-import com.dtached.model.TeamRequest;
-import com.dtached.model.Player;
-import com.dtached.model.Team;
-import com.dtached.repository.PlatformSettingRepository;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.RosterMovementRepository;
-import com.dtached.repository.TeamRequestRepository;
+import com.dtached.dto.RosterMovementDTO;
+import com.dtached.dto.TeamRequestDTO;
+import com.dtached.service.AdminOperationsService;
 import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
 import com.dtached.service.MatchingService;
-import com.dtached.service.TransferService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +20,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.dtached.config.GlobalExceptionHandler;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -39,12 +33,8 @@ class AdminOperationsControllerTest {
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Mock private TeamRequestRepository teamRequestRepository;
-    @Mock private PlayerRepository playerRepository;
+    @Mock private AdminOperationsService adminOperationsService;
     @Mock private MatchingService matchingService;
-    @Mock private TransferService transferService;
-    @Mock private PlatformSettingRepository platformSettingRepository;
-    @Mock private RosterMovementRepository rosterMovementRepository;
     @Mock private EmailService emailService;
     @Mock private AuditService auditService;
     @InjectMocks private AdminOperationsController controller;
@@ -62,7 +52,7 @@ class AdminOperationsControllerTest {
     void sendSupportReply_shouldReturn200() throws Exception {
         mockMvc.perform(post("/api/admin/support/reply")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(java.util.Map.of(
+                        .content(objectMapper.writeValueAsString(Map.of(
                                 "to", "user@test.com",
                                 "recipientName", "Test User",
                                 "replyBody", "Your issue has been resolved"
@@ -85,7 +75,7 @@ class AdminOperationsControllerTest {
 
     @Test
     void getPendingRequests_shouldReturn200() throws Exception {
-        when(teamRequestRepository.findByStatus("PENDING")).thenReturn(List.of());
+        when(adminOperationsService.getPendingRequests()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/admin/requests"))
                 .andExpect(status().isOk())
@@ -94,45 +84,22 @@ class AdminOperationsControllerTest {
 
     @Test
     void approveJoinRequest_shouldReturn200() throws Exception {
-        Player player = new Player();
-        Team team = new Team();
-        TeamRequest request = new TeamRequest();
-        request.setId(1L);
-        request.setRequestType("JOIN");
-        request.setPlayer(player);
-        request.setTeam(team);
-        when(teamRequestRepository.findById(1L)).thenReturn(Optional.of(request));
+        doNothing().when(adminOperationsService).approveRequest(1L);
 
         mockMvc.perform(put("/api/admin/requests/1/approve"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Request approved"));
-        verify(playerRepository).save(player);
-        verify(teamRequestRepository).save(request);
-    }
-
-    @Test
-    void approveTransferRequest_shouldReturn200() throws Exception {
-        TeamRequest request = new TeamRequest();
-        request.setId(2L);
-        request.setRequestType("TRANSFER");
-        when(teamRequestRepository.findById(2L)).thenReturn(Optional.of(request));
-
-        mockMvc.perform(put("/api/admin/requests/2/approve"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Request approved"));
-        verify(transferService).approveTransfer(2L);
+        verify(adminOperationsService).approveRequest(1L);
     }
 
     @Test
     void rejectRequest_shouldReturn200() throws Exception {
-        TeamRequest request = new TeamRequest();
-        request.setId(1L);
-        request.setRequestType("JOIN");
-        when(teamRequestRepository.findById(1L)).thenReturn(Optional.of(request));
+        doNothing().when(adminOperationsService).rejectRequest(1L);
 
         mockMvc.perform(put("/api/admin/requests/1/reject"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Request rejected"));
+        verify(adminOperationsService).rejectRequest(1L);
     }
 
     // ── Match Approvals ──
@@ -166,9 +133,8 @@ class AdminOperationsControllerTest {
 
     @Test
     void getSettings_shouldReturn200() throws Exception {
-        PlatformSetting setting = PlatformSetting.builder()
-                .settingKey("registration_open").settingValue("true").build();
-        when(platformSettingRepository.findAll()).thenReturn(List.of(setting));
+        when(adminOperationsService.getAllSettings())
+                .thenReturn(Map.of("registration_open", "true"));
 
         mockMvc.perform(get("/api/admin/settings"))
                 .andExpect(status().isOk())
@@ -177,23 +143,21 @@ class AdminOperationsControllerTest {
 
     @Test
     void updateSettings_shouldReturn200() throws Exception {
-        when(platformSettingRepository.findById("registration_open"))
-                .thenReturn(Optional.of(PlatformSetting.builder()
-                        .settingKey("registration_open").settingValue("true").build()));
+        doNothing().when(adminOperationsService).updateSettings(any());
 
         mockMvc.perform(put("/api/admin/settings")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"settings\":{\"registration_open\":\"false\"}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Settings updated"));
-        verify(platformSettingRepository).save(any(PlatformSetting.class));
+        verify(adminOperationsService).updateSettings(any());
     }
 
     // ── Roster Movements ──
 
     @Test
     void getRosterMovements_shouldReturn200() throws Exception {
-        when(rosterMovementRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+        when(adminOperationsService.getRosterMovements()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/admin/roster-movements"))
                 .andExpect(status().isOk())

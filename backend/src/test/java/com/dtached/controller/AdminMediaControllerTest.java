@@ -1,11 +1,7 @@
 package com.dtached.controller;
 
 import com.dtached.dto.MediaDTO;
-import com.dtached.mapper.MediaMapper;
-import com.dtached.model.Media;
-import com.dtached.repository.MediaRepository;
-import com.dtached.service.StorageService;
-import jakarta.persistence.EntityManager;
+import com.dtached.service.MediaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,8 +12,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.Optional;
-
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -25,17 +19,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Status-code regression tests for AdminMediaController — pinning the 201/204
- * codes standardised in PR #457.
+ * codes standardised in PR #457. Updated for service-layer delegation (Wave 3A-1).
  */
 @ExtendWith(MockitoExtension.class)
 class AdminMediaControllerTest {
 
     private MockMvc mockMvc;
 
-    @Mock private StorageService storageService;
-    @Mock private MediaRepository mediaRepository;
-    @Mock private MediaMapper mediaMapper;
-    @Mock private EntityManager entityManager;
+    @Mock private MediaService mediaService;
     @InjectMocks private AdminMediaController controller;
 
     @BeforeEach
@@ -49,23 +40,17 @@ class AdminMediaControllerTest {
 
     @Test
     void deleteMedia_shouldReturn204() throws Exception {
-        Media media = new Media();
-        media.setId(1L);
-        media.setUrl("/api/files/media/test.jpg");
-
-        when(mediaRepository.findById(1L)).thenReturn(Optional.of(media));
-        doNothing().when(storageService).deleteFile("media/test.jpg");
-        doNothing().when(mediaRepository).delete(media);
+        when(mediaService.deleteMedia(1L)).thenReturn(true);
 
         mockMvc.perform(delete("/api/admin/media/1"))
                 .andExpect(status().isNoContent());
 
-        verify(mediaRepository).delete(media);
+        verify(mediaService).deleteMedia(1L);
     }
 
     @Test
     void deleteMedia_notFound_shouldReturn404() throws Exception {
-        when(mediaRepository.findById(99L)).thenReturn(Optional.empty());
+        when(mediaService.deleteMedia(99L)).thenReturn(false);
 
         mockMvc.perform(delete("/api/admin/media/99"))
                 .andExpect(status().isNotFound());
@@ -75,15 +60,12 @@ class AdminMediaControllerTest {
 
     @Test
     void bulkUpload_allSucceed_shouldReturn201() throws Exception {
-        when(storageService.isEnabled()).thenReturn(true);
-        when(storageService.uploadFile(any(), eq("media"))).thenReturn("media/photo.jpg");
+        when(mediaService.isStorageEnabled()).thenReturn(true);
+        when(mediaService.findEventForUpload(null)).thenReturn(null);
 
-        Media savedMedia = new Media();
-        savedMedia.setId(10L);
         MediaDTO dto = MediaDTO.builder().id(10L).build();
-
-        when(mediaRepository.save(any())).thenReturn(savedMedia);
-        when(mediaMapper.toDTO(savedMedia)).thenReturn(dto);
+        when(mediaService.uploadMedia(any(), isNull(), isNull(), isNull(), isNull()))
+                .thenReturn(dto);
 
         MockMultipartFile file = new MockMultipartFile(
                 "files", "photo.jpg", "image/jpeg", "fake-image-bytes".getBytes());
@@ -98,17 +80,13 @@ class AdminMediaControllerTest {
 
     @Test
     void bulkUpload_partialFailure_shouldReturn207() throws Exception {
-        when(storageService.isEnabled()).thenReturn(true);
-        // First file succeeds, second throws
-        when(storageService.uploadFile(any(), eq("media")))
-                .thenReturn("media/good.jpg")
-                .thenThrow(new RuntimeException("S3 error"));
+        when(mediaService.isStorageEnabled()).thenReturn(true);
+        when(mediaService.findEventForUpload(null)).thenReturn(null);
 
-        Media savedMedia = new Media();
-        savedMedia.setId(11L);
         MediaDTO dto = MediaDTO.builder().id(11L).build();
-        when(mediaRepository.save(any())).thenReturn(savedMedia);
-        when(mediaMapper.toDTO(savedMedia)).thenReturn(dto);
+        when(mediaService.uploadMedia(any(), isNull(), isNull(), isNull(), isNull()))
+                .thenReturn(dto)
+                .thenThrow(new RuntimeException("S3 error"));
 
         MockMultipartFile file1 = new MockMultipartFile(
                 "files", "good.jpg", "image/jpeg", "bytes1".getBytes());

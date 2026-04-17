@@ -4,10 +4,16 @@ import com.dtached.dto.EventGalleryDTO;
 import com.dtached.dto.MediaDTO;
 import com.dtached.mapper.MediaMapper;
 import com.dtached.model.Media;
+import com.dtached.model.TournamentEvent;
 import com.dtached.repository.MediaRepository;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,10 +21,13 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MediaService {
 
     private final MediaRepository mediaRepository;
     private final MediaMapper mediaMapper;
+    private final StorageService storageService;
+    private final EntityManager entityManager;
 
     public List<MediaDTO> getByPlayerId(Long playerId) {
         return mediaMapper.toDTOList(mediaRepository.findByPlayerId(playerId));
@@ -63,5 +72,83 @@ public class MediaService {
                     .build());
         }
         return result;
+    }
+
+    // ─── Admin operations ───
+
+    /**
+     * Returns true if cloud storage is enabled.
+     */
+    public boolean isStorageEnabled() {
+        return storageService.isEnabled();
+    }
+
+    /**
+     * Look up an event by ID for media upload association.
+     * Returns null if eventId is null.
+     *
+     * @throws IllegalArgumentException if the event is not found
+     */
+    public TournamentEvent findEventForUpload(Long eventId) {
+        if (eventId == null) return null;
+        TournamentEvent event = entityManager.find(TournamentEvent.class, eventId);
+        if (event == null) {
+            throw new IllegalArgumentException("Event not found with id: " + eventId);
+        }
+        return event;
+    }
+
+    /**
+     * Upload a single file to cloud storage, persist a Media record, and return its DTO.
+     *
+     * @throws java.io.IOException if the underlying storage service encounters an I/O error
+     */
+    @Transactional
+    public MediaDTO uploadMedia(MultipartFile file, TournamentEvent event,
+                                String caption, String album, String tags) throws java.io.IOException {
+        String key = storageService.uploadFile(file, "media");
+        String proxyUrl = "/api/files/" + key;
+
+        Media media = Media.builder()
+                .url(proxyUrl)
+                .type("photo")
+                .event(event)
+                .caption(caption)
+                .album(album)
+                .tags(tags)
+                .uploadedAt(LocalDateTime.now())
+                .build();
+
+        media = mediaRepository.save(media);
+        return mediaMapper.toDTO(media);
+    }
+
+    /**
+     * List all media for admin view, optionally filtered by event.
+     */
+    public List<MediaDTO> listAdminMedia(Long eventId) {
+        List<Media> mediaList = (eventId != null)
+                ? mediaRepository.findByEventId(eventId)
+                : mediaRepository.findAllByOrderByUploadedAtDesc();
+        return mediaMapper.toDTOList(mediaList);
+    }
+
+    /**
+     * Delete a media record and its associated S3 file.
+     * Returns true if found and deleted, false if not found.
+     */
+    @Transactional
+    public boolean deleteMedia(Long id) {
+        Media media = mediaRepository.findById(id).orElse(null);
+        if (media == null) {
+            return false;
+        }
+        String url = media.getUrl();
+        if (url != null && url.startsWith("/api/files/")) {
+            String s3Key = url.substring("/api/files/".length());
+            storageService.deleteFile(s3Key);
+        }
+        mediaRepository.delete(media);
+        return true;
     }
 }

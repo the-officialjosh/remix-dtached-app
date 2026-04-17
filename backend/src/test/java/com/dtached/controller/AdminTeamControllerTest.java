@@ -2,12 +2,9 @@ package com.dtached.controller;
 
 import com.dtached.dto.TeamDTO;
 import com.dtached.model.Team;
-import com.dtached.model.TeamStaff;
 import com.dtached.provisioning.ProvisionedTeam;
 import com.dtached.provisioning.TeamProvisioningCommand;
 import com.dtached.provisioning.TeamProvisioningFacade;
-import com.dtached.repository.TeamStaffRepository;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.AdminService;
 import com.dtached.service.PaymentQueryService;
 import com.dtached.service.TeamOnboardingService;
@@ -24,10 +21,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -42,9 +39,6 @@ class AdminTeamControllerTest {
     @Mock private TeamOnboardingService teamOnboardingService;
     @Mock private TeamProvisioningFacade teamProvisioningFacade;
     @Mock private PaymentQueryService paymentQueryService;
-    @Mock private TeamStaffRepository teamStaffRepository;
-    @Mock private com.dtached.repository.TeamRepository teamRepository;
-    @Mock private UserRepository userRepository;
     @InjectMocks private AdminTeamController controller;
 
     @BeforeEach
@@ -107,20 +101,17 @@ class AdminTeamControllerTest {
 
     @Test
     void removeTeamStaff_shouldReturn204() throws Exception {
-        Team team = Team.builder().id(1L).build();
-        TeamStaff staff = TeamStaff.builder().id(5L).team(team).build();
-        when(teamStaffRepository.findById(5L)).thenReturn(Optional.of(staff));
+        doNothing().when(adminService).removeTeamStaff(1L, 5L);
 
         mockMvc.perform(delete("/api/admin/teams/1/staff/5"))
                 .andExpect(status().isNoContent());
-        verify(teamStaffRepository).delete(staff);
+        verify(adminService).removeTeamStaff(1L, 5L);
     }
 
     @Test
     void removeTeamStaff_shouldReturn400WrongTeam() throws Exception {
-        Team team = Team.builder().id(99L).build();
-        TeamStaff staff = TeamStaff.builder().id(5L).team(team).build();
-        when(teamStaffRepository.findById(5L)).thenReturn(Optional.of(staff));
+        doThrow(new IllegalArgumentException("Staff not on this team"))
+                .when(adminService).removeTeamStaff(1L, 5L);
 
         mockMvc.perform(delete("/api/admin/teams/1/staff/5"))
                 .andExpect(status().isBadRequest())
@@ -195,7 +186,7 @@ class AdminTeamControllerTest {
                 55L, 66L, "TIG-P-0001",
                 "t@x.com", "pw", true);
         when(teamProvisioningFacade.provision(any(TeamProvisioningCommand.class))).thenReturn(result);
-        when(teamRepository.findById(42L)).thenReturn(Optional.of(Team.builder().id(42L).build()));
+        when(teamService.findTeamById(42L)).thenReturn(Team.builder().id(42L).build());
 
         mockMvc.perform(put("/api/admin/onboarding-requests/7/approve"))
                 .andExpect(status().isOk())

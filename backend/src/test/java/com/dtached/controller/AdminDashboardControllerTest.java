@@ -1,8 +1,7 @@
 package com.dtached.controller;
 
+import com.dtached.dto.ActivityFeedItemDTO;
 import com.dtached.dto.DashboardStatsDTO;
-import com.dtached.model.User;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.AdminService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,6 @@ class AdminDashboardControllerTest {
     private MockMvc mockMvc;
 
     @Mock private AdminService adminService;
-    @Mock private UserRepository userRepository;
     @InjectMocks private AdminDashboardController controller;
 
     @BeforeEach
@@ -48,9 +46,14 @@ class AdminDashboardControllerTest {
 
     @Test
     void getRecentActivity_shouldReturn200() throws Exception {
-        User user = User.builder().id(1L).firstName("John").lastName("Doe")
-                .email("john@test.com").createdAt(LocalDateTime.now()).build();
-        when(userRepository.findTop10ByOrderByCreatedAtDesc()).thenReturn(List.of(user));
+        ActivityFeedItemDTO item = ActivityFeedItemDTO.builder()
+                .type("registration")
+                .name("John Doe")
+                .email("john@test.com")
+                .role("PLAYER")
+                .createdAt(LocalDateTime.now())
+                .build();
+        when(adminService.getRecentActivity()).thenReturn(List.of(item));
 
         mockMvc.perform(get("/api/admin/recent-activity"))
                 .andExpect(status().isOk())
