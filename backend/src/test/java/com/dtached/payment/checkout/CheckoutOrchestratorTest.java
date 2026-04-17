@@ -37,6 +37,7 @@ class CheckoutOrchestratorTest {
 
     @Mock private CheckoutStrategy<CheckoutIntent.TeamEntry> teamEntryStrategy;
     @Mock private CheckoutStrategy<CheckoutIntent.PlayerCardSelf> playerCardSelfStrategy;
+    @Mock private CheckoutStrategy<CheckoutIntent.PlayerCardByCoach> playerCardByCoachStrategy;
 
     private CheckoutOrchestrator orchestrator;
 
@@ -49,8 +50,11 @@ class CheckoutOrchestratorTest {
                 .thenReturn(CheckoutIntent.TeamEntry.class);
         org.mockito.Mockito.lenient().when(playerCardSelfStrategy.intentType())
                 .thenReturn(CheckoutIntent.PlayerCardSelf.class);
+        org.mockito.Mockito.lenient().when(playerCardByCoachStrategy.intentType())
+                .thenReturn(CheckoutIntent.PlayerCardByCoach.class);
 
-        List<CheckoutStrategy<?>> strategies = List.of(teamEntryStrategy, playerCardSelfStrategy);
+        List<CheckoutStrategy<?>> strategies =
+                List.of(teamEntryStrategy, playerCardSelfStrategy, playerCardByCoachStrategy);
         orchestrator = new CheckoutOrchestrator(
                 strategies, stripe, draftWriter, paymentRepository);
     }
@@ -97,7 +101,7 @@ class CheckoutOrchestratorTest {
                 .setCancelUrl("https://x/c")
                 .build();
         var d1 = Payment.builder().amountCents(2500).currency("CAD")
-                .paymentType("PLAYER_CARD").userId(7L).status("PENDING").build();
+                .paymentType("PLAYER_CARD_BY_COACH").userId(7L).status("PENDING").build();
         var d2 = Payment.builder().amountCents(10000).currency("CAD")
                 .paymentType("TEAM_ENTRY").userId(7L).status("PENDING").build();
 
@@ -113,7 +117,7 @@ class CheckoutOrchestratorTest {
         when(stripe.create(params)).thenReturn(session);
 
         var s1 = Payment.builder().id(100L).userId(7L).status("PENDING")
-                .amountCents(2500).currency("CAD").paymentType("PLAYER_CARD").build();
+                .amountCents(2500).currency("CAD").paymentType("PLAYER_CARD_BY_COACH").build();
         var s2 = Payment.builder().id(101L).userId(7L).status("PENDING")
                 .amountCents(10000).currency("CAD").paymentType("TEAM_ENTRY").build();
         when(draftWriter.persist(List.of(d1, d2), "cs_bulk")).thenReturn(List.of(s1, s2));
@@ -147,7 +151,7 @@ class CheckoutOrchestratorTest {
                 .setCancelUrl("https://x/c")
                 .build();
         var draft = Payment.builder().amountCents(2500).currency("CAD")
-                .paymentType("PLAYER_CARD").userId(1L).status("PENDING").build();
+                .paymentType("PLAYER_CARD_SELF").userId(1L).status("PENDING").build();
 
         var intent = new CheckoutIntent.PlayerCardSelf("p@test.com");
         when(playerCardSelfStrategy.resolve(intent))
@@ -237,7 +241,7 @@ class CheckoutOrchestratorTest {
                 .thenReturn(Map.of("intent_type", "BulkCoach", "payment_type", "COACH_BULK"));
 
         Payment card = Payment.builder()
-                .id(10L).status("PENDING").paymentType("PLAYER_CARD")
+                .id(10L).status("PENDING").paymentType("PLAYER_CARD_BY_COACH")
                 .userId(7L).playerId(42L)
                 .amountCents(2500).currency("CAD")
                 .stripeSessionId("cs_bulk").build();
@@ -256,8 +260,8 @@ class CheckoutOrchestratorTest {
         assertThat(processed).hasSize(2);
         assertThat(card.getStatus()).isEqualTo("COMPLETED");
         assertThat(entry.getStatus()).isEqualTo("COMPLETED");
-        // Each row dispatched to its own strategy
-        verify(playerCardSelfStrategy).settle(card, "cs_bulk", session.getMetadata());
+        // Each row dispatched to its own strategy — PLAYER_CARD_BY_COACH → ByCoach, not Self
+        verify(playerCardByCoachStrategy).settle(card, "cs_bulk", session.getMetadata());
         verify(teamEntryStrategy).settle(entry, "cs_bulk", session.getMetadata());
     }
 

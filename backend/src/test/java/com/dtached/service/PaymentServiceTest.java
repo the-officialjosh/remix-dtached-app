@@ -138,9 +138,9 @@ class PaymentServiceTest {
 
     @Test
     void getRevenueSummary_shouldCalculateCorrectly() {
-        Payment completed1 = Payment.builder().status("COMPLETED").paymentType("PLAYER_CARD").amountCents(2500).build();
+        Payment completed1 = Payment.builder().status("COMPLETED").paymentType("PLAYER_CARD_SELF").amountCents(2500).build();
         Payment completed2 = Payment.builder().status("COMPLETED").paymentType("TEAM_ENTRY").amountCents(5000).build();
-        Payment pending = Payment.builder().status("PENDING").paymentType("PLAYER_CARD").amountCents(2500).build();
+        Payment pending = Payment.builder().status("PENDING").paymentType("PLAYER_CARD_SELF").amountCents(2500).build();
         when(paymentRepository.findAll()).thenReturn(List.of(completed1, completed2, pending));
 
         Map<String, Object> result = paymentQueryService.getRevenueSummary();

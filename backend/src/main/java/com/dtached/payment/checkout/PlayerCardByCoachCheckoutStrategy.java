@@ -89,7 +89,7 @@ public class PlayerCardByCoachCheckoutStrategy
                 .amountCents(tier.getPriceCents())
                 .currency(tier.getCurrency())
                 .status("PENDING")
-                .paymentType("PLAYER_CARD")
+                .paymentType("PLAYER_CARD_BY_COACH")
                 .description(description)
                 .build();
 

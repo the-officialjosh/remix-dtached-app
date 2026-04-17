@@ -67,7 +67,7 @@ class PaymentFulfillmentServiceTest {
                 .id(100L).userId(7L).playerId(42L)
                 .stripeSessionId("cs_test_abc")
                 .amountCents(2500).currency("CAD")
-                .status("COMPLETED").paymentType("PLAYER_CARD").build();
+                .status("COMPLETED").paymentType("PLAYER_CARD_SELF").build();
         Session session = mockSession("cs_test_abc");
 
         when(orchestrator.settle(session)).thenReturn(List.of(payment));
@@ -83,7 +83,7 @@ class PaymentFulfillmentServiceTest {
         PaymentFulfilled pf = (PaymentFulfilled) published.stream()
                 .filter(e -> e instanceof PaymentFulfilled).findFirst().orElseThrow();
         assertThat(pf.paymentId()).isEqualTo(100L);
-        assertThat(pf.paymentType()).isEqualTo("PLAYER_CARD");
+        assertThat(pf.paymentType()).isEqualTo("PLAYER_CARD_SELF");
         assertThat(pf.amountCents()).isEqualTo(2500);
         assertThat(pf.targetId()).isEqualTo(42L);
         assertThat(pf.userId()).isEqualTo(7L);
@@ -92,7 +92,7 @@ class PaymentFulfillmentServiceTest {
                 .filter(e -> e instanceof CheckoutCompleted).findFirst().orElseThrow();
         assertThat(cc.paymentId()).isEqualTo(100L);
         assertThat(cc.stripeSessionId()).isEqualTo("cs_test_abc");
-        assertThat(cc.purpose()).isEqualTo("PLAYER_CARD");
+        assertThat(cc.purpose()).isEqualTo("PLAYER_CARD_SELF");
         assertThat(cc.currency()).isEqualTo("CAD");
     }
 

@@ -140,7 +140,7 @@ public class PaymentFulfillmentService {
     /** Map a payment to the id of its downstream target (player, registration, …). */
     private Long targetIdFor(Payment payment) {
         return switch (payment.getPaymentType()) {
-            case "PLAYER_CARD" -> payment.getPlayerId();
+            case "PLAYER_CARD_SELF", "PLAYER_CARD_BY_COACH" -> payment.getPlayerId();
             case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY", "PACKAGE_UPGRADE" -> payment.getEventRegistrationId();
             default -> null;
         };
