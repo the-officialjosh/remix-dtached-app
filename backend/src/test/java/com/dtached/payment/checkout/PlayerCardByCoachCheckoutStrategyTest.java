@@ -74,7 +74,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
         assertThat(draft.getUserId()).isEqualTo(7L);
         assertThat(draft.getPlayerId()).isEqualTo(42L);
         assertThat(draft.getTeamId()).isEqualTo(1L);
-        assertThat(draft.getPaymentType()).isEqualTo("PLAYER_CARD");
+        assertThat(draft.getPaymentType()).isEqualTo("PLAYER_CARD_BY_COACH");
         assertThat(draft.getDescription()).contains("Paid by team");
     }
 
@@ -116,7 +116,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
     @Test
     void settleMarksPlayerVerified() {
         Payment payment = Payment.builder()
-                .id(1L).playerId(42L).paymentType("PLAYER_CARD").build();
+                .id(1L).playerId(42L).paymentType("PLAYER_CARD_BY_COACH").build();
         Player toFulfill = Player.builder().id(42L).isVerified(false).build();
         when(playerRepository.findById(42L)).thenReturn(Optional.of(toFulfill));
 

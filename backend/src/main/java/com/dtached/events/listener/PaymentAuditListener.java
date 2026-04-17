@@ -26,6 +26,9 @@ public class PaymentAuditListener {
 
     @EventListener
     public void on(CheckoutCompleted event) {
+        // Audit the aggregated session total (issue #350) so bulk checkouts
+        // record the full charge rather than the first line item's amount.
+        String total = formatMajorUnits(event.totalAmountCents());
         auditService.logAction(
                 "PAYMENT",
                 event.paymentId(),
@@ -33,10 +36,20 @@ public class PaymentAuditListener {
                 event.userId(),
                 null,
                 "Stripe session " + event.stripeSessionId() + " completed"
-                        + " (" + event.purpose() + ", " + event.currency() + " " + event.amount() + ")"
+                        + " (" + event.purpose() + ", " + event.currency() + " " + total + ")"
                         + " [eventId=" + event.eventId() + "]");
         log.debug("PaymentAuditListener recorded CheckoutCompleted paymentId={}",
                 event.paymentId());
+    }
+
+    private static String formatMajorUnits(Integer amountCents) {
+        if (amountCents == null) {
+            return "0.00";
+        }
+        return java.math.BigDecimal.valueOf(amountCents)
+                .movePointLeft(2)
+                .setScale(2, java.math.RoundingMode.HALF_UP)
+                .toPlainString();
     }
 
     @EventListener

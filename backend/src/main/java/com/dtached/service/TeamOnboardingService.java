@@ -194,6 +194,19 @@ public class TeamOnboardingService {
         return onboardingRequestRepository.findAllByOrderByCreatedAtDesc();
     }
 
+    /**
+     * Lookup a single onboarding request by id.
+     *
+     * <p>Replaces the {@code getAllRequests().stream().filter(...)} pattern
+     * used by legacy admin endpoints — O(1) lookup instead of O(n).
+     *
+     * @throws RuntimeException when no request exists for the supplied id
+     */
+    public TeamOnboardingRequest findRequestById(Long requestId) {
+        return onboardingRequestRepository.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Onboarding request not found"));
+    }
+
     public List<TeamOnboardingRequest> getPendingRequests() {
         return onboardingRequestRepository.findByStatus("APPLIED");
     }

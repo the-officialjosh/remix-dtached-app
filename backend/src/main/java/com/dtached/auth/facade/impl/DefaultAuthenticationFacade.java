@@ -11,6 +11,7 @@ import com.dtached.auth.facade.AuthenticationFacade;
 import com.dtached.auth.facade.OAuthCredential;
 import com.dtached.auth.facade.OAuthProvider;
 import com.dtached.auth.facade.PasswordCredential;
+import com.dtached.auth.facade.TotpLockedOutException;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.facade.WebAuthnCredential;
@@ -29,6 +30,7 @@ import com.dtached.model.User;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.AuditService;
+import com.dtached.service.NotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -47,6 +49,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.EnumSet;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Default implementation of the {@link AuthenticationFacade}.
@@ -85,6 +88,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
     private final OAuthTokenVerifier oauthTokenVerifier;
+    private final NotificationService notificationService;
 
     public DefaultAuthenticationFacade(
             UserRepository userRepository,
@@ -92,7 +96,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             AuthenticationManager authenticationManager,
             DtachedJwtEncoder jwtEncoder,
             AuditService auditService,
-            OAuthTokenVerifier oauthTokenVerifier
+            OAuthTokenVerifier oauthTokenVerifier,
+            NotificationService notificationService
     ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -100,6 +105,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         this.jwtEncoder = jwtEncoder;
         this.auditService = auditService;
         this.oauthTokenVerifier = oauthTokenVerifier;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -153,6 +159,15 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             return new AuthResult.Failed(
                     AuthFailureReason.ACCOUNT_LINK_REQUIRED,
                     reasonToMessageKey(AuthFailureReason.ACCOUNT_LINK_REQUIRED));
+        } catch (TotpLockedOutException e) {
+            // #357 — per-user TOTP failure threshold reached. Emit a distinct
+            // audit row and expose TOTP_LOCKED_OUT so the HTTP mapper can
+            // direct the client to re-login instead of re-presenting the
+            // code on the same pending-auth session.
+            auditAuthFailure(emailHintForLockout, AuthFailureReason.TOTP_LOCKED_OUT, "totp-locked-out");
+            return new AuthResult.Failed(
+                    AuthFailureReason.TOTP_LOCKED_OUT,
+                    reasonToMessageKey(AuthFailureReason.TOTP_LOCKED_OUT));
         } catch (BadCredentialsException e) {
             auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "bad-credentials");
             return new AuthResult.Failed(
@@ -191,6 +206,16 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         boolean requires2fa = facadeToken.isRequiresSecondFactor();
 
         if (requires2fa) {
+            // #357 — a successful first-factor (password) verification starts
+            // a NEW pending-auth session. Reset the per-user TOTP failure
+            // counter so any residue from a previously-locked-out attempt
+            // does not poison this fresh flow. This is the only safe reset
+            // point: resetting inside TotpValidator on success is too late
+            // (the validator short-circuits before verifying the code when
+            // already locked out), and resetting inside the refresh flow
+            // would give bypass opportunities.
+            resetTotpFailureCounter(user);
+
             String pendingToken = jwtEncoder.issuePendingAuthToken(user.getEmail());
             Instant expiry = Instant.now().plus(jwtEncoder.getPendingAuthTtl());
             return new AuthResult.TwoFactorRequired(
@@ -289,19 +314,48 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         }
 
         Optional<RefreshToken> found = refreshTokenRepository.findByToken(refreshTokenStr);
-        if (found.isEmpty() || !found.get().isUsable()) {
+        if (found.isEmpty()) {
             return new AuthResult.Failed(
                     AuthFailureReason.INVALID_CREDENTIALS,
                     "auth.refresh.invalid");
         }
 
         RefreshToken rt = found.get();
+
+        // #357 — replay detection. A token found but already revoked means the
+        // chain has rotated past it; the presenter either is (a) a legitimate
+        // client that raced its own rotation (rare — both tokens reach the
+        // server within a few ms) or (b) an attacker replaying a stolen,
+        // previously-rotated refresh token.
+        //
+        // We cannot distinguish (a) from (b) from this side of the wire, so
+        // per RFC 6749 §10.4 we always treat a revoked-token replay as a
+        // compromise signal: revoke every still-live sibling in the family,
+        // audit, and notify the user. The legitimate client retry cost is a
+        // forced re-login — a tolerable price for defense against an actual
+        // token-theft chain.
+        if (Boolean.TRUE.equals(rt.getRevoked())) {
+            handleRefreshTokenReplay(rt);
+            return new AuthResult.Failed(
+                    AuthFailureReason.INVALID_CREDENTIALS,
+                    "auth.refresh.replay-detected");
+        }
+
+        if (rt.isExpired()) {
+            return new AuthResult.Failed(
+                    AuthFailureReason.INVALID_CREDENTIALS,
+                    "auth.refresh.invalid");
+        }
+
         rt.setRevoked(true);
         refreshTokenRepository.save(rt);
 
         User user = rt.getUser();
         String accessToken = jwtEncoder.issueAccessToken(user);
-        String newRefresh = issueRefreshToken(user);
+        // Rotated token inherits the family id — every descendant of the
+        // original login shares it so a later replay detection can revoke
+        // the whole chain.
+        String newRefresh = issueRefreshToken(user, rt.getFamilyId());
         Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
 
         log.info("TOKEN REFRESHED for {} (userId={})", user.getEmail(), user.getId());
@@ -313,6 +367,59 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 accessExpiry,
                 AuthMethod.PASSWORD,
                 response);
+    }
+
+    /**
+     * Handle a presented-but-already-revoked refresh token (#357) — revoke
+     * the entire rotation family, emit an audit event, and push a notification
+     * to the user about the suspicious activity. Best-effort: any step that
+     * throws is logged but does not short-circuit the caller's rejection
+     * response.
+     */
+    private void handleRefreshTokenReplay(RefreshToken rt) {
+        UUID familyId = rt.getFamilyId();
+        User user = rt.getUser();
+        Long userId = user != null ? user.getId() : null;
+
+        int revokedCount = 0;
+        try {
+            revokedCount = refreshTokenRepository.revokeFamily(familyId);
+        } catch (Exception e) {
+            log.error("Failed to revoke refresh-token family {} on replay", familyId, e);
+        }
+
+        log.warn("REFRESH_TOKEN_REPLAY_DETECTED userId={} familyId={} revokedSiblings={}",
+                userId, familyId, revokedCount);
+
+        try {
+            auditService.logAction(
+                    "USER",
+                    userId,
+                    "REFRESH_TOKEN_REPLAY_DETECTED",
+                    userId,
+                    auditService.buildSnapshot(
+                            "familyId", familyId.toString(),
+                            "revokedSiblings", revokedCount),
+                    "Replay of a previously-rotated refresh token detected; "
+                            + "family revoked (" + revokedCount + " sibling tokens).");
+        } catch (Exception e) {
+            log.error("Failed to audit REFRESH_TOKEN_REPLAY_DETECTED for user #{}", userId, e);
+        }
+
+        if (userId != null) {
+            try {
+                notificationService.send(
+                        userId,
+                        "SECURITY_ALERT",
+                        "Suspicious activity detected",
+                        "We detected a replay of a previously-used refresh token. "
+                                + "All active sessions for your account have been revoked. "
+                                + "Please log in again.",
+                        null);
+            } catch (Exception e) {
+                log.error("Failed to notify user #{} about refresh-token replay", userId, e);
+            }
+        }
     }
 
     @Override
@@ -435,11 +542,46 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
 
     // ───────────────────────── Helpers ─────────────────────────
 
+    /**
+     * Reset the per-user TOTP failure counter (#357).
+     *
+     * <p>Called when a new pending-auth session starts so a previously
+     * locked-out state does not leak into a fresh attempt. Best-effort: a
+     * DB error here does not derail the login response (the user can still
+     * see the pending-auth token and retry TOTP — worst case they hit the
+     * old residue again and get redirected back to login, which is the
+     * expected lockout behaviour).
+     */
+    private void resetTotpFailureCounter(User user) {
+        if (user == null || user.getTotpFailureCount() == null || user.getTotpFailureCount() == 0) {
+            return;
+        }
+        try {
+            userRepository.resetTotpFailureCount(user.getId());
+            user.setTotpFailureCount(0);
+        } catch (Exception e) {
+            log.error("Failed to reset TOTP failure counter for user #{}", user.getId(), e);
+        }
+    }
+
+    /**
+     * Initial-login variant — a brand new rotation chain. The builder default
+     * on {@link RefreshToken#familyId} generates a fresh UUID.
+     */
     private String issueRefreshToken(User user) {
+        return issueRefreshToken(user, UUID.randomUUID());
+    }
+
+    /**
+     * Rotation variant — the new token is stamped with the parent token's
+     * {@code familyId} so #357 replay detection can revoke the chain.
+     */
+    private String issueRefreshToken(User user, UUID familyId) {
         String tokenStr = jwtEncoder.issueRefreshToken();
         RefreshToken refreshToken = RefreshToken.builder()
                 .token(tokenStr)
                 .user(user)
+                .familyId(familyId)
                 .expiresAt(LocalDateTime.now().plusSeconds(jwtEncoder.getRefreshExpirationMs() / 1000))
                 .build();
         refreshTokenRepository.save(refreshToken);
@@ -486,6 +628,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             case ACCOUNT_LINK_REQUIRED -> "auth.oauth.link-required";
             case OAUTH_LINK_EMAIL_MISMATCH -> "auth.oauth.link.email-mismatch";
             case OAUTH_LINK_SUBJECT_CONFLICT -> "auth.oauth.link.already-linked-elsewhere";
+            case TOTP_LOCKED_OUT -> "auth.totp.locked-out";
             case MALFORMED_REQUEST -> "auth.malformed";
         };
     }

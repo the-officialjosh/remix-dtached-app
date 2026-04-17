@@ -93,23 +93,28 @@ public class NotificationService {
     }
 
     /**
-     * Delete a specific notification, scoped to the owning user.
-     * Replaces the direct notificationRepository.deleteByUserIdAndId call in
-     * NotificationController (Wave 3 controller-hygiene, #270).
+     * Dismiss a single notification, scoped to the owning user.
+     *
+     * <p>Soft-deletes the row (sets {@code deleted_at = now()}) so it disappears
+     * from default reads via the entity's {@code @SQLRestriction} but remains
+     * physically present for audit (#237). Replaces the earlier hard-delete
+     * behavior that violated the project's soft-delete convention.
      */
     @Transactional
     public void deleteNotification(Long userId, Long notificationId) {
-        notificationRepository.deleteByUserIdAndId(userId, notificationId);
+        notificationRepository.softDeleteByUserIdAndId(
+                userId, notificationId, LocalDateTime.now());
     }
 
     /**
-     * Clear all notifications for a user.
-     * Replaces the direct notificationRepository.deleteByUserId call in
-     * NotificationController (Wave 3 controller-hygiene, #270).
+     * Dismiss all notifications for a user.
+     *
+     * <p>Soft-deletes every row owned by the user so they disappear from default
+     * reads while remaining queryable via native SQL for audit (#237).
      */
     @Transactional
     public void clearNotifications(Long userId) {
-        notificationRepository.deleteByUserId(userId);
+        notificationRepository.softDeleteByUserId(userId, LocalDateTime.now());
     }
 }
 

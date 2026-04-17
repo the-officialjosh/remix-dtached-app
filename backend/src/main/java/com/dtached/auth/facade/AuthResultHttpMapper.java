@@ -91,6 +91,8 @@ public class AuthResultHttpMapper {
                     "The Google account email does not match your Dtached account email.";
             case OAUTH_LINK_SUBJECT_CONFLICT ->
                     "This Google account is already linked to a different Dtached account.";
+            case TOTP_LOCKED_OUT ->
+                    "Too many invalid 2FA codes. Please sign in again from the beginning.";
             case MALFORMED_REQUEST -> "Invalid request";
         };
     }

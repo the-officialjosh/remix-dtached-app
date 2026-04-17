@@ -4,6 +4,9 @@ import com.dtached.events.CoachInvited;
 import com.dtached.events.PlayerCardIssued;
 import com.dtached.events.PlayerJoinedTeam;
 import com.dtached.events.TeamMembershipRevoked;
+import com.dtached.model.TeamStaff;
+import com.dtached.model.enums.TeamStaffRole;
+import com.dtached.repository.TeamStaffRepository;
 import com.dtached.service.AuditService;
 import com.dtached.service.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +15,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+
+import java.util.List;
 
 /**
  * AFTER_COMMIT async notifications for membership lifecycle events.
@@ -28,18 +33,40 @@ public class MembershipNotificationListener {
 
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final TeamStaffRepository teamStaffRepository;
 
+    /**
+     * Notifies the team's head coach that a new player join request has arrived
+     * and requires their approval or rejection. The joining player already knows
+     * they submitted the request, so they are not the actionable recipient here.
+     *
+     * <p>If no head coach is found (legacy / system team row), the notification
+     * is silently skipped — consistent with the {@code TeamMembershipRevoked}
+     * handler's null-userId guard.
+     */
     @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void on(PlayerJoinedTeam event) {
+        List<TeamStaff> coaches = teamStaffRepository
+                .findByTeamIdAndRoleWithUser(event.teamId(), TeamStaffRole.HEAD_COACH);
+        if (coaches.isEmpty()) {
+            // No head coach on record — legacy / system row. Nothing to notify.
+            log.warn("No head coach found for team {} — skipping player-join notification playerId={} eventId={}",
+                    event.teamId(), event.playerId(), event.eventId());
+            return;
+        }
+        if (coaches.size() > 1) {
+            log.warn("Team {} has {} HEAD_COACH rows — data integrity issue; picking first for notification",
+                    event.teamId(), coaches.size());
+        }
+        Long headCoachUserId = coaches.get(0).getUser().getId();
         try {
-            // Notify the joining user that their request is in.
             notificationService.send(
-                    event.userId(),
+                    headCoachUserId,
                     "PLAYER_JOIN_REQUESTED",
-                    "Join request sent for " + event.teamName(),
-                    "Your request to join " + event.teamName()
-                            + " is pending approval from the head coach.",
+                    "New join request for " + event.teamName(),
+                    event.playerDisplayName() + " is requesting to join " + event.teamName()
+                            + ". Approve or reject from your team dashboard.",
                     null);
         } catch (Exception ex) {
             log.error("Failed to send player-join notification playerId={} eventId={}: {}",

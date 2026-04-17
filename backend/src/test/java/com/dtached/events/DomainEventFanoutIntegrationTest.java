@@ -8,6 +8,10 @@ import com.dtached.events.listener.PaymentNotificationListener;
 import com.dtached.events.listener.TeamAuditListener;
 import com.dtached.events.listener.TeamEmailListener;
 import com.dtached.events.listener.TeamNotificationListener;
+import com.dtached.model.TeamStaff;
+import com.dtached.model.User;
+import com.dtached.model.enums.TeamStaffRole;
+import com.dtached.repository.TeamStaffRepository;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
@@ -84,6 +88,7 @@ class DomainEventFanoutIntegrationTest {
     @MockitoBean private EmailService emailService;
     @MockitoBean private NotificationService notificationService;
     @MockitoBean private UserRepository userRepository;
+    @MockitoBean private TeamStaffRepository teamStaffRepository;
 
     // ─────────────────────────────────────────────────────────────────────────
     // TeamProvisioned — original test, kept intact + rollback variant below
@@ -204,8 +209,18 @@ class DomainEventFanoutIntegrationTest {
 
     @Test
     void playerJoinedTeamFansOutToMembershipListeners() {
+        // Team T=10 has head coach C=99; player U=50 is the joiner.
+        User coachUser = new User();
+        coachUser.setId(99L);
+        TeamStaff headCoach = TeamStaff.builder()
+                .user(coachUser)
+                .role(TeamStaffRole.HEAD_COACH)
+                .build();
+        when(teamStaffRepository.findByTeamIdAndRoleWithUser(10L, TeamStaffRole.HEAD_COACH))
+                .thenReturn(List.of(headCoach));
+
         PlayerJoinedTeam event = PlayerJoinedTeam.of(
-                301L, 50L, 10L, "Lions", "player@test.com", List.of(1L, 2L));
+                301L, 50L, 10L, "Lions", "player@test.com", "Player Test", List.of(1L, 2L));
 
         txTemplate.executeWithoutResult(status -> publisher.publishEvent(event));
 
@@ -218,9 +233,9 @@ class DomainEventFanoutIntegrationTest {
                 org.mockito.ArgumentMatchers.eq("JOIN_REQUEST"),
                 any(), any(), any());
 
-        // AFTER_COMMIT notification ran.
+        // AFTER_COMMIT notification sent to head coach (99L), not the joiner (50L).
         verify(notificationService).send(
-                org.mockito.ArgumentMatchers.eq(50L),
+                org.mockito.ArgumentMatchers.eq(99L),
                 org.mockito.ArgumentMatchers.eq("PLAYER_JOIN_REQUESTED"),
                 any(), any(), any());
     }

@@ -55,7 +55,8 @@ public class PaymentQueryService {
         long totalRevenue = completed.stream()
                 .mapToLong(Payment::getAmountCents).sum();
         long playerCardCount = completed.stream()
-                .filter(p -> "PLAYER_CARD".equals(p.getPaymentType())).count();
+                .filter(p -> "PLAYER_CARD_SELF".equals(p.getPaymentType())
+                        || "PLAYER_CARD_BY_COACH".equals(p.getPaymentType())).count();
         long teamEntryCount = completed.stream()
                 .filter(p -> "TEAM_ENTRY".equals(p.getPaymentType())).count();
 

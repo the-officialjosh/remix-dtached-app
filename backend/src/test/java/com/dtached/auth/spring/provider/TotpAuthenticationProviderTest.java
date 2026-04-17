@@ -4,6 +4,7 @@ import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthMethod;
 import com.dtached.auth.facade.CredentialValidator;
+import com.dtached.auth.facade.TotpLockedOutException;
 import com.dtached.auth.facade.validator.TotpValidator;
 import com.dtached.auth.spring.token.TotpAuthenticationToken;
 import com.dtached.model.User;
@@ -97,5 +98,24 @@ class TotpAuthenticationProviderTest {
         assertThrows(DisabledException.class,
                 () -> provider.authenticate(TotpAuthenticationToken.unauthenticated(
                         "pending-tok", "123456", AuthContext.empty())));
+    }
+
+    /**
+     * #357 — TOTP_LOCKED_OUT must map to a distinct
+     * {@link TotpLockedOutException} subclass, not the plain
+     * BadCredentialsException used for garden-variety bad codes. The facade
+     * keys on the subclass to surface the dedicated {@code TOTP_LOCKED_OUT}
+     * reason instead of the generic {@code INVALID_CREDENTIALS}.
+     */
+    @Test
+    @DisplayName("#357 — Rejected(TOTP_LOCKED_OUT) → TotpLockedOutException (not plain BadCredentials)")
+    void totpLockedOutThrowsDistinctSubclass() {
+        when(validator.validate(any()))
+                .thenReturn(new CredentialValidator.ValidationOutcome.Rejected(
+                        AuthFailureReason.TOTP_LOCKED_OUT));
+
+        assertThrows(TotpLockedOutException.class,
+                () -> provider.authenticate(TotpAuthenticationToken.unauthenticated(
+                        "pending-tok", "000000", AuthContext.empty())));
     }
 }

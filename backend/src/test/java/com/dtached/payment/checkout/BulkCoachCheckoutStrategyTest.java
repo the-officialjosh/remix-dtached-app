@@ -76,7 +76,7 @@ class BulkCoachCheckoutStrategyTest {
 
         assertThat(resolved.amountCents()).isEqualTo(5000L); // 2 cards
         assertThat(resolved.drafts()).hasSize(2);
-        assertThat(resolved.drafts()).allMatch(d -> "PLAYER_CARD".equals(d.getPaymentType()));
+        assertThat(resolved.drafts()).allMatch(d -> "PLAYER_CARD_BY_COACH".equals(d.getPaymentType()));
         assertThat(resolved.drafts()).allMatch(d -> "PENDING".equals(d.getStatus()));
     }
 

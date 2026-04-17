@@ -124,12 +124,20 @@ public class PaymentFulfillmentService {
         // One CheckoutCompleted per session (distinct from per-payment fanout)
         // — lets a listener tie together bulk-payment UX like "3 registrations
         // confirmed in one receipt".
+        //
+        // Aggregate totalAmountCents across every settled row so the receipt
+        // email and in-app notification render the full session total, not
+        // just the first line item's amount (issue #350).
         Payment primary = settled.get(0);
+        int totalCents = settled.stream()
+                .mapToInt(Payment::getAmountCents)
+                .sum();
         events.publishEvent(CheckoutCompleted.of(
                 primary.getId(),
                 primary.getUserId(),
                 session.getId(),
                 BigDecimal.valueOf(primary.getAmountCents()).movePointLeft(2),
+                totalCents,
                 primary.getCurrency(),
                 primary.getPaymentType(),
                 targetIdFor(primary)));
@@ -140,7 +148,7 @@ public class PaymentFulfillmentService {
     /** Map a payment to the id of its downstream target (player, registration, …). */
     private Long targetIdFor(Payment payment) {
         return switch (payment.getPaymentType()) {
-            case "PLAYER_CARD" -> payment.getPlayerId();
+            case "PLAYER_CARD_SELF", "PLAYER_CARD_BY_COACH" -> payment.getPlayerId();
             case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY", "PACKAGE_UPGRADE" -> payment.getEventRegistrationId();
             default -> null;
         };

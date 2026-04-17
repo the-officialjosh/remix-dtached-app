@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { api, setRefreshHandler } from './apiService';
 import { storage } from './storage';
 
@@ -176,6 +176,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(() => storage.getToken());
   const [loading, setLoading] = useState(true);
 
+  // Ref mirror of `token` so async callbacks (e.g. on-mount hydration) can
+  // read the *latest* token value even after the closure has gone stale.
+  // Updated synchronously via useEffect to stay in lock-step with token state.
+  const tokenRef = useRef<string | null>(token);
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
+
   const logout = useCallback(() => {
     // Revoke refresh token on backend (fire-and-forget)
     const refreshTokenStr = localStorage.getItem('dtached_refresh_token');
@@ -219,6 +227,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!token) return;
     try {
       const data = await api.auth.me();
+      // Guard: if a cross-tab logout cleared the token while /auth/me was in
+      // flight, tokenRef.current will be null. Skip setUser so we never end up
+      // with user !== null && token === null (#414).
+      if (!tokenRef.current) return;
       setUser(parseUser(data));
     } catch (e) {
       const err = e as { status?: number; data?: { message?: string }; message?: string };

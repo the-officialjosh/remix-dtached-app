@@ -1,7 +1,6 @@
 package com.dtached.controller;
 
 import com.dtached.dto.*;
-import com.dtached.model.Team;
 import com.dtached.model.User;
 import com.dtached.provisioning.CoachDetails;
 import com.dtached.provisioning.ProvisionedTeam;
@@ -9,6 +8,7 @@ import com.dtached.provisioning.ProvisioningContext;
 import com.dtached.provisioning.TeamDetails;
 import com.dtached.provisioning.TeamProvisioningCommand;
 import com.dtached.provisioning.TeamProvisioningFacade;
+import com.dtached.service.AdminOnboardingService;
 import com.dtached.service.AdminTeamService;
 import com.dtached.service.AdminUserService;
 import com.dtached.service.PaymentQueryService;
@@ -35,6 +35,7 @@ public class AdminTeamController {
     private final AdminUserService adminUserService;
     private final TeamService teamService;
     private final TeamOnboardingService teamOnboardingService;
+    private final AdminOnboardingService adminOnboardingService;
     private final TeamProvisioningFacade teamProvisioningFacade;
     private final PaymentQueryService paymentQueryService;
 
@@ -139,26 +140,12 @@ public class AdminTeamController {
 
     @PutMapping("/onboarding-requests/{id}/approve")
     public ResponseEntity<?> approveOnboardingRequest(@PathVariable Long id, Authentication auth) {
-        var request = teamOnboardingService.getAllRequests().stream()
-                .filter(r -> r.getId().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Onboarding request not found"));
-
-        if (!"APPLIED".equals(request.getStatus())) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Request is not pending"));
+        try {
+            ProvisionedTeam result = adminOnboardingService.approveAndMark(id, resolveCallingAdmin(auth));
+            return ResponseEntity.ok(result.toLegacyResult());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
-
-        TeamProvisioningCommand command = new TeamProvisioningCommand(
-                TeamDetails.fromOnboardingRequest(request),
-                CoachDetails.fromOnboardingRequest(request),
-                ProvisioningContext.fromOnboardingRequest(id, resolveCallingAdmin(auth)));
-        ProvisionedTeam result = teamProvisioningFacade.provision(command);
-
-        // Link the provisioned team to the request
-        Team team = teamService.findTeamById(result.teamId());
-        teamOnboardingService.markRequestApproved(id, team);
-
-        return ResponseEntity.ok(result.toLegacyResult());
     }
 
     @PutMapping("/onboarding-requests/{id}/reject")

@@ -199,18 +199,23 @@ class NotificationServiceTest {
     // ─── deleteNotification() ───
 
     @Test
-    void deleteNotification_shouldCallRepositoryDelete() {
+    void deleteNotification_shouldSoftDeleteViaRepository() {
         notificationService.deleteNotification(1L, 42L);
 
-        verify(notificationRepository).deleteByUserIdAndId(1L, 42L);
+        verify(notificationRepository)
+                .softDeleteByUserIdAndId(eq(1L), eq(42L), any(LocalDateTime.class));
+        // Hard-delete methods no longer exist on the repository (#237) — any
+        // call would fail at compile time, so we only assert the soft-delete
+        // invocation above.
     }
 
     // ─── clearNotifications() ───
 
     @Test
-    void clearNotifications_shouldCallRepositoryClear() {
+    void clearNotifications_shouldSoftDeleteAllForUser() {
         notificationService.clearNotifications(1L);
 
-        verify(notificationRepository).deleteByUserId(1L);
+        verify(notificationRepository)
+                .softDeleteByUserId(eq(1L), any(LocalDateTime.class));
     }
 }

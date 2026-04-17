@@ -133,9 +133,10 @@ public class MembershipService {
         // RFC B1: audit + head-coach notification are handled by listeners.
         // One physical join request emits two events because the player and
         // the card are independent aggregates consumed by different listeners.
+        String displayName = buildDisplayName(user);
         events.publishEvent(PlayerJoinedTeam.of(
                 player.getId(), user.getId(), team.getId(),
-                team.getName(), user.getEmail(),
+                team.getName(), user.getEmail(), displayName,
                 divisionIds == null ? List.of() : divisionIds));
         events.publishEvent(PlayerCardIssued.of(
                 card.getId(), player.getId(), user.getId(),
@@ -171,10 +172,15 @@ public class MembershipService {
         });
         playerDivisionAssignmentRepository.saveAll(divAssignments);
 
-        // Update card status
+        // Update card status and publish RFC B1 event so listeners can fire
+        // the "Your player card is active" notification (issue #350).
         playerCardRepository.findByPlayerId(playerId).ifPresent(card -> {
             card.setStatus("ACTIVE");
             playerCardRepository.save(card);
+            Long cardUserId = player.getUser() != null ? player.getUser().getId() : null;
+            events.publishEvent(PlayerCardIssued.of(
+                    card.getId(), player.getId(), cardUserId,
+                    card.getCardNumber(), card.getStatus()));
         });
 
         auditService.logAction("PLAYERS", playerId, "MEMBERSHIP_APPROVED", null, null,
@@ -226,9 +232,16 @@ public class MembershipService {
         player.setMembershipStatus("ACTIVE");
         playerRepository.save(player);
 
+        // Flip the card's payment status to PAID and publish the RFC B1 event
+        // so listeners can fire the "Player card purchase confirmed"
+        // notification (issue #350).
         playerCardRepository.findByPlayerId(playerId).ifPresent(card -> {
             card.setPaymentStatus("PAID");
             playerCardRepository.save(card);
+            Long cardUserId = player.getUser() != null ? player.getUser().getId() : null;
+            events.publishEvent(PlayerCardIssued.of(
+                    card.getId(), player.getId(), cardUserId,
+                    card.getCardNumber(), "PAID"));
         });
 
         log.info("[MEMBERSHIP] Player {} activated after payment", playerId);
@@ -643,5 +656,27 @@ public class MembershipService {
             throw new IllegalArgumentException("Division does not belong to this team");
         }
         return division;
+    }
+
+    /**
+     * Returns a human-readable display name for the user. Prefers first + last name;
+     * falls back to the email local-part so that raw email addresses never appear
+     * in notification bodies (PII reduction for SMS/push channels).
+     */
+    private String buildDisplayName(User user) {
+        String first = user.getFirstName();
+        String last = user.getLastName();
+        if (first != null && !first.isBlank()) {
+            return last != null && !last.isBlank() ? first + " " + last : first;
+        }
+        // Fallback: use the local-part of the email (before @).
+        // Guard against null email — DB enforces non-null but Java side has no
+        // Bean Validation, and test fixtures / future factory methods may omit it.
+        String email = user.getEmail();
+        if (email == null) {
+            return "user " + user.getId();
+        }
+        int atIdx = email.indexOf('@');
+        return atIdx > 0 ? email.substring(0, atIdx) : email;
     }
 }

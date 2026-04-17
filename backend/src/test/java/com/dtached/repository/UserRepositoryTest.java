@@ -229,6 +229,117 @@ class UserRepositoryTest {
                 .contains("john@test.com");
     }
 
+    // ─────────────────────── #357 — atomic TOTP counter queries ───────────────────────
+
+    /**
+     * #357 — {@link UserRepository#incrementTotpFailureCount} must atomically
+     * increment the column at the DB level so concurrent bad TOTP attempts
+     * accumulate correctly without a lost-update race.
+     *
+     * <p>Assertion uses a re-read after flush+clear so we verify the durable
+     * DB row and not the stale first-level cache value.
+     */
+    @Test
+    void incrementTotpFailureCount_incrementsDbRow() {
+        User user = em.persist(User.builder()
+                .email("totp-inc@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .totpFailureCount(2)
+                .createdAt(java.time.LocalDateTime.now())
+                .build());
+
+        em.flush();
+        em.clear();
+
+        int updated = repository.incrementTotpFailureCount(user.getId());
+
+        em.flush();
+        em.clear();
+
+        assertThat(updated).isEqualTo(1);
+        User reloaded = repository.findById(user.getId()).orElseThrow();
+        assertThat(reloaded.getTotpFailureCount())
+                .as("counter must be 3 after one atomic increment")
+                .isEqualTo(3);
+    }
+
+    /**
+     * #357 — incrementing from zero should yield 1.
+     */
+    @Test
+    void incrementTotpFailureCount_incrementsFromZero() {
+        User user = em.persist(User.builder()
+                .email("totp-zero@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .totpFailureCount(0)
+                .createdAt(java.time.LocalDateTime.now())
+                .build());
+
+        em.flush();
+        em.clear();
+
+        repository.incrementTotpFailureCount(user.getId());
+
+        em.flush();
+        em.clear();
+
+        User reloaded = repository.findById(user.getId()).orElseThrow();
+        assertThat(reloaded.getTotpFailureCount())
+                .as("counter must be 1 after incrementing from zero")
+                .isEqualTo(1);
+    }
+
+    /**
+     * #357 — {@link UserRepository#resetTotpFailureCount} must zero the column
+     * and return 1 when the counter was non-zero.
+     */
+    @Test
+    void resetTotpFailureCount_zeroesDbRow() {
+        User user = em.persist(User.builder()
+                .email("totp-reset@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .totpFailureCount(4)
+                .createdAt(java.time.LocalDateTime.now())
+                .build());
+
+        em.flush();
+        em.clear();
+
+        int updated = repository.resetTotpFailureCount(user.getId());
+
+        em.flush();
+        em.clear();
+
+        assertThat(updated).isEqualTo(1);
+        User reloaded = repository.findById(user.getId()).orElseThrow();
+        assertThat(reloaded.getTotpFailureCount())
+                .as("counter must be 0 after atomic reset")
+                .isEqualTo(0);
+    }
+
+    /**
+     * #357 — reset is a no-op (returns 0) when the counter is already zero,
+     * avoiding an unnecessary dirty write for the common first-time 2FA case.
+     */
+    @Test
+    void resetTotpFailureCount_noopWhenAlreadyZero() {
+        User user = em.persist(User.builder()
+                .email("totp-noop@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .totpFailureCount(0)
+                .createdAt(java.time.LocalDateTime.now())
+                .build());
+
+        em.flush();
+        em.clear();
+
+        int updated = repository.resetTotpFailureCount(user.getId());
+
+        assertThat(updated)
+                .as("resetTotpFailureCount must return 0 rows when counter is already 0")
+                .isEqualTo(0);
+    }
+
     @Test
     void searchUsers_returnsEmptyWhenNoMatch() {
         em.persist(User.builder()

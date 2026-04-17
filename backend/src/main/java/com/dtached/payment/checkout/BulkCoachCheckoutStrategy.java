@@ -128,7 +128,7 @@ public class BulkCoachCheckoutStrategy
                     .amountCents(tier.getPriceCents())
                     .currency(tier.getCurrency())
                     .status("PENDING")
-                    .paymentType("PLAYER_CARD")
+                    .paymentType("PLAYER_CARD_BY_COACH")
                     .description("Player Card — "
                             + player.getFirstName() + " " + player.getLastName() + " (Paid by team)")
                     .build());

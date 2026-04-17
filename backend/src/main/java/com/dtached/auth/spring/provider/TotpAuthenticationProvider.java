@@ -3,6 +3,7 @@ package com.dtached.auth.spring.provider;
 import com.dtached.auth.facade.AuthContext;
 import com.dtached.auth.facade.AuthMethod;
 import com.dtached.auth.facade.CredentialValidator;
+import com.dtached.auth.facade.TotpLockedOutException;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.validator.TotpValidator;
 import com.dtached.auth.spring.token.TotpAuthenticationToken;
@@ -77,6 +78,12 @@ public class TotpAuthenticationProvider implements AuthenticationProvider {
                     new BadCredentialsException("Invalid pending-auth token");
             case INVALID_TOTP_CODE ->
                     new BadCredentialsException("Invalid TOTP code");
+            case TOTP_LOCKED_OUT ->
+                    // Distinct subclass so DefaultAuthenticationFacade can
+                    // surface AuthFailureReason.TOTP_LOCKED_OUT instead of
+                    // the generic INVALID_CREDENTIALS mapping (#357).
+                    new TotpLockedOutException(
+                            "TOTP failure counter reached threshold; full re-login required");
             default -> new BadCredentialsException("Invalid TOTP challenge");
         };
     }

@@ -29,8 +29,9 @@ import static org.mockito.Mockito.when;
  *       registry is keyed by intent class identity; no orchestrator edit is
  *       needed to wire a new strategy for an existing intent variant.</li>
  *   <li>{@link #settleDispatchesViaPaymentTypeFallback} — a payment whose
- *       {@code paymentType} is in the hardcoded {@code paymentTypeFallback} map
- *       correctly routes to the registered strategy's {@code settle()}.</li>
+ *       {@code paymentType} (e.g. {@code "PLAYER_CARD_SELF"}) is in the hardcoded
+ *       {@code paymentTypeFallback} map correctly routes to the registered
+ *       strategy's {@code settle()}.</li>
  *   <li>{@link #settleSkipsStrategyForUnknownPaymentType_gap} — <strong>known
  *       gap</strong>: a payment whose {@code paymentType} is absent from
  *       {@code paymentTypeFallback} silently skips {@code settle()} with a WARN
@@ -82,8 +83,29 @@ class CheckoutExtensibilityTest {
                     .build();
             Payment draft = Payment.builder()
                     .userId(0L).amountCents(2500).currency("CAD")
-                    .status("PENDING").paymentType("PLAYER_CARD").build();
+                    .status("PENDING").paymentType("PLAYER_CARD_SELF").build();
             return new ResolvedCheckout(params, List.of(draft), 2500L, "CAD");
+        }
+
+        @Override public void settle(Payment payment, String stripeSessionId, Map<String, String> md) {
+            settleCount++;
+        }
+    }
+
+    /**
+     * Stand-in strategy for {@link CheckoutIntent.PlayerCardByCoach}.
+     * Tracks settle invocations so tests can verify dispatch without wiring a real bean.
+     */
+    private static class ByCoachStandInStrategy
+            implements CheckoutStrategy<CheckoutIntent.PlayerCardByCoach> {
+        int settleCount = 0;
+
+        @Override public Class<CheckoutIntent.PlayerCardByCoach> intentType() {
+            return CheckoutIntent.PlayerCardByCoach.class;
+        }
+
+        @Override public ResolvedCheckout resolve(CheckoutIntent.PlayerCardByCoach intent) {
+            throw new UnsupportedOperationException("resolve not needed for settle tests");
         }
 
         @Override public void settle(Payment payment, String stripeSessionId, Map<String, String> md) {
@@ -126,7 +148,7 @@ class CheckoutExtensibilityTest {
 
         Payment saved = Payment.builder()
                 .id(99L).userId(0L).amountCents(2500).currency("CAD")
-                .status("PENDING").paymentType("PLAYER_CARD").build();
+                .status("PENDING").paymentType("PLAYER_CARD_SELF").build();
         when(writer.persist(any(), any())).thenReturn(List.of(saved));
 
         CheckoutSession result = orchestrator.start(
@@ -139,7 +161,7 @@ class CheckoutExtensibilityTest {
     /**
      * Proves that {@code settle()} routes to a strategy's {@code settle()} method
      * when the payment's {@code paymentType} is present in the hardcoded
-     * {@code paymentTypeFallback} map ({@code "PLAYER_CARD"} → {@code PlayerCardSelf}).
+     * {@code paymentTypeFallback} map ({@code "PLAYER_CARD_SELF"} → {@code PlayerCardSelf}).
      */
     @Test
     void settleDispatchesViaPaymentTypeFallback() {
@@ -158,7 +180,7 @@ class CheckoutExtensibilityTest {
         when(session.getMetadata()).thenReturn(Map.of());
 
         Payment p = Payment.builder()
-                .id(1L).status("PENDING").paymentType("PLAYER_CARD")
+                .id(1L).status("PENDING").paymentType("PLAYER_CARD_SELF")
                 .userId(0L).amountCents(2500).currency("CAD")
                 .stripeSessionId("cs_settle").build();
         when(paymentRepo.findAllByStripeSessionId("cs_settle")).thenReturn(List.of(p));
@@ -239,5 +261,84 @@ class CheckoutExtensibilityTest {
         } finally {
             orchestratorLogger.detachAppender(logCapture);
         }
+    }
+
+    // ─── #377 regression: distinct paymentType dispatch ──────────────────────
+
+    /**
+     * Regression test for #377: a webhook event for a coach-paid card
+     * ({@code paymentType="PLAYER_CARD_BY_COACH"}) must dispatch to
+     * {@link CheckoutIntent.PlayerCardByCoach}'s strategy, not the Self strategy.
+     *
+     * <p>Before the fix, both strategies stamped {@code "PLAYER_CARD"} and the
+     * orchestrator's fallback map only mapped that to PlayerCardSelf — so
+     * ByCoach settle() was dead code.</p>
+     */
+    @Test
+    void settleDispatchesPlayerCardByCoachToByCoachStrategy() {
+        StandInStrategy selfStrategy = new StandInStrategy();
+        ByCoachStandInStrategy byCoachStrategy = new ByCoachStandInStrategy();
+        PaymentRepository paymentRepo = mock(PaymentRepository.class);
+
+        CheckoutOrchestrator orchestrator = new CheckoutOrchestrator(
+                List.of(selfStrategy, byCoachStrategy),
+                mock(StripeSessionGateway.class),
+                mock(PaymentDraftWriter.class),
+                paymentRepo);
+
+        Session session = mock(Session.class);
+        when(session.getId()).thenReturn("cs_by_coach");
+        when(session.getPaymentIntent()).thenReturn("pi_by_coach");
+        when(session.getMetadata()).thenReturn(Map.of());
+
+        Payment p = Payment.builder()
+                .id(2L).status("PENDING").paymentType("PLAYER_CARD_BY_COACH")
+                .userId(7L).playerId(42L).amountCents(2500).currency("CAD")
+                .stripeSessionId("cs_by_coach").build();
+        when(paymentRepo.findAllByStripeSessionId("cs_by_coach")).thenReturn(List.of(p));
+        when(paymentRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        orchestrator.settle(session);
+
+        assertThat(byCoachStrategy.settleCount).isEqualTo(1)
+                .as("PLAYER_CARD_BY_COACH must route to ByCoach strategy");
+        assertThat(selfStrategy.settleCount).isZero()
+                .as("Self strategy must NOT be invoked for a coach-paid card");
+    }
+
+    /**
+     * Regression test for #377: a self-paid card ({@code paymentType="PLAYER_CARD_SELF"})
+     * must still dispatch to {@link CheckoutIntent.PlayerCardSelf}'s strategy.
+     */
+    @Test
+    void settleDispatchesPlayerCardSelfToSelfStrategy() {
+        StandInStrategy selfStrategy = new StandInStrategy();
+        ByCoachStandInStrategy byCoachStrategy = new ByCoachStandInStrategy();
+        PaymentRepository paymentRepo = mock(PaymentRepository.class);
+
+        CheckoutOrchestrator orchestrator = new CheckoutOrchestrator(
+                List.of(selfStrategy, byCoachStrategy),
+                mock(StripeSessionGateway.class),
+                mock(PaymentDraftWriter.class),
+                paymentRepo);
+
+        Session session = mock(Session.class);
+        when(session.getId()).thenReturn("cs_self");
+        when(session.getPaymentIntent()).thenReturn("pi_self");
+        when(session.getMetadata()).thenReturn(Map.of());
+
+        Payment p = Payment.builder()
+                .id(3L).status("PENDING").paymentType("PLAYER_CARD_SELF")
+                .userId(1L).playerId(10L).amountCents(2500).currency("CAD")
+                .stripeSessionId("cs_self").build();
+        when(paymentRepo.findAllByStripeSessionId("cs_self")).thenReturn(List.of(p));
+        when(paymentRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        orchestrator.settle(session);
+
+        assertThat(selfStrategy.settleCount).isEqualTo(1)
+                .as("PLAYER_CARD_SELF must route to Self strategy");
+        assertThat(byCoachStrategy.settleCount).isZero()
+                .as("ByCoach strategy must NOT be invoked for a self-paid card");
     }
 }
