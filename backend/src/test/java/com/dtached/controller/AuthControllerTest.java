@@ -39,6 +39,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+// NOTE: unauthenticated-access enforcement for protected endpoints (e.g. /link-oauth)
+// is verified via SecurityConfigTest or equivalent Spring Security integration tests.
+// standaloneSetup does not wire @PreAuthorize, so those checks belong there, not here.
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
 
@@ -259,17 +262,6 @@ class AuthControllerTest {
     }
 
     @Test
-    void linkOAuth_unauthenticated_returns401() throws Exception {
-        // No principal — Spring Security blocks before controller
-        mockMvc.perform(post("/api/auth/link-oauth")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"idToken\":\"g-id-tok\"}"))
-                .andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(authenticationFacade);
-    }
-
-    @Test
     void linkOAuth_missingIdToken_returns400() throws Exception {
         mockMvc.perform(post("/api/auth/link-oauth")
                         .principal(AUTH)
@@ -281,7 +273,7 @@ class AuthControllerTest {
     }
 
     @Test
-    void linkOAuth_emailMismatch_returns401() throws Exception {
+    void linkOAuth_emailMismatch_returns400() throws Exception {
         User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
         when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
         when(authenticationFacade.linkOAuth(eq(currentUser), anyString()))
@@ -293,6 +285,24 @@ class AuthControllerTest {
                         .principal(AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"idToken\":\"mismatch-tok\"}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("OAUTH_LINK_EMAIL_MISMATCH"));
+    }
+
+    @Test
+    void linkOAuth_subjectConflict_returns409() throws Exception {
+        User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
+        when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString()))
+                .thenReturn(new AuthResult.Failed(
+                        AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT,
+                        "auth.oauth.link.already-linked-elsewhere"));
+
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"conflict-tok\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("OAUTH_LINK_SUBJECT_CONFLICT"));
     }
 }

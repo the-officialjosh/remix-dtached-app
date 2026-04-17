@@ -1,6 +1,7 @@
 package com.dtached.controller;
 
 import com.dtached.auth.facade.AuthContext;
+import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.AuthResultHttpMapper;
 import com.dtached.auth.facade.AuthenticationFacade;
@@ -173,22 +174,42 @@ public class AuthController {
      */
     @PostMapping("/link-oauth")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<AuthResponse> linkOAuth(
+    public ResponseEntity<?> linkOAuth(
             Authentication authentication,
             @Valid @RequestBody LinkOAuthRequest request
     ) {
-        if (authentication == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
         User currentUser = userService.findByEmail(authentication.getName());
         AuthResult result = authenticationFacade.linkOAuth(currentUser, request.getIdToken());
         return switch (result) {
             case AuthResult.Authenticated a -> ResponseEntity.ok(a.response());
-            case AuthResult.Failed f -> throw new BadCredentialsException(f.userMessageKey());
+            case AuthResult.Failed f -> mapLinkOAuthFailure(f);
             case AuthResult.TwoFactorRequired ignored ->
                     throw new IllegalStateException("linkOAuth must not return TwoFactorRequired");
             case AuthResult.LockedOut ignored ->
                     throw new IllegalStateException("linkOAuth must not return LockedOut");
+        };
+    }
+
+    /**
+     * Maps a {@link AuthResult.Failed} from {@code linkOAuth} to the appropriate HTTP response.
+     *
+     * <ul>
+     *   <li>{@link AuthFailureReason#OAUTH_LINK_EMAIL_MISMATCH} → 400 Bad Request</li>
+     *   <li>{@link AuthFailureReason#OAUTH_LINK_SUBJECT_CONFLICT} → 409 Conflict</li>
+     *   <li>all other failures → 401 Unauthorized (via BadCredentialsException)</li>
+     * </ul>
+     */
+    private ResponseEntity<?> mapLinkOAuthFailure(AuthResult.Failed f) {
+        return switch (f.reason()) {
+            case OAUTH_LINK_EMAIL_MISMATCH ->
+                    ResponseEntity.badRequest()
+                            .body(Map.of("error", f.userMessageKey(),
+                                    "reason", AuthFailureReason.OAUTH_LINK_EMAIL_MISMATCH.name()));
+            case OAUTH_LINK_SUBJECT_CONFLICT ->
+                    ResponseEntity.status(HttpStatus.CONFLICT)
+                            .body(Map.of("error", f.userMessageKey(),
+                                    "reason", AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT.name()));
+            default -> throw new BadCredentialsException(f.userMessageKey());
         };
     }
 
