@@ -57,17 +57,15 @@ export async function uploadImage(file: File): Promise<string> {
     const url = data.url.startsWith('/api/') ? `${baseUrl}${data.url}` : data.url;
     return url;
   } catch (e: unknown) {
-    const err = e as { status?: number; message?: string };
+    const err = e as { status?: number };
 
-    // 503 = bucket not configured, fall back to base64
-    if (err.status === 503) {
-      return fileToBase64(file);
-    }
+    // 503 = bucket not configured, fall back to base64 (local dev).
+    if (err.status === 503) return fileToBase64(file);
 
-    // Explicit upload error — surface it
-    if (err.message === 'Upload failed') throw e;
+    // Surface any other HTTP error (4xx/5xx) so the UI can show it.
+    if (err.status && err.status >= 400) throw e;
 
-    // Network error or any other non-2xx — fall back to base64
+    // No status → network/connectivity error → fall back to base64.
     return fileToBase64(file);
   }
 }
