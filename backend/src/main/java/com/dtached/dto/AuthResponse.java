@@ -27,4 +27,5 @@ public class AuthResponse {
     private String refreshToken;       // refresh token for silent JWT renewal
     private String accountType;        // PLAYER or COACH — null if not yet chosen
     private String createdAt;          // ISO-8601 timestamp of account creation
+    private boolean oauthLinked;       // true if the user has a Google (or other OAuth) account linked
 }

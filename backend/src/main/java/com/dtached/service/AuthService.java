@@ -6,6 +6,7 @@ import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.LoginSession;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
+import com.dtached.model.enums.AuthProvider;
 import com.dtached.model.enums.UserRole;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.repository.RefreshTokenRepository;
@@ -334,6 +335,8 @@ public class AuthService {
                 .twoFactorEnabled(Boolean.TRUE.equals(user.getTwoFactorEnabled()))
                 .accountType(user.getAccountType() != null ? user.getAccountType().name() : null)
                 .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().toString() : null)
+                .oauthLinked(user.getAuthProvider() != null && user.getAuthProvider() != AuthProvider.LOCAL
+                        && user.getProviderId() != null && !user.getProviderId().isBlank())
                 .build();
     }
 

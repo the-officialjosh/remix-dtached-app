@@ -461,6 +461,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 .twoFactorEnabled(Boolean.TRUE.equals(user.getTwoFactorEnabled()))
                 .accountType(user.getAccountType() != null ? user.getAccountType().name() : null)
                 .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().toString() : null)
+                .oauthLinked(user.getAuthProvider() != null && user.getAuthProvider() != AuthProvider.LOCAL
+                        && user.getProviderId() != null && !user.getProviderId().isBlank())
                 .build();
     }
 

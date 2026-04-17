@@ -19,6 +19,8 @@ interface User {
   notifyEventEligibility: boolean;
   notifyRosterLocks: boolean;
   createdAt: string | null;
+  /** True if the user has a Google (or other OAuth) account linked. */
+  oauthLinked: boolean;
 }
 
 interface AuthContextType {
@@ -37,6 +39,7 @@ interface AuthContextType {
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   resendConfirmation: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  linkGoogleAccount: () => Promise<void>;
   impersonate: (userId: number) => Promise<void>;
   exitImpersonation: () => void;
   logout: () => void;
@@ -72,6 +75,7 @@ interface RawAuthResponse {
   createdAt?: string;
   token?: string;
   refreshToken?: string;
+  oauthLinked?: boolean;
 }
 
 function parseUser(data: RawAuthResponse): User {
@@ -92,6 +96,7 @@ function parseUser(data: RawAuthResponse): User {
     notifyEventEligibility: data.notifyEventEligibility ?? true,
     notifyRosterLocks: data.notifyRosterLocks ?? true,
     createdAt: data.createdAt ?? null,
+    oauthLinked: data.oauthLinked ?? false,
   };
 }
 
@@ -351,6 +356,69 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /**
+   * Trigger a Google OAuth popup, obtain an ID token, POST it to
+   * /auth/link-oauth, and refresh the user on success.
+   *
+   * Reuses the same Google accounts SDK flow as socialLogin.
+   * Throws with a translated-friendly message on any failure.
+   */
+  const linkGoogleAccount = async () => {
+    if (!token) throw new Error('Not authenticated');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const google = (window as any).google;
+    if (!google?.accounts?.id) {
+      throw new Error('Google Sign-In SDK not loaded');
+    }
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
+    const response = await new Promise<{ credential: string }>((resolve, reject) => {
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: (res: { credential: string }) => {
+          if (res.credential) resolve(res);
+          else reject(new Error('No credential received from Google'));
+        },
+        cancel_on_tap_outside: false,
+      });
+
+      google.accounts.id.prompt((notification: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+          const container = document.createElement('div');
+          container.style.position = 'fixed';
+          container.style.top = '-9999px';
+          container.style.left = '-9999px';
+          document.body.appendChild(container);
+          google.accounts.id.renderButton(container, { type: 'standard', size: 'large', theme: 'filled_black' });
+          setTimeout(() => {
+            const btn = container.querySelector('[role="button"]') as HTMLElement
+              || container.querySelector('div[tabindex]') as HTMLElement
+              || container.firstElementChild as HTMLElement;
+            if (btn) {
+              btn.click();
+            } else {
+              document.body.removeChild(container);
+              reject(new Error('Google sign-in button could not be rendered'));
+            }
+            setTimeout(() => {
+              try { document.body.removeChild(container); } catch { /* already removed */ }
+            }, 30000);
+          }, 100);
+        }
+      });
+      setTimeout(() => reject(new Error('Google sign-in timed out')), 60000);
+    });
+
+    const data = await api.auth.linkOAuth({ idToken: response.credential }) as unknown as RawAuthResponse;
+    // Refresh tokens from the response
+    if (data.token) {
+      storage.setToken(data.token as string);
+      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
+      setToken(data.token as string);
+    }
+    setUser(parseUser(data));
+  };
+
   const isImpersonating = !!storage.getAdminToken();
 
   const impersonate = async (userId: number) => {
@@ -396,6 +464,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         changePassword,
         resendConfirmation,
         refreshUser,
+        linkGoogleAccount,
         impersonate,
         exitImpersonation,
         logout,
