@@ -13,9 +13,30 @@ import org.springframework.security.core.AuthenticationException;
  * {@link AuthResult.Failed}. Parallels the existing role of
  * {@code LockedException} / {@code DisabledException} in the facade catch
  * cascade. See issue #214.
+ *
+ * <p>#410: carries the {@code targetEmail} of the existing account so the
+ * facade can resolve the userId and write a non-null {@code entityId} on
+ * the {@code AUTH_FAILED} audit row.
  */
 public class AccountLinkRequiredException extends AuthenticationException {
+
+    /** The email of the existing account that blocked the silent link. May be {@code null}. */
+    private final String targetEmail;
+
+    /** Legacy constructor (no email hint). */
     public AccountLinkRequiredException(String msg) {
         super(msg);
+        this.targetEmail = null;
+    }
+
+    /** Preferred constructor — carries the targeted email for audit enrichment. */
+    public AccountLinkRequiredException(String msg, String targetEmail) {
+        super(msg);
+        this.targetEmail = targetEmail;
+    }
+
+    /** Returns the email of the existing account, or {@code null} if not provided. */
+    public String getTargetEmail() {
+        return targetEmail;
     }
 }

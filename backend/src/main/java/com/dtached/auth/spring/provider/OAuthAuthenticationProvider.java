@@ -82,9 +82,11 @@ public class OAuthAuthenticationProvider implements AuthenticationProvider {
                     new BadCredentialsException("Provider reports email not verified");
             case AUTH_METHOD_UNAVAILABLE ->
                     new BadCredentialsException("OAuth verification unavailable");
+            // #410: pass targetEmail so the facade can resolve userId for the audit row.
             case ACCOUNT_LINK_REQUIRED ->
                     new AccountLinkRequiredException(
-                            "Existing password account with this email; explicit link required");
+                            "Existing password account with this email; explicit link required",
+                            rejected.targetEmail());
             default -> new BadCredentialsException("Invalid provider token");
         };
     }

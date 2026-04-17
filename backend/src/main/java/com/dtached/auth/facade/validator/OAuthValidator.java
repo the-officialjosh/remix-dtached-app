@@ -75,10 +75,12 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
         String photoUrl = payload.has("picture") ? payload.get("picture").asText() : null;
         AuthProvider providerEnum = mapProvider(credential);
 
+        final String resolvedEmail = email;
         return findOrCreate(email, providerId, firstName, lastName, photoUrl, providerEnum)
                 .map(u -> (CredentialValidator.ValidationOutcome)
                         new ValidationOutcome.Verified(u, AuthMethod.OAUTH_GOOGLE, false))
-                .orElse(new ValidationOutcome.Rejected(AuthFailureReason.ACCOUNT_LINK_REQUIRED));
+                // #410: carry the targeted email so the facade can enrich the AUTH_FAILED audit row.
+                .orElse(new ValidationOutcome.Rejected(AuthFailureReason.ACCOUNT_LINK_REQUIRED, resolvedEmail));
     }
 
     private AuthProvider mapProvider(OAuthCredential credential) {

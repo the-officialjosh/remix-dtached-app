@@ -137,7 +137,11 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             // Spring Security round-trip. The generic AuthenticationException
             // catch below would otherwise flatten it to INVALID_CREDENTIALS and
             // hide the "link from account settings" guidance from the client.
-            auditAuthFailure(emailHintForLockout,
+            // #410: prefer the targetEmail carried on the exception (populated by
+            // OAuthAuthenticationProvider) so the audit row has a non-null
+            // entityId even though OAuth flows never supply emailHintForLockout.
+            String linkEmail = e.getTargetEmail() != null ? e.getTargetEmail() : emailHintForLockout;
+            auditAuthFailure(linkEmail,
                     AuthFailureReason.ACCOUNT_LINK_REQUIRED, "account-link-required");
             return new AuthResult.Failed(
                     AuthFailureReason.ACCOUNT_LINK_REQUIRED,
