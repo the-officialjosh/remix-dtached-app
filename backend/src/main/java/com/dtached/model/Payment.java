@@ -1,5 +1,6 @@
 package com.dtached.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -11,14 +12,20 @@ import java.time.LocalDateTime;
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @SuperBuilder
 public class Payment extends SoftDeletableEntity {
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnoreProperties({"password", "players", "staff", "hibernateLazyInitializer", "handler"})
+    private User user;
 
-    @Column(name = "player_id")
-    private Long playerId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "player_id")
+    @JsonIgnoreProperties({"team", "user", "hibernateLazyInitializer", "handler"})
+    private Player player;
 
-    @Column(name = "team_id")
-    private Long teamId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "team_id")
+    @JsonIgnoreProperties({"players", "staff", "hibernateLazyInitializer", "handler"})
+    private Team team;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "pricing_tier_id")

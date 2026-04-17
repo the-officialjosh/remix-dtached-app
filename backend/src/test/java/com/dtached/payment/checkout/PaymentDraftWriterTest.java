@@ -1,6 +1,7 @@
 package com.dtached.payment.checkout;
 
 import com.dtached.model.Payment;
+import com.dtached.model.User;
 import com.dtached.repository.PaymentRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,12 +24,13 @@ class PaymentDraftWriterTest {
 
     @Test
     void persistStampsSessionIdAndSavesEach() {
+        User u = User.builder().id(1L).email("u@test.com").build();
         Payment draft1 = Payment.builder()
-                .userId(1L).paymentType("PLAYER_CARD")
+                .user(u).paymentType("PLAYER_CARD")
                 .status("PENDING").amountCents(2500).currency("CAD")
                 .build();
         Payment draft2 = Payment.builder()
-                .userId(1L).paymentType("PLAYER_CARD")
+                .user(u).paymentType("PLAYER_CARD")
                 .status("PENDING").amountCents(2500).currency("CAD")
                 .build();
         when(paymentRepository.save(draft1)).thenAnswer(inv -> {
@@ -53,8 +55,9 @@ class PaymentDraftWriterTest {
 
     @Test
     void persistSingleReturnsSavedRow() {
+        User u = User.builder().id(1L).email("u@test.com").build();
         Payment draft = Payment.builder()
-                .userId(1L).paymentType("TEAM_ENTRY")
+                .user(u).paymentType("TEAM_ENTRY")
                 .status("PENDING").amountCents(10000).currency("CAD")
                 .build();
         when(paymentRepository.save(draft)).thenAnswer(inv -> {

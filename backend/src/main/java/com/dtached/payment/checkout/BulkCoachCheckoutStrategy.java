@@ -3,12 +3,14 @@ package com.dtached.payment.checkout;
 import com.dtached.model.Payment;
 import com.dtached.model.Player;
 import com.dtached.model.PricingTier;
+import com.dtached.model.Team;
 import com.dtached.model.User;
 import com.dtached.payment.port.CheckoutContext;
 import com.dtached.payment.port.EventGateway;
 import com.dtached.payment.port.PackageSnapshot;
 import com.dtached.payment.port.RegistrationPaymentStatus;
 import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamRepository;
 import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ public class BulkCoachCheckoutStrategy
     private final PricingResolver pricingResolver;
     private final EventGateway eventGateway;
     private final StripeSessionGateway stripe;
+    private final TeamRepository teamRepository;
 
     @Override
     public Class<CheckoutIntent.BulkCoach> intentType() {
@@ -109,7 +112,8 @@ public class BulkCoachCheckoutStrategy
                 throw new IllegalStateException("Player is not on a team");
             }
 
-            Long playerTeamId = player.getTeam().getId();
+            Team playerTeam = player.getTeam();
+            Long playerTeamId = playerTeam.getId();
             if (!eventGateway.isTeamAuthorized(coach.getId(), playerTeamId)) {
                 throw new AccessDeniedException(
                         "You are not authorized to manage team " + playerTeamId);
@@ -129,9 +133,9 @@ public class BulkCoachCheckoutStrategy
                     .build());
 
             drafts.add(Payment.builder()
-                    .userId(coach.getId())
-                    .playerId(playerId)
-                    .teamId(playerTeamId)
+                    .user(coach)
+                    .player(player)
+                    .team(playerTeam)
                     .pricingTier(tier)
                     .amountCents(tier.getPriceCents())
                     .currency(tier.getCurrency())
@@ -161,6 +165,15 @@ public class BulkCoachCheckoutStrategy
         Map<Long, CheckoutContext> ctxById = eventGateway
                 .loadCheckoutContexts(eventRegistrationIds, coach.getId()).stream()
                 .collect(Collectors.toMap(CheckoutContext::registrationId, Function.identity()));
+
+        // Batch load teams once: Team entity refs are required on Payment rows
+        // now (issue #238). Collect team ids from all contexts first.
+        List<Long> teamIds = ctxById.values().stream()
+                .map(CheckoutContext::teamId)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, Team> teamsById = teamRepository.findAllById(teamIds).stream()
+                .collect(Collectors.toMap(Team::getId, Function.identity()));
 
         for (Long regId : eventRegistrationIds) {
             CheckoutContext entryCtx = ctxById.get(regId);
@@ -195,9 +208,15 @@ public class BulkCoachCheckoutStrategy
                             .build())
                     .build());
 
+            Team entryTeam = teamsById.get(entryCtx.teamId());
+            if (entryTeam == null) {
+                throw new IllegalStateException(
+                        "Team not found: " + entryCtx.teamId());
+            }
+
             drafts.add(Payment.builder()
-                    .userId(coach.getId())
-                    .teamId(entryCtx.teamId())
+                    .user(coach)
+                    .team(entryTeam)
                     .amountCents((int) lineTotal)
                     .currency(entryCtx.currency())
                     .status("PENDING")

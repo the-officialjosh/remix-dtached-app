@@ -67,8 +67,8 @@ public class PlayerCardSelfCheckoutStrategy
                 .build();
 
         Payment draft = Payment.builder()
-                .userId(user.getId())
-                .playerId(player.getId())
+                .user(user)
+                .player(player)
                 .pricingTier(tier)
                 .amountCents(tier.getPriceCents())
                 .currency(tier.getCurrency())
@@ -82,11 +82,11 @@ public class PlayerCardSelfCheckoutStrategy
 
     @Override
     public void settle(Payment payment, String stripeSessionId, Map<String, String> stripeMetadata) {
-        if (payment.getPlayerId() == null) {
-            log.warn("PlayerCardSelf settle called on payment {} with no player id", payment.getId());
+        if (payment.getPlayer() == null) {
+            log.warn("PlayerCardSelf settle called on payment {} with no player", payment.getId());
             return;
         }
-        playerRepository.findById(payment.getPlayerId()).ifPresent(player -> {
+        playerRepository.findById(payment.getPlayer().getId()).ifPresent(player -> {
             player.setIsVerified(true);
             player.setStatus("FREE_AGENT");
             playerRepository.save(player);

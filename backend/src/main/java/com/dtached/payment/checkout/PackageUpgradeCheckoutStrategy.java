@@ -1,12 +1,14 @@
 package com.dtached.payment.checkout;
 
 import com.dtached.model.Payment;
+import com.dtached.model.Team;
 import com.dtached.model.User;
 import com.dtached.payment.port.CheckoutContext;
 import com.dtached.payment.port.EventGateway;
 import com.dtached.payment.port.PackageQuote;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
+import com.dtached.repository.TeamRepository;
 import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ public class PackageUpgradeCheckoutStrategy
     private final EventGateway eventGateway;
     private final RegistrationFulfillmentGateway fulfillmentGateway;
     private final StripeSessionGateway stripe;
+    private final TeamRepository teamRepository;
 
     @Override
     public Class<CheckoutIntent.PackageUpgrade> intentType() {
@@ -82,9 +85,13 @@ public class PackageUpgradeCheckoutStrategy
                 .putAllMetadata(IntentEnvelope.encode(intent, user.getId()))
                 .build();
 
+        Team team = teamRepository.findById(ctx.teamId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Team not found: " + ctx.teamId()));
+
         Payment draft = Payment.builder()
-                .userId(user.getId())
-                .teamId(ctx.teamId())
+                .user(user)
+                .team(team)
                 .amountCents((int) quote.differenceCents())
                 .currency(ctx.currency())
                 .status("PENDING")

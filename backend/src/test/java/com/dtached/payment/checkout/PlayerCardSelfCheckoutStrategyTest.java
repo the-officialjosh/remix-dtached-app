@@ -65,8 +65,8 @@ class PlayerCardSelfCheckoutStrategyTest {
         assertThat(resolved.amountCents()).isEqualTo(2500L);
         assertThat(resolved.drafts()).hasSize(1);
         Payment draft = resolved.drafts().get(0);
-        assertThat(draft.getUserId()).isEqualTo(1L);
-        assertThat(draft.getPlayerId()).isEqualTo(10L);
+        assertThat(draft.getUser().getId()).isEqualTo(1L);
+        assertThat(draft.getPlayer().getId()).isEqualTo(10L);
         assertThat(draft.getPricingTier()).isSameAs(tier);
         assertThat(draft.getPaymentType()).isEqualTo("PLAYER_CARD_SELF");
         assertThat(draft.getAmountCents()).isEqualTo(2500);
@@ -100,8 +100,9 @@ class PlayerCardSelfCheckoutStrategyTest {
 
     @Test
     void settleMarksPlayerVerifiedAndSetsStatus() {
+        Player linked = Player.builder().id(10L).firstName("Pat").lastName("Player").build();
         Payment payment = Payment.builder()
-                .id(1L).playerId(10L).paymentType("PLAYER_CARD_SELF").build();
+                .id(1L).player(linked).paymentType("PLAYER_CARD_SELF").build();
         Player toFulfill = Player.builder()
                 .id(10L).isVerified(false).build();
         when(playerRepository.findById(10L)).thenReturn(Optional.of(toFulfill));
@@ -115,8 +116,9 @@ class PlayerCardSelfCheckoutStrategyTest {
 
     @Test
     void settleIsIdempotentForMissingPlayer() {
+        Player linked = Player.builder().id(10L).firstName("Pat").lastName("Player").build();
         Payment payment = Payment.builder()
-                .id(1L).playerId(10L).paymentType("PLAYER_CARD_SELF").build();
+                .id(1L).player(linked).paymentType("PLAYER_CARD_SELF").build();
         when(playerRepository.findById(10L)).thenReturn(Optional.empty());
 
         // Should not throw

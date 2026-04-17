@@ -1,6 +1,8 @@
 package com.dtached.payment.checkout;
 
 import com.dtached.model.Payment;
+import com.dtached.model.Player;
+import com.dtached.model.User;
 import com.dtached.repository.PaymentRepository;
 import com.stripe.exception.StripeException;
 import com.stripe.model.checkout.Session;
@@ -68,9 +70,10 @@ class CheckoutOrchestratorTest {
                 .setSuccessUrl("https://x/s")
                 .setCancelUrl("https://x/c")
                 .build();
+        User user1 = User.builder().id(1L).email("u1@test.com").build();
         var draft = Payment.builder()
                 .amountCents(10000).currency("CAD").paymentType("TEAM_ENTRY")
-                .userId(1L).status("PENDING").build();
+                .user(user1).status("PENDING").build();
         var resolved = new ResolvedCheckout(params, List.of(draft), 10000L, "CAD");
         var intent = new CheckoutIntent.TeamEntry("coach@test.com", 1L, 100L);
 
@@ -81,7 +84,7 @@ class CheckoutOrchestratorTest {
         when(stripe.create(params)).thenReturn(session);
         var saved = Payment.builder()
                 .id(42L).amountCents(10000).currency("CAD").paymentType("TEAM_ENTRY")
-                .stripeSessionId("cs_test_abc").userId(1L).status("PENDING").build();
+                .stripeSessionId("cs_test_abc").user(user1).status("PENDING").build();
         when(draftWriter.persist(List.of(draft), "cs_test_abc")).thenReturn(List.of(saved));
 
         CheckoutSession result = orchestrator.start(intent);
@@ -100,10 +103,11 @@ class CheckoutOrchestratorTest {
                 .setSuccessUrl("https://x/s")
                 .setCancelUrl("https://x/c")
                 .build();
+        User coach = User.builder().id(7L).email("c7@test.com").build();
         var d1 = Payment.builder().amountCents(2500).currency("CAD")
-                .paymentType("PLAYER_CARD_BY_COACH").userId(7L).status("PENDING").build();
+                .paymentType("PLAYER_CARD_BY_COACH").user(coach).status("PENDING").build();
         var d2 = Payment.builder().amountCents(10000).currency("CAD")
-                .paymentType("TEAM_ENTRY").userId(7L).status("PENDING").build();
+                .paymentType("TEAM_ENTRY").user(coach).status("PENDING").build();
 
         // Repurpose the TeamEntry mock — it doesn't matter which strategy is
         // used; the orchestrator's draft-handling is strategy-agnostic.
@@ -116,9 +120,9 @@ class CheckoutOrchestratorTest {
         when(session.getUrl()).thenReturn("https://stripe.com/pay/bulk");
         when(stripe.create(params)).thenReturn(session);
 
-        var s1 = Payment.builder().id(100L).userId(7L).status("PENDING")
+        var s1 = Payment.builder().id(100L).user(coach).status("PENDING")
                 .amountCents(2500).currency("CAD").paymentType("PLAYER_CARD_BY_COACH").build();
-        var s2 = Payment.builder().id(101L).userId(7L).status("PENDING")
+        var s2 = Payment.builder().id(101L).user(coach).status("PENDING")
                 .amountCents(10000).currency("CAD").paymentType("TEAM_ENTRY").build();
         when(draftWriter.persist(List.of(d1, d2), "cs_bulk")).thenReturn(List.of(s1, s2));
 
@@ -150,8 +154,9 @@ class CheckoutOrchestratorTest {
                 .setSuccessUrl("https://x/s")
                 .setCancelUrl("https://x/c")
                 .build();
+        User u1 = User.builder().id(1L).email("u1@test.com").build();
         var draft = Payment.builder().amountCents(2500).currency("CAD")
-                .paymentType("PLAYER_CARD_SELF").userId(1L).status("PENDING").build();
+                .paymentType("PLAYER_CARD_SELF").user(u1).status("PENDING").build();
 
         var intent = new CheckoutIntent.PlayerCardSelf("p@test.com");
         when(playerCardSelfStrategy.resolve(intent))
@@ -173,9 +178,10 @@ class CheckoutOrchestratorTest {
         when(session.getMetadata())
                 .thenReturn(Map.of("intent_type", "TeamEntry", "payment_type", "TEAM_ENTRY"));
 
+        User coach7 = User.builder().id(7L).email("c7@test.com").build();
         Payment p = Payment.builder()
                 .id(1L).status("PENDING").paymentType("TEAM_ENTRY")
-                .userId(7L).eventRegistrationId(100L)
+                .user(coach7).eventRegistrationId(100L)
                 .amountCents(10000).currency("CAD").stripeSessionId("cs_test_abc")
                 .build();
         when(paymentRepository.findAllByStripeSessionId("cs_test_abc"))
@@ -198,9 +204,10 @@ class CheckoutOrchestratorTest {
         when(session.getMetadata())
                 .thenReturn(Map.of("intent_type", "TeamEntry"));
 
+        User coach7b = User.builder().id(7L).email("c7@test.com").build();
         Payment completed = Payment.builder()
                 .id(1L).status("COMPLETED").paymentType("TEAM_ENTRY")
-                .userId(7L).eventRegistrationId(100L)
+                .user(coach7b).eventRegistrationId(100L)
                 .amountCents(10000).currency("CAD")
                 .stripeSessionId("cs_dup").stripePaymentIntentId("pi_old")
                 .build();
@@ -240,14 +247,16 @@ class CheckoutOrchestratorTest {
         when(session.getMetadata())
                 .thenReturn(Map.of("intent_type", "BulkCoach", "payment_type", "COACH_BULK"));
 
+        User bulkCoach = User.builder().id(7L).email("bulk@test.com").build();
+        Player bulkPlayer = Player.builder().id(42L).firstName("P").lastName("42").build();
         Payment card = Payment.builder()
                 .id(10L).status("PENDING").paymentType("PLAYER_CARD_BY_COACH")
-                .userId(7L).playerId(42L)
+                .user(bulkCoach).player(bulkPlayer)
                 .amountCents(2500).currency("CAD")
                 .stripeSessionId("cs_bulk").build();
         Payment entry = Payment.builder()
                 .id(11L).status("PENDING").paymentType("TEAM_ENTRY")
-                .userId(7L).eventRegistrationId(100L)
+                .user(bulkCoach).eventRegistrationId(100L)
                 .amountCents(10000).currency("CAD")
                 .stripeSessionId("cs_bulk").build();
 
