@@ -1,59 +1,23 @@
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useState, useEffect, useCallback } from 'react';
+import { AnimatePresence } from 'motion/react';
 import type { Player, TeamStandings, Game, TournamentEvent } from './types';
 import { fetchTournamentData } from './lib/api';
 import { api } from './lib/apiService';
 import { useToast } from './hooks/useToast';
-
-// --- Auth ---
-import { AuthProvider, useAuth } from './lib/AuthContext';
-import { ThemeProvider } from './lib/ThemeContext';
-
-// --- Layout ---
-import Header from './components/layout/Header';
-import Footer from './components/layout/Footer';
-import LanguagePicker from './components/layout/LanguagePicker';
-import { LanguageProvider } from './lib/LanguageContext';
-
-// --- Critical-path pages (eager) ---
-import HomePage from './components/pages/HomePage';
-import LeaderboardPage from './components/pages/LeaderboardPage';
-import StandingsPage from './components/pages/StandingsPage';
-import SchedulePage from './components/pages/SchedulePage';
-import LivePage from './components/pages/LivePage';
-import LoginPage from './components/pages/LoginPage';
-import ForgotPasswordPage from './components/pages/ForgotPasswordPage';
-import ResetPasswordPage from './components/pages/ResetPasswordPage';
-import ForceResetPasswordPage from './components/pages/ForceResetPasswordPage';
-import RoleSelectionPage from './components/pages/RoleSelectionPage';
-import AccountTypeSelection from './components/pages/AccountTypeSelection';
-
-// --- Heavy / role-gated pages (lazy) ---
-const AdminPage = React.lazy(() => import('./components/pages/AdminPage'));
-const DashboardPage = React.lazy(() => import('./components/pages/DashboardPage'));
-const EventsPage = React.lazy(() => import('./components/pages/EventsPage'));
-const ContactPage = React.lazy(() => import('./components/pages/ContactPage'));
-const MediaPage = React.lazy(() => import('./components/pages/MediaPage'));
-const RegisterPage = React.lazy(() => import('./components/pages/RegisterPage'));
-const InviteRedeemPage = React.lazy(() => import('./components/pages/InviteRedeemPage'));
-const PrivacyPage = React.lazy(() => import('./components/pages/PrivacyPage'));
-const TermsPage = React.lazy(() => import('./components/pages/TermsPage'));
-const HelpPage = React.lazy(() => import('./components/pages/HelpPage'));
-const RulesPage = React.lazy(() => import('./components/pages/RulesPage'));
-
-// --- Feature Components ---
-import TeamModal from './components/team/TeamModal';
-import PlayerProfileModal from './components/player/PlayerProfileModal';
+import { useAuth } from './lib/AuthContext';
 import { useFeatureFlags } from './lib/useFeatureFlags';
 import OnboardingProvider from './lib/onboarding/OnboardingProvider';
 import OnboardingOverlay from './lib/onboarding/OnboardingOverlay';
+import TeamModal from './components/team/TeamModal';
+import PlayerProfileModal from './components/player/PlayerProfileModal';
 
-// --- Page loading spinner ---
-const PageSpinner = () => (
-  <div className="flex items-center justify-center py-32">
-    <div className="w-10 h-10 border-4 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
-  </div>
-);
+import Providers from './app/Providers';
+import Layout from './app/Layout';
+import Router from './app/Router';
+import {
+  useEmailConfirmationHandler,
+  useStripeRedirectHandler,
+} from './app/postLoginHandlers';
 
 // ─── URL ↔ Tab mapping ───
 const TAB_TO_PATH: Record<string, string> = {
@@ -87,8 +51,8 @@ function getTabFromPath(pathname: string): string {
 }
 
 function AppContent() {
-  const { isAuthenticated, isImpersonating, user, logout } = useAuth();
-  const flags = useFeatureFlags();
+  const { isAuthenticated, user } = useAuth();
+  useFeatureFlags();
   const { showToast, ToastOverlay } = useToast();
   const [activeTab, setActiveTabRaw] = useState<string>(() => getTabFromPath(window.location.pathname));
 
@@ -125,6 +89,7 @@ function AppContent() {
     // Replace the initial history entry with state so back works
     window.history.replaceState({ tab: activeTab }, '', window.location.pathname + window.location.search);
     return () => window.removeEventListener('popstate', onPopState);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleCategory = (key: string) => {
@@ -147,48 +112,9 @@ function AppContent() {
     loadData();
   }, [loadData]);
 
-  // Handle email confirmation token from URL
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const resetTokenParam =
-      params.get('reset_token') ||
-      (window.location.pathname.includes('reset-password') ? params.get('token') : null);
-    const token = params.get('token');
-
-    if (token && !resetTokenParam) {
-      api.auth.confirmEmail(token)
-        .then(() => {
-          showToast('Email confirmed successfully!', 'success');
-        })
-        .catch(() => {
-          showToast('Email confirmation failed or expired.', 'error');
-        });
-      // Clean URL
-      window.history.replaceState({}, '', window.location.pathname);
-    }
-
-    // Handle password reset token from URL
-    if (resetTokenParam) {
-      setResetToken(resetTokenParam);
-      setActiveTab('reset-password');
-      window.history.replaceState({}, '', '/');
-    }
-  }, []);
-
-  // Handle Stripe payment redirect (?payment=success / ?payment=cancelled)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const paymentStatus = params.get('payment');
-    if (paymentStatus === 'success') {
-      showToast('Payment successful! Your account has been updated.', 'success');
-      setActiveTab('dashboard');
-      window.history.replaceState({}, '', '/dashboard');
-    } else if (paymentStatus === 'cancelled') {
-      showToast('Payment was cancelled. No charge was made.', 'info');
-      setActiveTab('dashboard');
-      window.history.replaceState({}, '', '/dashboard');
-    }
-  }, []);
+  // URL side-effect handlers (email confirmation + Stripe redirects)
+  useEmailConfirmationHandler(showToast, setActiveTab, setResetToken);
+  useStripeRedirectHandler(showToast, setActiveTab);
 
   // After login: redirect to dashboard (or role selection if needed)
   useEffect(() => {
@@ -198,7 +124,6 @@ function AppContent() {
       } else {
         setActiveTab('dashboard');
       }
-      // Language/theme selection handled by LanguagePicker component
     }
   }, [isAuthenticated, activeTab, user?.needsRole]);
 
@@ -223,191 +148,35 @@ function AppContent() {
     </div>
   );
 
-  // Intercept: if logged in but needs role, force role selection
-  const showForceReset = isAuthenticated && user?.mustResetPassword;
-  const showRoleSelection = isAuthenticated && user?.needsRole;
-  const showAccountTypeSelection = isAuthenticated && user && !user.needsRole && !user.mustResetPassword
-    && !user.accountType && user.role !== 'ADMIN' && user.role !== 'STAFF';
-
   return (
     <OnboardingProvider userId={user?.userId} userRole={user?.role ?? undefined}>
-    <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-zinc-950">
-      {isImpersonating && (
-        <motion.div
-          className="fixed inset-0 z-[9999] pointer-events-none"
-          animate={{
-            boxShadow: [
-              'inset 0 0 60px rgba(234,179,8,0.35), inset 0 0 120px rgba(234,179,8,0.15), inset 0 0 200px rgba(234,179,8,0.06)',
-              'inset 0 0 60px rgba(234,179,8,0.55), inset 0 0 120px rgba(234,179,8,0.28), inset 0 0 200px rgba(234,179,8,0.12)',
-              'inset 0 0 60px rgba(234,179,8,0.35), inset 0 0 120px rgba(234,179,8,0.15), inset 0 0 200px rgba(234,179,8,0.06)',
-            ],
-          }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-        />
-      )}
-      <LanguagePicker />
-      <Header
+      <Layout
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         tournamentType={tournamentType}
         setTournamentType={setTournamentType}
-      />
-
-      <main className="max-w-7xl mx-auto px-4 py-4 md:py-12">
-        <Suspense fallback={<PageSpinner />}>
-        <AnimatePresence mode="wait">
-          {/* Force role selection if needed */}
-          {showForceReset ? (
-            <motion.div key="force-reset" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <ForceResetPasswordPage onLogout={logout} />
-            </motion.div>
-          ) : showRoleSelection ? (
-            <motion.div key="role-select" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <RoleSelectionPage />
-            </motion.div>
-          ) : showAccountTypeSelection ? (
-            <motion.div key="account-type" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <AccountTypeSelection />
-            </motion.div>
-          ) : (
-            <>
-              {activeTab === 'home' && (
-                <motion.div key="home" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <HomePage
-                    players={players}
-                    teams={teams}
-                    publishedEvents={publishedEvents}
-                    expandedCategories={expandedCategories}
-                    toggleCategory={toggleCategory}
-                    onPlayerClick={setSelectedPlayer}
-                    onTeamClick={setSelectedTeam}
-                    onRegister={(eventType) => {
-                      setActiveTab('contact');
-                    }}
-                    onNavigate={(tab, eventId) => {
-                      if (eventId) setPendingEventId(eventId);
-                      setActiveTab(tab);
-                    }}
-                  />
-                </motion.div>
-              )}
-
-              {activeTab === 'dashboard' && (
-                <motion.div key="dashboard" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <DashboardPage onNavigate={(tab) => setActiveTab(tab)} />
-                </motion.div>
-              )}
-
-              {activeTab === 'stats' && (
-                <motion.div key="stats" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
-                  <LeaderboardPage
-                    players={players}
-                    teams={teams}
-                    expandedCategories={expandedCategories}
-                    toggleCategory={toggleCategory}
-                    onPlayerClick={setSelectedPlayer}
-                    onTeamClick={setSelectedTeam}
-                  />
-                </motion.div>
-              )}
-
-              {activeTab === 'standings' && (
-                <motion.div key="standings" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <StandingsPage teams={teams} onTeamClick={setSelectedTeam} />
-                </motion.div>
-              )}
-
-
-
-              {activeTab === 'register' && (
-                <motion.div key="events" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <EventsPage preSelectedEventId={pendingEventId} />
-                </motion.div>
-              )}
-
-              {activeTab === 'schedule' && (
-                <motion.div key="schedule" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <SchedulePage games={games} tournamentType={tournamentType} />
-                </motion.div>
-              )}
-
-              {activeTab === 'media' && (
-                <motion.div key="media" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <MediaPage />
-                </motion.div>
-              )}
-
-              {activeTab === 'contact' && (
-                <motion.div key="contact" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <ContactPage publishedEvents={publishedEvents} />
-                </motion.div>
-              )}
-
-              {activeTab === 'invite' && (
-                <motion.div key="invite" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <InviteRedeemPage />
-                </motion.div>
-              )}
-
-              {activeTab === 'live' && (
-                <motion.div key="live" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.05 }}>
-                  <LivePage games={games} tournamentType={tournamentType} />
-                </motion.div>
-              )}
-
-              {activeTab === 'login' && (
-                <motion.div key="login" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <LoginPage onSwitchToRegister={() => setActiveTab('signup')} onForgotPassword={() => setActiveTab('forgot-password')} />
-                </motion.div>
-              )}
-
-              {activeTab === 'signup' && (
-                <motion.div key="signup" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <RegisterPage onSwitchToLogin={() => setActiveTab('login')} />
-                </motion.div>
-              )}
-
-              {activeTab === 'forgot-password' && (
-                <motion.div key="forgot-password" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <ForgotPasswordPage onBack={() => setActiveTab('login')} />
-                </motion.div>
-              )}
-
-              {activeTab === 'reset-password' && resetToken && (
-                <motion.div key="reset-password" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <ResetPasswordPage token={resetToken} onBack={() => { setResetToken(null); setActiveTab('login'); }} />
-                </motion.div>
-              )}
-
-              {activeTab === 'privacy' && (
-                <motion.div key="privacy" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <PrivacyPage />
-                </motion.div>
-              )}
-
-              {activeTab === 'terms' && (
-                <motion.div key="terms" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <TermsPage />
-                </motion.div>
-              )}
-
-              {activeTab === 'help' && (
-                <motion.div key="help" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <HelpPage />
-                </motion.div>
-              )}
-
-              {activeTab === 'rules' && (
-                <motion.div key="rules" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                  <RulesPage />
-                </motion.div>
-              )}
-            </>
-          )}
-        </AnimatePresence>
-        </Suspense>
-      </main>
-      <Footer publishedEvents={publishedEvents} />
+        publishedEvents={publishedEvents}
+      >
+        <Router
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          players={players}
+          teams={teams}
+          games={games}
+          publishedEvents={publishedEvents}
+          expandedCategories={expandedCategories}
+          toggleCategory={toggleCategory}
+          selectedPlayer={selectedPlayer}
+          setSelectedPlayer={setSelectedPlayer}
+          selectedTeam={selectedTeam}
+          setSelectedTeam={setSelectedTeam}
+          pendingEventId={pendingEventId}
+          setPendingEventId={setPendingEventId}
+          resetToken={resetToken}
+          setResetToken={setResetToken}
+          tournamentType={tournamentType}
+        />
+      </Layout>
 
       {/* Team Modal */}
       <AnimatePresence>
@@ -434,7 +203,6 @@ function AppContent() {
       </AnimatePresence>
 
       {ToastOverlay}
-      </div>
       <OnboardingOverlay />
     </OnboardingProvider>
   );
@@ -442,12 +210,8 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <AuthProvider>
-          <AppContent />
-        </AuthProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+    <Providers>
+      <AppContent />
+    </Providers>
   );
 }
