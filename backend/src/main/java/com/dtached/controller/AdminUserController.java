@@ -3,7 +3,7 @@ package com.dtached.controller;
 import com.dtached.dto.AdminUserDetailDTO;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.model.enums.UserRole;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminUserService;
 import com.dtached.service.AuditService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +21,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AdminUserController {
 
-    private final AdminService adminService;
+    private final AdminUserService adminUserService;
     private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
 
@@ -33,12 +33,12 @@ public class AdminUserController {
             @RequestParam(required = false) String role,
             @RequestParam(required = false) String search
     ) {
-        return ResponseEntity.ok(adminService.searchUsers(role, search));
+        return ResponseEntity.ok(adminUserService.searchUsers(role, search));
     }
 
     @GetMapping("/{userId}")
     public ResponseEntity<AdminUserDetailDTO> getUserDetail(@PathVariable Long userId) {
-        return ResponseEntity.ok(adminService.getUserDetail(userId));
+        return ResponseEntity.ok(adminUserService.getUserDetail(userId));
     }
 
     @PutMapping("/{userId}")
@@ -46,24 +46,24 @@ public class AdminUserController {
             @PathVariable Long userId,
             @RequestBody Map<String, String> body
     ) {
-        return ResponseEntity.ok(adminService.updateUser(userId, body));
+        return ResponseEntity.ok(adminUserService.updateUser(userId, body));
     }
 
     @PutMapping("/{userId}/activate")
     public ResponseEntity<?> activateUser(@PathVariable Long userId) {
-        adminService.activateUser(userId);
+        adminUserService.activateUser(userId);
         return ResponseEntity.ok(Map.of("message", "User activated"));
     }
 
     @PutMapping("/{userId}/deactivate")
     public ResponseEntity<?> deactivateUser(@PathVariable Long userId) {
-        adminService.deactivateUser(userId);
+        adminUserService.deactivateUser(userId);
         return ResponseEntity.ok(Map.of("message", "User deactivated"));
     }
 
     @DeleteMapping("/{userId}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long userId) {
-        adminService.deleteUser(userId);
+        adminUserService.deleteUser(userId);
         return ResponseEntity.noContent().build();
     }
 
@@ -78,7 +78,7 @@ public class AdminUserController {
         }
         try {
             var newRole = UserRole.valueOf(roleStr);
-            adminService.changeUserRole(userId, newRole);
+            adminUserService.changeUserRole(userId, newRole);
             return ResponseEntity.ok(Map.of("message", "Role updated to " + newRole));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", "Invalid role: " + roleStr));
@@ -95,7 +95,7 @@ public class AdminUserController {
             return ResponseEntity.badRequest().body(Map.of("message", "Temporary password is required"));
         }
         try {
-            adminService.adminResetUserPassword(userId, tempPassword);
+            adminUserService.adminResetUserPassword(userId, tempPassword);
             return ResponseEntity.ok(Map.of("message", "Password reset. User must change it on next login."));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
@@ -104,7 +104,7 @@ public class AdminUserController {
 
     @PostMapping("/{userId}/impersonate")
     public ResponseEntity<?> impersonateUser(@PathVariable Long userId, Authentication auth) {
-        var target = adminService.findUserForImpersonation(userId);
+        var target = adminUserService.findUserForImpersonation(userId);
         if (target.getRole() == UserRole.ADMIN) {
             return ResponseEntity.badRequest().body(Map.of("message", "Cannot impersonate another admin"));
         }

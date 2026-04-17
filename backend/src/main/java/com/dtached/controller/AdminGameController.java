@@ -1,7 +1,7 @@
 package com.dtached.controller;
 
 import com.dtached.dto.GameDTO;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminGameService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,15 +16,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminGameController {
 
-    private final AdminService adminService;
+    private final AdminGameService adminGameService;
 
     @GetMapping("/games")
     public ResponseEntity<List<GameDTO>> getAllGames() {
-        return ResponseEntity.ok(adminService.getAllGames());
+        return ResponseEntity.ok(adminGameService.getAllGames());
     }
 
     @PostMapping("/games")
     public ResponseEntity<GameDTO> createGame(@RequestBody GameDTO data) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createOrUpdateGame(data));
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminGameService.createOrUpdateGame(data));
     }
 }

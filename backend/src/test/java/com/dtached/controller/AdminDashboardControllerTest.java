@@ -2,7 +2,7 @@ package com.dtached.controller;
 
 import com.dtached.dto.ActivityFeedItemDTO;
 import com.dtached.dto.DashboardStatsDTO;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminDashboardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,7 +24,7 @@ class AdminDashboardControllerTest {
 
     private MockMvc mockMvc;
 
-    @Mock private AdminService adminService;
+    @Mock private AdminDashboardService adminDashboardService;
     @InjectMocks private AdminDashboardController controller;
 
     @BeforeEach
@@ -36,7 +36,7 @@ class AdminDashboardControllerTest {
     void getDashboard_shouldReturn200() throws Exception {
         DashboardStatsDTO stats = DashboardStatsDTO.builder()
                 .totalPlayers(100L).totalTeams(10L).activeGames(50L).totalUsers(200L).build();
-        when(adminService.getDashboardStats()).thenReturn(stats);
+        when(adminDashboardService.getDashboardStats()).thenReturn(stats);
 
         mockMvc.perform(get("/api/admin/dashboard"))
                 .andExpect(status().isOk())
@@ -53,7 +53,7 @@ class AdminDashboardControllerTest {
                 .role("PLAYER")
                 .createdAt(LocalDateTime.now())
                 .build();
-        when(adminService.getRecentActivity()).thenReturn(List.of(item));
+        when(adminDashboardService.getRecentActivity()).thenReturn(List.of(item));
 
         mockMvc.perform(get("/api/admin/recent-activity"))
                 .andExpect(status().isOk())

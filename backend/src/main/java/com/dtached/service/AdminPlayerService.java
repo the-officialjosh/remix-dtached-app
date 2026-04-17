@@ -1,0 +1,181 @@
+package com.dtached.service;
+
+import com.dtached.dto.AdminPlayerUpsertRequest;
+import com.dtached.dto.PlayerDTO;
+import com.dtached.mapper.PlayerMapper;
+import com.dtached.model.Player;
+import com.dtached.model.PricingTier;
+import com.dtached.model.Team;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.PricingTierRepository;
+import com.dtached.repository.TeamRepository;
+import com.dtached.util.TagGenerator;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class AdminPlayerService {
+
+    private final PlayerRepository playerRepository;
+    private final TeamRepository teamRepository;
+    private final PricingTierRepository pricingTierRepository;
+    private final PlayerMapper playerMapper;
+    private final AuditService auditService;
+
+    @Transactional
+    public PlayerDTO createPlayer(AdminPlayerUpsertRequest data) {
+        Team team = resolveTeam(data.getTeamId());
+        Player player = Player.builder()
+                .firstName(requireText(data.getFirstName(), "First name"))
+                .lastName(requireText(data.getLastName(), "Last name"))
+                .position(blankToNull(data.getPosition()))
+                .number(data.getJerseyNumber())
+                .team(team)
+                .dob(blankToNull(data.getDob()))
+                .gender(blankToNull(data.getGender()))
+                .status(team != null ? "ON_TEAM" : "FREE_AGENT")
+                .playerTag(TagGenerator.generate())
+                .isVerified(false)
+                .jerseyConfirmed(false)
+                .openToOffers(false)
+                .build();
+
+        Player saved = playerRepository.save(player);
+        auditService.logAction("PLAYERS", saved.getId(), "CREATE", null, null,
+                "Admin created player: " + saved.getFirstName() + " " + saved.getLastName());
+        return playerMapper.toDTO(saved);
+    }
+
+    @Transactional
+    public PlayerDTO updatePlayer(Long playerId, AdminPlayerUpsertRequest data) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+
+        if (data.getFirstName() != null && !data.getFirstName().isBlank()) player.setFirstName(data.getFirstName().trim());
+        if (data.getLastName() != null && !data.getLastName().isBlank()) player.setLastName(data.getLastName().trim());
+        if (data.getPosition() != null) player.setPosition(blankToNull(data.getPosition()));
+        if (data.getJerseyNumber() != null) player.setNumber(data.getJerseyNumber());
+        if (data.getDob() != null) player.setDob(blankToNull(data.getDob()));
+        if (data.getGender() != null) player.setGender(blankToNull(data.getGender()));
+        if (data.getTeamId() != null || player.getTeam() != null) {
+            Team team = resolveTeam(data.getTeamId());
+            player.setTeam(team);
+            player.setStatus(team != null ? "ON_TEAM" : "FREE_AGENT");
+        }
+
+        playerRepository.save(player);
+        auditService.logAction("PLAYERS", playerId, "UPDATE", null, null,
+                "Admin updated player: " + player.getFirstName() + " " + player.getLastName());
+        return playerMapper.toDTO(player);
+    }
+
+    @Transactional
+    public void deletePlayer(Long playerId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        String name = player.getFirstName() + " " + player.getLastName();
+        playerRepository.delete(player);
+        auditService.logAction("PLAYERS", playerId, "DELETE", null, null,
+                "Admin deleted player: " + name);
+        log.info("🗑️ PLAYER DELETED: {} (id={})", name, playerId);
+    }
+
+    /**
+     * List players with optional status and position filters.
+     */
+    public List<Player> getPlayers(String status, String position) {
+        if (status != null && position != null) {
+            return playerRepository.findByStatusAndPosition(status, position);
+        } else if (status != null) {
+            return playerRepository.findByStatus(status);
+        } else {
+            return playerRepository.findAll();
+        }
+    }
+
+    /**
+     * Mark a player as grace-verified.
+     */
+    @Transactional
+    public void graceVerifyPlayer(Long playerId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setIsVerified(true);
+        playerRepository.save(player);
+    }
+
+    /**
+     * Override a player's waiver status.
+     */
+    @Transactional
+    public void overrideWaiverStatus(Long playerId, String newStatus, String adminEmail) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setWaiverStatus(newStatus);
+        if ("SIGNED".equals(newStatus)) {
+            player.setWaiverSignedAt(java.time.LocalDateTime.now());
+        }
+        playerRepository.save(player);
+        auditService.logAction("PLAYERS", playerId, "WAIVER_OVERRIDE", null, null,
+                "Admin " + adminEmail + " set waiver status to " + newStatus);
+    }
+
+    /**
+     * Force-verify a player's identity.
+     */
+    @Transactional
+    public void forceVerifyPlayer(Long playerId, String adminEmail) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+        player.setIsVerified(true);
+        playerRepository.save(player);
+        auditService.logAction("PLAYERS", playerId, "FORCE_VERIFY", null, null,
+                "Admin " + adminEmail + " force-verified player "
+                        + player.getFirstName() + " " + player.getLastName());
+    }
+
+    /**
+     * Update pricing tier fields.
+     */
+    @CacheEvict(value = "paymentTiers", allEntries = true)
+    @Transactional
+    public PricingTier updatePricingTier(Long tierId, Map<String, Object> fields) {
+        PricingTier tier = pricingTierRepository.findById(tierId)
+                .orElseThrow(() -> new RuntimeException("Pricing tier not found"));
+        if (fields.containsKey("priceCents")) {
+            tier.setPriceCents(((Number) fields.get("priceCents")).intValue());
+        }
+        if (fields.containsKey("description")) {
+            tier.setDescription((String) fields.get("description"));
+        }
+        if (fields.containsKey("isActive")) {
+            tier.setIsActive((Boolean) fields.get("isActive"));
+        }
+        return pricingTierRepository.save(tier);
+    }
+
+    private Team resolveTeam(Long teamId) {
+        if (teamId == null) return null;
+        return teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+    }
+
+    private String requireText(String value, String label) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(label + " is required");
+        }
+        return value.trim();
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}

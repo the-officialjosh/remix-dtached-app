@@ -5,7 +5,8 @@ import com.dtached.model.Team;
 import com.dtached.provisioning.ProvisionedTeam;
 import com.dtached.provisioning.TeamProvisioningCommand;
 import com.dtached.provisioning.TeamProvisioningFacade;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminTeamService;
+import com.dtached.service.AdminUserService;
 import com.dtached.service.PaymentQueryService;
 import com.dtached.service.TeamOnboardingService;
 import com.dtached.service.TeamService;
@@ -34,7 +35,8 @@ class AdminTeamControllerTest {
 
     private MockMvc mockMvc;
 
-    @Mock private AdminService adminService;
+    @Mock private AdminTeamService adminTeamService;
+    @Mock private AdminUserService adminUserService;
     @Mock private TeamService teamService;
     @Mock private TeamOnboardingService teamOnboardingService;
     @Mock private TeamProvisioningFacade teamProvisioningFacade;
@@ -49,7 +51,7 @@ class AdminTeamControllerTest {
     @Test
     void getAllTeams_shouldReturn200() throws Exception {
         TeamDTO team = TeamDTO.builder().id(1L).name("Lions").build();
-        when(adminService.getAllTeams()).thenReturn(List.of(team));
+        when(adminTeamService.getAllTeams()).thenReturn(List.of(team));
 
         mockMvc.perform(get("/api/admin/teams"))
                 .andExpect(status().isOk())
@@ -59,7 +61,7 @@ class AdminTeamControllerTest {
     @Test
     void approveTeam_shouldReturn200() throws Exception {
         TeamDTO team = TeamDTO.builder().id(1L).name("Lions").build();
-        when(adminService.approveTeam(1L)).thenReturn(team);
+        when(adminTeamService.approveTeam(1L)).thenReturn(team);
 
         mockMvc.perform(put("/api/admin/teams/1/approve"))
                 .andExpect(status().isOk())
@@ -69,7 +71,7 @@ class AdminTeamControllerTest {
     @Test
     void rejectTeam_shouldReturn200() throws Exception {
         TeamDTO team = TeamDTO.builder().id(1L).build();
-        when(adminService.rejectTeam(1L)).thenReturn(team);
+        when(adminTeamService.rejectTeam(1L)).thenReturn(team);
 
         mockMvc.perform(put("/api/admin/teams/1/reject"))
                 .andExpect(status().isOk());
@@ -79,7 +81,7 @@ class AdminTeamControllerTest {
     void deleteTeam_shouldReturn204() throws Exception {
         mockMvc.perform(delete("/api/admin/teams/1"))
                 .andExpect(status().isNoContent());
-        verify(adminService).deleteTeam(1L);
+        verify(adminTeamService).deleteTeam(1L);
     }
 
     @Test
@@ -101,17 +103,17 @@ class AdminTeamControllerTest {
 
     @Test
     void removeTeamStaff_shouldReturn204() throws Exception {
-        doNothing().when(adminService).removeTeamStaff(1L, 5L);
+        doNothing().when(adminTeamService).removeTeamStaff(1L, 5L);
 
         mockMvc.perform(delete("/api/admin/teams/1/staff/5"))
                 .andExpect(status().isNoContent());
-        verify(adminService).removeTeamStaff(1L, 5L);
+        verify(adminTeamService).removeTeamStaff(1L, 5L);
     }
 
     @Test
     void removeTeamStaff_shouldReturn400WrongTeam() throws Exception {
         doThrow(new IllegalArgumentException("Staff not on this team"))
-                .when(adminService).removeTeamStaff(1L, 5L);
+                .when(adminTeamService).removeTeamStaff(1L, 5L);
 
         mockMvc.perform(delete("/api/admin/teams/1/staff/5"))
                 .andExpect(status().isBadRequest())

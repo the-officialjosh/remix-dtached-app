@@ -5,7 +5,7 @@ import com.dtached.dto.AdminUserDTO;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminUserService;
 import com.dtached.service.AuditService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,7 @@ class AdminUserControllerTest {
     private static final UsernamePasswordAuthenticationToken ADMIN_AUTH =
             new UsernamePasswordAuthenticationToken("admin@test.com", null, List.of());
 
-    @Mock private AdminService adminService;
+    @Mock private AdminUserService adminUserService;
     @Mock private DtachedJwtEncoder jwtEncoder;
     @Mock private AuditService auditService;
     @InjectMocks private AdminUserController controller;
@@ -48,7 +48,7 @@ class AdminUserControllerTest {
         AdminUserDetailDTO dto = AdminUserDetailDTO.builder()
                 .id(1L).email("test@test.com").firstName("John").lastName("Doe")
                 .role("PLAYER").isActive(true).build();
-        when(adminService.getUserDetail(1L)).thenReturn(dto);
+        when(adminUserService.getUserDetail(1L)).thenReturn(dto);
 
         mockMvc.perform(get("/api/admin/users/1"))
                 .andExpect(status().isOk())
@@ -58,18 +58,18 @@ class AdminUserControllerTest {
 
     @Test
     void activateUser_shouldReturn200() throws Exception {
-        doNothing().when(adminService).activateUser(1L);
+        doNothing().when(adminUserService).activateUser(1L);
 
         mockMvc.perform(put("/api/admin/users/1/activate"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("User activated"));
 
-        verify(adminService).activateUser(1L);
+        verify(adminUserService).activateUser(1L);
     }
 
     @Test
     void deactivateUser_shouldReturn200() throws Exception {
-        doNothing().when(adminService).deactivateUser(1L);
+        doNothing().when(adminUserService).deactivateUser(1L);
 
         mockMvc.perform(put("/api/admin/users/1/deactivate"))
                 .andExpect(status().isOk())
@@ -81,7 +81,7 @@ class AdminUserControllerTest {
         mockMvc.perform(delete("/api/admin/users/1"))
                 .andExpect(status().isNoContent());
 
-        verify(adminService).deleteUser(1L);
+        verify(adminUserService).deleteUser(1L);
     }
 
     @Test
@@ -92,7 +92,7 @@ class AdminUserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Role updated to COACH"));
 
-        verify(adminService).changeUserRole(1L, UserRole.COACH);
+        verify(adminUserService).changeUserRole(1L, UserRole.COACH);
     }
 
     @Test
@@ -121,7 +121,7 @@ class AdminUserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").exists());
 
-        verify(adminService).adminResetUserPassword(1L, "Temp1234!");
+        verify(adminUserService).adminResetUserPassword(1L, "Temp1234!");
     }
 
     @Test
@@ -137,7 +137,7 @@ class AdminUserControllerTest {
         User target = User.builder().id(5L).email("player@test.com")
                 .role(UserRole.PLAYER).firstName("Jane").lastName("Doe")
                 .tokenVersion(0).build();
-        when(adminService.findUserForImpersonation(5L)).thenReturn(target);
+        when(adminUserService.findUserForImpersonation(5L)).thenReturn(target);
         when(jwtEncoder.issueImpersonationToken(target, "admin@test.com"))
                 .thenReturn("impersonation-jwt");
 
@@ -154,7 +154,7 @@ class AdminUserControllerTest {
     void impersonateUser_shouldRejectAdminTarget() throws Exception {
         User target = User.builder().id(5L).email("other-admin@test.com")
                 .role(UserRole.ADMIN).build();
-        when(adminService.findUserForImpersonation(5L)).thenReturn(target);
+        when(adminUserService.findUserForImpersonation(5L)).thenReturn(target);
 
         mockMvc.perform(post("/api/admin/users/5/impersonate").principal(ADMIN_AUTH))
                 .andExpect(status().isBadRequest())

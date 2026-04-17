@@ -19,7 +19,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AdminDigestJobTest {
 
-    @Mock private AdminService adminService;
+    @Mock private AdminDashboardService adminDashboardService;
     @Mock private PaymentRepository paymentRepository;
     @Mock private TeamOnboardingRequestRepository onboardingRequestRepository;
     @Mock private EmailService emailService;
@@ -50,7 +50,7 @@ class AdminDigestJobTest {
         ReflectionTestUtils.setField(job, "mailEnabled", true);
         ReflectionTestUtils.setField(job, "adminEmail", "admin@test.com");
 
-        when(adminService.getDashboardStats()).thenReturn(DashboardStatsDTO.builder()
+        when(adminDashboardService.getDashboardStats()).thenReturn(DashboardStatsDTO.builder()
                 .totalUsers(10).totalTeams(3).totalPlayers(25)
                 .pendingTeams(1).freeAgents(5).pendingCoachApps(2)
                 .unverifiedPlayers(8).totalEvents(4).build());

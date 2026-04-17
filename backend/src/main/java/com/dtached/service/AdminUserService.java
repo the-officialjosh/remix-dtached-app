@@ -1,0 +1,185 @@
+package com.dtached.service;
+
+import com.dtached.dto.AdminUserDTO;
+import com.dtached.dto.AdminUserDetailDTO;
+import com.dtached.model.User;
+import com.dtached.model.enums.UserRole;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamStaffRepository;
+import com.dtached.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class AdminUserService {
+
+    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
+    private final TeamStaffRepository teamStaffRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
+
+    @Transactional
+    public void deleteUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        String email = user.getEmail();
+        // Remove staff relationships
+        teamStaffRepository.findByUserId(userId).forEach(teamStaffRepository::delete);
+        // Remove player profile if linked
+        playerRepository.findByUser(user).ifPresent(playerRepository::delete);
+        userRepository.delete(user);
+        auditService.logAction("USERS", userId, "DELETE", null, null,
+                "Admin deleted user: " + email);
+        log.info("🗑️ USER DELETED: {} (id={})", email, userId);
+    }
+
+    public AdminUserDetailDTO getUserDetail(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Team memberships
+        var staffEntries = teamStaffRepository.findByUserId(userId);
+        List<AdminUserDetailDTO.TeamMembershipDTO> teams = staffEntries.stream()
+                .map(s -> AdminUserDetailDTO.TeamMembershipDTO.builder()
+                        .teamId(s.getTeam().getId())
+                        .teamName(s.getTeam().getName())
+                        .role(s.getRole().name())
+                        .build())
+                .toList();
+
+        // Player profile
+        AdminUserDetailDTO.PlayerProfileDTO playerProfile = playerRepository.findByUser(user)
+                .map(p -> AdminUserDetailDTO.PlayerProfileDTO.builder()
+                        .playerId(p.getId())
+                        .position(p.getPosition())
+                        .status(p.getStatus())
+                        .isVerified(p.getIsVerified())
+                        .teamName(p.getTeam() != null ? p.getTeam().getName() : null)
+                        .build())
+                .orElse(null);
+
+        return AdminUserDetailDTO.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .role(user.getRole() != null ? user.getRole().name() : null)
+                .isActive(user.getIsActive())
+                .emailConfirmed(user.getEmailConfirmed())
+                .mustResetPassword(user.getMustResetPassword())
+                .userTag(user.getUserTag())
+                .photoUrl(user.getPhotoUrl())
+                .createdAt(user.getCreatedAt())
+                .teamMemberships(teams)
+                .playerProfile(playerProfile)
+                .build();
+    }
+
+    @Transactional
+    public void changeUserRole(Long userId, UserRole newRole) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        String oldRole = user.getRole() != null ? user.getRole().name() : "NONE";
+        user.setRole(newRole);
+        userRepository.save(user);
+        auditService.logAction("USERS", userId, "ROLE_CHANGE", null, null,
+                "Admin changed role for " + user.getEmail() + ": " + oldRole + " → " + newRole);
+        log.info("✅ USER ROLE CHANGED: {} → {}", user.getEmail(), newRole);
+    }
+
+    @Transactional
+    public void adminResetUserPassword(Long userId, String tempPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (tempPassword == null || tempPassword.length() < 8) {
+            throw new IllegalArgumentException("Temporary password must be at least 8 characters");
+        }
+        user.setPasswordHash(passwordEncoder.encode(tempPassword));
+        user.setMustResetPassword(true);
+        userRepository.save(user);
+        auditService.logAction("USERS", userId, "PASSWORD_RESET", null, null,
+                "Admin reset password for: " + user.getEmail());
+        log.info("🔑 ADMIN RESET PASSWORD: {} (id={})", user.getEmail(), userId);
+    }
+
+    /**
+     * List users with optional role + search filter.
+     */
+    public List<AdminUserDTO> searchUsers(String role, String search) {
+        String roleStr = (role != null && !role.isBlank()) ? role : null;
+        String searchTerm = (search != null && !search.isBlank()) ? search : null;
+        return userRepository.searchUsers(roleStr, searchTerm).stream()
+                .map(AdminUserDTO::from).toList();
+    }
+
+    /**
+     * Update basic user name fields.
+     */
+    @Transactional
+    public AdminUserDetailDTO updateUser(Long userId, Map<String, String> fields) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (fields.containsKey("firstName")
+                && fields.get("firstName") != null
+                && !fields.get("firstName").isBlank()) {
+            user.setFirstName(fields.get("firstName").trim());
+        }
+        if (fields.containsKey("lastName")
+                && fields.get("lastName") != null
+                && !fields.get("lastName").isBlank()) {
+            user.setLastName(fields.get("lastName").trim());
+        }
+        userRepository.save(user);
+        return getUserDetail(userId);
+    }
+
+    /**
+     * Activate a user account.
+     */
+    @Transactional
+    public void activateUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setIsActive(true);
+        userRepository.save(user);
+    }
+
+    /**
+     * Deactivate a user account.
+     */
+    @Transactional
+    public void deactivateUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setIsActive(false);
+        userRepository.save(user);
+    }
+
+    /**
+     * Issue an impersonation token for the given user.
+     * Returns the target User entity for the controller to build the JWT.
+     */
+    public User findUserForImpersonation(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    /**
+     * Resolve the calling admin User entity for provisioning context attribution.
+     * Returns null when the principal cannot be resolved (controller @PreAuthorize
+     * already guarantees an admin is authenticated).
+     */
+    public User resolveCallingAdmin(String email) {
+        if (email == null) return null;
+        return userRepository.findByEmail(email).orElse(null);
+    }
+}

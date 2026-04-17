@@ -2,6 +2,8 @@ package com.dtached.service;
 
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamStaffRepository;
 import com.dtached.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,13 +21,15 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class AdminServicePasswordResetTest {
+class AdminUserServicePasswordResetTest {
 
     @Mock private UserRepository userRepository;
+    @Mock private PlayerRepository playerRepository;
+    @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuditService auditService;
 
-    @InjectMocks private AdminService adminService;
+    @InjectMocks private AdminUserService adminUserService;
 
     private User testUser;
 
@@ -51,7 +55,7 @@ class AdminServicePasswordResetTest {
         when(passwordEncoder.encode("TempPass123")).thenReturn("encoded-temp");
         when(userRepository.save(any(User.class))).thenReturn(testUser);
 
-        adminService.adminResetUserPassword(1L, "TempPass123");
+        adminUserService.adminResetUserPassword(1L, "TempPass123");
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(captor.capture());
@@ -68,7 +72,7 @@ class AdminServicePasswordResetTest {
         when(userRepository.save(any(User.class))).thenReturn(testUser);
 
         assertFalse(testUser.getMustResetPassword());
-        adminService.adminResetUserPassword(1L, "LongEnough1");
+        adminUserService.adminResetUserPassword(1L, "LongEnough1");
         assertTrue(testUser.getMustResetPassword());
     }
 
@@ -79,7 +83,7 @@ class AdminServicePasswordResetTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
         assertThrows(IllegalArgumentException.class,
-                () -> adminService.adminResetUserPassword(1L, "short"));
+                () -> adminUserService.adminResetUserPassword(1L, "short"));
 
         verify(userRepository, never()).save(any());
     }
@@ -89,7 +93,7 @@ class AdminServicePasswordResetTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
         assertThrows(IllegalArgumentException.class,
-                () -> adminService.adminResetUserPassword(1L, null));
+                () -> adminUserService.adminResetUserPassword(1L, null));
 
         verify(userRepository, never()).save(any());
     }
@@ -99,6 +103,6 @@ class AdminServicePasswordResetTest {
         when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class,
-                () -> adminService.adminResetUserPassword(999L, "ValidPass1"));
+                () -> adminUserService.adminResetUserPassword(999L, "ValidPass1"));
     }
 }
