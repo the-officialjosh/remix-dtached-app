@@ -144,6 +144,10 @@ public class AdminPlayerService {
 
     /**
      * Update pricing tier fields.
+     *
+     * <p>{@code paymentTiers} is a single-entry list cache (keyed with SimpleKey.EMPTY
+     * by {@code PaymentQueryService.getPricingTiers}) — there is no per-ID SpEL key to
+     * scope against, so {@code allEntries=true} is the only option.
      */
     @CacheEvict(value = "paymentTiers", allEntries = true)
     @Transactional
