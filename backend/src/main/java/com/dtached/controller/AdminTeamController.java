@@ -9,7 +9,8 @@ import com.dtached.provisioning.ProvisioningContext;
 import com.dtached.provisioning.TeamDetails;
 import com.dtached.provisioning.TeamProvisioningCommand;
 import com.dtached.provisioning.TeamProvisioningFacade;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminTeamService;
+import com.dtached.service.AdminUserService;
 import com.dtached.service.PaymentQueryService;
 import com.dtached.service.TeamOnboardingService;
 import com.dtached.service.TeamService;
@@ -30,7 +31,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AdminTeamController {
 
-    private final AdminService adminService;
+    private final AdminTeamService adminTeamService;
+    private final AdminUserService adminUserService;
     private final TeamService teamService;
     private final TeamOnboardingService teamOnboardingService;
     private final TeamProvisioningFacade teamProvisioningFacade;
@@ -40,12 +42,12 @@ public class AdminTeamController {
 
     @GetMapping("/teams")
     public ResponseEntity<List<TeamDTO>> getAllTeams() {
-        return ResponseEntity.ok(adminService.getAllTeams());
+        return ResponseEntity.ok(adminTeamService.getAllTeams());
     }
 
     @PostMapping("/teams")
     public ResponseEntity<TeamDTO> createTeam(@Valid @RequestBody AdminTeamUpsertRequest data) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createTeam(data));
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminTeamService.createTeam(data));
     }
 
     @PutMapping("/teams/{id}")
@@ -53,22 +55,22 @@ public class AdminTeamController {
             @PathVariable Long id,
             @Valid @RequestBody AdminTeamUpsertRequest data
     ) {
-        return ResponseEntity.ok(adminService.updateTeam(id, data));
+        return ResponseEntity.ok(adminTeamService.updateTeam(id, data));
     }
 
     @PutMapping("/teams/{id}/approve")
     public ResponseEntity<TeamDTO> approveTeam(@PathVariable Long id) {
-        return ResponseEntity.ok(adminService.approveTeam(id));
+        return ResponseEntity.ok(adminTeamService.approveTeam(id));
     }
 
     @PutMapping("/teams/{id}/reject")
     public ResponseEntity<TeamDTO> rejectTeam(@PathVariable Long id) {
-        return ResponseEntity.ok(adminService.rejectTeam(id));
+        return ResponseEntity.ok(adminTeamService.rejectTeam(id));
     }
 
     @DeleteMapping("/teams/{teamId}")
     public ResponseEntity<Void> deleteTeam(@PathVariable Long teamId) {
-        adminService.deleteTeam(teamId);
+        adminTeamService.deleteTeam(teamId);
         return ResponseEntity.noContent().build();
     }
 
@@ -97,7 +99,7 @@ public class AdminTeamController {
             @PathVariable Long staffId
     ) {
         try {
-            adminService.removeTeamStaff(teamId, staffId);
+            adminTeamService.removeTeamStaff(teamId, staffId);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
@@ -185,6 +187,6 @@ public class AdminTeamController {
         if (auth == null || auth.getName() == null) {
             return null;
         }
-        return adminService.resolveCallingAdmin(auth.getName());
+        return adminUserService.resolveCallingAdmin(auth.getName());
     }
 }

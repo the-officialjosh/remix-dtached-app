@@ -1,7 +1,7 @@
 package com.dtached.controller;
 
 import com.dtached.dto.GameDTO;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminGameService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class AdminGameControllerTest {
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Mock private AdminService adminService;
+    @Mock private AdminGameService adminGameService;
     @InjectMocks private AdminGameController controller;
 
     @BeforeEach
@@ -37,7 +37,7 @@ class AdminGameControllerTest {
     @Test
     void getAllGames_shouldReturn200() throws Exception {
         GameDTO game = GameDTO.builder().id(1L).homeTeam("Lions").awayTeam("Eagles").build();
-        when(adminService.getAllGames()).thenReturn(List.of(game));
+        when(adminGameService.getAllGames()).thenReturn(List.of(game));
 
         mockMvc.perform(get("/api/admin/games"))
                 .andExpect(status().isOk())
@@ -48,7 +48,7 @@ class AdminGameControllerTest {
     void createGame_shouldReturn201() throws Exception {
         GameDTO input = GameDTO.builder().homeTeam("Lions").awayTeam("Eagles").build();
         GameDTO saved = GameDTO.builder().id(1L).homeTeam("Lions").awayTeam("Eagles").build();
-        when(adminService.createOrUpdateGame(any(GameDTO.class))).thenReturn(saved);
+        when(adminGameService.createOrUpdateGame(any(GameDTO.class))).thenReturn(saved);
 
         mockMvc.perform(post("/api/admin/games")
                         .contentType(MediaType.APPLICATION_JSON)

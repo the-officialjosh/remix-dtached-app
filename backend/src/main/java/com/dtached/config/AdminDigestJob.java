@@ -5,7 +5,7 @@ import com.dtached.model.Payment;
 import com.dtached.model.TeamOnboardingRequest;
 import com.dtached.repository.PaymentRepository;
 import com.dtached.repository.TeamOnboardingRequestRepository;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminDashboardService;
 import com.dtached.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +31,7 @@ public class AdminDigestJob {
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
 
-    private final AdminService adminService;
+    private final AdminDashboardService adminDashboardService;
     private final PaymentRepository paymentRepository;
     private final TeamOnboardingRequestRepository onboardingRequestRepository;
     private final EmailService emailService;
@@ -45,7 +45,7 @@ public class AdminDigestJob {
 
         log.info("Generating admin daily digest...");
 
-        DashboardStatsDTO stats = adminService.getDashboardStats();
+        DashboardStatsDTO stats = adminDashboardService.getDashboardStats();
 
         LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
         List<TeamOnboardingRequest> todayRequests = onboardingRequestRepository.findByCreatedAtAfter(startOfDay);

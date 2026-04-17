@@ -4,7 +4,7 @@ import com.dtached.dto.AdminPlayerUpsertRequest;
 import com.dtached.dto.PlayerDTO;
 import com.dtached.mapper.PlayerMapper;
 import com.dtached.model.PricingTier;
-import com.dtached.service.AdminService;
+import com.dtached.service.AdminPlayerService;
 import com.dtached.service.AuditService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +38,7 @@ class AdminPlayerControllerTest {
     private static final UsernamePasswordAuthenticationToken ADMIN_AUTH =
             new UsernamePasswordAuthenticationToken("admin@test.com", null, List.of());
 
-    @Mock private AdminService adminService;
+    @Mock private AdminPlayerService adminPlayerService;
     @Mock private AuditService auditService;
     @Mock private PlayerMapper playerMapper;
     @InjectMocks private AdminPlayerController controller;
@@ -59,7 +59,7 @@ class AdminPlayerControllerTest {
                 .lastName("Smith")
                 .build();
         PlayerDTO created = PlayerDTO.builder().id(1L).name("Josh Smith").build();
-        when(adminService.createPlayer(any(AdminPlayerUpsertRequest.class))).thenReturn(created);
+        when(adminPlayerService.createPlayer(any(AdminPlayerUpsertRequest.class))).thenReturn(created);
 
         mockMvc.perform(post("/api/admin/players")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -72,19 +72,19 @@ class AdminPlayerControllerTest {
 
     @Test
     void deletePlayer_shouldReturn204() throws Exception {
-        doNothing().when(adminService).deletePlayer(5L);
+        doNothing().when(adminPlayerService).deletePlayer(5L);
 
         mockMvc.perform(delete("/api/admin/players/5"))
                 .andExpect(status().isNoContent());
 
-        verify(adminService).deletePlayer(5L);
+        verify(adminPlayerService).deletePlayer(5L);
     }
 
     // ── POST /api/admin/players/{id}/verify → 200 ──
 
     @Test
     void graceVerifyPlayer_shouldReturn200() throws Exception {
-        doNothing().when(adminService).graceVerifyPlayer(3L);
+        doNothing().when(adminPlayerService).graceVerifyPlayer(3L);
 
         mockMvc.perform(post("/api/admin/players/3/verify"))
                 .andExpect(status().isOk())
@@ -96,21 +96,21 @@ class AdminPlayerControllerTest {
     @Test
     void updatePricingTier_shouldReturn200() throws Exception {
         PricingTier tier = PricingTier.builder().id(1L).name("Standard").priceCents(5000).build();
-        when(adminService.updatePricingTier(eq(1L), any())).thenReturn(tier);
+        when(adminPlayerService.updatePricingTier(eq(1L), any())).thenReturn(tier);
 
         mockMvc.perform(put("/api/admin/pricing-tiers/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"priceCents\":5000}"))
                 .andExpect(status().isOk());
 
-        verify(adminService).updatePricingTier(eq(1L), any());
+        verify(adminPlayerService).updatePricingTier(eq(1L), any());
     }
 
     // ── PUT /api/admin/{playerId}/waiver-status → 200 ──
 
     @Test
     void overrideWaiverStatus_shouldReturn200() throws Exception {
-        doNothing().when(adminService).overrideWaiverStatus(eq(2L), eq("SIGNED"), any());
+        doNothing().when(adminPlayerService).overrideWaiverStatus(eq(2L), eq("SIGNED"), any());
 
         mockMvc.perform(put("/api/admin/2/waiver-status")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -124,7 +124,7 @@ class AdminPlayerControllerTest {
 
     @Test
     void forceVerifyPlayer_shouldReturn200() throws Exception {
-        doNothing().when(adminService).forceVerifyPlayer(eq(4L), any());
+        doNothing().when(adminPlayerService).forceVerifyPlayer(eq(4L), any());
 
         mockMvc.perform(put("/api/admin/4/verify").principal(ADMIN_AUTH))
                 .andExpect(status().isOk())
