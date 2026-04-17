@@ -42,6 +42,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 /**
@@ -447,5 +449,93 @@ class DefaultAuthenticationFacadeTest {
         verify(auditService).logAction(
                 eq("USER"), any(), eq("AUTH_FAILED"), any(), any(),
                 contains("ACCOUNT_LINK_REQUIRED"));
+    }
+
+    // ─── AUTH_FAILED entityId enrichment — ACCOUNT_LINK_REQUIRED (#463) ───
+
+    /**
+     * #463: when {@link AccountLinkRequiredException} carries a {@code targetEmail}
+     * (two-arg constructor, populated by OAuthAuthenticationProvider since #410),
+     * the facade MUST resolve that email to a userId and write a non-null
+     * {@code entityId} on the AUTH_FAILED audit row. This is the primary regression
+     * guard — reverting the {@code e.getTargetEmail()} preference at line 143
+     * of DefaultAuthenticationFacade would cause this test to fail.
+     */
+    @Test
+    @DisplayName("#463 — two-arg AccountLinkRequiredException resolves entityId and audits AUTH_FAILED with non-null id")
+    void oauthLinkRequired_withTargetEmail_resolvesEntityIdAndAuditsAuthFailed() {
+        User existingUser = User.builder().id(123L).email("existing@example.com").build();
+        when(userRepository.findByEmail("existing@example.com")).thenReturn(Optional.of(existingUser));
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new AccountLinkRequiredException(
+                        "link required", "existing@example.com"));
+
+        AuthResult result = facade.authenticate(
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
+
+        // entityId must be the resolved user id (123L), not null
+        verify(auditService).logAction(
+                eq("USER"), eq(123L), eq("AUTH_FAILED"), eq(123L), any(),
+                contains("ACCOUNT_LINK_REQUIRED"));
+    }
+
+    /**
+     * #463: the legacy one-arg {@link AccountLinkRequiredException} constructor
+     * (no email hint) still works — the facade falls back to {@code emailHintForLockout}
+     * which is null for OAuth flows. The audit row fires but entityId is null.
+     * This backward-compat test guards against breaking existing callers that
+     * haven't been updated to pass the email.
+     */
+    @Test
+    @DisplayName("#463 — legacy one-arg AccountLinkRequiredException still audits AUTH_FAILED (entityId null for OAuth)")
+    void oauthLinkRequired_legacyCtor_preservesBackwardCompatibility() {
+        // Legacy ctor: no targetEmail — fallback is emailHintForLockout (null for OAuth)
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new AccountLinkRequiredException(
+                        "Existing password account; explicit link required"));
+
+        AuthResult result = facade.authenticate(
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
+        assertEquals("auth.oauth.link-required", failed.userMessageKey());
+
+        // Audit fires; entityId is null because neither targetEmail nor emailHintForLockout
+        // is available on the OAuth path.
+        verify(auditService).logAction(
+                eq("USER"), isNull(), eq("AUTH_FAILED"), isNull(), any(),
+                contains("ACCOUNT_LINK_REQUIRED"));
+    }
+
+    /**
+     * #463: an OAuth rejection with a reason OTHER than {@code ACCOUNT_LINK_REQUIRED}
+     * (e.g., {@code BadCredentialsException} wrapping an {@code INVALID_PROVIDER_TOKEN}
+     * scenario) must NOT go through the targetEmail enrichment path — the standard
+     * {@code emailHintForLockout} fallback (null for OAuth) applies, so the audit
+     * row still fires but via the generic bad-credentials branch, not the link path.
+     */
+    @Test
+    @DisplayName("#463 — non-ACCOUNT_LINK_REQUIRED OAuth rejection does not use targetEmail path; audit still fires")
+    void nonLinkOAuthRejection_unaffectedByEnrichment() {
+        // BadCredentialsException — not AccountLinkRequiredException — so the
+        // ACCOUNT_LINK_REQUIRED / targetEmail branch is never entered.
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new BadCredentialsException("invalid google id token"));
+
+        AuthResult result = facade.authenticate(
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
+
+        // Audit fires via the bad-credentials branch — entityId null (no email hint on OAuth).
+        // The critical assertion: accountLinkRequired enrichment path was NOT used
+        // (reason is INVALID_CREDENTIALS, not ACCOUNT_LINK_REQUIRED).
+        verify(auditService).logAction(
+                eq("USER"), isNull(), eq("AUTH_FAILED"), isNull(), any(), anyString());
     }
 }
