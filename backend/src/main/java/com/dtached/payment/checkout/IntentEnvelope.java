@@ -86,7 +86,7 @@ public final class IntentEnvelope {
         return switch (legacy) {
             // New-world (post-#377) sessions carry distinct types per payer.
             // Legacy (pre-#377) rows had "PLAYER_CARD" and were reclassified to
-            // PLAYER_CARD_SELF by migration V62.  Both are handled here for any
+            // PLAYER_CARD_SELF by migration V63.  Both are handled here for any
             // surviving pre-migration sessions still in flight at deploy time.
             // The settle() path never calls this method — it dispatches via
             // paymentTypeFallback keyed on the Payment row's paymentType field.
