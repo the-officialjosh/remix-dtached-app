@@ -150,8 +150,6 @@ export const adminApi = {
     request('PUT', `/events/${eventId}/registrations/${regId}`, { body }),
   createEventPackage: (eventId: number, body: Record<string, unknown>) =>
     request('POST', `/events/${eventId}/packages`, { body }),
-  updateEventPackage: (eventId: number, packageId: number, body: Record<string, unknown>) =>
-    request('PUT', `/events/${eventId}/packages/${packageId}`, { body }),
   deleteEventPackage: (eventId: number, packageId: number) =>
     request('DELETE', `/events/${eventId}/packages/${packageId}`),
 

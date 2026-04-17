@@ -33,7 +33,7 @@ const makeEventTemplates = (t: (key: string) => string): Record<string, Partial<
   },
 });
 
-const EMPTY_FORM = { name: '', nameFr: '', description: '', descriptionFr: '', location: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', status: 'DRAFT', eventType: 'TOURNAMENT', maxTeams: '', bannerUrl: '' };
+const EMPTY_FORM = { name: '', nameFr: '', description: '', descriptionFr: '', location: '', address: '', city: '', provinceState: '', startDate: '', endDate: '', registrationDeadline: '', format: '7v7', status: 'DRAFT', eventType: 'TOURNAMENT', maxTeams: '', bannerUrl: '' };
 
 export default function EventManagement() {
   const { t } = useLanguage();
@@ -378,7 +378,7 @@ export default function EventManagement() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input placeholder={t('event.field.location')} value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
-              <input placeholder={t('event.field.address')} value={(form as Record<string, unknown>).address || ''} onChange={e => setForm({ ...form, address: e.target.value } as Record<string, unknown>)} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
+              <input placeholder={t('event.field.address')} value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
               <input placeholder={t('event.field.city')} value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
               <input placeholder={t('event.field.province')} value={form.provinceState} onChange={e => setForm({ ...form, provinceState: e.target.value })} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:border-yellow-500/60 outline-none transition-colors placeholder:text-zinc-600" />
             </div>
