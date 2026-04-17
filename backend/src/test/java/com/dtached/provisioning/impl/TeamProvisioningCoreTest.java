@@ -196,6 +196,67 @@ class TeamProvisioningCoreTest {
                 .hasMessageContaining("Existing");
     }
 
+    // ─── whitespace-padded name uniqueness (issue #219) ───
+
+    @Test
+    void persist_trailingSpaceBypasses_uniquenessCheck() {
+        // "Team A " should be treated as a duplicate of "Team A"
+        TeamProvisioningCommand cmd = adminDirect("Team A ", null, "c@test.com", null);
+        when(teamRepository.existsByNameIgnoreCase("Team A")).thenReturn(true);
+
+        assertThatThrownBy(() -> core.persist(cmd))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Team A");
+    }
+
+    @Test
+    void persist_leadingSpaceBypasses_uniquenessCheck() {
+        // " Team A" should be treated as a duplicate of "Team A"
+        TeamProvisioningCommand cmd = adminDirect(" Team A", null, "c@test.com", null);
+        when(teamRepository.existsByNameIgnoreCase("Team A")).thenReturn(true);
+
+        assertThatThrownBy(() -> core.persist(cmd))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Team A");
+    }
+
+    @Test
+    void persist_surroundingSpacesBypasses_uniquenessCheck() {
+        // "  Team A  " should be treated as a duplicate of "Team A"
+        TeamProvisioningCommand cmd = adminDirect("  Team A  ", null, "c@test.com", null);
+        when(teamRepository.existsByNameIgnoreCase("Team A")).thenReturn(true);
+
+        assertThatThrownBy(() -> core.persist(cmd))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Team A");
+    }
+
+    @Test
+    void persist_trimmedNameStoredInDb() {
+        // Persisted team.getName() must be trimmed — no trailing/leading whitespace stored
+        TeamProvisioningCommand cmd = adminDirect("  Raptors  ", "Toronto", "c@test.com", null);
+        when(teamRepository.existsByNameIgnoreCase("Raptors")).thenReturn(false);
+        when(userRepository.existsByEmail("c@test.com")).thenReturn(false);
+        when(passwordEncoder.encode(anyString())).thenReturn("HASHED");
+        when(userRepository.save(any(User.class))).thenAnswer(i -> {
+            User u = i.getArgument(0); u.setId(1L); return u;
+        });
+        when(teamRepository.save(any(Team.class))).thenAnswer(i -> {
+            Team t = i.getArgument(0); t.setId(1L); return t;
+        });
+        when(teamStaffRepository.save(any(TeamStaff.class))).thenAnswer(i -> i.getArgument(0));
+        when(divisionProvisioner.createDefault(eq(1L), eq("Elite")))
+                .thenReturn(TeamDivision.builder().id(1L).playerInviteCode("RAP-P-0001").build());
+
+        core.persist(cmd);
+
+        ArgumentCaptor<Team> teamCaptor = ArgumentCaptor.forClass(Team.class);
+        verify(teamRepository).save(teamCaptor.capture());
+        assertThat(teamCaptor.getValue().getName())
+                .as("persisted team name must be trimmed")
+                .isEqualTo("Raptors");
+    }
+
     @Test
     void persist_noEmailToExternalServices() {
         TeamProvisioningCommand cmd = adminDirect("Owls", null, "c@test.com", null);
