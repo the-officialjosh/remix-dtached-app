@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { api, setRefreshHandler } from './apiService';
 import { storage } from './storage';
 
+const GOOGLE_SIGNIN_TIMEOUT_MS = Number(import.meta.env.VITE_GOOGLE_SIGNIN_TIMEOUT_MS) || 60000;
+
 interface User {
   userId: number;
   email: string;
@@ -164,8 +166,8 @@ async function acquireGoogleIdToken(): Promise<string> {
       }
     });
 
-    // Timeout after 60 seconds
-    setTimeout(() => reject(new Error('Google sign-in timed out')), 60000);
+    // Timeout after configured duration (default 60 seconds)
+    setTimeout(() => reject(new Error('Google sign-in timed out')), GOOGLE_SIGNIN_TIMEOUT_MS);
   });
 
   return response.credential;
