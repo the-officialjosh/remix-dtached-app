@@ -140,6 +140,49 @@ describe('AuthContext cross-tab logout sync', () => {
     expect(screen.getByTestId('token')).toHaveTextContent('old-token');
   });
 
+  it('does not call setUser when token is cleared during in-flight /auth/me (race guard #414)', async () => {
+    // Arrange: put a token in storage so the mount effect kicks off /auth/me.
+    localStorage.setItem('dtached_token', 'old-token');
+
+    // The mock for /auth/me returns a promise we control manually.
+    let resolveMeRequest!: (value: typeof AUTH_ME_RESPONSE) => void;
+    const mePromise = new Promise<typeof AUTH_ME_RESPONSE>((resolve) => {
+      resolveMeRequest = resolve;
+    });
+    mockAuthMe.mockReturnValue(mePromise);
+
+    render(
+      <AuthProvider>
+        <AuthStateProbe />
+      </AuthProvider>
+    );
+
+    // /auth/me is now in-flight. Before it resolves, simulate a cross-tab
+    // logout by firing a storage removal event (this is what #216 listens for).
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'dtached_token',
+          newValue: null,
+          oldValue: 'old-token',
+        })
+      );
+    });
+
+    // Now let /auth/me resolve with a valid user payload.
+    await act(async () => {
+      resolveMeRequest(AUTH_ME_RESPONSE);
+      await mePromise;
+    });
+
+    // Assert: the loading spinner should be gone (hydration finished) and
+    // user must NOT have been set — the race guard should have suppressed it.
+    await waitFor(() => {
+      expect(screen.getByTestId('user-email')).toHaveTextContent('NO_USER');
+    });
+    expect(screen.getByTestId('token')).toHaveTextContent('NO_TOKEN');
+  });
+
   it('does not respond to storage events after component unmounts', async () => {
     localStorage.setItem('dtached_token', 'old-token');
     mockAuthMe.mockResolvedValue(AUTH_ME_RESPONSE);
