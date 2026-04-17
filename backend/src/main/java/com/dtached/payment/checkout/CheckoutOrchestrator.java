@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -160,9 +159,8 @@ public class CheckoutOrchestrator {
                 continue;
             }
 
-            payment.setStatus("COMPLETED");
+            payment.markPaid();
             payment.setStripePaymentIntentId(session.getPaymentIntent());
-            payment.setCompletedAt(LocalDateTime.now());
             paymentRepository.save(payment);
 
             // Per-row dispatch: each row's paymentType picks its strategy,

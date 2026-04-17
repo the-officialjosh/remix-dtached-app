@@ -75,7 +75,13 @@ public class PaymentService {
         com.stripe.model.Refund refund = com.stripe.model.Refund.create(paramsBuilder.build());
 
         boolean isPartial = amountCents != null && amountCents < payment.getAmountCents();
-        payment.setStatus(isPartial ? "PARTIALLY_REFUNDED" : "REFUNDED");
+        if (isPartial) {
+            // Partial refund keeps a residual balance claimable; not a full
+            // state-machine transition, so the setter stays.
+            payment.setStatus("PARTIALLY_REFUNDED");
+        } else {
+            payment.refund("Admin refund by " + adminEmail);
+        }
         paymentRepository.save(payment);
 
         // Propagate Refunded intent directly so EventRegistration is updated

@@ -164,7 +164,10 @@ public class PaymentFulfillmentService {
         paymentRepository.findByStripePaymentIntentId(paymentIntentId).ifPresentOrElse(payment -> {
             boolean fullyRefunded = Boolean.TRUE.equals(charge.getRefunded());
             if (fullyRefunded) {
-                payment.setStatus("REFUNDED");
+                // Idempotent: ignore webhook retries on already-refunded rows.
+                if (!"REFUNDED".equals(payment.getStatus())) {
+                    payment.refund("Stripe charge.refunded webhook");
+                }
                 // Propagate to the registration if this payment backed one.
                 // All registration writes travel as sealed fulfillment intents
                 // (RFC C1).
