@@ -9,7 +9,7 @@ import com.dtached.payment.port.PackageSnapshot;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.payment.port.RegistrationPaymentStatus;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PackageUpgradeCheckoutStrategyTest {
 
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private EventGateway eventGateway;
     @Mock private RegistrationFulfillmentGateway fulfillmentGateway;
     @Mock private StripeSessionGateway stripe;
@@ -66,7 +66,7 @@ class PackageUpgradeCheckoutStrategyTest {
 
     @Test
     void resolveBuildsUpgradeWithDifferenceAmount() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
         when(eventGateway.quotePackage(31L, 100L)).thenReturn(
@@ -86,7 +86,7 @@ class PackageUpgradeCheckoutStrategyTest {
 
     @Test
     void resolveRejectsMismatchedTeam() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
 
         assertThatThrownBy(() -> strategy.resolve(
@@ -96,7 +96,7 @@ class PackageUpgradeCheckoutStrategyTest {
 
     @Test
     void resolveRejectsUnauthorized() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(false);
 

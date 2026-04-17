@@ -8,7 +8,7 @@ import com.dtached.payment.port.PackageSnapshot;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.payment.port.RegistrationPaymentStatus;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class TeamEntryCheckoutStrategyTest {
 
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private EventGateway eventGateway;
     @Mock private RegistrationFulfillmentGateway fulfillmentGateway;
     @Mock private StripeSessionGateway stripe;
@@ -65,7 +65,7 @@ class TeamEntryCheckoutStrategyTest {
 
     @Test
     void resolveBuildsParamsAndDraftForHappyPath() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(happyCtx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
@@ -88,7 +88,7 @@ class TeamEntryCheckoutStrategyTest {
 
     @Test
     void resolveRejectsMismatchedTeamId() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(happyCtx);
 
         assertThatThrownBy(() -> strategy.resolve(
@@ -99,7 +99,7 @@ class TeamEntryCheckoutStrategyTest {
 
     @Test
     void resolveRejectsUnauthorizedTeam() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(happyCtx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(false);
 
@@ -115,7 +115,7 @@ class TeamEntryCheckoutStrategyTest {
                 RegistrationPaymentStatus.PAID,
                 new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
                 true, "CAD");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(paidCtx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
@@ -131,7 +131,7 @@ class TeamEntryCheckoutStrategyTest {
                 RegistrationPaymentStatus.UNPAID,
                 new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
                 false, "CAD");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(closedCtx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
@@ -146,7 +146,7 @@ class TeamEntryCheckoutStrategyTest {
                 100L, 1L, "Lions", 4L, "Spring Cup",
                 RegistrationPaymentStatus.UNPAID,
                 null, true, "CAD");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(noPkgCtx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
@@ -162,7 +162,7 @@ class TeamEntryCheckoutStrategyTest {
                 RegistrationPaymentStatus.UNPAID,
                 new PackageSnapshot(30L, "Team Entry", "TEAM", 0L),
                 true, "CAD");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(freeCtx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 

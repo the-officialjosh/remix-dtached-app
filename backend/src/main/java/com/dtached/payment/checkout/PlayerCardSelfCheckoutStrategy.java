@@ -5,7 +5,7 @@ import com.dtached.model.Player;
 import com.dtached.model.PricingTier;
 import com.dtached.model.User;
 import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +27,7 @@ import java.util.Map;
 public class PlayerCardSelfCheckoutStrategy
         implements CheckoutStrategy<CheckoutIntent.PlayerCardSelf> {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final PlayerRepository playerRepository;
     private final PricingResolver pricingResolver;
     private final StripeSessionGateway stripe;
@@ -39,8 +39,7 @@ public class PlayerCardSelfCheckoutStrategy
 
     @Override
     public ResolvedCheckout resolve(CheckoutIntent.PlayerCardSelf intent) {
-        User user = userRepository.findByEmail(intent.actorEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(intent.actorEmail());
 
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));

@@ -10,7 +10,7 @@ import com.dtached.payment.port.EventGateway;
 import com.dtached.payment.port.PackageSnapshot;
 import com.dtached.payment.port.RegistrationPaymentStatus;
 import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class BulkCoachCheckoutStrategyTest {
 
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private PlayerRepository playerRepository;
     @Mock private PricingResolver pricingResolver;
     @Mock private EventGateway eventGateway;
@@ -65,7 +65,7 @@ class BulkCoachCheckoutStrategyTest {
         Player p2 = Player.builder().id(12L).firstName("Bob").lastName("B")
                 .isVerified(false).team(team).build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
         when(playerRepository.findById(11L)).thenReturn(Optional.of(p1));
         when(playerRepository.findById(12L)).thenReturn(Optional.of(p2));
@@ -87,7 +87,7 @@ class BulkCoachCheckoutStrategyTest {
                 RegistrationPaymentStatus.UNPAID,
                 new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
                 true, "CAD");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(200L, 7L)).thenReturn(ctx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
@@ -108,7 +108,7 @@ class BulkCoachCheckoutStrategyTest {
                 RegistrationPaymentStatus.PAID,
                 new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
                 true, "CAD");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(200L, 7L)).thenReturn(paidCtx);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
@@ -122,7 +122,7 @@ class BulkCoachCheckoutStrategyTest {
     void resolveRejectsUnauthorizedTeamForPlayerCard() {
         Player p = Player.builder().id(11L).firstName("Alice").lastName("A")
                 .isVerified(false).team(team).build();
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
         when(playerRepository.findById(11L)).thenReturn(Optional.of(p));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(false);
@@ -136,7 +136,7 @@ class BulkCoachCheckoutStrategyTest {
     void resolveRejectsPlayerWithNoTeam() {
         Player p = Player.builder().id(11L).firstName("Alice").lastName("A")
                 .isVerified(false).team(null).build();
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
         when(playerRepository.findById(11L)).thenReturn(Optional.of(p));
 
@@ -151,7 +151,7 @@ class BulkCoachCheckoutStrategyTest {
                 .isVerified(true).team(team).build(); // already verified
         Player p2 = Player.builder().id(12L).firstName("Bob").lastName("B")
                 .isVerified(false).team(team).build();
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
         when(playerRepository.findById(11L)).thenReturn(Optional.of(p1));
         when(playerRepository.findById(12L)).thenReturn(Optional.of(p2));
@@ -170,7 +170,7 @@ class BulkCoachCheckoutStrategyTest {
                 200L, 1L, "Lions", 4L, "Spring Cup",
                 RegistrationPaymentStatus.UNPAID,
                 null, true, "CAD");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(eventGateway.loadCheckoutContext(200L, 7L)).thenReturn(noPkg);
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
@@ -188,7 +188,7 @@ class BulkCoachCheckoutStrategyTest {
                 RegistrationPaymentStatus.UNPAID,
                 new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
                 true, "CAD");
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
         when(playerRepository.findById(11L)).thenReturn(Optional.of(p1));
         when(eventGateway.loadCheckoutContext(200L, 7L)).thenReturn(ctx);

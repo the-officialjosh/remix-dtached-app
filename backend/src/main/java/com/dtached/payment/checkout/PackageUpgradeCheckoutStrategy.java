@@ -1,6 +1,5 @@
 package com.dtached.payment.checkout;
 
-import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.Payment;
 import com.dtached.model.User;
 import com.dtached.payment.port.CheckoutContext;
@@ -8,7 +7,7 @@ import com.dtached.payment.port.EventGateway;
 import com.dtached.payment.port.PackageQuote;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +34,7 @@ import java.util.Map;
 public class PackageUpgradeCheckoutStrategy
         implements CheckoutStrategy<CheckoutIntent.PackageUpgrade> {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final EventGateway eventGateway;
     private final RegistrationFulfillmentGateway fulfillmentGateway;
     private final StripeSessionGateway stripe;
@@ -47,8 +46,7 @@ public class PackageUpgradeCheckoutStrategy
 
     @Override
     public ResolvedCheckout resolve(CheckoutIntent.PackageUpgrade intent) {
-        User user = userRepository.findByEmail(intent.actorEmail())
-                .orElseThrow(() -> new UserNotFoundException("User not found: " + intent.actorEmail()));
+        User user = userService.findByEmail(intent.actorEmail());
 
         CheckoutContext ctx = eventGateway.loadCheckoutContext(
                 intent.eventRegistrationId(), user.getId());

@@ -7,7 +7,7 @@ import com.dtached.model.Team;
 import com.dtached.model.User;
 import com.dtached.payment.port.EventGateway;
 import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PlayerCardByCoachCheckoutStrategyTest {
 
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private PlayerRepository playerRepository;
     @Mock private PricingResolver pricingResolver;
     @Mock private EventGateway eventGateway;
@@ -61,7 +61,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
 
     @Test
     void resolveBuildsHappyPath() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(playerRepository.findById(42L)).thenReturn(Optional.of(player));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
@@ -82,7 +82,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
     void resolveRejectsAlreadyVerified() {
         Player verified = Player.builder()
                 .id(42L).isVerified(true).team(team).build();
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(playerRepository.findById(42L)).thenReturn(Optional.of(verified));
 
         assertThatThrownBy(() -> strategy.resolve(
@@ -94,7 +94,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
     void resolveRejectsPlayerWithNoTeam() {
         Player noTeam = Player.builder()
                 .id(42L).isVerified(false).team(null).build();
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(playerRepository.findById(42L)).thenReturn(Optional.of(noTeam));
 
         assertThatThrownBy(() -> strategy.resolve(
@@ -104,7 +104,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
 
     @Test
     void resolveRejectsUnauthorizedCoach() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(playerRepository.findById(42L)).thenReturn(Optional.of(player));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(false);
 
