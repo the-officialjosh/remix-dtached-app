@@ -18,6 +18,15 @@ public class EventRegistration {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * Optimistic-lock version column.
+     * Guards against the race condition in concurrent {@code updateTeamRegistration}
+     * calls — JPA throws {@link jakarta.persistence.OptimisticLockException} when
+     * two writers attempt to overwrite the same row version (fixes issue #230).
+     */
+    @Version
+    private Long version;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "event_id", nullable = false)
     private TournamentEvent event;

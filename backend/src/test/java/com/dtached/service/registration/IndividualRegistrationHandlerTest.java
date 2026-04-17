@@ -3,6 +3,7 @@ package com.dtached.service.registration;
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
+import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
 import com.dtached.service.TeamAuthorizationHelper;
 import com.dtached.service.UserService;
@@ -23,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +39,7 @@ class IndividualRegistrationHandlerTest {
     @Mock private UserService userService;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private EmailService emailService;
+    @Mock private AuditService auditService;
 
     private IndividualRegistrationHandler handler;
 
@@ -44,7 +48,7 @@ class IndividualRegistrationHandlerTest {
         TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
         handler = new IndividualRegistrationHandler(
                 eventRepository, divisionRepository, playerRegRepository,
-                packageRepository, playerRepository, authHelper, emailService);
+                packageRepository, playerRepository, authHelper, emailService, auditService);
     }
 
     private TournamentEvent publishedEvent(Long id) {
@@ -297,6 +301,35 @@ class IndividualRegistrationHandlerTest {
         assertDoesNotThrow(() -> handler.transition(500L, "ACCEPTED", "admin@test.com"));
         verify(playerRegRepository).save(captor.capture());
         assertEquals("ACCEPTED", captor.getValue().getStatus());
+    }
+
+    @Test
+    void transition_emailFailure_writesEmailFailedAuditEntry() {
+        // Issue #227: when email delivery fails after a status transition the handler
+        // must write an EMAIL_FAILED audit entry so admins can see the inconsistency.
+        TournamentEvent event = publishedEvent(42L);
+        User user = player("jane@test.com");
+        PlayerEventRegistration reg = PlayerEventRegistration.builder()
+                .id(500L).event(event).user(user).hasTeam(false)
+                .status("PENDING").paymentStatus("TEAM_MANAGED")
+                .registeredAt(LocalDateTime.now()).build();
+
+        when(playerRegRepository.findById(500L)).thenReturn(Optional.of(reg));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
+        when(playerRegRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        doThrow(new RuntimeException("smtp down"))
+                .when(emailService).sendPlayerRegistrationNotice(anyString(), anyString(), anyString(), anyBoolean());
+
+        handler.transition(500L, "ACCEPTED", "admin@test.com");
+
+        // Verify audit log was written with EMAIL_FAILED action
+        verify(auditService).logAction(
+                eq("PLAYER_EVENT_REGISTRATIONS"),
+                eq(500L),
+                eq("EMAIL_FAILED"),
+                isNull(),   // system-triggered failure — player is not the actor (performedBy = null)
+                any(),
+                anyString());
     }
 
     // ========== cancel ==========

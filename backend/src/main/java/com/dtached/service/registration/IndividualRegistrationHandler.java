@@ -3,6 +3,7 @@ package com.dtached.service.registration;
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
+import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
 import com.dtached.service.TeamAuthorizationHelper;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -32,6 +34,7 @@ class IndividualRegistrationHandler {
     private final PlayerRepository playerRepository;
     private final TeamAuthorizationHelper authHelper;
     private final EmailService emailService;
+    private final AuditService auditService;
 
     // ========== register ==========
 
@@ -201,8 +204,25 @@ class IndividualRegistrationHandler {
             boolean hasTeam = Boolean.TRUE.equals(reg.getHasTeam());
             emailService.sendPlayerRegistrationNotice(user.getEmail(), firstName, eventName, hasTeam);
         } catch (Exception e) {
-            log.warn("Failed to send player registration notice for reg {}: {}",
+            log.error("Failed to send player registration notice for reg {}: {}",
                     reg.getId(), e.getMessage());
+            // Record in audit trail so admins can see registrations whose notification
+            // emails were silently lost (fixes issue #227 — EMAIL_FAILED observability).
+            try {
+                auditService.logAction(
+                        "PLAYER_EVENT_REGISTRATIONS",
+                        reg.getId(),
+                        "EMAIL_FAILED",
+                        null,   // system-triggered failure — player did not initiate the send
+                        Map.<String, Object>of("status", String.valueOf(reg.getStatus()),
+                               "error", String.valueOf(e.getMessage())),
+                        "Registration status updated to " + reg.getStatus()
+                                + " but notification email could not be delivered: "
+                                + e.getMessage());
+            } catch (Exception auditEx) {
+                log.error("Failed to write EMAIL_FAILED audit entry for reg {}: {}",
+                        reg.getId(), auditEx.getMessage());
+            }
         }
     }
 }
