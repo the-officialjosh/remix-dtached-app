@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, Save, AlertCircle, CheckCircle, Eye, EyeOff, HelpCircle, type LucideIcon } from 'lucide-react';
+import { User, Save, AlertCircle, AlertTriangle, CheckCircle, Eye, EyeOff, HelpCircle, LinkIcon, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
@@ -50,7 +50,7 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
 
 export default function AdminProfileTab() {
   const { t } = useLanguage();
-  const { user, refreshUser, changePassword } = useAuth();
+  const { user, refreshUser, changePassword, linkGoogleAccount } = useAuth();
   const { replayTour, state: onboardingState } = useOnboarding();
   const { showToast, ToastOverlay } = useToast();
 
@@ -60,6 +60,25 @@ export default function AdminProfileTab() {
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMsg, setPwMsg] = useState<{ text: string; ok: boolean } | null>(null);
+
+  // ─── OAuth linking ───
+  const [oauthLinking, setOauthLinking] = useState(false);
+  const [oauthSuccess, setOauthSuccess] = useState(false);
+  const [oauthError, setOauthError] = useState('');
+
+  const handleLinkGoogle = async () => {
+    setOauthLinking(true);
+    setOauthSuccess(false);
+    setOauthError('');
+    try {
+      await linkGoogleAccount();
+      setOauthSuccess(true);
+    } catch (err: unknown) {
+      setOauthError(err instanceof Error ? err.message : t('auth.oauth.link.generic-error'));
+    } finally {
+      setOauthLinking(false);
+    }
+  };
 
   useEffect(() => {
     if (user) setProfileForm({ firstName: user.firstName || '', lastName: user.lastName || '' });
@@ -151,6 +170,43 @@ export default function AdminProfileTab() {
             </button>
           </div>
         </section>
+
+        {/* ─── Google Account Linking — only shown when no OAuth link exists yet ─── */}
+        {!user?.oauthLinked && (
+          <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+            <SectionHeader
+              icon={LinkIcon}
+              title={t('auth.oauth.link.button')}
+              desc={t('auth.oauth.link-required')}
+            />
+            <div className="space-y-3">
+              {oauthError && (
+                <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {oauthError}
+                </div>
+              )}
+              {oauthSuccess && (
+                <div className="flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/20 rounded-xl text-green-400 text-xs">
+                  <CheckCircle className="w-4 h-4 flex-shrink-0" /> {t('auth.oauth.link.success')}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleLinkGoogle}
+                disabled={oauthLinking}
+                className="flex items-center gap-3 px-5 py-2.5 bg-zinc-100 text-zinc-900 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-zinc-200 hover:shadow-lg disabled:opacity-50 transition-all border border-zinc-300"
+              >
+                <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
+                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                </svg>
+                {oauthLinking ? t('auth.oauth.link.linking') : t('auth.oauth.link.button')}
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* ─── Two-Factor Auth & Passkeys ─── */}
         <SecuritySettings />

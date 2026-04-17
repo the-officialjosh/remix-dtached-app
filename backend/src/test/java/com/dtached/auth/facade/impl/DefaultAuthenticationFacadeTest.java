@@ -13,6 +13,7 @@ import com.dtached.auth.facade.TotpLockedOutException;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.facade.WebAuthnCredential;
+import com.dtached.auth.facade.validator.OAuthTokenVerifier;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.auth.spring.token.OAuthAuthenticationToken;
 import com.dtached.auth.spring.token.PasswordAuthenticationToken;
@@ -66,6 +67,7 @@ class DefaultAuthenticationFacadeTest {
     private AuthenticationManager authenticationManager;
     private DtachedJwtEncoder jwtEncoder;
     private AuditService auditService;
+    private OAuthTokenVerifier oauthTokenVerifier;
     private NotificationService notificationService;
 
     private DefaultAuthenticationFacade facade;
@@ -78,11 +80,12 @@ class DefaultAuthenticationFacadeTest {
         authenticationManager = mock(AuthenticationManager.class);
         jwtEncoder = mock(DtachedJwtEncoder.class);
         auditService = mock(AuditService.class);
+        oauthTokenVerifier = mock(OAuthTokenVerifier.class);
         notificationService = mock(NotificationService.class);
 
         facade = new DefaultAuthenticationFacade(
                 userRepository, refreshTokenRepository, authenticationManager, jwtEncoder,
-                auditService, notificationService);
+                auditService, oauthTokenVerifier, notificationService);
 
         user = User.builder()
                 .id(1L)

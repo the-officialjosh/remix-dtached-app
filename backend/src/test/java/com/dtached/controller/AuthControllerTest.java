@@ -1,6 +1,7 @@
 package com.dtached.controller;
 
 import com.dtached.auth.facade.AuthContext;
+import com.dtached.auth.facade.AuthFailureReason;
 import com.dtached.auth.facade.AuthMethod;
 import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.AuthResultHttpMapper;
@@ -11,9 +12,12 @@ import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.LoginRequest;
 import com.dtached.dto.RegisterRequest;
+import com.dtached.model.User;
+import com.dtached.model.enums.UserRole;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.AuthService;
 import com.dtached.service.LoginTrackingService;
+import com.dtached.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +39,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+// NOTE: unauthenticated-access enforcement for protected endpoints (e.g. /link-oauth)
+// is verified via SecurityConfigTest or equivalent Spring Security integration tests.
+// standaloneSetup does not wire @PreAuthorize, so those checks belong there, not here.
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
 
@@ -44,6 +51,7 @@ class AuthControllerTest {
             new UsernamePasswordAuthenticationToken("test@test.com", null, List.of());
 
     @Mock private AuthService authService;
+    @Mock private UserService userService;
     @Mock private AuthenticationFacade authenticationFacade;
     @Mock private LoginTrackingService loginTrackingService;
     @Mock private UserRepository userRepository;
@@ -63,7 +71,9 @@ class AuthControllerTest {
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException(e);
         }
-        mockMvc = MockMvcBuilders.standaloneSetup(authController).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(authController)
+                .setControllerAdvice(new com.dtached.config.GlobalExceptionHandler())
+                .build();
     }
 
     private AuthResult.Authenticated authenticated(String token) {
@@ -230,5 +240,69 @@ class AuthControllerTest {
         mockMvc.perform(get("/api/auth/confirm").param("token", "my-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("test@test.com"));
+    }
+
+    // ─── POST /api/auth/link-oauth ────────────────────────────────────────────
+
+    @Test
+    void linkOAuth_authenticatedHappyPath_returns200() throws Exception {
+        User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
+        when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
+        when(authenticationFacade.linkOAuth(eq(currentUser), eq("g-id-tok")))
+                .thenReturn(authenticated("linked-jwt"));
+
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"g-id-tok\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("linked-jwt"));
+
+        verify(authenticationFacade).linkOAuth(currentUser, "g-id-tok");
+    }
+
+    @Test
+    void linkOAuth_missingIdToken_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authenticationFacade);
+    }
+
+    @Test
+    void linkOAuth_emailMismatch_returns400() throws Exception {
+        User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
+        when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString()))
+                .thenReturn(new AuthResult.Failed(
+                        AuthFailureReason.OAUTH_LINK_EMAIL_MISMATCH,
+                        "auth.oauth.link.email-mismatch"));
+
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"mismatch-tok\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("OAUTH_LINK_EMAIL_MISMATCH"));
+    }
+
+    @Test
+    void linkOAuth_subjectConflict_returns409() throws Exception {
+        User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
+        when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString()))
+                .thenReturn(new AuthResult.Failed(
+                        AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT,
+                        "auth.oauth.link.already-linked-elsewhere"));
+
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"conflict-tok\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("OAUTH_LINK_SUBJECT_CONFLICT"));
     }
 }

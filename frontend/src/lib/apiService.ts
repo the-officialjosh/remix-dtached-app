@@ -174,6 +174,8 @@ export const api = {
       request('POST', '/auth/resend-confirmation'),
     oauthGoogle: (body: { idToken: string }) =>
       request<{ token: string; [key: string]: unknown }>('POST', '/auth/oauth/google', { body, noAuth: true }),
+    linkOAuth: (body: { idToken: string }) =>
+      request<{ token: string; [key: string]: unknown }>('POST', '/auth/link-oauth', { body }),
     refreshToken: (body: { refreshToken: string }) =>
       request<{ token: string; refreshToken: string; [key: string]: unknown }>('POST', '/auth/refresh', { body, noAuth: true }),
     getSessions: () =>

@@ -9,11 +9,15 @@ import com.dtached.auth.facade.AuthProviderMisregistrationException;
 import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.AuthenticationFacade;
 import com.dtached.auth.facade.OAuthCredential;
+import com.dtached.auth.facade.OAuthProvider;
 import com.dtached.auth.facade.PasswordCredential;
 import com.dtached.auth.facade.TotpLockedOutException;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.facade.WebAuthnCredential;
+import com.dtached.auth.facade.validator.OAuthTokenVerifier;
+import com.dtached.model.enums.AuthProvider;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
 import com.dtached.auth.spring.token.FacadeAuthenticationToken;
 import com.dtached.auth.spring.token.OAuthAuthenticationToken;
@@ -83,6 +87,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final AuthenticationManager authenticationManager;
     private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
+    private final OAuthTokenVerifier oauthTokenVerifier;
     private final NotificationService notificationService;
 
     public DefaultAuthenticationFacade(
@@ -91,6 +96,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             AuthenticationManager authenticationManager,
             DtachedJwtEncoder jwtEncoder,
             AuditService auditService,
+            OAuthTokenVerifier oauthTokenVerifier,
             NotificationService notificationService
     ) {
         this.userRepository = userRepository;
@@ -98,6 +104,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
         this.auditService = auditService;
+        this.oauthTokenVerifier = oauthTokenVerifier;
         this.notificationService = notificationService;
     }
 
@@ -424,6 +431,115 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         }
     }
 
+    // ───────────────────────── OAuth account linking (#408) ─────────────────────────
+
+    /**
+     * Link a Google account to {@code currentUser}.
+     *
+     * <p>Reuses {@link OAuthTokenVerifier} — the same verifier already used by
+     * {@code OAuthValidator} during social login — so token verification logic
+     * is not duplicated.
+     *
+     * <p>Idempotency: if {@code currentUser} already has the same Google subject
+     * linked, this returns success without performing a write. If the subject
+     * belongs to a different user, this returns {@link AuthResult.Failed} with
+     * {@link AuthFailureReason#OAUTH_LINK_SUBJECT_CONFLICT}.
+     */
+    @Override
+    @Transactional
+    public AuthResult linkOAuth(User currentUser, String googleIdToken) {
+        // 1. Verify the Google ID token
+        JsonNode payload;
+        try {
+            payload = oauthTokenVerifier.verify(OAuthProvider.GOOGLE, googleIdToken);
+        } catch (IllegalStateException e) {
+            log.warn("OAuth link: verifier unavailable for user #{}: {}", currentUser.getId(), e.getMessage());
+            return new AuthResult.Failed(
+                    AuthFailureReason.AUTH_METHOD_UNAVAILABLE,
+                    reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
+        } catch (org.springframework.security.authentication.BadCredentialsException e) {
+            return new AuthResult.Failed(
+                    AuthFailureReason.INVALID_PROVIDER_TOKEN,
+                    reasonToMessageKey(AuthFailureReason.INVALID_PROVIDER_TOKEN));
+        }
+
+        if (!payload.has("email_verified") || !payload.get("email_verified").asBoolean()) {
+            return new AuthResult.Failed(
+                    AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER,
+                    reasonToMessageKey(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER));
+        }
+
+        if (!payload.has("email") || !payload.has("sub")) {
+            return new AuthResult.Failed(
+                    AuthFailureReason.INVALID_PROVIDER_TOKEN,
+                    reasonToMessageKey(AuthFailureReason.INVALID_PROVIDER_TOKEN));
+        }
+
+        String tokenEmail = payload.get("email").asText().toLowerCase().trim();
+        String googleSubject = payload.get("sub").asText();
+
+        // 2. Email must match the authenticated user's email (case-insensitive)
+        if (!currentUser.getEmail().toLowerCase().trim().equals(tokenEmail)) {
+            log.warn("OAuth link email mismatch: user #{} ({}) tried to link Google account for {}",
+                    currentUser.getId(), currentUser.getEmail(), tokenEmail);
+            return new AuthResult.Failed(
+                    AuthFailureReason.OAUTH_LINK_EMAIL_MISMATCH,
+                    "auth.oauth.link.email-mismatch");
+        }
+
+        // 3. Check if this Google subject is already bound to a different user
+        Optional<User> existingOwner = userRepository.findByAuthProviderAndProviderId(
+                AuthProvider.GOOGLE, googleSubject);
+        if (existingOwner.isPresent() && !existingOwner.get().getId().equals(currentUser.getId())) {
+            log.warn("OAuth link subject conflict: Google sub {} already linked to user #{}; rejected for user #{}",
+                    googleSubject, existingOwner.get().getId(), currentUser.getId());
+            return new AuthResult.Failed(
+                    AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT,
+                    "auth.oauth.link.already-linked-elsewhere");
+        }
+
+        // 4. Idempotent: already linked to this same user — return success without a write
+        if (existingOwner.isPresent()) {
+            log.info("OAuth link: user #{} already has Google subject {} linked (idempotent)",
+                    currentUser.getId(), googleSubject);
+            String accessToken = jwtEncoder.issueAccessToken(currentUser);
+            String refreshTokenStr = issueRefreshToken(currentUser);
+            Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
+            AuthResponse response = buildAuthResponse(currentUser, accessToken, refreshTokenStr);
+            return new AuthResult.Authenticated(
+                    currentUser.getId(), accessToken, refreshTokenStr, accessExpiry,
+                    AuthMethod.OAUTH_GOOGLE, response);
+        }
+
+        // 5. Happy path: write provider + subject, audit, issue fresh tokens
+        currentUser.setAuthProvider(AuthProvider.GOOGLE);
+        currentUser.setProviderId(googleSubject);
+        userRepository.save(currentUser);
+
+        try {
+            auditService.logAction(
+                    "USER",
+                    currentUser.getId(),
+                    "OAUTH_LINKED",
+                    currentUser.getId(),
+                    auditService.buildSnapshot("provider", "GOOGLE", "subject", googleSubject),
+                    "Google account linked to user #" + currentUser.getId());
+        } catch (Exception e) {
+            log.error("Failed to audit OAUTH_LINKED for user #{}", currentUser.getId(), e);
+        }
+
+        log.info("OAUTH_LINKED: user #{} ({}) linked Google subject {}", currentUser.getId(),
+                currentUser.getEmail(), googleSubject);
+
+        String accessToken = jwtEncoder.issueAccessToken(currentUser);
+        String refreshTokenStr = issueRefreshToken(currentUser);
+        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
+        AuthResponse response = buildAuthResponse(currentUser, accessToken, refreshTokenStr);
+        return new AuthResult.Authenticated(
+                currentUser.getId(), accessToken, refreshTokenStr, accessExpiry,
+                AuthMethod.OAUTH_GOOGLE, response);
+    }
+
     // ───────────────────────── Helpers ─────────────────────────
 
     /**
@@ -493,6 +609,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 .twoFactorEnabled(Boolean.TRUE.equals(user.getTwoFactorEnabled()))
                 .accountType(user.getAccountType() != null ? user.getAccountType().name() : null)
                 .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().toString() : null)
+                .oauthLinked(user.getAuthProvider() != null && user.getAuthProvider() != AuthProvider.LOCAL
+                        && user.getProviderId() != null && !user.getProviderId().isBlank())
                 .build();
     }
 
@@ -508,6 +626,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             case EMAIL_NOT_VERIFIED_BY_PROVIDER -> "auth.oauth.unverified";
             case AUTH_METHOD_UNAVAILABLE -> "auth.unavailable";
             case ACCOUNT_LINK_REQUIRED -> "auth.oauth.link-required";
+            case OAUTH_LINK_EMAIL_MISMATCH -> "auth.oauth.link.email-mismatch";
+            case OAUTH_LINK_SUBJECT_CONFLICT -> "auth.oauth.link.already-linked-elsewhere";
             case TOTP_LOCKED_OUT -> "auth.totp.locked-out";
             case MALFORMED_REQUEST -> "auth.malformed";
         };

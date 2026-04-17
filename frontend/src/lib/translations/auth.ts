@@ -55,6 +55,36 @@ export const authTranslations: Record<string, { fr: string; en: string }> = {
   'auth.sign_out': { fr: 'Se déconnecter', en: 'Sign Out' },
   'auth.password_reset_failed': { fr: 'Échec de la réinitialisation du mot de passe', en: 'Password reset failed' },
 
+  // ─── Auth: OAuth Account Linking (#408) ───
+  'auth.oauth.link-required': {
+    fr: 'Ce courriel est déjà enregistré avec un mot de passe. Connectez-vous avec votre mot de passe, puis liez Google depuis Paramètres > Compte.',
+    en: 'This email is already registered with a password. Sign in with your password, then link Google from Settings > Account.',
+  },
+  'auth.oauth.link.button': {
+    fr: 'Lier le compte Google',
+    en: 'Link Google account',
+  },
+  'auth.oauth.link.success': {
+    fr: 'Compte Google lié avec succès.',
+    en: 'Google account linked successfully.',
+  },
+  'auth.oauth.link.email-mismatch': {
+    fr: "Le courriel du compte Google ne correspond pas à votre courriel Dtached.",
+    en: "The Google account email does not match your Dtached account email.",
+  },
+  'auth.oauth.link.already-linked-elsewhere': {
+    fr: 'Ce compte Google est déjà lié à un autre compte Dtached.',
+    en: 'This Google account is already linked to a different Dtached account.',
+  },
+  'auth.oauth.link.generic-error': {
+    fr: "Échec de la liaison du compte Google. Veuillez réessayer.",
+    en: 'Failed to link Google account. Please try again.',
+  },
+  'auth.oauth.link.linking': {
+    fr: 'Liaison en cours…',
+    en: 'Linking...',
+  },
+
   // ─── Auth: 2FA & Social Login ───
   'auth.2fa_title': { fr: 'Authentification à Deux Facteurs', en: 'Two-Factor Auth' },
   'auth.2fa_subtitle': { fr: 'Entrez le code à 6 chiffres de votre application d\'authentification', en: 'Enter the 6-digit code from your authenticator app' },
