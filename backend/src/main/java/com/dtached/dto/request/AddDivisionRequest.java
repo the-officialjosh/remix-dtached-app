@@ -1,6 +1,7 @@
 package com.dtached.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -28,5 +29,6 @@ public class AddDivisionRequest {
     private Integer maxTeams;
 
     @Size(max = 50)
+    @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9 ]*", message = "format must contain only letters, digits, and spaces")
     private String format;
 }

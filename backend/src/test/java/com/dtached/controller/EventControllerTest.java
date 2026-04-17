@@ -323,4 +323,96 @@ class EventControllerTest {
                 .andExpect(jsonPath("$.id").value(99))
                 .andExpect(jsonPath("$.name").value("Summer Classic"));
     }
+
+    // ─── #474: DTO validation — negative-path tests ───
+
+    /**
+     * #474: POST /api/events with empty body must return 400 (missing required @NotBlank fields).
+     */
+    @Test
+    void createEvent_returns400_onEmptyBody() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * #474: POST /api/events/{id}/packages with empty body must return 400.
+     */
+    @Test
+    void addPackage_returns400_onEmptyBody() throws Exception {
+        mockMvc.perform(post("/api/events/1/packages")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * #474: POST /api/events/{id}/fields with empty body must return 400.
+     */
+    @Test
+    void addField_returns400_onEmptyBody() throws Exception {
+        mockMvc.perform(post("/api/events/1/fields")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * #474: POST /api/events/{id}/divisions with empty body must return 400.
+     */
+    @Test
+    void addDivision_returns400_onEmptyBody() throws Exception {
+        mockMvc.perform(post("/api/events/1/divisions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * #474: POST /api/events/{id}/packages with invalid scope must return 400.
+     */
+    @Test
+    void addPackage_returns400_onInvalidScope() throws Exception {
+        mockMvc.perform(post("/api/events/1/packages")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Gold\",\"price\":100,\"scope\":\"INVALID\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * #474: POST /api/events/{id}/fields with invalid surfaceType must return 400.
+     */
+    @Test
+    void addField_returns400_onInvalidSurfaceType() throws Exception {
+        mockMvc.perform(post("/api/events/1/fields")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Field A\",\"surfaceType\":\"DIRT\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * #474: POST /api/events with invalid status must return 400.
+     */
+    @Test
+    void createEvent_returns400_onInvalidStatus() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Test\",\"startDate\":\"2026-07-15\","
+                                + "\"endDate\":\"2026-07-16\",\"status\":\"BOGUS\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * #474: POST /api/events with invalid eventType must return 400.
+     */
+    @Test
+    void createEvent_returns400_onInvalidEventType() throws Exception {
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Test\",\"startDate\":\"2026-07-15\","
+                                + "\"endDate\":\"2026-07-16\",\"eventType\":\"UNKNOWN\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }
