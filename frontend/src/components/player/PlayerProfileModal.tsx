@@ -3,7 +3,7 @@ import { Play, Image as ImageIcon, Clock, Zap, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import type { Player, Media } from '../../types';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 
 const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () => void }) => {
   const [media, setMedia] = useState<Media[]>([]);

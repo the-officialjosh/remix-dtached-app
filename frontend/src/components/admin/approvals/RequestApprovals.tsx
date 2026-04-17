@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { CheckCircle, XCircle, UserPlus, ArrowRight, ArrowRightLeft, RefreshCw } from 'lucide-react';
 import { cn } from '../../../lib/utils';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useToast } from '../../../hooks/useToast';
 
 interface RequestItem {

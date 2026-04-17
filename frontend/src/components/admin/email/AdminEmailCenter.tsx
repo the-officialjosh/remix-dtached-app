@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { BulkActionsGrid, type PreviewData, type SendResult, type CustomFormState } from './BulkEmailActions';
 import { EmailHistoryTable, type HistoryRecord } from './EmailHistoryTable';

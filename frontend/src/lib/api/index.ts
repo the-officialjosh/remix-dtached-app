@@ -1,0 +1,50 @@
+/**
+ * Dtached API Service Layer
+ *
+ * Shared API client for both web and Expo (React Native) frontends.
+ * All API calls go through this layer instead of raw fetch() scattered across components.
+ *
+ * Usage:
+ *   import { api } from '../lib/api';
+ *   const player = await api.players.getMe();
+ *   const events = await api.events.getPublished();
+ */
+
+export { setTokenProvider, setRefreshHandler } from './client';
+
+import { authApi, twoFactorApi, passkeysApi, docusignApi } from './auth';
+import { profileApi, playersApi, meApi, membershipApi, matchingApi, transfersApi, contactApi } from './player';
+import { teamsApi, divisionsApi, coachApi, coachApplicationsApi, invitesApi } from './team';
+import { eventsApi } from './event';
+import { paymentsApi } from './payment';
+import { notificationsApi } from './notification';
+import { adminApi, auditApi, staffApi } from './admin';
+import { mediaApi, publicApi, uploadsApi } from './media';
+
+export const api = {
+  auth: authApi,
+  me: meApi,
+  profile: profileApi,
+  players: playersApi,
+  teams: teamsApi,
+  divisions: divisionsApi,
+  membership: membershipApi,
+  coach: coachApi,
+  coachApplications: coachApplicationsApi,
+  events: eventsApi,
+  payments: paymentsApi,
+  notifications: notificationsApi,
+  uploads: uploadsApi,
+  matching: matchingApi,
+  invites: invitesApi,
+  public: publicApi,
+  admin: adminApi,
+  media: mediaApi,
+  staff: staffApi,
+  transfers: transfersApi,
+  contact: contactApi,
+  docusign: docusignApi,
+  twoFactor: twoFactorApi,
+  passkeys: passkeysApi,
+  audit: auditApi,
+};

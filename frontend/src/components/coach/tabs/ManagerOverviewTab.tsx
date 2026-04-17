@@ -6,7 +6,7 @@ import {
   ArrowRight, CalendarCheck, AlertTriangle
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { ChecklistItem, MetricCard, ProgressBar, QuickActionGrid, AlertBanner, DashboardPanel } from '../../shared/DashboardWidgets';
 

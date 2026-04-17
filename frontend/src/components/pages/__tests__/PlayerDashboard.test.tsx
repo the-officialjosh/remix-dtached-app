@@ -15,10 +15,10 @@ vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: mockUseLanguage,
 }));
 
-vi.mock('@/lib/api', () => ({
-  API_URL: 'http://localhost:8080/api',
-  uploadImage: vi.fn(),
-}));
+vi.mock('@/lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api')>();
+  return { ...actual, API_URL: 'http://localhost:8080/api', uploadImage: vi.fn() };
+});
 
 vi.mock('@/lib/utils', () => ({
   cn: (...args: string[]) => args.filter(Boolean).join(' '),

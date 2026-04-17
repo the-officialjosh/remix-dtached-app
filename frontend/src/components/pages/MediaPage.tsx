@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import { useAuth } from '../../lib/AuthContext';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 
 /* ──────────────────────────── Types ──────────────────────────── */
 

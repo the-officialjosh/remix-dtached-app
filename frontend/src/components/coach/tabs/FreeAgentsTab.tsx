@@ -1,7 +1,7 @@
 import type { Team, FreeAgent } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, UserCheck, ShieldCheck, MailPlus, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 

@@ -3,7 +3,7 @@ import { Plus, Save, Edit2, Search, RefreshCw, Trash2, CheckCircle, XCircle, Bar
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../../lib/utils';
 import type { Player, TeamStandings, AdminPlayer } from '../../../types';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
 

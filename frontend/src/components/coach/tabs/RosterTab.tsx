@@ -1,7 +1,7 @@
 import type { Team, Player, TeamStaffMember } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { Users, Lock, Unlock, AlertTriangle, ShieldCheck, Edit3, Save, X, CreditCard } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 

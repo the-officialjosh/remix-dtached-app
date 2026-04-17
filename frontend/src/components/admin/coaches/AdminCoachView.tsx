@@ -5,7 +5,7 @@ import {
   MapPin, Trophy, AlertTriangle, ChevronRight, Hash, Clock, Search, Heart, Camera,
   UserCog, ChevronDown, ArrowRightLeft, type LucideIcon
 } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { formatStaffRole } from '../../../lib/utils';
 import { useLanguage } from '../../../lib/LanguageContext';
 

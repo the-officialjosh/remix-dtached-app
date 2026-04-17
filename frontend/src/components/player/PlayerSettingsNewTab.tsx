@@ -8,7 +8,7 @@ import {
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 import DigitalPlayerCard from './DigitalPlayerCard';

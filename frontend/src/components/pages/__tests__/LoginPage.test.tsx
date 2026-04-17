@@ -22,16 +22,13 @@ vi.mock('@/lib/LanguageContext', () => ({
   }),
 }));
 
-vi.mock('@/lib/apiService', () => ({
+vi.mock('@/lib/api', () => ({
+  API_URL: 'http://localhost:8080/api',
   api: {
     auth: { login: (...args: unknown[]) => mockAuthLogin(...args) },
     twoFactor: mockApiTwoFactor,
     passkeys: mockPasskeys,
   },
-}));
-
-vi.mock('@/lib/api', () => ({
-  API_URL: 'http://localhost:8080/api',
 }));
 
 vi.mock('motion/react', () => ({

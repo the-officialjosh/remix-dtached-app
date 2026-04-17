@@ -3,7 +3,7 @@ import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardChec
 import { motion, AnimatePresence } from 'motion/react';
 import { formatStaffRole, cn } from '../../../lib/utils';
 import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../../types';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
 import RequestApprovals from '../approvals/RequestApprovals';

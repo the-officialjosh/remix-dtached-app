@@ -5,7 +5,7 @@ import {
   Clock, CheckCircle, XCircle, RefreshCw, Send,
   ArrowLeft, Inbox, MailOpen, User, ChevronRight,
 } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { timeAgo } from '../../../lib/timeAgo';
 import { useLanguage } from '../../../lib/LanguageContext';
 

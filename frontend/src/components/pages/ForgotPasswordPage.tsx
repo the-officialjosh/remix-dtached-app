@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 
 interface ForgotPasswordPageProps {

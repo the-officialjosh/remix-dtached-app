@@ -1,7 +1,7 @@
 import type { Team, Notification } from '../../../types';
 import React, { useState, useEffect, useCallback } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, User, type LucideIcon } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { formatRole } from '../../../lib/utils';
 import { useLanguage } from '../../../lib/LanguageContext';

@@ -3,7 +3,7 @@ import { Play, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import type { TeamStandings, Player, Media } from '../../types';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 
 const TeamModal = ({ team, onClose, onPlayerClick }: { team: TeamStandings; onClose: () => void; onPlayerClick: (p: Player) => void }) => {
   const [media, setMedia] = useState<Media[]>([]);

@@ -2,7 +2,7 @@ import type { Team, Player, PaymentTier, PaymentSummary, EventRegistration, Paym
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { AlertCircle, CreditCard, Download, Receipt, CheckSquare, Square } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 import PaymentConfirmModal from '../../shared/PaymentConfirmModal';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Ticket, Check, X, Loader2, Users, MapPin, AlertTriangle } from 'lucide-react';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 
 interface PendingInvite {

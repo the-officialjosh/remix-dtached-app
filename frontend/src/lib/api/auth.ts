@@ -1,0 +1,71 @@
+import { request } from './client';
+
+export const authApi = {
+  register: (body: { email: string; password: string; firstName: string; lastName: string }) =>
+    request('POST', '/auth/register', { body, noAuth: true }),
+  login: (body: { email: string; password: string }) =>
+    request<{ token: string; user: { id: number; email: string; firstName?: string; lastName?: string; role: string; photoUrl?: string } }>('POST', '/auth/login', { body, noAuth: true }),
+  me: () =>
+    request('GET', '/auth/me'),
+  confirmEmail: (token: string) =>
+    request('GET', '/auth/confirm', { params: { token }, noAuth: true }),
+  selectRole: (body: { role: string }) =>
+    request('POST', '/auth/select-role', { body }),
+  resendConfirmation: (body: { email: string }) =>
+    request('POST', '/auth/resend-confirmation', { body, noAuth: true }),
+  forgotPassword: (body: { email: string }) =>
+    request('POST', '/auth/forgot-password', { body, noAuth: true }),
+  resetPassword: (body: { token: string; password: string }) =>
+    request('POST', '/auth/reset-password', { body, noAuth: true }),
+  forceResetPassword: (body: { newPassword: string }) =>
+    request('POST', '/auth/force-reset-password', { body }),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    request('POST', '/auth/change-password', { body }),
+  revokeSessions: () =>
+    request('POST', '/auth/revoke-sessions'),
+  resendConfirmationAuthed: () =>
+    request('POST', '/auth/resend-confirmation'),
+  oauthGoogle: (body: { idToken: string }) =>
+    request<{ token: string; [key: string]: unknown }>('POST', '/auth/oauth/google', { body, noAuth: true }),
+  linkOAuth: (body: { idToken: string }) =>
+    request<{ token: string; [key: string]: unknown }>('POST', '/auth/link-oauth', { body }),
+  refreshToken: (body: { refreshToken: string }) =>
+    request<{ token: string; refreshToken: string; [key: string]: unknown }>('POST', '/auth/refresh', { body, noAuth: true }),
+  getSessions: () =>
+    request<Array<{ id: number; ipAddress: string; deviceLabel: string; createdAt: string }>>('GET', '/auth/sessions'),
+  logout: (body: { refreshToken: string }) =>
+    request('POST', '/auth/logout', { body, noAuth: true }),
+};
+
+export const twoFactorApi = {
+  setup: () =>
+    request<{ secret: string; qrCode: string }>('POST', '/auth/2fa/setup'),
+  verify: (body: { code: string }) =>
+    request<{ success: boolean; message: string }>('POST', '/auth/2fa/verify', { body }),
+  disable: () =>
+    request<{ success: boolean }>('DELETE', '/auth/2fa'),
+  status: () =>
+    request<{ enabled: boolean }>('GET', '/auth/2fa/status'),
+  authenticate: (body: { pendingAuthToken: string; code: string }) =>
+    request('POST', '/auth/2fa/authenticate', { body, noAuth: true }),
+};
+
+export const passkeysApi = {
+  registerBegin: () =>
+    request('POST', '/auth/passkey/register/begin'),
+  registerFinish: (body: Record<string, unknown>) =>
+    request('POST', '/auth/passkey/register/finish', { body }),
+  loginBegin: () =>
+    request('POST', '/auth/passkey/login/begin', { noAuth: true }),
+  loginFinish: (body: Record<string, unknown>) =>
+    request('POST', '/auth/passkey/login/finish', { body, noAuth: true }),
+  list: () =>
+    request<Array<{ id: number; displayName: string; createdAt: string }>>('GET', '/auth/passkey/list'),
+  delete: (credentialId: number) =>
+    request('DELETE', `/auth/passkey/${credentialId}`),
+};
+
+export const docusignApi = {
+  sign: (returnPath?: string) =>
+    request('POST', '/docusign/sign', { params: returnPath ? { returnPath } : undefined }),
+};

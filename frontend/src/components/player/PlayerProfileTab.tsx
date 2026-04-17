@@ -9,7 +9,7 @@ import { cn, formatRole } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { uploadImage } from '../../lib/api';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'P', 'ATH'];
 

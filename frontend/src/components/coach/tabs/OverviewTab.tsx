@@ -7,7 +7,7 @@ import {
   Copy, Check, ChevronDown, MapPin, Tag, ArrowRight, Sparkles,
   AlertCircle, Settings, BarChart3, Activity, Clock
 } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';
 

@@ -17,7 +17,7 @@ const { mockTwoFactor, mockPasskeys } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@/lib/apiService', () => ({
+vi.mock('@/lib/api', () => ({
   api: {
     twoFactor: mockTwoFactor,
     passkeys: mockPasskeys,

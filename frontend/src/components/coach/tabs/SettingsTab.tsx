@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { Shield, Bell, CheckCircle, AlertTriangle, Save, Users, Eye, EyeOff, Trash2, ArrowRightLeft, Layers, HelpCircle, ChevronDown, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import SecuritySettings from '../../shared/SecuritySettings';
 import { useOnboarding } from '../../../lib/onboarding/useOnboarding';
 import { useLanguage } from '../../../lib/LanguageContext';

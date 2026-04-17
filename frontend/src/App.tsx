@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence } from 'motion/react';
 import type { Player, TeamStandings, Game, TournamentEvent } from './types';
 import { fetchTournamentData } from './lib/api';
-import { api } from './lib/apiService';
+import { api } from './lib/api';
 import { useToast } from './hooks/useToast';
 import { useAuth } from './lib/AuthContext';
 import { useFeatureFlags } from './lib/useFeatureFlags';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { timeAgo } from '../../lib/timeAgo';
 
