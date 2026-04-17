@@ -2,10 +2,13 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLRestriction;
+
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "notifications")
+@SQLRestriction("deleted_at IS NULL")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
 @Builder
@@ -39,4 +42,7 @@ public class Notification {
 
     @Column(name = "link")
     private String link; // optional – where to navigate on click
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 }
