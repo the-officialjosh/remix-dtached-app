@@ -5,8 +5,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "player_division_assignments",
        uniqueConstraints = @UniqueConstraint(columnNames = {"player_id", "division_id"}))
@@ -31,10 +29,6 @@ public class PlayerDivisionAssignment extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "approved_by_user_id")
     private User approvedBy;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 
     /**
      * Activate this division assignment following membership approval.

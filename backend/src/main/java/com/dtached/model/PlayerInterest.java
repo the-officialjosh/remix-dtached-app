@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "player_interests",
        uniqueConstraints = @UniqueConstraint(columnNames = {"team_id", "player_id", "direction"}))
@@ -31,7 +29,4 @@ public class PlayerInterest extends BaseEntity {
     @Builder.Default
     private String status = "PENDING";
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 }

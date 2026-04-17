@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "user_credentials")
 @Getter @Setter
@@ -32,7 +30,4 @@ public class UserCredential extends BaseEntity {
     @Column(name = "display_name")
     private String displayName;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 }

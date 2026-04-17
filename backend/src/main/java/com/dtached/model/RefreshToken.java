@@ -28,10 +28,6 @@ public class RefreshToken extends BaseEntity {
     @Builder.Default
     private Boolean revoked = false;
 
-    @Column(name = "created_at")
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
-
     /**
      * Identifies the rotation chain this token belongs to (#357).
      *

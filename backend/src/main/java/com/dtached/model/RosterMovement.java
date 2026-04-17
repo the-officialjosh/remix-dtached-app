@@ -3,7 +3,6 @@ package com.dtached.model;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import java.time.LocalDateTime;
 
 /**
  * Immutable audit record of a player joining, leaving, or transferring between teams.
@@ -55,7 +54,4 @@ public class RosterMovement extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 }

@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "event_registration_players", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"event_registration_id", "player_id"})
@@ -26,10 +24,6 @@ public class EventRegistrationPlayer extends BaseEntity {
     @Column(name = "card_coverage_purchased", nullable = false)
     @Builder.Default
     private Boolean cardCoveragePurchased = false;
-
-    @Column(name = "created_at", nullable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 
     // --- Bidirectional relationship helpers (issue #243) -------------------
     // EventRegistration is the parent with orphanRemoval = true. Use these

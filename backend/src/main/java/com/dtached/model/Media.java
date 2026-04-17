@@ -48,6 +48,16 @@ public class Media extends BaseEntity {
     @Column(length = 500)
     private String tags;
 
+    /**
+     * Domain-event timestamp: the instant this media file was uploaded (distinct from
+     * {@link com.dtached.model.BaseEntity#createdAt}).
+     *
+     * <p>Although for media the two timestamps are typically close together, {@code uploadedAt}
+     * reflects the completion of the upload process and is exposed to the UI as the "uploaded"
+     * label, whereas {@code createdAt} (inherited from {@link BaseEntity}) records when the
+     * database row was created.  Keeping them separate allows future workflows (e.g. bulk
+     * import where rows are pre-created) without misleading users about when a file arrived.
+     */
     @Column(name = "uploaded_at")
     @Builder.Default
     private LocalDateTime uploadedAt = LocalDateTime.now();

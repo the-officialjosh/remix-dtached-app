@@ -46,10 +46,15 @@ public class CoachApplication extends BaseEntity {
     @Column(name = "admin_notes", columnDefinition = "TEXT")
     private String adminNotes;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
-
+    /**
+     * Domain-event timestamp: the instant an admin reviewed this application
+     * (distinct from {@link com.dtached.model.BaseEntity#createdAt}).
+     *
+     * <p>An application row is inserted in {@code APPLIED} status — with {@code createdAt}
+     * set by {@link org.hibernate.annotations.CreationTimestamp} — and {@code reviewedAt}
+     * is only populated when {@link #approve()} or {@link #reject(String)} is called.
+     * It remains {@code null} while the application is pending review.
+     */
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 

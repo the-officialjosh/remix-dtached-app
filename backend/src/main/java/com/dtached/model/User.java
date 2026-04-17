@@ -92,10 +92,6 @@ public class User extends SoftDeletableEntity {
     @Builder.Default
     private Boolean notifyRosterLocks = true;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
-    
     @Column(name = "user_tag", unique = true)
     private String userTag;
 

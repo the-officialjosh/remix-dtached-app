@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "player_cards")
 @Getter @Setter
@@ -27,10 +25,6 @@ public class PlayerCard extends BaseEntity {
     @Column(name = "payment_status", nullable = false)
     @Builder.Default
     private String paymentStatus = "PENDING";
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 
     /**
      * Activate this player card after membership approval.

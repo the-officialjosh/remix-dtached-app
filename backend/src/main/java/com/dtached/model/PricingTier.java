@@ -3,7 +3,6 @@ package com.dtached.model;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "pricing_tiers")
@@ -27,7 +26,4 @@ public class PricingTier extends BaseEntity {
     @Builder.Default
     private Boolean isActive = true;
 
-    @Column(name = "created_at", nullable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 }

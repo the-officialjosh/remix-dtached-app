@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "login_sessions")
 @Getter @Setter
@@ -26,7 +24,4 @@ public class LoginSession extends BaseEntity {
     @Column(name = "device_label", length = 100)
     private String deviceLabel;
 
-    @Column(name = "created_at")
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 }
