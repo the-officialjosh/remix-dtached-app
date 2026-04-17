@@ -37,7 +37,9 @@ public class InviteService {
     private final InviteRedemptionRepository inviteRedemptionRepository;
     private final TeamRepository teamRepository;
     private final UserService userService;
-    private final MembershipService membershipService;
+    private final PlayerMembershipService playerMembershipService;
+    private final CoachMembershipService coachMembershipService;
+    private final TeamDivisionAssignmentService teamDivisionAssignmentService;
 
     // ─── Public: Invite Info ─────────────────────────────────────
 
@@ -66,7 +68,7 @@ public class InviteService {
 
             List<Long> divisionIds = parseDivisionIds(invite);
             if (!divisionIds.isEmpty()) {
-                List<Map<String, Object>> divisions = membershipService.getTeamDivisions(invite.getTeam().getId())
+                List<Map<String, Object>> divisions = teamDivisionAssignmentService.getTeamDivisions(invite.getTeam().getId())
                         .stream()
                         .filter(d -> divisionIds.contains(d.getId()))
                         .map(d -> Map.<String, Object>of("id", d.getId(), "name", d.getName()))
@@ -110,12 +112,12 @@ public class InviteService {
             Map<String, Object> result;
             if (targetAccountType.equalsIgnoreCase("COACH")) {
                 String targetRole = invite.getTargetRole() != null ? invite.getTargetRole() : "ASSISTANT_COACH";
-                TeamStaff staff = membershipService.joinTeamAsCoach(
+                TeamStaff staff = coachMembershipService.joinTeamAsCoach(
                         user.getId(), invite.getTeam().getId(), TeamStaffRole.valueOf(targetRole), divisionIds);
                 result = buildResult(invite.getTeam(), "COACH", staff.getStatus(),
                         Map.of("teamStaffId", staff.getId()));
             } else {
-                Player player = membershipService.joinTeamAsPlayer(
+                Player player = playerMembershipService.joinTeamAsPlayer(
                         user.getId(), invite.getTeam().getId(), divisionIds);
                 result = buildResult(invite.getTeam(), "PLAYER", player.getMembershipStatus(),
                         Map.of("playerId", player.getId()));

@@ -16,7 +16,7 @@ import java.util.*;
  *
  * <p>Each division has an auto-generated player invite code and coach invite code.
  * Codes are shareable links; redemption creates a pending membership via
- * {@link MembershipService}.
+ * {@link PlayerMembershipService} / {@link CoachMembershipService}.
  */
 @Service
 @RequiredArgsConstructor
@@ -25,7 +25,8 @@ public class DivisionInviteService {
 
     private final TeamDivisionRepository teamDivisionRepository;
     private final UserService userService;
-    private final MembershipService membershipService;
+    private final PlayerMembershipService playerMembershipService;
+    private final CoachMembershipService coachMembershipService;
 
     /**
      * Returns invite info for a division player or coach code, or empty if the code
@@ -87,7 +88,7 @@ public class DivisionInviteService {
                     throw new IllegalStateException("Invite code has reached maximum uses");
                 }
             }
-            Player player = membershipService.joinTeamAsPlayer(
+            Player player = playerMembershipService.joinTeamAsPlayer(
                     user.getId(), div.getTeam().getId(), List.of(div.getId()));
             log.info("[INVITE] Division player code redeemed: code={}, team={}, user={}",
                     upperCode, div.getTeam().getName(), userEmail);
@@ -107,7 +108,7 @@ public class DivisionInviteService {
                     throw new IllegalStateException("Invite code has reached maximum uses");
                 }
             }
-            TeamStaff staff = membershipService.joinTeamAsCoach(
+            TeamStaff staff = coachMembershipService.joinTeamAsCoach(
                     user.getId(), div.getTeam().getId(), TeamStaffRole.ASSISTANT_COACH, List.of(div.getId()));
             log.info("[INVITE] Division coach code redeemed: code={}, team={}, user={}",
                     upperCode, div.getTeam().getName(), userEmail);

@@ -1,7 +1,7 @@
 package com.dtached.provisioning.impl;
 
 import com.dtached.model.TeamDivision;
-import com.dtached.service.MembershipService;
+import com.dtached.service.TeamDivisionAssignmentService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,17 +17,17 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class MembershipDivisionProvisionerTest {
 
-    @Mock private MembershipService membershipService;
+    @Mock private TeamDivisionAssignmentService teamDivisionAssignmentService;
     @InjectMocks private MembershipDivisionProvisioner provisioner;
 
     @Test
     void createDefault_delegatesWithNullFrenchName() {
         TeamDivision stub = TeamDivision.builder().id(42L).name("Elite").build();
-        when(membershipService.createDivision(eq(7L), eq("Elite"), isNull())).thenReturn(stub);
+        when(teamDivisionAssignmentService.createDivision(eq(7L), eq("Elite"), isNull())).thenReturn(stub);
 
         TeamDivision result = provisioner.createDefault(7L, "Elite");
 
         assertThat(result).isSameAs(stub);
-        verify(membershipService).createDivision(7L, "Elite", null);
+        verify(teamDivisionAssignmentService).createDivision(7L, "Elite", null);
     }
 }

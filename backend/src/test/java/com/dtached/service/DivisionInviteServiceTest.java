@@ -22,7 +22,8 @@ class DivisionInviteServiceTest {
 
     @Mock private TeamDivisionRepository teamDivisionRepository;
     @Mock private UserService userService;
-    @Mock private MembershipService membershipService;
+    @Mock private PlayerMembershipService playerMembershipService;
+    @Mock private CoachMembershipService coachMembershipService;
 
     @InjectMocks private DivisionInviteService divisionInviteService;
 
@@ -98,7 +99,7 @@ class DivisionInviteServiceTest {
         when(teamDivisionRepository.findByPlayerInviteCode("PLYR-ABC")).thenReturn(Optional.of(div));
         when(teamDivisionRepository.findByIdWithPessimisticWriteLock(1L)).thenReturn(Optional.of(div));
         when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(1);
-        when(membershipService.joinTeamAsPlayer(5L, 1L, List.of(1L))).thenReturn(player);
+        when(playerMembershipService.joinTeamAsPlayer(5L, 1L, List.of(1L))).thenReturn(player);
 
         Optional<Map<String, Object>> result = divisionInviteService.redeemInvite("player@test.com", "PLYR-ABC");
 
@@ -143,7 +144,7 @@ class DivisionInviteServiceTest {
         when(teamDivisionRepository.findByCoachInviteCode("COACH-XYZ")).thenReturn(Optional.of(div));
         when(teamDivisionRepository.findByIdWithPessimisticWriteLock(1L)).thenReturn(Optional.of(div));
         when(teamDivisionRepository.incrementCoachCodeUseCount(1L)).thenReturn(1);
-        when(membershipService.joinTeamAsCoach(3L, 1L, TeamStaffRole.ASSISTANT_COACH, List.of(1L)))
+        when(coachMembershipService.joinTeamAsCoach(3L, 1L, TeamStaffRole.ASSISTANT_COACH, List.of(1L)))
                 .thenReturn(staff);
 
         Optional<Map<String, Object>> result = divisionInviteService.redeemInvite("coach@test.com", "COACH-XYZ");

@@ -36,7 +36,7 @@ class AdminTeamServiceTest {
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private TeamMapper teamMapper;
     @Mock private AuditService auditService;
-    @Mock private MembershipService membershipService;
+    @Mock private TeamDivisionAssignmentService teamDivisionAssignmentService;
 
     @InjectMocks private AdminTeamService adminTeamService;
 
@@ -93,7 +93,7 @@ class AdminTeamServiceTest {
 
             assertThat(result.getName()).isEqualTo("Storm FC");
             assertThat(result.getStatus()).isEqualTo("APPROVED");
-            verify(membershipService).createDivision(10L, "Elite", null);
+            verify(teamDivisionAssignmentService).createDivision(10L, "Elite", null);
             verify(auditService).logAction(eq("TEAMS"), eq(10L), eq("CREATE"), any(), any(), anyString());
         }
 

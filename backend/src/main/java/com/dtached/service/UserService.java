@@ -2,8 +2,10 @@ package com.dtached.service;
 
 import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.User;
+import com.dtached.model.enums.AccountType;
 import com.dtached.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,7 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService {
 
     private final UserRepository userRepository;
@@ -25,6 +28,17 @@ public class UserService {
     public User findByEmail(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException("User not found: " + email));
+    }
+
+    /**
+     * Find a user by ID. Throws if missing.
+     * Centralizes the findById lookup pattern so split services can depend on
+     * UserService instead of injecting UserRepository directly.
+     */
+    @Transactional(readOnly = true)
+    public User findById(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + userId));
     }
 
     /** Total user count — used by dashboard aggregations. */
@@ -41,5 +55,20 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<User> findRecentRegistrations() {
         return userRepository.findTop10ByOrderByCreatedAtDesc();
+    }
+
+    /**
+     * Set account type on a user. Can only be set once — irreversible.
+     * Moved from MembershipService (#529) — this is a user-domain operation.
+     */
+    @Transactional
+    public void setAccountType(Long userId, AccountType accountType) {
+        User user = findById(userId);
+        if (user.getAccountType() != null) {
+            throw new IllegalStateException("Account type is already set to " + user.getAccountType() + " and cannot be changed.");
+        }
+        user.setAccountType(accountType);
+        userRepository.save(user);
+        log.info("[ACCOUNT_TYPE] User {} set to {}", user.getEmail(), accountType);
     }
 }

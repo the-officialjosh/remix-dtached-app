@@ -34,7 +34,7 @@ class CoachControllerTest {
     @Mock private PlayerService playerService;
     @Mock private TeamRequestService teamRequestService;
     @Mock private TeamOnboardingService teamOnboardingService;
-    @Mock private MembershipService membershipService;
+    @Mock private CoachMembershipService coachMembershipService;
     @Mock private UserRepository userRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @InjectMocks private CoachController controller;

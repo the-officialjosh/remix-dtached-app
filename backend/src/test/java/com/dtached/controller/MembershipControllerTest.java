@@ -4,7 +4,10 @@ import com.dtached.model.Player;
 import com.dtached.model.TeamDivision;
 import com.dtached.model.TeamStaff;
 import com.dtached.model.User;
-import com.dtached.service.MembershipService;
+import com.dtached.service.CoachMembershipService;
+import com.dtached.service.PlayerMembershipService;
+import com.dtached.service.TeamDivisionAssignmentService;
+import com.dtached.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,8 +31,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Status-code regression tests for MembershipController — pinning the 201/204
  * codes introduced in PR #457.
  *
- * <p>Updated in Wave 3 (#270) to stub membershipService.getUserByEmail()
- * rather than the previously-direct userRepository.findByEmail().
+ * <p>Updated in #529 to stub the split services
+ * (PlayerMembershipService / CoachMembershipService / TeamDivisionAssignmentService)
+ * and to resolve users via {@link UserService#findByEmail}.
  */
 @ExtendWith(MockitoExtension.class)
 class MembershipControllerTest {
@@ -39,7 +43,10 @@ class MembershipControllerTest {
     private static final UsernamePasswordAuthenticationToken AUTH =
             new UsernamePasswordAuthenticationToken("coach@test.com", null, List.of());
 
-    @Mock private MembershipService membershipService;
+    @Mock private UserService userService;
+    @Mock private PlayerMembershipService playerMembershipService;
+    @Mock private CoachMembershipService coachMembershipService;
+    @Mock private TeamDivisionAssignmentService teamDivisionAssignmentService;
     @InjectMocks private MembershipController controller;
 
     private User coachUser;
@@ -56,11 +63,11 @@ class MembershipControllerTest {
 
     @Test
     void joinAsPlayer_shouldReturn201() throws Exception {
-        when(membershipService.getUserByEmail("coach@test.com")).thenReturn(coachUser);
+        when(userService.findByEmail("coach@test.com")).thenReturn(coachUser);
         Player player = new Player();
         player.setId(5L);
         player.setMembershipStatus("PENDING");
-        when(membershipService.joinTeamAsPlayer(eq(10L), eq(1L), anyList())).thenReturn(player);
+        when(playerMembershipService.joinTeamAsPlayer(eq(10L), eq(1L), anyList())).thenReturn(player);
 
         mockMvc.perform(post("/api/membership/player/join")
                         .principal(AUTH)
@@ -74,11 +81,11 @@ class MembershipControllerTest {
 
     @Test
     void joinAsCoach_shouldReturn201() throws Exception {
-        when(membershipService.getUserByEmail("coach@test.com")).thenReturn(coachUser);
+        when(userService.findByEmail("coach@test.com")).thenReturn(coachUser);
         TeamStaff staff = new TeamStaff();
         staff.setId(7L);
         staff.setStatus("PENDING");
-        when(membershipService.joinTeamAsCoach(eq(10L), eq(2L), any(), anyList())).thenReturn(staff);
+        when(coachMembershipService.joinTeamAsCoach(eq(10L), eq(2L), any(), anyList())).thenReturn(staff);
 
         mockMvc.perform(post("/api/membership/coach/join")
                         .principal(AUTH)
@@ -98,7 +105,7 @@ class MembershipControllerTest {
         div.setPlayerInviteCode("PINV");
         div.setCoachInviteCode("CINV");
         div.setStatus("ACTIVE");
-        when(membershipService.createDivision(eq(1L), eq("Senior"), isNull())).thenReturn(div);
+        when(teamDivisionAssignmentService.createDivision(eq(1L), eq("Senior"), isNull())).thenReturn(div);
 
         mockMvc.perform(post("/api/teams/1/divisions")
                         .principal(AUTH)
@@ -112,12 +119,12 @@ class MembershipControllerTest {
 
     @Test
     void deleteDivision_shouldReturn204() throws Exception {
-        when(membershipService.getUserByEmail("coach@test.com")).thenReturn(coachUser);
-        doNothing().when(membershipService).deleteDivision(1L, 3L, 10L);
+        when(userService.findByEmail("coach@test.com")).thenReturn(coachUser);
+        doNothing().when(teamDivisionAssignmentService).deleteDivision(1L, 3L, 10L);
 
         mockMvc.perform(delete("/api/teams/1/divisions/3").principal(AUTH))
                 .andExpect(status().isNoContent());
 
-        verify(membershipService).deleteDivision(1L, 3L, 10L);
+        verify(teamDivisionAssignmentService).deleteDivision(1L, 3L, 10L);
     }
 }
