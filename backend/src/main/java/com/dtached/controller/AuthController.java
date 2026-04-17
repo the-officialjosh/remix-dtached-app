@@ -36,8 +36,6 @@ public class AuthController {
     private final AuthService authService;
     private final AuthenticationFacade authenticationFacade;
     private final AuthResultHttpMapper responseMapper;
-    private final com.dtached.service.LoginTrackingService loginTrackingService;
-    private final com.dtached.repository.UserRepository userRepository;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
@@ -162,10 +160,9 @@ public class AuthController {
         if (authentication == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        var user = userRepository.findByEmail(authentication.getName()).orElse(null);
-        if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        var sessions = authService.getActiveSessions(authentication.getName());
+        if (sessions == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
 
-        var sessions = loginTrackingService.getRecentSessions(user);
         var result = sessions.stream().map(s -> Map.of(
                 "id", s.getId(),
                 "ipAddress", s.getIpAddress() != null ? s.getIpAddress() : "Unknown",

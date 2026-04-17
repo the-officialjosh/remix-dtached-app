@@ -177,4 +177,40 @@ class NotificationServiceTest {
         assertTrue(n2.getIsRead());
         verify(notificationRepository, times(2)).save(any());
     }
+
+    // ─── getUserIdByEmail() ───
+
+    @Test
+    void getUserIdByEmail_shouldReturnUserId() {
+        User user = buildUser(7L, "test@test.com");
+        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
+
+        assertEquals(7L, notificationService.getUserIdByEmail("test@test.com"));
+    }
+
+    @Test
+    void getUserIdByEmail_shouldThrowWhenNotFound() {
+        when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+                () -> notificationService.getUserIdByEmail("ghost@test.com"));
+    }
+
+    // ─── deleteNotification() ───
+
+    @Test
+    void deleteNotification_shouldCallRepositoryDelete() {
+        notificationService.deleteNotification(1L, 42L);
+
+        verify(notificationRepository).deleteByUserIdAndId(1L, 42L);
+    }
+
+    // ─── clearNotifications() ───
+
+    @Test
+    void clearNotifications_shouldCallRepositoryClear() {
+        notificationService.clearNotifications(1L);
+
+        verify(notificationRepository).deleteByUserId(1L);
+    }
 }

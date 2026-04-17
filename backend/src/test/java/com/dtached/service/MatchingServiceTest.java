@@ -226,4 +226,69 @@ class MatchingServiceTest {
         when(interestRepo.findByTeamId(1L)).thenReturn(List.of());
         assertEquals(0, matchingService.getTeamInterests("coach@test.com", 1L).size());
     }
+
+    // ─── playerLikesTeamByEmail() ───
+
+    @Test
+    void playerLikesTeamByEmail_shouldResolveAndDelegate() {
+        User user = User.builder().id(5L).email("player@test.com").build();
+        Player player = buildPlayer(10L, "FREE_AGENT", true);
+        Team team = buildTeam(1L, "Team");
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(playerRepo.findFirstByUserId(5L)).thenReturn(Optional.of(player));
+        when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
+        when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
+        when(interestRepo.findByTeamIdAndPlayerIdAndDirection(1L, 10L, "PLAYER_TO_TEAM"))
+                .thenReturn(Optional.empty());
+        when(interestRepo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        PlayerInterest result = matchingService.playerLikesTeamByEmail("player@test.com", 1L);
+
+        assertEquals("PLAYER_TO_TEAM", result.getDirection());
+    }
+
+    @Test
+    void playerLikesTeamByEmail_shouldThrowWhenUserNotFound() {
+        when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+                () -> matchingService.playerLikesTeamByEmail("ghost@test.com", 1L));
+    }
+
+    @Test
+    void playerLikesTeamByEmail_shouldThrowWhenNoPlayerProfile() {
+        User user = User.builder().id(5L).email("player@test.com").build();
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(playerRepo.findFirstByUserId(5L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+                () -> matchingService.playerLikesTeamByEmail("player@test.com", 1L));
+    }
+
+    // ─── getPlayerInterestsByEmail() ───
+
+    @Test
+    void getPlayerInterestsByEmail_shouldReturnInterestsForPlayer() {
+        User user = User.builder().id(5L).email("player@test.com").build();
+        Player player = buildPlayer(10L, "FREE_AGENT", true);
+        PlayerInterest interest = PlayerInterest.builder().id(1L).direction("PLAYER_TO_TEAM").build();
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(playerRepo.findFirstByUserId(5L)).thenReturn(Optional.of(player));
+        when(interestRepo.findByPlayerId(10L)).thenReturn(List.of(interest));
+
+        List<PlayerInterest> result = matchingService.getPlayerInterestsByEmail("player@test.com");
+
+        assertEquals(1, result.size());
+        assertEquals("PLAYER_TO_TEAM", result.get(0).getDirection());
+    }
+
+    @Test
+    void getPlayerInterestsByEmail_shouldThrowWhenUserNotFound() {
+        when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+                () -> matchingService.getPlayerInterestsByEmail("ghost@test.com"));
+    }
 }

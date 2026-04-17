@@ -80,5 +80,35 @@ public class NotificationService {
                     notificationRepository.save(n);
                 });
     }
+
+    /**
+     * Resolves an authenticated principal email to the user's ID.
+     * Used by NotificationController to avoid direct repository calls (#270).
+     */
+    public Long getUserIdByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"))
+                .getId();
+    }
+
+    /**
+     * Delete a specific notification, scoped to the owning user.
+     * Replaces the direct notificationRepository.deleteByUserIdAndId call in
+     * NotificationController (Wave 3 controller-hygiene, #270).
+     */
+    @Transactional
+    public void deleteNotification(Long userId, Long notificationId) {
+        notificationRepository.deleteByUserIdAndId(userId, notificationId);
+    }
+
+    /**
+     * Clear all notifications for a user.
+     * Replaces the direct notificationRepository.deleteByUserId call in
+     * NotificationController (Wave 3 controller-hygiene, #270).
+     */
+    @Transactional
+    public void clearNotifications(Long userId) {
+        notificationRepository.deleteByUserId(userId);
+    }
 }
 

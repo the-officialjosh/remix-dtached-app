@@ -2,6 +2,7 @@ package com.dtached.service;
 
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
+import com.dtached.model.LoginSession;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -38,6 +40,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final DtachedJwtEncoder jwtEncoder;
     private final EmailService emailService;
+    private final LoginTrackingService loginTrackingService;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -260,6 +263,20 @@ public class AuthService {
         userRepository.save(user);
 
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
+    }
+
+    /**
+     * Returns the recent login sessions for the authenticated user.
+     * Replaces the direct userRepository + loginTrackingService block in
+     * AuthController#getActiveSessions (Wave 3 controller-hygiene, #270).
+     *
+     * <p>Returns {@code null} if the user is not found (caller should treat
+     * this as UNAUTHORIZED).
+     */
+    public List<LoginSession> getActiveSessions(String email) {
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) return null;
+        return loginTrackingService.getRecentSessions(user);
     }
 
     /**

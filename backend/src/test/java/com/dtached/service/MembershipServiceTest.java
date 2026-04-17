@@ -304,4 +304,88 @@ class MembershipServiceTest {
 
         assertThrows(AccessDeniedException.class, () -> service.reassignPlayerDivision(15L, 22L, 7L));
     }
+
+    // ─── getUserByEmail() ───
+
+    @Test
+    void getUserByEmail_shouldReturnUser() {
+        User user = User.builder().id(1L).email("x@test.com").build();
+        when(userRepository.findByEmail("x@test.com")).thenReturn(Optional.of(user));
+
+        User result = service.getUserByEmail("x@test.com");
+
+        assertEquals(1L, result.getId());
+    }
+
+    @Test
+    void getUserByEmail_shouldThrowWhenNotFound() {
+        when(userRepository.findByEmail("none@test.com")).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.getUserByEmail("none@test.com"));
+    }
+
+    // ─── getTeamStaffByUserIdAndTeamId() ───
+
+    @Test
+    void getTeamStaffByUserIdAndTeamId_shouldReturnStaff() {
+        TeamStaff staff = TeamStaff.builder().id(99L).build();
+        when(teamStaffRepository.findByUserIdAndTeamId(1L, 2L)).thenReturn(Optional.of(staff));
+
+        TeamStaff result = service.getTeamStaffByUserIdAndTeamId(1L, 2L);
+
+        assertEquals(99L, result.getId());
+    }
+
+    @Test
+    void getTeamStaffByUserIdAndTeamId_shouldThrowWhenNotFound() {
+        when(teamStaffRepository.findByUserIdAndTeamId(1L, 2L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.getTeamStaffByUserIdAndTeamId(1L, 2L));
+    }
+
+    // ─── getPlayerCardData() ───
+
+    @Test
+    void getPlayerCardData_shouldReturnCardMap() {
+        User user = User.builder().id(1L).email("p@test.com").build();
+        Team team = Team.builder().id(2L).name("Team A").build();
+        Player player = Player.builder().id(10L).user(user).team(team)
+                .firstName("Jon").lastName("Snow").build();
+        PlayerCard card = PlayerCard.builder().id(100L).cardNumber("PC-000010")
+                .status("ACTIVE").paymentStatus("PAID").build();
+
+        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+        when(playerRepository.findByUserIdAndTeamId(1L, 2L)).thenReturn(Optional.of(player));
+        when(playerCardRepository.findByPlayerId(10L)).thenReturn(Optional.of(card));
+
+        java.util.Map<String, Object> result = service.getPlayerCardData("p@test.com", 2L);
+
+        assertEquals(100L, result.get("cardId"));
+        assertEquals("PC-000010", result.get("cardNumber"));
+        assertEquals("ACTIVE", result.get("status"));
+        assertEquals("PAID", result.get("paymentStatus"));
+        assertEquals(2L, result.get("teamId"));
+        assertEquals("Team A", result.get("teamName"));
+    }
+
+    @Test
+    void getPlayerCardData_shouldThrowWhenPlayerNotOnTeam() {
+        User user = User.builder().id(1L).email("p@test.com").build();
+        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+        when(playerRepository.findByUserIdAndTeamId(1L, 2L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.getPlayerCardData("p@test.com", 2L));
+    }
+
+    @Test
+    void getPlayerCardData_shouldThrowWhenNoCard() {
+        User user = User.builder().id(1L).email("p@test.com").build();
+        Team team = Team.builder().id(2L).name("T").build();
+        Player player = Player.builder().id(10L).team(team).firstName("J").lastName("S").build();
+        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+        when(playerRepository.findByUserIdAndTeamId(1L, 2L)).thenReturn(Optional.of(player));
+        when(playerCardRepository.findByPlayerId(10L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.getPlayerCardData("p@test.com", 2L));
+    }
 }

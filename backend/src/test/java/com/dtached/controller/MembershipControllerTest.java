@@ -4,10 +4,6 @@ import com.dtached.model.Player;
 import com.dtached.model.TeamDivision;
 import com.dtached.model.TeamStaff;
 import com.dtached.model.User;
-import com.dtached.repository.PlayerCardRepository;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.TeamStaffRepository;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.MembershipService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,8 +18,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -33,6 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Status-code regression tests for MembershipController — pinning the 201/204
  * codes introduced in PR #457.
+ *
+ * <p>Updated in Wave 3 (#270) to stub membershipService.getUserByEmail()
+ * rather than the previously-direct userRepository.findByEmail().
  */
 @ExtendWith(MockitoExtension.class)
 class MembershipControllerTest {
@@ -43,10 +40,6 @@ class MembershipControllerTest {
             new UsernamePasswordAuthenticationToken("coach@test.com", null, List.of());
 
     @Mock private MembershipService membershipService;
-    @Mock private UserRepository userRepository;
-    @Mock private TeamStaffRepository teamStaffRepository;
-    @Mock private PlayerRepository playerRepository;
-    @Mock private PlayerCardRepository playerCardRepository;
     @InjectMocks private MembershipController controller;
 
     private User coachUser;
@@ -63,7 +56,7 @@ class MembershipControllerTest {
 
     @Test
     void joinAsPlayer_shouldReturn201() throws Exception {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coachUser));
+        when(membershipService.getUserByEmail("coach@test.com")).thenReturn(coachUser);
         Player player = new Player();
         player.setId(5L);
         player.setMembershipStatus("PENDING");
@@ -81,7 +74,7 @@ class MembershipControllerTest {
 
     @Test
     void joinAsCoach_shouldReturn201() throws Exception {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coachUser));
+        when(membershipService.getUserByEmail("coach@test.com")).thenReturn(coachUser);
         TeamStaff staff = new TeamStaff();
         staff.setId(7L);
         staff.setStatus("PENDING");
@@ -119,7 +112,7 @@ class MembershipControllerTest {
 
     @Test
     void deleteDivision_shouldReturn204() throws Exception {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coachUser));
+        when(membershipService.getUserByEmail("coach@test.com")).thenReturn(coachUser);
         doNothing().when(membershipService).deleteDivision(1L, 3L, 10L);
 
         mockMvc.perform(delete("/api/teams/1/divisions/3").principal(AUTH))

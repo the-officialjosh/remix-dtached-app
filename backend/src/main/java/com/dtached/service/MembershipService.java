@@ -541,6 +541,48 @@ public class MembershipService {
         log.info("[DIVISION] Reassigned player {} to division {}", playerId, div.getName());
     }
 
+    /**
+     * Resolves an authenticated principal email to its User entity.
+     * Used by MembershipController to avoid direct repository calls (#270).
+     */
+    public User getUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    /**
+     * Looks up the TeamStaff record for a user on a given team.
+     * Used by MembershipController#getManagedDivisions and
+     * #updateManagedDivisions to avoid direct teamStaffRepository calls (#270).
+     */
+    public TeamStaff getTeamStaffByUserIdAndTeamId(Long userId, Long teamId) {
+        return teamStaffRepository.findByUserIdAndTeamId(userId, teamId)
+                .orElseThrow(() -> new RuntimeException("Not staff on this team"));
+    }
+
+    /**
+     * Returns the player card data for a user on a given team, formatted for
+     * the player-card endpoint. Replaces direct playerRepository +
+     * playerCardRepository block in MembershipController#getPlayerCard
+     * (Wave 3 controller-hygiene, #270).
+     */
+    public Map<String, Object> getPlayerCardData(String email, Long teamId) {
+        User user = getUserByEmail(email);
+        Player player = playerRepository.findByUserIdAndTeamId(user.getId(), teamId)
+                .orElseThrow(() -> new RuntimeException("Not a member of this team"));
+        PlayerCard card = playerCardRepository.findByPlayerId(player.getId())
+                .orElseThrow(() -> new RuntimeException("No player card found"));
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("cardId", card.getId());
+        result.put("cardNumber", card.getCardNumber() != null ? card.getCardNumber() : "");
+        result.put("status", card.getStatus());
+        result.put("paymentStatus", card.getPaymentStatus());
+        result.put("teamId", teamId);
+        result.put("teamName", player.getTeam().getName());
+        result.put("playerName", player.getFullName());
+        return result;
+    }
+
     private User requireUser(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
