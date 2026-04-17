@@ -61,7 +61,7 @@ public class MembershipNotificationListener {
                     headCoachUserId,
                     "PLAYER_JOIN_REQUESTED",
                     "New join request for " + event.teamName(),
-                    event.userEmail() + " is requesting to join " + event.teamName()
+                    event.playerDisplayName() + " is requesting to join " + event.teamName()
                             + ". Approve or reject from your team dashboard.",
                     null);
         } catch (Exception ex) {

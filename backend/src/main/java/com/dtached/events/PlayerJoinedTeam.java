@@ -19,15 +19,17 @@ import java.util.UUID;
  *       the head coach that a new join request has arrived.</li>
  * </ul>
  *
- * @param eventId     idempotency identifier
- * @param occurredAt  when the join request was persisted
- * @param version     schema version
- * @param playerId    database id of the new Player row
- * @param userId      id of the user who joined
- * @param teamId      id of the joined team
- * @param teamName    display name of the team
- * @param userEmail   login email of the joining user
- * @param divisionIds pending division assignment ids (immutable copy)
+ * @param eventId            idempotency identifier
+ * @param occurredAt         when the join request was persisted
+ * @param version            schema version
+ * @param playerId           database id of the new Player row
+ * @param userId             id of the user who joined
+ * @param teamId             id of the joined team
+ * @param teamName           display name of the team
+ * @param userEmail          login email of the joining user
+ * @param playerDisplayName  human-readable name of the joining player (first + last);
+ *                           used in notification bodies to avoid PII exposure in SMS/push
+ * @param divisionIds        pending division assignment ids (immutable copy)
  */
 public record PlayerJoinedTeam(
         UUID eventId,
@@ -38,6 +40,7 @@ public record PlayerJoinedTeam(
         Long teamId,
         String teamName,
         String userEmail,
+        String playerDisplayName,
         List<Long> divisionIds
 ) implements DomainEvent {
 
@@ -59,9 +62,10 @@ public record PlayerJoinedTeam(
                                       Long teamId,
                                       String teamName,
                                       String userEmail,
+                                      String playerDisplayName,
                                       List<Long> divisionIds) {
         return new PlayerJoinedTeam(
                 UUID.randomUUID(), Instant.now(), 1,
-                playerId, userId, teamId, teamName, userEmail, divisionIds);
+                playerId, userId, teamId, teamName, userEmail, playerDisplayName, divisionIds);
     }
 }

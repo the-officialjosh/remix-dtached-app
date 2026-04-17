@@ -220,7 +220,7 @@ class DomainEventFanoutIntegrationTest {
                 .thenReturn(Optional.of(headCoach));
 
         PlayerJoinedTeam event = PlayerJoinedTeam.of(
-                301L, 50L, 10L, "Lions", "player@test.com", List.of(1L, 2L));
+                301L, 50L, 10L, "Lions", "player@test.com", "Player Test", List.of(1L, 2L));
 
         txTemplate.executeWithoutResult(status -> publisher.publishEvent(event));
 

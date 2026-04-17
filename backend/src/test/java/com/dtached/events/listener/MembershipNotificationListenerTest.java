@@ -47,14 +47,14 @@ class MembershipNotificationListenerTest {
         when(teamStaffRepository.findByTeamIdAndRoleWithUser(10L, TeamStaffRole.HEAD_COACH))
                 .thenReturn(Optional.of(headCoach));
 
-        listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", List.of()));
+        listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", "Pat Test", List.of()));
 
         // Must notify the coach (99L), NOT the joiner (1L).
         verify(notificationService).send(
                 eq(99L),
                 eq("PLAYER_JOIN_REQUESTED"),
                 contains("Lions"),
-                contains("Lions"),
+                contains("Pat Test"),
                 isNull());
         verify(notificationService, never()).send(eq(1L), any(), any(), any(), any());
     }
@@ -65,7 +65,7 @@ class MembershipNotificationListenerTest {
         when(teamStaffRepository.findByTeamIdAndRoleWithUser(10L, TeamStaffRole.HEAD_COACH))
                 .thenReturn(Optional.empty());
 
-        listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", List.of()));
+        listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", "Pat Test", List.of()));
 
         verify(notificationService, never()).send(any(), any(), any(), any(), any());
     }
@@ -83,7 +83,7 @@ class MembershipNotificationListenerTest {
         doThrow(new RuntimeException("DB blip"))
                 .when(notificationService).send(any(), any(), any(), any(), any());
 
-        listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", List.of()));
+        listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", "Pat Test", List.of()));
 
         verify(auditService).logAction(
                 eq("TEAMS"), eq(10L), eq("NOTIFICATION_FAILED"), isNull(), isNull(),

@@ -27,7 +27,7 @@ class MembershipAuditListenerTest {
     @Test
     void playerJoinedTeamAudit() {
         PlayerJoinedTeam event = PlayerJoinedTeam.of(
-                100L, 1L, 10L, "Lions", "p@t.com", List.of(5L));
+                100L, 1L, 10L, "Lions", "p@t.com", "Pat Test", List.of(5L));
         listener.on(event);
         verify(auditService).logAction(
                 eq("PLAYERS"), eq(100L), eq("JOIN_REQUEST"), isNull(), isNull(),

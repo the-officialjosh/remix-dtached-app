@@ -59,14 +59,14 @@ class DomainEventCatalogTest {
     void playerJoinedTeamDefensivelyCopiesDivisionIds() {
         List<Long> mutable = new java.util.ArrayList<>(List.of(1L, 2L, 3L));
         PlayerJoinedTeam e = PlayerJoinedTeam.of(1L, 2L, 3L, "Lions",
-                "p@t.com", mutable);
+                "p@t.com", "Pat Test", mutable);
         mutable.add(99L);
         assertThat(e.divisionIds()).containsExactly(1L, 2L, 3L);
     }
 
     @Test
     void playerJoinedTeamAllowsNullDivisionIds() {
-        PlayerJoinedTeam e = PlayerJoinedTeam.of(1L, 2L, 3L, "Lions", "p@t.com", null);
+        PlayerJoinedTeam e = PlayerJoinedTeam.of(1L, 2L, 3L, "Lions", "p@t.com", "Pat Test", null);
         assertThat(e.divisionIds()).isEmpty();
     }
 
@@ -117,7 +117,7 @@ class DomainEventCatalogTest {
                 TeamProvisioned.of(1L, "t", "TAG", null, 1L, "c@t.com", null, "X"),
                 CheckoutCompleted.of(1L, 1L, "cs", BigDecimal.ONE, "CAD", "X", 1L),
                 PaymentFulfilled.of(1L, 1L, "X", 1, "CAD", 1L),
-                PlayerJoinedTeam.of(1L, 1L, 1L, "t", "u@t.com", List.of()),
+                PlayerJoinedTeam.of(1L, 1L, 1L, "t", "u@t.com", "U Test", List.of()),
                 EventRegistered.of(1L, 1L, 1L, 1L, "u@t.com", "TEAM", "X"),
                 TeamMembershipRevoked.of("PLAYER", 1L, 1L, "u@t.com", 1L, "t", "X", null),
                 CoachInvited.of(1L, 1L, "u@t.com", 1L, "t", "ASSISTANT_COACH", List.of(), null),
