@@ -2,6 +2,7 @@ package com.dtached.service;
 
 import com.dtached.dto.PlayerDTO;
 import com.dtached.dto.PlayerSummaryDTO;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.mapper.PlayerMapper;
 import com.dtached.model.Player;
 import com.dtached.model.Team;
@@ -27,7 +28,7 @@ class PlayerServiceTest {
     @Mock private RosterMovementRepository rosterMovementRepository;
     @Mock private NotificationService notificationService;
     @Mock private PlayerMapper playerMapper;
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private TeamRepository teamRepository;
     @Mock private TeamRequestRepository teamRequestRepository;
     @Mock private TeamService teamService;
@@ -42,7 +43,7 @@ class PlayerServiceTest {
         PlayerDTO dto = new PlayerDTO();
         dto.setName("Test Player");
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
         when(playerMapper.toDTO(player)).thenReturn(dto);
 
@@ -54,7 +55,7 @@ class PlayerServiceTest {
     @Test
     void getMyPlayer_shouldThrowIfNoProfile() {
         User user = User.builder().id(1L).email("noprofile@test.com").build();
-        when(userRepository.findByEmail("noprofile@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("noprofile@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class, () -> playerService.getMyPlayer("noprofile@test.com"));
@@ -94,7 +95,7 @@ class PlayerServiceTest {
         User user = User.builder().id(1L).email("player@test.com").build();
         Player player = Player.builder().id(1L).user(user).isVerified(true).openToOffers(false).build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
         when(playerRepository.save(any(Player.class))).thenReturn(player);
 
@@ -108,7 +109,7 @@ class PlayerServiceTest {
         User user = User.builder().id(1L).email("player@test.com").build();
         Player player = Player.builder().id(1L).user(user).isVerified(false).build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         assertThrows(IllegalStateException.class,
@@ -121,7 +122,7 @@ class PlayerServiceTest {
         Team team = Team.builder().id(1L).name("MyTeam").build();
         Player player = Player.builder().id(1L).user(user).isVerified(true).team(team).build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         assertThrows(IllegalStateException.class,
@@ -135,7 +136,7 @@ class PlayerServiceTest {
         User user = User.builder().id(1L).email("player@test.com").build();
         Player player = Player.builder().id(10L).firstName("Test").lastName("Player").build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         Player result = playerService.findByUserEmail("player@test.com");
@@ -145,9 +146,10 @@ class PlayerServiceTest {
 
     @Test
     void findByUserEmail_throwsRuntimeException_whenUserNotFound() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("nobody@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        RuntimeException ex = assertThrows(UserNotFoundException.class,
                 () -> playerService.findByUserEmail("nobody@test.com"));
         assertTrue(ex.getMessage().contains("User not found"));
     }
@@ -155,7 +157,7 @@ class PlayerServiceTest {
     @Test
     void findByUserEmail_throwsRuntimeException_whenPlayerProfileMissing() {
         User user = User.builder().id(99L).email("noProfile@test.com").build();
-        when(userRepository.findByEmail("noProfile@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("noProfile@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(99L)).thenReturn(Optional.empty());
 
         RuntimeException ex = assertThrows(RuntimeException.class,

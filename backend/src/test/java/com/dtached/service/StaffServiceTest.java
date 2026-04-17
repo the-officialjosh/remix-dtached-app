@@ -1,6 +1,7 @@
 package com.dtached.service;
 
 import com.dtached.dto.*;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.mapper.MediaMapper;
 import com.dtached.mapper.StaffMapper;
 import com.dtached.model.*;
@@ -29,6 +30,7 @@ class StaffServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private TeamRepository teamRepository;
     @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private MediaMapper mediaMapper;
     @Mock private StaffMapper staffMapper;
     @InjectMocks private StaffService staffService;
@@ -106,7 +108,7 @@ class StaffServiceTest {
     void uploadMedia_shouldSaveMediaWithPlayer() {
         User user = User.builder().id(1L).email("staff@test.com").build();
         Player player = Player.builder().id(10L).build();
-        when(userRepository.findByEmail("staff@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("staff@test.com")).thenReturn(user);
         when(playerRepository.findById(10L)).thenReturn(Optional.of(player));
         when(mediaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(mediaMapper.toDTO(any())).thenReturn(MediaDTO.builder().url("url").build());
@@ -125,7 +127,7 @@ class StaffServiceTest {
     void uploadMedia_shouldSaveMediaWithTeam() {
         User user = User.builder().id(1L).email("staff@test.com").build();
         Team team = Team.builder().id(5L).build();
-        when(userRepository.findByEmail("staff@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("staff@test.com")).thenReturn(user);
         when(teamRepository.findById(5L)).thenReturn(Optional.of(team));
         when(mediaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(mediaMapper.toDTO(any())).thenReturn(MediaDTO.builder().build());
@@ -137,9 +139,10 @@ class StaffServiceTest {
 
     @Test
     void uploadMedia_shouldThrowForUnknownUser() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("nobody@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> staffService.uploadMedia("nobody@test.com", Map.of("url", "x")));
     }
 

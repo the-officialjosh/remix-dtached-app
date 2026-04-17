@@ -37,6 +37,7 @@ public class StaffService {
     private final PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
+    private final UserService userService;
     private final MediaMapper mediaMapper;
     private final StaffMapper staffMapper;
 
@@ -81,8 +82,7 @@ public class StaffService {
      */
     @Transactional
     public MediaDTO uploadMedia(String email, Map<String, Object> data) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         Media.MediaBuilder builder = Media.builder()
                 .url((String) data.get("url"))

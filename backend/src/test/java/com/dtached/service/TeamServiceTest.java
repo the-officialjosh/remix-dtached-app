@@ -26,7 +26,7 @@ class TeamServiceTest {
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private PlayerRepository playerRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private TeamMapper teamMapper;
     @Mock private PaymentService paymentService;
     @Mock private StorageService storageService;
@@ -64,7 +64,7 @@ class TeamServiceTest {
         TeamDTO dto = new TeamDTO();
         dto.setName("Dtached");
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
         when(teamMapper.toDTO(team)).thenReturn(dto);
 
@@ -76,7 +76,7 @@ class TeamServiceTest {
     @Test
     void getMyTeam_shouldThrowIfNoTeamAssigned() {
         User user = mockUser();
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of());
 
         assertThrows(RuntimeException.class, () -> teamService.getMyTeam("coach@test.com"));
@@ -88,7 +88,7 @@ class TeamServiceTest {
         Team team = mockTeam();
         TeamStaff staff = TeamStaff.builder().user(user).team(team).role(TeamStaffRole.HEAD_COACH).build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
         when(teamRepository.save(any(Team.class))).thenReturn(team);
 
@@ -104,7 +104,7 @@ class TeamServiceTest {
         Team team = mockTeam();
         TeamStaff staff = TeamStaff.builder().user(user).team(team).role(TeamStaffRole.HEAD_COACH).build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
         when(teamRepository.save(any(Team.class))).thenReturn(team);
 
@@ -119,7 +119,7 @@ class TeamServiceTest {
         Team team = mockTeam();
         TeamStaff staff = TeamStaff.builder().user(user).team(team).role(TeamStaffRole.ASSISTANT_COACH).build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
 
         assertThrows(IllegalStateException.class, () -> teamService.archiveTeam("coach@test.com"));

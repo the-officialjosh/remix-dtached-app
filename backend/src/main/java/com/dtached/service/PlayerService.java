@@ -18,7 +18,6 @@ import com.dtached.repository.ReleaseRecordRepository;
 import com.dtached.repository.RosterMovementRepository;
 import com.dtached.repository.TeamRepository;
 import com.dtached.repository.TeamRequestRepository;
-import com.dtached.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,7 +36,7 @@ public class PlayerService {
     private final RosterMovementRepository rosterMovementRepository;
     private final NotificationService notificationService;
     private final PlayerMapper playerMapper;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final TeamRepository teamRepository;
     private final TeamRequestRepository teamRequestRepository;
     private final TeamService teamService;
@@ -45,8 +44,7 @@ public class PlayerService {
 
     @Transactional
     public PlayerDTO registerPlayer(String email, PlayerRegistrationRequest request) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         // Check if user already has a player profile
         if (playerRepository.findFirstByUserId(user.getId()).isPresent()) {
@@ -83,8 +81,7 @@ public class PlayerService {
     }
 
     public PlayerDTO getMyPlayer(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found. Register as a player first."));
@@ -107,8 +104,7 @@ public class PlayerService {
      * Roster is filtered to only include players in the same division(s) as the requesting player.
      */
     public TeamDTO getMyTeam(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
         if (player.getTeam() == null) return null;
@@ -185,8 +181,7 @@ public class PlayerService {
      */
     @Transactional
     public void verifyPlayer(String email, Long playerId) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         Player player;
         if (playerId != null) {
@@ -209,8 +204,7 @@ public class PlayerService {
      */
     @Transactional
     public boolean toggleFreeAgentVisibility(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
@@ -235,8 +229,7 @@ public class PlayerService {
      */
     @Transactional
     public boolean setFreeAgentVisibility(String email, boolean visible) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
@@ -251,8 +244,7 @@ public class PlayerService {
      * Single shared lookup used by DocuSignService and TransferService.
      */
     public Player findByUserEmail(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
         return playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
     }
@@ -263,8 +255,7 @@ public class PlayerService {
      */
     @Transactional
     public void releasePlayer(String staffEmail, Long playerId) {
-        User staff = userRepository.findByEmail(staffEmail)
-                .orElseThrow(() -> new RuntimeException("Staff user not found"));
+        User staff = userService.findByEmail(staffEmail);
 
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
@@ -332,8 +323,7 @@ public class PlayerService {
      */
     @Transactional
     public void updateFootballProfile(String staffEmail, Long playerId, UpdateFootballProfileRequest data) {
-        User staff = userRepository.findByEmail(staffEmail)
-                .orElseThrow(() -> new RuntimeException("Staff user not found"));
+        User staff = userService.findByEmail(staffEmail);
 
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
