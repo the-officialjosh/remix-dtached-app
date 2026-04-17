@@ -224,18 +224,16 @@ public class TeamService {
         teamRepository.save(team);
     }
 
-    /**
-     * Fetch a team by ID (used by admin provisioning flows).
-     */
-    public Team findTeamById(Long teamId) {
-        return teamRepository.findById(teamId)
-                .orElseThrow(() -> new RuntimeException("Provisioned team not found"));
-    }
-
     /** Total team count — used by dashboard aggregations. */
     @Transactional(readOnly = true)
     public long countAll() {
         return teamRepository.count();
+    }
+
+    /** Count of teams with a given status — used by dashboard aggregations. */
+    @Transactional(readOnly = true)
+    public long countByStatus(String status) {
+        return teamRepository.countByStatus(status);
     }
 
     /**
@@ -248,12 +246,8 @@ public class TeamService {
     }
 
     /**
-     * Load a team entity by id — used by staff flows that need to attach
-     * the team to another record (e.g. media association).
-     *
-     * <p>Throws a domain-consistent message different from
-     * {@link #findTeamById(Long)} (which says "Provisioned team not found")
-     * so callers see an accurate error.
+     * Load a team entity by id — used by any flow that needs to resolve
+     * a team by its primary key (provisioning, staff, media association, etc.).
      */
     @Transactional(readOnly = true)
     public Team findById(Long teamId) {

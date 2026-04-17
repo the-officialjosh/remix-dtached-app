@@ -4,7 +4,9 @@ import com.dtached.dto.ActivityFeedItemDTO;
 import com.dtached.dto.DashboardStatsDTO;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
-import com.dtached.repository.*;
+import com.dtached.repository.CoachApplicationRepository;
+import com.dtached.repository.EventRepository;
+import com.dtached.repository.GameRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -23,9 +25,9 @@ import static org.mockito.Mockito.*;
 @DisplayName("AdminDashboardService")
 class AdminDashboardServiceTest {
 
-    @Mock private UserRepository userRepository;
-    @Mock private TeamRepository teamRepository;
-    @Mock private PlayerRepository playerRepository;
+    @Mock private UserService userService;
+    @Mock private TeamService teamService;
+    @Mock private PlayerService playerService;
     @Mock private GameRepository gameRepository;
     @Mock private CoachApplicationRepository coachApplicationRepository;
     @Mock private EventRepository eventRepository;
@@ -39,16 +41,16 @@ class AdminDashboardServiceTest {
     class GetDashboardStats {
 
         @Test
-        @DisplayName("aggregates all counts from repositories into a single DTO")
+        @DisplayName("aggregates all counts from domain services into a single DTO")
         void shouldAggregateAllCounts() {
-            when(userRepository.count()).thenReturn(100L);
-            when(teamRepository.count()).thenReturn(20L);
-            when(playerRepository.count()).thenReturn(150L);
-            when(teamRepository.countByStatus("PENDING")).thenReturn(3L);
-            when(playerRepository.countByStatus("FREE_AGENT")).thenReturn(25L);
+            when(userService.countAll()).thenReturn(100L);
+            when(teamService.countAll()).thenReturn(20L);
+            when(playerService.countAll()).thenReturn(150L);
+            when(teamService.countByStatus("PENDING")).thenReturn(3L);
+            when(playerService.countByStatus("FREE_AGENT")).thenReturn(25L);
             when(gameRepository.countByStatus("live")).thenReturn(2L);
             when(coachApplicationRepository.countByStatus("APPLIED")).thenReturn(5L);
-            when(playerRepository.countByIsVerifiedFalse()).thenReturn(10L);
+            when(playerService.countUnverified()).thenReturn(10L);
             when(eventRepository.count()).thenReturn(4L);
 
             DashboardStatsDTO stats = adminDashboardService.getDashboardStats();
@@ -65,16 +67,16 @@ class AdminDashboardServiceTest {
         }
 
         @Test
-        @DisplayName("returns zero for all counts when repositories are empty")
+        @DisplayName("returns zero for all counts when domain services report empty")
         void shouldReturnAllZerosWhenEmpty() {
-            when(userRepository.count()).thenReturn(0L);
-            when(teamRepository.count()).thenReturn(0L);
-            when(playerRepository.count()).thenReturn(0L);
-            when(teamRepository.countByStatus("PENDING")).thenReturn(0L);
-            when(playerRepository.countByStatus("FREE_AGENT")).thenReturn(0L);
+            when(userService.countAll()).thenReturn(0L);
+            when(teamService.countAll()).thenReturn(0L);
+            when(playerService.countAll()).thenReturn(0L);
+            when(teamService.countByStatus("PENDING")).thenReturn(0L);
+            when(playerService.countByStatus("FREE_AGENT")).thenReturn(0L);
             when(gameRepository.countByStatus("live")).thenReturn(0L);
             when(coachApplicationRepository.countByStatus("APPLIED")).thenReturn(0L);
-            when(playerRepository.countByIsVerifiedFalse()).thenReturn(0L);
+            when(playerService.countUnverified()).thenReturn(0L);
             when(eventRepository.count()).thenReturn(0L);
 
             DashboardStatsDTO stats = adminDashboardService.getDashboardStats();
@@ -102,7 +104,7 @@ class AdminDashboardServiceTest {
                     .role(UserRole.PLAYER)
                     .createdAt(LocalDateTime.of(2026, 4, 1, 10, 0))
                     .build();
-            when(userRepository.findTop10ByOrderByCreatedAtDesc()).thenReturn(List.of(user));
+            when(userService.findRecentRegistrations()).thenReturn(List.of(user));
 
             List<ActivityFeedItemDTO> feed = adminDashboardService.getRecentActivity();
 
@@ -126,7 +128,7 @@ class AdminDashboardServiceTest {
                     .role(null)
                     .createdAt(LocalDateTime.now())
                     .build();
-            when(userRepository.findTop10ByOrderByCreatedAtDesc()).thenReturn(List.of(user));
+            when(userService.findRecentRegistrations()).thenReturn(List.of(user));
 
             List<ActivityFeedItemDTO> feed = adminDashboardService.getRecentActivity();
 
@@ -145,7 +147,7 @@ class AdminDashboardServiceTest {
                     .role(UserRole.COACH)
                     .createdAt(LocalDateTime.now())
                     .build();
-            when(userRepository.findTop10ByOrderByCreatedAtDesc()).thenReturn(List.of(user));
+            when(userService.findRecentRegistrations()).thenReturn(List.of(user));
 
             List<ActivityFeedItemDTO> feed = adminDashboardService.getRecentActivity();
 
@@ -155,7 +157,7 @@ class AdminDashboardServiceTest {
         @Test
         @DisplayName("returns empty list when no recent users exist")
         void shouldReturnEmptyListWhenNoUsers() {
-            when(userRepository.findTop10ByOrderByCreatedAtDesc()).thenReturn(List.of());
+            when(userService.findRecentRegistrations()).thenReturn(List.of());
 
             List<ActivityFeedItemDTO> feed = adminDashboardService.getRecentActivity();
 

@@ -103,7 +103,7 @@ class AdminOnboardingServiceIntegrationTest {
                             provisioned.divisionInviteCode()));
                     return provisioned;
                 });
-        when(teamService.findTeamById(200L)).thenReturn(new Team());
+        when(teamService.findById(200L)).thenReturn(new Team());
 
         doThrow(new RuntimeException("DB hiccup"))
                 .when(teamOnboardingService).markRequestApproved(eq(requestId), any(Team.class));
@@ -137,7 +137,7 @@ class AdminOnboardingServiceIntegrationTest {
                 500L, 700L, "EAGL-P-0001",
                 "eagles@test.com", null, false);
         when(teamProvisioningFacade.provision(any(TeamProvisioningCommand.class))).thenReturn(provisioned);
-        when(teamService.findTeamById(600L)).thenReturn(team);
+        when(teamService.findById(600L)).thenReturn(team);
 
         ProvisionedTeam result = adminOnboardingService.approveAndMark(requestId, null);
 
