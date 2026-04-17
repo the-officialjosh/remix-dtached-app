@@ -230,6 +230,206 @@ class RateLimitFilterTest {
         assertThat(resp.getStatus()).isEqualTo(429);
     }
 
+    // ─── Pattern matching (findMatchingPattern) ───
+
+    @Test
+    void exactPatternMatchesBeforeWildcard() {
+        // /api/coach-applications/public is exact; ensure it doesn't fall to wildcard
+        assertThat(filter.findMatchingPattern("/api/coach-applications/public"))
+                .isEqualTo("/api/coach-applications/public");
+    }
+
+    @Test
+    void wildcardPatternMatchesInterestTeamPlayer() {
+        assertThat(filter.findMatchingPattern("/api/interests/team/7/player/42"))
+                .isEqualTo("/api/interests/team/*/player/*");
+    }
+
+    @Test
+    void wildcardPatternMatchesInterestPlayerTeam() {
+        assertThat(filter.findMatchingPattern("/api/interests/player/team/3"))
+                .isEqualTo("/api/interests/player/team/*");
+    }
+
+    @Test
+    void unknownPathReturnsNullPattern() {
+        assertThat(filter.findMatchingPattern("/api/some/unknown/path")).isNull();
+    }
+
+    // ─── Authenticated entity-creating endpoints (15/min) ───
+
+    @Test
+    void shouldBlockCoachApplicationsAfter15Attempts() throws Exception {
+        for (int i = 0; i < 15; i++) {
+            var req = post("/api/coach-applications");
+            req.setRemoteAddr("10.1.0.1");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/coach-applications");
+        req.setRemoteAddr("10.1.0.1");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+        assertThat(resp.getHeader("Retry-After")).isNotNull();
+    }
+
+    @Test
+    void shouldBlockTransferRequestAfter15Attempts() throws Exception {
+        for (int i = 0; i < 15; i++) {
+            var req = post("/api/transfers");
+            req.setRemoteAddr("10.1.0.2");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/transfers");
+        req.setRemoteAddr("10.1.0.2");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+        assertThat(resp.getHeader("Retry-After")).isNotNull();
+    }
+
+    @Test
+    void shouldBlockConfirmJerseyAfter15Attempts() throws Exception {
+        for (int i = 0; i < 15; i++) {
+            var req = post("/api/players/confirm-jersey");
+            req.setRemoteAddr("10.1.0.3");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/players/confirm-jersey");
+        req.setRemoteAddr("10.1.0.3");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    // ─── Player verification (10/min) ───
+
+    @Test
+    void shouldBlockPlayerVerifyAfter10Attempts() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            var req = post("/api/players/verify");
+            req.setRemoteAddr("10.1.0.4");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/players/verify");
+        req.setRemoteAddr("10.1.0.4");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    // ─── Player registration (5/min) ───
+
+    @Test
+    void shouldBlockPlayerRegisterAfter5Attempts() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            var req = post("/api/players/register");
+            req.setRemoteAddr("10.1.0.5");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/players/register");
+        req.setRemoteAddr("10.1.0.5");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    // ─── Interest endpoints — wildcard matching (15/min) ───
+
+    @Test
+    void shouldBlockTeamLikesPlayerInterestAfter15Attempts() throws Exception {
+        for (int i = 0; i < 15; i++) {
+            var req = post("/api/interests/team/1/player/99");
+            req.setRemoteAddr("10.1.0.6");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/interests/team/1/player/99");
+        req.setRemoteAddr("10.1.0.6");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void shouldBlockPlayerLikesTeamInterestAfter15Attempts() throws Exception {
+        for (int i = 0; i < 15; i++) {
+            var req = post("/api/interests/player/team/5");
+            req.setRemoteAddr("10.1.0.7");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/interests/player/team/5");
+        req.setRemoteAddr("10.1.0.7");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void interestBucketIsSharedAcrossEntityIds() throws Exception {
+        // Different entity IDs share the same per-IP bucket for a pattern family
+        String ip = "10.1.0.8";
+        for (int i = 0; i < 15; i++) {
+            var req = post("/api/interests/team/" + i + "/player/" + i);
+            req.setRemoteAddr(ip);
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/interests/team/999/player/999");
+        req.setRemoteAddr(ip);
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    // ─── Regression: existing endpoints still work ───
+
+    @Test
+    void existingPublicCoachApplicationsRateStillEnforced() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            var req = post("/api/coach-applications/public");
+            req.setRemoteAddr("10.2.0.1");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/coach-applications/public");
+        req.setRemoteAddr("10.2.0.1");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void existingTeamJoinByTagRateStillEnforced() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            var req = post("/api/teams/join-by-tag");
+            req.setRemoteAddr("10.2.0.2");
+            filter.doFilterInternal(req, new MockHttpServletResponse(), chain);
+        }
+
+        var req = post("/api/teams/join-by-tag");
+        req.setRemoteAddr("10.2.0.2");
+        var resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req, resp, chain);
+
+        assertThat(resp.getStatus()).isEqualTo(429);
+    }
+
     // ─── Helper ───
 
     private MockHttpServletRequest post(String path) {
