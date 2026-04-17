@@ -3,6 +3,7 @@ package com.dtached.service.registration;
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
+import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
 import com.dtached.service.TeamAuthorizationHelper;
 import com.dtached.service.UserService;
@@ -43,6 +44,7 @@ class RegistrationServiceTest {
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private EmailService emailService;
+    @Mock private AuditService auditService;
 
     private RegistrationService service;
 
@@ -55,7 +57,7 @@ class RegistrationServiceTest {
                 teamRepository, authHelper);
         IndividualRegistrationHandler individualHandler = new IndividualRegistrationHandler(
                 eventRepository, divisionRepository, playerRegRepository,
-                packageRepository, playerRepository, authHelper, emailService);
+                packageRepository, playerRepository, authHelper, emailService, auditService);
         service = new RegistrationService(teamHandler, individualHandler, userRepository, playerRepository);
     }
 
