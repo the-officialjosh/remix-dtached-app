@@ -442,14 +442,6 @@ public class AdminService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
-    /**
-     * Resolve the admin User entity by email (for audit attribution).
-     */
-    public User findUserByEmail(String email) {
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Admin user not found"));
-    }
-
     // ─── Player mutations (AdminPlayerController) ───
 
     /**

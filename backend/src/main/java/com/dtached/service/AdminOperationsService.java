@@ -81,6 +81,7 @@ public class AdminOperationsService {
 
     // ─── Platform settings ───
 
+    @Transactional(readOnly = true)
     public Map<String, String> getAllSettings() {
         var settings = platformSettingRepository.findAll();
         var map = new LinkedHashMap<String, String>();
@@ -104,6 +105,7 @@ public class AdminOperationsService {
 
     // ─── Roster movement audit trail ───
 
+    @Transactional(readOnly = true)
     public List<RosterMovementDTO> getRosterMovements() {
         return rosterMovementRepository.findAllByOrderByCreatedAtDesc()
                 .stream().map(RosterMovementDTO::from).toList();
