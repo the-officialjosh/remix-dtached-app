@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../../lib/apiService';
-import { useLanguage } from '../../lib/LanguageContext';
+import { api } from '../../../lib/apiService';
+import { useLanguage } from '../../../lib/LanguageContext';
 import { History, RotateCcw, Trash2, Filter, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 

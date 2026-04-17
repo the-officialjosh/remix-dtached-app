@@ -17,7 +17,7 @@ import {
 import PlayerDashboard from './PlayerDashboard';
 import AdminPage from './AdminPage';
 import StaffDashboard from './StaffDashboard';
-import CoachDashboard from '../coach/CoachDashboard';
+import CoachDashboard from '../coach/dashboard/CoachDashboard';
 import type { AdminPlayer, Player, TeamStandings, Game } from '../../types';
 import { fetchTournamentData } from '../../lib/api';
 import { api } from '../../lib/apiService';

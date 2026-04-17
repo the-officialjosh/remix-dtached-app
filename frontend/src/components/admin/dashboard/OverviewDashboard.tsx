@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { cn } from '../../lib/utils';
-import { useAuth } from '../../lib/AuthContext';
+import { cn } from '../../../lib/utils';
+import { useAuth } from '../../../lib/AuthContext';
 import {
   Users, Trophy, UserCheck, Calendar, Shield, AlertTriangle,
   Zap, Clock, ArrowRight, Activity, TrendingUp, Settings,
   DollarSign, ClipboardList, ChevronRight
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { api } from '../../lib/apiService';
-import { timeAgo } from '../../lib/timeAgo';
-import { formatRole, roleColor } from '../../lib/utils';
+import { api } from '../../../lib/apiService';
+import { timeAgo } from '../../../lib/timeAgo';
+import { formatRole, roleColor } from '../../../lib/utils';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
 interface DashStats {

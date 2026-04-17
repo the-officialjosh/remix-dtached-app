@@ -3,20 +3,20 @@ import { cn, formatRole, roleColor } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import type { Player, TeamStandings, Game } from '../../types';
-import TeamManagement from '../admin/TeamManagement';
-import PlayerManagement from '../admin/PlayerManagement';
-import GameManagement from '../admin/GameManagement';
-import AdminCoachView from '../admin/AdminCoachView';
-import UsersManagement from '../admin/UsersManagement';
-import RevenuePanel from '../admin/RevenuePanel';
-import EventManagement from '../admin/EventManagement';
-import AdminSettings from '../admin/AdminSettings';
-import AdminProfileTab from '../admin/AdminProfileTab';
-import AuditLogPanel from '../admin/AuditLogPanel';
-import OverviewDashboard from '../admin/OverviewDashboard';
-import SupportInbox from '../admin/SupportInbox';
-import AdminEmailCenter from '../admin/AdminEmailCenter';
-import AdminMediaManager from '../admin/AdminMediaManager';
+import TeamManagement from '../admin/teams/TeamManagement';
+import PlayerManagement from '../admin/players/PlayerManagement';
+import GameManagement from '../admin/games/GameManagement';
+import AdminCoachView from '../admin/coaches/AdminCoachView';
+import UsersManagement from '../admin/users/UsersManagement';
+import RevenuePanel from '../admin/revenue/RevenuePanel';
+import EventManagement from '../admin/events/EventManagement';
+import AdminSettings from '../admin/settings/AdminSettings';
+import AdminProfileTab from '../admin/profile/AdminProfileTab';
+import AuditLogPanel from '../admin/audit/AuditLogPanel';
+import OverviewDashboard from '../admin/dashboard/OverviewDashboard';
+import SupportInbox from '../admin/support/SupportInbox';
+import AdminEmailCenter from '../admin/email/AdminEmailCenter';
+import AdminMediaManager from '../admin/media/AdminMediaManager';
 import {
   Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,

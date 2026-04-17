@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Plus, Save, Edit2, Search, RefreshCw, Trash2, CheckCircle, XCircle, BarChart3, ChevronDown, Download, UserCheck, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn } from '../../lib/utils';
-import type { Player, TeamStandings, AdminPlayer } from '../../types';
-import { api } from '../../lib/apiService';
-import { useLanguage } from '../../lib/LanguageContext';
-import { useToast } from '../../hooks/useToast';
+import { cn } from '../../../lib/utils';
+import type { Player, TeamStandings, AdminPlayer } from '../../../types';
+import { api } from '../../../lib/apiService';
+import { useLanguage } from '../../../lib/LanguageContext';
+import { useToast } from '../../../hooks/useToast';
 
 const STATUSES = ['', 'ON_TEAM', 'FREE_AGENT', 'PENDING_TRANSFER', 'PENDING_MATCH', 'INACTIVE'];
 const POSITIONS = ['', 'QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH'];

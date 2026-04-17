@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Heart, CheckCircle, XCircle, RefreshCw, Users, ArrowRightLeft, UserCheck, AlertTriangle, Sparkles } from 'lucide-react';
-import { cn } from '../../lib/utils';
-import { api } from '../../lib/apiService';
-import { useToast } from '../../hooks/useToast';
+import { cn } from '../../../lib/utils';
+import { api } from '../../../lib/apiService';
+import { useToast } from '../../../hooks/useToast';
 
 interface MatchItem {
   id: number;

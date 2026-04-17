@@ -1,7 +1,7 @@
-import type { RosterMovement } from "../../types";
+import type { RosterMovement } from "../../../types";
 import React, { useState, useEffect } from 'react';
 import { ArrowRightLeft, ArrowUpRight, ArrowDownRight, RefreshCw, User, Shield } from 'lucide-react';
-import { api } from '../../lib/apiService';
+import { api } from '../../../lib/apiService';
 
 export default function RosterMovementLog() {
   const [movements, setMovements] = useState<RosterMovement[]>([]);

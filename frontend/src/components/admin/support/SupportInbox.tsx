@@ -1,13 +1,13 @@
-import type { SupportTicket } from "../../types";
+import type { SupportTicket } from "../../../types";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Clock, CheckCircle, XCircle, RefreshCw, Send,
   ArrowLeft, Inbox, MailOpen, User, ChevronRight,
 } from 'lucide-react';
-import { api } from '../../lib/apiService';
-import { timeAgo } from '../../lib/timeAgo';
-import { useLanguage } from '../../lib/LanguageContext';
+import { api } from '../../../lib/apiService';
+import { timeAgo } from '../../../lib/timeAgo';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 // ─── Tab type ──────────────────────────────────────────────────────
 type Tab = 'new' | 'resolved';

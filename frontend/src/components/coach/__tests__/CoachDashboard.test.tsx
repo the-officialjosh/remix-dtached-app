@@ -70,14 +70,14 @@ vi.mock('@/components/coach/tabs/PaymentsTab', () => ({
 vi.mock('@/components/coach/tabs/SettingsTab', () => ({
   default: () => <div data-testid="settings-tab">Settings</div>,
 }));
-vi.mock('@/components/coach/MembershipApprovals', () => ({
+vi.mock('@/components/coach/approvals/MembershipApprovals', () => ({
   default: () => <div data-testid="memberships">Memberships</div>,
 }));
-vi.mock('@/components/coach/DivisionManager', () => ({
+vi.mock('@/components/coach/divisions/DivisionManager', () => ({
   default: () => <div data-testid="divisions">Divisions</div>,
 }));
 
-import CoachDashboard from '@/components/coach/CoachDashboard';
+import CoachDashboard from '@/components/coach/dashboard/CoachDashboard';
 
 describe('CoachDashboard', () => {
   const onUpdate = vi.fn();

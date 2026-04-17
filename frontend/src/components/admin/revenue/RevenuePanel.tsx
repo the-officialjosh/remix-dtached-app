@@ -1,9 +1,9 @@
-import type { Player, TournamentEvent, EventRegistration } from '../../types';
+import type { Player, TournamentEvent, EventRegistration } from '../../../types';
 import React, { useState, useEffect, useMemo } from 'react';
 import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar, Download, AlertTriangle, CalendarCheck, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { motion } from 'motion/react';
-import { api } from '../../lib/apiService';
-import { useLanguage } from '../../lib/LanguageContext';
+import { api } from '../../../lib/apiService';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 type RevenueTab = 'player_cards' | 'event_payments';
 

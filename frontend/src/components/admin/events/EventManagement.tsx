@@ -1,17 +1,17 @@
-import type { EventPackage } from "../../types";
+import type { EventPackage } from "../../../types";
 import type { LucideIcon } from "lucide-react";
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Plus, Trash2, Users, Trophy, Edit3, Image, Copy, Tent, Award, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn } from '../../lib/utils';
-import { api } from '../../lib/apiService';
-import { API_URL as API } from '../../lib/api';
-import { useLanguage } from '../../lib/LanguageContext';
-import { useToast } from '../../hooks/useToast';
-import { EventListItem, type TournamentEvent } from './event-management/EventListItem';
-import { DivisionSection, type DivisionFormState } from './event-management/DivisionSection';
-import { FieldSection, type FieldFormState } from './event-management/FieldSection';
-import { RegistrationSection } from './event-management/RegistrationSection';
+import { cn } from '../../../lib/utils';
+import { api } from '../../../lib/apiService';
+import { API_URL as API } from '../../../lib/api';
+import { useLanguage } from '../../../lib/LanguageContext';
+import { useToast } from '../../../hooks/useToast';
+import { EventListItem, type TournamentEvent } from './EventListItem';
+import { DivisionSection, type DivisionFormState } from './DivisionSection';
+import { FieldSection, type FieldFormState } from './FieldSection';
+import { RegistrationSection } from './RegistrationSection';
 
 // Pre-built event templates
 const makeEventTemplates = (t: (key: string) => string): Record<string, Partial<typeof EMPTY_FORM>> => ({
