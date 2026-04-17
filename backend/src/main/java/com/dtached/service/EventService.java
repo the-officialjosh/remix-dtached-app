@@ -281,4 +281,16 @@ public class EventService {
         }
     }
 
+    /**
+     * Load a {@link TournamentEvent} by id. Used by staff flows that need to
+     * attach the event to another record (e.g. media association).
+     * See {@link MediaService#findEventForUpload(Long)} for the admin-media
+     * variant that works through {@link jakarta.persistence.EntityManager}.
+     */
+    @Transactional(readOnly = true)
+    public TournamentEvent findById(Long eventId) {
+        return eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+    }
+
 }

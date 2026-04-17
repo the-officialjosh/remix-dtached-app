@@ -7,160 +7,109 @@ import com.dtached.dto.StaffDashboardDTO;
 import com.dtached.dto.StaffGameDTO;
 import com.dtached.dto.StaffPlayerDTO;
 import com.dtached.dto.StaffTeamDTO;
-import com.dtached.mapper.MediaMapper;
 import com.dtached.mapper.StaffMapper;
-import com.dtached.model.Game;
-import com.dtached.model.Media;
+import com.dtached.model.Player;
+import com.dtached.model.Team;
+import com.dtached.model.TournamentEvent;
 import com.dtached.model.User;
-import com.dtached.repository.CoachApplicationRepository;
-import com.dtached.repository.EventRepository;
-import com.dtached.repository.GameRepository;
-import com.dtached.repository.MediaRepository;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.TeamRepository;
-import com.dtached.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Orchestrator for the /api/staff endpoints.
+ *
+ * <p>Holds zero repositories: every read/write is delegated to the owning
+ * domain service ({@link PlayerService}, {@link TeamService},
+ * {@link GameService}, {@link MediaService}, {@link EventService},
+ * {@link CoachApplicationService}, {@link UserService}). StaffService's job
+ * is limited to (1) assembling the staff-dashboard aggregation, (2) mapping
+ * domain entities to the staff-facing DTO shapes via {@link StaffMapper},
+ * and (3) wiring up the multi-entity media upload flow.
+ *
+ * <p>Previous version injected 7 repositories across 6 domains — see
+ * issue #530 for the motivation. Same REST response shapes are preserved.
+ */
 @Service
 @RequiredArgsConstructor
 public class StaffService {
 
-    private final CoachApplicationRepository coachApplicationRepository;
-    private final EventRepository eventRepository;
-    private final GameRepository gameRepository;
-    private final MediaRepository mediaRepository;
-    private final PlayerRepository playerRepository;
-    private final TeamRepository teamRepository;
-    private final UserRepository userRepository;
+    private final PlayerService playerService;
+    private final TeamService teamService;
+    private final GameService gameService;
+    private final MediaService mediaService;
+    private final EventService eventService;
+    private final CoachApplicationService coachApplicationService;
     private final UserService userService;
-    private final MediaMapper mediaMapper;
     private final StaffMapper staffMapper;
 
     /**
      * Update livestream URL and live scores for a game.
+     * Delegates to {@link GameService#updateLivestream(Long, Map)}.
      */
-    @Transactional
     public void updateLivestream(Long gameId, Map<String, Object> data) {
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
-
-        if (data.containsKey("streamUrl")) {
-            game.setStreamUrl((String) data.get("streamUrl"));
-        }
-        if (data.containsKey("status")) {
-            game.setStatus((String) data.get("status"));
-        }
-        if (data.containsKey("homeScore")) {
-            game.setHomeScore((Integer) data.get("homeScore"));
-        }
-        if (data.containsKey("awayScore")) {
-            game.setAwayScore((Integer) data.get("awayScore"));
-        }
-        if (data.containsKey("possessionTeamId")) {
-            game.setPossessionTeamId(Long.valueOf(data.get("possessionTeamId").toString()));
-        }
-        if (data.containsKey("currentDown")) {
-            game.setCurrentDown((Integer) data.get("currentDown"));
-        }
-        if (data.containsKey("distance")) {
-            game.setDistance((String) data.get("distance"));
-        }
-        if (data.containsKey("yardLine")) {
-            game.setYardLine((String) data.get("yardLine"));
-        }
-
-        gameRepository.save(game);
+        gameService.updateLivestream(gameId, data);
     }
 
     /**
      * Upload media (photo/video URL) linked to player and/or team.
+     * Resolves each optional association through the owning domain service
+     * before delegating persistence to {@link MediaService}.
      */
-    @Transactional
     public MediaDTO uploadMedia(String email, Map<String, Object> data) {
         User user = userService.findByEmail(email);
-
-        Media.MediaBuilder builder = Media.builder()
-                .url((String) data.get("url"))
-                .type(data.getOrDefault("type", "photo").toString())
-                .isPremium(Boolean.valueOf(data.getOrDefault("isPremium", false).toString()))
-                .uploadedBy(user);
-
-        if (data.containsKey("playerId")) {
-            Long playerId = Long.valueOf(data.get("playerId").toString());
-            builder.player(playerRepository.findById(playerId)
-                    .orElseThrow(() -> new RuntimeException("Player not found")));
-        }
-        if (data.containsKey("teamId")) {
-            Long teamId = Long.valueOf(data.get("teamId").toString());
-            builder.team(teamRepository.findById(teamId)
-                    .orElseThrow(() -> new RuntimeException("Team not found")));
-        }
-        if (data.containsKey("eventId")) {
-            Long eventId = Long.valueOf(data.get("eventId").toString());
-            builder.event(eventRepository.findById(eventId)
-                    .orElseThrow(() -> new RuntimeException("Event not found")));
-        }
-        if (data.containsKey("caption")) {
-            builder.caption((String) data.get("caption"));
-        }
-        if (data.containsKey("album")) {
-            builder.album((String) data.get("album"));
-        }
-        if (data.containsKey("tags")) {
-            builder.tags((String) data.get("tags"));
-        }
-
-        Media media = mediaRepository.save(builder.build());
-        return mediaMapper.toDTO(media);
+        Player player = data.containsKey("playerId")
+                ? playerService.findById(Long.valueOf(data.get("playerId").toString()))
+                : null;
+        Team team = data.containsKey("teamId")
+                ? teamService.findById(Long.valueOf(data.get("teamId").toString()))
+                : null;
+        TournamentEvent event = data.containsKey("eventId")
+                ? eventService.findById(Long.valueOf(data.get("eventId").toString()))
+                : null;
+        return mediaService.createFromUrl(user, player, team, event, data);
     }
 
     /** Aggregate counts for the staff dashboard. */
     public StaffDashboardDTO getDashboard() {
         return StaffDashboardDTO.builder()
-                .totalUsers(userRepository.count())
-                .totalTeams(teamRepository.count())
-                .totalPlayers(playerRepository.count())
-                .totalGames(gameRepository.count())
-                .unverifiedPlayers(playerRepository.countByIsVerifiedFalse())
+                .totalUsers(userService.countAll())
+                .totalTeams(teamService.countAll())
+                .totalPlayers(playerService.countAll())
+                .totalGames(gameService.countAll())
+                .unverifiedPlayers(playerService.countUnverified())
                 .build();
     }
 
     /** Read-only player list mapped to staff DTOs. */
     public List<StaffPlayerDTO> getPlayers() {
-        return staffMapper.toStaffPlayerDTOList(playerRepository.findAll());
+        return staffMapper.toStaffPlayerDTOList(playerService.findAll());
     }
 
     /** Read-only team list mapped to staff DTOs. */
     public List<StaffTeamDTO> getTeams() {
-        return staffMapper.toStaffTeamDTOList(teamRepository.findAll());
+        return staffMapper.toStaffTeamDTOList(teamService.findAll());
     }
 
     /** Read-only game list mapped to staff DTOs. */
     public List<StaffGameDTO> getGames() {
-        return staffMapper.toStaffGameDTOList(gameRepository.findAll());
+        return staffMapper.toStaffGameDTOList(gameService.findAll());
     }
 
     /** Verify a player by ID — sets isVerified to true. */
-    @Transactional
     public void verifyPlayer(Long playerId) {
-        var player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new RuntimeException("Player not found"));
-        player.setIsVerified(true);
-        playerRepository.save(player);
+        playerService.verifyPlayerById(playerId);
     }
 
     /** All coach applications mapped to staff DTOs. */
     public List<StaffCoachAppDTO> getCoachApplications() {
-        return staffMapper.toStaffCoachAppDTOList(coachApplicationRepository.findAll());
+        return staffMapper.toStaffCoachAppDTOList(coachApplicationService.getAllApplications());
     }
 
     /** Latest 10 user registrations mapped to the unified activity-feed DTO. */
     public List<ActivityFeedItemDTO> getRecentActivity() {
-        return staffMapper.toRecentUserActivityDTOList(userRepository.findTop10ByOrderByCreatedAtDesc());
+        return staffMapper.toRecentUserActivityDTOList(userService.findRecentRegistrations());
     }
 }

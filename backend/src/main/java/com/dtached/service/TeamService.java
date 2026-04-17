@@ -231,4 +231,33 @@ public class TeamService {
         return teamRepository.findById(teamId)
                 .orElseThrow(() -> new RuntimeException("Provisioned team not found"));
     }
+
+    /** Total team count — used by dashboard aggregations. */
+    @Transactional(readOnly = true)
+    public long countAll() {
+        return teamRepository.count();
+    }
+
+    /**
+     * Returns all team entities for staff/admin list views.
+     * Callers map to their own DTO shape (e.g. StaffTeamDTO via StaffMapper).
+     */
+    @Transactional(readOnly = true)
+    public List<Team> findAll() {
+        return teamRepository.findAll();
+    }
+
+    /**
+     * Load a team entity by id — used by staff flows that need to attach
+     * the team to another record (e.g. media association).
+     *
+     * <p>Throws a domain-consistent message different from
+     * {@link #findTeamById(Long)} (which says "Provisioned team not found")
+     * so callers see an accurate error.
+     */
+    @Transactional(readOnly = true)
+    public Team findById(Long teamId) {
+        return teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+    }
 }

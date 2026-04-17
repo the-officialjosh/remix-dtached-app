@@ -168,4 +168,62 @@ class PlayerServiceTest {
                 () -> playerService.findByUserEmail("noProfile@test.com"));
         assertTrue(ex.getMessage().contains("No player profile found"));
     }
+
+    // ─── Staff-dashboard hooks (#530) ───
+
+    @Test
+    void countAll_shouldDelegateToRepository() {
+        when(playerRepository.count()).thenReturn(123L);
+
+        assertEquals(123L, playerService.countAll());
+    }
+
+    @Test
+    void countUnverified_shouldDelegateToRepository() {
+        when(playerRepository.countByIsVerifiedFalse()).thenReturn(7L);
+
+        assertEquals(7L, playerService.countUnverified());
+    }
+
+    @Test
+    void findAll_shouldReturnRawEntities() {
+        List<Player> players = List.of(Player.builder().id(1L).build());
+        when(playerRepository.findAll()).thenReturn(players);
+
+        assertSame(players, playerService.findAll());
+    }
+
+    @Test
+    void findById_shouldReturnPlayer() {
+        Player p = Player.builder().id(7L).build();
+        when(playerRepository.findById(7L)).thenReturn(Optional.of(p));
+
+        assertSame(p, playerService.findById(7L));
+    }
+
+    @Test
+    void findById_shouldThrowWhenMissing() {
+        when(playerRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> playerService.findById(999L));
+    }
+
+    @Test
+    void verifyPlayerById_shouldSetVerifiedTrue() {
+        Player player = Player.builder().id(1L).isVerified(false).build();
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+
+        playerService.verifyPlayerById(1L);
+
+        assertTrue(player.getIsVerified());
+        verify(playerRepository).save(player);
+    }
+
+    @Test
+    void verifyPlayerById_shouldThrowWhenPlayerNotFound() {
+        when(playerRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> playerService.verifyPlayerById(999L));
+        verify(playerRepository, never()).save(any());
+    }
 }
