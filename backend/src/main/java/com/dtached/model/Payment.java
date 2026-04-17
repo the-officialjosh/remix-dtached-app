@@ -77,4 +77,61 @@ public class Payment extends SoftDeletableEntity {
      */
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
+
+    /** Instant the payment was fully refunded. Null for PENDING / COMPLETED rows. */
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
+
+    /** Reason supplied at full refund time, for audit and admin UX. */
+    @Column(name = "refund_reason", length = 255)
+    private String refundReason;
+
+    // ─── Behavior methods (issue #200) ──────────────────────────────────────
+    // Encapsulates payment state transitions in the entity so callers can't
+    // forget one of the companion field stamps. See PR #513 (Player.release)
+    // for the pilot pattern.
+
+    /**
+     * Transition this payment from {@code PENDING} to {@code COMPLETED},
+     * stamping {@link #completedAt}.
+     *
+     * <p>Guards against double-settlement: calling this on a payment that
+     * has already reached any other state (COMPLETED, REFUNDED, DISPUTED…)
+     * throws {@link IllegalStateException} without mutating any field.
+     *
+     * @throws IllegalStateException if the payment is not currently PENDING
+     */
+    public void markPaid() {
+        if (!"PENDING".equals(this.status)) {
+            throw new IllegalStateException("Payment is already " + this.status);
+        }
+        this.status = "COMPLETED";
+        this.completedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Transition this payment from {@code COMPLETED} to {@code REFUNDED},
+     * stamping {@link #refundedAt} and capturing {@code reason} on
+     * {@link #refundReason}.
+     *
+     * <p>Models only the full-refund path. Partial refunds continue to go
+     * through {@code PaymentService.refundPayment} which sets
+     * {@code PARTIALLY_REFUNDED} directly — the partial flow keeps the
+     * payment partly claimable, which is a different state machine.
+     *
+     * @param reason non-null, non-blank human-readable reason
+     * @throws IllegalArgumentException if {@code reason} is null or blank
+     * @throws IllegalStateException    if the payment isn't currently COMPLETED
+     */
+    public void refund(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Refund reason must not be blank");
+        }
+        if (!"COMPLETED".equals(this.status)) {
+            throw new IllegalStateException("Payment is already " + this.status);
+        }
+        this.status = "REFUNDED";
+        this.refundedAt = LocalDateTime.now();
+        this.refundReason = reason;
+    }
 }
