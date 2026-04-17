@@ -16,9 +16,11 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -33,6 +35,7 @@ class CoachMembershipServiceTest {
     @Mock private TeamDivisionRepository teamDivisionRepository;
     @Mock private UserService userService;
     @Mock private TeamService teamService;
+    @Mock private TeamAuthorizationHelper authHelper;
     @Mock private AuditService auditService;
     @Mock private ApplicationEventPublisher events;
 
@@ -107,13 +110,11 @@ class CoachMembershipServiceTest {
     void approveCoachMembership_setsActive_andLogsAudit() {
         User approver = buildUser(1L, "hc@test.com");
         Team team = buildTeam(10L);
-        TeamStaff approverStaff = TeamStaff.builder().id(11L).user(approver).team(team)
-                .role(TeamStaffRole.HEAD_COACH).status("ACTIVE").build();
         TeamStaff pending = TeamStaff.builder().id(42L).team(team).status("PENDING_APPROVAL").build();
 
         when(userService.findById(1L)).thenReturn(approver);
         when(teamStaffRepository.findById(42L)).thenReturn(Optional.of(pending));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 10L)).thenReturn(Optional.of(approverStaff));
+        // authHelper.requireManagerRole does nothing (HEAD_COACH is in allowed set)
 
         service.approveCoachMembership(42L, 1L);
 
@@ -186,12 +187,11 @@ class CoachMembershipServiceTest {
         User user = buildUser(1L, "asst@test.com");
         Team team = buildTeam(10L);
         TeamStaff targetStaff = TeamStaff.builder().id(42L).team(team).build();
-        TeamStaff actorStaff = TeamStaff.builder().id(11L).user(user).team(team)
-                .role(TeamStaffRole.ASSISTANT_COACH).status("ACTIVE").build();
 
         when(userService.findById(1L)).thenReturn(user);
         when(teamStaffRepository.findById(42L)).thenReturn(Optional.of(targetStaff));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 10L)).thenReturn(Optional.of(actorStaff));
+        doThrow(new AccessDeniedException("Only head coaches or team managers can update division assignments"))
+                .when(authHelper).requireManagerRole(eq(user), eq(10L), any(Set.class), any(String.class));
 
         assertThrows(AccessDeniedException.class,
                 () -> service.updateManagedDivisions(1L, 42L, List.of(7L)));

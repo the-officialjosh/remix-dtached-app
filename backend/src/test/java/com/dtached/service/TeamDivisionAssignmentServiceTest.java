@@ -15,9 +15,11 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -30,10 +32,10 @@ class TeamDivisionAssignmentServiceTest {
     @Mock private TeamDivisionRepository teamDivisionRepository;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
     @Mock private CoachDivisionScopeRepository coachDivisionScopeRepository;
-    @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private PlayerRepository playerRepository;
     @Mock private UserService userService;
     @Mock private TeamService teamService;
+    @Mock private TeamAuthorizationHelper authHelper;
     @Mock private AuditService auditService;
 
     @InjectMocks private TeamDivisionAssignmentService service;
@@ -89,12 +91,10 @@ class TeamDivisionAssignmentServiceTest {
         User actor = buildUser(1L, "hc@test.com");
         Team team = buildTeam(10L);
         TeamDivision div = TeamDivision.builder().id(7L).team(team).name("Elite").build();
-        TeamStaff hc = TeamStaff.builder().id(11L).user(actor).team(team)
-                .role(TeamStaffRole.HEAD_COACH).status("ACTIVE").build();
 
         when(userService.findById(1L)).thenReturn(actor);
-        when(teamDivisionRepository.findById(7L)).thenReturn(Optional.of(div));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 10L)).thenReturn(Optional.of(hc));
+        when(authHelper.requireDivisionOnTeam(7L, 10L)).thenReturn(div);
+        // authHelper.requireManagerRole does nothing (HEAD_COACH is in allowed set)
 
         service.deleteDivision(10L, 7L, 1L);
 
@@ -110,12 +110,11 @@ class TeamDivisionAssignmentServiceTest {
         User actor = buildUser(1L, "asst@test.com");
         Team team = buildTeam(10L);
         TeamDivision div = TeamDivision.builder().id(7L).team(team).name("Elite").build();
-        TeamStaff asst = TeamStaff.builder().id(11L).user(actor).team(team)
-                .role(TeamStaffRole.ASSISTANT_COACH).status("ACTIVE").build();
 
         when(userService.findById(1L)).thenReturn(actor);
-        when(teamDivisionRepository.findById(7L)).thenReturn(Optional.of(div));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 10L)).thenReturn(Optional.of(asst));
+        when(authHelper.requireDivisionOnTeam(7L, 10L)).thenReturn(div);
+        doThrow(new AccessDeniedException("Only the Head Coach can delete divisions"))
+                .when(authHelper).requireManagerRole(eq(actor), eq(10L), any(Set.class), any(String.class));
 
         assertThrows(AccessDeniedException.class, () -> service.deleteDivision(10L, 7L, 1L));
     }
@@ -123,11 +122,10 @@ class TeamDivisionAssignmentServiceTest {
     @Test
     void deleteDivision_rejectsWrongTeam() {
         User actor = buildUser(1L, "hc@test.com");
-        Team otherTeam = buildTeam(99L);
-        TeamDivision div = TeamDivision.builder().id(7L).team(otherTeam).name("Elite").build();
 
         when(userService.findById(1L)).thenReturn(actor);
-        when(teamDivisionRepository.findById(7L)).thenReturn(Optional.of(div));
+        when(authHelper.requireDivisionOnTeam(7L, 10L))
+                .thenThrow(new IllegalArgumentException("Division does not belong to this team"));
 
         assertThrows(IllegalArgumentException.class, () -> service.deleteDivision(10L, 7L, 1L));
     }
@@ -167,8 +165,9 @@ class TeamDivisionAssignmentServiceTest {
 
         when(userService.findById(1L)).thenReturn(actor);
         when(playerRepository.findById(50L)).thenReturn(Optional.of(player));
-        when(teamDivisionRepository.findById(7L)).thenReturn(Optional.of(div));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 10L)).thenReturn(Optional.of(hc));
+        when(authHelper.requireDivisionOnTeam(7L, 10L)).thenReturn(div);
+        // requireDivisionAssignmentAccess calls authHelper.requireActiveStaff; HEAD_COACH bypasses scope check
+        when(authHelper.requireActiveStaff(1L, 10L)).thenReturn(hc);
         when(playerDivisionAssignmentRepository.findByPlayerId(50L)).thenReturn(List.of(oldAssignment));
 
         service.reassignPlayerDivision(50L, 7L, 1L);

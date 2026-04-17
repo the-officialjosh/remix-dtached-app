@@ -6,6 +6,7 @@ import com.dtached.registration.port.RegistrationEventContext;
 import com.dtached.registration.port.RegistrationEventContextPort;
 import com.dtached.repository.PlayerEventRegistrationRepository;
 import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamDivisionRepository;
 import com.dtached.repository.TeamStaffRepository;
 import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
@@ -40,6 +41,7 @@ class IndividualRegistrationHandlerTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private UserService userService;
     @Mock private TeamStaffRepository teamStaffRepository;
+    @Mock private TeamDivisionRepository teamDivisionRepository;
     @Mock private EmailService emailService;
     @Mock private AuditService auditService;
 
@@ -47,7 +49,7 @@ class IndividualRegistrationHandlerTest {
 
     @BeforeEach
     void setUp() {
-        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
+        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, teamDivisionRepository, userService);
         handler = new IndividualRegistrationHandler(
                 eventContextPort, playerRegRepository,
                 playerRepository, authHelper, emailService, auditService);

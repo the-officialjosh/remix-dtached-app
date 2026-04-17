@@ -7,6 +7,7 @@ import com.dtached.registration.port.RegistrationEventContextPort;
 import com.dtached.repository.EventRegistrationPlayerRepository;
 import com.dtached.repository.EventRegistrationRepository;
 import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamDivisionRepository;
 import com.dtached.repository.TeamRepository;
 import com.dtached.repository.TeamStaffRepository;
 import com.dtached.service.TeamAuthorizationHelper;
@@ -38,12 +39,13 @@ class TeamRegistrationHandlerTest {
     @Mock private UserService userService;
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
+    @Mock private TeamDivisionRepository teamDivisionRepository;
 
     private TeamRegistrationHandler handler;
 
     @BeforeEach
     void setUp() {
-        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
+        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, teamDivisionRepository, userService);
         handler = new TeamRegistrationHandler(
                 eventContextPort,
                 registrationRepository,

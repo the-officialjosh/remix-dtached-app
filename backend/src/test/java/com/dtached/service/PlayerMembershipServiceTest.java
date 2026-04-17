@@ -20,9 +20,11 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -36,9 +38,9 @@ class PlayerMembershipServiceTest {
     @Mock private PlayerCardRepository playerCardRepository;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
     @Mock private TeamDivisionRepository teamDivisionRepository;
-    @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private UserService userService;
     @Mock private TeamService teamService;
+    @Mock private TeamAuthorizationHelper authHelper;
     @Mock private AuditService auditService;
     @Mock private ApplicationEventPublisher events;
 
@@ -130,7 +132,7 @@ class PlayerMembershipServiceTest {
 
         when(userService.findById(1L)).thenReturn(approver);
         when(playerRepository.findById(50L)).thenReturn(Optional.of(player));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 10L)).thenReturn(Optional.of(approverStaff));
+        // authHelper.requireManagerRole does nothing (HEAD_COACH is in allowed set)
         when(playerDivisionAssignmentRepository.findByPlayerId(50L)).thenReturn(List.of());
         when(playerCardRepository.findByPlayerId(50L)).thenReturn(Optional.of(card));
 
@@ -160,12 +162,11 @@ class PlayerMembershipServiceTest {
         User approver = buildUser(1L, "asst@test.com");
         Team team = buildTeam(10L);
         Player player = Player.builder().id(50L).team(team).membershipStatus("PENDING_APPROVAL").build();
-        TeamStaff asst = TeamStaff.builder().id(11L).user(approver).team(team)
-                .role(TeamStaffRole.ASSISTANT_COACH).status("ACTIVE").build();
 
         when(userService.findById(1L)).thenReturn(approver);
         when(playerRepository.findById(50L)).thenReturn(Optional.of(player));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 10L)).thenReturn(Optional.of(asst));
+        doThrow(new AccessDeniedException("Only head coaches or team managers can approve team memberships"))
+                .when(authHelper).requireManagerRole(eq(approver), eq(10L), any(Set.class), any(String.class));
 
         assertThrows(AccessDeniedException.class, () -> service.approvePlayerMembership(50L, 1L));
     }
@@ -183,7 +184,7 @@ class PlayerMembershipServiceTest {
 
         when(userService.findById(1L)).thenReturn(actor);
         when(playerRepository.findById(50L)).thenReturn(Optional.of(player));
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 10L)).thenReturn(Optional.of(hc));
+        // authHelper.requireManagerRole does nothing (HEAD_COACH is in allowed set)
         when(playerDivisionAssignmentRepository.findByPlayerId(50L)).thenReturn(List.of());
 
         service.rejectPlayerMembership(50L, 1L);
