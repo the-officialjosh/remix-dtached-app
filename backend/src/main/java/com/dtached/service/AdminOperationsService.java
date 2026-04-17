@@ -56,8 +56,7 @@ public class AdminOperationsService {
             transferService.approveTransfer(requestId);
         } else {
             var player = request.getPlayer();
-            player.setTeam(request.getTeam());
-            player.setStatus("ON_TEAM");
+            request.getTeam().addPlayer(player);
             playerRepository.save(player);
             request.setStatus("APPROVED");
             teamRequestRepository.save(request);

@@ -52,4 +52,47 @@ public class CoachApplication extends BaseEntity {
 
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
+
+    /**
+     * Approve this coach application.
+     *
+     * <p>Flips status to {@code APPROVED} and records the review timestamp.
+     * Role-upgrade, notifications, and audit logging remain the caller's
+     * responsibility (see {@link com.dtached.service.CoachApplicationService}
+     * for the surrounding transactional workflow) — this method owns only the
+     * entity's own state transition.
+     *
+     * @throws IllegalStateException if the application is already in
+     *                               {@code APPROVED} status (prevents double-
+     *                               approve from resetting {@code reviewedAt}
+     *                               or silently triggering downstream side-
+     *                               effects a second time)
+     */
+    public void approve() {
+        if ("APPROVED".equals(this.status)) {
+            throw new IllegalStateException("Application is already approved");
+        }
+        this.status = "APPROVED";
+        this.reviewedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Reject this coach application with the given admin notes.
+     *
+     * <p>Flips status to {@code REJECTED}, captures the rejection reason as
+     * {@code adminNotes}, and records the review timestamp. A blank/null
+     * reason is accepted — admins are not always obliged to supply one.
+     *
+     * @param reason free-form admin notes explaining the rejection; may be null
+     * @throws IllegalStateException if the application is already in
+     *                               {@code REJECTED} status
+     */
+    public void reject(String reason) {
+        if ("REJECTED".equals(this.status)) {
+            throw new IllegalStateException("Application is already rejected");
+        }
+        this.status = "REJECTED";
+        this.adminNotes = reason;
+        this.reviewedAt = LocalDateTime.now();
+    }
 }

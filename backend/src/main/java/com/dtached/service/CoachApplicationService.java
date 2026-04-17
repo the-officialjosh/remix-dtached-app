@@ -114,8 +114,7 @@ public class CoachApplicationService {
         CoachApplication app = applicationRepo.findById(applicationId)
                 .orElseThrow(() -> new RuntimeException("Application not found"));
 
-        app.setStatus("APPROVED");
-        app.setReviewedAt(LocalDateTime.now());
+        app.approve();
 
         // Resolve the user — either from the FK or by email lookup
         User user = app.getUser();
@@ -212,9 +211,7 @@ public class CoachApplicationService {
             userRepo.save(user);
         }
 
-        app.setStatus("REJECTED");
-        app.setAdminNotes(adminNotes);
-        app.setReviewedAt(LocalDateTime.now());
+        app.reject(adminNotes);
         CoachApplication saved = applicationRepo.save(app);
         auditService.logAction("COACH_APPLICATIONS", saved.getId(), "REJECT", null, null,
                 "Rejected coach application for: " + saved.getFullName() + " (" + saved.getEmail() + ")" + (adminNotes != null ? " — " + adminNotes : ""));

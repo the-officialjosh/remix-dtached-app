@@ -72,8 +72,7 @@ public class TransferService {
         Player player = request.getPlayer();
         Team newTeam = request.getTeam();
 
-        player.setTeam(newTeam);
-        player.setStatus("ON_TEAM");
+        newTeam.addPlayer(player);
         playerRepo.save(player);
 
         request.setStatus("APPROVED");
