@@ -62,10 +62,6 @@ public class TeamOnboardingRequest extends BaseEntity {
     @Column(name = "admin_notes", columnDefinition = "TEXT")
     private String adminNotes;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
-
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 

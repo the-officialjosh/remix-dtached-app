@@ -5,7 +5,6 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "tournament_events")
@@ -61,7 +60,4 @@ public class TournamentEvent extends SoftDeletableEntity {
     @Column(name = "required_fields")
     private String requiredFields;
 
-    @Column(name = "created_at", nullable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 }

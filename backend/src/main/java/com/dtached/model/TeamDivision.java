@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -49,10 +48,6 @@ public class TeamDivision extends BaseEntity {
     @Column(name = "coach_code_use_count", nullable = false)
     @Builder.Default
     private Integer coachCodeUseCount = 0;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 
     /**
      * Generate invite codes based on team tag and division name.

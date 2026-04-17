@@ -66,6 +66,15 @@ public class EventRegistration extends BaseEntity {
 
     private String notes;
 
+    /**
+     * Domain-event timestamp: the instant the team confirmed their registration (distinct
+     * from {@link com.dtached.model.BaseEntity#createdAt}).
+     *
+     * <p>A row may be inserted in a {@code PENDING} draft state — with {@code createdAt}
+     * populated by {@link org.hibernate.annotations.CreationTimestamp} — before the
+     * registration is formally confirmed and {@code registeredAt} is set.  The two
+     * timestamps therefore capture different business moments and must not be merged.
+     */
     @Column(name = "registered_at", nullable = false)
     @Builder.Default
     private LocalDateTime registeredAt = LocalDateTime.now();

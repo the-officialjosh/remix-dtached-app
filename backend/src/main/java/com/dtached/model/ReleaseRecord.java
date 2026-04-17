@@ -39,6 +39,17 @@ public class ReleaseRecord extends BaseEntity {
     @Column(length = 50)
     private String reason;
 
+    /**
+     * Domain-event timestamp: the instant the player was released from the team (distinct from
+     * {@link com.dtached.model.BaseEntity#createdAt}).
+     *
+     * <p>{@code releasedAt} records when the business event occurred — a coach or admin
+     * triggered the release action — and is the authoritative timestamp shown in the audit
+     * trail.  {@code createdAt} (inherited from {@link BaseEntity}) records when this audit
+     * row was written to the database; in practice they coincide, but they must remain
+     * separate so future asynchronous or batch audit-write paths do not silently mislead
+     * reviewers about when a player left a team.
+     */
     @Column(name = "released_at", nullable = false)
     @Builder.Default
     private LocalDateTime releasedAt = LocalDateTime.now();

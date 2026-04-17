@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
+import java.time.LocalDateTime; // retained for completedAt
 
 @Entity
 @Table(name = "payments")
@@ -64,10 +64,6 @@ public class Payment extends SoftDeletableEntity {
      */
     @Column(name = "new_package_id")
     private Long newPackageId;
-
-    @Column(name = "created_at", nullable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;

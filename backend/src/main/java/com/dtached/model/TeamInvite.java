@@ -26,10 +26,6 @@ public class TeamInvite extends BaseEntity {
     @Builder.Default
     private String status = "PENDING";
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    private LocalDateTime createdAt = LocalDateTime.now();
-
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 
