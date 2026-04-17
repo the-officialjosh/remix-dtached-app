@@ -7,12 +7,12 @@ import com.dtached.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -32,6 +32,7 @@ public class CoachMembershipService {
     private final TeamDivisionRepository teamDivisionRepository;
     private final UserService userService;
     private final TeamService teamService;
+    private final TeamAuthorizationHelper authHelper;
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
 
@@ -175,7 +176,7 @@ public class CoachMembershipService {
         coachDivisionScopeRepository.flush();
 
         for (Long divId : divisionIds) {
-            TeamDivision div = requireDivisionOnTeam(divId, staff.getTeam().getId());
+            TeamDivision div = authHelper.requireDivisionOnTeam(divId, staff.getTeam().getId());
             coachDivisionScopeRepository.save(CoachDivisionScope.builder()
                     .teamStaff(staff)
                     .division(div)
@@ -237,43 +238,18 @@ public class CoachMembershipService {
         if (actor.getRole() == UserRole.ADMIN) {
             return;
         }
-        requireActiveStaff(actor, teamId);
+        authHelper.requireActiveStaff(actor.getId(), teamId);
     }
 
     private void requireMembershipManager(User actor, Long teamId) {
-        if (actor.getRole() == UserRole.ADMIN) {
-            return;
-        }
-
-        TeamStaff staff = requireActiveStaff(actor, teamId);
-        if (staff.getRole() != TeamStaffRole.HEAD_COACH && staff.getRole() != TeamStaffRole.TEAM_MANAGER) {
-            throw new AccessDeniedException("Only head coaches or team managers can approve team memberships");
-        }
+        authHelper.requireManagerRole(actor, teamId,
+                Set.of(TeamStaffRole.HEAD_COACH, TeamStaffRole.TEAM_MANAGER),
+                "Only head coaches or team managers can approve team memberships");
     }
 
     private void requireDivisionScopeManager(User actor, Long teamId) {
-        if (actor.getRole() == UserRole.ADMIN) {
-            return;
-        }
-
-        TeamStaff staff = requireActiveStaff(actor, teamId);
-        if (staff.getRole() != TeamStaffRole.HEAD_COACH && staff.getRole() != TeamStaffRole.TEAM_MANAGER) {
-            throw new AccessDeniedException("Only head coaches or team managers can update division assignments");
-        }
-    }
-
-    private TeamStaff requireActiveStaff(User actor, Long teamId) {
-        return teamStaffRepository.findByUserIdAndTeamId(actor.getId(), teamId)
-                .filter(staff -> "ACTIVE".equals(staff.getStatus()))
-                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
-    }
-
-    private TeamDivision requireDivisionOnTeam(Long divisionId, Long teamId) {
-        TeamDivision division = teamDivisionRepository.findById(divisionId)
-                .orElseThrow(() -> new RuntimeException("Division not found: " + divisionId));
-        if (!division.getTeam().getId().equals(teamId)) {
-            throw new IllegalArgumentException("Division does not belong to this team");
-        }
-        return division;
+        authHelper.requireManagerRole(actor, teamId,
+                Set.of(TeamStaffRole.HEAD_COACH, TeamStaffRole.TEAM_MANAGER),
+                "Only head coaches or team managers can update division assignments");
     }
 }

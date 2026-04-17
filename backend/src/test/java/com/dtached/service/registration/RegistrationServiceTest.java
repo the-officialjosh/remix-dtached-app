@@ -43,6 +43,7 @@ class RegistrationServiceTest {
     @Mock private UserService userService;
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
+    @Mock private TeamDivisionRepository teamDivisionRepository;
     @Mock private EmailService emailService;
     @Mock private AuditService auditService;
 
@@ -50,7 +51,7 @@ class RegistrationServiceTest {
 
     @BeforeEach
     void setUp() {
-        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
+        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, teamDivisionRepository, userService);
         TeamRegistrationHandler teamHandler = new TeamRegistrationHandler(
                 eventContextPort, registrationRepository,
                 eventRegPlayerRepository, playerRepository,

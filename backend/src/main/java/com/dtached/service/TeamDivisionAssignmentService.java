@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -27,10 +28,10 @@ public class TeamDivisionAssignmentService {
     private final TeamDivisionRepository teamDivisionRepository;
     private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
     private final CoachDivisionScopeRepository coachDivisionScopeRepository;
-    private final TeamStaffRepository teamStaffRepository;
     private final PlayerRepository playerRepository;
     private final UserService userService;
     private final TeamService teamService;
+    private final TeamAuthorizationHelper authHelper;
     private final AuditService auditService;
 
     // ─── Team Division CRUD ─────────────────────────────────────
@@ -70,15 +71,12 @@ public class TeamDivisionAssignmentService {
     @Transactional
     public void deleteDivision(Long teamId, Long divisionId, Long actorUserId) {
         User actor = userService.findById(actorUserId);
-        TeamDivision division = requireDivisionOnTeam(divisionId, teamId);
+        TeamDivision division = authHelper.requireDivisionOnTeam(divisionId, teamId);
 
         // Only HEAD_COACH can delete divisions
-        TeamStaff staff = teamStaffRepository.findByUserIdAndTeamId(actor.getId(), teamId)
-                .filter(s -> "ACTIVE".equals(s.getStatus()))
-                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
-        if (staff.getRole() != TeamStaffRole.HEAD_COACH) {
-            throw new AccessDeniedException("Only the Head Coach can delete divisions");
-        }
+        authHelper.requireManagerRole(actor, teamId,
+                Set.of(TeamStaffRole.HEAD_COACH),
+                "Only the Head Coach can delete divisions");
 
         // Remove all player assignments for this division
         playerDivisionAssignmentRepository.deleteByDivisionId(divisionId);
@@ -118,7 +116,7 @@ public class TeamDivisionAssignmentService {
             throw new IllegalStateException("Player is not currently assigned to a team");
         }
 
-        TeamDivision div = requireDivisionOnTeam(divisionId, player.getTeam().getId());
+        TeamDivision div = authHelper.requireDivisionOnTeam(divisionId, player.getTeam().getId());
         requireDivisionAssignmentAccess(actor, player.getTeam().getId(), div.getId());
 
         // Deactivate all existing assignments
@@ -138,23 +136,12 @@ public class TeamDivisionAssignmentService {
 
     // ─── Helpers ────────────────────────────────────────────────
 
-    private TeamDivision requireDivisionOnTeam(Long divisionId, Long teamId) {
-        TeamDivision division = teamDivisionRepository.findById(divisionId)
-                .orElseThrow(() -> new RuntimeException("Division not found: " + divisionId));
-        if (!division.getTeam().getId().equals(teamId)) {
-            throw new IllegalArgumentException("Division does not belong to this team");
-        }
-        return division;
-    }
-
     private void requireDivisionAssignmentAccess(User actor, Long teamId, Long divisionId) {
         if (actor.getRole() == UserRole.ADMIN) {
             return;
         }
 
-        TeamStaff staff = teamStaffRepository.findByUserIdAndTeamId(actor.getId(), teamId)
-                .filter(s -> "ACTIVE".equals(s.getStatus()))
-                .orElseThrow(() -> new AccessDeniedException("You are not authorized to manage this team"));
+        TeamStaff staff = authHelper.requireActiveStaff(actor.getId(), teamId);
         if (staff.getRole() == TeamStaffRole.HEAD_COACH || staff.getRole() == TeamStaffRole.TEAM_MANAGER) {
             return;
         }
