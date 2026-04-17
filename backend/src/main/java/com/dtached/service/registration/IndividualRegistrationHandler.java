@@ -209,13 +209,12 @@ class IndividualRegistrationHandler {
             // Record in audit trail so admins can see registrations whose notification
             // emails were silently lost (fixes issue #227 — EMAIL_FAILED observability).
             try {
-                Long userId = reg.getUser() != null ? reg.getUser().getId() : null;
                 auditService.logAction(
                         "PLAYER_EVENT_REGISTRATIONS",
                         reg.getId(),
                         "EMAIL_FAILED",
-                        userId,
-                        Map.of("status", String.valueOf(reg.getStatus()),
+                        null,   // system-triggered failure — player did not initiate the send
+                        Map.<String, Object>of("status", String.valueOf(reg.getStatus()),
                                "error", String.valueOf(e.getMessage())),
                         "Registration status updated to " + reg.getStatus()
                                 + " but notification email could not be delivered: "

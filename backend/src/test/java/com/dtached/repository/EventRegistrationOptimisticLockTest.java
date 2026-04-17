@@ -88,6 +88,10 @@ class EventRegistrationOptimisticLockTest {
         // Force version back to the original 0 to simulate the stale read.
         staleWriter.setVersion(0L);
 
+        // We assert jakarta.persistence.OptimisticLockException (not Spring's
+        // ObjectOptimisticLockingFailureException) because this test drives the raw
+        // EntityManager directly — Spring's exception-translation layer only wraps
+        // JPA exceptions when the call goes through a Spring-managed repository proxy.
         assertThrows(OptimisticLockException.class, () -> {
             rawEm.merge(staleWriter);
             rawEm.flush();

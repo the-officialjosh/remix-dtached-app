@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -326,7 +327,7 @@ class IndividualRegistrationHandlerTest {
                 eq("PLAYER_EVENT_REGISTRATIONS"),
                 eq(500L),
                 eq("EMAIL_FAILED"),
-                eq(77L),   // user id from player() helper
+                isNull(),   // system-triggered failure — player is not the actor (performedBy = null)
                 any(),
                 anyString());
     }
