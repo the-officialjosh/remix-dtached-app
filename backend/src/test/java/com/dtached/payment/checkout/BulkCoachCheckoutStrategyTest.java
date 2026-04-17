@@ -21,10 +21,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -67,8 +70,7 @@ class BulkCoachCheckoutStrategyTest {
 
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
-        when(playerRepository.findById(11L)).thenReturn(Optional.of(p1));
-        when(playerRepository.findById(12L)).thenReturn(Optional.of(p2));
+        when(playerRepository.findAllById(List.of(11L, 12L))).thenReturn(List.of(p1, p2));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
         ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
@@ -88,7 +90,7 @@ class BulkCoachCheckoutStrategyTest {
                 new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
                 true, "CAD");
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
-        when(eventGateway.loadCheckoutContext(200L, 7L)).thenReturn(ctx);
+        when(eventGateway.loadCheckoutContexts(List.of(200L), 7L)).thenReturn(List.of(ctx));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
         ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
@@ -109,7 +111,7 @@ class BulkCoachCheckoutStrategyTest {
                 new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
                 true, "CAD");
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
-        when(eventGateway.loadCheckoutContext(200L, 7L)).thenReturn(paidCtx);
+        when(eventGateway.loadCheckoutContexts(List.of(200L), 7L)).thenReturn(List.of(paidCtx));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
         assertThatThrownBy(() -> strategy.resolve(new CheckoutIntent.BulkCoach(
@@ -124,7 +126,7 @@ class BulkCoachCheckoutStrategyTest {
                 .isVerified(false).team(team).build();
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
-        when(playerRepository.findById(11L)).thenReturn(Optional.of(p));
+        when(playerRepository.findAllById(List.of(11L))).thenReturn(List.of(p));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(false);
 
         assertThatThrownBy(() -> strategy.resolve(new CheckoutIntent.BulkCoach(
@@ -138,7 +140,7 @@ class BulkCoachCheckoutStrategyTest {
                 .isVerified(false).team(null).build();
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
-        when(playerRepository.findById(11L)).thenReturn(Optional.of(p));
+        when(playerRepository.findAllById(List.of(11L))).thenReturn(List.of(p));
 
         assertThatThrownBy(() -> strategy.resolve(new CheckoutIntent.BulkCoach(
                 "coach@test.com", List.of(11L), List.of())))
@@ -153,8 +155,7 @@ class BulkCoachCheckoutStrategyTest {
                 .isVerified(false).team(team).build();
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
-        when(playerRepository.findById(11L)).thenReturn(Optional.of(p1));
-        when(playerRepository.findById(12L)).thenReturn(Optional.of(p2));
+        when(playerRepository.findAllById(List.of(11L, 12L))).thenReturn(List.of(p1, p2));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
         ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
@@ -171,7 +172,7 @@ class BulkCoachCheckoutStrategyTest {
                 RegistrationPaymentStatus.UNPAID,
                 null, true, "CAD");
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
-        when(eventGateway.loadCheckoutContext(200L, 7L)).thenReturn(noPkg);
+        when(eventGateway.loadCheckoutContexts(List.of(200L), 7L)).thenReturn(List.of(noPkg));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
         assertThatThrownBy(() -> strategy.resolve(new CheckoutIntent.BulkCoach(
@@ -190,8 +191,8 @@ class BulkCoachCheckoutStrategyTest {
                 true, "CAD");
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
-        when(playerRepository.findById(11L)).thenReturn(Optional.of(p1));
-        when(eventGateway.loadCheckoutContext(200L, 7L)).thenReturn(ctx);
+        when(playerRepository.findAllById(List.of(11L))).thenReturn(List.of(p1));
+        when(eventGateway.loadCheckoutContexts(List.of(200L), 7L)).thenReturn(List.of(ctx));
         when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
 
         ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
@@ -200,5 +201,65 @@ class BulkCoachCheckoutStrategyTest {
         // 2500 card + 10000 entry
         assertThat(resolved.amountCents()).isEqualTo(12500L);
         assertThat(resolved.drafts()).hasSize(2);
+    }
+
+    /**
+     * Issue #379 — bulk checkout must call the batched port method ONCE per
+     * invocation regardless of how many registrations are being paid for.
+     * Regression guard: if someone reintroduces a per-id loop over
+     * {@code eventGateway.loadCheckoutContext}, this assertion fails.
+     */
+    @Test
+    void resolveBatchesEventEntriesIntoSingleGatewayCall() {
+        java.util.List<Long> regIds = new java.util.ArrayList<>();
+        java.util.List<CheckoutContext> contexts = new java.util.ArrayList<>();
+        for (long i = 200L; i < 210L; i++) {
+            regIds.add(i);
+            contexts.add(new CheckoutContext(
+                    i, 1L, "Lions", 4L, "Spring Cup",
+                    RegistrationPaymentStatus.UNPAID,
+                    new PackageSnapshot(30L, "Team Entry", "TEAM", 10000L),
+                    true, "CAD"));
+        }
+
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
+        when(eventGateway.loadCheckoutContexts(regIds, 7L)).thenReturn(contexts);
+        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+
+        ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
+                "coach@test.com", List.of(), regIds));
+
+        assertThat(resolved.drafts()).hasSize(10);
+        // Exactly one batched gateway call — not ten per-id calls.
+        verify(eventGateway, times(1)).loadCheckoutContexts(any(), anyLong());
+        // And the single-item port is no longer used in bulk.
+        verify(eventGateway, times(0)).loadCheckoutContext(anyLong(), anyLong());
+    }
+
+    /**
+     * Issue #379 — same guard for the player-card branch.
+     */
+    @Test
+    void resolveBatchesPlayerCardsIntoSingleRepositoryCall() {
+        java.util.List<Long> playerIds = new java.util.ArrayList<>();
+        java.util.List<Player> players = new java.util.ArrayList<>();
+        for (long i = 11L; i < 21L; i++) {
+            playerIds.add(i);
+            players.add(Player.builder().id(i).firstName("P" + i).lastName("X")
+                    .isVerified(false).team(team).build());
+        }
+
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
+        when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
+        when(playerRepository.findAllById(playerIds)).thenReturn(players);
+        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+
+        ResolvedCheckout resolved = strategy.resolve(new CheckoutIntent.BulkCoach(
+                "coach@test.com", playerIds, List.of()));
+
+        assertThat(resolved.drafts()).hasSize(10);
+        // Exactly one batched findAllById — not ten findById calls.
+        verify(playerRepository, times(1)).findAllById(playerIds);
+        verify(playerRepository, times(0)).findById(anyLong());
     }
 }

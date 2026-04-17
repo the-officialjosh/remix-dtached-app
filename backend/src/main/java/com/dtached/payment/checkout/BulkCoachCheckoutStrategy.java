@@ -19,6 +19,8 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * {@link CheckoutStrategy} for {@link CheckoutIntent.BulkCoach} — a coach
@@ -92,9 +94,15 @@ public class BulkCoachCheckoutStrategy
         PricingTier tier = pricingResolver.requireTier(PricingTierCode.PLAYER_CARD);
         long running = 0L;
 
+        // Batch load: one DB round trip instead of N (issue #379).
+        Map<Long, Player> playersById = playerRepository.findAllById(playerIds).stream()
+                .collect(Collectors.toMap(Player::getId, Function.identity()));
+
         for (Long playerId : playerIds) {
-            Player player = playerRepository.findById(playerId)
-                    .orElseThrow(() -> new RuntimeException("Player not found: " + playerId));
+            Player player = playersById.get(playerId);
+            if (player == null) {
+                throw new RuntimeException("Player not found: " + playerId);
+            }
 
             if (Boolean.TRUE.equals(player.getIsVerified())) continue;
             if (player.getTeam() == null) {
@@ -149,8 +157,17 @@ public class BulkCoachCheckoutStrategy
         if (eventRegistrationIds.isEmpty()) return 0L;
         long running = 0L;
 
+        // Batch load: one DB round trip instead of N (issue #379).
+        Map<Long, CheckoutContext> ctxById = eventGateway
+                .loadCheckoutContexts(eventRegistrationIds, coach.getId()).stream()
+                .collect(Collectors.toMap(CheckoutContext::registrationId, Function.identity()));
+
         for (Long regId : eventRegistrationIds) {
-            CheckoutContext entryCtx = eventGateway.loadCheckoutContext(regId, coach.getId());
+            CheckoutContext entryCtx = ctxById.get(regId);
+            if (entryCtx == null) {
+                throw new java.util.NoSuchElementException(
+                        "EventRegistration not found: " + regId);
+            }
             if (!eventGateway.isTeamAuthorized(coach.getId(), entryCtx.teamId())) {
                 throw new AccessDeniedException(
                         "You are not authorized to manage team " + entryCtx.teamId());

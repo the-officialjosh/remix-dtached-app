@@ -189,6 +189,52 @@ class EventGatewayAdapterTest {
                 () -> adapter.loadCheckoutContext(40L, 99L));
     }
 
+    // ─── loadCheckoutContexts (batched — issue #379) ───
+
+    @Test
+    void loadCheckoutContexts_returnsHydratedContextsFromBatchRepoCall() {
+        EventRegistration reg2 = EventRegistration.builder()
+                .id(41L)
+                .event(event)
+                .team(team)
+                .selectedPackage(pkg)
+                .paymentStatus("UNPAID")
+                .status("PENDING")
+                .purchasedSlots(0)
+                .paidSlots(0)
+                .build();
+        when(registrationRepo.findAllByIdWithEventTeamPackage(List.of(40L, 41L)))
+                .thenReturn(List.of(reg, reg2));
+
+        List<CheckoutContext> ctxs = adapter.loadCheckoutContexts(List.of(40L, 41L), 99L);
+
+        assertEquals(2, ctxs.size());
+        assertEquals(40L, ctxs.get(0).registrationId());
+        assertEquals(41L, ctxs.get(1).registrationId());
+        assertEquals("Spring Cup", ctxs.get(0).eventName());
+        assertEquals("Lions", ctxs.get(0).teamName());
+        assertEquals(24999L, ctxs.get(0).selectedPackage().priceCents());
+        // One call to the repository's batch method — not N calls to the single-item method.
+        verify(registrationRepo).findAllByIdWithEventTeamPackage(List.of(40L, 41L));
+    }
+
+    @Test
+    void loadCheckoutContexts_emptyListShortCircuits() {
+        List<CheckoutContext> ctxs = adapter.loadCheckoutContexts(List.of(), 99L);
+
+        assertTrue(ctxs.isEmpty());
+        // No repo call for an empty input — avoids a pointless "WHERE id IN ()" query.
+        org.mockito.Mockito.verifyNoInteractions(registrationRepo);
+    }
+
+    @Test
+    void loadCheckoutContexts_nullListShortCircuits() {
+        List<CheckoutContext> ctxs = adapter.loadCheckoutContexts(null, 99L);
+
+        assertTrue(ctxs.isEmpty());
+        org.mockito.Mockito.verifyNoInteractions(registrationRepo);
+    }
+
     // ─── quotePackage ───
 
     @Test

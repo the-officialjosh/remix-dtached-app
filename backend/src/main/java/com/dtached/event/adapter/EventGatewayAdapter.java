@@ -24,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -75,13 +77,28 @@ public class EventGatewayAdapter
                 .orElseThrow(() -> new NoSuchElementException(
                         "EventRegistration not found: " + registrationId));
 
+        return toCheckoutContext(reg);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CheckoutContext> loadCheckoutContexts(List<Long> registrationIds,
+                                                      long actingUserId) {
+        if (registrationIds == null || registrationIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return registrationRepo.findAllByIdWithEventTeamPackage(registrationIds).stream()
+                .map(this::toCheckoutContext)
+                .toList();
+    }
+
+    private CheckoutContext toCheckoutContext(EventRegistration reg) {
         TournamentEvent evt = reg.getEvent();
         boolean open = "PUBLISHED".equals(evt.getStatus())
                 && (evt.getRegistrationDeadline() == null
                 || !LocalDate.now().isAfter(evt.getRegistrationDeadline()));
 
         PackageSnapshot pkg = toSnapshot(reg.getSelectedPackage());
-
         RegistrationPaymentStatus status = parsePaymentStatus(reg.getPaymentStatus());
 
         return new CheckoutContext(
