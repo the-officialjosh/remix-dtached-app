@@ -6,9 +6,7 @@ import com.docusign.esign.client.ApiException;
 import com.docusign.esign.client.auth.OAuth;
 import com.docusign.esign.model.*;
 import com.dtached.model.Player;
-import com.dtached.model.User;
 import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +33,7 @@ import java.util.Map;
 public class DocuSignService {
 
     private final PlayerRepository playerRepository;
-    private final UserRepository userRepository;
+    private final PlayerService playerService;
 
     @Value("${docusign.integration-key:placeholder}")
     private String integrationKey;
@@ -251,13 +249,10 @@ public class DocuSignService {
 
     /**
      * Looks up a Player by the authenticated user's email address.
-     * Resolves User → Player so controllers never touch repositories directly.
+     * Delegates to PlayerService.findByUserEmail to avoid duplicate lookup logic.
      */
     public Player getPlayerByEmail(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        return playerRepository.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("No player profile found"));
+        return playerService.findByUserEmail(email);
     }
 
     private String computeHmac(String payload, String secret) {

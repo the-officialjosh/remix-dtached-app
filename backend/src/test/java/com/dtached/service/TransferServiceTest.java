@@ -8,7 +8,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,7 +21,7 @@ class TransferServiceTest {
     @Mock private TeamRequestRepository requestRepo;
     @Mock private PlayerRepository playerRepo;
     @Mock private TeamRepository teamRepo;
-    @Mock private UserRepository userRepo;
+    @Mock private PlayerService playerService;
     @InjectMocks private TransferService transferService;
 
     private Player buildPlayer(Long id, Team team, String status) {
@@ -168,34 +167,13 @@ class TransferServiceTest {
     // ─── getPlayerByEmail() ───
 
     @Test
-    void getPlayerByEmail_returnsPlayer_whenUserAndPlayerExist() {
-        User user = User.builder().id(1L).email("player@test.com").build();
+    void getPlayerByEmail_delegatesToPlayerService() {
         Player player = buildPlayer(10L, null, "FREE_AGENT");
-        when(userRepo.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepo.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerService.findByUserEmail("player@test.com")).thenReturn(player);
 
         Player result = transferService.getPlayerByEmail("player@test.com");
 
         assertEquals(player, result);
-    }
-
-    @Test
-    void getPlayerByEmail_throwsRuntimeException_whenUserNotFound() {
-        when(userRepo.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
-
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> transferService.getPlayerByEmail("nobody@test.com"));
-        assertTrue(ex.getMessage().contains("User not found"));
-    }
-
-    @Test
-    void getPlayerByEmail_throwsRuntimeException_whenPlayerProfileMissing() {
-        User user = User.builder().id(99L).email("noProfile@test.com").build();
-        when(userRepo.findByEmail("noProfile@test.com")).thenReturn(Optional.of(user));
-        when(playerRepo.findFirstByUserId(99L)).thenReturn(Optional.empty());
-
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> transferService.getPlayerByEmail("noProfile@test.com"));
-        assertTrue(ex.getMessage().contains("No player profile"));
+        verify(playerService).findByUserEmail("player@test.com");
     }
 }

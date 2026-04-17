@@ -247,6 +247,17 @@ public class PlayerService {
     }
 
     /**
+     * Resolves a User email to the corresponding Player entity.
+     * Single shared lookup used by DocuSignService and TransferService.
+     */
+    public Player findByUserEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return playerRepository.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("No player profile found"));
+    }
+
+    /**
      * Release a player from the coach's team.
      * Creates an audit record and resets player state.
      */

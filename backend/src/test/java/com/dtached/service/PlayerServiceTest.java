@@ -127,4 +127,39 @@ class PlayerServiceTest {
         assertThrows(IllegalStateException.class,
                 () -> playerService.toggleFreeAgentVisibility("player@test.com"));
     }
+
+    // ─── findByUserEmail() ───
+
+    @Test
+    void findByUserEmail_returnsPlayer_whenUserAndPlayerExist() {
+        User user = User.builder().id(1L).email("player@test.com").build();
+        Player player = Player.builder().id(10L).firstName("Test").lastName("Player").build();
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+
+        Player result = playerService.findByUserEmail("player@test.com");
+
+        assertEquals(player, result);
+    }
+
+    @Test
+    void findByUserEmail_throwsRuntimeException_whenUserNotFound() {
+        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> playerService.findByUserEmail("nobody@test.com"));
+        assertTrue(ex.getMessage().contains("User not found"));
+    }
+
+    @Test
+    void findByUserEmail_throwsRuntimeException_whenPlayerProfileMissing() {
+        User user = User.builder().id(99L).email("noProfile@test.com").build();
+        when(userRepository.findByEmail("noProfile@test.com")).thenReturn(Optional.of(user));
+        when(playerRepository.findFirstByUserId(99L)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> playerService.findByUserEmail("noProfile@test.com"));
+        assertTrue(ex.getMessage().contains("No player profile found"));
+    }
 }

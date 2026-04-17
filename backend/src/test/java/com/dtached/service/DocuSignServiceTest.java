@@ -1,9 +1,7 @@
 package com.dtached.service;
 
 import com.dtached.model.Player;
-import com.dtached.model.User;
 import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,7 +27,7 @@ import static org.mockito.Mockito.*;
 class DocuSignServiceTest {
 
     @Mock private PlayerRepository playerRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private PlayerService playerService;
     @InjectMocks private DocuSignService docuSignService;
 
     @BeforeEach
@@ -262,35 +260,14 @@ class DocuSignServiceTest {
     // ─── getPlayerByEmail() ───
 
     @Test
-    void getPlayerByEmail_returnsPlayer_whenUserAndPlayerExist() {
-        User user = User.builder().id(1L).email("player@test.com").build();
+    void getPlayerByEmail_delegatesToPlayerService() {
         Player player = Player.builder().id(10L).firstName("Test").lastName("Player").build();
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerService.findByUserEmail("player@test.com")).thenReturn(player);
 
         Player result = docuSignService.getPlayerByEmail("player@test.com");
 
         assertEquals(player, result);
-    }
-
-    @Test
-    void getPlayerByEmail_throwsRuntimeException_whenUserNotFound() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
-
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> docuSignService.getPlayerByEmail("nobody@test.com"));
-        assertTrue(ex.getMessage().contains("User not found"));
-    }
-
-    @Test
-    void getPlayerByEmail_throwsRuntimeException_whenPlayerProfileMissing() {
-        User user = User.builder().id(99L).email("noProfile@test.com").build();
-        when(userRepository.findByEmail("noProfile@test.com")).thenReturn(Optional.of(user));
-        when(playerRepository.findFirstByUserId(99L)).thenReturn(Optional.empty());
-
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> docuSignService.getPlayerByEmail("noProfile@test.com"));
-        assertTrue(ex.getMessage().contains("No player profile found"));
+        verify(playerService).findByUserEmail("player@test.com");
     }
 
     private String computeHmac(String payload, String secret) {

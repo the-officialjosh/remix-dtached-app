@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -16,7 +15,7 @@ public class TransferService {
     private final TeamRequestRepository requestRepo;
     private final PlayerRepository playerRepo;
     private final TeamRepository teamRepo;
-    private final UserRepository userRepo;
+    private final PlayerService playerService;
 
     /**
      * Player on Team A requests transfer to Team B using team tag.
@@ -104,12 +103,9 @@ public class TransferService {
 
     /**
      * Resolves User → Player for the authenticated user's email.
-     * Keeps controllers free from UserRepository and PlayerRepository.
+     * Delegates to PlayerService.findByUserEmail to avoid duplicate lookup logic.
      */
     public Player getPlayerByEmail(String email) {
-        User user = userRepo.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        return playerRepo.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("No player profile"));
+        return playerService.findByUserEmail(email);
     }
 }
