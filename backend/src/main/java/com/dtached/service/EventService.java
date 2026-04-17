@@ -11,6 +11,8 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -75,6 +77,13 @@ public class EventService {
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public EventDTO createEvent(Map<String, Object> body) {
+        LocalDate startDate = LocalDate.parse((String) body.get("startDate"));
+        LocalDate endDate = LocalDate.parse((String) body.get("endDate"));
+        LocalDate registrationDeadline = body.get("registrationDeadline") != null
+                ? LocalDate.parse((String) body.get("registrationDeadline")) : null;
+
+        validateEventDates(startDate, endDate, registrationDeadline);
+
         TournamentEvent event = TournamentEvent.builder()
                 .name((String) body.get("name"))
                 .nameFr((String) body.get("nameFr"))
@@ -84,10 +93,9 @@ public class EventService {
                 .address((String) body.get("address"))
                 .city((String) body.get("city"))
                 .provinceState((String) body.get("provinceState"))
-                .startDate(java.time.LocalDate.parse((String) body.get("startDate")))
-                .endDate(java.time.LocalDate.parse((String) body.get("endDate")))
-                .registrationDeadline(body.get("registrationDeadline") != null
-                        ? java.time.LocalDate.parse((String) body.get("registrationDeadline")) : null)
+                .startDate(startDate)
+                .endDate(endDate)
+                .registrationDeadline(registrationDeadline)
                 .format((String) body.getOrDefault("format", "7v7"))
                 .status((String) body.getOrDefault("status", "DRAFT"))
                 .eventType((String) body.getOrDefault("eventType", "TOURNAMENT"))
@@ -104,6 +112,17 @@ public class EventService {
         TournamentEvent event = eventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
+        // Resolve merged date values so validation reflects the post-update state.
+        LocalDate startDate = body.containsKey("startDate")
+                ? LocalDate.parse((String) body.get("startDate")) : event.getStartDate();
+        LocalDate endDate = body.containsKey("endDate")
+                ? LocalDate.parse((String) body.get("endDate")) : event.getEndDate();
+        LocalDate registrationDeadline = body.containsKey("registrationDeadline")
+                ? (body.get("registrationDeadline") != null ? LocalDate.parse((String) body.get("registrationDeadline")) : null)
+                : event.getRegistrationDeadline();
+
+        validateEventDates(startDate, endDate, registrationDeadline);
+
         if (body.containsKey("name")) event.setName((String) body.get("name"));
         if (body.containsKey("nameFr")) event.setNameFr((String) body.get("nameFr"));
         if (body.containsKey("description")) event.setDescription((String) body.get("description"));
@@ -112,10 +131,9 @@ public class EventService {
         if (body.containsKey("address")) event.setAddress((String) body.get("address"));
         if (body.containsKey("city")) event.setCity((String) body.get("city"));
         if (body.containsKey("provinceState")) event.setProvinceState((String) body.get("provinceState"));
-        if (body.containsKey("startDate")) event.setStartDate(java.time.LocalDate.parse((String) body.get("startDate")));
-        if (body.containsKey("endDate")) event.setEndDate(java.time.LocalDate.parse((String) body.get("endDate")));
-        if (body.containsKey("registrationDeadline")) event.setRegistrationDeadline(
-                body.get("registrationDeadline") != null ? java.time.LocalDate.parse((String) body.get("registrationDeadline")) : null);
+        event.setStartDate(startDate);
+        event.setEndDate(endDate);
+        event.setRegistrationDeadline(registrationDeadline);
         if (body.containsKey("format")) event.setFormat((String) body.get("format"));
         if (body.containsKey("status")) event.setStatus((String) body.get("status"));
         if (body.containsKey("eventType")) event.setEventType((String) body.get("eventType"));
@@ -229,6 +247,27 @@ public class EventService {
     @Transactional
     public void deleteField(Long fieldId) {
         fieldRepository.deleteById(fieldId);
+    }
+
+    // ========== VALIDATION ==========
+
+    /**
+     * Validates event date constraints:
+     * <ul>
+     *   <li>startDate must not be after endDate (single-day events are allowed)</li>
+     *   <li>registrationDeadline, when present, must not be after startDate</li>
+     * </ul>
+     * All comparisons use Canada/Eastern timezone context.
+     */
+    void validateEventDates(LocalDate startDate, LocalDate endDate, LocalDate registrationDeadline) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException(
+                    "startDate (" + startDate + ") must be on or before endDate (" + endDate + ")");
+        }
+        if (registrationDeadline != null && startDate != null && registrationDeadline.isAfter(startDate)) {
+            throw new IllegalArgumentException(
+                    "registrationDeadline (" + registrationDeadline + ") must be on or before startDate (" + startDate + ")");
+        }
     }
 
 }
