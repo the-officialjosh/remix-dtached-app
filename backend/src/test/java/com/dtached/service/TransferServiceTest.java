@@ -8,7 +8,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +21,7 @@ class TransferServiceTest {
     @Mock private TeamRequestRepository requestRepo;
     @Mock private PlayerRepository playerRepo;
     @Mock private TeamRepository teamRepo;
+    @Mock private PlayerService playerService;
     @InjectMocks private TransferService transferService;
 
     private Player buildPlayer(Long id, Team team, String status) {
@@ -162,5 +162,18 @@ class TransferServiceTest {
                 .thenReturn(List.of(TeamRequest.builder().id(1L).build()));
 
         assertEquals(1, transferService.getPendingTransfers().size());
+    }
+
+    // ─── getPlayerByEmail() ───
+
+    @Test
+    void getPlayerByEmail_delegatesToPlayerService() {
+        Player player = buildPlayer(10L, null, "FREE_AGENT");
+        when(playerService.findByUserEmail("player@test.com")).thenReturn(player);
+
+        Player result = transferService.getPlayerByEmail("player@test.com");
+
+        assertEquals(player, result);
+        verify(playerService).findByUserEmail("player@test.com");
     }
 }

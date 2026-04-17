@@ -15,6 +15,7 @@ public class TransferService {
     private final TeamRequestRepository requestRepo;
     private final PlayerRepository playerRepo;
     private final TeamRepository teamRepo;
+    private final PlayerService playerService;
 
     /**
      * Player on Team A requests transfer to Team B using team tag.
@@ -98,5 +99,13 @@ public class TransferService {
     /** Get all pending transfer requests */
     public List<TeamRequest> getPendingTransfers() {
         return requestRepo.findByRequestTypeAndStatus("TRANSFER", "PENDING");
+    }
+
+    /**
+     * Resolves User → Player for the authenticated user's email.
+     * Delegates to PlayerService.findByUserEmail to avoid duplicate lookup logic.
+     */
+    public Player getPlayerByEmail(String email) {
+        return playerService.findByUserEmail(email);
     }
 }

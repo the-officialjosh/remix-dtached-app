@@ -1,12 +1,11 @@
 package com.dtached.controller;
 
-import com.dtached.repository.PlatformSettingRepository;
+import com.dtached.service.PlatformSettingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -19,21 +18,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class SettingsController {
 
-    private final PlatformSettingRepository platformSettingRepository;
+    private final PlatformSettingService platformSettingService;
 
     /** Returns feature.* and nav.* settings as boolean map (no auth needed). */
     @Cacheable("featureFlags")
     @GetMapping("/features")
     public ResponseEntity<Map<String, Boolean>> getFeatureFlags() {
-        var settings = platformSettingRepository.findAll();
-        var map = new LinkedHashMap<String, Boolean>();
-        for (var s : settings) {
-            if (s.getSettingKey().startsWith("feature.")) {
-                map.put(s.getSettingKey().replace("feature.", ""), "true".equals(s.getSettingValue()));
-            } else if (s.getSettingKey().startsWith("nav.")) {
-                map.put(s.getSettingKey(), "true".equals(s.getSettingValue()));
-            }
-        }
-        return ResponseEntity.ok(map);
+        return ResponseEntity.ok(platformSettingService.getFeatureFlags());
     }
 }

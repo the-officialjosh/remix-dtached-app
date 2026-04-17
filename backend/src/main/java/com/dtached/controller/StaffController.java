@@ -1,8 +1,6 @@
 package com.dtached.controller;
 
 import com.dtached.dto.*;
-import com.dtached.mapper.StaffMapper;
-import com.dtached.repository.*;
 import com.dtached.service.StaffService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,12 +19,6 @@ import java.util.Map;
 public class StaffController {
 
     private final StaffService staffService;
-    private final UserRepository userRepository;
-    private final TeamRepository teamRepository;
-    private final PlayerRepository playerRepository;
-    private final GameRepository gameRepository;
-    private final CoachApplicationRepository coachApplicationRepository;
-    private final StaffMapper staffMapper;
 
     // ─── Existing Endpoints ───
 
@@ -53,31 +45,25 @@ public class StaffController {
     /** Overview stats for the staff dashboard. */
     @GetMapping("/dashboard")
     public ResponseEntity<StaffDashboardDTO> getDashboard() {
-        return ResponseEntity.ok(StaffDashboardDTO.builder()
-                .totalUsers(userRepository.count())
-                .totalTeams(teamRepository.count())
-                .totalPlayers(playerRepository.count())
-                .totalGames(gameRepository.count())
-                .unverifiedPlayers(playerRepository.countByIsVerifiedFalse())
-                .build());
+        return ResponseEntity.ok(staffService.getDashboard());
     }
 
     /** Read-only player list. */
     @GetMapping("/players")
     public ResponseEntity<List<StaffPlayerDTO>> getPlayers() {
-        return ResponseEntity.ok(staffMapper.toStaffPlayerDTOList(playerRepository.findAll()));
+        return ResponseEntity.ok(staffService.getPlayers());
     }
 
     /** Read-only team list. */
     @GetMapping("/teams")
     public ResponseEntity<List<StaffTeamDTO>> getTeams() {
-        return ResponseEntity.ok(staffMapper.toStaffTeamDTOList(teamRepository.findAll()));
+        return ResponseEntity.ok(staffService.getTeams());
     }
 
     /** Read-only game list. */
     @GetMapping("/games")
     public ResponseEntity<List<StaffGameDTO>> getGames() {
-        return ResponseEntity.ok(staffMapper.toStaffGameDTOList(gameRepository.findAll()));
+        return ResponseEntity.ok(staffService.getGames());
     }
 
     // ─── Staff Actions (limited write access) ───
@@ -85,22 +71,19 @@ public class StaffController {
     /** Verify a player — staff can confirm player identity. */
     @PutMapping("/players/{id}/verify")
     public ResponseEntity<?> verifyPlayer(@PathVariable Long id) {
-        var player = playerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Player not found"));
-        player.setIsVerified(true);
-        playerRepository.save(player);
+        staffService.verifyPlayer(id);
         return ResponseEntity.ok(Map.of("message", "Player verified"));
     }
 
     /** View pending coach applications (read-only). */
     @GetMapping("/coach-applications")
     public ResponseEntity<List<StaffCoachAppDTO>> getCoachApplications() {
-        return ResponseEntity.ok(staffMapper.toStaffCoachAppDTOList(coachApplicationRepository.findAll()));
+        return ResponseEntity.ok(staffService.getCoachApplications());
     }
 
     /** Recent user registrations (latest 10). */
     @GetMapping("/recent-activity")
     public ResponseEntity<List<StaffRecentUserDTO>> getRecentActivity() {
-        return ResponseEntity.ok(staffMapper.toStaffRecentUserDTOList(userRepository.findTop10ByOrderByCreatedAtDesc()));
+        return ResponseEntity.ok(staffService.getRecentActivity());
     }
 }

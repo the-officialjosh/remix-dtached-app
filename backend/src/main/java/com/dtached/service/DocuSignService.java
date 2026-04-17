@@ -33,6 +33,7 @@ import java.util.Map;
 public class DocuSignService {
 
     private final PlayerRepository playerRepository;
+    private final PlayerService playerService;
 
     @Value("${docusign.integration-key:placeholder}")
     private String integrationKey;
@@ -244,6 +245,14 @@ public class DocuSignService {
             log.error("Failed to process DocuSign webhook: {}", e.getMessage());
             throw new RuntimeException("Failed to process DocuSign webhook", e);
         }
+    }
+
+    /**
+     * Looks up a Player by the authenticated user's email address.
+     * Delegates to PlayerService.findByUserEmail to avoid duplicate lookup logic.
+     */
+    public Player getPlayerByEmail(String email) {
+        return playerService.findByUserEmail(email);
     }
 
     private String computeHmac(String payload, String secret) {

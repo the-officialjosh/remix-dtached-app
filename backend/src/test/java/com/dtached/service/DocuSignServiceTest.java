@@ -1,7 +1,6 @@
 package com.dtached.service;
 
 import com.dtached.model.Player;
-import com.dtached.model.User;
 import com.dtached.repository.PlayerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +27,7 @@ import static org.mockito.Mockito.*;
 class DocuSignServiceTest {
 
     @Mock private PlayerRepository playerRepository;
+    @Mock private PlayerService playerService;
     @InjectMocks private DocuSignService docuSignService;
 
     @BeforeEach
@@ -255,6 +255,19 @@ class DocuSignServiceTest {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> docuSignService.createEnvelopeAndGetSigningUrl(player, "http://localhost/callback"));
         assertTrue(ex.getMessage().contains("no linked user"));
+    }
+
+    // ─── getPlayerByEmail() ───
+
+    @Test
+    void getPlayerByEmail_delegatesToPlayerService() {
+        Player player = Player.builder().id(10L).firstName("Test").lastName("Player").build();
+        when(playerService.findByUserEmail("player@test.com")).thenReturn(player);
+
+        Player result = docuSignService.getPlayerByEmail("player@test.com");
+
+        assertEquals(player, result);
+        verify(playerService).findByUserEmail("player@test.com");
     }
 
     private String computeHmac(String payload, String secret) {
