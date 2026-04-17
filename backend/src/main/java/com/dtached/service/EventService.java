@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -257,7 +256,6 @@ public class EventService {
      *   <li>startDate must not be after endDate (single-day events are allowed)</li>
      *   <li>registrationDeadline, when present, must not be after startDate</li>
      * </ul>
-     * All comparisons use Canada/Eastern timezone context.
      */
     void validateEventDates(LocalDate startDate, LocalDate endDate, LocalDate registrationDeadline) {
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
