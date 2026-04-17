@@ -53,4 +53,31 @@ public class TeamInvite extends BaseEntity {
     @Column(name = "use_count", nullable = false)
     @Builder.Default
     private Integer useCount = 0;
+
+    /**
+     * Revoke this invite, preventing any future redemption.
+     *
+     * <p>Flips {@code status} to {@code REVOKED}. Centralizing the transition here
+     * ensures all revocation paths (coach revoke via
+     * {@link com.dtached.service.DirectInviteService#revokeInvite} and the
+     * expiry check in {@link com.dtached.service.InviteService#validateTeamInvite})
+     * apply a consistent guard instead of raw setter calls that could silently
+     * overwrite a terminal state like {@code EXHAUSTED} or {@code ACCEPTED}.
+     *
+     * @throws IllegalStateException if the invite is already in a terminal status
+     *                               ({@code REVOKED}, {@code ACCEPTED},
+     *                               {@code DECLINED}, or {@code EXHAUSTED}) —
+     *                               revoking a terminal invite is a no-op that
+     *                               likely indicates a logic error in the caller
+     */
+    public void revoke() {
+        if ("REVOKED".equals(this.status)
+                || "ACCEPTED".equals(this.status)
+                || "DECLINED".equals(this.status)
+                || "EXHAUSTED".equals(this.status)) {
+            throw new IllegalStateException(
+                    "Cannot revoke invite with status " + this.status);
+        }
+        this.status = "REVOKED";
+    }
 }

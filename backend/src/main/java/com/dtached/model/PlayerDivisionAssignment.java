@@ -35,4 +35,31 @@ public class PlayerDivisionAssignment extends BaseEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    /**
+     * Activate this division assignment following membership approval.
+     *
+     * <p>Transitions {@code status} from {@link DivisionAssignmentStatus#PENDING} to
+     * {@link DivisionAssignmentStatus#ACTIVE} and records the approving user.
+     * Centralizing both mutations here ensures the approver reference is never
+     * accidentally omitted — prior to this, the two setters were called in sequence
+     * inside {@link com.dtached.service.PlayerMembershipService#approvePlayerMembership}
+     * and could diverge independently.
+     *
+     * @param approvedBy the user performing the approval; must not be {@code null}
+     * @throws IllegalStateException    if the assignment is not currently in
+     *                                   {@link DivisionAssignmentStatus#PENDING} status
+     * @throws IllegalArgumentException if {@code approvedBy} is {@code null}
+     */
+    public void activate(User approvedBy) {
+        if (approvedBy == null) {
+            throw new IllegalArgumentException("approvedBy must not be null");
+        }
+        if (this.status != DivisionAssignmentStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Cannot activate assignment with status " + this.status + "; expected PENDING");
+        }
+        this.status = DivisionAssignmentStatus.ACTIVE;
+        this.approvedBy = approvedBy;
+    }
 }

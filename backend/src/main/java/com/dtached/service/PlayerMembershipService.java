@@ -146,8 +146,7 @@ public class PlayerMembershipService {
         var divAssignments = playerDivisionAssignmentRepository.findByPlayerId(playerId);
         divAssignments.forEach(da -> {
             if (da.getStatus() == DivisionAssignmentStatus.PENDING) {
-                da.setStatus(DivisionAssignmentStatus.ACTIVE);
-                da.setApprovedBy(approver);
+                da.activate(approver);
             }
         });
         playerDivisionAssignmentRepository.saveAll(divAssignments);
@@ -155,7 +154,7 @@ public class PlayerMembershipService {
         // Update card status and publish RFC B1 event so listeners can fire
         // the "Your player card is active" notification (issue #350).
         playerCardRepository.findByPlayerId(playerId).ifPresent(card -> {
-            card.setStatus("ACTIVE");
+            card.activate();
             playerCardRepository.save(card);
             Long cardUserId = player.getUser() != null ? player.getUser().getId() : null;
             events.publishEvent(PlayerCardIssued.of(
@@ -216,7 +215,7 @@ public class PlayerMembershipService {
         // so listeners can fire the "Player card purchase confirmed"
         // notification (issue #350).
         playerCardRepository.findByPlayerId(playerId).ifPresent(card -> {
-            card.setPaymentStatus("PAID");
+            card.confirmPayment();
             playerCardRepository.save(card);
             Long cardUserId = player.getUser() != null ? player.getUser().getId() : null;
             events.publishEvent(PlayerCardIssued.of(
