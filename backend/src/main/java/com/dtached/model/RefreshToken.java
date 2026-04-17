@@ -2,6 +2,7 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -10,13 +11,8 @@ import java.util.UUID;
 @Table(name = "refresh_tokens")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-@Builder
-@EqualsAndHashCode(of = "id")
-public class RefreshToken {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@SuperBuilder
+public class RefreshToken extends BaseEntity {
 
     @Column(nullable = false, unique = true)
     private String token;

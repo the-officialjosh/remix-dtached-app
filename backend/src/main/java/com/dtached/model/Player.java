@@ -2,24 +2,18 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "players")
-@SQLRestriction("deleted_at IS NULL")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-@Builder
-@EqualsAndHashCode(of = "id")
-public class Player {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@SuperBuilder
+public class Player extends SoftDeletableEntity {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
@@ -129,9 +123,6 @@ public class Player {
     public String getFullName() {
         return firstName + " " + lastName;
     }
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
 
     // --- Bidirectional relationship helpers (issue #243) -------------------
     // Lombok's @Setter generates a setter that only updates the owning FK on

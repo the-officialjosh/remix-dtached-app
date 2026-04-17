@@ -2,20 +2,14 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.SQLRestriction;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "payments")
-@SQLRestriction("deleted_at IS NULL")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-@EqualsAndHashCode(of = "id")
-public class Payment {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @SuperBuilder
+public class Payment extends SoftDeletableEntity {
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
@@ -70,7 +64,4 @@ public class Payment {
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
 }
