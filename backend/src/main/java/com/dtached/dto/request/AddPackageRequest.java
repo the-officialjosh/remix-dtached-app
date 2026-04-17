@@ -2,6 +2,7 @@ package com.dtached.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -38,7 +39,7 @@ public class AddPackageRequest {
     private String includes;
 
     /** PLAYER or TEAM. Defaults to PLAYER when null. */
-    @Size(max = 50)
+    @Pattern(regexp = "PLAYER|TEAM", message = "scope must be PLAYER or TEAM")
     private String scope;
 
     private Boolean isDefault;

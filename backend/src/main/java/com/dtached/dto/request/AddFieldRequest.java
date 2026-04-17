@@ -1,6 +1,7 @@
 package com.dtached.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -25,6 +26,6 @@ public class AddFieldRequest {
     private Integer capacity;
 
     /** Defaults to GRASS when null. */
-    @Size(max = 50)
+    @Pattern(regexp = "GRASS|TURF|INDOOR|SYNTHETIC", message = "surfaceType must be GRASS, TURF, INDOOR, or SYNTHETIC")
     private String surfaceType;
 }

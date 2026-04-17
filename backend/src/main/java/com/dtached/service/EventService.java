@@ -122,23 +122,23 @@ public class EventService {
 
         validateEventDates(startDate, endDate, registrationDeadline);
 
-        if (request.getName() != null) event.setName(request.getName());
-        if (request.getNameFr() != null) event.setNameFr(request.getNameFr());
-        if (request.getDescription() != null) event.setDescription(request.getDescription());
-        if (request.getDescriptionFr() != null) event.setDescriptionFr(request.getDescriptionFr());
-        if (request.getLocation() != null) event.setLocation(request.getLocation());
-        if (request.getAddress() != null) event.setAddress(request.getAddress());
-        if (request.getCity() != null) event.setCity(request.getCity());
-        if (request.getProvinceState() != null) event.setProvinceState(request.getProvinceState());
+        if (request.getName() != null && !request.getName().isBlank()) event.setName(request.getName());
+        if (request.getNameFr() != null && !request.getNameFr().isBlank()) event.setNameFr(request.getNameFr());
+        if (request.getDescription() != null && !request.getDescription().isBlank()) event.setDescription(request.getDescription());
+        if (request.getDescriptionFr() != null && !request.getDescriptionFr().isBlank()) event.setDescriptionFr(request.getDescriptionFr());
+        if (request.getLocation() != null && !request.getLocation().isBlank()) event.setLocation(request.getLocation());
+        if (request.getAddress() != null && !request.getAddress().isBlank()) event.setAddress(request.getAddress());
+        if (request.getCity() != null && !request.getCity().isBlank()) event.setCity(request.getCity());
+        if (request.getProvinceState() != null && !request.getProvinceState().isBlank()) event.setProvinceState(request.getProvinceState());
         event.setStartDate(startDate);
         event.setEndDate(endDate);
         event.setRegistrationDeadline(registrationDeadline);
-        if (request.getFormat() != null) event.setFormat(request.getFormat());
-        if (request.getStatus() != null) event.setStatus(request.getStatus());
-        if (request.getEventType() != null) event.setEventType(request.getEventType());
+        if (request.getFormat() != null && !request.getFormat().isBlank()) event.setFormat(request.getFormat());
+        if (request.getStatus() != null && !request.getStatus().isBlank()) event.setStatus(request.getStatus());
+        if (request.getEventType() != null && !request.getEventType().isBlank()) event.setEventType(request.getEventType());
         if (request.getMaxTeams() != null) event.setMaxTeams(request.getMaxTeams());
-        if (request.getBannerUrl() != null) event.setBannerUrl(request.getBannerUrl());
-        if (request.getRequiredFields() != null) event.setRequiredFields(request.getRequiredFields());
+        if (request.getBannerUrl() != null && !request.getBannerUrl().isBlank()) event.setBannerUrl(request.getBannerUrl());
+        if (request.getRequiredFields() != null && !request.getRequiredFields().isBlank()) event.setRequiredFields(request.getRequiredFields());
 
         return eventMapper.toEventDTO(eventRepository.save(event));
     }

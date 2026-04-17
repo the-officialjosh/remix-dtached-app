@@ -2,6 +2,7 @@ package com.dtached.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -48,12 +49,13 @@ public class CreateEventRequest {
     private LocalDate registrationDeadline;
 
     @Size(max = 50)
+    @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9v ]*", message = "format must contain only letters, digits, and spaces")
     private String format;
 
-    @Size(max = 50)
+    @Pattern(regexp = "DRAFT|PUBLISHED|CANCELLED|ARCHIVED", message = "status must be DRAFT, PUBLISHED, CANCELLED, or ARCHIVED")
     private String status;
 
-    @Size(max = 50)
+    @Pattern(regexp = "TOURNAMENT|CAMP|LEAGUE", message = "eventType must be TOURNAMENT, CAMP, or LEAGUE")
     private String eventType;
 
     @Positive(message = "Max teams must be a positive number")
