@@ -1,6 +1,7 @@
 package com.dtached.controller;
 
-import com.dtached.model.AuditLog;
+import com.dtached.dto.AuditLogDTO;
+import com.dtached.mapper.AuditLogMapper;
 import com.dtached.service.AuditService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,23 +20,24 @@ import java.util.Map;
 public class AuditController {
 
     private final AuditService auditService;
+    private final AuditLogMapper auditLogMapper;
 
     @GetMapping("/audit-log")
-    public ResponseEntity<Page<AuditLog>> getAuditLog(
+    public ResponseEntity<Page<AuditLogDTO>> getAuditLog(
             @RequestParam(required = false) String entityType,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return ResponseEntity.ok(auditService.getAuditLog(entityType, page, size));
+        return ResponseEntity.ok(auditService.getAuditLog(entityType, page, size).map(auditLogMapper::toDTO));
     }
 
     @GetMapping("/trash")
-    public ResponseEntity<Page<AuditLog>> getTrash(
+    public ResponseEntity<Page<AuditLogDTO>> getTrash(
             @RequestParam(required = false) String entityType,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return ResponseEntity.ok(auditService.getTrash(entityType, page, size));
+        return ResponseEntity.ok(auditService.getTrash(entityType, page, size).map(auditLogMapper::toDTO));
     }
 
     @PostMapping("/restore/{entityType}/{entityId}")
@@ -53,10 +55,10 @@ public class AuditController {
     }
 
     @GetMapping("/audit-log/{entityType}/{entityId}")
-    public ResponseEntity<List<AuditLog>> getEntityHistory(
+    public ResponseEntity<List<AuditLogDTO>> getEntityHistory(
             @PathVariable String entityType,
             @PathVariable Long entityId
     ) {
-        return ResponseEntity.ok(auditService.getEntityHistory(entityType, entityId));
+        return ResponseEntity.ok(auditLogMapper.toDTOList(auditService.getEntityHistory(entityType, entityId)));
     }
 }
