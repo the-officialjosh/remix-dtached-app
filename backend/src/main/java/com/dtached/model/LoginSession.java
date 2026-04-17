@@ -2,6 +2,7 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
@@ -9,13 +10,8 @@ import java.time.LocalDateTime;
 @Table(name = "login_sessions")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-@Builder
-@EqualsAndHashCode(of = "id")
-public class LoginSession {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@SuperBuilder
+public class LoginSession extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

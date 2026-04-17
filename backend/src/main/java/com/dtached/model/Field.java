@@ -2,6 +2,7 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 
@@ -9,13 +10,8 @@ import java.math.BigDecimal;
 @Table(name = "fields")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-@Builder
-@EqualsAndHashCode(of = "id")
-public class Field {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@SuperBuilder
+public class Field extends BaseEntity {
 
     @Column(nullable = false)
     private String name;

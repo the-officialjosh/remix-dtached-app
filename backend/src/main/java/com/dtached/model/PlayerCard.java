@@ -2,6 +2,7 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
@@ -9,13 +10,8 @@ import java.time.LocalDateTime;
 @Table(name = "player_cards")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-@Builder
-@EqualsAndHashCode(of = "id")
-public class PlayerCard {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@SuperBuilder
+public class PlayerCard extends BaseEntity {
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "player_id", nullable = false, unique = true)

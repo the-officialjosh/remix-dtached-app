@@ -5,22 +5,16 @@ import com.dtached.model.enums.UserRole;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.SQLRestriction;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
-@SQLRestriction("deleted_at IS NULL")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-@Builder
-@EqualsAndHashCode(of = "id")
-public class User {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@SuperBuilder
+public class User extends SoftDeletableEntity {
 
     @Column(nullable = false, unique = true)
     private String email;
@@ -112,9 +106,6 @@ public class User {
     @Column(name = "two_factor_enabled", nullable = false)
     @Builder.Default
     private Boolean twoFactorEnabled = false;
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
 
     @Column(name = "failed_login_attempts", nullable = false)
     @Builder.Default

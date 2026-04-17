@@ -2,25 +2,18 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.SQLRestriction;
+import lombok.experimental.SuperBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.time.LocalDateTime;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Entity
 @Table(name = "teams")
-@SQLRestriction("deleted_at IS NULL")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-@Builder
-@EqualsAndHashCode(of = "id")
-public class Team {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@SuperBuilder
+public class Team extends SoftDeletableEntity {
 
     @Column(nullable = false)
     private String name;
@@ -71,9 +64,6 @@ public class Team {
     @OneToMany(mappedBy = "team", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @Builder.Default
     private List<TeamStaff> staff = new ArrayList<>();
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
 
     // --- Bidirectional relationship helpers (issue #243) -------------------
     // Symmetric counterparts to Player.assignToTeam / removeFromTeam. Keep the

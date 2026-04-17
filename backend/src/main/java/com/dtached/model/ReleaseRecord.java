@@ -2,6 +2,7 @@ package com.dtached.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import java.time.LocalDateTime;
 
 /**
@@ -14,13 +15,8 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "release_records")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-@EqualsAndHashCode(of = "id")
-public class ReleaseRecord {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @SuperBuilder
+public class ReleaseRecord extends BaseEntity {
 
     @Column(name = "player_id", nullable = false)
     private Long playerId;
