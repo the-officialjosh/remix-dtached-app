@@ -1,10 +1,10 @@
 package com.dtached.controller;
 
 import com.dtached.dto.TeamDTO;
-import com.dtached.model.Team;
 import com.dtached.provisioning.ProvisionedTeam;
 import com.dtached.provisioning.TeamProvisioningCommand;
 import com.dtached.provisioning.TeamProvisioningFacade;
+import com.dtached.service.AdminOnboardingService;
 import com.dtached.service.AdminTeamService;
 import com.dtached.service.AdminUserService;
 import com.dtached.service.PaymentQueryService;
@@ -39,6 +39,7 @@ class AdminTeamControllerTest {
     @Mock private AdminUserService adminUserService;
     @Mock private TeamService teamService;
     @Mock private TeamOnboardingService teamOnboardingService;
+    @Mock private AdminOnboardingService adminOnboardingService;
     @Mock private TeamProvisioningFacade teamProvisioningFacade;
     @Mock private PaymentQueryService paymentQueryService;
     @InjectMocks private AdminTeamController controller;
@@ -177,41 +178,28 @@ class AdminTeamControllerTest {
     }
 
     @Test
-    void approveOnboardingRequest_shouldRouteThroughFacade() throws Exception {
-        var request = com.dtached.model.TeamOnboardingRequest.builder()
-                .id(7L).teamName("Tigers").coachEmail("t@x.com")
-                .city("Laval").provinceState("QC").status("APPLIED").build();
-        when(teamOnboardingService.getAllRequests()).thenReturn(List.of(request));
-
+    void approveOnboardingRequest_shouldRouteThroughAdminOnboardingService() throws Exception {
+        // Controller is now thin — atomic approve+mark lives in AdminOnboardingService
+        // (see #371). Transactional semantics are exercised by
+        // AdminOnboardingServiceIntegrationTest.
         ProvisionedTeam result = new ProvisionedTeam(
                 42L, "Tigers", "DTX-TIG",
                 55L, 66L, "TIG-P-0001",
                 "t@x.com", "pw", true);
-        when(teamProvisioningFacade.provision(any(TeamProvisioningCommand.class))).thenReturn(result);
-        when(teamService.findTeamById(42L)).thenReturn(Team.builder().id(42L).build());
+        when(adminOnboardingService.approveAndMark(eq(7L), any())).thenReturn(result);
 
         mockMvc.perform(put("/api/admin/onboarding-requests/7/approve"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.teamId").value(42));
+                .andExpect(jsonPath("$.teamId").value(42))
+                .andExpect(jsonPath("$.teamTag").value("DTX-TIG"));
 
-        ArgumentCaptor<TeamProvisioningCommand> captor =
-                ArgumentCaptor.forClass(TeamProvisioningCommand.class);
-        verify(teamProvisioningFacade).provision(captor.capture());
-        TeamProvisioningCommand cmd = captor.getValue();
-        assertThat(cmd.team().name()).isEqualTo("Tigers");
-        assertThat(cmd.team().provinceState()).isEqualTo("QC");
-        assertThat(cmd.context().source()).isEqualTo(
-                com.dtached.provisioning.ProvisioningContext.Source.ONBOARDING_REQUEST_APPROVAL);
-        assertThat(cmd.context().idempotencyKey()).isEqualTo("onboarding-req-7");
-
-        verify(teamOnboardingService).markRequestApproved(eq(7L), any(Team.class));
+        verify(adminOnboardingService).approveAndMark(eq(7L), any());
     }
 
     @Test
-    void approveOnboardingRequest_shouldRejectNonPending() throws Exception {
-        var request = com.dtached.model.TeamOnboardingRequest.builder()
-                .id(7L).teamName("Tigers").coachEmail("t@x.com").status("REJECTED").build();
-        when(teamOnboardingService.getAllRequests()).thenReturn(List.of(request));
+    void approveOnboardingRequest_shouldReturn400WhenServiceRejectsNonPending() throws Exception {
+        when(adminOnboardingService.approveAndMark(eq(7L), any()))
+                .thenThrow(new IllegalStateException("Request is not pending"));
 
         mockMvc.perform(put("/api/admin/onboarding-requests/7/approve"))
                 .andExpect(status().isBadRequest())
