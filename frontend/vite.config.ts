@@ -21,5 +21,10 @@ export default defineConfig(({mode}) => {
         },
       },
     },
+    esbuild: {
+      // Strip console.log and console.debug in production builds.
+      // console.warn and console.error are intentionally preserved for monitoring.
+      pure: mode === 'production' ? ['console.log', 'console.debug'] : [],
+    },
   };
 });
