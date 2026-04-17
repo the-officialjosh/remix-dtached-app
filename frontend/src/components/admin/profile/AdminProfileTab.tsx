@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { User, Save, AlertCircle, AlertTriangle, CheckCircle, Eye, EyeOff, HelpCircle, LinkIcon, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
-import { api } from '../../lib/apiService';
-import { useAuth } from '../../lib/AuthContext';
-import { useLanguage } from '../../lib/LanguageContext';
-import SecuritySettings from '../shared/SecuritySettings';
-import { useOnboarding } from '../../lib/onboarding/useOnboarding';
-import { useToast } from '../../hooks/useToast';
+import { api } from '../../../lib/apiService';
+import { useAuth } from '../../../lib/AuthContext';
+import { useLanguage } from '../../../lib/LanguageContext';
+import SecuritySettings from '../../shared/SecuritySettings';
+import { useOnboarding } from '../../../lib/onboarding/useOnboarding';
+import { useToast } from '../../../hooks/useToast';
 
 /* ─── Reusable sub-components ─── */
 

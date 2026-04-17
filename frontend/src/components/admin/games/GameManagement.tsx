@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Plus, Save, Edit2, Zap, Video, Camera, Link, Upload, Gamepad2 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { cn } from '../../lib/utils';
-import type { Player, TeamStandings, Game } from '../../types';
-import { api } from '../../lib/apiService';
-import { useLanguage } from '../../lib/LanguageContext';
-import { useToast } from '../../hooks/useToast';
+import { cn } from '../../../lib/utils';
+import type { Player, TeamStandings, Game } from '../../../types';
+import { api } from '../../../lib/apiService';
+import { useLanguage } from '../../../lib/LanguageContext';
+import { useToast } from '../../../hooks/useToast';
 
 type Section = 'matchups' | 'stats' | 'livestream';
 

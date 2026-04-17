@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Plus, Edit2, CheckCircle, XCircle, Clock, Trophy, Shield, ClipboardCheck, Check, X, Copy, MapPin, Mail, Trash2, Users, User, ChevronDown, Download, ClipboardList, Heart, ArrowRightLeft, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { formatStaffRole, cn } from '../../lib/utils';
-import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../types';
-import { api } from '../../lib/apiService';
-import { useLanguage } from '../../lib/LanguageContext';
-import { useToast } from '../../hooks/useToast';
-import RequestApprovals from './RequestApprovals';
-import MatchApprovals from './MatchApprovals';
-import RosterMovementLog from './RosterMovementLog';
-import CoachApplicationsSection from './team-management/CoachApplicationsSection';
-import TeamRequestsSection from './team-management/TeamRequestsSection';
+import { formatStaffRole, cn } from '../../../lib/utils';
+import type { TeamStandings, Team, OnboardRequest, CoachApplication, TeamStaffMember, ProvisionResult } from '../../../types';
+import { api } from '../../../lib/apiService';
+import { useLanguage } from '../../../lib/LanguageContext';
+import { useToast } from '../../../hooks/useToast';
+import RequestApprovals from '../approvals/RequestApprovals';
+import MatchApprovals from '../approvals/MatchApprovals';
+import RosterMovementLog from '../audit/RosterMovementLog';
+import CoachApplicationsSection from './CoachApplicationsSection';
+import TeamRequestsSection from './TeamRequestsSection';
 
 type Section = 'teams' | 'requests' | 'applications' | 'approvals' | 'matches' | 'movements';
 

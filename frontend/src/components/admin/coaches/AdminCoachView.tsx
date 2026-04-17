@@ -5,9 +5,9 @@ import {
   MapPin, Trophy, AlertTriangle, ChevronRight, Hash, Clock, Search, Heart, Camera,
   UserCog, ChevronDown, ArrowRightLeft, type LucideIcon
 } from 'lucide-react';
-import { api } from '../../lib/apiService';
-import { formatStaffRole } from '../../lib/utils';
-import { useLanguage } from '../../lib/LanguageContext';
+import { api } from '../../../lib/apiService';
+import { formatStaffRole } from '../../../lib/utils';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
 
@@ -23,8 +23,8 @@ const TAB_KEYS: { key: Tab; icon: LucideIcon; labelKey: string }[] = [
   { key: 'settings', icon: Settings, labelKey: 'admin.coach_view.settings' },
 ];
 
-import type { Player, TeamStaffMember, TeamJoinRequest, RegistrationView, TournamentEvent, FreeAgent, Team } from '../../types';
-import { useAuth } from '../../lib/AuthContext';
+import type { Player, TeamStaffMember, TeamJoinRequest, RegistrationView, TournamentEvent, FreeAgent, Team } from '../../../types';
+import { useAuth } from '../../../lib/AuthContext';
 
 interface MyTeamEntry {
   id: number;
@@ -36,13 +36,13 @@ interface MyTeamEntry {
 }
 
 // Extracted tab components
-import { InfoRow, ProfileField } from './coach-view/CoachViewComponents';
-import FreeAgentSearch from './coach-view/FreeAgentSearch';
-import { CoachOverviewTab } from './coach-view/CoachOverviewTab';
-import { CoachStaffTab } from './coach-view/CoachStaffTab';
-import { CoachJoinRequestsTab } from './coach-view/CoachJoinRequestsTab';
-import { TabBar } from '../shared/TabBar';
-import type { TabItem } from '../shared/TabBar';
+import { InfoRow, ProfileField } from './CoachViewComponents';
+import FreeAgentSearch from './FreeAgentSearch';
+import { CoachOverviewTab } from './CoachOverviewTab';
+import { CoachStaffTab } from './CoachStaffTab';
+import { CoachJoinRequestsTab } from './CoachJoinRequestsTab';
+import { TabBar } from '../../shared/TabBar';
+import type { TabItem } from '../../shared/TabBar';
 
 export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => void, players?: Player[] }) {
   const { t } = useLanguage();

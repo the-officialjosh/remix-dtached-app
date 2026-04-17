@@ -1,27 +1,27 @@
-import type { Team, Notification } from '../../types';
+import type { Team, Notification } from '../../../types';
 import React, { useState, useEffect, useCallback } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, User, type LucideIcon } from 'lucide-react';
-import { api } from '../../lib/apiService';
-import { useAuth } from '../../lib/AuthContext';
-import { formatRole } from '../../lib/utils';
-import { useLanguage } from '../../lib/LanguageContext';
-import { useOnboarding } from '../../lib/onboarding/useOnboarding';
-import MobileTabBar from '../shared/MobileTabBar';
-import NotificationBell from '../layout/NotificationBell';
+import { api } from '../../../lib/apiService';
+import { useAuth } from '../../../lib/AuthContext';
+import { formatRole } from '../../../lib/utils';
+import { useLanguage } from '../../../lib/LanguageContext';
+import { useOnboarding } from '../../../lib/onboarding/useOnboarding';
+import MobileTabBar from '../../shared/MobileTabBar';
+import NotificationBell from '../../layout/NotificationBell';
 
 // Import split tabs
-import OverviewTab from './tabs/OverviewTab';
-import ManagerOverviewTab from './tabs/ManagerOverviewTab';
-import TeamTab from './tabs/TeamTab';
-import RosterTab from './tabs/RosterTab';
-import RequestsTab from './tabs/RequestsTab';
-import FreeAgentsTab from './tabs/FreeAgentsTab';
-import EventsTab from './tabs/EventsTab';
-import PaymentsTab from './tabs/PaymentsTab';
-import CoachProfileTab from './tabs/CoachProfileTab';
-import SettingsTab from './tabs/SettingsTab';
-import MembershipApprovals from './MembershipApprovals';
-import DivisionManager from './DivisionManager';
+import OverviewTab from '../tabs/OverviewTab';
+import ManagerOverviewTab from '../tabs/ManagerOverviewTab';
+import TeamTab from '../tabs/TeamTab';
+import RosterTab from '../tabs/RosterTab';
+import RequestsTab from '../tabs/RequestsTab';
+import FreeAgentsTab from '../tabs/FreeAgentsTab';
+import EventsTab from '../tabs/EventsTab';
+import PaymentsTab from '../tabs/PaymentsTab';
+import CoachProfileTab from '../tabs/CoachProfileTab';
+import SettingsTab from '../tabs/SettingsTab';
+import MembershipApprovals from '../approvals/MembershipApprovals';
+import DivisionManager from '../divisions/DivisionManager';
 
 export type CoachTab = 'overview' | 'team' | 'roster' | 'requests' | 'freeagents' | 'events' | 'payments' | 'profile' | 'settings' | 'memberships' | 'divisions';
 

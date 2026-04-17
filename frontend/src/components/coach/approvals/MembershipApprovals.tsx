@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, UserPlus, Shield, Users } from 'lucide-react';
-import { api } from '../../lib/apiService';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../../lib/apiService';
+import { useAuth } from '../../../lib/AuthContext';
 
 interface PendingMembership {
   id: number;

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, ArrowRightLeft, Plus, Trash2, UserPlus, Shield, Hash } from 'lucide-react';
-import { api } from '../../lib/apiService';
-import { useAuth } from '../../lib/AuthContext';
+import { api } from '../../../lib/apiService';
+import { useAuth } from '../../../lib/AuthContext';
 
 interface Division {
   id: number;

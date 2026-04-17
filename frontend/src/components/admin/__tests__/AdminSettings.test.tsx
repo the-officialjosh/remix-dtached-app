@@ -42,7 +42,7 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ showToast: mockShowToast, ToastOverlay: mockToastOverlay }),
 }));
 
-import AdminSettings from '@/components/admin/AdminSettings';
+import AdminSettings from '@/components/admin/settings/AdminSettings';
 
 describe('AdminSettings', () => {
   beforeEach(() => {

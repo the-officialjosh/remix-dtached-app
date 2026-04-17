@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, Edit3, Save, Lock, Key, LogIn, AlertTriangle, Mail } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { api } from '../../lib/apiService';
-import { formatStaffRole } from '../../lib/utils';
-import { timeAgo } from '../../lib/timeAgo';
-import type { AdminUser, TeamMembership } from '../../types';
-import { useLanguage } from '../../lib/LanguageContext';
-import { useAuth } from '../../lib/AuthContext';
-import { useToast } from '../../hooks/useToast';
+import { api } from '../../../lib/apiService';
+import { formatStaffRole } from '../../../lib/utils';
+import { timeAgo } from '../../../lib/timeAgo';
+import type { AdminUser, TeamMembership } from '../../../types';
+import { useLanguage } from '../../../lib/LanguageContext';
+import { useAuth } from '../../../lib/AuthContext';
+import { useToast } from '../../../hooks/useToast';
 
 const roleBorderColor = (role: string) => {
   switch (role) {
