@@ -16,7 +16,7 @@ vi.mock('@/lib/LanguageContext', () => ({
 }));
 
 vi.mock('@/lib/api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/api')>();
+  const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, API_URL: 'http://localhost:8080/api', uploadImage: vi.fn() };
 });
 
