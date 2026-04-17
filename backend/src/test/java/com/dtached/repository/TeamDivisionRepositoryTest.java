@@ -2,12 +2,16 @@ package com.dtached.repository;
 
 import com.dtached.model.Team;
 import com.dtached.model.TeamDivision;
+import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+
+import java.lang.reflect.Method;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -154,5 +158,69 @@ class TeamDivisionRepositoryTest {
         assertThat(unchanged.getCoachCodeUseCount())
                 .as("coachCodeUseCount should remain at max")
                 .isEqualTo(10);
+    }
+
+    // ========== Issue #240 — @Lock(PESSIMISTIC_WRITE) guard ==========
+
+    /**
+     * Reflection assertion: verifies that {@link TeamDivisionRepository#findByIdWithPessimisticWriteLock}
+     * carries {@code @Lock(PESSIMISTIC_WRITE)}. This is the row-level lock method that must
+     * be called within the same transaction immediately before any increment operation to
+     * prevent lost updates under concurrent redemptions. If the annotation is ever accidentally
+     * removed, this test fails immediately — no need to reproduce an actual DB race condition in CI.
+     */
+    @Test
+    void findByIdWithPessimisticWriteLock_hasLockAnnotation_pessimisticWrite() throws NoSuchMethodException {
+        Method method = TeamDivisionRepository.class
+                .getMethod("findByIdWithPessimisticWriteLock", Long.class);
+
+        Lock lockAnnotation = method.getAnnotation(Lock.class);
+
+        assertThat(lockAnnotation)
+                .as("findByIdWithPessimisticWriteLock must carry @Lock to prevent lost updates")
+                .isNotNull();
+        assertThat(lockAnnotation.value())
+                .as("lock mode must be PESSIMISTIC_WRITE")
+                .isEqualTo(LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    /**
+     * Sanity check: two sequential increments must produce a count of 2.
+     * Confirms that locking + incrementing still works correctly end-to-end.
+     */
+    @Test
+    void incrementPlayerCodeUseCount_twoSequentialCallsIncrementByTwo() {
+        // Arrange
+        Team team = em.persist(Team.builder()
+                .name("Bandits")
+                .build());
+        TeamDivision division = em.persist(TeamDivision.builder()
+                .team(team)
+                .name("A-Division")
+                .playerCodeUseCount(0)
+                .playerCodeMaxUses(50)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        // Act — first increment
+        int first = repository.incrementPlayerCodeUseCount(division.getId());
+        em.flush();
+        em.clear();
+
+        // Act — second increment
+        int second = repository.incrementPlayerCodeUseCount(division.getId());
+        em.flush();
+        em.clear();
+
+        // Assert
+        assertThat(first).as("first increment should affect 1 row").isEqualTo(1);
+        assertThat(second).as("second increment should affect 1 row").isEqualTo(1);
+
+        TeamDivision updated = em.find(TeamDivision.class, division.getId());
+        assertThat(updated.getPlayerCodeUseCount())
+                .as("two sequential increments should produce count of 2")
+                .isEqualTo(2);
     }
 }
