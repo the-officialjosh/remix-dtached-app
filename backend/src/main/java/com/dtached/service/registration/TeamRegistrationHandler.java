@@ -2,7 +2,12 @@ package com.dtached.service.registration;
 
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
-import com.dtached.repository.*;
+import com.dtached.registration.port.RegistrationEventContext;
+import com.dtached.registration.port.RegistrationEventContextPort;
+import com.dtached.repository.EventRegistrationPlayerRepository;
+import com.dtached.repository.EventRegistrationRepository;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamRepository;
 import com.dtached.service.TeamAuthorizationHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -21,6 +27,10 @@ import java.util.Optional;
  *   <li>{@link EventRegistrationPlayerRepository} — the coach-assigned roster join table</li>
  * </ul>
  *
+ * <p>Event-domain reads (Event, EventDivision, EventPackage) are routed through
+ * {@link RegistrationEventContextPort} so this class never holds direct references
+ * to Event-side repositories.
+ *
  * <p>Package-private: callers should go through {@link RegistrationService}, not here.
  */
 @Component
@@ -28,11 +38,9 @@ import java.util.Optional;
 @Slf4j
 class TeamRegistrationHandler {
 
-    private final EventRepository eventRepository;
-    private final EventDivisionRepository divisionRepository;
+    private final RegistrationEventContextPort eventContextPort;
     private final EventRegistrationRepository registrationRepository;
     private final EventRegistrationPlayerRepository eventRegPlayerRepository;
-    private final EventPackageRepository packageRepository;
     private final PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
     private final TeamAuthorizationHelper authHelper;
@@ -40,8 +48,16 @@ class TeamRegistrationHandler {
     // ========== register ==========
 
     RegistrationView.TeamView register(RegistrationIntent.TeamIntent intent, String actorEmail) {
-        TournamentEvent event = eventRepository.findById(intent.eventId())
-                .orElseThrow(() -> new IllegalStateException("Event not found"));
+        RegistrationEventContext ctx = eventContextPort.loadForRegistration(
+                intent.eventId(), intent.divisionId(), intent.packageId());
+
+        TournamentEvent event = ctx.event();
+
+        // Package scope validation — must happen after the port resolves the package.
+        if (ctx.selectedPackage() != null) {
+            RegistrationEventGuards.validatePackageScope(
+                    ctx.selectedPackage(), RegistrationEventGuards.SCOPE_TEAM, event.getId());
+        }
 
         long currentCount = registrationRepository.countByEventId(event.getId());
         RegistrationEventGuards.validateOpenForRegistration(event, currentCount);
@@ -49,14 +65,11 @@ class TeamRegistrationHandler {
         Team team = requireManagedTeam(actorEmail, intent.teamId());
         assertNotAlreadyRegistered(event.getId(), team.getId());
 
-        EventDivision division = resolveDivision(intent.divisionId());
-        EventPackage selectedPackage = resolveTeamPackage(intent.packageId(), event.getId());
-
         EventRegistration reg = EventRegistration.builder()
                 .event(event)
-                .division(division)
+                .division(ctx.division())
                 .team(team)
-                .selectedPackage(selectedPackage)
+                .selectedPackage(ctx.selectedPackage())
                 .status(RegistrationStatusMachine.PENDING)
                 .paymentStatus("UNPAID")
                 .purchasedSlots(intent.purchasedSlots() != null ? intent.purchasedSlots() : 0)
@@ -85,13 +98,23 @@ class TeamRegistrationHandler {
 
         requireManagedTeam(actorEmail, reg.getTeam().getId());
 
-        if (intent.packageId() != null) {
-            EventPackage pkg = resolveTeamPackage(intent.packageId(), reg.getEvent().getId());
-            reg.setSelectedPackage(pkg);
-        }
+        // For updates, resolve only the fields the caller wants to change. We re-use
+        // the port by passing the existing event id so the event itself is loaded
+        // (needed for package scope validation), but we only apply division/package
+        // if the intent provides them.
+        if (intent.packageId() != null || intent.divisionId() != null) {
+            RegistrationEventContext ctx = eventContextPort.loadForRegistration(
+                    reg.getEvent().getId(), intent.divisionId(), intent.packageId());
 
-        if (intent.divisionId() != null) {
-            reg.setDivision(resolveDivision(intent.divisionId()));
+            if (intent.packageId() != null) {
+                RegistrationEventGuards.validatePackageScope(
+                        ctx.selectedPackage(), RegistrationEventGuards.SCOPE_TEAM, ctx.event().getId());
+                reg.setSelectedPackage(ctx.selectedPackage());
+            }
+
+            if (intent.divisionId() != null) {
+                reg.setDivision(ctx.division());
+            }
         }
 
         if (intent.notes() != null) {
@@ -216,20 +239,6 @@ class TeamRegistrationHandler {
         registrationRepository.findByEventIdAndTeamId(eventId, teamId).ifPresent(r -> {
             throw new IllegalStateException("Team is already registered for this event");
         });
-    }
-
-    private EventDivision resolveDivision(Long divisionId) {
-        if (divisionId == null) return null;
-        return divisionRepository.findById(divisionId).orElse(null);
-    }
-
-    private EventPackage resolveTeamPackage(Long packageId, Long eventId) {
-        if (packageId == null) return null;
-        EventPackage pkg = packageRepository.findById(packageId)
-                .orElseThrow(() -> new IllegalArgumentException("Package not found"));
-        RegistrationEventGuards.validatePackageScope(
-                pkg, RegistrationEventGuards.SCOPE_TEAM, eventId);
-        return pkg;
     }
 
     private List<EventRegistrationPlayer> buildRosterSlots(EventRegistration reg, List<Long> playerIds) {

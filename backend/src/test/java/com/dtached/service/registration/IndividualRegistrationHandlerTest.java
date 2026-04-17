@@ -2,7 +2,11 @@ package com.dtached.service.registration;
 
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
-import com.dtached.repository.*;
+import com.dtached.registration.port.RegistrationEventContext;
+import com.dtached.registration.port.RegistrationEventContextPort;
+import com.dtached.repository.PlayerEventRegistrationRepository;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamStaffRepository;
 import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
 import com.dtached.service.TeamAuthorizationHelper;
@@ -31,10 +35,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class IndividualRegistrationHandlerTest {
 
-    @Mock private EventRepository eventRepository;
-    @Mock private EventDivisionRepository divisionRepository;
+    @Mock private RegistrationEventContextPort eventContextPort;
     @Mock private PlayerEventRegistrationRepository playerRegRepository;
-    @Mock private EventPackageRepository packageRepository;
     @Mock private PlayerRepository playerRepository;
     @Mock private UserService userService;
     @Mock private TeamStaffRepository teamStaffRepository;
@@ -47,8 +49,8 @@ class IndividualRegistrationHandlerTest {
     void setUp() {
         TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
         handler = new IndividualRegistrationHandler(
-                eventRepository, divisionRepository, playerRegRepository,
-                packageRepository, playerRepository, authHelper, emailService, auditService);
+                eventContextPort, playerRegRepository,
+                playerRepository, authHelper, emailService, auditService);
     }
 
     private TournamentEvent publishedEvent(Long id) {
@@ -75,7 +77,8 @@ class IndividualRegistrationHandlerTest {
         User user = player("jane@test.com");
         Player profile = Player.builder().id(101L).user(user).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
         when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.empty());
         when(playerRepository.findFirstByUserId(77L)).thenReturn(Optional.of(profile));
@@ -101,7 +104,8 @@ class IndividualRegistrationHandlerTest {
     @Test
     void register_rejectsUnpublishedEvent() {
         TournamentEvent draft = TournamentEvent.builder().id(42L).status("DRAFT").build();
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(draft));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(draft, null, null));
 
         RegistrationIntent.IndividualIntent intent = new RegistrationIntent.IndividualIntent(
                 42L, null, null, null, null, null, null, false, null, null);
@@ -114,7 +118,8 @@ class IndividualRegistrationHandlerTest {
         User user = player("jane@test.com");
         PlayerEventRegistration existing = PlayerEventRegistration.builder().id(88L).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
         when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.of(existing));
 
@@ -126,16 +131,14 @@ class IndividualRegistrationHandlerTest {
     @Test
     void register_rejectsTeamScopedPackage() {
         TournamentEvent event = publishedEvent(42L);
-        User user = player("jane@test.com");
         EventPackage pkg = EventPackage.builder().id(11L).scope("TEAM").event(event).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userService.findByEmail("jane@test.com")).thenReturn(user);
-        when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.empty());
-        when(packageRepository.findById(11L)).thenReturn(Optional.of(pkg));
+        when(eventContextPort.loadForRegistration(42L, null, 11L))
+                .thenReturn(new RegistrationEventContext(event, null, pkg));
 
         RegistrationIntent.IndividualIntent intent = new RegistrationIntent.IndividualIntent(
                 42L, 11L, null, null, null, null, null, false, null, null);
+        // Scope guard fires before auth/dedup checks.
         assertThrows(IllegalArgumentException.class, () -> handler.register(intent, "jane@test.com"));
     }
 
@@ -144,7 +147,8 @@ class IndividualRegistrationHandlerTest {
         TournamentEvent event = publishedEvent(42L);
         User user = player("jane@test.com");
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
         when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.empty());
         when(playerRepository.findFirstByUserId(77L)).thenReturn(Optional.empty());
@@ -178,7 +182,8 @@ class IndividualRegistrationHandlerTest {
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(existing));
         when(userService.findByEmail("jane@test.com")).thenReturn(user);
-        when(packageRepository.findById(13L)).thenReturn(Optional.of(pkg));
+        when(eventContextPort.loadForRegistration(42L, null, 13L))
+                .thenReturn(new RegistrationEventContext(event, null, pkg));
         when(playerRegRepository.save(any(PlayerEventRegistration.class))).thenAnswer(inv -> inv.getArgument(0));
 
         RegistrationIntent.IndividualIntent intent = new RegistrationIntent.IndividualIntent(

@@ -2,7 +2,10 @@ package com.dtached.service.registration;
 
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
-import com.dtached.repository.*;
+import com.dtached.registration.port.RegistrationEventContext;
+import com.dtached.registration.port.RegistrationEventContextPort;
+import com.dtached.repository.PlayerEventRegistrationRepository;
+import com.dtached.repository.PlayerRepository;
 import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
 import com.dtached.service.TeamAuthorizationHelper;
@@ -20,6 +23,10 @@ import java.util.Optional;
  * Individual-side of {@link RegistrationService}. Owns the
  * {@link PlayerEventRegistrationRepository} ({@code player_event_registrations} table).
  *
+ * <p>Event-domain reads (Event, EventDivision, EventPackage) are routed through
+ * {@link RegistrationEventContextPort} so this class never holds direct references
+ * to Event-side repositories.
+ *
  * <p>Package-private: callers should go through {@link RegistrationService}, not here.
  */
 @Component
@@ -27,10 +34,8 @@ import java.util.Optional;
 @Slf4j
 class IndividualRegistrationHandler {
 
-    private final EventRepository eventRepository;
-    private final EventDivisionRepository divisionRepository;
+    private final RegistrationEventContextPort eventContextPort;
     private final PlayerEventRegistrationRepository playerRegRepository;
-    private final EventPackageRepository packageRepository;
     private final PlayerRepository playerRepository;
     private final TeamAuthorizationHelper authHelper;
     private final EmailService emailService;
@@ -40,8 +45,16 @@ class IndividualRegistrationHandler {
 
     RegistrationView.IndividualView register(RegistrationIntent.IndividualIntent intent,
                                              String actorEmail) {
-        TournamentEvent event = eventRepository.findById(intent.eventId())
-                .orElseThrow(() -> new IllegalStateException("Event not found"));
+        RegistrationEventContext ctx = eventContextPort.loadForRegistration(
+                intent.eventId(), intent.divisionId(), intent.packageId());
+
+        TournamentEvent event = ctx.event();
+
+        // Package scope validation — must happen after the port resolves the package.
+        if (ctx.selectedPackage() != null) {
+            RegistrationEventGuards.validatePackageScope(
+                    ctx.selectedPackage(), RegistrationEventGuards.SCOPE_PLAYER, event.getId());
+        }
 
         // Individuals are not capacity-gated — pass 0 so the maxTeams check only trips for
         // the published/deadline conditions.
@@ -55,15 +68,12 @@ class IndividualRegistrationHandler {
 
         Player profile = playerRepository.findFirstByUserId(user.getId()).orElse(null);
 
-        EventDivision division = resolveDivision(intent.divisionId());
-        EventPackage pkg = resolvePlayerPackage(intent.packageId(), event.getId());
-
         PlayerEventRegistration reg = PlayerEventRegistration.builder()
                 .event(event)
                 .player(profile)
                 .user(user)
-                .division(division)
-                .eventPackage(pkg)
+                .division(ctx.division())
+                .eventPackage(ctx.selectedPackage())
                 .status(RegistrationStatusMachine.PENDING)
                 .jerseySize(intent.jerseySize())
                 .shortsSize(intent.shortsSize())
@@ -89,12 +99,20 @@ class IndividualRegistrationHandler {
         User actor = authHelper.requireUser(actorEmail);
         requireOwnerOrAdmin(actor, reg);
 
-        if (intent.divisionId() != null) {
-            reg.setDivision(resolveDivision(intent.divisionId()));
+        if (intent.divisionId() != null || intent.packageId() != null) {
+            RegistrationEventContext ctx = eventContextPort.loadForRegistration(
+                    reg.getEvent().getId(), intent.divisionId(), intent.packageId());
+
+            if (intent.divisionId() != null) {
+                reg.setDivision(ctx.division());
+            }
+            if (intent.packageId() != null) {
+                RegistrationEventGuards.validatePackageScope(
+                        ctx.selectedPackage(), RegistrationEventGuards.SCOPE_PLAYER, ctx.event().getId());
+                reg.setEventPackage(ctx.selectedPackage());
+            }
         }
-        if (intent.packageId() != null) {
-            reg.setEventPackage(resolvePlayerPackage(intent.packageId(), reg.getEvent().getId()));
-        }
+
         if (intent.jerseySize() != null) reg.setJerseySize(intent.jerseySize());
         if (intent.shortsSize() != null) reg.setShortsSize(intent.shortsSize());
         if (intent.teamName() != null) reg.setTeamName(intent.teamName());
@@ -179,20 +197,6 @@ class IndividualRegistrationHandler {
         if (authHelper.requireUser(email).getRole() != UserRole.ADMIN) {
             throw new AccessDeniedException("Only administrators can perform this action");
         }
-    }
-
-    private EventDivision resolveDivision(Long divisionId) {
-        if (divisionId == null) return null;
-        return divisionRepository.findById(divisionId).orElse(null);
-    }
-
-    private EventPackage resolvePlayerPackage(Long packageId, Long eventId) {
-        if (packageId == null) return null;
-        EventPackage pkg = packageRepository.findById(packageId)
-                .orElseThrow(() -> new IllegalArgumentException("Package not found"));
-        RegistrationEventGuards.validatePackageScope(
-                pkg, RegistrationEventGuards.SCOPE_PLAYER, eventId);
-        return pkg;
     }
 
     private void notifyPlayerSafe(PlayerEventRegistration reg) {
