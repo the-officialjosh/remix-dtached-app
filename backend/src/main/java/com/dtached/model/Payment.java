@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime; // retained for completedAt
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "payments")
@@ -65,6 +65,16 @@ public class Payment extends SoftDeletableEntity {
     @Column(name = "new_package_id")
     private Long newPackageId;
 
+    /**
+     * Domain-event timestamp: the instant the payment was confirmed as complete
+     * (distinct from {@link com.dtached.model.BaseEntity#createdAt}).
+     *
+     * <p>A payment row is created in {@code PENDING} status — with {@code createdAt}
+     * populated by {@link org.hibernate.annotations.CreationTimestamp} — and only
+     * later transitions to {@code COMPLETED} when the Stripe webhook arrives.
+     * {@code completedAt} captures that settlement moment; it remains {@code null}
+     * until the payment is settled.
+     */
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 }

@@ -11,6 +11,7 @@
 --                                    domain-event column intact (see entity Javadoc).
 --
 -- Existing rows receive NOW() as a best-effort backfill; the exact creation time is unknown.
+-- @CreationTimestamp in BaseEntity supplies the value on all ORM inserts; DEFAULT NOW() only serves to backfill pre-existing rows and direct SQL inserts.
 
 -- Tables originally missing created_at
 ALTER TABLE teams             ADD COLUMN IF NOT EXISTS created_at TIMESTAMP NOT NULL DEFAULT NOW();
