@@ -24,7 +24,7 @@ class TeamRequestServiceTest {
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private PlayerRepository playerRepository;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private NotificationService notificationService;
     @Mock private RosterMovementRepository rosterMovementRepository;
     @InjectMocks private TeamRequestService service;
@@ -38,7 +38,7 @@ class TeamRequestServiceTest {
         TeamStaff staff = TeamStaff.builder().team(team).build();
         Player player = Player.builder().id(5L).status("FREE_AGENT").build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
         when(playerRepository.findById(5L)).thenReturn(Optional.of(player));
         when(teamRequestRepository.save(any(TeamRequest.class))).thenAnswer(i -> {
@@ -57,7 +57,7 @@ class TeamRequestServiceTest {
         Team team = Team.builder().id(10L).rosterLocked(true).build();
         TeamStaff staff = TeamStaff.builder().team(team).build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
 
         assertThrows(IllegalStateException.class, () -> service.sendRequest("coach@test.com", 5L));
@@ -70,7 +70,7 @@ class TeamRequestServiceTest {
         TeamStaff staff = TeamStaff.builder().team(team).build();
         Player player = Player.builder().id(5L).status("ON_TEAM").build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
         when(playerRepository.findById(5L)).thenReturn(Optional.of(player));
 
@@ -87,7 +87,7 @@ class TeamRequestServiceTest {
         TeamRequest request = TeamRequest.builder().id(1L).player(player).team(team).status("PENDING")
                 .createdAt(LocalDateTime.now()).build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
         when(teamRequestRepository.findById(1L)).thenReturn(Optional.of(request));
         when(teamRequestRepository.findByPlayerIdAndStatus(5L, "PENDING")).thenReturn(List.of());
@@ -107,7 +107,7 @@ class TeamRequestServiceTest {
         Player otherPlayer = Player.builder().id(99L).build();
         TeamRequest request = TeamRequest.builder().id(1L).player(otherPlayer).build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
         when(teamRequestRepository.findById(1L)).thenReturn(Optional.of(request));
 
@@ -122,7 +122,7 @@ class TeamRequestServiceTest {
         TeamStaff staff = TeamStaff.builder().role(TeamStaffRole.ASSISTANT_COACH)
                 .team(Team.builder().id(10L).build()).build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
 
         assertThrows(IllegalStateException.class, () -> service.coachApproveRequest("coach@test.com", 1L));
@@ -136,7 +136,7 @@ class TeamRequestServiceTest {
         Player player = Player.builder().id(5L).build();
         TeamRequest request = TeamRequest.builder().id(1L).player(player).build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
         when(teamRequestRepository.findById(1L)).thenReturn(Optional.of(request));
 

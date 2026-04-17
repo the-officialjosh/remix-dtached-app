@@ -1,5 +1,6 @@
 package com.dtached.service;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.UserRepository;
@@ -21,6 +22,7 @@ import static org.mockito.Mockito.*;
 class TotpServiceTest {
 
     @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private EncryptionService encryptionService;
 
     @InjectMocks private TotpService totpService;
@@ -47,7 +49,7 @@ class TotpServiceTest {
 
     @Test
     void generateSecret_shouldCreateSecretAndSaveUser() {
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
+        when(userService.findByEmail("user@test.com")).thenReturn(testUser);
         when(userRepository.save(any(User.class))).thenReturn(testUser);
 
         TotpService.TotpSetupResponse response = totpService.generateSecret("user@test.com");
@@ -61,7 +63,7 @@ class TotpServiceTest {
 
     @Test
     void generateSecret_shouldStoreSecretOnUser() {
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
+        when(userService.findByEmail("user@test.com")).thenReturn(testUser);
         when(userRepository.save(any(User.class))).thenReturn(testUser);
 
         totpService.generateSecret("user@test.com");
@@ -73,9 +75,10 @@ class TotpServiceTest {
 
     @Test
     void generateSecret_shouldThrowForNonExistentUser() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("nobody@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
-        assertThrows(RuntimeException.class, () -> totpService.generateSecret("nobody@test.com"));
+        assertThrows(UserNotFoundException.class, () -> totpService.generateSecret("nobody@test.com"));
     }
 
     // ─── verifyAndEnable ───
@@ -83,7 +86,7 @@ class TotpServiceTest {
     @Test
     void verifyAndEnable_shouldThrowWhenNoSecretExists() {
         testUser.setTotpSecret(null);
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
+        when(userService.findByEmail("user@test.com")).thenReturn(testUser);
 
         assertThrows(RuntimeException.class,
                 () -> totpService.verifyAndEnable("user@test.com", "123456"));
@@ -92,7 +95,7 @@ class TotpServiceTest {
     @Test
     void verifyAndEnable_shouldRejectInvalidCode() {
         testUser.setTotpSecret("JBSWY3DPEHPK3PXP"); // valid base32 secret
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
+        when(userService.findByEmail("user@test.com")).thenReturn(testUser);
 
         boolean result = totpService.verifyAndEnable("user@test.com", "000000");
 
@@ -103,9 +106,10 @@ class TotpServiceTest {
 
     @Test
     void verifyAndEnable_shouldThrowForNonExistentUser() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("nobody@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> totpService.verifyAndEnable("nobody@test.com", "123456"));
     }
 
@@ -115,7 +119,7 @@ class TotpServiceTest {
     void disable_shouldClearSecretAndDisable2fa() {
         testUser.setTotpSecret("secret123");
         testUser.setTwoFactorEnabled(true);
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
+        when(userService.findByEmail("user@test.com")).thenReturn(testUser);
         when(userRepository.save(any(User.class))).thenReturn(testUser);
 
         totpService.disable("user@test.com");
@@ -128,9 +132,10 @@ class TotpServiceTest {
 
     @Test
     void disable_shouldThrowForNonExistentUser() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("nobody@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
-        assertThrows(RuntimeException.class, () -> totpService.disable("nobody@test.com"));
+        assertThrows(UserNotFoundException.class, () -> totpService.disable("nobody@test.com"));
     }
 
     // ─── is2faEnabled ───
@@ -162,16 +167,17 @@ class TotpServiceTest {
 
     @Test
     void verifyLoginCode_shouldThrowForNonExistentUser() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("nobody@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> totpService.verifyLoginCode("nobody@test.com", "123456"));
     }
 
     @Test
     void verifyLoginCode_shouldRejectInvalidCode() {
         testUser.setTotpSecret("JBSWY3DPEHPK3PXP");
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(testUser));
+        when(userService.findByEmail("user@test.com")).thenReturn(testUser);
 
         assertFalse(totpService.verifyLoginCode("user@test.com", "000000"));
     }

@@ -1,5 +1,6 @@
 package com.dtached.service;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
@@ -23,7 +24,7 @@ class MatchingServiceTest {
     @Mock private PlayerInterestRepository interestRepo;
     @Mock private PlayerRepository playerRepo;
     @Mock private TeamRepository teamRepo;
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private RosterMovementRepository rosterMovementRepo;
     @InjectMocks private MatchingService matchingService;
@@ -46,7 +47,7 @@ class MatchingServiceTest {
         Player player = buildPlayer(10L, "FREE_AGENT", true);
         TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
         when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
@@ -67,7 +68,7 @@ class MatchingServiceTest {
         Player player = buildPlayer(10L, "ON_TEAM", true);
         TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
         when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
@@ -83,7 +84,7 @@ class MatchingServiceTest {
         Player player = buildPlayer(10L, "FREE_AGENT", false);
         TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
         when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
@@ -99,7 +100,7 @@ class MatchingServiceTest {
         Player player = buildPlayer(10L, "FREE_AGENT", true);
         TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
         when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
@@ -115,7 +116,7 @@ class MatchingServiceTest {
         User coach = User.builder().id(99L).email("coach@test.com").role(UserRole.COACH).build();
         Team team = buildTeam(1L, "Team");
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
         when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.empty());
 
@@ -220,7 +221,7 @@ class MatchingServiceTest {
         Team team = buildTeam(1L, "Team");
         TeamStaff staff = TeamStaff.builder().id(5L).user(coach).team(team).status("ACTIVE").build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
         when(teamStaffRepository.findByUserIdAndTeamId(99L, 1L)).thenReturn(Optional.of(staff));
         when(interestRepo.findByTeamId(1L)).thenReturn(List.of());
@@ -235,7 +236,7 @@ class MatchingServiceTest {
         Player player = buildPlayer(10L, "FREE_AGENT", true);
         Team team = buildTeam(1L, "Team");
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepo.findFirstByUserId(5L)).thenReturn(Optional.of(player));
         when(playerRepo.findById(10L)).thenReturn(Optional.of(player));
         when(teamRepo.findById(1L)).thenReturn(Optional.of(team));
@@ -250,16 +251,17 @@ class MatchingServiceTest {
 
     @Test
     void playerLikesTeamByEmail_shouldThrowWhenUserNotFound() {
-        when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("ghost@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: ghost@test.com"));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> matchingService.playerLikesTeamByEmail("ghost@test.com", 1L));
     }
 
     @Test
     void playerLikesTeamByEmail_shouldThrowWhenNoPlayerProfile() {
         User user = User.builder().id(5L).email("player@test.com").build();
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepo.findFirstByUserId(5L)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class,
@@ -274,7 +276,7 @@ class MatchingServiceTest {
         Player player = buildPlayer(10L, "FREE_AGENT", true);
         PlayerInterest interest = PlayerInterest.builder().id(1L).direction("PLAYER_TO_TEAM").build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepo.findFirstByUserId(5L)).thenReturn(Optional.of(player));
         when(interestRepo.findByPlayerId(10L)).thenReturn(List.of(interest));
 
@@ -286,9 +288,10 @@ class MatchingServiceTest {
 
     @Test
     void getPlayerInterestsByEmail_shouldThrowWhenUserNotFound() {
-        when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("ghost@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: ghost@test.com"));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> matchingService.getPlayerInterestsByEmail("ghost@test.com"));
     }
 }

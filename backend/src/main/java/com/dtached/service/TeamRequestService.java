@@ -25,7 +25,7 @@ public class TeamRequestService {
     private final TeamStaffRepository teamStaffRepository;
     private final PlayerRepository playerRepository;
     private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final NotificationService notificationService;
     private final RosterMovementRepository rosterMovementRepository;
 
@@ -34,8 +34,7 @@ public class TeamRequestService {
      */
     @Transactional
     public TeamRequest sendRequest(String coachEmail, Long playerId) {
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User coach = userService.findByEmail(coachEmail);
 
         TeamStaff staff = teamStaffRepository.findByUserId(coach.getId())
                 .stream().findFirst()
@@ -69,8 +68,7 @@ public class TeamRequestService {
      * Player views incoming requests (from coaches).
      */
     public List<TeamRequest> getPlayerRequests(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
@@ -83,8 +81,7 @@ public class TeamRequestService {
      */
     @Transactional
     public void acceptRequest(String email, Long requestId) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
@@ -133,8 +130,7 @@ public class TeamRequestService {
      */
     @Transactional
     public void rejectRequest(String email, Long requestId) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         Player player = playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
@@ -157,8 +153,7 @@ public class TeamRequestService {
      * Enriched with division info for each player.
      */
     public List<Map<String, Object>> getCoachPendingRequests(String coachEmail) {
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User coach = userService.findByEmail(coachEmail);
 
         TeamStaff staff = teamStaffRepository.findByUserId(coach.getId())
                 .stream().findFirst()
@@ -197,8 +192,7 @@ public class TeamRequestService {
      */
     @Transactional
     public void coachApproveRequest(String coachEmail, Long requestId) {
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User coach = userService.findByEmail(coachEmail);
 
         TeamStaff staff = teamStaffRepository.findByUserId(coach.getId())
                 .stream().findFirst()
@@ -261,8 +255,7 @@ public class TeamRequestService {
      */
     @Transactional
     public void coachRejectRequest(String coachEmail, Long requestId) {
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User coach = userService.findByEmail(coachEmail);
 
         TeamStaff staff = teamStaffRepository.findByUserId(coach.getId())
                 .stream().findFirst()

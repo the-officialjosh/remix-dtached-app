@@ -29,6 +29,7 @@ public class CoachApplicationService {
 
     private final CoachApplicationRepository applicationRepo;
     private final UserRepository userRepo;
+    private final UserService userService;
     private final AuditService auditService;
     private final TeamProvisioningFacade teamProvisioningFacade;
     private final NotificationService notificationService;
@@ -39,8 +40,7 @@ public class CoachApplicationService {
      */
     @Transactional
     public CoachApplication submit(String email, Map<String, String> form) {
-        User user = userRepo.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         // Check if already applied
         applicationRepo.findByUserIdOrderByCreatedAtDesc(user.getId())
@@ -91,8 +91,7 @@ public class CoachApplicationService {
      * Get a user's latest application.
      */
     public Object getMyApplication(String email) {
-        User user = userRepo.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         return applicationRepo.findByUserIdOrderByCreatedAtDesc(user.getId())
                 .map(coachApplicationMapper::toSummaryDTO)

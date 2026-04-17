@@ -1,6 +1,5 @@
 package com.dtached.service;
 
-import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
@@ -18,7 +17,7 @@ public class MatchingService {
     private final PlayerInterestRepository interestRepo;
     private final PlayerRepository playerRepo;
     private final TeamRepository teamRepo;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final TeamStaffRepository teamStaffRepository;
     private final RosterMovementRepository rosterMovementRepo;
 
@@ -214,8 +213,7 @@ public class MatchingService {
      */
     @Transactional
     public PlayerInterest playerLikesTeamByEmail(String email, Long teamId) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        User user = userService.findByEmail(email);
         Player player = playerRepo.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
         return playerLikesTeam(player.getId(), teamId);
@@ -227,16 +225,14 @@ public class MatchingService {
      * MatchingController#getMyInterests (Wave 3 controller-hygiene, #270).
      */
     public List<PlayerInterest> getPlayerInterestsByEmail(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        User user = userService.findByEmail(email);
         Player player = playerRepo.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
         return getPlayerInterests(player.getId());
     }
 
     private Team requireManagedTeam(String email, Long teamId) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        User user = userService.findByEmail(email);
         Team team = teamRepo.findById(teamId)
                 .orElseThrow(() -> new RuntimeException("Team not found"));
 

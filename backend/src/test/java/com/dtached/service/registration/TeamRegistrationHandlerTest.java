@@ -4,6 +4,7 @@ import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
 import com.dtached.service.TeamAuthorizationHelper;
+import com.dtached.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,7 +31,7 @@ class TeamRegistrationHandlerTest {
     @Mock private EventRegistrationPlayerRepository eventRegPlayerRepository;
     @Mock private EventPackageRepository packageRepository;
     @Mock private PlayerRepository playerRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
 
@@ -38,7 +39,7 @@ class TeamRegistrationHandlerTest {
 
     @BeforeEach
     void setUp() {
-        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userRepository);
+        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
         handler = new TeamRegistrationHandler(
                 eventRepository, divisionRepository, registrationRepository,
                 eventRegPlayerRepository, packageRepository, playerRepository,
@@ -74,7 +75,7 @@ class TeamRegistrationHandlerTest {
         TeamStaff staff = TeamStaff.builder().id(1L).user(coach).team(team).build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
         when(registrationRepository.countByEventId(42L)).thenReturn(3L);
@@ -106,7 +107,7 @@ class TeamRegistrationHandlerTest {
         EventPackage pkg = EventPackage.builder().id(11L).scope("TEAM").event(event).build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
         when(registrationRepository.countByEventId(42L)).thenReturn(0L);
@@ -134,7 +135,7 @@ class TeamRegistrationHandlerTest {
         EventPackage pkg = EventPackage.builder().id(11L).scope("PLAYER").event(event).build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
         when(registrationRepository.countByEventId(42L)).thenReturn(0L);
@@ -166,7 +167,7 @@ class TeamRegistrationHandlerTest {
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
         when(registrationRepository.countByEventId(42L)).thenReturn(3L);
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.of(existing));
 
@@ -181,7 +182,7 @@ class TeamRegistrationHandlerTest {
         User coach = coach("coach@test.com");
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.empty());
 
         RegistrationIntent.TeamIntent intent = new RegistrationIntent.TeamIntent(
@@ -199,7 +200,7 @@ class TeamRegistrationHandlerTest {
         Player p2 = Player.builder().id(102L).build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
         when(registrationRepository.countByEventId(42L)).thenReturn(0L);
@@ -239,7 +240,7 @@ class TeamRegistrationHandlerTest {
         )));
 
         when(registrationRepository.findById(100L)).thenReturn(Optional.of(existing));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(packageRepository.findById(22L)).thenReturn(Optional.of(newPkg));
         Player newP1 = Player.builder().id(301L).build();
@@ -278,7 +279,7 @@ class TeamRegistrationHandlerTest {
         reg.setRegistrationPlayers(List.of());
 
         when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin()));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
         when(registrationRepository.save(any(EventRegistration.class))).thenAnswer(inv -> inv.getArgument(0));
 
         RegistrationView.TeamView view = handler.transition(100L, "ACCEPTED", "admin@test.com");
@@ -296,7 +297,7 @@ class TeamRegistrationHandlerTest {
         rejected.setRegistrationPlayers(List.of());
 
         when(registrationRepository.findById(100L)).thenReturn(Optional.of(rejected));
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin()));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
 
         assertThrows(IllegalStateException.class, () -> handler.transition(100L, "ACCEPTED", "admin@test.com"));
     }
@@ -308,7 +309,7 @@ class TeamRegistrationHandlerTest {
                 .status("PENDING").registeredAt(LocalDateTime.now()).build();
 
         when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach("coach@test.com")));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach("coach@test.com"));
 
         assertThrows(AccessDeniedException.class, () -> handler.transition(100L, "ACCEPTED", "coach@test.com"));
     }
@@ -326,7 +327,7 @@ class TeamRegistrationHandlerTest {
         User coach = coach("coach@test.com");
         TeamStaff staff = TeamStaff.builder().user(coach).team(reg.getTeam()).build();
         when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
 
         ArgumentCaptor<EventRegistration> captor = ArgumentCaptor.forClass(EventRegistration.class);
@@ -369,7 +370,7 @@ class TeamRegistrationHandlerTest {
 
     @Test
     void listForTeam_requiresManagedTeam() {
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach("coach@test.com")));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach("coach@test.com"));
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.empty());
 
         assertThrows(AccessDeniedException.class, () -> handler.listForTeam(7L, "coach@test.com"));

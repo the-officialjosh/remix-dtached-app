@@ -17,7 +17,7 @@ public class PaymentQueryService {
     private final PaymentRepository paymentRepository;
     private final PricingTierRepository pricingTierRepository;
     private final PlayerRepository playerRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final TeamRepository teamRepository;
 
     /**
@@ -31,8 +31,7 @@ public class PaymentQueryService {
      * Get payments for a specific user.
      */
     public List<Payment> getUserPayments(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
         return paymentRepository.findByUserId(user.getId());
     }
 
