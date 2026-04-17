@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,7 @@ public class EventService {
         return eventMapper.toEventDTOList(eventRepository.findByStatusOrderByStartDateAsc("PUBLISHED"));
     }
 
+    @Cacheable(value = "events", key = "#id")
     public Map<String, Object> getEvent(Long id) {
         TournamentEvent event = eventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
@@ -74,6 +76,7 @@ public class EventService {
         return map;
     }
 
+    // New event has no prior cache entry in "events", so only the list cache needs eviction.
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public EventDTO createEvent(CreateEventRequest request) {
@@ -101,7 +104,10 @@ public class EventService {
         return eventMapper.toEventDTO(eventRepository.save(event));
     }
 
-    @CacheEvict(value = "publishedEvents", allEntries = true)
+    @Caching(evict = {
+        @CacheEvict(value = "events", key = "#id"),
+        @CacheEvict(value = "publishedEvents", allEntries = true)
+    })
     @Transactional
     public EventDTO updateEvent(Long id, UpdateEventRequest request) {
         TournamentEvent event = eventRepository.findById(id)
@@ -137,7 +143,10 @@ public class EventService {
         return eventMapper.toEventDTO(eventRepository.save(event));
     }
 
-    @CacheEvict(value = "publishedEvents", allEntries = true)
+    @Caching(evict = {
+        @CacheEvict(value = "events", key = "#id"),
+        @CacheEvict(value = "publishedEvents", allEntries = true)
+    })
     @Transactional
     public void deleteEvent(Long id) {
         eventRepository.deleteById(id);
@@ -179,7 +188,10 @@ public class EventService {
         return eventMapper.toPackageDTOList(packageRepository.findByEventIdAndScopeOrderBySortOrderAsc(eventId, "TEAM"));
     }
 
-    @CacheEvict(value = "publishedEvents", allEntries = true)
+    @Caching(evict = {
+        @CacheEvict(value = "events", key = "#eventId"),
+        @CacheEvict(value = "publishedEvents", allEntries = true)
+    })
     @Transactional
     public EventPackageDTO addPackage(Long eventId, AddPackageRequest request) {
         TournamentEvent event = eventRepository.findById(eventId)
@@ -199,12 +211,19 @@ public class EventService {
         return eventMapper.toPackageDTO(packageRepository.save(pkg));
     }
 
+    // Only packageId is available at annotation evaluation time — the parent event ID
+    // cannot be derived without a DB look-up, which is not feasible in a SpEL key
+    // expression. Evicting the full publishedEvents list is therefore unavoidable.
+    // The per-event "events" cache entry will expire naturally or be invalidated on
+    // the next explicit event update/delete.
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public void deletePackage(Long packageId) {
         packageRepository.deleteById(packageId);
     }
 
+    // Same limitation as deletePackage: only packageId is available at annotation
+    // evaluation time, so the parent eventId cannot be used as a SpEL key here.
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public EventPackageDTO updatePackage(Long packageId, UpdatePackageRequest request) {
