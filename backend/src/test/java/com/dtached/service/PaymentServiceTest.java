@@ -1,5 +1,6 @@
 package com.dtached.service;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.Payment;
 import com.dtached.model.Player;
 import com.dtached.model.PricingTier;
@@ -12,7 +13,6 @@ import com.dtached.repository.PaymentRepository;
 import com.dtached.repository.PlayerRepository;
 import com.dtached.repository.PricingTierRepository;
 import com.dtached.repository.TeamRepository;
-import com.dtached.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -58,7 +58,7 @@ class PaymentServiceTest {
     @Mock
     private PlayerRepository playerRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserService userService;
     @Mock
     private TeamRepository teamRepository;
     @Mock
@@ -103,7 +103,7 @@ class PaymentServiceTest {
     @Test
     void getUserPayments_shouldFindByUserId() {
         User user = User.builder().id(1L).email("test@test.com").build();
-        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("test@test.com")).thenReturn(user);
         when(paymentRepository.findByUserId(1L)).thenReturn(List.of(
                 Payment.builder().id(10L).userId(1L).status("COMPLETED").build()
         ));
@@ -116,8 +116,9 @@ class PaymentServiceTest {
 
     @Test
     void getUserPayments_shouldThrowForUnknownUser() {
-        when(userRepository.findByEmail("unknown@test.com")).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> paymentQueryService.getUserPayments("unknown@test.com"));
+        when(userService.findByEmail("unknown@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: unknown@test.com"));
+        assertThrows(UserNotFoundException.class, () -> paymentQueryService.getUserPayments("unknown@test.com"));
     }
 
     // ─── getPricingTiers ───
