@@ -17,11 +17,15 @@ public interface PlayerInterestRepository extends JpaRepository<PlayerInterest, 
 
     Optional<PlayerInterest> findByTeamIdAndPlayerIdAndDirection(Long teamId, Long playerId, String direction);
 
+    /** All interests by status — JOIN FETCH prevents LazyInitializationException in DTO mappers */
+    @Query("SELECT i FROM PlayerInterest i JOIN FETCH i.team JOIN FETCH i.player WHERE i.status = :status")
     List<PlayerInterest> findByStatus(String status);
 
     /** Find players where both sides expressed interest (mutual matches) */
     @Query("""
         SELECT i FROM PlayerInterest i
+        JOIN FETCH i.team
+        JOIN FETCH i.player
         WHERE i.status = 'PENDING'
         AND EXISTS (
             SELECT 1 FROM PlayerInterest j
@@ -32,9 +36,11 @@ public interface PlayerInterestRepository extends JpaRepository<PlayerInterest, 
     """)
     List<PlayerInterest> findMutualMatches();
 
-    /** All interests involving a player */
+    /** All interests involving a player — JOIN FETCH prevents LazyInitializationException */
+    @Query("SELECT i FROM PlayerInterest i JOIN FETCH i.team JOIN FETCH i.player WHERE i.player.id = :playerId")
     List<PlayerInterest> findByPlayerId(Long playerId);
 
-    /** All interests from a team */
+    /** All interests from a team — JOIN FETCH prevents LazyInitializationException */
+    @Query("SELECT i FROM PlayerInterest i JOIN FETCH i.team JOIN FETCH i.player WHERE i.team.id = :teamId")
     List<PlayerInterest> findByTeamId(Long teamId);
 }
