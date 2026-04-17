@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 
-const { mockAuthMe, mockAuthLogout, mockSetRefreshHandler, mockClearCache } = vi.hoisted(() => ({
+const { mockAuthMe, mockAuthLogout, mockSetRefreshHandler, mockClearCache, mockImpersonateUser } = vi.hoisted(() => ({
   mockAuthMe: vi.fn(),
   mockAuthLogout: vi.fn(),
   mockSetRefreshHandler: vi.fn(),
   mockClearCache: vi.fn(),
+  mockImpersonateUser: vi.fn(),
 }));
 
 vi.mock('@/lib/api', () => ({
@@ -13,6 +14,9 @@ vi.mock('@/lib/api', () => ({
     auth: {
       me: (...args: unknown[]) => mockAuthMe(...args),
       logout: (...args: unknown[]) => mockAuthLogout(...args),
+    },
+    admin: {
+      impersonateUser: (...args: unknown[]) => mockImpersonateUser(...args),
     },
   },
   setRefreshHandler: (...args: unknown[]) => mockSetRefreshHandler(...args),
@@ -23,12 +27,21 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 
 /** Tiny consumer that surfaces auth state for assertions. */
 function AuthStateProbe() {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, impersonate, exitImpersonation } = useAuth();
   return (
     <div>
       <span data-testid="user-email">{user?.email ?? 'NO_USER'}</span>
       <span data-testid="token">{token ?? 'NO_TOKEN'}</span>
       <button data-testid="logout-btn" onClick={logout}>Logout</button>
+      <button
+        data-testid="impersonate-btn"
+        onClick={() => { impersonate(99).catch(() => {}); }}
+      >
+        Impersonate
+      </button>
+      <button data-testid="exit-impersonation-btn" onClick={exitImpersonation}>
+        Exit Impersonation
+      </button>
     </div>
   );
 }
@@ -218,6 +231,31 @@ describe('AuthContext cross-tab logout sync', () => {
     await waitFor(() => {
       expect(screen.getByTestId('user-email')).toHaveTextContent('NO_USER');
     });
+    expect(mockClearCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls clearCache() on impersonate() to prevent admin→player cache leak (#510)', async () => {
+    await renderAuthenticated();
+    mockImpersonateUser.mockResolvedValue({ token: 'impersonation-token' });
+
+    act(() => {
+      screen.getByTestId('impersonate-btn').click();
+    });
+
+    await waitFor(() => {
+      expect(mockClearCache).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('calls clearCache() on exitImpersonation() to prevent player→admin cache leak (#510)', async () => {
+    // Seed the admin token so exitImpersonation() has something to restore.
+    localStorage.setItem('dtached_admin_token', 'original-admin-token');
+    await renderAuthenticated();
+
+    act(() => {
+      screen.getByTestId('exit-impersonation-btn').click();
+    });
+
     expect(mockClearCache).toHaveBeenCalledTimes(1);
   });
 

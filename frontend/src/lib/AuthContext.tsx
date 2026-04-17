@@ -411,6 +411,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       storage.setToken(data.token);
       storage.remove('dtached_refresh_token');
       setToken(data.token);
+      clearCache();
       // refreshUser will load the impersonated user's profile
     } catch (e) {
       const err = e as { data?: { message?: string } };
@@ -424,6 +425,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     storage.setToken(adminToken);
     storage.remove('dtached_admin_token');
     setToken(adminToken);
+    clearCache();
     // refreshUser will restore the admin's profile
   };
 
