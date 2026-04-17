@@ -4,6 +4,7 @@ import com.dtached.events.CoachInvited;
 import com.dtached.events.PlayerCardIssued;
 import com.dtached.events.PlayerJoinedTeam;
 import com.dtached.events.TeamMembershipRevoked;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.*;
 import com.dtached.model.enums.*;
 import com.dtached.repository.*;
@@ -547,7 +548,7 @@ public class MembershipService {
      */
     public User getUserByEmail(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
     }
 
     /**

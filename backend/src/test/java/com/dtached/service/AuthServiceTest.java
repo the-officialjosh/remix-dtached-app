@@ -2,6 +2,7 @@ package com.dtached.service;
 
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
@@ -239,12 +240,11 @@ class AuthServiceTest {
     }
 
     @Test
-    void getActiveSessions_shouldReturnNullWhenUserNotFound() {
+    void getActiveSessions_shouldThrowWhenUserNotFound() {
         when(userRepository.findByEmail("ghost@test.com")).thenReturn(java.util.Optional.empty());
 
-        var sessions = authService.getActiveSessions("ghost@test.com");
-
-        assertNull(sessions);
+        assertThrows(UserNotFoundException.class,
+                () -> authService.getActiveSessions("ghost@test.com"));
         verifyNoInteractions(loginTrackingService);
     }
 }

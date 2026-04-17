@@ -1,5 +1,6 @@
 package com.dtached.service;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.TeamStaff;
 import com.dtached.model.User;
 import com.dtached.repository.TeamStaffRepository;
@@ -36,7 +37,7 @@ public class CoachService {
      */
     public List<Map<String, Object>> getMyTeamsData(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
         List<TeamStaff> staffEntries = teamStaffRepository.findByUserId(user.getId());
         List<Map<String, Object>> teams = new ArrayList<>();
         for (TeamStaff s : staffEntries) {
@@ -62,6 +63,6 @@ public class CoachService {
      */
     public User getUserByEmail(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
     }
 }

@@ -161,8 +161,6 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         var sessions = authService.getActiveSessions(authentication.getName());
-        if (sessions == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-
         var result = sessions.stream().map(s -> Map.of(
                 "id", s.getId(),
                 "ipAddress", s.getIpAddress() != null ? s.getIpAddress() : "Unknown",

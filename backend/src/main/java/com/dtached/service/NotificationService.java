@@ -1,6 +1,7 @@
 package com.dtached.service;
 
 import com.dtached.dto.NotificationDTO;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.mapper.NotificationMapper;
 import com.dtached.model.Notification;
 import com.dtached.model.User;
@@ -87,7 +88,7 @@ public class NotificationService {
      */
     public Long getUserIdByEmail(String email) {
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"))
+                .orElseThrow(() -> new UserNotFoundException("User not found"))
                 .getId();
     }
 

@@ -1,5 +1,6 @@
 package com.dtached.service;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
@@ -214,7 +215,7 @@ public class MatchingService {
     @Transactional
     public PlayerInterest playerLikesTeamByEmail(String email, Long teamId) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
         Player player = playerRepo.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
         return playerLikesTeam(player.getId(), teamId);
@@ -227,7 +228,7 @@ public class MatchingService {
      */
     public List<PlayerInterest> getPlayerInterestsByEmail(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
         Player player = playerRepo.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile"));
         return getPlayerInterests(player.getId());
@@ -235,7 +236,7 @@ public class MatchingService {
 
     private Team requireManagedTeam(String email, Long teamId) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
         Team team = teamRepo.findById(teamId)
                 .orElseThrow(() -> new RuntimeException("Team not found"));
 

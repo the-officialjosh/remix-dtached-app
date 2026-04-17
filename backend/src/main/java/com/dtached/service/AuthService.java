@@ -2,6 +2,7 @@ package com.dtached.service;
 
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.LoginSession;
 import com.dtached.model.RefreshToken;
 import com.dtached.model.User;
@@ -270,12 +271,11 @@ public class AuthService {
      * Replaces the direct userRepository + loginTrackingService block in
      * AuthController#getActiveSessions (Wave 3 controller-hygiene, #270).
      *
-     * <p>Returns {@code null} if the user is not found (caller should treat
-     * this as UNAUTHORIZED).
+     * @throws UserNotFoundException if the user is not found (mapped to 404 by GlobalExceptionHandler).
      */
     public List<LoginSession> getActiveSessions(String email) {
-        User user = userRepository.findByEmail(email).orElse(null);
-        if (user == null) return null;
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
         return loginTrackingService.getRecentSessions(user);
     }
 

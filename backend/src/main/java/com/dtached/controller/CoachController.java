@@ -250,6 +250,7 @@ public class CoachController {
 
     // ---- My Teams (multi-team support) ----
 
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     @GetMapping("/api/my/teams")
     public ResponseEntity<List<Map<String, Object>>> getMyTeams(Authentication auth) {
         return ResponseEntity.ok(coachService.getMyTeamsData(auth.getName()));
