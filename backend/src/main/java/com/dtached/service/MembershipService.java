@@ -658,7 +658,12 @@ public class MembershipService {
             return last != null && !last.isBlank() ? first + " " + last : first;
         }
         // Fallback: use the local-part of the email (before @).
+        // Guard against null email — DB enforces non-null but Java side has no
+        // Bean Validation, and test fixtures / future factory methods may omit it.
         String email = user.getEmail();
+        if (email == null) {
+            return "user " + user.getId();
+        }
         int atIdx = email.indexOf('@');
         return atIdx > 0 ? email.substring(0, atIdx) : email;
     }

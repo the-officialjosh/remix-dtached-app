@@ -17,7 +17,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
@@ -45,7 +44,7 @@ class MembershipNotificationListenerTest {
                 .role(TeamStaffRole.HEAD_COACH)
                 .build();
         when(teamStaffRepository.findByTeamIdAndRoleWithUser(10L, TeamStaffRole.HEAD_COACH))
-                .thenReturn(Optional.of(headCoach));
+                .thenReturn(List.of(headCoach));
 
         listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", "Pat Test", List.of()));
 
@@ -63,7 +62,7 @@ class MembershipNotificationListenerTest {
     void playerJoinedSkipsWhenNoHeadCoach() {
         // Team has no head coach yet — legacy / system row. Should be silent.
         when(teamStaffRepository.findByTeamIdAndRoleWithUser(10L, TeamStaffRole.HEAD_COACH))
-                .thenReturn(Optional.empty());
+                .thenReturn(List.of());
 
         listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", "Pat Test", List.of()));
 
@@ -79,7 +78,7 @@ class MembershipNotificationListenerTest {
                 .role(TeamStaffRole.HEAD_COACH)
                 .build();
         when(teamStaffRepository.findByTeamIdAndRoleWithUser(10L, TeamStaffRole.HEAD_COACH))
-                .thenReturn(Optional.of(headCoach));
+                .thenReturn(List.of(headCoach));
         doThrow(new RuntimeException("DB blip"))
                 .when(notificationService).send(any(), any(), any(), any(), any());
 
@@ -88,6 +87,29 @@ class MembershipNotificationListenerTest {
         verify(auditService).logAction(
                 eq("TEAMS"), eq(10L), eq("NOTIFICATION_FAILED"), isNull(), isNull(),
                 contains("DB blip"));
+    }
+
+    @Test
+    void playerJoined_multipleHeadCoaches_picksFirstAndDoesNotThrow() {
+        // Data-corruption scenario: two HEAD_COACH rows on the same team.
+        // Listener must pick the first row, send one notification, and not throw
+        // IncorrectResultSizeDataAccessException.
+        User coachUser1 = new User();
+        coachUser1.setId(99L);
+        User coachUser2 = new User();
+        coachUser2.setId(88L);
+        TeamStaff coach1 = TeamStaff.builder().user(coachUser1).role(TeamStaffRole.HEAD_COACH).build();
+        TeamStaff coach2 = TeamStaff.builder().user(coachUser2).role(TeamStaffRole.HEAD_COACH).build();
+        when(teamStaffRepository.findByTeamIdAndRoleWithUser(10L, TeamStaffRole.HEAD_COACH))
+                .thenReturn(List.of(coach1, coach2));
+
+        listener.on(PlayerJoinedTeam.of(100L, 1L, 10L, "Lions", "p@t.com", "Pat Test", List.of()));
+
+        // Exactly one notification sent to the first coach (99L).
+        verify(notificationService, times(1)).send(
+                eq(99L), eq("PLAYER_JOIN_REQUESTED"), any(), any(), isNull());
+        // Second coach must NOT be notified.
+        verify(notificationService, never()).send(eq(88L), any(), any(), any(), any());
     }
 
     // ── CoachInvited ────────────────────────────────────────────────────────

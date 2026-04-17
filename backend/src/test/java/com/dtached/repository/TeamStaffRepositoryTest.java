@@ -11,7 +11,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.test.context.TestPropertySource;
 
-import java.util.Optional;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -72,12 +72,12 @@ class TeamStaffRepositoryTest {
         em.flush();
         em.clear(); // Evict all — forces query to load from DB.
 
-        Optional<TeamStaff> result = repository.findByTeamIdAndRoleWithUser(
+        List<TeamStaff> results = repository.findByTeamIdAndRoleWithUser(
                 team.getId(), TeamStaffRole.HEAD_COACH);
 
-        assertThat(result).isPresent();
+        assertThat(results).hasSize(1);
 
-        TeamStaff headCoach = result.get();
+        TeamStaff headCoach = results.get(0);
 
         // Primary assertion: JOIN FETCH must have eagerly loaded the user.
         // Reading headCoach.getUser() without isInitialized would transparently
@@ -108,9 +108,53 @@ class TeamStaffRepositoryTest {
         em.flush();
         em.clear();
 
-        Optional<TeamStaff> result = repository.findByTeamIdAndRoleWithUser(
+        List<TeamStaff> results = repository.findByTeamIdAndRoleWithUser(
                 team.getId(), TeamStaffRole.HEAD_COACH);
 
-        assertThat(result).isEmpty();
+        assertThat(results).isEmpty();
+    }
+
+    @Test
+    void findByTeamIdAndRoleWithUser_returnsBothRowsWhenTwoHeadCoachesExist() {
+        // Simulates data-corruption scenario: two HEAD_COACH rows on the same team
+        // (possible due to missing unique constraint on (team_id, role)).
+        // The query must return all matching rows — the listener picks the first
+        // and emits a warn-level log rather than throwing IncorrectResultSizeDataAccessException.
+        Team team = em.persist(Team.builder().name("Corrupted Team").build());
+
+        User coach1 = em.persist(User.builder()
+                .email("coach1@test.com")
+                .firstName("First")
+                .lastName("Coach")
+                .build());
+
+        User coach2 = em.persist(User.builder()
+                .email("coach2@test.com")
+                .firstName("Second")
+                .lastName("Coach")
+                .build());
+
+        em.persist(TeamStaff.builder()
+                .team(team)
+                .user(coach1)
+                .role(TeamStaffRole.HEAD_COACH)
+                .build());
+
+        em.persist(TeamStaff.builder()
+                .team(team)
+                .user(coach2)
+                .role(TeamStaffRole.HEAD_COACH)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<TeamStaff> results = repository.findByTeamIdAndRoleWithUser(
+                team.getId(), TeamStaffRole.HEAD_COACH);
+
+        assertThat(results).hasSize(2);
+        assertThat(results).allMatch(s -> s.getRole() == TeamStaffRole.HEAD_COACH);
+        // Both users must be eagerly loaded.
+        assertThat(results).allMatch(s -> Hibernate.isInitialized(s.getUser()));
     }
 }

@@ -217,7 +217,7 @@ class DomainEventFanoutIntegrationTest {
                 .role(TeamStaffRole.HEAD_COACH)
                 .build();
         when(teamStaffRepository.findByTeamIdAndRoleWithUser(10L, TeamStaffRole.HEAD_COACH))
-                .thenReturn(Optional.of(headCoach));
+                .thenReturn(List.of(headCoach));
 
         PlayerJoinedTeam event = PlayerJoinedTeam.of(
                 301L, 50L, 10L, "Lions", "player@test.com", "Player Test", List.of(1L, 2L));

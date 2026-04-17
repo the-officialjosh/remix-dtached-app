@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import java.util.Optional;
+import java.util.List;
 
 /**
  * AFTER_COMMIT async notifications for membership lifecycle events.
@@ -47,15 +47,19 @@ public class MembershipNotificationListener {
     @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void on(PlayerJoinedTeam event) {
-        Optional<TeamStaff> headCoachOpt = teamStaffRepository
+        List<TeamStaff> coaches = teamStaffRepository
                 .findByTeamIdAndRoleWithUser(event.teamId(), TeamStaffRole.HEAD_COACH);
-        if (headCoachOpt.isEmpty()) {
+        if (coaches.isEmpty()) {
             // No head coach on record — legacy / system row. Nothing to notify.
             log.warn("No head coach found for team {} — skipping player-join notification playerId={} eventId={}",
                     event.teamId(), event.playerId(), event.eventId());
             return;
         }
-        Long headCoachUserId = headCoachOpt.get().getUser().getId();
+        if (coaches.size() > 1) {
+            log.warn("Team {} has {} HEAD_COACH rows — data integrity issue; picking first for notification",
+                    event.teamId(), coaches.size());
+        }
+        Long headCoachUserId = coaches.get(0).getUser().getId();
         try {
             notificationService.send(
                     headCoachUserId,
