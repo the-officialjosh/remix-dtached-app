@@ -288,6 +288,84 @@ class RegistrationServiceTest {
         assertEquals("ACCEPTED", view.status());
     }
 
+    // ========== findTeamRegistration ==========
+
+    @Test
+    void findTeamRegistration_coachOwnsTeam_returnsView() {
+        TournamentEvent event = publishedEvent(42L);
+        User coachUser = coach("coach@test.com");
+        Team team = Team.builder().id(7L).name("Hawks").build();
+        TeamStaff staff = TeamStaff.builder().user(coachUser).team(team).build();
+        EventRegistration reg = EventRegistration.builder()
+                .id(100L).event(event).team(team)
+                .status("PENDING").paymentStatus("UNPAID")
+                .registeredAt(LocalDateTime.now()).build();
+        reg.setRegistrationPlayers(List.of());
+
+        when(userService.findByEmail("coach@test.com")).thenReturn(coachUser);
+        when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
+        when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.of(reg));
+
+        Optional<RegistrationView.TeamView> result = service.findTeamRegistration(42L, 7L, "coach@test.com");
+
+        assertTrue(result.isPresent());
+        assertEquals(100L, result.get().id());
+        assertEquals(42L, result.get().eventId());
+        assertEquals(RegistrationView.Kind.TEAM, result.get().kind());
+        // The repository should have been called exactly once — no N+1 scan.
+        verify(registrationRepository, times(1)).findByEventIdAndTeamId(42L, 7L);
+        verify(registrationRepository, never()).findByTeamId(any());
+    }
+
+    @Test
+    void findTeamRegistration_adminBypassesOwnershipCheck_returnsView() {
+        TournamentEvent event = publishedEvent(42L);
+        Team team = Team.builder().id(7L).name("Hawks").build();
+        EventRegistration reg = EventRegistration.builder()
+                .id(100L).event(event).team(team)
+                .status("PENDING").paymentStatus("UNPAID")
+                .registeredAt(LocalDateTime.now()).build();
+        reg.setRegistrationPlayers(List.of());
+
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
+        when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.of(reg));
+
+        Optional<RegistrationView.TeamView> result = service.findTeamRegistration(42L, 7L, "admin@test.com");
+
+        assertTrue(result.isPresent());
+        // teamStaffRepository must NOT be consulted for admins.
+        verify(teamStaffRepository, never()).findByUserIdAndTeamId(any(), any());
+    }
+
+    @Test
+    void findTeamRegistration_principalNotOnTeam_throwsAccessDenied() {
+        User stranger = User.builder().id(55L).email("stranger@test.com").role(UserRole.COACH).build();
+        when(userService.findByEmail("stranger@test.com")).thenReturn(stranger);
+        when(teamStaffRepository.findByUserIdAndTeamId(55L, 7L)).thenReturn(Optional.empty());
+
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> service.findTeamRegistration(42L, 7L, "stranger@test.com"));
+
+        // Repository must NOT be called when auth fails.
+        verify(registrationRepository, never()).findByEventIdAndTeamId(any(), any());
+    }
+
+    @Test
+    void findTeamRegistration_teamNotRegisteredForEvent_returnsEmpty() {
+        TournamentEvent event = publishedEvent(42L);
+        User coachUser = coach("coach@test.com");
+        Team team = Team.builder().id(7L).name("Hawks").build();
+        TeamStaff staff = TeamStaff.builder().user(coachUser).team(team).build();
+
+        when(userService.findByEmail("coach@test.com")).thenReturn(coachUser);
+        when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
+        when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
+
+        Optional<RegistrationView.TeamView> result = service.findTeamRegistration(42L, 7L, "coach@test.com");
+
+        assertTrue(result.isEmpty());
+    }
+
     // ========== listForEvent cross-model ==========
 
     @Test

@@ -156,11 +156,9 @@ public class EventController {
                                                     @Valid @RequestBody RegisterTeamRequest request) {
         try {
             RegistrationIntent intent = toTeamIntent(eventId, request);
-            // Legacy endpoint: look up registration by eventId + teamId, then update by handle.
             Long teamId = request.getTeamId();
-            RegistrationView.TeamView existing = registrationService.listForTeam(teamId, auth.getName()).stream()
-                    .filter(tv -> tv.eventId().equals(eventId))
-                    .findFirst()
+            RegistrationView.TeamView existing = registrationService
+                    .findTeamRegistration(eventId, teamId, auth.getName())
                     .orElseThrow(() -> new IllegalStateException("Registration not found for this event and team"));
             RegistrationView.TeamView view = (RegistrationView.TeamView)
                     registrationService.update(RegistrationHandle.team(existing.id()), intent, auth.getName());
