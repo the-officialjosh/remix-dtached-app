@@ -60,13 +60,26 @@ public class PaymentEmailListener {
 
     private String buildReceiptHtml(CheckoutCompleted event, String firstName) {
         String greeting = (firstName == null || firstName.isBlank()) ? "Hi there" : "Hi " + firstName;
+        // Render the summed session total (issue #350) so bulk checkouts show
+        // the full charge rather than just the primary row's amount.
+        String total = formatMajorUnits(event.totalAmountCents());
         return "<div style=\"font-family:Inter,sans-serif;max-width:500px;margin:auto;padding:30px;"
                 + "background:#111;color:#fff;border-radius:16px\">"
                 + "<h2>Payment receipt</h2>"
                 + "<p>" + greeting + ",</p>"
                 + "<p>Your " + event.purpose() + " payment of <strong>"
-                + event.currency() + " " + event.amount() + "</strong> was received.</p>"
+                + event.currency() + " " + total + "</strong> was received.</p>"
                 + "<p style=\"color:#666;font-size:12px\">Session " + event.stripeSessionId() + "</p>"
                 + "</div>";
+    }
+
+    private static String formatMajorUnits(Integer amountCents) {
+        if (amountCents == null) {
+            return "0.00";
+        }
+        return java.math.BigDecimal.valueOf(amountCents)
+                .movePointLeft(2)
+                .setScale(2, java.math.RoundingMode.HALF_UP)
+                .toPlainString();
     }
 }
