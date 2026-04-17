@@ -80,7 +80,8 @@ public class DivisionInviteService {
             TeamDivision div = divByPlayer.get();
             validateAccountType(user, "PLAYER");
             if (div.getPlayerCodeMaxUses() != null) {
-                teamDivisionRepository.findByIdWithPessimisticWriteLock(div.getId());
+                teamDivisionRepository.findByIdWithPessimisticWriteLock(div.getId())
+                        .orElseThrow(() -> new IllegalStateException("Division not found: " + div.getId()));
                 int updated = teamDivisionRepository.incrementPlayerCodeUseCount(div.getId());
                 if (updated == 0) {
                     throw new IllegalStateException("Invite code has reached maximum uses");
@@ -99,7 +100,8 @@ public class DivisionInviteService {
             TeamDivision div = divByCoach.get();
             validateAccountType(user, "COACH");
             if (div.getCoachCodeMaxUses() != null) {
-                teamDivisionRepository.findByIdWithPessimisticWriteLock(div.getId());
+                teamDivisionRepository.findByIdWithPessimisticWriteLock(div.getId())
+                        .orElseThrow(() -> new IllegalStateException("Division not found: " + div.getId()));
                 int updated = teamDivisionRepository.incrementCoachCodeUseCount(div.getId());
                 if (updated == 0) {
                     throw new IllegalStateException("Invite code has reached maximum uses");

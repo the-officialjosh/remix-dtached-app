@@ -96,6 +96,7 @@ class DivisionInviteServiceTest {
 
         when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("PLYR-ABC")).thenReturn(Optional.of(div));
+        when(teamDivisionRepository.findByIdWithPessimisticWriteLock(1L)).thenReturn(Optional.of(div));
         when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(1);
         when(membershipService.joinTeamAsPlayer(5L, 1L, List.of(1L))).thenReturn(player);
 
@@ -118,6 +119,7 @@ class DivisionInviteServiceTest {
 
         when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("PLYR-FULL")).thenReturn(Optional.of(div));
+        when(teamDivisionRepository.findByIdWithPessimisticWriteLock(1L)).thenReturn(Optional.of(div));
         when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(0);
 
         assertThrows(IllegalStateException.class,
@@ -139,6 +141,7 @@ class DivisionInviteServiceTest {
         when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("COACH-XYZ")).thenReturn(Optional.empty());
         when(teamDivisionRepository.findByCoachInviteCode("COACH-XYZ")).thenReturn(Optional.of(div));
+        when(teamDivisionRepository.findByIdWithPessimisticWriteLock(1L)).thenReturn(Optional.of(div));
         when(teamDivisionRepository.incrementCoachCodeUseCount(1L)).thenReturn(1);
         when(membershipService.joinTeamAsCoach(3L, 1L, TeamStaffRole.ASSISTANT_COACH, List.of(1L)))
                 .thenReturn(staff);
