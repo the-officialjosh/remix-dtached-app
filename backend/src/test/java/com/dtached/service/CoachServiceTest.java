@@ -1,6 +1,7 @@
 package com.dtached.service;
 
 import com.dtached.dto.CoachTeamDTO;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.mapper.TeamMapper;
 import com.dtached.model.Team;
 import com.dtached.model.TeamStaff;
@@ -53,7 +54,7 @@ class CoachServiceTest {
     void getUserByEmail_shouldThrowWhenNotFound() {
         when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        UserNotFoundException ex = assertThrows(UserNotFoundException.class,
                 () -> coachService.getUserByEmail("nobody@test.com"));
         assertEquals("User not found", ex.getMessage());
     }
@@ -113,7 +114,7 @@ class CoachServiceTest {
     void getMyTeamsData_shouldThrowWhenUserNotFound() {
         when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> coachService.getMyTeamsData("ghost@test.com"));
     }
 }

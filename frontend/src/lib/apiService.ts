@@ -303,7 +303,7 @@ export const api = {
     archiveTeam: () =>
       request('PUT', '/my/team/archive'),
     getMyTeams: () =>
-      request<Array<{ id: number; teamId: number; name: string; teamName: string; teamTag: string; role: string }>>('GET', '/my/teams'),
+      request<Array<{ id: number; name: string; teamTag?: string | null; city?: string | null; logoUrl?: string | null; role: string }>>('GET', '/my/teams'),
     getManagedDivisions: (teamId: number) =>
       request('GET', '/coach/managed-divisions', { params: { teamId } }),
     updateManagedDivisions: (body: Record<string, unknown>) =>

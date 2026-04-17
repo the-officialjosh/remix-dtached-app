@@ -371,7 +371,7 @@ export default function PlayerDashboard() {
               <div data-tour="player-team-switcher">
                 <TeamSwitcher
                   selectedTeamId={selectedTeamId}
-                  onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
+                  onTeamChange={(team) => { setSelectedTeamId(team.id); setActiveTeamName(team.name); }}
                 />
               </div>
               <span data-tour="player-notifications">
@@ -384,7 +384,7 @@ export default function PlayerDashboard() {
               <div data-tour="player-team-switcher-mobile">
                 <TeamSwitcher
                   selectedTeamId={selectedTeamId}
-                  onTeamChange={(team) => { setSelectedTeamId(team.teamId); setActiveTeamName(team.teamName); }}
+                  onTeamChange={(team) => { setSelectedTeamId(team.id); setActiveTeamName(team.name); }}
                 />
               </div>
               <span data-tour="player-notifications">

@@ -27,11 +27,11 @@ import type { Player, TeamStaffMember, TeamJoinRequest, RegistrationView, Tourna
 import { useAuth } from '../../lib/AuthContext';
 
 interface MyTeamEntry {
-  id?: number;
-  teamId: number;
-  name?: string;
-  teamName: string;
-  teamTag?: string;
+  id: number;
+  name: string;
+  teamTag?: string | null;
+  city?: string | null;
+  logoUrl?: string | null;
   role: string;
 }
 
@@ -281,17 +281,17 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                     <p className="px-3 py-2 text-[9px] text-zinc-500 uppercase font-bold border-b border-zinc-700">{t('admin.coach_view.switch_team')}</p>
                     {myTeams.map(t => (
                       <button
-                        key={t.teamId}
+                        key={t.id}
                         onClick={() => {
                           // To switch teams, we'd need to set active team context.
                           // For now, reload the page with a different team context.
                           setShowTeamSwitcher(false);
                         }}
                         className={`w-full px-3 py-2 text-left text-sm hover:bg-zinc-700 transition-colors flex items-center justify-between ${
-                          t.teamId === team.id ? 'text-yellow-500 font-bold' : 'text-white'
+                          t.id === team.id ? 'text-yellow-500 font-bold' : 'text-white'
                         }`}
                       >
-                        <span>{t.teamName}</span>
+                        <span>{t.name}</span>
                         <span className="text-[9px] text-zinc-500 uppercase">{formatStaffRole(t.role)}</span>
                       </button>
                     ))}

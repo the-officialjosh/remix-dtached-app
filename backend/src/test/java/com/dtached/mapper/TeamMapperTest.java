@@ -1,9 +1,12 @@
 package com.dtached.mapper;
 
 import com.dtached.dto.CoachTeamDTO;
+import com.dtached.dto.TeamDTO;
 import com.dtached.model.Team;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -44,5 +47,11 @@ class TeamMapperTest {
 
         assertEquals("TEAM_MANAGER", dto.getRole());
         assertNull(dto.getLogoUrl());
+    }
+
+    @Test
+    void toDTOList_shouldHandleNullInput() {
+        List<TeamDTO> result = teamMapper.toDTOList(null);
+        assertNull(result);
     }
 }

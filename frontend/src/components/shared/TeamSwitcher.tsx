@@ -4,8 +4,8 @@ import { api } from '../../lib/apiService';
 import { useAuth } from '../../lib/AuthContext';
 
 interface TeamInfo {
-  teamId: number;
-  teamName: string;
+  id: number;
+  name: string;
   membershipStatus: string;
   [key: string]: unknown;
 }
@@ -52,7 +52,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const activeTeam = teams.find((t) => t.teamId === selectedTeamId);
+  const activeTeam = teams.find((t) => t.id === selectedTeamId);
 
   if (loading) {
     return (
@@ -80,7 +80,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
         </div>
         <div className="flex-1 text-left">
           <p className="text-xs font-bold text-white truncate max-w-[140px]">
-            {activeTeam?.teamName || 'Select team'}
+            {activeTeam?.name || 'Select team'}
           </p>
           <p className="text-[9px] text-zinc-500 uppercase tracking-wider">
             {teams.length} team{teams.length !== 1 ? 's' : ''}
@@ -93,7 +93,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
         <div className="absolute top-full left-0 mt-1 w-full min-w-[220px] bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl z-50 overflow-hidden">
           <div className="p-1.5 max-h-64 overflow-y-auto">
             {teams.map((team) => {
-              const isActive = team.teamId === selectedTeamId;
+              const isActive = team.id === selectedTeamId;
               const statusColor = team.membershipStatus === 'ACTIVE'
                 ? 'text-green-400'
                 : team.membershipStatus === 'PENDING_APPROVAL'
@@ -102,7 +102,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
 
               return (
                 <button
-                  key={team.teamId}
+                  key={team.id}
                   onClick={() => {
                     onTeamChange(team);
                     setOpen(false);
@@ -115,7 +115,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
                 >
                   <div className="flex-1">
                     <p className={`text-xs font-bold ${isActive ? 'text-yellow-500' : 'text-white'}`}>
-                      {team.teamName}
+                      {team.name}
                     </p>
                     <p className={`text-[9px] uppercase tracking-wider font-bold ${statusColor}`}>
                       {team.membershipStatus.replace(/_/g, ' ')}
