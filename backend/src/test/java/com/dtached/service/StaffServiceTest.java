@@ -251,13 +251,14 @@ class StaffServiceTest {
     @Test
     void getRecentActivity_shouldReturnTop10MappedList() {
         List<User> users = List.of(User.builder().id(1L).email("a@test.com").build());
-        List<StaffRecentUserDTO> dtos = List.of(StaffRecentUserDTO.builder().email("a@test.com").build());
+        List<ActivityFeedItemDTO> dtos = List.of(
+                ActivityFeedItemDTO.builder().type("registration").email("a@test.com").build());
         when(userRepository.findTop10ByOrderByCreatedAtDesc()).thenReturn(users);
-        when(staffMapper.toStaffRecentUserDTOList(users)).thenReturn(dtos);
+        when(staffMapper.toRecentUserActivityDTOList(users)).thenReturn(dtos);
 
-        List<StaffRecentUserDTO> result = staffService.getRecentActivity();
+        List<ActivityFeedItemDTO> result = staffService.getRecentActivity();
 
         assertEquals(1, result.size());
-        verify(staffMapper).toStaffRecentUserDTOList(users);
+        verify(staffMapper).toRecentUserActivityDTOList(users);
     }
 }

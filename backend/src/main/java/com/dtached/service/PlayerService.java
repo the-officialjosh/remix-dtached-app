@@ -160,19 +160,7 @@ public class PlayerService {
                 .filter(p -> Boolean.TRUE.equals(p.getFreeAgentVisible()) && p.getTeam() == null)
                 .collect(Collectors.toList());
 
-        return agents.stream()
-                .map(p -> PlayerSummaryDTO.builder()
-                        .id(p.getId())
-                        .firstName(p.getFirstName())
-                        .lastName(p.getLastName())
-                        .position(p.getPosition())
-                        .height(p.getHeight())
-                        .weight(p.getWeight())
-                        .city(p.getCity())
-                        .province(p.getProvinceState())
-                        .photoUrl(p.getPhotoUrl())
-                        .build())
-                .collect(Collectors.toList());
+        return playerMapper.toSummaryDTOList(agents);
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.dtached.mapper;
 
 import com.dtached.dto.PlayerDTO;
+import com.dtached.dto.PlayerSummaryDTO;
 import com.dtached.model.Player;
 import org.mapstruct.*;
 
@@ -21,4 +22,15 @@ public interface PlayerMapper {
     PlayerDTO toDTO(Player player);
 
     List<PlayerDTO> toDTOList(List<Player> players);
+
+    /**
+     * Public free-agent projection — maps {@link Player} to the
+     * {@link PlayerSummaryDTO} shape used on the coach-side free-agent browse.
+     * Replaces the inline {@code PlayerSummaryDTO.builder()} chain that
+     * previously lived in {@code PlayerService#getFreeAgents}.
+     */
+    @Mapping(source = "provinceState", target = "province")
+    PlayerSummaryDTO toSummaryDTO(Player player);
+
+    List<PlayerSummaryDTO> toSummaryDTOList(List<Player> players);
 }

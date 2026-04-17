@@ -1,11 +1,11 @@
 package com.dtached.service;
 
+import com.dtached.dto.ActivityFeedItemDTO;
 import com.dtached.dto.MediaDTO;
 import com.dtached.dto.StaffCoachAppDTO;
 import com.dtached.dto.StaffDashboardDTO;
 import com.dtached.dto.StaffGameDTO;
 import com.dtached.dto.StaffPlayerDTO;
-import com.dtached.dto.StaffRecentUserDTO;
 import com.dtached.dto.StaffTeamDTO;
 import com.dtached.mapper.MediaMapper;
 import com.dtached.mapper.StaffMapper;
@@ -159,8 +159,8 @@ public class StaffService {
         return staffMapper.toStaffCoachAppDTOList(coachApplicationRepository.findAll());
     }
 
-    /** Latest 10 user registrations mapped to staff DTOs. */
-    public List<StaffRecentUserDTO> getRecentActivity() {
-        return staffMapper.toStaffRecentUserDTOList(userRepository.findTop10ByOrderByCreatedAtDesc());
+    /** Latest 10 user registrations mapped to the unified activity-feed DTO. */
+    public List<ActivityFeedItemDTO> getRecentActivity() {
+        return staffMapper.toRecentUserActivityDTOList(userRepository.findTop10ByOrderByCreatedAtDesc());
     }
 }

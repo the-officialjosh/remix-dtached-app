@@ -2,6 +2,7 @@ package com.dtached.service;
 
 import com.dtached.dto.AdminUserDTO;
 import com.dtached.dto.AdminUserDetailDTO;
+import com.dtached.mapper.UserMapper;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.PlayerRepository;
@@ -26,6 +27,7 @@ public class AdminUserService {
     private final TeamStaffRepository teamStaffRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
+    private final UserMapper userMapper;
 
     @Transactional
     public void deleteUser(Long userId) {
@@ -119,8 +121,7 @@ public class AdminUserService {
     public List<AdminUserDTO> searchUsers(String role, String search) {
         String roleStr = (role != null && !role.isBlank()) ? role : null;
         String searchTerm = (search != null && !search.isBlank()) ? search : null;
-        return userRepository.searchUsers(roleStr, searchTerm).stream()
-                .map(AdminUserDTO::from).toList();
+        return userMapper.toAdminUserDTOList(userRepository.searchUsers(roleStr, searchTerm));
     }
 
     /**

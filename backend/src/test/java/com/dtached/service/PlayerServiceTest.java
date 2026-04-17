@@ -67,9 +67,11 @@ class PlayerServiceTest {
                 .id(1L).firstName("Free").lastName("Agent").position("QB")
                 .status("FREE_AGENT").isVerified(true).openToOffers(true).freeAgentVisible(true)
                 .build();
+        PlayerSummaryDTO summary = PlayerSummaryDTO.builder().id(1L).firstName("Free").build();
 
         when(playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisible("FREE_AGENT", true, true, true))
                 .thenReturn(List.of(agent));
+        when(playerMapper.toSummaryDTOList(List.of(agent))).thenReturn(List.of(summary));
 
         List<PlayerSummaryDTO> result = playerService.getFreeAgents(null, false);
 
@@ -81,9 +83,11 @@ class PlayerServiceTest {
     void getFreeAgents_shouldFilterByPosition() {
         Player qb = Player.builder().id(1L).firstName("QB").lastName("Player").position("QB")
                 .status("FREE_AGENT").isVerified(true).openToOffers(true).freeAgentVisible(true).build();
+        PlayerSummaryDTO summary = PlayerSummaryDTO.builder().id(1L).firstName("QB").build();
 
         when(playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisibleAndPosition("FREE_AGENT", true, true, true, "QB"))
                 .thenReturn(List.of(qb));
+        when(playerMapper.toSummaryDTOList(List.of(qb))).thenReturn(List.of(summary));
 
         List<PlayerSummaryDTO> result = playerService.getFreeAgents("QB", false);
 

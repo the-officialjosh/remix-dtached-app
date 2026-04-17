@@ -1,18 +1,24 @@
 package com.dtached.dto;
 
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
+/**
+ * Staff dashboard player list projection.
+ *
+ * <p>Extends {@link BasePlayerDTO} with account + roster fields the staff
+ * view shows (email, jersey number, verified flag, team name). JSON shape
+ * preserved — existing staff frontend continues to read these field names.
+ */
 @Data
-@Builder
-public class StaffPlayerDTO {
-    private Long id;
-    private String firstName;
-    private String lastName;
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
+@NoArgsConstructor
+public class StaffPlayerDTO extends BasePlayerDTO {
     private String email;
-    private String position;
     private Integer number;
     private Boolean isVerified;
     private String team;
-    private String photoUrl;
 }
