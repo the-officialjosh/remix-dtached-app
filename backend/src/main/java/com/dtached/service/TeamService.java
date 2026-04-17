@@ -46,6 +46,9 @@ public class TeamService {
         return dto;
     }
 
+    // "teams" is keyed by team type (e.g. "7v7"). The type is only known after loading
+    // the team entity inside the method body — it is not available as a SpEL key
+    // expression argument here. allEntries=true is therefore unavoidable for this cache.
     @CacheEvict(value = "teams", allEntries = true)
     @Transactional
     public TeamDTO updateMyTeam(String email, UpdateTeamRequest request) {
@@ -136,6 +139,9 @@ public class TeamService {
     /**
      * Regenerate a team's tag (admin action).
      * Old tag immediately becomes invalid for joining.
+     *
+     * <p>allEntries=true: team type is resolved inside the method body after the
+     * entity is loaded; it is not available as a SpEL key expression argument.</p>
      */
     @CacheEvict(value = "teams", allEntries = true)
     @Transactional
@@ -178,6 +184,9 @@ public class TeamService {
     /**
      * Soft-delete: sets team status to ARCHIVED.
      * Only HEAD_COACH can archive. Admin can restore later.
+     *
+     * <p>allEntries=true: team type is resolved inside the method body after the
+     * entity is loaded; it is not available as a SpEL key expression argument.</p>
      */
     @CacheEvict(value = "teams", allEntries = true)
     @Transactional
@@ -199,6 +208,9 @@ public class TeamService {
 
     /**
      * Admin restores an archived team back to APPROVED status.
+     *
+     * <p>allEntries=true: team type is resolved inside the method body after the
+     * entity is loaded; it is not available as a SpEL key expression argument.</p>
      */
     @CacheEvict(value = "teams", allEntries = true)
     @Transactional
