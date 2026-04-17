@@ -9,6 +9,7 @@ import com.dtached.auth.facade.AuthResult;
 import com.dtached.auth.facade.OAuthCredential;
 import com.dtached.auth.facade.OAuthProvider;
 import com.dtached.auth.facade.PasswordCredential;
+import com.dtached.auth.facade.TotpLockedOutException;
 import com.dtached.auth.facade.TotpStepUpCredential;
 import com.dtached.auth.facade.TwoFactorMethod;
 import com.dtached.auth.facade.WebAuthnCredential;
@@ -23,6 +24,7 @@ import com.dtached.model.enums.UserRole;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.AuditService;
+import com.dtached.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -63,6 +66,7 @@ class DefaultAuthenticationFacadeTest {
     private AuthenticationManager authenticationManager;
     private DtachedJwtEncoder jwtEncoder;
     private AuditService auditService;
+    private NotificationService notificationService;
 
     private DefaultAuthenticationFacade facade;
     private User user;
@@ -74,9 +78,11 @@ class DefaultAuthenticationFacadeTest {
         authenticationManager = mock(AuthenticationManager.class);
         jwtEncoder = mock(DtachedJwtEncoder.class);
         auditService = mock(AuditService.class);
+        notificationService = mock(NotificationService.class);
 
         facade = new DefaultAuthenticationFacade(
-                userRepository, refreshTokenRepository, authenticationManager, jwtEncoder, auditService);
+                userRepository, refreshTokenRepository, authenticationManager, jwtEncoder,
+                auditService, notificationService);
 
         user = User.builder()
                 .id(1L)
@@ -220,6 +226,95 @@ class DefaultAuthenticationFacadeTest {
         assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
     }
 
+    /**
+     * #357 — TOTP failure threshold reached: the provider throws
+     * {@link TotpLockedOutException} (a subclass of BadCredentialsException),
+     * and the facade must catch the subclass ahead of the generic
+     * BadCredentialsException handler so the reason surfaces as
+     * {@code TOTP_LOCKED_OUT} rather than the default INVALID_CREDENTIALS.
+     */
+    @Test
+    @DisplayName("#357 — TotpLockedOutException maps to Failed(TOTP_LOCKED_OUT)")
+    void totpLockedOutMapsToFailed() {
+        when(authenticationManager.authenticate(any(TotpAuthenticationToken.class)))
+                .thenThrow(new TotpLockedOutException("threshold reached"));
+
+        AuthResult result = facade.authenticate(
+                new TotpStepUpCredential("pending-tok", "000000", AuthContext.empty()));
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.TOTP_LOCKED_OUT, failed.reason());
+        assertEquals("auth.totp.locked-out", failed.userMessageKey());
+        verify(auditService).logAction(
+                eq("USER"), any(), eq("AUTH_FAILED"), any(), any(),
+                contains("TOTP_LOCKED_OUT"));
+    }
+
+    /**
+     * #357 — a fresh password success that transitions into the 2FA step-up
+     * path MUST atomically reset the user's totp_failure_count. This is the
+     * only safe reset point: inside TotpValidator the short-circuit fires before
+     * any success path can run. Without this reset a previously-locked-out user
+     * would be unable to complete a subsequent legitimate login.
+     */
+    @Test
+    @DisplayName("#357 — password success with requires2fa calls atomic reset before issuing pending token")
+    void passwordStepUpResetsTotpFailureCounter() {
+        user.setTotpFailureCount(5);
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(), AuthContext.empty(), AuthMethod.PASSWORD, true);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        AuthResult result = facade.authenticate(
+                new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        assertInstanceOf(AuthResult.TwoFactorRequired.class, result);
+        assertEquals(0, user.getTotpFailureCount());
+        verify(userRepository).resetTotpFailureCount(user.getId());
+        verify(userRepository, never()).save(user);
+    }
+
+    /**
+     * #357 — a password-only (no 2FA) success does NOT touch the counter —
+     * there is no step-up session starting, so the counter should be left
+     * in place for the 2FA-enabled branch of any OTHER user. Also makes
+     * sure we don't accidentally write the user on every password login.
+     */
+    @Test
+    @DisplayName("#357 — password success without requires2fa does not reset counter or save user")
+    void passwordSuccessNoStepUpDoesNotResetTotpFailureCounter() {
+        user.setTotpFailureCount(3);
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")),
+                AuthContext.empty(), AuthMethod.PASSWORD, false);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        assertEquals(3, user.getTotpFailureCount());
+        verify(userRepository, never()).resetTotpFailureCount(any());
+        verify(userRepository, never()).save(user);
+    }
+
+    /**
+     * #357 — avoid the unnecessary DB round-trip when the counter is already
+     * zero at the start of a step-up flow (common case for all first-time
+     * 2FA users).
+     */
+    @Test
+    @DisplayName("#357 — step-up with zero totpFailureCount does not trigger atomic reset")
+    void passwordStepUpWithZeroCounterSkipsSave() {
+        user.setTotpFailureCount(0);
+        PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
+                user, List.of(), AuthContext.empty(), AuthMethod.PASSWORD, true);
+        when(authenticationManager.authenticate(any())).thenReturn(authed);
+
+        facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
+
+        verify(userRepository, never()).resetTotpFailureCount(any());
+        verify(userRepository, never()).save(user);
+    }
+
     // ───────────────────────── WebAuthn branch ─────────────────────────
 
     @Test
@@ -273,6 +368,7 @@ class DefaultAuthenticationFacadeTest {
         RefreshToken rt = RefreshToken.builder()
                 .token("old")
                 .user(user)
+                .familyId(UUID.randomUUID())
                 .expiresAt(LocalDateTime.now().plusDays(7))
                 .revoked(false)
                 .build();
@@ -285,6 +381,128 @@ class DefaultAuthenticationFacadeTest {
         assertEquals("refresh-str", a.refreshToken());
         assertTrue(Boolean.TRUE.equals(rt.getRevoked()));
         verify(refreshTokenRepository, times(2)).save(any(RefreshToken.class));
+    }
+
+    /**
+     * #357 — rotation must carry the parent token's familyId forward so a
+     * later replay can revoke the chain. We capture the saved RefreshToken
+     * and assert its familyId equals the parent's.
+     */
+    @Test
+    @DisplayName("#357 — rotated refresh token inherits the parent familyId")
+    void refreshRotationInheritsFamilyId() {
+        UUID parentFamily = UUID.randomUUID();
+        RefreshToken parent = RefreshToken.builder()
+                .token("old")
+                .user(user)
+                .familyId(parentFamily)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(false)
+                .build();
+        when(refreshTokenRepository.findByToken("old")).thenReturn(Optional.of(parent));
+
+        facade.refresh("old", AuthContext.empty());
+
+        org.mockito.ArgumentCaptor<RefreshToken> captor =
+                org.mockito.ArgumentCaptor.forClass(RefreshToken.class);
+        verify(refreshTokenRepository, times(2)).save(captor.capture());
+        // second save() is the newly-minted token
+        RefreshToken rotated = captor.getAllValues().get(1);
+        assertEquals(parentFamily, rotated.getFamilyId(),
+                "rotated token must inherit the parent's familyId");
+    }
+
+    /**
+     * #357 — replaying an already-revoked refresh token triggers family
+     * revocation, an audit event, a user notification, and a Failed result
+     * keyed on the replay-detected message key.
+     */
+    @Test
+    @DisplayName("#357 — replayed revoked refresh token revokes family, audits, notifies")
+    void refreshReplayTriggersFamilyRevocation() {
+        UUID familyId = UUID.randomUUID();
+        RefreshToken alreadyRotated = RefreshToken.builder()
+                .token("stolen")
+                .user(user)
+                .familyId(familyId)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(true) // already rotated — this is the replay
+                .build();
+        when(refreshTokenRepository.findByToken("stolen")).thenReturn(Optional.of(alreadyRotated));
+        when(refreshTokenRepository.revokeFamily(familyId)).thenReturn(2);
+
+        AuthResult result = facade.refresh("stolen", AuthContext.empty());
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
+        assertEquals("auth.refresh.replay-detected", failed.userMessageKey());
+
+        verify(refreshTokenRepository).revokeFamily(familyId);
+        verify(auditService).logAction(
+                eq("USER"), eq(1L), eq("REFRESH_TOKEN_REPLAY_DETECTED"),
+                eq(1L), any(), contains("family revoked"));
+        verify(notificationService).send(
+                eq(1L), eq("SECURITY_ALERT"), anyString(), anyString(), isNull());
+        // No new tokens should be issued on replay.
+        verify(jwtEncoder, never()).issueAccessToken(any());
+        verify(jwtEncoder, never()).issueRefreshToken();
+    }
+
+    /**
+     * #357 — replay handling must be resilient: even if the family revocation
+     * query throws (db error), the facade still returns the replay-detected
+     * Failed result and still attempts the downstream audit + notification.
+     * A thrown family-revoke must NOT short-circuit the user-visible reject
+     * because from the attacker's point of view nothing should look different.
+     */
+    @Test
+    @DisplayName("#357 — replay handler tolerates revokeFamily throwing; still audits + notifies")
+    void refreshReplayToleratesRevokeFamilyError() {
+        UUID familyId = UUID.randomUUID();
+        RefreshToken alreadyRotated = RefreshToken.builder()
+                .token("stolen")
+                .user(user)
+                .familyId(familyId)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(true)
+                .build();
+        when(refreshTokenRepository.findByToken("stolen")).thenReturn(Optional.of(alreadyRotated));
+        when(refreshTokenRepository.revokeFamily(familyId))
+                .thenThrow(new RuntimeException("db down"));
+
+        AuthResult result = facade.refresh("stolen", AuthContext.empty());
+
+        assertInstanceOf(AuthResult.Failed.class, result);
+        verify(auditService).logAction(
+                eq("USER"), eq(1L), eq("REFRESH_TOKEN_REPLAY_DETECTED"),
+                eq(1L), any(), anyString());
+        verify(notificationService).send(
+                eq(1L), eq("SECURITY_ALERT"), anyString(), anyString(), isNull());
+    }
+
+    /**
+     * #357 — expired but not-revoked tokens fall through to the normal
+     * invalid-refresh failure path, not replay detection (replay detection
+     * keys on {@code revoked=true}).
+     */
+    @Test
+    @DisplayName("#357 — expired (but not revoked) refresh token maps to Failed(invalid), not replay")
+    void refreshExpiredNotReplay() {
+        RefreshToken rt = RefreshToken.builder()
+                .token("old")
+                .user(user)
+                .familyId(UUID.randomUUID())
+                .expiresAt(LocalDateTime.now().minusDays(1))
+                .revoked(false)
+                .build();
+        when(refreshTokenRepository.findByToken("old")).thenReturn(Optional.of(rt));
+
+        AuthResult result = facade.refresh("old", AuthContext.empty());
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals("auth.refresh.invalid", failed.userMessageKey());
+        verify(refreshTokenRepository, never()).revokeFamily(any());
+        verify(notificationService, never()).send(any(), anyString(), anyString(), anyString(), any());
     }
 
     @Test

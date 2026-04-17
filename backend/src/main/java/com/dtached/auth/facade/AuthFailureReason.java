@@ -26,6 +26,12 @@ public enum AuthFailureReason {
     INVALID_ASSERTION,
     /** OAuth provider returned an unverified email claim. */
     EMAIL_NOT_VERIFIED_BY_PROVIDER,
+    /**
+     * Per-user TOTP failure counter has crossed the threshold (#357).
+     * The pending-auth token is effectively invalidated; the user must
+     * start the login flow over from scratch (password + TOTP).
+     */
+    TOTP_LOCKED_OUT,
     /** Feature is disabled or misconfigured (e.g. missing Google client id). */
     AUTH_METHOD_UNAVAILABLE,
     /**

@@ -30,10 +30,29 @@ import java.util.Optional;
  * <p>The user's TOTP secret is stored encrypted on the {@code User}
  * row; we decrypt via {@link EncryptionService} before passing to the
  * {@link TotpCodeVerifier}.
+ *
+ * <p>Per-user TOTP failure counter (#357): the per-IP RateLimitFilter alone
+ * cannot stop a distributed brute-force attempt within the 5-minute
+ * pending-auth window. This validator therefore maintains a counter on the
+ * {@code User} row that increments on every rejected 6-digit code, resets
+ * on success, and returns {@link AuthFailureReason#TOTP_LOCKED_OUT} once the
+ * count reaches {@value #MAX_TOTP_FAILURES} — forcing the user to log in
+ * again from scratch (password + TOTP). The facade will not issue access
+ * tokens on that outcome; the UI redirects back to login.
  */
 @Component
 @Slf4j
 public class TotpValidator implements CredentialValidator<TotpStepUpCredential> {
+
+    /**
+     * Distributed-brute-force threshold (#357). Five distinct bad codes
+     * across any number of IPs within the 5-minute pending-auth window
+     * force full re-login. With ±1-step tolerance a 6-digit code has
+     * roughly 3-in-10^6 acceptance odds, so five guesses is still
+     * ~1.5-in-10^6 — comfortably below any usability threshold the legit
+     * user would notice, but hard for an attacker to work around.
+     */
+    static final int MAX_TOTP_FAILURES = 5;
 
     private final JwtDecoder pendingAuthJwtDecoder;
     private final UserRepository userRepository;
@@ -92,6 +111,16 @@ public class TotpValidator implements CredentialValidator<TotpStepUpCredential> 
             return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_PENDING_AUTH_TOKEN);
         }
 
+        // #357 — if the counter is already at-or-above the threshold (e.g. a
+        // previous bad attempt tripped it and the client retried with the same
+        // pending-auth token), short-circuit before even trying the code. The
+        // only way out is a fresh full login — which resets the counter via
+        // the onFullLoginSuccess hook wired into the facade.
+        if (getFailureCount(user) >= MAX_TOTP_FAILURES) {
+            log.warn("TOTP locked-out for user #{} — {} prior failures", user.getId(), getFailureCount(user));
+            return new ValidationOutcome.Rejected(AuthFailureReason.TOTP_LOCKED_OUT);
+        }
+
         String decryptedSecret;
         try {
             decryptedSecret = encryptionService.decrypt(user.getTotpSecret());
@@ -101,9 +130,31 @@ public class TotpValidator implements CredentialValidator<TotpStepUpCredential> 
         }
 
         if (!totpCodeVerifier.isValid(decryptedSecret, credential.code())) {
+            // Atomic DB increment — prevents lost updates under concurrent bad attempts.
+            userRepository.incrementTotpFailureCount(user.getId());
+            // Mirror the authoritative DB state in memory so the threshold check below
+            // and any downstream logging see the updated value for this request.
+            int next = getFailureCount(user) + 1;
+            user.setTotpFailureCount(next);
+            if (next >= MAX_TOTP_FAILURES) {
+                log.warn("TOTP locked-out for user #{} — reached threshold ({} failures)",
+                        user.getId(), next);
+                return new ValidationOutcome.Rejected(AuthFailureReason.TOTP_LOCKED_OUT);
+            }
             return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_TOTP_CODE);
         }
 
+        // Successful TOTP — atomically reset the counter so the next flow starts clean.
+        if (getFailureCount(user) > 0) {
+            userRepository.resetTotpFailureCount(user.getId());
+            user.setTotpFailureCount(0);
+        }
+
         return new ValidationOutcome.Verified(user, AuthMethod.TOTP, false);
+    }
+
+    private static int getFailureCount(User user) {
+        Integer v = user.getTotpFailureCount();
+        return v == null ? 0 : v;
     }
 }
