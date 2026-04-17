@@ -1,5 +1,6 @@
 package com.dtached.controller;
 
+import com.dtached.config.GlobalExceptionHandler;
 import com.dtached.dto.AuditLogDTO;
 import com.dtached.mapper.AuditLogMapper;
 import com.dtached.model.User;
@@ -39,7 +40,9 @@ class AuditControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     // ── POST /restore/{entityType}/{entityId} ──
@@ -88,6 +91,22 @@ class AuditControllerTest {
         // performedBy must be the admin's actual ID — no longer null
         verify(auditService).restore("teams", 7L, ADMIN_ID);
         verify(userService).findByEmail(ADMIN_EMAIL);
+    }
+
+    @Test
+    void restore_exceptionMappedByControllerAdvice() throws Exception {
+        User adminUser = new User();
+        adminUser.setId(ADMIN_ID);
+
+        when(userService.findByEmail(ADMIN_EMAIL)).thenReturn(adminUser);
+        when(auditService.restore("players", 10L, ADMIN_ID))
+                .thenThrow(new RuntimeException("boom"));
+
+        // GlobalExceptionHandler maps RuntimeException → 500 with a JSON ErrorResponse
+        mockMvc.perform(post("/api/admin/restore/players/10").principal(AUTH))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message").value("An unexpected error occurred"));
     }
 
     // ── GET /audit-log/{entityType}/{entityId} ──
