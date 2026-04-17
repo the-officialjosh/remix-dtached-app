@@ -71,7 +71,7 @@ public class PlayerMembershipService {
     @Transactional
     public Player joinTeamAsPlayer(Long userId, Long teamId, List<Long> divisionIds) {
         User user = userService.findById(userId);
-        Team team = teamService.findTeamById(teamId);
+        Team team = teamService.findById(teamId);
 
         // Check account type
         if (user.getAccountType() == AccountType.COACH) {

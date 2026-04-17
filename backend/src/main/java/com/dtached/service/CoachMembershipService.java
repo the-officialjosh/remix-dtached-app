@@ -66,7 +66,7 @@ public class CoachMembershipService {
     @Transactional
     public TeamStaff joinTeamAsCoach(Long userId, Long teamId, TeamStaffRole role, List<Long> divisionIds) {
         User user = userService.findById(userId);
-        Team team = teamService.findTeamById(teamId);
+        Team team = teamService.findById(teamId);
 
         if (user.getAccountType() == AccountType.PLAYER) {
             throw new IllegalStateException("Player accounts cannot join teams as coaches.");

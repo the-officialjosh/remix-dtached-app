@@ -66,7 +66,7 @@ class PlayerMembershipServiceTest {
         TeamDivision div = TeamDivision.builder().id(7L).team(team).name("Elite").build();
 
         when(userService.findById(5L)).thenReturn(user);
-        when(teamService.findTeamById(1L)).thenReturn(team);
+        when(teamService.findById(1L)).thenReturn(team);
         when(playerRepository.findByUserIdAndTeamId(5L, 1L)).thenReturn(Optional.empty());
         when(playerRepository.save(any(Player.class))).thenAnswer(i -> {
             Player p = i.getArgument(0); p.setId(99L); return p;
@@ -93,7 +93,7 @@ class PlayerMembershipServiceTest {
         Player existing = Player.builder().id(99L).user(user).team(team).membershipStatus("ACTIVE").build();
 
         when(userService.findById(5L)).thenReturn(user);
-        when(teamService.findTeamById(1L)).thenReturn(team);
+        when(teamService.findById(1L)).thenReturn(team);
         when(playerRepository.findByUserIdAndTeamId(5L, 1L)).thenReturn(Optional.of(existing));
 
         Player result = service.joinTeamAsPlayer(5L, 1L, List.of());
@@ -110,7 +110,7 @@ class PlayerMembershipServiceTest {
         user.setAccountType(AccountType.COACH);
         Team team = buildTeam(1L);
         when(userService.findById(5L)).thenReturn(user);
-        when(teamService.findTeamById(1L)).thenReturn(team);
+        when(teamService.findById(1L)).thenReturn(team);
 
         assertThrows(IllegalStateException.class,
                 () -> service.joinTeamAsPlayer(5L, 1L, List.of()));

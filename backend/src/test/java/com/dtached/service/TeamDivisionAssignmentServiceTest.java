@@ -55,7 +55,7 @@ class TeamDivisionAssignmentServiceTest {
     @Test
     void createDivision_savesWithGeneratedInviteCodes() {
         Team team = buildTeam(1L);
-        when(teamService.findTeamById(1L)).thenReturn(team);
+        when(teamService.findById(1L)).thenReturn(team);
         when(teamDivisionRepository.save(any(TeamDivision.class))).thenAnswer(i -> {
             TeamDivision d = i.getArgument(0); d.setId(7L); return d;
         });
