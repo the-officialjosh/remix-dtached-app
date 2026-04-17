@@ -24,7 +24,6 @@ export type {
   TeamAssignedRegistrationView,
   RegistrationView,
 } from './event';
-export { isTeamRegistration, isIndividualRegistration, isTeamAssignedRegistration } from './event';
 export type { Payment, PaymentTier, PaymentSummary } from './payment';
 export type { AdminUser, OnboardRequest, CoachApplication, ProvisionResult } from './user';
 export type { Notification } from './notification';

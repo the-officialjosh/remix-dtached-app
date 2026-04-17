@@ -115,14 +115,6 @@ export type RegistrationView =
   | IndividualRegistrationView
   | TeamAssignedRegistrationView;
 
-// Type guards for narrowing
-export const isTeamRegistration = (v: RegistrationView): v is TeamRegistrationView =>
-  v.kind === 'TEAM';
-export const isIndividualRegistration = (v: RegistrationView): v is IndividualRegistrationView =>
-  v.kind === 'INDIVIDUAL';
-export const isTeamAssignedRegistration = (v: RegistrationView): v is TeamAssignedRegistrationView =>
-  v.kind === 'TEAM_ASSIGNED';
-
 export interface TournamentEvent {
   id: number;
   name: string;
