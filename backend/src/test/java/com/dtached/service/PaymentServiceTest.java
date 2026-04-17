@@ -29,6 +29,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
@@ -234,22 +235,22 @@ class PaymentServiceTest {
         ArgumentCaptor<RegistrationFulfillment> captor = ArgumentCaptor.forClass(RegistrationFulfillment.class);
         verify(fulfillmentGateway, times(1)).apply(captor.capture());
         RegistrationFulfillment captured = captor.getValue();
-        assertFalse(!(captured instanceof RegistrationFulfillment.Refunded),
-                "Expected Refunded intent but got: " + captured.getClass().getSimpleName());
+        assertInstanceOf(RegistrationFulfillment.Refunded.class, captured);
         assertEquals(40L, captured.registrationId());
     }
 
     /**
-     * #462: dispatching {@link RegistrationFulfillment.Refunded} twice
-     * (once from the admin-initiated path, then again from the Stripe webhook)
-     * must be safe — the gateway adapter is idempotent (it just sets
-     * paymentStatus=REFUNDED again without error). This test verifies that
-     * the service dispatches exactly once during its own call, and that a
-     * direct second {@code apply(Refunded)} on the gateway does not throw,
-     * leaving the payment in the REFUNDED terminal state.
+     * #462: the admin-initiated refund path dispatches
+     * {@link RegistrationFulfillment.Refunded} exactly once during
+     * {@code refundPayment}. A subsequent webhook follow-up call to
+     * {@code fulfillmentGateway.apply(Refunded)} must not throw — the gateway
+     * adapter is idempotent (verified separately in {@code EventGatewayAdapterTest}
+     * where it just sets {@code paymentStatus=REFUNDED} again on a duplicate).
+     * This test covers the service-level "dispatch once, tolerate repeat" contract;
+     * full adapter idempotency is proven against the real adapter, not this mock.
      */
     @Test
-    void refundPayment_isIdempotentWithWebhookFollowUp() throws Exception {
+    void refundPayment_dispatchesRefundedIntentExactlyOnce_forFullRegistrationRefund() throws Exception {
         Payment payment = Payment.builder()
                 .id(2L)
                 .status("COMPLETED")

@@ -3,7 +3,6 @@ package com.dtached.controller;
 import com.dtached.config.GlobalExceptionHandler;
 import com.dtached.dto.EventDTO;
 import com.dtached.dto.EventPackageDTO;
-import com.dtached.model.TournamentEvent;
 import com.dtached.service.EventService;
 import com.dtached.service.registration.RegistrationHandle;
 import com.dtached.service.registration.RegistrationIntent;
@@ -20,10 +19,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -289,12 +286,14 @@ class EventControllerTest {
     }
 
     /**
-     * #464: PATCH /api/events/{id} where the new startDate invalidates the persisted
-     * endDate must return 400. EventService.updateEvent resolves the merged state
-     * (new startDate + persisted endDate) before calling validateEventDates.
+     * #464: PATCH /api/events/{id} — when EventService.updateEvent throws
+     * IllegalArgumentException (e.g. because merged-state ordering is violated),
+     * the controller must map it to HTTP 400 via GlobalExceptionHandler. This
+     * test pins the HTTP mapping only; the service-side merge-and-validate path
+     * is covered by EventServiceTest.validateEventDates_* unit tests.
      */
     @Test
-    void updateEvent_returns400_whenMergedStateViolatesOrdering() throws Exception {
+    void updateEvent_returns400_whenServiceThrowsIllegalArgumentException() throws Exception {
         when(eventService.updateEvent(eq(5L), any()))
                 .thenThrow(new IllegalArgumentException(
                         "startDate (2026-08-10) must be on or before endDate (2026-07-30)"));

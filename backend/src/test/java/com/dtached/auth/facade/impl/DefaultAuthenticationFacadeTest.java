@@ -536,6 +536,7 @@ class DefaultAuthenticationFacadeTest {
         // The critical assertion: accountLinkRequired enrichment path was NOT used
         // (reason is INVALID_CREDENTIALS, not ACCOUNT_LINK_REQUIRED).
         verify(auditService).logAction(
-                eq("USER"), isNull(), eq("AUTH_FAILED"), isNull(), any(), anyString());
+                eq("USER"), isNull(), eq("AUTH_FAILED"), isNull(), any(),
+                contains("INVALID_CREDENTIALS"));
     }
 }
