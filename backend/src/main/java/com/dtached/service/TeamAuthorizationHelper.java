@@ -5,7 +5,6 @@ import com.dtached.model.TeamStaff;
 import com.dtached.model.User;
 import com.dtached.model.enums.TeamStaffRole;
 import com.dtached.repository.TeamStaffRepository;
-import com.dtached.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
@@ -22,7 +21,7 @@ import java.util.List;
 public class TeamAuthorizationHelper {
 
     private final TeamStaffRepository teamStaffRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     /**
      * Get the TeamStaff entry for a user on a specific team.
@@ -89,7 +88,6 @@ public class TeamAuthorizationHelper {
      * Resolve user by email, throw if not found.
      */
     public User requireUser(String email) {
-        return userRepository.findByEmail(email.toLowerCase().trim())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return userService.findByEmail(email.toLowerCase().trim());
     }
 }

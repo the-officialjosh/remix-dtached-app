@@ -2,6 +2,7 @@ package com.dtached.service;
 
 import com.dtached.dto.UpdateProfileRequest;
 import com.dtached.dto.UserProfileDTO;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.Player;
 import com.dtached.model.Team;
 import com.dtached.model.User;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.*;
 class ProfileServiceTest {
 
     @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private PlayerRepository playerRepository;
     @Mock private StorageService storageService;
     @InjectMocks private ProfileService profileService;
@@ -41,7 +43,7 @@ class ProfileServiceTest {
     @Test
     void getProfile_shouldReturnBasicProfile() {
         User user = buildUser(1L, "coach@test.com", UserRole.COACH);
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UserProfileDTO result = profileService.getProfile("coach@test.com");
@@ -62,7 +64,7 @@ class ProfileServiceTest {
                 .status("ON_TEAM").isVerified(true).firstName("John").lastName("Doe")
                 .build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         UserProfileDTO result = profileService.getProfile("player@test.com");
@@ -75,16 +77,17 @@ class ProfileServiceTest {
 
     @Test
     void getProfile_shouldThrowForUnknownUser() {
-        when(userRepository.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("nobody@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> profileService.getProfile("nobody@test.com"));
     }
 
     @Test
     void getProfile_shouldHandleNullRole() {
         User user = buildUser(1L, "new@test.com", null);
-        when(userRepository.findByEmail("new@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("new@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UserProfileDTO result = profileService.getProfile("new@test.com");
@@ -97,7 +100,7 @@ class ProfileServiceTest {
     @Test
     void updateProfile_shouldUpdateUserFields() {
         User user = buildUser(1L, "user@test.com", UserRole.COACH);
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("user@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UpdateProfileRequest req = new UpdateProfileRequest();
@@ -118,7 +121,7 @@ class ProfileServiceTest {
                 .id(10L).user(user).firstName("John").lastName("Doe")
                 .status("FREE_AGENT").isVerified(false).build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         UpdateProfileRequest req = new UpdateProfileRequest();
@@ -138,7 +141,7 @@ class ProfileServiceTest {
     @Test
     void updateProfile_shouldAutoCreatePlayerForPlayerRole() {
         User user = buildUser(1L, "newplayer@test.com", UserRole.PLAYER);
-        when(userRepository.findByEmail("newplayer@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("newplayer@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UpdateProfileRequest req = new UpdateProfileRequest();
@@ -157,7 +160,7 @@ class ProfileServiceTest {
                 .id(10L).user(user).firstName("J").lastName("D")
                 .status("FREE_AGENT").isVerified(false).build();
 
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("user@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
 
         UpdateProfileRequest req = new UpdateProfileRequest();
@@ -171,7 +174,7 @@ class ProfileServiceTest {
     @Test
     void updateProfile_shouldUpdateNotificationPreferences() {
         User user = buildUser(1L, "user@test.com", UserRole.COACH);
-        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("user@test.com")).thenReturn(user);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         UpdateProfileRequest req = new UpdateProfileRequest();

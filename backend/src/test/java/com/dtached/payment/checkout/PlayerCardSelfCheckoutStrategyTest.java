@@ -5,7 +5,7 @@ import com.dtached.model.Player;
 import com.dtached.model.PricingTier;
 import com.dtached.model.User;
 import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PlayerCardSelfCheckoutStrategyTest {
 
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private PlayerRepository playerRepository;
     @Mock private PricingResolver pricingResolver;
     @Mock private StripeSessionGateway stripe;
@@ -55,7 +55,7 @@ class PlayerCardSelfCheckoutStrategyTest {
 
     @Test
     void resolveBuildsHappyPath() {
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(player));
+        when(userService.findByEmail("player@test.com")).thenReturn(player);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(profile));
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
 
@@ -78,7 +78,7 @@ class PlayerCardSelfCheckoutStrategyTest {
     void resolveRejectsAlreadyVerifiedPlayer() {
         Player verified = Player.builder()
                 .id(10L).firstName("Pat").lastName("Player").isVerified(true).build();
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(player));
+        when(userService.findByEmail("player@test.com")).thenReturn(player);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(verified));
 
         assertThatThrownBy(() -> strategy.resolve(
@@ -89,7 +89,7 @@ class PlayerCardSelfCheckoutStrategyTest {
 
     @Test
     void resolveRejectsMissingPlayerProfile() {
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(player));
+        when(userService.findByEmail("player@test.com")).thenReturn(player);
         when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> strategy.resolve(

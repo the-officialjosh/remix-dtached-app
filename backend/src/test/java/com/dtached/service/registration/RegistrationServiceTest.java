@@ -5,6 +5,7 @@ import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
 import com.dtached.service.EmailService;
 import com.dtached.service.TeamAuthorizationHelper;
+import com.dtached.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +39,7 @@ class RegistrationServiceTest {
     @Mock private EventPackageRepository packageRepository;
     @Mock private PlayerRepository playerRepository;
     @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private EmailService emailService;
@@ -46,7 +48,7 @@ class RegistrationServiceTest {
 
     @BeforeEach
     void setUp() {
-        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userRepository);
+        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
         TeamRegistrationHandler teamHandler = new TeamRegistrationHandler(
                 eventRepository, divisionRepository, registrationRepository,
                 eventRegPlayerRepository, packageRepository, playerRepository,
@@ -82,7 +84,7 @@ class RegistrationServiceTest {
         TeamStaff staff = TeamStaff.builder().user(coach).team(team).build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(coach));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
         when(registrationRepository.countByEventId(42L)).thenReturn(0L);
@@ -106,7 +108,7 @@ class RegistrationServiceTest {
                 .firstName("Jane").build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("jane@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.empty());
         when(playerRepository.findFirstByUserId(77L)).thenReturn(Optional.empty());
         when(playerRegRepository.save(any(PlayerEventRegistration.class))).thenAnswer(inv -> {
@@ -256,7 +258,7 @@ class RegistrationServiceTest {
         reg.setRegistrationPlayers(List.of());
 
         when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin()));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
         when(registrationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         RegistrationView view = service.transition(RegistrationHandle.team(100L), "ACCEPTED", "admin@test.com");
@@ -275,7 +277,7 @@ class RegistrationServiceTest {
                 .registeredAt(LocalDateTime.now()).build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin()));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
         when(playerRegRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         RegistrationView view = service.transition(RegistrationHandle.individual(500L), "ACCEPTED", "admin@test.com");

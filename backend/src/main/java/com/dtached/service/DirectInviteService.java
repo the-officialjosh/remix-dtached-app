@@ -29,6 +29,7 @@ public class DirectInviteService {
     private final TeamStaffRepository teamStaffRepository;
     private final TeamDivisionRepository teamDivisionRepository;
     private final UserRepository userRepository;
+    private final UserService userService;
     private final MembershipService membershipService;
 
     /**
@@ -42,8 +43,7 @@ public class DirectInviteService {
     @Transactional
     public TeamInvite sendDirectInvite(String coachEmail, Long teamId, Long divisionId,
                                        String targetEmail, String targetAccountType) {
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User coach = userService.findByEmail(coachEmail);
 
         TeamStaff staff = teamStaffRepository.findByUserId(coach.getId())
                 .stream()
@@ -104,8 +104,7 @@ public class DirectInviteService {
      */
     @Transactional
     public Map<String, Object> acceptDirectInvite(String userEmail, Long inviteId) {
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(userEmail);
 
         TeamInvite invite = teamInviteRepository.findById(inviteId)
                 .orElseThrow(() -> new RuntimeException("Invite not found"));
@@ -199,8 +198,7 @@ public class DirectInviteService {
      * Coach views all invites for their team.
      */
     public List<TeamInvite> getTeamInvites(String coachEmail, Long teamId) {
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User coach = userService.findByEmail(coachEmail);
         teamStaffRepository.findByUserId(coach.getId())
                 .stream()
                 .filter(s -> s.getTeam().getId().equals(teamId))
@@ -214,8 +212,7 @@ public class DirectInviteService {
      */
     @Transactional
     public void revokeInvite(String coachEmail, Long teamId, Long inviteId) {
-        User coach = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User coach = userService.findByEmail(coachEmail);
         teamStaffRepository.findByUserId(coach.getId())
                 .stream()
                 .filter(s -> s.getTeam().getId().equals(teamId))

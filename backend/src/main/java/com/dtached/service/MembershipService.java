@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 public class MembershipService {
 
     private final UserRepository userRepository;
+    private final UserService userService;
     private final PlayerRepository playerRepository;
     private final PlayerCardRepository playerCardRepository;
     private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
@@ -62,8 +63,7 @@ public class MembershipService {
      * Get all teams a player belongs to.
      */
     public List<Map<String, Object>> getPlayerTeams(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
         List<Player> players = playerRepository.findByUserId(user.getId());
         return players.stream().map(p -> {
             var card = playerCardRepository.findByPlayerId(p.getId()).orElse(null);
@@ -240,8 +240,7 @@ public class MembershipService {
      * Get all teams a coach belongs to.
      */
     public List<Map<String, Object>> getCoachTeams(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
         List<TeamStaff> staffEntries = teamStaffRepository.findByUserId(user.getId());
         return staffEntries.stream()
                 .filter(s -> "ACTIVE".equals(s.getStatus()))
@@ -422,8 +421,7 @@ public class MembershipService {
      */
     @Transactional
     public void regenerateDivisionInviteCodes(Long divisionId, String coachEmail) {
-        User user = userRepository.findByEmail(coachEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(coachEmail);
         TeamDivision div = teamDivisionRepository.findById(divisionId)
                 .orElseThrow(() -> new RuntimeException("Division not found"));
         TeamStaff staff = teamStaffRepository.findByUserId(user.getId())

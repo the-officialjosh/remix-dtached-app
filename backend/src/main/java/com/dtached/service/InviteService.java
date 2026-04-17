@@ -36,7 +36,7 @@ public class InviteService {
     private final TeamInviteRepository teamInviteRepository;
     private final InviteRedemptionRepository inviteRedemptionRepository;
     private final TeamRepository teamRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final MembershipService membershipService;
 
     // ─── Public: Invite Info ─────────────────────────────────────
@@ -98,8 +98,7 @@ public class InviteService {
         }
 
         // 2. Try dynamic team invite
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(userEmail);
 
         TeamInvite invite = teamInviteRepository.findByInviteCode(upperCode).orElse(null);
         if (invite != null) {

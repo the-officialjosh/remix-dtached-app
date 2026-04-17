@@ -16,12 +16,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProfileService {
 
     private final UserRepository userRepository;
+    private final UserService userService;
     private final PlayerRepository playerRepository;
     private final StorageService storageService;
 
     public UserProfileDTO getProfile(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         UserProfileDTO.UserProfileDTOBuilder builder = UserProfileDTO.builder()
                 .userId(user.getId())
@@ -63,8 +63,7 @@ public class ProfileService {
 
     @Transactional
     public UserProfileDTO updateProfile(String email, UpdateProfileRequest request) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         // Update user fields
         if (request.getFirstName() != null) user.setFirstName(request.getFirstName().trim());

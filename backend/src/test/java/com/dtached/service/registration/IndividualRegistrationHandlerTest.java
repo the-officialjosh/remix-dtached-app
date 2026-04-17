@@ -5,6 +5,7 @@ import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
 import com.dtached.service.EmailService;
 import com.dtached.service.TeamAuthorizationHelper;
+import com.dtached.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +33,7 @@ class IndividualRegistrationHandlerTest {
     @Mock private PlayerEventRegistrationRepository playerRegRepository;
     @Mock private EventPackageRepository packageRepository;
     @Mock private PlayerRepository playerRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private EmailService emailService;
 
@@ -40,7 +41,7 @@ class IndividualRegistrationHandlerTest {
 
     @BeforeEach
     void setUp() {
-        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userRepository);
+        TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
         handler = new IndividualRegistrationHandler(
                 eventRepository, divisionRepository, playerRegRepository,
                 packageRepository, playerRepository, authHelper, emailService);
@@ -71,7 +72,7 @@ class IndividualRegistrationHandlerTest {
         Player profile = Player.builder().id(101L).user(user).build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("jane@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.empty());
         when(playerRepository.findFirstByUserId(77L)).thenReturn(Optional.of(profile));
         when(playerRegRepository.save(any(PlayerEventRegistration.class))).thenAnswer(inv -> {
@@ -110,7 +111,7 @@ class IndividualRegistrationHandlerTest {
         PlayerEventRegistration existing = PlayerEventRegistration.builder().id(88L).build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("jane@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.of(existing));
 
         RegistrationIntent.IndividualIntent intent = new RegistrationIntent.IndividualIntent(
@@ -125,7 +126,7 @@ class IndividualRegistrationHandlerTest {
         EventPackage pkg = EventPackage.builder().id(11L).scope("TEAM").event(event).build();
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("jane@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.empty());
         when(packageRepository.findById(11L)).thenReturn(Optional.of(pkg));
 
@@ -140,7 +141,7 @@ class IndividualRegistrationHandlerTest {
         User user = player("jane@test.com");
 
         when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userRepository.findByEmail("jane@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.empty());
         when(playerRepository.findFirstByUserId(77L)).thenReturn(Optional.empty());
         when(playerRegRepository.save(any(PlayerEventRegistration.class))).thenAnswer(inv -> {
@@ -172,7 +173,7 @@ class IndividualRegistrationHandlerTest {
                 .build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(existing));
-        when(userRepository.findByEmail("jane@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(packageRepository.findById(13L)).thenReturn(Optional.of(pkg));
         when(playerRegRepository.save(any(PlayerEventRegistration.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -197,7 +198,7 @@ class IndividualRegistrationHandlerTest {
                 .build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(existing));
-        when(userRepository.findByEmail("mallory@test.com")).thenReturn(Optional.of(otherUser));
+        when(userService.findByEmail("mallory@test.com")).thenReturn(otherUser);
 
         RegistrationIntent.IndividualIntent intent = new RegistrationIntent.IndividualIntent(
                 42L, null, null, null, null, null, null, false, null, null);
@@ -215,7 +216,7 @@ class IndividualRegistrationHandlerTest {
                 .build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(existing));
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin()));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
         when(playerRegRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         RegistrationIntent.IndividualIntent intent = new RegistrationIntent.IndividualIntent(
@@ -237,7 +238,7 @@ class IndividualRegistrationHandlerTest {
                 .registeredAt(LocalDateTime.now()).build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin()));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
         when(playerRegRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         RegistrationView.IndividualView view = handler.transition(500L, "ACCEPTED", "admin@test.com");
@@ -256,7 +257,7 @@ class IndividualRegistrationHandlerTest {
                 .registeredAt(LocalDateTime.now()).build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(rejected));
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin()));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
 
         assertThrows(IllegalStateException.class, () -> handler.transition(500L, "ACCEPTED", "admin@test.com"));
     }
@@ -270,7 +271,7 @@ class IndividualRegistrationHandlerTest {
                 .registeredAt(LocalDateTime.now()).build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("jane@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("jane@test.com")).thenReturn(user);
 
         assertThrows(AccessDeniedException.class, () -> handler.transition(500L, "ACCEPTED", "jane@test.com"));
     }
@@ -285,7 +286,7 @@ class IndividualRegistrationHandlerTest {
                 .registeredAt(LocalDateTime.now()).build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin()));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
         when(playerRegRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         doThrow(new RuntimeException("smtp down"))
                 .when(emailService).sendPlayerRegistrationNotice(anyString(), anyString(), anyString(), anyBoolean());
@@ -309,7 +310,7 @@ class IndividualRegistrationHandlerTest {
                 .status("PENDING").registeredAt(LocalDateTime.now()).build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("jane@test.com")).thenReturn(Optional.of(owner));
+        when(userService.findByEmail("jane@test.com")).thenReturn(owner);
         when(playerRegRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         handler.cancel(500L, "jane@test.com");
@@ -329,7 +330,7 @@ class IndividualRegistrationHandlerTest {
                 .status("PENDING").registeredAt(LocalDateTime.now()).build();
 
         when(playerRegRepository.findById(500L)).thenReturn(Optional.of(reg));
-        when(userRepository.findByEmail("mal@test.com")).thenReturn(Optional.of(stranger));
+        when(userService.findByEmail("mal@test.com")).thenReturn(stranger);
 
         assertThrows(AccessDeniedException.class, () -> handler.cancel(500L, "mal@test.com"));
     }

@@ -21,7 +21,7 @@ import static org.mockito.Mockito.*;
 class DivisionInviteServiceTest {
 
     @Mock private TeamDivisionRepository teamDivisionRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private MembershipService membershipService;
 
     @InjectMocks private DivisionInviteService divisionInviteService;
@@ -94,7 +94,7 @@ class DivisionInviteServiceTest {
                 .playerInviteCode("PLYR-ABC").playerCodeMaxUses(10)
                 .build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("PLYR-ABC")).thenReturn(Optional.of(div));
         when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(1);
         when(membershipService.joinTeamAsPlayer(5L, 1L, List.of(1L))).thenReturn(player);
@@ -116,7 +116,7 @@ class DivisionInviteServiceTest {
                 .playerInviteCode("PLYR-FULL").playerCodeMaxUses(5)
                 .build();
 
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("PLYR-FULL")).thenReturn(Optional.of(div));
         when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(0);
 
@@ -136,7 +136,7 @@ class DivisionInviteServiceTest {
                 .coachInviteCode("COACH-XYZ").coachCodeMaxUses(3)
                 .build();
 
-        when(userRepository.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("COACH-XYZ")).thenReturn(Optional.empty());
         when(teamDivisionRepository.findByCoachInviteCode("COACH-XYZ")).thenReturn(Optional.of(div));
         when(teamDivisionRepository.incrementCoachCodeUseCount(1L)).thenReturn(1);
@@ -154,7 +154,7 @@ class DivisionInviteServiceTest {
     @Test
     void redeemInvite_returnsEmpty_whenNoMatch() {
         User user = buildUser(5L, "player@test.com");
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("NOPE")).thenReturn(Optional.empty());
         when(teamDivisionRepository.findByCoachInviteCode("NOPE")).thenReturn(Optional.empty());
 

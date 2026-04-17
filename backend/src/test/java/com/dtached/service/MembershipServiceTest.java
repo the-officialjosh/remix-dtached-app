@@ -28,6 +28,7 @@ import static org.mockito.Mockito.*;
 class MembershipServiceTest {
 
     @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private PlayerRepository playerRepository;
     @Mock private PlayerCardRepository playerCardRepository;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;

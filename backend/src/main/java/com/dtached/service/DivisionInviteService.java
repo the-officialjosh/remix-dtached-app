@@ -24,7 +24,7 @@ import java.util.*;
 public class DivisionInviteService {
 
     private final TeamDivisionRepository teamDivisionRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final MembershipService membershipService;
 
     /**
@@ -73,8 +73,7 @@ public class DivisionInviteService {
      */
     @Transactional
     public Optional<Map<String, Object>> redeemInvite(String userEmail, String upperCode) {
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(userEmail);
 
         var divByPlayer = teamDivisionRepository.findByPlayerInviteCode(upperCode);
         if (divByPlayer.isPresent()) {

@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 public class TotpService {
 
     private final UserRepository userRepository;
+    private final UserService userService;
     private final EncryptionService encryptionService;
     private final SecretGenerator secretGenerator = new DefaultSecretGenerator(32);
 
@@ -27,8 +28,7 @@ public class TotpService {
      * Generate a new TOTP secret and return the QR code as a data URI.
      */
     public TotpSetupResponse generateSecret(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         String secret = secretGenerator.generate();
 
@@ -63,8 +63,7 @@ public class TotpService {
      * Verify a TOTP code and enable 2FA if valid.
      */
     public boolean verifyAndEnable(String email, String code) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         if (user.getTotpSecret() == null) {
             throw new RuntimeException("TOTP not set up. Generate a secret first.");
@@ -83,8 +82,7 @@ public class TotpService {
      * Verify a TOTP code (for login).
      */
     public boolean verifyLoginCode(String email, String code) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
         return isCodeValid(encryptionService.decrypt(user.getTotpSecret()), code);
     }
 
@@ -92,8 +90,7 @@ public class TotpService {
      * Disable 2FA for a user.
      */
     public void disable(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
         user.setTwoFactorEnabled(false);
         user.setTotpSecret(null);
         userRepository.save(user);

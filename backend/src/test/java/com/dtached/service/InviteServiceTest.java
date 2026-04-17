@@ -1,5 +1,6 @@
 package com.dtached.service;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.*;
 import com.dtached.repository.*;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class InviteServiceTest {
     @Mock private TeamInviteRepository teamInviteRepository;
     @Mock private InviteRedemptionRepository inviteRedemptionRepository;
     @Mock private TeamRepository teamRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private UserService userService;
     @Mock private MembershipService membershipService;
 
     @InjectMocks private InviteService inviteService;
@@ -78,7 +79,7 @@ class InviteServiceTest {
 
         assertNotNull(result);
         verify(divisionInviteService).redeemInvite("player@test.com", "DIV-ABC");
-        verify(userRepository, never()).findByEmail(any());
+        verify(userService, never()).findByEmail(any());
     }
 
     // ─── acceptInvite() → redeemInvite(): team invite path ──────
@@ -95,7 +96,7 @@ class InviteServiceTest {
 
         when(divisionInviteService.redeemInvite("player@test.com", "INV-ABC123"))
                 .thenReturn(Optional.empty());
-        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamInviteRepository.findByInviteCode("INV-ABC123")).thenReturn(Optional.of(invite));
         when(membershipService.joinTeamAsPlayer(5L, 1L, List.of())).thenReturn(player);
 
@@ -115,7 +116,7 @@ class InviteServiceTest {
 
         when(divisionInviteService.redeemInvite("p@test.com", "INV-OLD"))
                 .thenReturn(Optional.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
         when(teamInviteRepository.findByInviteCode("INV-OLD")).thenReturn(Optional.of(invite));
         when(teamInviteRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
@@ -131,7 +132,7 @@ class InviteServiceTest {
 
         when(divisionInviteService.redeemInvite("p@test.com", "INV-USED"))
                 .thenReturn(Optional.empty());
-        when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
         when(teamInviteRepository.findByInviteCode("INV-USED")).thenReturn(Optional.of(invite));
 
         assertThrows(IllegalStateException.class,
@@ -148,7 +149,7 @@ class InviteServiceTest {
 
         when(divisionInviteService.redeemInvite("wrong@test.com", "INV-EMAIL"))
                 .thenReturn(Optional.empty());
-        when(userRepository.findByEmail("wrong@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("wrong@test.com")).thenReturn(user);
         when(teamInviteRepository.findByInviteCode("INV-EMAIL")).thenReturn(Optional.of(invite));
 
         assertThrows(IllegalStateException.class,
@@ -159,9 +160,10 @@ class InviteServiceTest {
     void acceptInvite_shouldRejectIfUserNotFound() {
         when(divisionInviteService.redeemInvite("ghost@test.com", "ANY-CODE"))
                 .thenReturn(Optional.empty());
-        when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("ghost@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: ghost@test.com"));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> inviteService.acceptInvite("ghost@test.com", "ANY-CODE"));
     }
 

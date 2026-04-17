@@ -6,7 +6,7 @@ import com.dtached.model.PricingTier;
 import com.dtached.model.User;
 import com.dtached.payment.port.EventGateway;
 import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +31,7 @@ import java.util.Map;
 public class PlayerCardByCoachCheckoutStrategy
         implements CheckoutStrategy<CheckoutIntent.PlayerCardByCoach> {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final PlayerRepository playerRepository;
     private final PricingResolver pricingResolver;
     private final EventGateway eventGateway;
@@ -44,8 +44,7 @@ public class PlayerCardByCoachCheckoutStrategy
 
     @Override
     public ResolvedCheckout resolve(CheckoutIntent.PlayerCardByCoach intent) {
-        User coach = userRepository.findByEmail(intent.actorEmail())
-                .orElseThrow(() -> new RuntimeException("Coach not found"));
+        User coach = userService.findByEmail(intent.actorEmail());
 
         Player player = playerRepository.findById(intent.playerId())
                 .orElseThrow(() -> new RuntimeException("Player not found"));

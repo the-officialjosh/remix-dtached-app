@@ -24,7 +24,7 @@ public class TeamService {
     private final TeamRepository teamRepository;
     private final TeamStaffRepository teamStaffRepository;
     private final PlayerRepository playerRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final TeamMapper teamMapper;
     private final PaymentQueryService paymentQueryService;
     private final StorageService storageService;
@@ -112,8 +112,7 @@ public class TeamService {
     }
 
     private Team getManagedTeam(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         TeamStaff staff = teamStaffRepository.findByUserId(user.getId())
                 .stream().findFirst()
@@ -126,8 +125,7 @@ public class TeamService {
      * Get a specific team the user manages (multi-team aware).
      */
     public Team getManagedTeam(String email, Long teamId) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         TeamStaff staff = teamStaffRepository.findByUserIdAndTeamId(user.getId(), teamId)
                 .orElseThrow(() -> new RuntimeException("You are not staff on this team"));
@@ -184,8 +182,7 @@ public class TeamService {
     @CacheEvict(value = "teams", allEntries = true)
     @Transactional
     public void archiveTeam(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userService.findByEmail(email);
 
         TeamStaff staff = teamStaffRepository.findByUserId(user.getId())
                 .stream().findFirst()

@@ -1,6 +1,7 @@
 package com.dtached.service;
 
 import com.dtached.dto.CoachApplicationSummaryDTO;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.mapper.CoachApplicationMapper;
 import com.dtached.model.CoachApplication;
 import com.dtached.model.User;
@@ -32,6 +33,7 @@ class CoachApplicationServiceTest {
 
     @Mock private CoachApplicationRepository applicationRepo;
     @Mock private UserRepository userRepo;
+    @Mock private UserService userService;
     @Mock private AuditService auditService;
     @Mock private TeamProvisioningFacade teamProvisioningFacade;
     @Mock private NotificationService notificationService;
@@ -47,7 +49,7 @@ class CoachApplicationServiceTest {
     @Test
     void submit_shouldCreateApplication() {
         User user = buildUser(1L, "coach@test.com");
-        when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
         when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
 
@@ -65,7 +67,7 @@ class CoachApplicationServiceTest {
     @Test
     void submit_shouldRejectDuplicate() {
         User user = buildUser(1L, "coach@test.com");
-        when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L))
                 .thenReturn(Optional.of(CoachApplication.builder().status("APPLIED").build()));
 
@@ -76,7 +78,7 @@ class CoachApplicationServiceTest {
     @Test
     void submit_shouldAllowReapplyAfterRejection() {
         User user = buildUser(1L, "coach@test.com");
-        when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L))
                 .thenReturn(Optional.of(CoachApplication.builder().status("REJECTED").build()));
         when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
@@ -88,9 +90,10 @@ class CoachApplicationServiceTest {
 
     @Test
     void submit_shouldThrowForUnknownUser() {
-        when(userRepo.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("nobody@test.com"))
+                .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> service.submit("nobody@test.com", Map.of()));
     }
 
@@ -122,7 +125,7 @@ class CoachApplicationServiceTest {
         CoachApplicationSummaryDTO dto = CoachApplicationSummaryDTO.builder()
                 .id(5L).status("APPLIED").teamName("Lions")
                 .createdAt("2026-03-01T12:00").build();
-        when(userRepo.findByEmail("coach@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.of(app));
         when(coachApplicationMapper.toSummaryDTO(app)).thenReturn(dto);
 
@@ -137,7 +140,7 @@ class CoachApplicationServiceTest {
     @Test
     void getMyApplication_shouldReturnNoneWhenNotApplied() {
         User user = buildUser(1L, "new@test.com");
-        when(userRepo.findByEmail("new@test.com")).thenReturn(Optional.of(user));
+        when(userService.findByEmail("new@test.com")).thenReturn(user);
         when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
 
         Object result = service.getMyApplication("new@test.com");
