@@ -1,5 +1,6 @@
 package com.dtached.mapper;
 
+import com.dtached.dto.CoachTeamDTO;
 import com.dtached.dto.TeamDTO;
 import com.dtached.dto.TeamStaffMemberDTO;
 import com.dtached.model.Team;
@@ -20,6 +21,9 @@ public interface TeamMapper {
     TeamDTO toDTO(Team team);
 
     List<TeamDTO> toDTOList(List<Team> teams);
+
+    @Mapping(target = "role", source = "role")
+    CoachTeamDTO toCoachTeamDTO(Team team, String role);
 
     default String getHeadCoachName(Team team) {
         if (team == null || team.getStaff() == null) return null;

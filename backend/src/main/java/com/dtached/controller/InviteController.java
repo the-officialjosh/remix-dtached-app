@@ -1,5 +1,7 @@
 package com.dtached.controller;
 
+import com.dtached.dto.TeamInviteDTO;
+import com.dtached.mapper.TeamInviteMapper;
 import com.dtached.model.TeamInvite;
 import com.dtached.service.InviteService;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import java.util.Map;
 public class InviteController {
 
     private final InviteService inviteService;
+    private final TeamInviteMapper teamInviteMapper;
 
     // ─── Public: Invite Info ────────────────────────────────────
 
@@ -125,11 +128,11 @@ public class InviteController {
      */
     @GetMapping("/api/teams/{teamId}/invites")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
-    public ResponseEntity<List<TeamInvite>> getTeamInvites(
+    public ResponseEntity<List<TeamInviteDTO>> getTeamInvites(
             Authentication auth,
             @PathVariable Long teamId
     ) {
-        return ResponseEntity.ok(inviteService.getTeamInvites(auth.getName(), teamId));
+        return ResponseEntity.ok(teamInviteMapper.toDTOList(inviteService.getTeamInvites(auth.getName(), teamId)));
     }
 
     /**

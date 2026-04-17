@@ -1,5 +1,6 @@
 package com.dtached.controller;
 
+import com.dtached.dto.CoachTeamDTO;
 import com.dtached.dto.PlayerSummaryDTO;
 import com.dtached.dto.TeamDTO;
 import com.dtached.dto.request.*;
@@ -252,7 +253,7 @@ public class CoachController {
 
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     @GetMapping("/api/my/teams")
-    public ResponseEntity<List<Map<String, Object>>> getMyTeams(Authentication auth) {
+    public ResponseEntity<List<CoachTeamDTO>> getMyTeams(Authentication auth) {
         return ResponseEntity.ok(coachService.getMyTeamsData(auth.getName()));
     }
 
