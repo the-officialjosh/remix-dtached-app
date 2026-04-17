@@ -249,8 +249,7 @@ function EventsSection({
           <div className="space-y-2.5">
             {registrations.map((reg, index: number) => {
               const isConfirmed = reg.status === 'CONFIRMED' || reg.paymentStatus === 'PAID';
-              // teamName exists on TeamView and TeamAssignedView; optional on IndividualView.
-              const teamName = 'teamName' in reg ? reg.teamName : null;
+              const teamName = reg.teamName;
 
               return (
                 <motion.div
