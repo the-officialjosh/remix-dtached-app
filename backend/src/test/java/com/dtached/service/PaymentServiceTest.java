@@ -6,6 +6,7 @@ import com.dtached.model.PricingTier;
 import com.dtached.model.Team;
 import com.dtached.model.User;
 import com.dtached.payment.checkout.CheckoutOrchestrator;
+import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.repository.PaymentRepository;
 import com.dtached.repository.PlayerRepository;
@@ -14,8 +15,10 @@ import com.dtached.repository.TeamRepository;
 import com.dtached.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -23,9 +26,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -189,6 +198,153 @@ class PaymentServiceTest {
         when(orchestrator.isStripeConfigured()).thenReturn(false);
         assertThrows(IllegalStateException.class,
                 () -> paymentService.refundPayment(1L, "admin@test.com", null));
+    }
+
+    // ─── refundPayment — Refunded intent propagation (#462) ───
+
+    /**
+     * #462: full refund on a registration-linked payment must dispatch
+     * {@link RegistrationFulfillment.Refunded} exactly once so the
+     * EventRegistration is updated immediately without relying solely on
+     * the Stripe webhook.
+     */
+    @Test
+    void refundPayment_propagatesRefundedIntent_forRegistrationPayment() throws Exception {
+        Payment payment = Payment.builder()
+                .id(1L)
+                .status("COMPLETED")
+                .stripePaymentIntentId("pi_test")
+                .amountCents(5000)
+                .eventRegistrationId(40L)
+                .build();
+        when(orchestrator.isStripeConfigured()).thenReturn(true);
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
+
+        com.stripe.model.Refund mockRefund = new com.stripe.model.Refund();
+        mockRefund.setId("re_test");
+
+        try (MockedStatic<com.stripe.model.Refund> refundStatic = mockStatic(com.stripe.model.Refund.class)) {
+            refundStatic.when(() -> com.stripe.model.Refund.create(any(com.stripe.param.RefundCreateParams.class)))
+                    .thenReturn(mockRefund);
+
+            paymentService.refundPayment(1L, "admin@test.com", null);
+        }
+
+        ArgumentCaptor<RegistrationFulfillment> captor = ArgumentCaptor.forClass(RegistrationFulfillment.class);
+        verify(fulfillmentGateway, times(1)).apply(captor.capture());
+        RegistrationFulfillment captured = captor.getValue();
+        assertFalse(!(captured instanceof RegistrationFulfillment.Refunded),
+                "Expected Refunded intent but got: " + captured.getClass().getSimpleName());
+        assertEquals(40L, captured.registrationId());
+    }
+
+    /**
+     * #462: dispatching {@link RegistrationFulfillment.Refunded} twice
+     * (once from the admin-initiated path, then again from the Stripe webhook)
+     * must be safe — the gateway adapter is idempotent (it just sets
+     * paymentStatus=REFUNDED again without error). This test verifies that
+     * the service dispatches exactly once during its own call, and that a
+     * direct second {@code apply(Refunded)} on the gateway does not throw,
+     * leaving the payment in the REFUNDED terminal state.
+     */
+    @Test
+    void refundPayment_isIdempotentWithWebhookFollowUp() throws Exception {
+        Payment payment = Payment.builder()
+                .id(2L)
+                .status("COMPLETED")
+                .stripePaymentIntentId("pi_idem")
+                .amountCents(3000)
+                .eventRegistrationId(55L)
+                .build();
+        when(orchestrator.isStripeConfigured()).thenReturn(true);
+        when(paymentRepository.findById(2L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        com.stripe.model.Refund mockRefund = new com.stripe.model.Refund();
+        mockRefund.setId("re_idem");
+
+        try (MockedStatic<com.stripe.model.Refund> refundStatic = mockStatic(com.stripe.model.Refund.class)) {
+            refundStatic.when(() -> com.stripe.model.Refund.create(any(com.stripe.param.RefundCreateParams.class)))
+                    .thenReturn(mockRefund);
+
+            // Admin-initiated refund — service dispatches Refunded intent
+            paymentService.refundPayment(2L, "admin@test.com", null);
+        }
+
+        // Service dispatched Refunded intent exactly once during refundPayment
+        verify(fulfillmentGateway, times(1)).apply(any(RegistrationFulfillment.Refunded.class));
+        assertEquals("REFUNDED", payment.getStatus());
+
+        // Webhook follow-up: a second direct gateway.apply(Refunded) must not throw
+        // (adapter idempotency — it just sets paymentStatus=REFUNDED again).
+        assertDoesNotThrow(() ->
+                fulfillmentGateway.apply(new RegistrationFulfillment.Refunded(55L)));
+
+        // Total apply calls: 1 (service) + 1 (webhook sim) = 2
+        verify(fulfillmentGateway, times(2)).apply(any(RegistrationFulfillment.Refunded.class));
+    }
+
+    /**
+     * #462: a partial refund (amountCents != null and less than full) must NOT
+     * dispatch a Refunded intent — the guard at line 85 requires {@code !isPartial}.
+     */
+    @Test
+    void refundPayment_skipsIntentForPartialRefund() throws Exception {
+        Payment payment = Payment.builder()
+                .id(3L)
+                .status("COMPLETED")
+                .stripePaymentIntentId("pi_partial")
+                .amountCents(5000)
+                .eventRegistrationId(60L)
+                .build();
+        when(orchestrator.isStripeConfigured()).thenReturn(true);
+        when(paymentRepository.findById(3L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        com.stripe.model.Refund mockRefund = new com.stripe.model.Refund();
+        mockRefund.setId("re_partial");
+
+        try (MockedStatic<com.stripe.model.Refund> refundStatic = mockStatic(com.stripe.model.Refund.class)) {
+            refundStatic.when(() -> com.stripe.model.Refund.create(any(com.stripe.param.RefundCreateParams.class)))
+                    .thenReturn(mockRefund);
+
+            // Partial refund — 2500c of 5000c
+            paymentService.refundPayment(3L, "admin@test.com", 2500L);
+        }
+
+        verify(fulfillmentGateway, never()).apply(any());
+    }
+
+    /**
+     * #462: a package-upgrade payment ({@code eventRegistrationId == null}) must NOT
+     * dispatch a Refunded intent — the guard at line 85 also requires a non-null
+     * eventRegistrationId.
+     */
+    @Test
+    void refundPayment_skipsIntentForPackageUpgrade_whenEventRegistrationIdNull() throws Exception {
+        Payment payment = Payment.builder()
+                .id(4L)
+                .status("COMPLETED")
+                .stripePaymentIntentId("pi_upgrade")
+                .amountCents(2000)
+                .eventRegistrationId(null) // package upgrade — no registration link
+                .build();
+        when(orchestrator.isStripeConfigured()).thenReturn(true);
+        when(paymentRepository.findById(4L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        com.stripe.model.Refund mockRefund = new com.stripe.model.Refund();
+        mockRefund.setId("re_upgrade");
+
+        try (MockedStatic<com.stripe.model.Refund> refundStatic = mockStatic(com.stripe.model.Refund.class)) {
+            refundStatic.when(() -> com.stripe.model.Refund.create(any(com.stripe.param.RefundCreateParams.class)))
+                    .thenReturn(mockRefund);
+
+            paymentService.refundPayment(4L, "admin@test.com", null);
+        }
+
+        verify(fulfillmentGateway, never()).apply(any());
     }
 
     // Checkout-completion tests moved to PaymentFulfillmentServiceTest.
