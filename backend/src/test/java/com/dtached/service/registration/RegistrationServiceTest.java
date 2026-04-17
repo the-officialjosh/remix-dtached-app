@@ -2,6 +2,8 @@ package com.dtached.service.registration;
 
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
+import com.dtached.registration.port.RegistrationEventContext;
+import com.dtached.registration.port.RegistrationEventContextPort;
 import com.dtached.repository.*;
 import com.dtached.service.AuditService;
 import com.dtached.service.EmailService;
@@ -32,12 +34,10 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class RegistrationServiceTest {
 
-    @Mock private EventRepository eventRepository;
-    @Mock private EventDivisionRepository divisionRepository;
+    @Mock private RegistrationEventContextPort eventContextPort;
     @Mock private EventRegistrationRepository registrationRepository;
     @Mock private EventRegistrationPlayerRepository eventRegPlayerRepository;
     @Mock private PlayerEventRegistrationRepository playerRegRepository;
-    @Mock private EventPackageRepository packageRepository;
     @Mock private PlayerRepository playerRepository;
     @Mock private UserRepository userRepository;
     @Mock private UserService userService;
@@ -52,12 +52,12 @@ class RegistrationServiceTest {
     void setUp() {
         TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
         TeamRegistrationHandler teamHandler = new TeamRegistrationHandler(
-                eventRepository, divisionRepository, registrationRepository,
-                eventRegPlayerRepository, packageRepository, playerRepository,
+                eventContextPort, registrationRepository,
+                eventRegPlayerRepository, playerRepository,
                 teamRepository, authHelper);
         IndividualRegistrationHandler individualHandler = new IndividualRegistrationHandler(
-                eventRepository, divisionRepository, playerRegRepository,
-                packageRepository, playerRepository, authHelper, emailService, auditService);
+                eventContextPort, playerRegRepository,
+                playerRepository, authHelper, emailService, auditService);
         service = new RegistrationService(teamHandler, individualHandler, userRepository, playerRepository);
     }
 
@@ -85,7 +85,8 @@ class RegistrationServiceTest {
         Team team = Team.builder().id(7L).name("Hawks").build();
         TeamStaff staff = TeamStaff.builder().user(coach).team(team).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
@@ -109,7 +110,8 @@ class RegistrationServiceTest {
         User user = User.builder().id(77L).email("jane@test.com").role(UserRole.PLAYER)
                 .firstName("Jane").build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
         when(userService.findByEmail("jane@test.com")).thenReturn(user);
         when(playerRegRepository.findByEventIdAndUserId(42L, 77L)).thenReturn(Optional.empty());
         when(playerRepository.findFirstByUserId(77L)).thenReturn(Optional.empty());

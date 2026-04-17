@@ -2,7 +2,13 @@ package com.dtached.service.registration;
 
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
-import com.dtached.repository.*;
+import com.dtached.registration.port.RegistrationEventContext;
+import com.dtached.registration.port.RegistrationEventContextPort;
+import com.dtached.repository.EventRegistrationPlayerRepository;
+import com.dtached.repository.EventRegistrationRepository;
+import com.dtached.repository.PlayerRepository;
+import com.dtached.repository.TeamRepository;
+import com.dtached.repository.TeamStaffRepository;
 import com.dtached.service.TeamAuthorizationHelper;
 import com.dtached.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,11 +31,9 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class TeamRegistrationHandlerTest {
 
-    @Mock private EventRepository eventRepository;
-    @Mock private EventDivisionRepository divisionRepository;
+    @Mock private RegistrationEventContextPort eventContextPort;
     @Mock private EventRegistrationRepository registrationRepository;
     @Mock private EventRegistrationPlayerRepository eventRegPlayerRepository;
-    @Mock private EventPackageRepository packageRepository;
     @Mock private PlayerRepository playerRepository;
     @Mock private UserService userService;
     @Mock private TeamRepository teamRepository;
@@ -41,9 +45,12 @@ class TeamRegistrationHandlerTest {
     void setUp() {
         TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, userService);
         handler = new TeamRegistrationHandler(
-                eventRepository, divisionRepository, registrationRepository,
-                eventRegPlayerRepository, packageRepository, playerRepository,
-                teamRepository, authHelper);
+                eventContextPort,
+                registrationRepository,
+                eventRegPlayerRepository,
+                playerRepository,
+                teamRepository,
+                authHelper);
     }
 
     private TournamentEvent publishedEvent(Long id) {
@@ -74,7 +81,8 @@ class TeamRegistrationHandlerTest {
         Team team = team(7L, "Hawks");
         TeamStaff staff = TeamStaff.builder().id(1L).user(coach).team(team).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
@@ -106,12 +114,12 @@ class TeamRegistrationHandlerTest {
         TeamStaff staff = TeamStaff.builder().user(coach).team(team).build();
         EventPackage pkg = EventPackage.builder().id(11L).scope("TEAM").event(event).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, 11L))
+                .thenReturn(new RegistrationEventContext(event, null, pkg));
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
         when(registrationRepository.countByEventId(42L)).thenReturn(0L);
-        when(packageRepository.findById(11L)).thenReturn(Optional.of(pkg));
         when(registrationRepository.save(any(EventRegistration.class)))
                 .thenAnswer(inv -> {
                     EventRegistration r = inv.getArgument(0);
@@ -129,28 +137,23 @@ class TeamRegistrationHandlerTest {
     @Test
     void register_rejectsPlayerScopedPackage() {
         TournamentEvent event = publishedEvent(42L);
-        User coach = coach("coach@test.com");
-        Team team = team(7L, "Hawks");
-        TeamStaff staff = TeamStaff.builder().user(coach).team(team).build();
         EventPackage pkg = EventPackage.builder().id(11L).scope("PLAYER").event(event).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
-        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
-        when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
-        when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
-        when(registrationRepository.countByEventId(42L)).thenReturn(0L);
-        when(packageRepository.findById(11L)).thenReturn(Optional.of(pkg));
+        when(eventContextPort.loadForRegistration(42L, null, 11L))
+                .thenReturn(new RegistrationEventContext(event, null, pkg));
 
         RegistrationIntent.TeamIntent intent = new RegistrationIntent.TeamIntent(
                 42L, 7L, 11L, null, List.of(), 0, null);
 
+        // Scope guard fires before auth/dedup checks.
         assertThrows(IllegalArgumentException.class, () -> handler.register(intent, "coach@test.com"));
     }
 
     @Test
     void register_rejectsUnpublishedEvent() {
         TournamentEvent draft = TournamentEvent.builder().id(42L).status("DRAFT").build();
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(draft));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(draft, null, null));
 
         RegistrationIntent.TeamIntent intent = new RegistrationIntent.TeamIntent(
                 42L, 7L, null, null, List.of(), 0, null);
@@ -165,7 +168,8 @@ class TeamRegistrationHandlerTest {
         TeamStaff staff = TeamStaff.builder().user(coach).team(team).build();
         EventRegistration existing = EventRegistration.builder().id(50L).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
         when(registrationRepository.countByEventId(42L)).thenReturn(3L);
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
@@ -181,7 +185,9 @@ class TeamRegistrationHandlerTest {
         TournamentEvent event = publishedEvent(42L);
         User coach = coach("coach@test.com");
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
+        when(registrationRepository.countByEventId(42L)).thenReturn(0L);
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.empty());
 
@@ -199,7 +205,8 @@ class TeamRegistrationHandlerTest {
         Player p1 = Player.builder().id(101L).build();
         Player p2 = Player.builder().id(102L).build();
 
-        when(eventRepository.findById(42L)).thenReturn(Optional.of(event));
+        when(eventContextPort.loadForRegistration(42L, null, null))
+                .thenReturn(new RegistrationEventContext(event, null, null));
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
         when(registrationRepository.findByEventIdAndTeamId(42L, 7L)).thenReturn(Optional.empty());
@@ -242,7 +249,8 @@ class TeamRegistrationHandlerTest {
         when(registrationRepository.findById(100L)).thenReturn(Optional.of(existing));
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L)).thenReturn(Optional.of(staff));
-        when(packageRepository.findById(22L)).thenReturn(Optional.of(newPkg));
+        when(eventContextPort.loadForRegistration(42L, null, 22L))
+                .thenReturn(new RegistrationEventContext(event, null, newPkg));
         Player newP1 = Player.builder().id(301L).build();
         Player newP2 = Player.builder().id(302L).build();
         when(playerRepository.findAllById(List.of(301L, 302L))).thenReturn(List.of(newP1, newP2));
