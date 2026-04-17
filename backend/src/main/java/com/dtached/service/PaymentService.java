@@ -2,6 +2,8 @@ package com.dtached.service;
 
 import com.dtached.model.Payment;
 import com.dtached.payment.checkout.CheckoutOrchestrator;
+import com.dtached.payment.port.RegistrationFulfillment;
+import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,8 +25,8 @@ import java.util.Map;
  * {@link com.dtached.payment.port.RegistrationFulfillment} intent through
  * the {@link com.dtached.payment.port.RegistrationFulfillmentGateway}.</p>
  *
- * <p>Dependencies shrank from 9 to 3 (PaymentRepository,
- * CheckoutOrchestrator, AuditService).</p>
+ * <p>Dependencies shrank from 9 to 4 (PaymentRepository,
+ * CheckoutOrchestrator, AuditService, RegistrationFulfillmentGateway).</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -34,6 +36,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final CheckoutOrchestrator orchestrator;
     private final AuditService auditService;
+    private final RegistrationFulfillmentGateway fulfillmentGateway;
 
     /** Delegates to the Stripe gateway configuration check. */
     public boolean isStripeConfigured() {
@@ -74,6 +77,16 @@ public class PaymentService {
         boolean isPartial = amountCents != null && amountCents < payment.getAmountCents();
         payment.setStatus(isPartial ? "PARTIALLY_REFUNDED" : "REFUNDED");
         paymentRepository.save(payment);
+
+        // Propagate Refunded intent directly so EventRegistration is updated
+        // immediately, without relying solely on the Stripe webhook. Applying
+        // Refunded twice (webhook follow-up) is idempotent — the adapter just
+        // sets paymentStatus=REFUNDED again.
+        if (!isPartial && payment.getEventRegistrationId() != null) {
+            fulfillmentGateway.apply(new RegistrationFulfillment.Refunded(payment.getEventRegistrationId()));
+            log.info("Payment {} — Refunded intent dispatched for registration {}",
+                    paymentId, payment.getEventRegistrationId());
+        }
 
         long refundedAmount = amountCents != null ? amountCents : payment.getAmountCents();
         log.info("Payment {} {}refunded ({}c) by admin {} — Stripe refund: {}",
