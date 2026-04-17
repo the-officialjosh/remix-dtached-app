@@ -1,12 +1,9 @@
 package com.dtached.controller;
 
-import com.dtached.repository.NotificationRepository;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -17,51 +14,38 @@ import java.util.Map;
 public class NotificationController {
 
     private final NotificationService notificationService;
-    private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
-
-    private Long getUserId(Authentication auth) {
-        String email = auth.getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"))
-                .getId();
-    }
 
     @GetMapping
     public ResponseEntity<?> getNotifications(Authentication auth) {
-        return ResponseEntity.ok(notificationService.getNotifications(getUserId(auth)));
+        return ResponseEntity.ok(notificationService.getNotifications(notificationService.getUserIdByEmail(auth.getName())));
     }
 
     @GetMapping("/unread-count")
     public ResponseEntity<?> getUnreadCount(Authentication auth) {
-        return ResponseEntity.ok(Map.of("count", notificationService.getUnreadCount(getUserId(auth))));
+        return ResponseEntity.ok(Map.of("count", notificationService.getUnreadCount(notificationService.getUserIdByEmail(auth.getName()))));
     }
 
     @PutMapping("/{id}/read")
     public ResponseEntity<?> markRead(@PathVariable Long id, Authentication auth) {
-        notificationService.markRead(id, getUserId(auth));
+        notificationService.markRead(id, notificationService.getUserIdByEmail(auth.getName()));
         return ResponseEntity.ok(Map.of("message", "Marked as read"));
     }
 
     @PutMapping("/read-all")
     public ResponseEntity<?> markAllRead(Authentication auth) {
-        notificationService.markAllRead(getUserId(auth));
+        notificationService.markAllRead(notificationService.getUserIdByEmail(auth.getName()));
         return ResponseEntity.ok(Map.of("message", "All marked as read"));
     }
 
     @DeleteMapping("/{id}")
-    @Transactional
     public ResponseEntity<Void> deleteNotification(@PathVariable Long id, Authentication auth) {
-        Long userId = getUserId(auth);
-        notificationRepository.deleteByUserIdAndId(userId, id);
+        notificationService.deleteNotification(notificationService.getUserIdByEmail(auth.getName()), id);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/clear")
-    @Transactional
     public ResponseEntity<Void> clearNotifications(Authentication auth) {
-        Long userId = getUserId(auth);
-        notificationRepository.deleteByUserId(userId);
+        notificationService.clearNotifications(notificationService.getUserIdByEmail(auth.getName()));
         return ResponseEntity.noContent().build();
     }
 }

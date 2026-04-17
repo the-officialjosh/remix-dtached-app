@@ -1,10 +1,6 @@
 package com.dtached.controller;
 
 import com.dtached.model.PlayerInterest;
-import com.dtached.model.Player;
-import com.dtached.model.User;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.MatchingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,8 +16,6 @@ import java.util.Map;
 public class MatchingController {
 
     private final MatchingService matchingService;
-    private final UserRepository userRepository;
-    private final PlayerRepository playerRepository;
 
     /** Coach expresses interest in a free agent */
     @PostMapping("/team/{teamId}/player/{playerId}")
@@ -41,12 +35,7 @@ public class MatchingController {
     /** Player expresses interest in a team */
     @PostMapping("/player/team/{teamId}")
     public ResponseEntity<?> playerLikesTeam(@PathVariable Long teamId, Authentication auth) {
-        User user = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        Player player = playerRepository.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("No player profile"));
-
-        PlayerInterest interest = matchingService.playerLikesTeam(player.getId(), teamId);
+        PlayerInterest interest = matchingService.playerLikesTeamByEmail(auth.getName(), teamId);
         return ResponseEntity.ok(Map.of(
                 "message", "Interest expressed",
                 "status", interest.getStatus(),
@@ -57,12 +46,7 @@ public class MatchingController {
     /** Get my interests (sent/received) */
     @GetMapping("/my")
     public ResponseEntity<List<PlayerInterest>> getMyInterests(Authentication auth) {
-        User user = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        Player player = playerRepository.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("No player profile"));
-
-        return ResponseEntity.ok(matchingService.getPlayerInterests(player.getId()));
+        return ResponseEntity.ok(matchingService.getPlayerInterestsByEmail(auth.getName()));
     }
 
     /** Get interests for a team (coach view) */

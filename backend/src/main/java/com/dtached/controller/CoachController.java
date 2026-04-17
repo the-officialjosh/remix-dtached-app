@@ -4,11 +4,9 @@ import com.dtached.dto.PlayerSummaryDTO;
 import com.dtached.dto.TeamDTO;
 import com.dtached.dto.request.*;
 import com.dtached.model.TeamRequest;
-import com.dtached.model.TeamStaff;
 import com.dtached.model.User;
 import com.dtached.model.enums.TeamStaffRole;
-import com.dtached.repository.TeamStaffRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.service.CoachService;
 import com.dtached.service.PlayerService;
 import com.dtached.service.MembershipService;
 import com.dtached.service.TeamOnboardingService;
@@ -34,8 +32,7 @@ public class CoachController {
     private final TeamRequestService teamRequestService;
     private final TeamOnboardingService teamOnboardingService;
     private final MembershipService membershipService;
-    private final UserRepository userRepository;
-    private final TeamStaffRepository teamStaffRepository;
+    private final CoachService coachService;
 
     // ---- Team management ----
     // Teams are now provisioned by admin, not self-registered by coaches
@@ -220,8 +217,7 @@ public class CoachController {
             @PathVariable Long staffId,
             @Valid @RequestBody SetStaffRoleRequest request
     ) {
-        User requester = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User requester = coachService.getUserByEmail(auth.getName());
         TeamDTO team = teamService.getMyTeam(auth.getName());
         TeamStaffRole newRole = TeamStaffRole.valueOf(request.getRole());
         teamOnboardingService.changeStaffRole(staffId, newRole, requester, team.getId());
@@ -234,8 +230,7 @@ public class CoachController {
             Authentication auth,
             @PathVariable Long staffId
     ) {
-        User requester = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User requester = coachService.getUserByEmail(auth.getName());
         TeamDTO team = teamService.getMyTeam(auth.getName());
         teamOnboardingService.removeStaff(staffId, requester, team.getId());
         return ResponseEntity.noContent().build();
@@ -247,8 +242,7 @@ public class CoachController {
             Authentication auth,
             @PathVariable Long staffId
     ) {
-        User requester = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User requester = coachService.getUserByEmail(auth.getName());
         TeamDTO team = teamService.getMyTeam(auth.getName());
         teamOnboardingService.transferHeadCoach(staffId, requester, team.getId());
         return ResponseEntity.ok(Map.of("message", "Head Coach role transferred"));
@@ -256,25 +250,10 @@ public class CoachController {
 
     // ---- My Teams (multi-team support) ----
 
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     @GetMapping("/api/my/teams")
     public ResponseEntity<List<Map<String, Object>>> getMyTeams(Authentication auth) {
-        User user = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        List<TeamStaff> staffEntries = teamStaffRepository.findByUserId(user.getId());
-        List<Map<String, Object>> teams = new java.util.ArrayList<>();
-        for (TeamStaff s : staffEntries) {
-            Map<String, Object> m = new java.util.LinkedHashMap<>();
-            m.put("id", s.getTeam().getId());
-            m.put("teamId", s.getTeam().getId());
-            m.put("name", s.getTeam().getName());
-            m.put("teamName", s.getTeam().getName());
-            m.put("teamTag", s.getTeam().getTeamTag());
-            m.put("city", s.getTeam().getCity());
-            m.put("logoUrl", s.getTeam().getLogoUrl());
-            m.put("role", s.getRole().name());
-            teams.add(m);
-        }
-        return ResponseEntity.ok(teams);
+        return ResponseEntity.ok(coachService.getMyTeamsData(auth.getName()));
     }
 
     // ---- Team Archival (soft-delete) ----

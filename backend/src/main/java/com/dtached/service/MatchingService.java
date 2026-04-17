@@ -1,5 +1,6 @@
 package com.dtached.service;
 
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.*;
 import com.dtached.model.enums.UserRole;
 import com.dtached.repository.*;
@@ -206,9 +207,36 @@ public class MatchingService {
         return interestRepo.findByTeamId(teamId);
     }
 
+    /**
+     * Player expresses interest in a team, resolved from authenticated email.
+     * Replaces the direct userRepository + playerRepository block in
+     * MatchingController#playerLikesTeam (Wave 3 controller-hygiene, #270).
+     */
+    @Transactional
+    public PlayerInterest playerLikesTeamByEmail(String email, Long teamId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        Player player = playerRepo.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("No player profile"));
+        return playerLikesTeam(player.getId(), teamId);
+    }
+
+    /**
+     * Get interests for the authenticated player, resolved from email.
+     * Replaces the direct userRepository + playerRepository block in
+     * MatchingController#getMyInterests (Wave 3 controller-hygiene, #270).
+     */
+    public List<PlayerInterest> getPlayerInterestsByEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        Player player = playerRepo.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("No player profile"));
+        return getPlayerInterests(player.getId());
+    }
+
     private Team requireManagedTeam(String email, Long teamId) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
         Team team = teamRepo.findById(teamId)
                 .orElseThrow(() -> new RuntimeException("Team not found"));
 

@@ -1,9 +1,6 @@
 package com.dtached.controller;
 
 import com.dtached.dto.NotificationDTO;
-import com.dtached.model.User;
-import com.dtached.repository.NotificationRepository;
-import com.dtached.repository.UserRepository;
 import com.dtached.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,7 +13,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -30,8 +26,6 @@ class NotificationControllerTest {
             new UsernamePasswordAuthenticationToken("test@test.com", null, List.of());
 
     @Mock private NotificationService notificationService;
-    @Mock private NotificationRepository notificationRepository;
-    @Mock private UserRepository userRepository;
     @InjectMocks private NotificationController controller;
 
     @BeforeEach
@@ -43,8 +37,7 @@ class NotificationControllerTest {
     void getNotifications_shouldReturn200() throws Exception {
         NotificationDTO dto = NotificationDTO.builder()
                 .id(1L).type("ALERT").title("Test").isRead(false).build();
-        User user = User.builder().id(1L).email("test@test.com").build();
-        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
+        when(notificationService.getUserIdByEmail("test@test.com")).thenReturn(1L);
         when(notificationService.getNotifications(1L)).thenReturn(List.of(dto));
 
         mockMvc.perform(get("/api/notifications").principal(AUTH))
@@ -54,8 +47,7 @@ class NotificationControllerTest {
 
     @Test
     void getUnreadCount_shouldReturn200() throws Exception {
-        User user = User.builder().id(1L).email("test@test.com").build();
-        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
+        when(notificationService.getUserIdByEmail("test@test.com")).thenReturn(1L);
         when(notificationService.getUnreadCount(1L)).thenReturn(5L);
 
         mockMvc.perform(get("/api/notifications/unread-count").principal(AUTH))
@@ -65,8 +57,7 @@ class NotificationControllerTest {
 
     @Test
     void markAllRead_shouldReturn200() throws Exception {
-        User user = User.builder().id(1L).email("test@test.com").build();
-        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
+        when(notificationService.getUserIdByEmail("test@test.com")).thenReturn(1L);
 
         mockMvc.perform(put("/api/notifications/read-all").principal(AUTH))
                 .andExpect(status().isOk());
@@ -78,25 +69,21 @@ class NotificationControllerTest {
 
     @Test
     void deleteNotification_shouldReturn204() throws Exception {
-        User user = User.builder().id(1L).email("test@test.com").build();
-        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
-        doNothing().when(notificationRepository).deleteByUserIdAndId(1L, 99L);
+        when(notificationService.getUserIdByEmail("test@test.com")).thenReturn(1L);
 
         mockMvc.perform(delete("/api/notifications/99").principal(AUTH))
                 .andExpect(status().isNoContent());
 
-        verify(notificationRepository).deleteByUserIdAndId(1L, 99L);
+        verify(notificationService).deleteNotification(1L, 99L);
     }
 
     @Test
     void clearNotifications_shouldReturn204() throws Exception {
-        User user = User.builder().id(1L).email("test@test.com").build();
-        when(userRepository.findByEmail("test@test.com")).thenReturn(Optional.of(user));
-        doNothing().when(notificationRepository).deleteByUserId(1L);
+        when(notificationService.getUserIdByEmail("test@test.com")).thenReturn(1L);
 
         mockMvc.perform(delete("/api/notifications/clear").principal(AUTH))
                 .andExpect(status().isNoContent());
 
-        verify(notificationRepository).deleteByUserId(1L);
+        verify(notificationService).clearNotifications(1L);
     }
 }

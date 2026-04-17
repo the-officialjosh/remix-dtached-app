@@ -2,6 +2,7 @@ package com.dtached.service;
 
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
+import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
 import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
@@ -34,6 +35,7 @@ class AuthServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private DtachedJwtEncoder jwtEncoder;
     @Mock private EmailService emailService;
+    @Mock private LoginTrackingService loginTrackingService;
 
     @InjectMocks private AuthService authService;
 
@@ -222,5 +224,27 @@ class AuthServiceTest {
                 () -> authService.resetPassword("reset-token", "alllower8"));
 
         verifyNoInteractions(userRepository);
+    }
+
+    // ─── getActiveSessions() ───
+
+    @Test
+    void getActiveSessions_shouldReturnSessionsWhenUserExists() {
+        when(userRepository.findByEmail("player@test.com")).thenReturn(java.util.Optional.of(testUser));
+        when(loginTrackingService.getRecentSessions(testUser)).thenReturn(java.util.List.of());
+
+        var sessions = authService.getActiveSessions("player@test.com");
+
+        assertNotNull(sessions);
+        verify(loginTrackingService).getRecentSessions(testUser);
+    }
+
+    @Test
+    void getActiveSessions_shouldThrowWhenUserNotFound() {
+        when(userRepository.findByEmail("ghost@test.com")).thenReturn(java.util.Optional.empty());
+
+        assertThrows(UserNotFoundException.class,
+                () -> authService.getActiveSessions("ghost@test.com"));
+        verifyNoInteractions(loginTrackingService);
     }
 }
