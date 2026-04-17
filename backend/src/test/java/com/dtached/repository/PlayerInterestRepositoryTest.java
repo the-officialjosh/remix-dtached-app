@@ -3,6 +3,7 @@ package com.dtached.repository;
 import com.dtached.model.Player;
 import com.dtached.model.PlayerInterest;
 import com.dtached.model.Team;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -14,16 +15,21 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Validates {@link PlayerInterestRepository#findMutualMatches()} custom JPQL query.
+ * Validates {@link PlayerInterestRepository} queries.
  *
- * <p>The findMutualMatches() query identifies mutual player-team interests where both
- * directions exist for the same team+player pair, both with PENDING status. This test
- * covers three scenarios:
- * <ul>
- *   <li>Mutual match (both directions, both PENDING) — should be returned</li>
- *   <li>Non-mutual (single direction) — should not be returned</li>
- *   <li>Mutual but non-pending (one direction not PENDING) — should not be returned</li>
- * </ul>
+ * <p>Lazy-fetch contract: after the EAGER → LAZY change (issue #224), a plain
+ * {@code findById} must NOT initialise the {@code team} or {@code player} proxies.
+ * Assertions use {@link Hibernate#isInitialized} because {@code @DataJpaTest}
+ * keeps the session open — reading the association value would transparently
+ * resolve the proxy, masking a missing LAZY annotation.
+ *
+ * <p>JOIN FETCH contract: every repository method that is consumed outside a
+ * transaction (or feeds a DTO mapper) must carry a {@code JOIN FETCH} clause so
+ * callers never hit a {@link org.hibernate.LazyInitializationException}.
+ *
+ * <p>Correctness contract: findMutualMatches() identifies mutual player-team
+ * interests where both directions exist for the same team+player pair, both
+ * with PENDING status.
  */
 @DataJpaTest
 @TestPropertySource(properties = {
@@ -130,5 +136,134 @@ class PlayerInterestRepositoryTest {
 
         // Should be empty because both must be PENDING
         assertThat(mutual).isEmpty();
+    }
+
+    // ─── Lazy-fetch contract ──────────────────────────────────────────────────
+
+    @Test
+    void findById_doesNotInitialiseTeamOrPlayerProxy() {
+        Team team = em.persist(Team.builder().name("Stealth").build());
+        Player player = em.persist(Player.builder()
+                .firstName("Lisa").lastName("Ray").build());
+        PlayerInterest interest = em.persist(PlayerInterest.builder()
+                .team(team).player(player)
+                .direction("TEAM_TO_PLAYER").status("PENDING")
+                .build());
+
+        em.flush();
+        em.clear();
+
+        PlayerInterest found = repository.findById(interest.getId()).orElseThrow();
+
+        assertThat(Hibernate.isInitialized(found.getTeam()))
+                .as("team proxy must NOT be initialised — FetchType must be LAZY")
+                .isFalse();
+        assertThat(Hibernate.isInitialized(found.getPlayer()))
+                .as("player proxy must NOT be initialised — FetchType must be LAZY")
+                .isFalse();
+    }
+
+    // ─── JOIN FETCH hydration contract ───────────────────────────────────────
+
+    @Test
+    void findByStatus_hydratesTeamAndPlayer() {
+        Team team = em.persist(Team.builder().name("Cobras").build());
+        Player player = em.persist(Player.builder()
+                .firstName("Sam").lastName("Park").build());
+        em.persist(PlayerInterest.builder()
+                .team(team).player(player)
+                .direction("TEAM_TO_PLAYER").status("MATCHED")
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<PlayerInterest> results = repository.findByStatus("MATCHED");
+
+        assertThat(results).hasSize(1);
+        assertThat(Hibernate.isInitialized(results.get(0).getTeam()))
+                .as("findByStatus must JOIN FETCH team so DTO mapper can read it outside transaction")
+                .isTrue();
+        assertThat(Hibernate.isInitialized(results.get(0).getPlayer()))
+                .as("findByStatus must JOIN FETCH player so DTO mapper can read it outside transaction")
+                .isTrue();
+    }
+
+    @Test
+    void findByPlayerId_hydratesTeamAndPlayer() {
+        Team team = em.persist(Team.builder().name("Ravens").build());
+        Player player = em.persist(Player.builder()
+                .firstName("Tia").lastName("Moss").build());
+        em.persist(PlayerInterest.builder()
+                .team(team).player(player)
+                .direction("PLAYER_TO_TEAM").status("PENDING")
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<PlayerInterest> results = repository.findByPlayerId(player.getId());
+
+        assertThat(results).hasSize(1);
+        assertThat(Hibernate.isInitialized(results.get(0).getTeam()))
+                .as("findByPlayerId must JOIN FETCH team")
+                .isTrue();
+        assertThat(Hibernate.isInitialized(results.get(0).getPlayer()))
+                .as("findByPlayerId must JOIN FETCH player")
+                .isTrue();
+    }
+
+    @Test
+    void findByTeamId_hydratesTeamAndPlayer() {
+        Team team = em.persist(Team.builder().name("Falcons").build());
+        Player player = em.persist(Player.builder()
+                .firstName("Kai").lastName("Lee").build());
+        em.persist(PlayerInterest.builder()
+                .team(team).player(player)
+                .direction("TEAM_TO_PLAYER").status("PENDING")
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<PlayerInterest> results = repository.findByTeamId(team.getId());
+
+        assertThat(results).hasSize(1);
+        assertThat(Hibernate.isInitialized(results.get(0).getTeam()))
+                .as("findByTeamId must JOIN FETCH team")
+                .isTrue();
+        assertThat(Hibernate.isInitialized(results.get(0).getPlayer()))
+                .as("findByTeamId must JOIN FETCH player")
+                .isTrue();
+    }
+
+    @Test
+    void findMutualMatches_hydratesTeamAndPlayer() {
+        Team team = em.persist(Team.builder().name("Eagles").build());
+        Player player = em.persist(Player.builder()
+                .firstName("Dev").lastName("Singh").build());
+        em.persist(PlayerInterest.builder()
+                .team(team).player(player)
+                .direction("TEAM_TO_PLAYER").status("PENDING")
+                .build());
+        em.persist(PlayerInterest.builder()
+                .team(team).player(player)
+                .direction("PLAYER_TO_TEAM").status("PENDING")
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<PlayerInterest> mutual = repository.findMutualMatches();
+
+        assertThat(mutual).hasSize(2);
+        mutual.forEach(pi -> {
+            assertThat(Hibernate.isInitialized(pi.getTeam()))
+                    .as("findMutualMatches must JOIN FETCH team")
+                    .isTrue();
+            assertThat(Hibernate.isInitialized(pi.getPlayer()))
+                    .as("findMutualMatches must JOIN FETCH player")
+                    .isTrue();
+        });
     }
 }
