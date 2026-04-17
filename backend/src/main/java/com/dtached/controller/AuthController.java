@@ -84,6 +84,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.selectRole(authentication.getName(), request.getRole()));
     }
 
+    /**
+     * Resend the email-confirmation token for the currently authenticated user.
+     * No request body — the target email is derived from the JWT principal
+     * ({@code Authentication.getName()}), so a typed DTO + {@code @Valid} is not
+     * applicable here.
+     */
     @PostMapping("/resend-confirmation")
     public ResponseEntity<AuthResponse> resendConfirmation(Authentication authentication) {
         return ResponseEntity.ok(authService.resendConfirmation(authentication.getName()));
@@ -112,7 +118,7 @@ public class AuthController {
     @PostMapping("/change-password")
     public ResponseEntity<AuthResponse> changePassword(
             Authentication authentication,
-            @RequestBody ChangePasswordRequest body
+            @Valid @RequestBody ChangePasswordRequest body
     ) {
         if (authentication == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();

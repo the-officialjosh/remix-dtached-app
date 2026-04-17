@@ -32,6 +32,9 @@ import java.util.UUID;
  * @see TeamMembershipRevoked
  * @see CoachInvited
  * @see PlayerCardIssued
+ * @see PasswordResetRequested
+ * @see PasswordChanged
+ * @see EmailVerified
  */
 public sealed interface DomainEvent
         permits TeamProvisioned,
@@ -41,7 +44,10 @@ public sealed interface DomainEvent
                 EventRegistered,
                 TeamMembershipRevoked,
                 CoachInvited,
-                PlayerCardIssued {
+                PlayerCardIssued,
+                PasswordResetRequested,
+                PasswordChanged,
+                EmailVerified {
 
     /** Idempotency / correlation identifier. Immutable; generated at publish time. */
     UUID eventId();
