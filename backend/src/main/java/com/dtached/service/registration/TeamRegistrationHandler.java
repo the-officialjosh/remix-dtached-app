@@ -144,6 +144,19 @@ class TeamRegistrationHandler {
                 .map(RegistrationViewMapper::toTeamView);
     }
 
+    /**
+     * Look up a single team registration by event + team in one indexed query.
+     * The caller must own the team (or be an admin); auth is checked before the
+     * repository is consulted.
+     */
+    Optional<RegistrationView.TeamView> findByEventAndTeam(Long eventId, Long teamId, String actorEmail) {
+        if (!isAdmin(actorEmail)) {
+            requireManagedTeam(actorEmail, teamId);
+        }
+        return registrationRepository.findByEventIdAndTeamId(eventId, teamId)
+                .map(RegistrationViewMapper::toTeamView);
+    }
+
     List<RegistrationView.TeamView> listForEvent(Long eventId) {
         return registrationRepository.findByEventId(eventId).stream()
                 .map(RegistrationViewMapper::toTeamView)

@@ -178,6 +178,23 @@ public class RegistrationService {  // intentionally non-final: Spring CGLIB pro
     }
 
     /**
+     * Fetch the single team registration for a given event + team in one indexed
+     * query instead of loading all registrations and filtering in memory.
+     *
+     * <p>The actor must manage {@code teamId} (or be an admin); the same ownership
+     * check performed by {@link #listForTeam} is preserved here.
+     *
+     * @return an {@link Optional} containing the view when the registration exists,
+     *         or empty when the team has not registered for this event
+     * @throws org.springframework.security.access.AccessDeniedException if the actor
+     *         does not own the team
+     */
+    @Transactional(readOnly = true)
+    public Optional<RegistrationView.TeamView> findTeamRegistration(Long eventId, Long teamId, String actorEmail) {
+        return teamHandler.findByEventAndTeam(eventId, teamId, actorEmail);
+    }
+
+    /**
      * Aggregate counts (teams + individuals) for a single event.
      */
     @Transactional(readOnly = true)
