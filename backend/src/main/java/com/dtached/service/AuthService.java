@@ -2,6 +2,12 @@ package com.dtached.service;
 
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
+import com.dtached.events.EmailVerified;
+import com.dtached.events.PasswordChanged;
+import com.dtached.events.PasswordResetRequested;
+import com.dtached.exception.EmailAlreadyVerifiedException;
+import com.dtached.exception.InvalidTokenException;
+import com.dtached.exception.TokenExpiredException;
 import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.LoginSession;
 import com.dtached.model.RefreshToken;
@@ -14,10 +20,13 @@ import com.dtached.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -43,6 +52,7 @@ public class AuthService {
     private final DtachedJwtEncoder jwtEncoder;
     private final EmailService emailService;
     private final LoginTrackingService loginTrackingService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -52,7 +62,7 @@ public class AuthService {
         String email = request.getEmail().toLowerCase(Locale.ROOT).trim();
 
         if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Email already registered");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
         }
 
         // Enforce password strength
@@ -77,9 +87,9 @@ public class AuthService {
 
         if (mailEnabled) {
             emailService.sendConfirmationEmail(email, user.getFirstName(), confirmToken);
-            log.info("📧 Confirmation email sent to {}", email);
+            log.info("Confirmation email sent to {}", email);
         } else {
-            log.info("📧 AUTO-CONFIRMED registration for {} (mail disabled)", email);
+            log.info("AUTO-CONFIRMED registration for {} (mail disabled)", email);
         }
 
         String token = jwtEncoder.issueAccessToken(user);
@@ -93,10 +103,11 @@ public class AuthService {
     @Transactional
     public AuthResponse forceResetPassword(String email, String newPassword) {
         User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + email));
 
         if (!Boolean.TRUE.equals(user.getMustResetPassword())) {
-            throw new IllegalStateException("Password reset not required for this account");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Password reset not required for this account");
         }
 
         if (newPassword == null || newPassword.length() < 6) {
@@ -109,7 +120,10 @@ public class AuthService {
         invalidateUserSessions(user);
         userRepository.save(user);
 
-        log.info("🔑 FORCE PASSWORD RESET completed for {}", email);
+        log.info("FORCE PASSWORD RESET completed for userId={}", user.getId());
+
+        eventPublisher.publishEvent(
+                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), "force-reset"));
 
         String token = jwtEncoder.issueAccessToken(user);
 
@@ -119,7 +133,7 @@ public class AuthService {
     @Transactional
     public AuthResponse changePassword(String email, String currentPassword, String newPassword) {
         User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + email));
 
         if (currentPassword == null || currentPassword.isBlank()) {
             throw new IllegalArgumentException("Current password is required");
@@ -136,7 +150,8 @@ public class AuthService {
         invalidateUserSessions(user);
         userRepository.save(user);
 
-        emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
+        eventPublisher.publishEvent(
+                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), "change-password"));
 
         String token = jwtEncoder.issueAccessToken(user);
 
@@ -146,10 +161,10 @@ public class AuthService {
     @Transactional
     public AuthResponse confirmEmail(String confirmToken) {
         User user = userRepository.findByConfirmationToken(confirmToken)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid confirmation token"));
+                .orElseThrow(() -> new InvalidTokenException("Invalid confirmation token"));
 
         if (user.getConfirmationExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Confirmation token has expired");
+            throw new TokenExpiredException("Confirmation token has expired");
         }
 
         user.setEmailConfirmed(true);
@@ -157,8 +172,8 @@ public class AuthService {
         user.setConfirmationExpiresAt(null);
         userRepository.save(user);
 
-        // Send welcome email
-        emailService.sendWelcomeEmail(user.getEmail(), user.getFirstName(), null);
+        eventPublisher.publishEvent(
+                EmailVerified.of(user.getId(), user.getEmail(), user.getFirstName()));
 
         String token = jwtEncoder.issueAccessToken(user);
 
@@ -168,10 +183,10 @@ public class AuthService {
     @Transactional
     public AuthResponse selectRole(String email, String roleStr) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + email));
 
         if (user.getRole() != null) {
-            throw new IllegalArgumentException("Role already selected");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Role already selected");
         }
 
         UserRole role;
@@ -183,8 +198,9 @@ public class AuthService {
 
         if (role == UserRole.ADMIN || role == UserRole.STAFF
                 || role == UserRole.COACH || role == UserRole.TEAM_MANAGER) {
-            throw new IllegalArgumentException(
-                    "Cannot self-select " + role + ". Coach and team manager access requires application and admin approval.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Cannot self-select " + role
+                            + ". Coach and team manager access requires application and admin approval.");
         }
 
         user.setRole(role);
@@ -198,10 +214,10 @@ public class AuthService {
     @Transactional
     public AuthResponse resendConfirmation(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + email));
 
         if (Boolean.TRUE.equals(user.getEmailConfirmed())) {
-            throw new IllegalArgumentException("Email already confirmed");
+            throw new EmailAlreadyVerifiedException("Email already confirmed");
         }
 
         String confirmToken = UUID.randomUUID().toString().replace("-", "");
@@ -210,26 +226,28 @@ public class AuthService {
         userRepository.save(user);
 
         emailService.sendConfirmationEmail(email, user.getFirstName(), confirmToken);
-        log.info("📧 Resent confirmation email to {}", email);
+        log.info("Resent confirmation email to userId={}", user.getId());
 
         return buildResponse(user, null);
     }
 
     public AuthResponse getCurrentUser(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + email));
 
         return buildResponse(user, null);
     }
 
     /**
-     * Request a password reset — generates a token and logs the link.
+     * Request a password reset — generates a token and publishes
+     * {@link PasswordResetRequested} for the email listener to handle.
+     * Anti-enumeration: silently succeeds for unknown email addresses.
      */
     @Transactional
     public void requestPasswordReset(String email) {
         User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim()).orElse(null);
         if (user == null) {
-            log.info("🔑 PASSWORD RESET requested for non-existent account: {}", email);
+            log.info("PASSWORD RESET requested for non-existent account: {}", email);
             return;
         }
 
@@ -238,8 +256,9 @@ public class AuthService {
         user.setPasswordResetExpiresAt(LocalDateTime.now().plusHours(1));
         userRepository.save(user);
 
-        emailService.sendPasswordResetEmail(email, user.getFirstName(), resetToken);
-        log.info("🔑 Password reset email sent to {}", email);
+        eventPublisher.publishEvent(
+                PasswordResetRequested.of(user.getId(), user.getEmail(), user.getFirstName(), resetToken));
+        log.info("Password reset token issued for userId={}", user.getId());
     }
 
     /**
@@ -252,10 +271,10 @@ public class AuthService {
         com.dtached.util.PasswordValidator.requireStrong(newPassword);
 
         User user = userRepository.findByPasswordResetToken(token)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid reset token"));
+                .orElseThrow(() -> new InvalidTokenException("Invalid reset token"));
 
         if (user.getPasswordResetExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Reset token has expired");
+            throw new TokenExpiredException("Reset token has expired");
         }
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
@@ -264,7 +283,8 @@ public class AuthService {
         invalidateUserSessions(user);
         userRepository.save(user);
 
-        emailService.sendPasswordChangedEmail(user.getEmail(), user.getFirstName());
+        eventPublisher.publishEvent(
+                PasswordChanged.of(user.getId(), user.getEmail(), user.getFirstName(), "self-reset"));
     }
 
     /**
@@ -286,12 +306,12 @@ public class AuthService {
     @Transactional
     public void revokeAllSessions(String email) {
         User user = userRepository.findByEmail(email.toLowerCase(Locale.ROOT).trim())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + email));
 
         user.setTokenVersion((user.getTokenVersion() != null ? user.getTokenVersion() : 0) + 1);
         userRepository.save(user);
         refreshTokenRepository.revokeAllByUser(user);
-        log.info("🔐 ALL SESSIONS REVOKED for {} (tokenVersion={})", email, user.getTokenVersion());
+        log.info("ALL SESSIONS REVOKED for userId={} (tokenVersion={})", user.getId(), user.getTokenVersion());
     }
 
     /**

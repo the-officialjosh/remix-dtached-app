@@ -13,6 +13,9 @@
  *   <li>{@link com.dtached.events.TeamMembershipRevoked} — player / staff removed or rejected</li>
  *   <li>{@link com.dtached.events.CoachInvited} — coach joined a team as staff</li>
  *   <li>{@link com.dtached.events.PlayerCardIssued} — PlayerCard created or activated</li>
+ *   <li>{@link com.dtached.events.PasswordResetRequested} — password-reset token issued</li>
+ *   <li>{@link com.dtached.events.PasswordChanged} — password successfully changed</li>
+ *   <li>{@link com.dtached.events.EmailVerified} — user email confirmed via token</li>
  * </ul>
  *
  * <h2>Phase rule (invariants vs side effects)</h2>

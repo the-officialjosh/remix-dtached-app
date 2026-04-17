@@ -112,7 +112,7 @@ public class AuthController {
     @PostMapping("/change-password")
     public ResponseEntity<AuthResponse> changePassword(
             Authentication authentication,
-            @RequestBody ChangePasswordRequest body
+            @Valid @RequestBody ChangePasswordRequest body
     ) {
         if (authentication == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();

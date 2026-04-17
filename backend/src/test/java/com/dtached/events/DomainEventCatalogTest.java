@@ -111,6 +111,36 @@ class DomainEventCatalogTest {
     }
 
     @Test
+    void passwordResetRequestedOfStampsRequiredFields() {
+        PasswordResetRequested e = PasswordResetRequested.of(10L, "user@test.com", "Alice", "tok-123");
+        assertThat(e.eventId()).isNotNull();
+        assertThat(e.userId()).isEqualTo(10L);
+        assertThat(e.email()).isEqualTo("user@test.com");
+        assertThat(e.firstName()).isEqualTo("Alice");
+        assertThat(e.resetToken()).isEqualTo("tok-123");
+        assertThat(e.version()).isEqualTo(1);
+    }
+
+    @Test
+    void passwordChangedOfStampsRequiredFields() {
+        PasswordChanged e = PasswordChanged.of(11L, "user@test.com", "Bob", "self-reset");
+        assertThat(e.eventId()).isNotNull();
+        assertThat(e.userId()).isEqualTo(11L);
+        assertThat(e.source()).isEqualTo("self-reset");
+        assertThat(e.version()).isEqualTo(1);
+    }
+
+    @Test
+    void emailVerifiedOfStampsRequiredFields() {
+        EmailVerified e = EmailVerified.of(12L, "user@test.com", "Carol");
+        assertThat(e.eventId()).isNotNull();
+        assertThat(e.userId()).isEqualTo(12L);
+        assertThat(e.email()).isEqualTo("user@test.com");
+        assertThat(e.firstName()).isEqualTo("Carol");
+        assertThat(e.version()).isEqualTo(1);
+    }
+
+    @Test
     void allEventsAreSealedDomainEvents() {
         // Compile-time guard: exhaustive switch over sealed catalog.
         DomainEvent[] events = {
@@ -122,6 +152,9 @@ class DomainEventCatalogTest {
                 TeamMembershipRevoked.of("PLAYER", 1L, 1L, "u@t.com", 1L, "t", "X", null),
                 CoachInvited.of(1L, 1L, "u@t.com", 1L, "t", "ASSISTANT_COACH", List.of(), null),
                 PlayerCardIssued.of(1L, 1L, 1L, "PC-1", "PENDING"),
+                PasswordResetRequested.of(1L, "u@t.com", "Test", "tok"),
+                PasswordChanged.of(1L, "u@t.com", "Test", "self-reset"),
+                EmailVerified.of(1L, "u@t.com", "Test"),
         };
         for (DomainEvent e : events) {
             // If any event escapes the sealed hierarchy this test fails to compile.
@@ -134,6 +167,9 @@ class DomainEventCatalogTest {
                 case TeamMembershipRevoked mr -> "TeamMembershipRevoked:" + mr.memberId();
                 case CoachInvited ci -> "CoachInvited:" + ci.teamStaffId();
                 case PlayerCardIssued pc -> "PlayerCardIssued:" + pc.playerCardId();
+                case PasswordResetRequested pr -> "PasswordResetRequested:" + pr.userId();
+                case PasswordChanged pw -> "PasswordChanged:" + pw.userId();
+                case EmailVerified ev -> "EmailVerified:" + ev.userId();
             };
             assertThat(name).isNotNull();
             UUID id = e.eventId();

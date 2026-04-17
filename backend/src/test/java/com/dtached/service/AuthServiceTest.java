@@ -2,6 +2,12 @@ package com.dtached.service;
 
 import com.dtached.dto.AuthResponse;
 import com.dtached.dto.RegisterRequest;
+import com.dtached.events.EmailVerified;
+import com.dtached.events.PasswordChanged;
+import com.dtached.events.PasswordResetRequested;
+import com.dtached.exception.EmailAlreadyVerifiedException;
+import com.dtached.exception.InvalidTokenException;
+import com.dtached.exception.TokenExpiredException;
 import com.dtached.exception.UserNotFoundException;
 import com.dtached.model.User;
 import com.dtached.model.enums.UserRole;
@@ -10,12 +16,16 @@ import com.dtached.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,10 +42,11 @@ class AuthServiceTest {
 
     @Mock private UserRepository userRepository;
     @Mock private com.dtached.repository.RefreshTokenRepository refreshTokenRepository;
-    @Mock private PasswordEncoder passwordEncoder;
+    @Mock private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     @Mock private DtachedJwtEncoder jwtEncoder;
     @Mock private EmailService emailService;
     @Mock private LoginTrackingService loginTrackingService;
+    @Mock private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks private AuthService authService;
 
@@ -95,7 +106,9 @@ class AuthServiceTest {
 
         when(userRepository.existsByEmail("existing@test.com")).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class, () -> authService.register(request));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> authService.register(request));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         verify(userRepository, never()).save(any());
     }
 
@@ -117,6 +130,26 @@ class AuthServiceTest {
         assertEquals(3, testUser.getTokenVersion());
         verify(refreshTokenRepository).revokeAllByUser(testUser);
         verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void changePassword_shouldPublishPasswordChangedEvent() {
+        testUser.setTokenVersion(0);
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("current", "hashed-password")).thenReturn(true);
+        when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
+        when(userRepository.save(any(User.class))).thenReturn(testUser);
+        when(jwtEncoder.issueAccessToken(testUser)).thenReturn("new-token");
+
+        authService.changePassword("player@test.com", "current", "Newpass1ok");
+
+        ArgumentCaptor<PasswordChanged> captor = ArgumentCaptor.forClass(PasswordChanged.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        PasswordChanged event = captor.getValue();
+        assertEquals(1L, event.userId());
+        assertEquals("player@test.com", event.email());
+        assertEquals("change-password", event.source());
     }
 
     @Test
@@ -163,16 +196,18 @@ class AuthServiceTest {
 
         when(userRepository.findByEmail("norole@test.com")).thenReturn(Optional.of(noRoleUser));
 
-        assertThrows(IllegalArgumentException.class,
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> authService.selectRole("norole@test.com", "ADMIN"));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
     }
 
     @Test
     void selectRole_shouldRejectIfRoleAlreadySet() {
         when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
 
-        assertThrows(IllegalArgumentException.class,
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> authService.selectRole("player@test.com", "PLAYER"));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
     }
 
     // ─── Force reset / reset-password flows ───
@@ -195,9 +230,28 @@ class AuthServiceTest {
     }
 
     @Test
+    void forceResetPassword_shouldPublishPasswordChangedEvent() {
+        testUser.setMustResetPassword(true);
+        testUser.setTokenVersion(0);
+
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
+        when(userRepository.save(any(User.class))).thenReturn(testUser);
+        when(jwtEncoder.issueAccessToken(testUser)).thenReturn("jwt-token");
+
+        authService.forceResetPassword("player@test.com", "Newpass1ok");
+
+        ArgumentCaptor<PasswordChanged> captor = ArgumentCaptor.forClass(PasswordChanged.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        PasswordChanged event = captor.getValue();
+        assertEquals(1L, event.userId());
+        assertEquals("force-reset", event.source());
+    }
+
+    @Test
     void resetPassword_shouldInvalidateExistingSessions() {
         testUser.setPasswordResetToken("reset-token");
-        testUser.setPasswordResetExpiresAt(java.time.LocalDateTime.now().plusHours(1));
+        testUser.setPasswordResetExpiresAt(LocalDateTime.now().plusHours(1));
         testUser.setTokenVersion(1);
 
         when(userRepository.findByPasswordResetToken("reset-token")).thenReturn(Optional.of(testUser));
@@ -209,6 +263,24 @@ class AuthServiceTest {
         assertNull(testUser.getPasswordResetToken());
         verify(refreshTokenRepository).revokeAllByUser(testUser);
         verify(userRepository).save(testUser);
+    }
+
+    @Test
+    void resetPassword_shouldPublishPasswordChangedEvent() {
+        testUser.setPasswordResetToken("reset-token");
+        testUser.setPasswordResetExpiresAt(LocalDateTime.now().plusHours(1));
+        testUser.setTokenVersion(0);
+
+        when(userRepository.findByPasswordResetToken("reset-token")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.encode("Newpass1ok")).thenReturn("new-hash");
+
+        authService.resetPassword("reset-token", "Newpass1ok");
+
+        ArgumentCaptor<PasswordChanged> captor = ArgumentCaptor.forClass(PasswordChanged.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        PasswordChanged event = captor.getValue();
+        assertEquals(1L, event.userId());
+        assertEquals("self-reset", event.source());
     }
 
     /**
@@ -224,6 +296,104 @@ class AuthServiceTest {
                 () -> authService.resetPassword("reset-token", "alllower8"));
 
         verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void resetPassword_shouldThrowInvalidTokenForBadToken() {
+        when(userRepository.findByPasswordResetToken("bad-token")).thenReturn(Optional.empty());
+
+        assertThrows(InvalidTokenException.class,
+                () -> authService.resetPassword("bad-token", "Newpass1ok"));
+    }
+
+    @Test
+    void resetPassword_shouldThrowTokenExpiredForExpiredToken() {
+        testUser.setPasswordResetToken("expired-token");
+        testUser.setPasswordResetExpiresAt(LocalDateTime.now().minusMinutes(1));
+
+        when(userRepository.findByPasswordResetToken("expired-token")).thenReturn(Optional.of(testUser));
+
+        assertThrows(TokenExpiredException.class,
+                () -> authService.resetPassword("expired-token", "Newpass1ok"));
+    }
+
+    // ─── requestPasswordReset (event publishing) ───
+
+    @Test
+    void requestPasswordReset_shouldPublishPasswordResetRequestedEvent() {
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenReturn(testUser);
+
+        authService.requestPasswordReset("player@test.com");
+
+        ArgumentCaptor<PasswordResetRequested> captor = ArgumentCaptor.forClass(PasswordResetRequested.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        PasswordResetRequested event = captor.getValue();
+        assertEquals(1L, event.userId());
+        assertEquals("player@test.com", event.email());
+        assertNotNull(event.resetToken());
+    }
+
+    @Test
+    void requestPasswordReset_shouldNotPublishEventForUnknownEmail() {
+        when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
+
+        // Should not throw; anti-enumeration: silently returns
+        authService.requestPasswordReset("ghost@test.com");
+
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    // ─── confirmEmail (event publishing) ───
+
+    @Test
+    void confirmEmail_shouldPublishEmailVerifiedEvent() {
+        testUser.setEmailConfirmed(false);
+        testUser.setConfirmationToken("confirm-token");
+        testUser.setConfirmationExpiresAt(LocalDateTime.now().plusHours(1));
+
+        when(userRepository.findByConfirmationToken("confirm-token")).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenReturn(testUser);
+        when(jwtEncoder.issueAccessToken(testUser)).thenReturn("jwt-token");
+
+        authService.confirmEmail("confirm-token");
+
+        ArgumentCaptor<EmailVerified> captor = ArgumentCaptor.forClass(EmailVerified.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        EmailVerified event = captor.getValue();
+        assertEquals(1L, event.userId());
+        assertEquals("player@test.com", event.email());
+    }
+
+    @Test
+    void confirmEmail_shouldThrowInvalidTokenForBadToken() {
+        when(userRepository.findByConfirmationToken("bad-token")).thenReturn(Optional.empty());
+
+        assertThrows(InvalidTokenException.class,
+                () -> authService.confirmEmail("bad-token"));
+    }
+
+    @Test
+    void confirmEmail_shouldThrowTokenExpiredForExpiredToken() {
+        testUser.setEmailConfirmed(false);
+        testUser.setConfirmationToken("expired-token");
+        testUser.setConfirmationExpiresAt(LocalDateTime.now().minusMinutes(1));
+
+        when(userRepository.findByConfirmationToken("expired-token")).thenReturn(Optional.of(testUser));
+
+        assertThrows(TokenExpiredException.class,
+                () -> authService.confirmEmail("expired-token"));
+    }
+
+    // ─── resendConfirmation ───
+
+    @Test
+    void resendConfirmation_shouldThrowWhenEmailAlreadyConfirmed() {
+        when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(testUser));
+        // testUser.emailConfirmed = true from setUp()
+
+        assertThrows(EmailAlreadyVerifiedException.class,
+                () -> authService.resendConfirmation("player@test.com"));
     }
 
     // ─── getActiveSessions() ───
