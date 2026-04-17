@@ -4,7 +4,10 @@ import com.dtached.dto.EventGalleryDTO;
 import com.dtached.dto.MediaDTO;
 import com.dtached.mapper.MediaMapper;
 import com.dtached.model.Media;
+import com.dtached.model.Player;
+import com.dtached.model.Team;
 import com.dtached.model.TournamentEvent;
+import com.dtached.model.User;
 import com.dtached.repository.MediaRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
@@ -131,6 +134,35 @@ public class MediaService {
                 ? mediaRepository.findByEventId(eventId)
                 : mediaRepository.findAllByOrderByUploadedAtDesc();
         return mediaMapper.toDTOList(mediaList);
+    }
+
+    /**
+     * Staff-side upload: persist a Media record from a pre-resolved URL and
+     * already-loaded associations. Entity lookups are done by the caller
+     * (see {@link StaffService#uploadMedia}) — this method only owns the
+     * Media creation + mapping and stays out of Player/Team/Event repos.
+     *
+     * <p>Raw {@code Map<String, Object>} preserved to avoid changing the
+     * existing /api/staff/media request shape (issue #530 acceptance).
+     */
+    @Transactional
+    public MediaDTO createFromUrl(User uploader, Player player, Team team,
+                                   TournamentEvent event, Map<String, Object> data) {
+        Media.MediaBuilder builder = Media.builder()
+                .url((String) data.get("url"))
+                .type(data.getOrDefault("type", "photo").toString())
+                .isPremium(Boolean.valueOf(data.getOrDefault("isPremium", false).toString()))
+                .uploadedBy(uploader);
+
+        if (player != null) builder.player(player);
+        if (team != null) builder.team(team);
+        if (event != null) builder.event(event);
+        if (data.containsKey("caption")) builder.caption((String) data.get("caption"));
+        if (data.containsKey("album")) builder.album((String) data.get("album"));
+        if (data.containsKey("tags")) builder.tags((String) data.get("tags"));
+
+        Media media = mediaRepository.save(builder.build());
+        return mediaMapper.toDTO(media);
     }
 
     /**

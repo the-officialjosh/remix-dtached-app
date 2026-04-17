@@ -2,116 +2,64 @@ package com.dtached.service;
 
 import com.dtached.dto.*;
 import com.dtached.exception.UserNotFoundException;
-import com.dtached.mapper.MediaMapper;
 import com.dtached.mapper.StaffMapper;
 import com.dtached.model.*;
-import com.dtached.repository.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for StaffService after the #530 orchestrator refactor.
+ *
+ * <p>StaffService no longer touches repositories directly — it delegates
+ * to the owning domain services (PlayerService, TeamService, GameService,
+ * MediaService, EventService, CoachApplicationService, UserService). These
+ * tests verify the delegation contract, not repository internals.
+ */
 @ExtendWith(MockitoExtension.class)
 class StaffServiceTest {
 
-    @Mock private CoachApplicationRepository coachApplicationRepository;
-    @Mock private EventRepository eventRepository;
-    @Mock private GameRepository gameRepository;
-    @Mock private MediaRepository mediaRepository;
-    @Mock private PlayerRepository playerRepository;
-    @Mock private TeamRepository teamRepository;
-    @Mock private UserRepository userRepository;
+    @Mock private PlayerService playerService;
+    @Mock private TeamService teamService;
+    @Mock private GameService gameService;
+    @Mock private MediaService mediaService;
+    @Mock private EventService eventService;
+    @Mock private CoachApplicationService coachApplicationService;
     @Mock private UserService userService;
-    @Mock private MediaMapper mediaMapper;
     @Mock private StaffMapper staffMapper;
     @InjectMocks private StaffService staffService;
 
     // ─── updateLivestream() ───
 
     @Test
-    void updateLivestream_shouldUpdateStreamUrl() {
-        Game game = new Game();
-        when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
+    void updateLivestream_shouldDelegateToGameService() {
+        Map<String, Object> data = Map.of("streamUrl", "https://twitch.tv/game");
 
-        staffService.updateLivestream(1L, Map.of("streamUrl", "https://twitch.tv/game"));
+        staffService.updateLivestream(1L, data);
 
-        assertEquals("https://twitch.tv/game", game.getStreamUrl());
-        verify(gameRepository).save(game);
-    }
-
-    @Test
-    void updateLivestream_shouldUpdateScores() {
-        Game game = new Game();
-        when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
-
-        staffService.updateLivestream(1L, Map.of(
-                "homeScore", 21,
-                "awayScore", 14,
-                "status", "IN_PROGRESS"
-        ));
-
-        assertEquals(21, game.getHomeScore());
-        assertEquals(14, game.getAwayScore());
-        assertEquals("IN_PROGRESS", game.getStatus());
-    }
-
-    @Test
-    void updateLivestream_shouldUpdateFieldPosition() {
-        Game game = new Game();
-        when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
-
-        staffService.updateLivestream(1L, Map.of(
-                "currentDown", 3,
-                "distance", "8",
-                "yardLine", "OPP 35"
-        ));
-
-        assertEquals(3, game.getCurrentDown());
-        assertEquals("8", game.getDistance());
-        assertEquals("OPP 35", game.getYardLine());
-    }
-
-    @Test
-    void updateLivestream_shouldThrowForNonExistentGame() {
-        when(gameRepository.findById(999L)).thenReturn(Optional.empty());
-
-        assertThrows(RuntimeException.class,
-                () -> staffService.updateLivestream(999L, Map.of()));
-    }
-
-    @Test
-    void updateLivestream_shouldHandlePartialUpdate() {
-        Game game = new Game();
-        game.setStreamUrl("old-url");
-        game.setHomeScore(7);
-        when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
-
-        staffService.updateLivestream(1L, Map.of("awayScore", 3));
-
-        assertEquals("old-url", game.getStreamUrl()); // unchanged
-        assertEquals(7, game.getHomeScore()); // unchanged
-        assertEquals(3, game.getAwayScore()); // updated
+        verify(gameService).updateLivestream(1L, data);
     }
 
     // ─── uploadMedia() ───
 
     @Test
-    void uploadMedia_shouldSaveMediaWithPlayer() {
+    void uploadMedia_shouldResolveAssociationsAndDelegate() {
         User user = User.builder().id(1L).email("staff@test.com").build();
         Player player = Player.builder().id(10L).build();
         when(userService.findByEmail("staff@test.com")).thenReturn(user);
-        when(playerRepository.findById(10L)).thenReturn(Optional.of(player));
-        when(mediaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(mediaMapper.toDTO(any())).thenReturn(MediaDTO.builder().url("url").build());
+        when(playerService.findById(10L)).thenReturn(player);
+        when(mediaService.createFromUrl(any(), any(), any(), any(), any()))
+                .thenReturn(MediaDTO.builder().url("url").build());
 
         MediaDTO result = staffService.uploadMedia("staff@test.com", Map.of(
                 "url", "https://s3.com/photo.jpg",
@@ -120,21 +68,53 @@ class StaffServiceTest {
         ));
 
         assertNotNull(result);
-        verify(mediaRepository).save(any());
+        verify(mediaService).createFromUrl(eq(user), eq(player), isNull(), isNull(), anyMap());
     }
 
     @Test
-    void uploadMedia_shouldSaveMediaWithTeam() {
+    void uploadMedia_shouldResolveTeamAssociation() {
         User user = User.builder().id(1L).email("staff@test.com").build();
         Team team = Team.builder().id(5L).build();
         when(userService.findByEmail("staff@test.com")).thenReturn(user);
-        when(teamRepository.findById(5L)).thenReturn(Optional.of(team));
-        when(mediaRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(mediaMapper.toDTO(any())).thenReturn(MediaDTO.builder().build());
+        when(teamService.findById(5L)).thenReturn(team);
+        when(mediaService.createFromUrl(any(), any(), any(), any(), any()))
+                .thenReturn(MediaDTO.builder().build());
 
         staffService.uploadMedia("staff@test.com", Map.of("url", "https://s3.com/vid.mp4", "teamId", 5L));
 
-        verify(mediaRepository).save(any());
+        verify(mediaService).createFromUrl(eq(user), isNull(), eq(team), isNull(), anyMap());
+    }
+
+    @Test
+    void uploadMedia_shouldResolveEventAssociation() {
+        User user = User.builder().id(1L).email("staff@test.com").build();
+        TournamentEvent event = new TournamentEvent();
+        event.setId(7L);
+        when(userService.findByEmail("staff@test.com")).thenReturn(user);
+        when(eventService.findById(7L)).thenReturn(event);
+        when(mediaService.createFromUrl(any(), any(), any(), any(), any()))
+                .thenReturn(MediaDTO.builder().build());
+
+        staffService.uploadMedia("staff@test.com", Map.of("url", "x", "eventId", 7L));
+
+        verify(mediaService).createFromUrl(eq(user), isNull(), isNull(), eq(event), anyMap());
+    }
+
+    @Test
+    void uploadMedia_shouldPassThroughRawData() {
+        User user = User.builder().id(1L).email("staff@test.com").build();
+        when(userService.findByEmail("staff@test.com")).thenReturn(user);
+        when(mediaService.createFromUrl(any(), any(), any(), any(), any()))
+                .thenReturn(MediaDTO.builder().build());
+
+        Map<String, Object> data = Map.of("url", "u", "caption", "hi");
+        staffService.uploadMedia("staff@test.com", data);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> captor =
+                ArgumentCaptor.forClass(Map.class);
+        verify(mediaService).createFromUrl(eq(user), isNull(), isNull(), isNull(), captor.capture());
+        assertEquals(data, captor.getValue());
     }
 
     @Test
@@ -144,17 +124,18 @@ class StaffServiceTest {
 
         assertThrows(UserNotFoundException.class,
                 () -> staffService.uploadMedia("nobody@test.com", Map.of("url", "x")));
+        verify(mediaService, never()).createFromUrl(any(), any(), any(), any(), any());
     }
 
     // ─── getDashboard() ───
 
     @Test
-    void getDashboard_shouldReturnAggregateCounts() {
-        when(userRepository.count()).thenReturn(100L);
-        when(teamRepository.count()).thenReturn(10L);
-        when(playerRepository.count()).thenReturn(80L);
-        when(gameRepository.count()).thenReturn(50L);
-        when(playerRepository.countByIsVerifiedFalse()).thenReturn(5L);
+    void getDashboard_shouldReturnAggregateCountsFromDomainServices() {
+        when(userService.countAll()).thenReturn(100L);
+        when(teamService.countAll()).thenReturn(10L);
+        when(playerService.countAll()).thenReturn(80L);
+        when(gameService.countAll()).thenReturn(50L);
+        when(playerService.countUnverified()).thenReturn(5L);
 
         StaffDashboardDTO dto = staffService.getDashboard();
 
@@ -171,7 +152,7 @@ class StaffServiceTest {
     void getPlayers_shouldReturnMappedList() {
         List<Player> players = List.of(Player.builder().id(1L).build());
         List<StaffPlayerDTO> dtos = List.of(StaffPlayerDTO.builder().id(1L).build());
-        when(playerRepository.findAll()).thenReturn(players);
+        when(playerService.findAll()).thenReturn(players);
         when(staffMapper.toStaffPlayerDTOList(players)).thenReturn(dtos);
 
         List<StaffPlayerDTO> result = staffService.getPlayers();
@@ -186,7 +167,7 @@ class StaffServiceTest {
     void getTeams_shouldReturnMappedList() {
         List<Team> teams = List.of(Team.builder().id(1L).build());
         List<StaffTeamDTO> dtos = List.of(StaffTeamDTO.builder().id(1L).build());
-        when(teamRepository.findAll()).thenReturn(teams);
+        when(teamService.findAll()).thenReturn(teams);
         when(staffMapper.toStaffTeamDTOList(teams)).thenReturn(dtos);
 
         List<StaffTeamDTO> result = staffService.getTeams();
@@ -201,7 +182,7 @@ class StaffServiceTest {
     void getGames_shouldReturnMappedList() {
         List<Game> games = List.of(new Game());
         List<StaffGameDTO> dtos = List.of(StaffGameDTO.builder().id(1L).build());
-        when(gameRepository.findAll()).thenReturn(games);
+        when(gameService.findAll()).thenReturn(games);
         when(staffMapper.toStaffGameDTOList(games)).thenReturn(dtos);
 
         List<StaffGameDTO> result = staffService.getGames();
@@ -213,22 +194,10 @@ class StaffServiceTest {
     // ─── verifyPlayer() ───
 
     @Test
-    void verifyPlayer_shouldSetVerifiedTrue() {
-        Player player = Player.builder().id(1L).isVerified(false).build();
-        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
-
+    void verifyPlayer_shouldDelegateToPlayerService() {
         staffService.verifyPlayer(1L);
 
-        assertTrue(player.getIsVerified());
-        verify(playerRepository).save(player);
-    }
-
-    @Test
-    void verifyPlayer_shouldThrowWhenPlayerNotFound() {
-        when(playerRepository.findById(999L)).thenReturn(Optional.empty());
-
-        assertThrows(RuntimeException.class, () -> staffService.verifyPlayer(999L));
-        verify(playerRepository, never()).save(any());
+        verify(playerService).verifyPlayerById(1L);
     }
 
     // ─── getCoachApplications() ───
@@ -237,7 +206,7 @@ class StaffServiceTest {
     void getCoachApplications_shouldReturnMappedList() {
         List<CoachApplication> apps = List.of(new CoachApplication());
         List<StaffCoachAppDTO> dtos = List.of(StaffCoachAppDTO.builder().id(1L).build());
-        when(coachApplicationRepository.findAll()).thenReturn(apps);
+        when(coachApplicationService.getAllApplications()).thenReturn(apps);
         when(staffMapper.toStaffCoachAppDTOList(apps)).thenReturn(dtos);
 
         List<StaffCoachAppDTO> result = staffService.getCoachApplications();
@@ -253,7 +222,7 @@ class StaffServiceTest {
         List<User> users = List.of(User.builder().id(1L).email("a@test.com").build());
         List<ActivityFeedItemDTO> dtos = List.of(
                 ActivityFeedItemDTO.builder().type("registration").email("a@test.com").build());
-        when(userRepository.findTop10ByOrderByCreatedAtDesc()).thenReturn(users);
+        when(userService.findRecentRegistrations()).thenReturn(users);
         when(staffMapper.toRecentUserActivityDTOList(users)).thenReturn(dtos);
 
         List<ActivityFeedItemDTO> result = staffService.getRecentActivity();

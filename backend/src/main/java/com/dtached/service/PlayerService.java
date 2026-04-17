@@ -237,6 +237,49 @@ public class PlayerService {
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
     }
 
+    /** Total player count — used by dashboard aggregations. */
+    @Transactional(readOnly = true)
+    public long countAll() {
+        return playerRepository.count();
+    }
+
+    /** Count of unverified players — used by staff/admin dashboards. */
+    @Transactional(readOnly = true)
+    public long countUnverified() {
+        return playerRepository.countByIsVerifiedFalse();
+    }
+
+    /**
+     * Returns all player entities for staff/admin list views.
+     * Callers map to their own DTO shape (e.g. StaffPlayerDTO via StaffMapper).
+     */
+    @Transactional(readOnly = true)
+    public List<Player> findAll() {
+        return playerRepository.findAll();
+    }
+
+    /**
+     * Load a player entity by id — used by staff flows that need to attach
+     * the player to another record (e.g. media association).
+     */
+    @Transactional(readOnly = true)
+    public Player findById(Long playerId) {
+        return playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+    }
+
+    /**
+     * Verify a player by id — idempotently sets isVerified=true.
+     * Differs from {@link #verifyPlayer(String, Long)} which also performs
+     * a user-email lookup; this variant is the staff endpoint's direct path.
+     */
+    @Transactional
+    public void verifyPlayerById(Long playerId) {
+        Player player = findById(playerId);
+        player.setIsVerified(true);
+        playerRepository.save(player);
+    }
+
     /**
      * Release a player from the coach's team.
      * Creates an audit record and resets player state.
