@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Loader2, Inbox } from 'lucide-react';
 import { timeAgo } from '../../../lib/timeAgo';
+import { useListContainerVariants, useListRowVariants } from '../../../lib/motionPresets';
 
 export interface HistoryRecord {
   id: number;
@@ -22,16 +23,8 @@ interface EmailHistoryTableProps {
   onPageChange: (p: number) => void;
 }
 
-// Animation variants (local to this component)
-const containerVariants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.06 } },
-};
-
-const rowVariants = {
-  hidden: { opacity: 0, x: -8 },
-  show: { opacity: 1, x: 0, transition: { duration: 0.3 } },
-};
+// Animation variants are pulled from shared, reduced-motion-aware hooks
+// inside the component; see `lib/motionPresets.ts`.
 
 // Email type badge colors
 const TYPE_COLORS: Record<string, string> = {
@@ -44,6 +37,8 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 export function EmailHistoryTable({ t, data, loading, page, totalPages, onPageChange }: EmailHistoryTableProps) {
+  const containerVariants = useListContainerVariants(0.06);
+  const rowVariants = useListRowVariants();
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">

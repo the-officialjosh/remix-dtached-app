@@ -9,6 +9,7 @@ import {
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { cn } from '../../../lib/utils';
+import { useListContainerVariants, useListItemVariants } from '../../../lib/motionPresets';
 import RegisteredView from './events/RegisteredView';
 import RegistrationFlow from './events/RegistrationFlow';
 
@@ -61,18 +62,9 @@ function formatEventDate(start: string, end?: string) {
   }
 }
 
-/* ─── Stagger variants ─── */
-const containerVariants = {
-  hidden: {},
-  show: {
-    transition: { staggerChildren: 0.08 },
-  },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 24, scale: 0.97 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: [0.23, 1, 0.32, 1] } },
-};
+/* Stagger variants come from reduced-motion-aware hooks; see
+ * `lib/motionPresets.ts`. Static slideUp variants for `<motion.div>` keys
+ * still live here as they're not list-stagger related. */
 
 export const slideUp = {
   initial: { opacity: 0, y: 20 },
@@ -81,6 +73,8 @@ export const slideUp = {
 };
 
 export default function EventsTab({ team }: { team: Team }) {
+  const containerVariants = useListContainerVariants(0.08);
+  const cardVariants = useListItemVariants();
   const [events, setEvents] = useState<TournamentEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeEvent, setActiveEvent] = useState<TournamentEvent | null>(null);

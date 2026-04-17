@@ -4,6 +4,7 @@ import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar, Download, 
 import { motion } from 'motion/react';
 import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
+import { useListContainerVariants, useListItemVariants, useListRowVariants } from '../../../lib/motionPresets';
 
 type RevenueTab = 'player_cards' | 'event_payments';
 
@@ -23,20 +24,8 @@ interface PaymentRecord {
   createdAt?: string;
 }
 
-const containerVariants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.08 } },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
-};
-
-const rowVariants = {
-  hidden: { opacity: 0, x: -8 },
-  show: { opacity: 1, x: 0, transition: { duration: 0.3 } },
-};
+// Animation variants are provided via hooks inside the component so they
+// honor the user's prefers-reduced-motion preference. See `lib/motionPresets.ts`.
 
 /* ─── Helpers ─── */
 
@@ -67,6 +56,10 @@ function getEntryAmount(reg: EventRegistration): number {
 
 export default function RevenuePanel() {
   const { t } = useLanguage();
+  // Reduced-motion-aware list/grid/row variants
+  const containerVariants = useListContainerVariants(0.08);
+  const cardVariants = useListItemVariants();
+  const rowVariants = useListRowVariants();
   const [tab, setTab] = useState<RevenueTab>('player_cards');
   const [summary, setSummary] = useState<RevenueSummary | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
