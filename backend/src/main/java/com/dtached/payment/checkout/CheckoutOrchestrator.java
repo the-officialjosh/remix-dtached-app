@@ -82,10 +82,11 @@ public class CheckoutOrchestrator {
         // Per-row settlement fallback: when a bulk session lands, each row's
         // paymentType drives which strategy's settle() runs.
         this.paymentTypeFallback = Map.of(
-                "PLAYER_CARD", CheckoutIntent.PlayerCardSelf.class.getSimpleName(),
-                "TEAM_ENTRY", CheckoutIntent.TeamEntry.class.getSimpleName(),
-                "PLAYER_EVENT_ENTRY", CheckoutIntent.TeamEntry.class.getSimpleName(),
-                "PACKAGE_UPGRADE", CheckoutIntent.PackageUpgrade.class.getSimpleName());
+                "PLAYER_CARD_SELF",    CheckoutIntent.PlayerCardSelf.class.getSimpleName(),
+                "PLAYER_CARD_BY_COACH", CheckoutIntent.PlayerCardByCoach.class.getSimpleName(),
+                "TEAM_ENTRY",          CheckoutIntent.TeamEntry.class.getSimpleName(),
+                "PLAYER_EVENT_ENTRY",  CheckoutIntent.TeamEntry.class.getSimpleName(),
+                "PACKAGE_UPGRADE",     CheckoutIntent.PackageUpgrade.class.getSimpleName());
     }
 
     /** Proxy convenience: does the underlying Stripe gateway have a real key? */

@@ -26,8 +26,8 @@ import java.util.UUID;
  * @param amount           amount in major units (e.g. CAD dollars)
  * @param currency         ISO-4217 currency code, e.g. {@code CAD}
  * @param purpose          what the payment was for
- *                         (e.g. {@code PLAYER_CARD}, {@code TEAM_ENTRY},
- *                         {@code PLAYER_EVENT_ENTRY}, {@code PACKAGE_UPGRADE})
+ *                         (e.g. {@code PLAYER_CARD_SELF}, {@code PLAYER_CARD_BY_COACH},
+ *                         {@code TEAM_ENTRY}, {@code PLAYER_EVENT_ENTRY}, {@code PACKAGE_UPGRADE})
  * @param targetId         downstream target id — player, registration, etc (nullable)
  */
 public record CheckoutCompleted(

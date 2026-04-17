@@ -38,7 +38,7 @@ class IntentEnvelopeTest {
 
         assertThat(md)
                 .containsEntry("intent_type", "PlayerCardSelf")
-                .containsEntry("payment_type", "PLAYER_CARD")
+                .containsEntry("payment_type", "PLAYER_CARD_SELF")
                 .containsEntry("user_id", "42");
     }
 
@@ -50,7 +50,7 @@ class IntentEnvelopeTest {
 
         assertThat(md)
                 .containsEntry("intent_type", "PlayerCardByCoach")
-                .containsEntry("payment_type", "PLAYER_CARD")
+                .containsEntry("payment_type", "PLAYER_CARD_BY_COACH")
                 .containsEntry("user_id", "7")
                 .containsEntry("player_id", "42")
                 .containsEntry("paid_by", "TEAM");
@@ -92,11 +92,16 @@ class IntentEnvelopeTest {
     @Test
     void intentTypeFallsBackToPaymentType() {
         // Legacy sessions created before RFC C2 only carry payment_type.
-        Map<String, String> md = Map.of("payment_type", "PLAYER_CARD");
+        // Pre-#377 rows had "PLAYER_CARD" (reclassified to PLAYER_CARD_SELF by V62 migration).
+        // Both the new distinct type and the legacy value map to "PlayerCardSelf".
+        Map<String, String> mdLegacy = Map.of("payment_type", "PLAYER_CARD");
+        assertThat(IntentEnvelope.intentTypeFromMetadata(mdLegacy)).contains("PlayerCardSelf");
 
-        Optional<String> kind = IntentEnvelope.intentTypeFromMetadata(md);
+        Map<String, String> mdSelf = Map.of("payment_type", "PLAYER_CARD_SELF");
+        assertThat(IntentEnvelope.intentTypeFromMetadata(mdSelf)).contains("PlayerCardSelf");
 
-        assertThat(kind).contains("PlayerCard");
+        Map<String, String> mdByCoach = Map.of("payment_type", "PLAYER_CARD_BY_COACH");
+        assertThat(IntentEnvelope.intentTypeFromMetadata(mdByCoach)).contains("PlayerCardByCoach");
     }
 
     @Test

@@ -26,8 +26,8 @@ import java.util.UUID;
  * @param version     schema version
  * @param paymentId   id of the fulfilled Payment row
  * @param userId      user that owns the payment (may be null for legacy rows)
- * @param paymentType {@code PLAYER_CARD}, {@code TEAM_ENTRY}, {@code PLAYER_EVENT_ENTRY},
- *                    {@code PACKAGE_UPGRADE}
+ * @param paymentType {@code PLAYER_CARD_SELF}, {@code PLAYER_CARD_BY_COACH}, {@code TEAM_ENTRY},
+ *                    {@code PLAYER_EVENT_ENTRY}, {@code PACKAGE_UPGRADE}
  * @param amountCents amount in minor units (cents); matches the Payment row
  * @param currency    ISO-4217 currency code
  * @param targetId    id of the downstream entity that was fulfilled

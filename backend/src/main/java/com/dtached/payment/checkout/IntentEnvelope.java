@@ -45,9 +45,9 @@ public final class IntentEnvelope {
                 md.put("event_registration_id", Long.toString(t.eventRegistrationId()));
             }
             case CheckoutIntent.PlayerCardSelf ignored ->
-                md.put(KEY_PAYMENT_TYPE, "PLAYER_CARD");
+                md.put(KEY_PAYMENT_TYPE, "PLAYER_CARD_SELF");
             case CheckoutIntent.PlayerCardByCoach pc -> {
-                md.put(KEY_PAYMENT_TYPE, "PLAYER_CARD");
+                md.put(KEY_PAYMENT_TYPE, "PLAYER_CARD_BY_COACH");
                 md.put("player_id", Long.toString(pc.playerId()));
                 md.put("paid_by", "TEAM");
             }
@@ -84,20 +84,18 @@ public final class IntentEnvelope {
         String legacy = md.get(KEY_PAYMENT_TYPE);
         if (legacy == null) return Optional.empty();
         return switch (legacy) {
-            // Legacy sessions may encode payer variant in a separate key; we
-            // lose that distinction here, but the per-payment target ids on
-            // the Payment row are sufficient for settlement.
-            // NOTE: "PlayerCard" is not a valid sealed-class simple name — the two
-            // variants are PlayerCardSelf and PlayerCardByCoach.  The settle() path
-            // never calls this method; it dispatches via paymentTypeFallback (keyed
-            // on the Payment row's paymentType field), which maps "PLAYER_CARD" →
-            // PlayerCardSelf.getSimpleName() directly.  This branch is dead for
-            // the webhook path; the string is kept as-is so any future callers
-            // querying intent type from raw metadata can still pattern-match it.
-            case "PLAYER_CARD" -> Optional.of("PlayerCard");
-            case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY" -> Optional.of("TeamEntry");
-            case "PACKAGE_UPGRADE" -> Optional.of("PackageUpgrade");
-            case "COACH_BULK" -> Optional.of("BulkCoach");
+            // New-world (post-#377) sessions carry distinct types per payer.
+            // Legacy (pre-#377) rows had "PLAYER_CARD" and were reclassified to
+            // PLAYER_CARD_SELF by migration V63.  Both are handled here for any
+            // surviving pre-migration sessions still in flight at deploy time.
+            // The settle() path never calls this method — it dispatches via
+            // paymentTypeFallback keyed on the Payment row's paymentType field.
+            // This branch is for informational queries only.
+            case "PLAYER_CARD_SELF",  "PLAYER_CARD" -> Optional.of("PlayerCardSelf");
+            case "PLAYER_CARD_BY_COACH"              -> Optional.of("PlayerCardByCoach");
+            case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY"  -> Optional.of("TeamEntry");
+            case "PACKAGE_UPGRADE"                   -> Optional.of("PackageUpgrade");
+            case "COACH_BULK"                        -> Optional.of("BulkCoach");
             default -> Optional.empty();
         };
     }

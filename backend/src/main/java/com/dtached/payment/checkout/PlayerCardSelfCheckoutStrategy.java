@@ -73,7 +73,7 @@ public class PlayerCardSelfCheckoutStrategy
                 .amountCents(tier.getPriceCents())
                 .currency(tier.getCurrency())
                 .status("PENDING")
-                .paymentType("PLAYER_CARD")
+                .paymentType("PLAYER_CARD_SELF")
                 .description("Player Card — " + player.getFirstName() + " " + player.getLastName())
                 .build();
 
