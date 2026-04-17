@@ -54,8 +54,8 @@ public class TeamNeedController {
      */
     @DeleteMapping("/api/team-needs/{id}")
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER', 'ADMIN')")
-    public ResponseEntity<Map<String, String>> removeNeed(@PathVariable Long id) {
+    public ResponseEntity<Void> removeNeed(@PathVariable Long id) {
         teamNeedService.removeNeed(id);
-        return ResponseEntity.ok(Map.of("message", "Need removed"));
+        return ResponseEntity.noContent().build();
     }
 }

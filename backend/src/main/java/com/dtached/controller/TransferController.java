@@ -7,6 +7,7 @@ import com.dtached.repository.PlayerRepository;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.TransferService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -36,7 +37,7 @@ public class TransferController {
                 .orElseThrow(() -> new RuntimeException("No player profile"));
 
         TeamRequest request = transferService.requestTransfer(player.getId(), teamTag);
-        return ResponseEntity.ok(Map.of(
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "Transfer request submitted. Awaiting admin approval.",
                 "id", request.getId(),
                 "targetTeam", request.getTeam().getName()

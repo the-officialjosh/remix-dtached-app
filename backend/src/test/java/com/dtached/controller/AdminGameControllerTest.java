@@ -45,7 +45,7 @@ class AdminGameControllerTest {
     }
 
     @Test
-    void createGame_shouldReturn200() throws Exception {
+    void createGame_shouldReturn201() throws Exception {
         GameDTO input = GameDTO.builder().homeTeam("Lions").awayTeam("Eagles").build();
         GameDTO saved = GameDTO.builder().id(1L).homeTeam("Lions").awayTeam("Eagles").build();
         when(adminService.createOrUpdateGame(any(GameDTO.class))).thenReturn(saved);
@@ -53,7 +53,7 @@ class AdminGameControllerTest {
         mockMvc.perform(post("/api/admin/games")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(input)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
     }
 

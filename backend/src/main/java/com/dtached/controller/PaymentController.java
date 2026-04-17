@@ -12,6 +12,7 @@ import com.dtached.service.PaymentService;
 import com.stripe.exception.StripeException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -61,7 +62,7 @@ public class PaymentController {
             throws StripeException {
         CheckoutSession session = orchestrator.start(
                 new CheckoutIntent.PlayerCardSelf(auth.getName()));
-        return ResponseEntity.ok(session.toClientMap());
+        return ResponseEntity.status(HttpStatus.CREATED).body(session.toClientMap());
     }
 
     /**
@@ -75,7 +76,7 @@ public class PaymentController {
     ) throws StripeException {
         CheckoutSession session = orchestrator.start(
                 new CheckoutIntent.PlayerCardByCoach(auth.getName(), request.getPlayerId()));
-        return ResponseEntity.ok(session.toClientMap());
+        return ResponseEntity.status(HttpStatus.CREATED).body(session.toClientMap());
     }
 
     /**
@@ -96,7 +97,7 @@ public class PaymentController {
                         auth.getName(),
                         request.getTeamId(),
                         request.getEventRegistrationId()));
-        return ResponseEntity.ok(session.toClientMap());
+        return ResponseEntity.status(HttpStatus.CREATED).body(session.toClientMap());
     }
 
     /**
@@ -114,7 +115,7 @@ public class PaymentController {
                         request.getTeamId(),
                         request.getEventRegistrationId(),
                         request.getNewPackageId()));
-        return ResponseEntity.ok(session.toClientMap());
+        return ResponseEntity.status(HttpStatus.CREATED).body(session.toClientMap());
     }
 
     /**
@@ -150,7 +151,7 @@ public class PaymentController {
 
         CheckoutSession session = orchestrator.start(
                 new CheckoutIntent.BulkCoach(auth.getName(), cardIds, regIds));
-        return ResponseEntity.ok(session.toClientMap());
+        return ResponseEntity.status(HttpStatus.CREATED).body(session.toClientMap());
     }
 
     /**

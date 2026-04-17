@@ -126,10 +126,9 @@ class CoachControllerTest {
     }
 
     @Test
-    void releasePlayer_shouldReturn200() throws Exception {
+    void releasePlayer_shouldReturn204() throws Exception {
         mockMvc.perform(delete("/api/my/team/players/5").principal(AUTH))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Player released from roster"));
+                .andExpect(status().isNoContent());
         verify(playerService).releasePlayer("coach@test.com", 5L);
     }
 

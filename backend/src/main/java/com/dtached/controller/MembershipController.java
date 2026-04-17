@@ -8,6 +8,7 @@ import com.dtached.repository.*;
 import com.dtached.service.MembershipService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -60,7 +61,7 @@ public class MembershipController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         List<Long> divisionIds = request.getDivisionIds() != null ? request.getDivisionIds() : List.of();
         Player player = membershipService.joinTeamAsPlayer(user.getId(), request.getTeamId(), divisionIds);
-        return ResponseEntity.ok(Map.of("playerId", player.getId(), "membershipStatus", player.getMembershipStatus()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("playerId", player.getId(), "membershipStatus", player.getMembershipStatus()));
     }
 
     @PostMapping("/membership/player/{playerId}/approve")
@@ -89,7 +90,7 @@ public class MembershipController {
                 request.getRole() != null ? request.getRole() : "ASSISTANT_COACH");
         List<Long> divisionIds = request.getDivisionIds() != null ? request.getDivisionIds() : List.of();
         TeamStaff staff = membershipService.joinTeamAsCoach(user.getId(), request.getTeamId(), role, divisionIds);
-        return ResponseEntity.ok(Map.of("teamStaffId", staff.getId(), "status", staff.getStatus()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("teamStaffId", staff.getId(), "status", staff.getStatus()));
     }
 
     @PostMapping("/membership/coach/{teamStaffId}/approve")
@@ -115,7 +116,7 @@ public class MembershipController {
     ) {
         String nameFr = request.getNameFr() != null ? request.getNameFr().trim() : null;
         TeamDivision div = membershipService.createDivision(teamId, request.getName().trim(), nameFr);
-        return ResponseEntity.ok(Map.of(
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "id", div.getId(),
                 "name", div.getName(),
                 "nameFr", div.getNameFr() != null ? div.getNameFr() : "",
@@ -134,7 +135,7 @@ public class MembershipController {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
         membershipService.deleteDivision(teamId, divisionId, user.getId());
-        return ResponseEntity.ok(Map.of("message", "Division deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/coach/managed-divisions")

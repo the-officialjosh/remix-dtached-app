@@ -108,8 +108,8 @@ public class AdminMediaController {
         response.put("errorCount", errors.size());
 
         if (errors.isEmpty()) {
-            // All files succeeded
-            return ResponseEntity.ok(response);
+            // All files succeeded — 201 Created
+            return ResponseEntity.status(201).body(response);
         } else if (uploaded.isEmpty()) {
             // All files failed
             return ResponseEntity.status(500).body(response);
@@ -139,7 +139,7 @@ public class AdminMediaController {
      * Delete a media record and its file from S3.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, String>> deleteMedia(@PathVariable Long id) {
+    public ResponseEntity<?> deleteMedia(@PathVariable Long id) {
         Media media = mediaRepository.findById(id).orElse(null);
         if (media == null) {
             return ResponseEntity.notFound().build();
@@ -154,6 +154,6 @@ public class AdminMediaController {
 
         mediaRepository.delete(media);
 
-        return ResponseEntity.ok(Map.of("message", "Media deleted successfully"));
+        return ResponseEntity.noContent().build();
     }
 }

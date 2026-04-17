@@ -3,6 +3,7 @@ package com.dtached.controller;
 import com.dtached.dto.GameDTO;
 import com.dtached.service.AdminService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +25,6 @@ public class AdminGameController {
 
     @PostMapping("/games")
     public ResponseEntity<GameDTO> createGame(@RequestBody GameDTO data) {
-        return ResponseEntity.ok(adminService.createOrUpdateGame(data));
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createOrUpdateGame(data));
     }
 }

@@ -79,22 +79,21 @@ class EventControllerTest {
     }
 
     @Test
-    void createEvent_shouldReturn200() throws Exception {
+    void createEvent_shouldReturn201() throws Exception {
         EventDTO event = EventDTO.builder().id(1L).name("Fall Classic").build();
         when(eventService.createEvent(any())).thenReturn(event);
 
         mockMvc.perform(post("/api/events")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Fall Classic\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Fall Classic"));
     }
 
     @Test
-    void deleteEvent_shouldReturn200() throws Exception {
+    void deleteEvent_shouldReturn204() throws Exception {
         mockMvc.perform(delete("/api/events/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Event deleted"));
+                .andExpect(status().isNoContent());
         verify(eventService).deleteEvent(1L);
     }
 
@@ -109,7 +108,7 @@ class EventControllerTest {
     }
 
     @Test
-    void registerTeam_shouldReturn200() throws Exception {
+    void registerTeam_shouldReturn201() throws Exception {
         RegistrationView.TeamView view = new RegistrationView.TeamView(
                 100L, 1L, "Summer Cup", "PENDING", "UNPAID", "2026-01-15T10:00",
                 7L, "Hawks", null, null, 11L, "Gold",
@@ -121,7 +120,7 @@ class EventControllerTest {
                         .principal(AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"teamId\":7,\"packageId\":11}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.kind").value("TEAM"))
                 .andExpect(jsonPath("$.teamName").value("Hawks"));
@@ -150,7 +149,7 @@ class EventControllerTest {
     }
 
     @Test
-    void registerPlayer_shouldReturn200() throws Exception {
+    void registerPlayer_shouldReturn201() throws Exception {
         RegistrationView.IndividualView view = new RegistrationView.IndividualView(
                 500L, 1L, "Summer Cup", "PENDING", "TEAM_MANAGED", "2026-01-15T10:00",
                 77L, "Jane Doe", null, null, 12L, "Player Entry",
@@ -162,7 +161,7 @@ class EventControllerTest {
                         .principal(AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"jerseySize\":\"L\",\"shortsSize\":\"M\",\"category\":\"SKILLS\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.kind").value("INDIVIDUAL"))
                 .andExpect(jsonPath("$.jerseySize").value("L"));
@@ -230,18 +229,16 @@ class EventControllerTest {
     }
 
     @Test
-    void deleteDivision_shouldReturn200() throws Exception {
+    void deleteDivision_shouldReturn204() throws Exception {
         mockMvc.perform(delete("/api/events/divisions/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Division deleted"));
+                .andExpect(status().isNoContent());
         verify(eventService).deleteDivision(1L);
     }
 
     @Test
-    void deletePackage_shouldReturn200() throws Exception {
+    void deletePackage_shouldReturn204() throws Exception {
         mockMvc.perform(delete("/api/events/packages/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Package deleted"));
+                .andExpect(status().isNoContent());
         verify(eventService).deletePackage(1L);
     }
 }

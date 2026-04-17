@@ -69,12 +69,12 @@ class PaymentControllerTest {
     // ── Player Card Checkout ──
 
     @Test
-    void checkoutPlayerCard_shouldReturn200() throws Exception {
+    void checkoutPlayerCard_shouldReturn201() throws Exception {
         when(orchestrator.start(any(CheckoutIntent.PlayerCardSelf.class)))
                 .thenReturn(session("https://stripe.com/pay"));
 
         mockMvc.perform(post("/api/payments/checkout/player-card").principal(PLAYER_AUTH))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.url").value("https://stripe.com/pay"));
     }
 
@@ -102,7 +102,7 @@ class PaymentControllerTest {
     // ── Player Card By Coach ──
 
     @Test
-    void checkoutPlayerCardByCoach_shouldReturn200() throws Exception {
+    void checkoutPlayerCardByCoach_shouldReturn201() throws Exception {
         when(orchestrator.start(any(CheckoutIntent.PlayerCardByCoach.class)))
                 .thenReturn(session("https://stripe.com/pay"));
 
@@ -110,7 +110,7 @@ class PaymentControllerTest {
                         .principal(COACH_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"playerId\":1}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.url").value("https://stripe.com/pay"));
     }
 
@@ -127,7 +127,7 @@ class PaymentControllerTest {
     // ── Team Entry Checkout ──
 
     @Test
-    void checkoutTeamEntry_shouldReturn200() throws Exception {
+    void checkoutTeamEntry_shouldReturn201() throws Exception {
         when(orchestrator.start(any(CheckoutIntent.TeamEntry.class)))
                 .thenReturn(session("https://stripe.com/pay"));
 
@@ -135,7 +135,7 @@ class PaymentControllerTest {
                         .principal(COACH_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"teamId\":1,\"eventRegistrationId\":5}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.url").value("https://stripe.com/pay"));
     }
 

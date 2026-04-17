@@ -10,6 +10,7 @@ import com.dtached.service.AdminService;
 import com.dtached.service.AuditService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -49,7 +50,7 @@ public class AdminPlayerController {
 
     @PostMapping("/players")
     public ResponseEntity<PlayerDTO> createPlayer(@Valid @RequestBody AdminPlayerUpsertRequest data) {
-        return ResponseEntity.ok(adminService.createPlayer(data));
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createPlayer(data));
     }
 
     @PutMapping("/players/{id}")
@@ -70,9 +71,9 @@ public class AdminPlayerController {
     }
 
     @DeleteMapping("/players/{playerId}")
-    public ResponseEntity<?> deletePlayer(@PathVariable Long playerId) {
+    public ResponseEntity<Void> deletePlayer(@PathVariable Long playerId) {
         adminService.deletePlayer(playerId);
-        return ResponseEntity.ok(Map.of("message", "Player deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     @org.springframework.cache.annotation.CacheEvict(value = "paymentTiers", allEntries = true)

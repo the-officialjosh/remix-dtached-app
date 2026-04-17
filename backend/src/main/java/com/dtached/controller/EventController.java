@@ -10,6 +10,7 @@ import com.dtached.service.registration.RegistrationService;
 import com.dtached.service.registration.RegistrationView;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -64,7 +65,7 @@ public class EventController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createEvent(@RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventService.createEvent(body));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.createEvent(body));
     }
 
     @PutMapping("/{eventId}")
@@ -75,9 +76,9 @@ public class EventController {
 
     @DeleteMapping("/{eventId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> deleteEvent(@PathVariable Long eventId) {
+    public ResponseEntity<Void> deleteEvent(@PathVariable Long eventId) {
         eventService.deleteEvent(eventId);
-        return ResponseEntity.ok(Map.of("message", "Event deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     // ========== ADMIN: DIVISIONS ==========
@@ -85,14 +86,14 @@ public class EventController {
     @PostMapping("/{eventId}/divisions")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> addDivision(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventService.addDivision(eventId, body));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addDivision(eventId, body));
     }
 
     @DeleteMapping("/divisions/{divisionId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> deleteDivision(@PathVariable Long divisionId) {
+    public ResponseEntity<Void> deleteDivision(@PathVariable Long divisionId) {
         eventService.deleteDivision(divisionId);
-        return ResponseEntity.ok(Map.of("message", "Division deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     // ========== ADMIN: PACKAGES ==========
@@ -100,14 +101,14 @@ public class EventController {
     @PostMapping("/{eventId}/packages")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> addPackage(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventService.addPackage(eventId, body));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addPackage(eventId, body));
     }
 
     @DeleteMapping("/packages/{packageId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> deletePackage(@PathVariable Long packageId) {
+    public ResponseEntity<Void> deletePackage(@PathVariable Long packageId) {
         eventService.deletePackage(packageId);
-        return ResponseEntity.ok(Map.of("message", "Package deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/packages/{packageId}")
@@ -121,14 +122,14 @@ public class EventController {
     @PostMapping("/{eventId}/fields")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> addField(@PathVariable Long eventId, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(eventService.addField(eventId, body));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addField(eventId, body));
     }
 
     @DeleteMapping("/fields/{fieldId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> deleteField(@PathVariable Long fieldId) {
+    public ResponseEntity<Void> deleteField(@PathVariable Long fieldId) {
         eventService.deleteField(fieldId);
-        return ResponseEntity.ok(Map.of("message", "Field deleted"));
+        return ResponseEntity.noContent().build();
     }
 
     // ========== TEAM REGISTRATION ==========
@@ -141,7 +142,7 @@ public class EventController {
             RegistrationIntent intent = toTeamIntent(eventId, request);
             RegistrationView.TeamView view = (RegistrationView.TeamView)
                     registrationService.register(intent, auth.getName());
-            return ResponseEntity.ok(view);
+            return ResponseEntity.status(HttpStatus.CREATED).body(view);
         } catch (AccessDeniedException e) {
             throw e;
         } catch (RuntimeException e) {
@@ -197,7 +198,7 @@ public class EventController {
             RegistrationIntent intent = toIndividualIntent(eventId, request);
             RegistrationView.IndividualView view = (RegistrationView.IndividualView)
                     registrationService.register(intent, auth.getName());
-            return ResponseEntity.ok(view);
+            return ResponseEntity.status(HttpStatus.CREATED).body(view);
         } catch (AccessDeniedException e) {
             throw e;
         } catch (RuntimeException e) {
