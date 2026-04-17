@@ -172,10 +172,15 @@ public class MembershipService {
         });
         playerDivisionAssignmentRepository.saveAll(divAssignments);
 
-        // Update card status
+        // Update card status and publish RFC B1 event so listeners can fire
+        // the "Your player card is active" notification (issue #350).
         playerCardRepository.findByPlayerId(playerId).ifPresent(card -> {
             card.setStatus("ACTIVE");
             playerCardRepository.save(card);
+            Long cardUserId = player.getUser() != null ? player.getUser().getId() : null;
+            events.publishEvent(PlayerCardIssued.of(
+                    card.getId(), player.getId(), cardUserId,
+                    card.getCardNumber(), card.getStatus()));
         });
 
         auditService.logAction("PLAYERS", playerId, "MEMBERSHIP_APPROVED", null, null,
@@ -227,9 +232,16 @@ public class MembershipService {
         player.setMembershipStatus("ACTIVE");
         playerRepository.save(player);
 
+        // Flip the card's payment status to PAID and publish the RFC B1 event
+        // so listeners can fire the "Player card purchase confirmed"
+        // notification (issue #350).
         playerCardRepository.findByPlayerId(playerId).ifPresent(card -> {
             card.setPaymentStatus("PAID");
             playerCardRepository.save(card);
+            Long cardUserId = player.getUser() != null ? player.getUser().getId() : null;
+            events.publishEvent(PlayerCardIssued.of(
+                    card.getId(), player.getId(), cardUserId,
+                    card.getCardNumber(), "PAID"));
         });
 
         log.info("[MEMBERSHIP] Player {} activated after payment", playerId);

@@ -193,6 +193,61 @@ class MembershipServiceTest {
     }
 
     @Test
+    void approvePlayerMembership_shouldPublishPlayerCardIssuedActive() {
+        // RFC B1 follow-up (issue #350): flipping the card to ACTIVE must
+        // publish PlayerCardIssued(status=ACTIVE) so the member receives
+        // the "Your player card is active" notification.
+        User approver = User.builder().id(99L).role(UserRole.COACH).build();
+        User playerUser = User.builder().id(50L).email("p@t.com").build();
+        Team team = Team.builder().id(7L).build();
+        Player player = Player.builder().id(1L).user(playerUser).team(team)
+                .membershipStatus("PENDING_APPROVAL").build();
+        TeamStaff staff = TeamStaff.builder().id(5L).team(team).user(approver)
+                .status("ACTIVE").role(TeamStaffRole.HEAD_COACH).build();
+        PlayerCard card = PlayerCard.builder().id(200L).player(player)
+                .cardNumber("PC-000001").status("PENDING").paymentStatus("PENDING").build();
+
+        when(userRepository.findById(99L)).thenReturn(Optional.of(approver));
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+        when(teamStaffRepository.findByUserIdAndTeamId(99L, 7L)).thenReturn(Optional.of(staff));
+        when(playerDivisionAssignmentRepository.findByPlayerId(1L)).thenReturn(List.of());
+        when(playerCardRepository.findByPlayerId(1L)).thenReturn(Optional.of(card));
+
+        service.approvePlayerMembership(1L, 99L);
+
+        ArgumentCaptor<PlayerCardIssued> captor = ArgumentCaptor.forClass(PlayerCardIssued.class);
+        verify(events).publishEvent(captor.capture());
+        PlayerCardIssued ev = captor.getValue();
+        assertThat(ev.playerCardId()).isEqualTo(200L);
+        assertThat(ev.playerId()).isEqualTo(1L);
+        assertThat(ev.userId()).isEqualTo(50L);
+        assertThat(ev.cardNumber()).isEqualTo("PC-000001");
+        assertThat(ev.status()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void approvePlayerMembership_shouldNotPublishWhenNoCardExists() {
+        // Legacy rows without a PlayerCard: nothing to transition, so no event.
+        User approver = User.builder().id(99L).role(UserRole.COACH).build();
+        User playerUser = User.builder().id(50L).email("p@t.com").build();
+        Team team = Team.builder().id(7L).build();
+        Player player = Player.builder().id(1L).user(playerUser).team(team)
+                .membershipStatus("PENDING_APPROVAL").build();
+        TeamStaff staff = TeamStaff.builder().id(5L).team(team).user(approver)
+                .status("ACTIVE").role(TeamStaffRole.HEAD_COACH).build();
+
+        when(userRepository.findById(99L)).thenReturn(Optional.of(approver));
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+        when(teamStaffRepository.findByUserIdAndTeamId(99L, 7L)).thenReturn(Optional.of(staff));
+        when(playerDivisionAssignmentRepository.findByPlayerId(1L)).thenReturn(List.of());
+        when(playerCardRepository.findByPlayerId(1L)).thenReturn(Optional.empty());
+
+        service.approvePlayerMembership(1L, 99L);
+
+        verifyNoInteractions(events);
+    }
+
+    @Test
     void approvePlayerMembership_shouldRejectIfNotPending() {
         User approver = User.builder().id(99L).role(UserRole.ADMIN).build();
         Player player = Player.builder().id(1L).membershipStatus("ACTIVE").build();
@@ -228,6 +283,42 @@ class MembershipServiceTest {
         service.activateAfterPayment(1L);
 
         assertEquals("ACTIVE", player.getMembershipStatus());
+    }
+
+    @Test
+    void activateAfterPayment_shouldPublishPlayerCardIssuedPaid() {
+        // RFC B1 follow-up (issue #350): flipping the card's paymentStatus
+        // to PAID must publish PlayerCardIssued(status=PAID) so the member
+        // receives the "Player card purchase confirmed" notification.
+        User playerUser = User.builder().id(50L).email("p@t.com").build();
+        Player player = Player.builder().id(1L).user(playerUser)
+                .membershipStatus("APPROVED_PENDING_PAYMENT").build();
+        PlayerCard card = PlayerCard.builder().id(200L).player(player)
+                .cardNumber("PC-000001").status("ACTIVE").paymentStatus("PENDING").build();
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+        when(playerCardRepository.findByPlayerId(1L)).thenReturn(Optional.of(card));
+
+        service.activateAfterPayment(1L);
+
+        ArgumentCaptor<PlayerCardIssued> captor = ArgumentCaptor.forClass(PlayerCardIssued.class);
+        verify(events).publishEvent(captor.capture());
+        PlayerCardIssued ev = captor.getValue();
+        assertThat(ev.playerCardId()).isEqualTo(200L);
+        assertThat(ev.playerId()).isEqualTo(1L);
+        assertThat(ev.userId()).isEqualTo(50L);
+        assertThat(ev.cardNumber()).isEqualTo("PC-000001");
+        assertThat(ev.status()).isEqualTo("PAID");
+    }
+
+    @Test
+    void activateAfterPayment_shouldNotPublishWhenNoCardExists() {
+        Player player = Player.builder().id(1L).membershipStatus("APPROVED_PENDING_PAYMENT").build();
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player));
+        when(playerCardRepository.findByPlayerId(1L)).thenReturn(Optional.empty());
+
+        service.activateAfterPayment(1L);
+
+        verifyNoInteractions(events);
     }
 
     @Test
