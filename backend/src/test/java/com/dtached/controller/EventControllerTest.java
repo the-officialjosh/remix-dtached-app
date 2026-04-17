@@ -90,7 +90,7 @@ class EventControllerTest {
 
         mockMvc.perform(post("/api/events")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Fall Classic\"}"))
+                        .content("{\"name\":\"Fall Classic\",\"startDate\":\"2026-09-10\",\"endDate\":\"2026-09-11\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Fall Classic"));
     }

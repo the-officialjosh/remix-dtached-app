@@ -1,6 +1,7 @@
 package com.dtached.service;
 
 import com.dtached.dto.EventDTO;
+import com.dtached.dto.request.CreateEventRequest;
 import com.dtached.mapper.EventMapper;
 import com.dtached.model.TournamentEvent;
 import com.dtached.repository.*;
@@ -134,12 +135,12 @@ class EventServiceTest {
 
     @Test
     void createEvent_shouldPersistAndReturnDTO() {
-        Map<String, Object> body = Map.of(
-                "name", "New Tournament",
-                "startDate", "2026-07-15",
-                "endDate", "2026-07-16",
-                "city", "Laval"
-        );
+        CreateEventRequest request = CreateEventRequest.builder()
+                .name("New Tournament")
+                .startDate(LocalDate.of(2026, 7, 15))
+                .endDate(LocalDate.of(2026, 7, 16))
+                .city("Laval")
+                .build();
 
         when(eventRepository.save(any(TournamentEvent.class))).thenAnswer(inv -> {
             TournamentEvent e = inv.getArgument(0);
@@ -151,7 +152,7 @@ class EventServiceTest {
                         .startDate("2026-07-15").endDate("2026-07-16").build()
         );
 
-        EventDTO result = eventService.createEvent(body);
+        EventDTO result = eventService.createEvent(request);
 
         assertEquals("New Tournament", result.getName());
         assertEquals("Laval", result.getCity());

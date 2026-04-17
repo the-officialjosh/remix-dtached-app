@@ -1,6 +1,7 @@
 package com.dtached.service;
 
 import com.dtached.dto.*;
+import com.dtached.dto.request.*;
 import com.dtached.mapper.EventMapper;
 import com.dtached.model.*;
 import com.dtached.repository.*;
@@ -75,70 +76,63 @@ public class EventService {
 
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
-    public EventDTO createEvent(Map<String, Object> body) {
-        LocalDate startDate = LocalDate.parse((String) body.get("startDate"));
-        LocalDate endDate = LocalDate.parse((String) body.get("endDate"));
-        LocalDate registrationDeadline = body.get("registrationDeadline") != null
-                ? LocalDate.parse((String) body.get("registrationDeadline")) : null;
-
-        validateEventDates(startDate, endDate, registrationDeadline);
+    public EventDTO createEvent(CreateEventRequest request) {
+        validateEventDates(request.getStartDate(), request.getEndDate(), request.getRegistrationDeadline());
 
         TournamentEvent event = TournamentEvent.builder()
-                .name((String) body.get("name"))
-                .nameFr((String) body.get("nameFr"))
-                .description((String) body.get("description"))
-                .descriptionFr((String) body.get("descriptionFr"))
-                .location((String) body.get("location"))
-                .address((String) body.get("address"))
-                .city((String) body.get("city"))
-                .provinceState((String) body.get("provinceState"))
-                .startDate(startDate)
-                .endDate(endDate)
-                .registrationDeadline(registrationDeadline)
-                .format((String) body.getOrDefault("format", "7v7"))
-                .status((String) body.getOrDefault("status", "DRAFT"))
-                .eventType((String) body.getOrDefault("eventType", "TOURNAMENT"))
-                .maxTeams(body.get("maxTeams") != null ? ((Number) body.get("maxTeams")).intValue() : null)
-                .bannerUrl((String) body.get("bannerUrl"))
-                .requiredFields((String) body.get("requiredFields"))
+                .name(request.getName())
+                .nameFr(request.getNameFr())
+                .description(request.getDescription())
+                .descriptionFr(request.getDescriptionFr())
+                .location(request.getLocation())
+                .address(request.getAddress())
+                .city(request.getCity())
+                .provinceState(request.getProvinceState())
+                .startDate(request.getStartDate())
+                .endDate(request.getEndDate())
+                .registrationDeadline(request.getRegistrationDeadline())
+                .format(request.getFormat() != null ? request.getFormat() : "7v7")
+                .status(request.getStatus() != null ? request.getStatus() : "DRAFT")
+                .eventType(request.getEventType() != null ? request.getEventType() : "TOURNAMENT")
+                .maxTeams(request.getMaxTeams())
+                .bannerUrl(request.getBannerUrl())
+                .requiredFields(request.getRequiredFields())
                 .build();
         return eventMapper.toEventDTO(eventRepository.save(event));
     }
 
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
-    public EventDTO updateEvent(Long id, Map<String, Object> body) {
+    public EventDTO updateEvent(Long id, UpdateEventRequest request) {
         TournamentEvent event = eventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
         // Resolve merged date values so validation reflects the post-update state.
-        LocalDate startDate = body.containsKey("startDate")
-                ? LocalDate.parse((String) body.get("startDate")) : event.getStartDate();
-        LocalDate endDate = body.containsKey("endDate")
-                ? LocalDate.parse((String) body.get("endDate")) : event.getEndDate();
-        LocalDate registrationDeadline = body.containsKey("registrationDeadline")
-                ? (body.get("registrationDeadline") != null ? LocalDate.parse((String) body.get("registrationDeadline")) : null)
-                : event.getRegistrationDeadline();
+        LocalDate startDate = request.getStartDate() != null ? request.getStartDate() : event.getStartDate();
+        LocalDate endDate = request.getEndDate() != null ? request.getEndDate() : event.getEndDate();
+        // registrationDeadline can be explicitly nulled out by the caller
+        LocalDate registrationDeadline = request.getRegistrationDeadline() != null
+                ? request.getRegistrationDeadline() : event.getRegistrationDeadline();
 
         validateEventDates(startDate, endDate, registrationDeadline);
 
-        if (body.containsKey("name")) event.setName((String) body.get("name"));
-        if (body.containsKey("nameFr")) event.setNameFr((String) body.get("nameFr"));
-        if (body.containsKey("description")) event.setDescription((String) body.get("description"));
-        if (body.containsKey("descriptionFr")) event.setDescriptionFr((String) body.get("descriptionFr"));
-        if (body.containsKey("location")) event.setLocation((String) body.get("location"));
-        if (body.containsKey("address")) event.setAddress((String) body.get("address"));
-        if (body.containsKey("city")) event.setCity((String) body.get("city"));
-        if (body.containsKey("provinceState")) event.setProvinceState((String) body.get("provinceState"));
+        if (request.getName() != null) event.setName(request.getName());
+        if (request.getNameFr() != null) event.setNameFr(request.getNameFr());
+        if (request.getDescription() != null) event.setDescription(request.getDescription());
+        if (request.getDescriptionFr() != null) event.setDescriptionFr(request.getDescriptionFr());
+        if (request.getLocation() != null) event.setLocation(request.getLocation());
+        if (request.getAddress() != null) event.setAddress(request.getAddress());
+        if (request.getCity() != null) event.setCity(request.getCity());
+        if (request.getProvinceState() != null) event.setProvinceState(request.getProvinceState());
         event.setStartDate(startDate);
         event.setEndDate(endDate);
         event.setRegistrationDeadline(registrationDeadline);
-        if (body.containsKey("format")) event.setFormat((String) body.get("format"));
-        if (body.containsKey("status")) event.setStatus((String) body.get("status"));
-        if (body.containsKey("eventType")) event.setEventType((String) body.get("eventType"));
-        if (body.containsKey("maxTeams")) event.setMaxTeams(body.get("maxTeams") != null ? ((Number) body.get("maxTeams")).intValue() : null);
-        if (body.containsKey("bannerUrl")) event.setBannerUrl((String) body.get("bannerUrl"));
-        if (body.containsKey("requiredFields")) event.setRequiredFields((String) body.get("requiredFields"));
+        if (request.getFormat() != null) event.setFormat(request.getFormat());
+        if (request.getStatus() != null) event.setStatus(request.getStatus());
+        if (request.getEventType() != null) event.setEventType(request.getEventType());
+        if (request.getMaxTeams() != null) event.setMaxTeams(request.getMaxTeams());
+        if (request.getBannerUrl() != null) event.setBannerUrl(request.getBannerUrl());
+        if (request.getRequiredFields() != null) event.setRequiredFields(request.getRequiredFields());
 
         return eventMapper.toEventDTO(eventRepository.save(event));
     }
@@ -152,16 +146,16 @@ public class EventService {
     // ========== DIVISIONS ==========
 
     @Transactional
-    public EventDivisionDTO addDivision(Long eventId, Map<String, Object> body) {
+    public EventDivisionDTO addDivision(Long eventId, AddDivisionRequest request) {
         TournamentEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
         EventDivision div = EventDivision.builder()
                 .event(event)
-                .name((String) body.get("name"))
-                .nameFr((String) body.get("nameFr"))
-                .ageGroup((String) body.get("ageGroup"))
-                .maxTeams(body.get("maxTeams") != null ? ((Number) body.get("maxTeams")).intValue() : null)
-                .format((String) body.get("format"))
+                .name(request.getName())
+                .nameFr(request.getNameFr())
+                .ageGroup(request.getAgeGroup())
+                .maxTeams(request.getMaxTeams())
+                .format(request.getFormat())
                 .build();
         return eventMapper.toDivisionDTO(divisionRepository.save(div));
     }
@@ -187,20 +181,20 @@ public class EventService {
 
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
-    public EventPackageDTO addPackage(Long eventId, Map<String, Object> body) {
+    public EventPackageDTO addPackage(Long eventId, AddPackageRequest request) {
         TournamentEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
         EventPackage pkg = EventPackage.builder()
                 .event(event)
-                .name((String) body.get("name"))
-                .nameFr((String) body.get("nameFr"))
-                .price(new java.math.BigDecimal(body.get("price").toString()))
-                .description((String) body.get("description"))
-                .descriptionFr((String) body.get("descriptionFr"))
-                .includes((String) body.get("includes"))
-                .scope(body.get("scope") != null ? (String) body.get("scope") : "PLAYER")
-                .isDefault(body.get("isDefault") != null ? (Boolean) body.get("isDefault") : false)
-                .sortOrder(body.get("sortOrder") != null ? ((Number) body.get("sortOrder")).intValue() : 0)
+                .name(request.getName())
+                .nameFr(request.getNameFr())
+                .price(request.getPrice())
+                .description(request.getDescription())
+                .descriptionFr(request.getDescriptionFr())
+                .includes(request.getIncludes())
+                .scope(request.getScope() != null ? request.getScope() : "PLAYER")
+                .isDefault(request.getIsDefault() != null ? request.getIsDefault() : false)
+                .sortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0)
                 .build();
         return eventMapper.toPackageDTO(packageRepository.save(pkg));
     }
@@ -213,32 +207,32 @@ public class EventService {
 
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
-    public EventPackageDTO updatePackage(Long packageId, Map<String, Object> body) {
+    public EventPackageDTO updatePackage(Long packageId, UpdatePackageRequest request) {
         EventPackage pkg = packageRepository.findById(packageId)
                 .orElseThrow(() -> new RuntimeException("Package not found"));
-        if (body.containsKey("name")) pkg.setName((String) body.get("name"));
-        if (body.containsKey("nameFr")) pkg.setNameFr((String) body.get("nameFr"));
-        if (body.containsKey("price")) pkg.setPrice(new java.math.BigDecimal(body.get("price").toString()));
-        if (body.containsKey("description")) pkg.setDescription((String) body.get("description"));
-        if (body.containsKey("descriptionFr")) pkg.setDescriptionFr((String) body.get("descriptionFr"));
-        if (body.containsKey("includes")) pkg.setIncludes((String) body.get("includes"));
-        if (body.containsKey("isDefault")) pkg.setIsDefault((Boolean) body.get("isDefault"));
-        if (body.containsKey("sortOrder")) pkg.setSortOrder(((Number) body.get("sortOrder")).intValue());
+        if (request.getName() != null) pkg.setName(request.getName());
+        if (request.getNameFr() != null) pkg.setNameFr(request.getNameFr());
+        if (request.getPrice() != null) pkg.setPrice(request.getPrice());
+        if (request.getDescription() != null) pkg.setDescription(request.getDescription());
+        if (request.getDescriptionFr() != null) pkg.setDescriptionFr(request.getDescriptionFr());
+        if (request.getIncludes() != null) pkg.setIncludes(request.getIncludes());
+        if (request.getIsDefault() != null) pkg.setIsDefault(request.getIsDefault());
+        if (request.getSortOrder() != null) pkg.setSortOrder(request.getSortOrder());
         return eventMapper.toPackageDTO(packageRepository.save(pkg));
     }
 
     // ========== FIELDS ==========
 
     @Transactional
-    public EventFieldDTO addField(Long eventId, Map<String, Object> body) {
+    public EventFieldDTO addField(Long eventId, AddFieldRequest request) {
         TournamentEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
         Field field = Field.builder()
                 .event(event)
-                .name((String) body.get("name"))
-                .location((String) body.get("location"))
-                .capacity(body.get("capacity") != null ? ((Number) body.get("capacity")).intValue() : null)
-                .surfaceType((String) body.getOrDefault("surfaceType", "GRASS"))
+                .name(request.getName())
+                .location(request.getLocation())
+                .capacity(request.getCapacity())
+                .surfaceType(request.getSurfaceType() != null ? request.getSurfaceType() : "GRASS")
                 .build();
         return eventMapper.toFieldDTO(fieldRepository.save(field));
     }
