@@ -98,4 +98,24 @@ class TeamDetailsTest {
         assertThat(details.city()).isEqualTo("Laval");
         assertThat(details.provinceState()).isEqualTo("QC");
     }
+
+    // ─── compact-constructor trimming (issue #219) ───
+
+    @Test
+    void canonicalCtor_trimsLeadingSpaces() {
+        TeamDetails details = new TeamDetails(" Team A", null, null, "7v7");
+        assertThat(details.name()).isEqualTo("Team A");
+    }
+
+    @Test
+    void canonicalCtor_trimsTrailingSpaces() {
+        TeamDetails details = new TeamDetails("Team A ", null, null, "7v7");
+        assertThat(details.name()).isEqualTo("Team A");
+    }
+
+    @Test
+    void canonicalCtor_trimsSurroundingSpaces() {
+        TeamDetails details = new TeamDetails("  Team A  ", null, null, "7v7");
+        assertThat(details.name()).isEqualTo("Team A");
+    }
 }
