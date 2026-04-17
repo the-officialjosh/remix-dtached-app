@@ -33,12 +33,16 @@ public class PaymentNotificationListener {
             return; // Legacy / system payments with no user — nothing to notify.
         }
         try {
+            // Render the summed session total (issue #350) so bulk checkouts
+            // surface the full charge rather than just the primary row's
+            // amount in the notification body.
+            String total = formatMajorUnits(event.totalAmountCents());
             notificationService.send(
                     event.userId(),
                     "PAYMENT_COMPLETED",
                     "Payment successful",
                     "Your " + event.purpose() + " payment of " + event.currency() + " "
-                            + event.amount() + " was successful.",
+                            + total + " was successful.",
                     null);
             log.debug("PaymentNotificationListener sent for paymentId={} eventId={}",
                     event.paymentId(), event.eventId());
@@ -46,5 +50,15 @@ public class PaymentNotificationListener {
             log.error("Failed to send payment-completed notification for paymentId={} eventId={}: {}",
                     event.paymentId(), event.eventId(), ex.getMessage(), ex);
         }
+    }
+
+    private static String formatMajorUnits(Integer amountCents) {
+        if (amountCents == null) {
+            return "0.00";
+        }
+        return java.math.BigDecimal.valueOf(amountCents)
+                .movePointLeft(2)
+                .setScale(2, java.math.RoundingMode.HALF_UP)
+                .toPlainString();
     }
 }
