@@ -48,8 +48,7 @@ public class CreateEventRequest {
 
     private LocalDate registrationDeadline;
 
-    @Size(max = 50)
-    @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9v ]*", message = "format must contain only letters, digits, and spaces")
+    @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9 ]*", message = "format must contain only letters, digits, and spaces")
     private String format;
 
     @Pattern(regexp = "DRAFT|PUBLISHED|CANCELLED|ARCHIVED", message = "status must be DRAFT, PUBLISHED, CANCELLED, or ARCHIVED")
