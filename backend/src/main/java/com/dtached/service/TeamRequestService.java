@@ -99,8 +99,7 @@ public class TeamRequestService {
         }
 
         // Accept: join team
-        player.setTeam(request.getTeam());
-        player.setStatus("ON_TEAM");
+        request.getTeam().addPlayer(player);
         playerRepository.save(player);
 
         request.setStatus("ACCEPTED");
@@ -213,8 +212,7 @@ public class TeamRequestService {
         Player player = request.getPlayer();
 
         // Set player onto team
-        player.setTeam(request.getTeam());
-        player.setStatus("ON_TEAM");
+        request.getTeam().addPlayer(player);
         playerRepository.save(player);
 
         request.setStatus("ACCEPTED");

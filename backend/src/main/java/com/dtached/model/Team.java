@@ -72,14 +72,24 @@ public class Team extends SoftDeletableEntity {
 
     /**
      * Adds a player to this team's roster, keeping both sides of the
-     * bidirectional relationship in sync. If the player already belonged to
-     * another team, they are moved off that roster first.
+     * bidirectional relationship in sync and transitioning the player's status
+     * to {@code ON_TEAM}. If the player already belonged to another team, they
+     * are moved off that roster first.
+     *
+     * <p>Encapsulates the "join a team" state transition called for in issue
+     * #200: previously services did
+     * {@code team.getPlayers().add(p); p.setTeam(team); p.setStatus("ON_TEAM")}
+     * as three separate calls, with every caller required to remember the
+     * status flip. Centralizing it here guarantees the status invariant (a
+     * player with a team is never {@code FREE_AGENT}) holds wherever callers
+     * go through this method.
      */
     public void addPlayer(Player player) {
         if (player == null) {
             return;
         }
         player.assignToTeam(this);
+        player.setStatus("ON_TEAM");
     }
 
     /**

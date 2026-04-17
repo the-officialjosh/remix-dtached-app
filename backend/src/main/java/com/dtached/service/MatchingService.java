@@ -134,8 +134,7 @@ public class MatchingService {
         Team team = interest.getTeam();
 
         // Assign player to team
-        player.setTeam(team);
-        player.setStatus("ON_TEAM");
+        team.addPlayer(player);
         playerRepo.save(player);
 
         // Update both interest records

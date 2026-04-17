@@ -347,7 +347,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                     "auth.refresh.invalid");
         }
 
-        rt.setRevoked(true);
+        rt.revoke();
         refreshTokenRepository.save(rt);
 
         User user = rt.getUser();

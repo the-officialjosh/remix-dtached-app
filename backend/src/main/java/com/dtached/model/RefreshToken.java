@@ -52,4 +52,25 @@ public class RefreshToken extends BaseEntity {
     public boolean isUsable() {
         return !revoked && !isExpired();
     }
+
+    /**
+     * Revoke this refresh token.
+     *
+     * <p>Flips {@code revoked} to {@code true} so {@link #isUsable()} returns false on
+     * any subsequent presentation of the token. Centralizing the transition here means
+     * callers (auth facade rotation, logout, family-replay sweep — see
+     * {@link com.dtached.auth.facade.impl.DefaultAuthenticationFacade}) delegate a
+     * single state change to the entity instead of flipping a raw boolean setter, and
+     * the invariant "revocation is one-way" is enforced in one place.
+     *
+     * @throws IllegalStateException if the token is already revoked (no-op double-revoke
+     *                               is refused so accidental duplicate calls surface
+     *                               loudly during audit/replay handling)
+     */
+    public void revoke() {
+        if (Boolean.TRUE.equals(this.revoked)) {
+            throw new IllegalStateException("RefreshToken is already revoked");
+        }
+        this.revoked = true;
+    }
 }
