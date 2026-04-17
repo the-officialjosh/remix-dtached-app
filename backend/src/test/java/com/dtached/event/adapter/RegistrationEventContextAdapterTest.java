@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -102,10 +101,10 @@ class RegistrationEventContextAdapterTest {
     // ── error cases ───────────────────────────────────────────────────────────
 
     @Test
-    void loadForRegistration_unknownEventId_throwsNoSuchElement() {
+    void loadForRegistration_unknownEventId_throwsIllegalState() {
         when(eventRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class,
+        assertThrows(IllegalStateException.class,
                 () -> adapter.loadForRegistration(999L, null, null));
     }
 

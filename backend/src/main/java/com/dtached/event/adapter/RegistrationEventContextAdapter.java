@@ -12,8 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.NoSuchElementException;
-
 /**
  * Event-module implementation of the Registration-owned
  * {@link RegistrationEventContextPort}.
@@ -42,7 +40,7 @@ public class RegistrationEventContextAdapter implements RegistrationEventContext
                                                         Long divisionId,
                                                         Long packageId) {
         TournamentEvent event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new NoSuchElementException("Event not found: " + eventId));
+                .orElseThrow(() -> new IllegalStateException("Event not found"));
 
         EventDivision division = divisionId != null
                 ? divisionRepository.findById(divisionId).orElse(null)
@@ -51,7 +49,7 @@ public class RegistrationEventContextAdapter implements RegistrationEventContext
         EventPackage selectedPackage = packageId != null
                 ? packageRepository.findById(packageId)
                         .orElseThrow(() -> new IllegalArgumentException(
-                                "Package not found: " + packageId))
+                                "Package not found"))
                 : null;
 
         return new RegistrationEventContext(event, division, selectedPackage);
