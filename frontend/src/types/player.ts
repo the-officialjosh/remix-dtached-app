@@ -1,0 +1,81 @@
+/** Matches PlayerDTO.java */
+export interface Player {
+  id: number;
+  name: string;
+  teamName: string;
+  number: number;
+  position: string;
+  teamPosition?: string;
+  photo?: string;
+  height?: string;
+  weight?: string;
+  city?: string;
+  provinceState?: string;
+  instagram?: string;
+  dob?: string;
+  gender?: string;
+  totalYards: number;
+  totalCatches: number;
+  totalInterceptions: number;
+  totalTouchdowns: number;
+  totalPassYards?: number;
+  totalPassAttempts?: number;
+  totalPassCompletions?: number;
+  totalSacks?: number;
+  linkedUserId?: string;
+  isVerified?: number;
+  registrationStatus?: string;
+  pendingTeamName?: string;
+  pendingCategory?: string;
+  jerseyConfirmed?: number;
+  playerTag?: string;
+  player_tag?: string;
+  playerPhotoUrl?: string;
+  videoUrl?: string;
+  bio?: string;
+  schoolClub?: string;
+  openToOffers?: boolean;
+  freeAgentVisible?: boolean;
+  firstName?: string;
+  lastName?: string;
+  divisionName?: string;
+  division_name?: string;
+  division?: string;
+  province?: string;
+  jerseyNumber?: number;
+  photoUrl?: string;
+  linked_user_id?: string;
+  team_position?: string;
+  emergencyContact?: string;
+  emergencyPhone?: string;
+  waiverStatus?: string;
+  preferredCategory?: string;
+}
+
+export interface UserPlayerProfile {
+  position?: string;
+  status?: string;
+  isVerified?: boolean;
+  teamName?: string;
+  divisionName?: string;
+  division?: string;
+}
+
+/**
+ * Player entity shape when returned raw from /admin/players.
+ * Extends Player with entity-level fields not in PlayerDTO.
+ * NOTE: Backend should use PlayerDTO mapper for this endpoint (flagged).
+ */
+export interface AdminPlayer extends Player {
+  firstName?: string;
+  lastName?: string;
+  middleName?: string;
+  team?: { id: number; name: string };
+  teamId?: number;
+  photoUrl?: string;
+  membershipStatus?: string;
+  jerseySize?: string;
+  playerCard?: { cardNumber?: string; status?: string; paymentStatus?: string };
+  divisionName?: string;
+  status?: string;
+}
