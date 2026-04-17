@@ -4,6 +4,15 @@
  */
 
 import { API_URL } from './config';
+import {
+  cacheKey,
+  cacheGet,
+  cacheSet,
+  cacheDedupe,
+  cacheClear,
+  cacheInvalidate,
+  type CacheOptions,
+} from './cache';
 
 interface ApiError extends Error {
   status?: number;
@@ -18,8 +27,15 @@ export interface RequestOptions {
   formData?: FormData;
   params?: Record<string, string | number | boolean | undefined>;
   noAuth?: boolean;
+  /**
+   * Opt-in in-memory cache for GET requests only. See lib/api/cache.ts.
+   * Pass `{ ttlMs, staleMs? }` to enable. Ignored for non-GET methods.
+   */
+  cache?: CacheOptions;
   /** @internal Used to prevent infinite retry loops on 401 */
   _retried?: boolean;
+  /** @internal Skip cache lookup (used by background SWR revalidation). */
+  _bypassCache?: boolean;
 }
 
 // ─── Token Provider ────────────────────────────────────────────────
@@ -65,15 +81,38 @@ async function doRefresh(): Promise<string | null> {
 // ─── Core Request ──────────────────────────────────────────────────
 
 export async function request<T = any>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, formData, params, noAuth } = options;
+  const { body, formData, params, noAuth, cache, _bypassCache } = options;
 
-  // Build URL with query params
+  // ── Cache read path (GET + opt-in only) ──────────────────────────
+  // We derive the cache key from path+params so the key is stable and callers can
+  // invalidate/evict it later. Non-GET and non-cached requests skip this entirely.
+  const isCacheable = method === 'GET' && !!cache;
+  const key = isCacheable ? cacheKey(path, params) : null;
+
+  if (isCacheable && key && !_bypassCache) {
+    const hit = cacheGet<T>(key);
+    if (hit) {
+      // Stale-while-revalidate: return the cached value immediately and kick off a
+      // background refresh that will update the cache for subsequent callers. Errors
+      // from the background refresh are swallowed; the UI already has a value to show.
+      if (hit.isStale) {
+        void request<T>(method, path, { ...options, _bypassCache: true }).catch(() => {});
+      }
+      return hit.value;
+    }
+    // Miss: dedupe concurrent callers so we only issue one network request per key.
+    return cacheDedupe<T>(key, () =>
+      request<T>(method, path, { ...options, _bypassCache: true }),
+    );
+  }
+
+  // ── Network path ─────────────────────────────────────────────────
   let url = `${API_URL}${path}`;
   if (params) {
     const searchParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
+    Object.entries(params).forEach(([k, value]) => {
       if (value !== undefined && value !== null) {
-        searchParams.append(key, String(value));
+        searchParams.append(k, String(value));
       }
     });
     const qs = searchParams.toString();
@@ -115,7 +154,29 @@ export async function request<T = any>(method: HttpMethod, path: string, options
   // 204 No Content
   if (res.status === 204) return undefined as T;
 
-  return res.json();
+  const data = (await res.json()) as T;
+
+  // Only cache successful GETs when opt-in was requested. Failures above throw, so
+  // we never reach this write path for 4xx/5xx.
+  if (isCacheable && key && cache) {
+    cacheSet<T>(key, data, cache);
+  }
+
+  return data;
+}
+
+// ─── Cache control surface ─────────────────────────────────────────
+// Re-exported so callers can invalidate by (path, params) after a mutation and
+// AuthContext can flush everything on logout.
+
+/** Invalidate a single cached GET by (path, params). No-op if not cached. */
+export function invalidateCache(path: string, params?: RequestOptions['params']): void {
+  cacheInvalidate(cacheKey(path, params));
+}
+
+/** Clear every cached GET. Call this on logout / user switch. */
+export function clearCache(): void {
+  cacheClear();
 }
 
 // ─── File Download Helper ──────────────────────────────────────────

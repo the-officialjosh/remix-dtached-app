@@ -3,7 +3,7 @@ import { API_URL } from './api/config';
 
 // Re-export the api service so consumers can import `api` from the same path
 // they use for `fetchTournamentData`, `uploadImage`, and `API_URL`.
-export { api, setTokenProvider, setRefreshHandler } from './api/index';
+export { api, setTokenProvider, setRefreshHandler, invalidateCache, clearCache } from './api/index';
 export { API_URL };
 
 export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
