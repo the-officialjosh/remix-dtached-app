@@ -42,9 +42,17 @@ public interface StaffMapper {
 
     // ─── Recent user activity ───
 
+    /**
+     * Maps {@link User} to the unified {@link ActivityFeedItemDTO} used by
+     * both the admin dashboard feed and the staff recent-activity list.
+     * Fixed {@code type="registration"} for staff contract stability
+     * (previous {@code StaffRecentUserDTO} had no type field; frontend
+     * tolerates the extra key).
+     */
+    @Mapping(target = "type", constant = "registration")
     @Mapping(target = "name", expression = "java((user.getFirstName() != null ? user.getFirstName() : \"\") + \" \" + (user.getLastName() != null ? user.getLastName() : \"\"))")
     @Mapping(target = "role", expression = "java(user.getRole() != null ? user.getRole().name() : null)")
-    StaffRecentUserDTO toStaffRecentUserDTO(User user);
+    ActivityFeedItemDTO toRecentUserActivityDTO(User user);
 
-    List<StaffRecentUserDTO> toStaffRecentUserDTOList(List<User> users);
+    List<ActivityFeedItemDTO> toRecentUserActivityDTOList(List<User> users);
 }

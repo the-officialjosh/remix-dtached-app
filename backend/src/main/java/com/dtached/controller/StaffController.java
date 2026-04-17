@@ -83,7 +83,7 @@ public class StaffController {
 
     /** Recent user registrations (latest 10). */
     @GetMapping("/recent-activity")
-    public ResponseEntity<List<StaffRecentUserDTO>> getRecentActivity() {
+    public ResponseEntity<List<ActivityFeedItemDTO>> getRecentActivity() {
         return ResponseEntity.ok(staffService.getRecentActivity());
     }
 }
