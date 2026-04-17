@@ -3,7 +3,7 @@ import { Plus, Save, Edit2, Zap, Video, Camera, Link, Upload, Gamepad2 } from 'l
 import { motion } from 'motion/react';
 import { cn } from '../../../lib/utils';
 import type { Player, TeamStandings, Game } from '../../../types';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
 

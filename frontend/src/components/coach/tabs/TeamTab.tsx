@@ -2,7 +2,7 @@ import type { Team, TeamStaffMember } from '../../../types';
 import React, { useEffect, useState } from 'react';
 import { Edit3, Save, Shield, AlertTriangle, Users, Trash2, ArrowRightLeft } from 'lucide-react';
 import { uploadImage } from '../../../lib/api';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { formatStaffRole } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { useLanguage } from '../../../lib/LanguageContext';

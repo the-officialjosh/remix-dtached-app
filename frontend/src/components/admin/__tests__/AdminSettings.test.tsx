@@ -34,7 +34,7 @@ vi.mock('@/lib/LanguageContext', () => ({
   useLanguage: mockUseLanguage,
 }));
 
-vi.mock('@/lib/apiService', () => ({
+vi.mock('@/lib/api', () => ({
   api: mockApi,
 }));
 

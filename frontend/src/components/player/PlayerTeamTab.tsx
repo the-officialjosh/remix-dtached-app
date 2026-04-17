@@ -8,7 +8,7 @@ import {
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PLAYER TEAM TAB — Team Hub + Events (merged)

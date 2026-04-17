@@ -6,7 +6,7 @@ const { mockAuthMe, mockSetRefreshHandler } = vi.hoisted(() => ({
   mockSetRefreshHandler: vi.fn(),
 }));
 
-vi.mock('@/lib/apiService', () => ({
+vi.mock('@/lib/api', () => ({
   api: {
     auth: {
       me: (...args: unknown[]) => mockAuthMe(...args),

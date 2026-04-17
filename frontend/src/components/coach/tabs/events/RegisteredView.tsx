@@ -5,7 +5,7 @@ import {
   Package, Layers, Trophy, CreditCard,
 } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
-import { api } from '../../../../lib/apiService';
+import { api } from '../../../../lib/api';
 import { SummaryRow } from './RegistrationSteps';
 import type { TournamentEvent, EventRegistration, EventPackage } from '../../../../types';
 

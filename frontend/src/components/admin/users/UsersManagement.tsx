@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, UserCircle, Trash2, Eye, X, Edit3, Save, Lock, Key, LogIn, AlertTriangle, Mail } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { formatStaffRole } from '../../../lib/utils';
 import { timeAgo } from '../../../lib/timeAgo';
 import type { AdminUser, TeamMembership } from '../../../types';

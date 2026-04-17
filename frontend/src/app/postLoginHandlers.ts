@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { api } from '../lib/apiService';
+import { api } from '../lib/api';
 
 type ShowToast = (message: string, type: 'success' | 'error' | 'info' | 'warning') => void;
 type SetActiveTab = (tab: string) => void;

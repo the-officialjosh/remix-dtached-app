@@ -20,7 +20,7 @@ import StaffDashboard from './StaffDashboard';
 import CoachDashboard from '../coach/dashboard/CoachDashboard';
 import type { AdminPlayer, Player, TeamStandings, Game } from '../../types';
 import { fetchTournamentData } from '../../lib/api';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 interface DashboardPageProps {

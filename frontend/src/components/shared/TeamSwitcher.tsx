@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Check, Users } from 'lucide-react';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 
 interface TeamInfo {

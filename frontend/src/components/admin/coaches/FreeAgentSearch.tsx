@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Users, Heart } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import type { FreeAgent } from '../../../types';
 

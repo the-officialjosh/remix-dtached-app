@@ -2,7 +2,7 @@ import type { PaymentTier } from "../../../types";
 import React, { useState, useEffect } from 'react';
 import { Settings, Shield, UserPlus, Eye, EyeOff, Lock, Globe, Server, Save, AlertCircle, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';

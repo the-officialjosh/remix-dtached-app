@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PLAYER PAYMENTS TAB — Premium Athlete Payment Experience

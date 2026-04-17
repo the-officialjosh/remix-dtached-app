@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { api, setRefreshHandler } from './apiService';
+import { api, setRefreshHandler } from './api';
 import { storage } from './storage';
 
 interface User {

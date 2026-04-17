@@ -7,7 +7,7 @@ import {
   DollarSign, ClipboardList, ChevronRight
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { timeAgo } from '../../../lib/timeAgo';
 import { formatRole, roleColor } from '../../../lib/utils';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';

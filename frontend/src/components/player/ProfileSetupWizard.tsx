@@ -6,7 +6,7 @@ import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { uploadImage } from '../../lib/api';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PROFILE SETUP WIZARD — 5-step onboarding for new players

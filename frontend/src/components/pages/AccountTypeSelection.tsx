@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { Users, Trophy, ArrowRight, Shield, AlertTriangle } from 'lucide-react';
 
 /**

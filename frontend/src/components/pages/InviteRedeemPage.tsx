@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { Ticket, CheckCircle, AlertTriangle, Loader2, Shield, Users, MapPin, UserPlus, Briefcase } from 'lucide-react';
 
 interface InviteInfo {

@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LogIn, UserPlus, Mail, Lock, AlertCircle, Fingerprint, Shield, Eye, EyeOff, Clock } from 'lucide-react';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 
 interface PasskeyLoginOptions {
   challengeId: string;

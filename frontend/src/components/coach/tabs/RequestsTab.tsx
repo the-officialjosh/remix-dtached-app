@@ -1,7 +1,7 @@
 import type { Team, TeamJoinRequest, Division } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { UserPlus, Check, X, Clock, ArrowRight, MailPlus, AlertCircle, Layers } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { approvalStatusClasses } from '../../../lib/utils';
 import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';

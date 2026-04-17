@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../../lib/apiService';
+import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useAuth } from '../../lib/AuthContext';
 import { Shield, Fingerprint, Plus, Trash2, Loader2, CheckCircle, XCircle, LogOut, AlertTriangle } from 'lucide-react';

@@ -32,9 +32,10 @@ vi.mock('@/lib/onboarding/useOnboarding', () => ({
   }),
 }));
 
-vi.mock('@/lib/api', () => ({
-  API_URL: 'http://localhost:8080/api',
-}));
+vi.mock('@/lib/api', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, API_URL: 'http://localhost:8080/api' };
+});
 
 vi.mock('@/lib/utils', () => ({
   formatRole: (r: string) => r || 'COACH',

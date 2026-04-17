@@ -6,7 +6,7 @@ import {
   Clock, Trophy, Sparkles, Star, ChevronLeft,
   CircleCheck,
 } from 'lucide-react';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { cn } from '../../../lib/utils';
 import RegisteredView from './events/RegisteredView';

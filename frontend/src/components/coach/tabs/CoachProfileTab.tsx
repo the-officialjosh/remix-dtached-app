@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { User, Save, CheckCircle, AlertTriangle, Eye, EyeOff, Lock, Camera, Shield, LinkIcon } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { uploadImage } from '../../../lib/api';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { formatRole, cn } from '../../../lib/utils';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { ErrorBanner } from '../../shared/ErrorBanner';

@@ -1,8 +1,10 @@
 import type { Player, TeamStandings, Game } from '../types';
+import { API_URL } from './api/config';
 
-// Railway: set VITE_API_URL to your backend URL (e.g. https://backend-xxxx.up.railway.app)
-// Local: defaults to '' so relative /api/ paths work with Nginx proxy
-export const API_URL = `${import.meta.env.VITE_API_URL || ''}/api`;
+// Re-export the api service so consumers can import `api` from the same path
+// they use for `fetchTournamentData`, `uploadImage`, and `API_URL`.
+export { api, setTokenProvider, setRefreshHandler } from './api/index';
+export { API_URL };
 
 export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
   const empty = { players: [] as Player[], games: [] as Game[], teams: [] as TeamStandings[] };

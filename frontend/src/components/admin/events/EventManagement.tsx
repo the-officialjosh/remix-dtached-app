@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Plus, Trash2, Users, Trophy, Edit3, Image, Copy, Tent, Award, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../../lib/utils';
-import { api } from '../../../lib/apiService';
+import { api } from '../../../lib/api';
 import { API_URL as API } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
