@@ -225,7 +225,7 @@ public class DirectInviteService {
         if (!invite.getTeam().getId().equals(teamId)) {
             throw new RuntimeException("This invite does not belong to your team");
         }
-        invite.setStatus("REVOKED");
+        invite.revoke();
         teamInviteRepository.save(invite);
     }
 
