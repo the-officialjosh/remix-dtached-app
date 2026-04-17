@@ -1,7 +1,9 @@
 package com.dtached.controller;
 
+import com.dtached.config.GlobalExceptionHandler;
 import com.dtached.dto.EventDTO;
 import com.dtached.dto.EventPackageDTO;
+import com.dtached.model.TournamentEvent;
 import com.dtached.service.EventService;
 import com.dtached.service.registration.RegistrationHandle;
 import com.dtached.service.registration.RegistrationIntent;
@@ -18,8 +20,10 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -39,7 +43,11 @@ class EventControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        // Register GlobalExceptionHandler so IllegalArgumentException → 400 is exercised
+        // in the date-validation controller tests (mirrors production Spring MVC wiring).
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @Test
@@ -240,5 +248,80 @@ class EventControllerTest {
         mockMvc.perform(delete("/api/events/packages/1"))
                 .andExpect(status().isNoContent());
         verify(eventService).deletePackage(1L);
+    }
+
+    // ─── date validation — HTTP layer (#464) ───
+
+    /**
+     * #464: POST /api/events with startDate after endDate must return 400.
+     * GlobalExceptionHandler maps IllegalArgumentException → 400.
+     */
+    @Test
+    void createEvent_returns400_whenStartDateAfterEndDate() throws Exception {
+        when(eventService.createEvent(any()))
+                .thenThrow(new IllegalArgumentException(
+                        "startDate (2026-07-20) must be on or before endDate (2026-07-15)"));
+
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Bad Dates\",\"startDate\":\"2026-07-20\",\"endDate\":\"2026-07-15\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "startDate (2026-07-20) must be on or before endDate (2026-07-15)"));
+    }
+
+    /**
+     * #464: POST /api/events with registrationDeadline after startDate must return 400.
+     */
+    @Test
+    void createEvent_returns400_whenRegistrationDeadlineAfterStartDate() throws Exception {
+        when(eventService.createEvent(any()))
+                .thenThrow(new IllegalArgumentException(
+                        "registrationDeadline (2026-07-16) must be on or before startDate (2026-07-15)"));
+
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Bad Deadline\",\"startDate\":\"2026-07-15\","
+                                + "\"endDate\":\"2026-07-20\",\"registrationDeadline\":\"2026-07-16\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "registrationDeadline (2026-07-16) must be on or before startDate (2026-07-15)"));
+    }
+
+    /**
+     * #464: PATCH /api/events/{id} where the new startDate invalidates the persisted
+     * endDate must return 400. EventService.updateEvent resolves the merged state
+     * (new startDate + persisted endDate) before calling validateEventDates.
+     */
+    @Test
+    void updateEvent_returns400_whenMergedStateViolatesOrdering() throws Exception {
+        when(eventService.updateEvent(eq(5L), any()))
+                .thenThrow(new IllegalArgumentException(
+                        "startDate (2026-08-10) must be on or before endDate (2026-07-30)"));
+
+        mockMvc.perform(put("/api/events/5")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"startDate\":\"2026-08-10\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "startDate (2026-08-10) must be on or before endDate (2026-07-30)"));
+    }
+
+    /**
+     * #464: happy-path regression pin — POST /api/events with valid dates returns 201.
+     */
+    @Test
+    void createEvent_returns201_onValidDates() throws Exception {
+        EventDTO created = EventDTO.builder().id(99L).name("Summer Classic")
+                .startDate("2026-07-15").endDate("2026-07-16").build();
+        when(eventService.createEvent(any())).thenReturn(created);
+
+        mockMvc.perform(post("/api/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Summer Classic\",\"startDate\":\"2026-07-15\","
+                                + "\"endDate\":\"2026-07-16\",\"registrationDeadline\":\"2026-07-10\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(99))
+                .andExpect(jsonPath("$.name").value("Summer Classic"));
     }
 }

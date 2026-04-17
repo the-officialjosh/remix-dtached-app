@@ -18,6 +18,9 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(MockitoExtension.class)
 class EventServiceTest {
@@ -160,5 +163,64 @@ class EventServiceTest {
         eventService.deleteEvent(1L);
 
         verify(eventRepository).deleteById(1L);
+    }
+
+    // ─── validateEventDates — direct unit tests (#464) ───
+    // validateEventDates is package-private; tests in the same package have direct access.
+
+    /**
+     * #464: startDate after endDate must throw IllegalArgumentException.
+     * Guards the guard at EventService.java:263.
+     */
+    @Test
+    void validateEventDates_throwsWhen_startDateAfterEndDate() {
+        LocalDate start = LocalDate.of(2026, 7, 20);
+        LocalDate end   = LocalDate.of(2026, 7, 15);
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> eventService.validateEventDates(start, end, null));
+        assertTrue(ex.getMessage().contains("startDate"),
+                "error message should reference startDate, got: " + ex.getMessage());
+        assertTrue(ex.getMessage().contains("endDate"),
+                "error message should reference endDate, got: " + ex.getMessage());
+    }
+
+    /**
+     * #464: registrationDeadline after startDate must throw IllegalArgumentException.
+     * Guards the guard at EventService.java:267.
+     */
+    @Test
+    void validateEventDates_throwsWhen_registrationDeadlineAfterStartDate() {
+        LocalDate start    = LocalDate.of(2026, 7, 15);
+        LocalDate end      = LocalDate.of(2026, 7, 20);
+        LocalDate deadline = LocalDate.of(2026, 7, 16); // after start
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> eventService.validateEventDates(start, end, deadline));
+        assertTrue(ex.getMessage().contains("registrationDeadline"),
+                "error message should reference registrationDeadline, got: " + ex.getMessage());
+        assertTrue(ex.getMessage().contains("startDate"),
+                "error message should reference startDate, got: " + ex.getMessage());
+    }
+
+    /**
+     * #464: single-day event (startDate == endDate) is valid — must NOT throw.
+     */
+    @Test
+    void validateEventDates_allowsSingleDayEvent_whenStartEqualsEnd() {
+        LocalDate date = LocalDate.of(2026, 7, 15);
+        assertDoesNotThrow(() -> eventService.validateEventDates(date, date, null));
+    }
+
+    /**
+     * #464: registrationDeadline == startDate is valid ("same-day" cutoff) — must NOT throw.
+     */
+    @Test
+    void validateEventDates_allowsSameDayDeadline() {
+        LocalDate start    = LocalDate.of(2026, 7, 15);
+        LocalDate end      = LocalDate.of(2026, 7, 20);
+        LocalDate deadline = LocalDate.of(2026, 7, 15); // same as start → allowed
+
+        assertDoesNotThrow(() -> eventService.validateEventDates(start, end, deadline));
     }
 }
