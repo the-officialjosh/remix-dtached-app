@@ -151,6 +151,8 @@ public class AdminUserService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         user.setIsActive(true);
         userRepository.save(user);
+        auditService.logAction("USERS", userId, "ACTIVATE", null, null,
+                "Admin activated user: " + user.getEmail());
     }
 
     /**
@@ -162,6 +164,8 @@ public class AdminUserService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         user.setIsActive(false);
         userRepository.save(user);
+        auditService.logAction("USERS", userId, "DEACTIVATE", null, null,
+                "Admin deactivated user: " + user.getEmail());
     }
 
     /**

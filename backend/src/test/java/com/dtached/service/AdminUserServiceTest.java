@@ -140,6 +140,7 @@ class AdminUserServiceTest {
 
             assertThat(baseUser.getIsActive()).isTrue();
             verify(userRepository).save(baseUser);
+            verify(auditService).logAction(eq("USERS"), eq(1L), eq("ACTIVATE"), any(), any(), anyString());
         }
 
         @Test
@@ -151,6 +152,7 @@ class AdminUserServiceTest {
 
             assertThat(baseUser.getIsActive()).isFalse();
             verify(userRepository).save(baseUser);
+            verify(auditService).logAction(eq("USERS"), eq(1L), eq("DEACTIVATE"), any(), any(), anyString());
         }
 
         @Test
