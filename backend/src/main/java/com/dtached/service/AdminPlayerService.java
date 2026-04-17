@@ -91,6 +91,7 @@ public class AdminPlayerService {
     /**
      * List players with optional status and position filters.
      */
+    @Transactional(readOnly = true)
     public List<Player> getPlayers(String status, String position) {
         if (status != null && position != null) {
             return playerRepository.findByStatusAndPosition(status, position);
