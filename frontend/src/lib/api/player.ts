@@ -1,5 +1,13 @@
 import { request } from './client';
 
+/**
+ * Cache config for `players.getMe()`. The current-user record changes rarely during a
+ * session (join/leave team, profile update), so a 30s TTL with a 10s SWR window keeps
+ * the UI snappy while still refreshing opportunistically. Mutations that touch the
+ * current player should call `invalidateCache('/players/me')`.
+ */
+const ME_CACHE = { ttlMs: 30_000, staleMs: 10_000 };
+
 export const profileApi = {
   get: () =>
     request('GET', '/my/profile'),
@@ -11,7 +19,7 @@ export const playersApi = {
   register: (body: Record<string, unknown>) =>
     request('POST', '/players/register', { body }),
   getMe: () =>
-    request('GET', '/players/me'),
+    request('GET', '/players/me', { cache: ME_CACHE }),
   getByTag: (tag: string) =>
     request('GET', `/players/by-tag/${tag}`),
   getFreeAgents: (params?: { position?: string; all?: boolean }) =>

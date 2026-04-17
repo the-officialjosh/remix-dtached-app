@@ -77,10 +77,14 @@ vi.mock('@/components/layout/NotificationBell', () => ({
 }));
 
 import PlayerDashboard from '@/components/pages/PlayerDashboard';
+import { clearCache } from '../../../lib/api';
 
 describe('PlayerDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // api.players.getMe() now uses the SWR cache — clear it so one test's fetch
+    // response (or an unresolved in-flight promise) can't leak into the next test.
+    clearCache();
     mockUseAuth.mockReturnValue({
       user: { firstName: 'John', lastName: 'Doe', role: 'PLAYER', photoUrl: null },
       token: 'test-token',
