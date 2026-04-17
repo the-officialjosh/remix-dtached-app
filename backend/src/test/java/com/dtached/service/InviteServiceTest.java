@@ -34,7 +34,9 @@ class InviteServiceTest {
     @Mock private InviteRedemptionRepository inviteRedemptionRepository;
     @Mock private TeamRepository teamRepository;
     @Mock private UserService userService;
-    @Mock private MembershipService membershipService;
+    @Mock private PlayerMembershipService playerMembershipService;
+    @Mock private CoachMembershipService coachMembershipService;
+    @Mock private TeamDivisionAssignmentService teamDivisionAssignmentService;
 
     @InjectMocks private InviteService inviteService;
 
@@ -98,12 +100,12 @@ class InviteServiceTest {
                 .thenReturn(Optional.empty());
         when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamInviteRepository.findByInviteCode("INV-ABC123")).thenReturn(Optional.of(invite));
-        when(membershipService.joinTeamAsPlayer(5L, 1L, List.of())).thenReturn(player);
+        when(playerMembershipService.joinTeamAsPlayer(5L, 1L, List.of())).thenReturn(player);
 
         String result = inviteService.acceptInvite("player@test.com", "INV-ABC123");
 
         assertNotNull(result);
-        verify(membershipService).joinTeamAsPlayer(5L, 1L, List.of());
+        verify(playerMembershipService).joinTeamAsPlayer(5L, 1L, List.of());
     }
 
     @Test

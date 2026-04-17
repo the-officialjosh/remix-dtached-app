@@ -30,7 +30,8 @@ public class DirectInviteService {
     private final TeamDivisionRepository teamDivisionRepository;
     private final UserRepository userRepository;
     private final UserService userService;
-    private final MembershipService membershipService;
+    private final PlayerMembershipService playerMembershipService;
+    private final CoachMembershipService coachMembershipService;
 
     /**
      * Coach sends a direct invite to a user by email.
@@ -124,12 +125,12 @@ public class DirectInviteService {
         Map<String, Object> result;
         if (targetAccountType.equalsIgnoreCase("COACH")) {
             String role = invite.getTargetRole() != null ? invite.getTargetRole() : "ASSISTANT_COACH";
-            TeamStaff joinedStaff = membershipService.joinTeamAsCoach(
+            TeamStaff joinedStaff = coachMembershipService.joinTeamAsCoach(
                     user.getId(), invite.getTeam().getId(), TeamStaffRole.valueOf(role), divisionIds);
             result = buildResult(invite.getTeam(), "COACH", joinedStaff.getStatus(),
                     Map.of("teamStaffId", joinedStaff.getId()));
         } else {
-            Player player = membershipService.joinTeamAsPlayer(
+            Player player = playerMembershipService.joinTeamAsPlayer(
                     user.getId(), invite.getTeam().getId(), divisionIds);
             result = buildResult(invite.getTeam(), "PLAYER", player.getMembershipStatus(),
                     Map.of("playerId", player.getId()));

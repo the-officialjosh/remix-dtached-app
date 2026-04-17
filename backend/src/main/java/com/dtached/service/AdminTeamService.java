@@ -26,7 +26,7 @@ public class AdminTeamService {
     private final TeamStaffRepository teamStaffRepository;
     private final TeamMapper teamMapper;
     private final AuditService auditService;
-    private final MembershipService membershipService;
+    private final TeamDivisionAssignmentService teamDivisionAssignmentService;
 
     @Transactional(readOnly = true)
     public List<TeamDTO> getAllTeams() {
@@ -46,7 +46,7 @@ public class AdminTeamService {
                 .build();
 
         Team saved = teamRepository.save(team);
-        membershipService.createDivision(saved.getId(), "Elite", null);
+        teamDivisionAssignmentService.createDivision(saved.getId(), "Elite", null);
         auditService.logAction("TEAMS", saved.getId(), "CREATE", null, null,
                 "Admin created team: " + saved.getName());
         return teamMapper.toDTO(saved);
