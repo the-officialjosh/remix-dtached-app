@@ -74,4 +74,32 @@ public class Team {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    // --- Bidirectional relationship helpers (issue #243) -------------------
+    // Symmetric counterparts to Player.assignToTeam / removeFromTeam. Keep the
+    // inverse collection in sync when callers prefer to work from the Team
+    // side (e.g. team.addPlayer(p) during roster assembly).
+
+    /**
+     * Adds a player to this team's roster, keeping both sides of the
+     * bidirectional relationship in sync. If the player already belonged to
+     * another team, they are moved off that roster first.
+     */
+    public void addPlayer(Player player) {
+        if (player == null) {
+            return;
+        }
+        player.assignToTeam(this);
+    }
+
+    /**
+     * Removes a player from this team's roster, keeping both sides in sync.
+     * No-op if the player is not on this team.
+     */
+    public void removePlayer(Player player) {
+        if (player == null || player.getTeam() != this) {
+            return;
+        }
+        player.removeFromTeam();
+    }
 }
