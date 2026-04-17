@@ -42,6 +42,7 @@ public class AdminUserService {
         log.info("🗑️ USER DELETED: {} (id={})", email, userId);
     }
 
+    @Transactional(readOnly = true)
     public AdminUserDetailDTO getUserDetail(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -114,6 +115,7 @@ public class AdminUserService {
     /**
      * List users with optional role + search filter.
      */
+    @Transactional(readOnly = true)
     public List<AdminUserDTO> searchUsers(String role, String search) {
         String roleStr = (role != null && !role.isBlank()) ? role : null;
         String searchTerm = (search != null && !search.isBlank()) ? search : null;
@@ -168,6 +170,7 @@ public class AdminUserService {
      * Issue an impersonation token for the given user.
      * Returns the target User entity for the controller to build the JWT.
      */
+    @Transactional(readOnly = true)
     public User findUserForImpersonation(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -178,6 +181,7 @@ public class AdminUserService {
      * Returns null when the principal cannot be resolved (controller @PreAuthorize
      * already guarantees an admin is authenticated).
      */
+    @Transactional(readOnly = true)
     public User resolveCallingAdmin(String email) {
         if (email == null) return null;
         return userRepository.findByEmail(email).orElse(null);

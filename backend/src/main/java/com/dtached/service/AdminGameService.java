@@ -24,6 +24,7 @@ public class AdminGameService {
     private final GameMapper gameMapper;
     private final AuditService auditService;
 
+    @Transactional(readOnly = true)
     public List<GameDTO> getAllGames() {
         return gameMapper.toDTOList(gameRepository.findAll());
     }

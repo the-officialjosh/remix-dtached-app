@@ -28,6 +28,7 @@ public class AdminTeamService {
     private final AuditService auditService;
     private final MembershipService membershipService;
 
+    @Transactional(readOnly = true)
     public List<TeamDTO> getAllTeams() {
         return teamMapper.toDTOList(teamRepository.findAll());
     }

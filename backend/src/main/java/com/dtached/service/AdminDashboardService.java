@@ -11,6 +11,7 @@ import com.dtached.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -26,6 +27,7 @@ public class AdminDashboardService {
     private final CoachApplicationRepository coachApplicationRepository;
     private final EventRepository eventRepository;
 
+    @Transactional(readOnly = true)
     public DashboardStatsDTO getDashboardStats() {
         return DashboardStatsDTO.builder()
                 .totalUsers(userRepository.count())
@@ -43,6 +45,7 @@ public class AdminDashboardService {
     /**
      * Returns the 10 most recently registered users as an activity feed.
      */
+    @Transactional(readOnly = true)
     public List<ActivityFeedItemDTO> getRecentActivity() {
         return userRepository.findTop10ByOrderByCreatedAtDesc().stream()
                 .map(u -> ActivityFeedItemDTO.builder()
