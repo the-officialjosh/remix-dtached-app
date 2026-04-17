@@ -441,8 +441,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             return;
         }
         try {
+            userRepository.resetTotpFailureCount(user.getId());
             user.setTotpFailureCount(0);
-            userRepository.save(user);
         } catch (Exception e) {
             log.error("Failed to reset TOTP failure counter for user #{}", user.getId(), e);
         }

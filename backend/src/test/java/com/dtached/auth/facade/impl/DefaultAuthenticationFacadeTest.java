@@ -252,13 +252,13 @@ class DefaultAuthenticationFacadeTest {
 
     /**
      * #357 — a fresh password success that transitions into the 2FA step-up
-     * path MUST reset the user's totp_failure_count. This is the only safe
-     * reset point: inside TotpValidator the short-circuit fires before any
-     * success path can run. Without this reset a previously-locked-out user
+     * path MUST atomically reset the user's totp_failure_count. This is the
+     * only safe reset point: inside TotpValidator the short-circuit fires before
+     * any success path can run. Without this reset a previously-locked-out user
      * would be unable to complete a subsequent legitimate login.
      */
     @Test
-    @DisplayName("#357 — password success with requires2fa resets totpFailureCount before issuing pending token")
+    @DisplayName("#357 — password success with requires2fa calls atomic reset before issuing pending token")
     void passwordStepUpResetsTotpFailureCounter() {
         user.setTotpFailureCount(5);
         PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
@@ -270,17 +270,18 @@ class DefaultAuthenticationFacadeTest {
 
         assertInstanceOf(AuthResult.TwoFactorRequired.class, result);
         assertEquals(0, user.getTotpFailureCount());
-        verify(userRepository).save(user);
+        verify(userRepository).resetTotpFailureCount(user.getId());
+        verify(userRepository, never()).save(user);
     }
 
     /**
      * #357 — a password-only (no 2FA) success does NOT touch the counter —
      * there is no step-up session starting, so the counter should be left
      * in place for the 2FA-enabled branch of any OTHER user. Also makes
-     * sure we don't accidentally save the user on every password login.
+     * sure we don't accidentally write the user on every password login.
      */
     @Test
-    @DisplayName("#357 — password success without requires2fa does not save user or reset counter")
+    @DisplayName("#357 — password success without requires2fa does not reset counter or save user")
     void passwordSuccessNoStepUpDoesNotResetTotpFailureCounter() {
         user.setTotpFailureCount(3);
         PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
@@ -291,6 +292,7 @@ class DefaultAuthenticationFacadeTest {
         facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
 
         assertEquals(3, user.getTotpFailureCount());
+        verify(userRepository, never()).resetTotpFailureCount(any());
         verify(userRepository, never()).save(user);
     }
 
@@ -300,7 +302,7 @@ class DefaultAuthenticationFacadeTest {
      * 2FA users).
      */
     @Test
-    @DisplayName("#357 — step-up with zero totpFailureCount does not trigger a save")
+    @DisplayName("#357 — step-up with zero totpFailureCount does not trigger atomic reset")
     void passwordStepUpWithZeroCounterSkipsSave() {
         user.setTotpFailureCount(0);
         PasswordAuthenticationToken authed = PasswordAuthenticationToken.authenticated(
@@ -309,6 +311,7 @@ class DefaultAuthenticationFacadeTest {
 
         facade.authenticate(new PasswordCredential("p@test.com", "pw", AuthContext.empty()));
 
+        verify(userRepository, never()).resetTotpFailureCount(any());
         verify(userRepository, never()).save(user);
     }
 

@@ -184,11 +184,11 @@ class TotpValidatorTest {
     // ─────────────────────── #357 — TOTP failure counter ───────────────────────
 
     /**
-     * #357 — bad TOTP code increments the per-user failure counter and
-     * persists it so distributed attempts accumulate across IPs.
+     * #357 — bad TOTP code atomically increments the per-user failure counter
+     * and mirrors the increment in memory so the current request sees the new value.
      */
     @Test
-    @DisplayName("#357 — bad TOTP code increments failure counter")
+    @DisplayName("#357 — bad TOTP code calls atomic increment and mirrors value in memory")
     void validate_incrementsFailureCounter_onBadCode() {
         user.setTotpFailureCount(1);
         when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("p@test.com"));
@@ -200,8 +200,11 @@ class TotpValidatorTest {
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.INVALID_TOTP_CODE, rejected.reason());
+        // In-memory mirror: validator bumps the local object by +1 for this request's
+        // downstream logic; the authoritative increment happened at the DB level.
         assertEquals(2, user.getTotpFailureCount());
-        verify(userRepository).save(user);
+        verify(userRepository).incrementTotpFailureCount(user.getId());
+        verify(userRepository, never()).save(any());
     }
 
     /**
@@ -222,12 +225,13 @@ class TotpValidatorTest {
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.TOTP_LOCKED_OUT, rejected.reason());
         assertEquals(5, user.getTotpFailureCount());
+        verify(userRepository).incrementTotpFailureCount(user.getId());
     }
 
     /**
      * #357 — subsequent requests with an already-locked-out counter are
      * rejected without even trying the code. The counter does NOT increment
-     * further (it was already saved at threshold on the offending attempt).
+     * further (it was already incremented at threshold on the offending attempt).
      */
     @Test
     @DisplayName("#357 — already at threshold short-circuits before verifying the code")
@@ -240,16 +244,18 @@ class TotpValidatorTest {
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.TOTP_LOCKED_OUT, rejected.reason());
-        // short-circuit: no decrypt, no verify, no save
+        // short-circuit: no decrypt, no verify, no DB writes
         verifyNoInteractions(encryptionService, totpCodeVerifier);
+        verify(userRepository, never()).incrementTotpFailureCount(any());
+        verify(userRepository, never()).resetTotpFailureCount(any());
         verify(userRepository, never()).save(any());
     }
 
     /**
-     * #357 — successful TOTP after previous failures resets the counter.
+     * #357 — successful TOTP after previous failures atomically resets the counter.
      */
     @Test
-    @DisplayName("#357 — successful TOTP resets the failure counter")
+    @DisplayName("#357 — successful TOTP calls atomic reset and zeroes in-memory value")
     void validate_resetsFailureCounter_onSuccess() {
         user.setTotpFailureCount(3);
         when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("p@test.com"));
@@ -261,16 +267,18 @@ class TotpValidatorTest {
 
         assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
         assertEquals(0, user.getTotpFailureCount());
-        verify(userRepository).save(user);
+        verify(userRepository).resetTotpFailureCount(user.getId());
+        verify(userRepository, never()).save(any());
     }
 
     /**
-     * #357 — successful TOTP with no prior failures does NOT pointlessly
-     * trigger a save (the counter is already 0).
+     * #357 — successful TOTP with no prior failures does NOT call the reset
+     * query (the counter is already 0 — skipping the DB write is the
+     * optimisation preserved from the original design).
      */
     @Test
-    @DisplayName("#357 — successful TOTP with zero counter does not trigger a save")
-    void validate_doesNotSave_onSuccessWhenCounterAlreadyZero() {
+    @DisplayName("#357 — successful TOTP with zero counter does not call reset or save")
+    void validate_doesNotReset_onSuccessWhenCounterAlreadyZero() {
         user.setTotpFailureCount(0);
         when(pendingAuthJwtDecoder.decode("tok")).thenReturn(jwtWithSubject("p@test.com"));
         when(userRepository.findByEmail("p@test.com")).thenReturn(Optional.of(user));
@@ -279,6 +287,7 @@ class TotpValidatorTest {
 
         validator.validate(new TotpStepUpCredential("tok", "123456", AuthContext.empty()));
 
+        verify(userRepository, never()).resetTotpFailureCount(any());
         verify(userRepository, never()).save(any());
     }
 

@@ -130,9 +130,12 @@ public class TotpValidator implements CredentialValidator<TotpStepUpCredential> 
         }
 
         if (!totpCodeVerifier.isValid(decryptedSecret, credential.code())) {
+            // Atomic DB increment — prevents lost updates under concurrent bad attempts.
+            userRepository.incrementTotpFailureCount(user.getId());
+            // Mirror the authoritative DB state in memory so the threshold check below
+            // and any downstream logging see the updated value for this request.
             int next = getFailureCount(user) + 1;
             user.setTotpFailureCount(next);
-            userRepository.save(user);
             if (next >= MAX_TOTP_FAILURES) {
                 log.warn("TOTP locked-out for user #{} — reached threshold ({} failures)",
                         user.getId(), next);
@@ -141,10 +144,10 @@ public class TotpValidator implements CredentialValidator<TotpStepUpCredential> 
             return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_TOTP_CODE);
         }
 
-        // Successful TOTP — reset the counter so the next flow starts clean.
+        // Successful TOTP — atomically reset the counter so the next flow starts clean.
         if (getFailureCount(user) > 0) {
+            userRepository.resetTotpFailureCount(user.getId());
             user.setTotpFailureCount(0);
-            userRepository.save(user);
         }
 
         return new ValidationOutcome.Verified(user, AuthMethod.TOTP, false);
