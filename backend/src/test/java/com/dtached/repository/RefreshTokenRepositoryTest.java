@@ -143,6 +143,91 @@ class RefreshTokenRepositoryTest {
         assertThat(found2.getRevoked()).isFalse();
     }
 
+    /**
+     * #357 — revokeFamily flips revoked=true on every live token sharing
+     * the given familyId and leaves tokens in other families alone.
+     */
+    @Test
+    void revokeFamily_revokesOnlyMembersOfThatFamily() {
+        User user = em.persist(User.builder()
+                .email("user@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .build());
+
+        UUID familyA = UUID.randomUUID();
+        UUID familyB = UUID.randomUUID();
+
+        RefreshToken a1 = em.persist(RefreshToken.builder()
+                .token(UUID.randomUUID().toString())
+                .user(user)
+                .familyId(familyA)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(false)
+                .build());
+        RefreshToken a2 = em.persist(RefreshToken.builder()
+                .token(UUID.randomUUID().toString())
+                .user(user)
+                .familyId(familyA)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(false)
+                .build());
+        RefreshToken b1 = em.persist(RefreshToken.builder()
+                .token(UUID.randomUUID().toString())
+                .user(user)
+                .familyId(familyB)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(false)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        int rows = repository.revokeFamily(familyA);
+        em.flush();
+        em.clear();
+
+        assertThat(rows).isEqualTo(2);
+        assertThat(repository.findByToken(a1.getToken()).orElseThrow().getRevoked()).isTrue();
+        assertThat(repository.findByToken(a2.getToken()).orElseThrow().getRevoked()).isTrue();
+        assertThat(repository.findByToken(b1.getToken()).orElseThrow().getRevoked()).isFalse();
+    }
+
+    /**
+     * #357 — revokeFamily only touches live rows; already-revoked tokens are
+     * left untouched and NOT counted in the return value. Important because
+     * the replay detector's row count is used in audit metadata.
+     */
+    @Test
+    void revokeFamily_skipsAlreadyRevokedRows() {
+        User user = em.persist(User.builder()
+                .email("user@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .build());
+
+        UUID family = UUID.randomUUID();
+
+        em.persist(RefreshToken.builder()
+                .token(UUID.randomUUID().toString())
+                .user(user)
+                .familyId(family)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(true) // already revoked (the token that was replayed)
+                .build());
+        em.persist(RefreshToken.builder()
+                .token(UUID.randomUUID().toString())
+                .user(user)
+                .familyId(family)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(false) // live sibling
+                .build());
+
+        em.flush();
+        em.clear();
+
+        int rows = repository.revokeFamily(family);
+        assertThat(rows).isEqualTo(1);
+    }
+
     @Test
     void deleteByUser_doesNotAffectOtherUsers() {
         User user1 = em.persist(User.builder()

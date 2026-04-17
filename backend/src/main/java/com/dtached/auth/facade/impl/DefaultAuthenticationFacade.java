@@ -25,6 +25,7 @@ import com.dtached.model.User;
 import com.dtached.repository.RefreshTokenRepository;
 import com.dtached.repository.UserRepository;
 import com.dtached.service.AuditService;
+import com.dtached.service.NotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -43,6 +44,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.EnumSet;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Default implementation of the {@link AuthenticationFacade}.
@@ -80,19 +82,22 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final AuthenticationManager authenticationManager;
     private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public DefaultAuthenticationFacade(
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
             AuthenticationManager authenticationManager,
             DtachedJwtEncoder jwtEncoder,
-            AuditService auditService
+            AuditService auditService,
+            NotificationService notificationService
     ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
         this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -282,19 +287,48 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         }
 
         Optional<RefreshToken> found = refreshTokenRepository.findByToken(refreshTokenStr);
-        if (found.isEmpty() || !found.get().isUsable()) {
+        if (found.isEmpty()) {
             return new AuthResult.Failed(
                     AuthFailureReason.INVALID_CREDENTIALS,
                     "auth.refresh.invalid");
         }
 
         RefreshToken rt = found.get();
+
+        // #357 — replay detection. A token found but already revoked means the
+        // chain has rotated past it; the presenter either is (a) a legitimate
+        // client that raced its own rotation (rare — both tokens reach the
+        // server within a few ms) or (b) an attacker replaying a stolen,
+        // previously-rotated refresh token.
+        //
+        // We cannot distinguish (a) from (b) from this side of the wire, so
+        // per RFC 6749 §10.4 we always treat a revoked-token replay as a
+        // compromise signal: revoke every still-live sibling in the family,
+        // audit, and notify the user. The legitimate client retry cost is a
+        // forced re-login — a tolerable price for defense against an actual
+        // token-theft chain.
+        if (Boolean.TRUE.equals(rt.getRevoked())) {
+            handleRefreshTokenReplay(rt);
+            return new AuthResult.Failed(
+                    AuthFailureReason.INVALID_CREDENTIALS,
+                    "auth.refresh.replay-detected");
+        }
+
+        if (rt.isExpired()) {
+            return new AuthResult.Failed(
+                    AuthFailureReason.INVALID_CREDENTIALS,
+                    "auth.refresh.invalid");
+        }
+
         rt.setRevoked(true);
         refreshTokenRepository.save(rt);
 
         User user = rt.getUser();
         String accessToken = jwtEncoder.issueAccessToken(user);
-        String newRefresh = issueRefreshToken(user);
+        // Rotated token inherits the family id — every descendant of the
+        // original login shares it so a later replay detection can revoke
+        // the whole chain.
+        String newRefresh = issueRefreshToken(user, rt.getFamilyId());
         Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
 
         log.info("TOKEN REFRESHED for {} (userId={})", user.getEmail(), user.getId());
@@ -308,6 +342,59 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                 response);
     }
 
+    /**
+     * Handle a presented-but-already-revoked refresh token (#357) — revoke
+     * the entire rotation family, emit an audit event, and push a notification
+     * to the user about the suspicious activity. Best-effort: any step that
+     * throws is logged but does not short-circuit the caller's rejection
+     * response.
+     */
+    private void handleRefreshTokenReplay(RefreshToken rt) {
+        UUID familyId = rt.getFamilyId();
+        User user = rt.getUser();
+        Long userId = user != null ? user.getId() : null;
+
+        int revokedCount = 0;
+        try {
+            revokedCount = refreshTokenRepository.revokeFamily(familyId);
+        } catch (Exception e) {
+            log.error("Failed to revoke refresh-token family {} on replay", familyId, e);
+        }
+
+        log.warn("REFRESH_TOKEN_REPLAY_DETECTED userId={} familyId={} revokedSiblings={}",
+                userId, familyId, revokedCount);
+
+        try {
+            auditService.logAction(
+                    "USER",
+                    userId,
+                    "REFRESH_TOKEN_REPLAY_DETECTED",
+                    userId,
+                    auditService.buildSnapshot(
+                            "familyId", familyId.toString(),
+                            "revokedSiblings", revokedCount),
+                    "Replay of a previously-rotated refresh token detected; "
+                            + "family revoked (" + revokedCount + " sibling tokens).");
+        } catch (Exception e) {
+            log.error("Failed to audit REFRESH_TOKEN_REPLAY_DETECTED for user #{}", userId, e);
+        }
+
+        if (userId != null) {
+            try {
+                notificationService.send(
+                        userId,
+                        "SECURITY_ALERT",
+                        "Suspicious activity detected",
+                        "We detected a replay of a previously-used refresh token. "
+                                + "All active sessions for your account have been revoked. "
+                                + "Please log in again.",
+                        null);
+            } catch (Exception e) {
+                log.error("Failed to notify user #{} about refresh-token replay", userId, e);
+            }
+        }
+    }
+
     @Override
     @Transactional
     public void logout(String refreshToken, AuthContext context) {
@@ -319,11 +406,24 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
 
     // ───────────────────────── Helpers ─────────────────────────
 
+    /**
+     * Initial-login variant — a brand new rotation chain. The builder default
+     * on {@link RefreshToken#familyId} generates a fresh UUID.
+     */
     private String issueRefreshToken(User user) {
+        return issueRefreshToken(user, UUID.randomUUID());
+    }
+
+    /**
+     * Rotation variant — the new token is stamped with the parent token's
+     * {@code familyId} so #357 replay detection can revoke the chain.
+     */
+    private String issueRefreshToken(User user, UUID familyId) {
         String tokenStr = jwtEncoder.issueRefreshToken();
         RefreshToken refreshToken = RefreshToken.builder()
                 .token(tokenStr)
                 .user(user)
+                .familyId(familyId)
                 .expiresAt(LocalDateTime.now().plusSeconds(jwtEncoder.getRefreshExpirationMs() / 1000))
                 .build();
         refreshTokenRepository.save(refreshToken);
