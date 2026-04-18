@@ -1,19 +1,21 @@
 package com.dtached.service;
 
-import com.dtached.dto.AuthResponse;
-import com.dtached.dto.RegisterRequest;
-import com.dtached.events.EmailVerified;
-import com.dtached.events.PasswordChangeSource;
-import com.dtached.events.PasswordChanged;
-import com.dtached.events.PasswordResetRequested;
-import com.dtached.exception.EmailAlreadyVerifiedException;
-import com.dtached.exception.InvalidTokenException;
-import com.dtached.exception.TokenExpiredException;
-import com.dtached.exception.UserNotFoundException;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
-import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
-import com.dtached.repository.UserRepository;
+import com.dtached.notification.application.service.EmailService;
+
+import com.dtached.auth.api.response.AuthResponse;
+import com.dtached.auth.api.request.RegisterRequest;
+import com.dtached.auth.domain.event.EmailVerified;
+import com.dtached.auth.domain.event.PasswordChangeSource;
+import com.dtached.auth.domain.event.PasswordChanged;
+import com.dtached.auth.domain.event.PasswordResetRequested;
+import com.dtached.auth.domain.exception.EmailAlreadyVerifiedException;
+import com.dtached.auth.infrastructure.security.InvalidTokenException;
+import com.dtached.auth.infrastructure.security.TokenExpiredException;
+import com.dtached.auth.domain.exception.UserNotFoundException;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +34,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import com.dtached.auth.application.service.AuthService;
+import com.dtached.auth.application.service.LoginTrackingService;
 
 /**
  * Covers the user-lifecycle methods AuthService still owns after the
@@ -42,7 +46,7 @@ import static org.mockito.Mockito.*;
 class AuthServiceTest {
 
     @Mock private UserRepository userRepository;
-    @Mock private com.dtached.repository.RefreshTokenRepository refreshTokenRepository;
+    @Mock private com.dtached.auth.infrastructure.repository.RefreshTokenRepository refreshTokenRepository;
     @Mock private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     @Mock private DtachedJwtEncoder jwtEncoder;
     @Mock private EmailService emailService;

@@ -1,10 +1,10 @@
 package com.dtached.controller;
 
-import com.dtached.auth.facade.AuthResult;
-import com.dtached.auth.facade.AuthResultHttpMapper;
-import com.dtached.auth.facade.AuthenticationFacade;
+import com.dtached.auth.application.facade.AuthResult;
+import com.dtached.auth.application.facade.AuthResultHttpMapper;
+import com.dtached.auth.application.facade.AuthenticationFacade;
 import com.dtached.config.GlobalExceptionHandler;
-import com.dtached.service.WebAuthnService;
+import com.dtached.auth.application.service.WebAuthnService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.dtached.auth.api.controller.WebAuthnController;
 
 /**
  * Locks the HTTP contract for the WebAuthn login-finish endpoint (tracks #360).

@@ -1,13 +1,13 @@
-package com.dtached.auth.facade.validator;
+package com.dtached.auth.application.facade.validator;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.facade.CredentialValidator;
-import com.dtached.auth.facade.TotpStepUpCredential;
-import com.dtached.model.User;
-import com.dtached.repository.UserRepository;
-import com.dtached.service.EncryptionService;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.AuthMethod;
+import com.dtached.auth.application.facade.CredentialValidator;
+import com.dtached.auth.application.facade.TotpStepUpCredential;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.auth.application.service.EncryptionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -78,7 +78,7 @@ class TotpValidatorTest {
     /**
      * CRITICAL SECURITY TEST — an access token replayed into the 2FA endpoint
      * must be rejected. The {@code pendingAuthJwtDecoder} bean is wired with
-     * {@link com.dtached.auth.spring.jwt.PendingAuthPurposeValidator}, which
+     * {@link com.dtached.auth.infrastructure.jwt.PendingAuthPurposeValidator}, which
      * throws {@link BadJwtException} for any non-pending-auth token.
      */
     @Test

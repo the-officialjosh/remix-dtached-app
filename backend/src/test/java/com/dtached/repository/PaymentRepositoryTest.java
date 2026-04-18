@@ -1,8 +1,9 @@
 package com.dtached.repository;
 
-import com.dtached.model.Payment;
-import com.dtached.model.User;
-import com.dtached.model.enums.AuthProvider;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
+import com.dtached.payment.domain.entity.Payment;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.domain.enums.AuthProvider;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Query;

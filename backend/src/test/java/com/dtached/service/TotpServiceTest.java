@@ -1,9 +1,9 @@
 package com.dtached.service;
 
-import com.dtached.exception.UserNotFoundException;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserRepository;
+import com.dtached.auth.domain.exception.UserNotFoundException;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +17,9 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import com.dtached.auth.application.service.EncryptionService;
+import com.dtached.auth.application.service.TotpService;
+import com.dtached.auth.application.service.UserService;
 
 @ExtendWith(MockitoExtension.class)
 class TotpServiceTest {

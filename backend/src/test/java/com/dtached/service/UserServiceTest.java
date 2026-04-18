@@ -1,9 +1,9 @@
 package com.dtached.service;
 
-import com.dtached.exception.UserNotFoundException;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserRepository;
+import com.dtached.auth.domain.exception.UserNotFoundException;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
+import com.dtached.auth.application.service.UserService;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {

@@ -1,8 +1,8 @@
 package com.dtached.repository;
 
-import com.dtached.model.User;
-import com.dtached.model.enums.AuthProvider;
-import com.dtached.model.enums.UserRole;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.domain.enums.AuthProvider;
+import com.dtached.shared.domain.enums.UserRole;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.player.domain.entity.Player;
 
 /**
  * {@link DataJpaTest} for {@link UserRepository}.

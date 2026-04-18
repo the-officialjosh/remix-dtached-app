@@ -1,8 +1,8 @@
 package com.dtached.repository;
 
-import com.dtached.model.RefreshToken;
-import com.dtached.model.User;
-import com.dtached.model.enums.AuthProvider;
+import com.dtached.auth.domain.entity.RefreshToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.domain.enums.AuthProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 
 /**
  * {@link DataJpaTest} for {@link RefreshTokenRepository}.

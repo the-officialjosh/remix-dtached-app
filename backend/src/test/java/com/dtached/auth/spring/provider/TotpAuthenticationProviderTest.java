@@ -1,14 +1,14 @@
-package com.dtached.auth.spring.provider;
+package com.dtached.auth.infrastructure.security;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.facade.CredentialValidator;
-import com.dtached.auth.facade.TotpLockedOutException;
-import com.dtached.auth.facade.validator.TotpValidator;
-import com.dtached.auth.spring.token.TotpAuthenticationToken;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.AuthMethod;
+import com.dtached.auth.application.facade.CredentialValidator;
+import com.dtached.auth.application.facade.TotpLockedOutException;
+import com.dtached.auth.application.facade.validator.TotpValidator;
+import com.dtached.auth.infrastructure.token.TotpAuthenticationToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

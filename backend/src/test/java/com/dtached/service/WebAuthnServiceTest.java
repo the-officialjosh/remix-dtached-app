@@ -1,11 +1,11 @@
 package com.dtached.service;
 
-import com.dtached.auth.facade.validator.WebAuthnChallengeStore;
-import com.dtached.model.User;
-import com.dtached.model.UserCredential;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserCredentialRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.auth.application.facade.validator.WebAuthnChallengeStore;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.domain.entity.UserCredential;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.UserCredentialRepository;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yubico.webauthn.AssertionRequest;
 import com.yubico.webauthn.RelyingParty;
@@ -36,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import com.dtached.auth.application.service.WebAuthnService;
 
 @ExtendWith(MockitoExtension.class)
 class WebAuthnServiceTest {

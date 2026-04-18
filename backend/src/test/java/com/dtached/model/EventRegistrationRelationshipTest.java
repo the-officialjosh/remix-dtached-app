@@ -1,5 +1,7 @@
 package com.dtached.model;
 
+import com.dtached.registration.domain.entity.EventRegistration;
+import com.dtached.registration.domain.entity.EventRegistrationPlayer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -1,12 +1,13 @@
 package com.dtached.controller;
 
-import com.dtached.model.PricingTier;
-import com.dtached.payment.checkout.CheckoutIntent;
-import com.dtached.payment.checkout.CheckoutOrchestrator;
-import com.dtached.payment.checkout.CheckoutSession;
-import com.dtached.service.PaymentFulfillmentService;
-import com.dtached.service.PaymentQueryService;
-import com.dtached.service.PaymentService;
+import com.dtached.payment.api.controller.PaymentController;
+import com.dtached.payment.domain.entity.PricingTier;
+import com.dtached.payment.application.checkout.CheckoutIntent;
+import com.dtached.payment.application.checkout.CheckoutOrchestrator;
+import com.dtached.payment.application.checkout.CheckoutSession;
+import com.dtached.payment.application.service.PaymentFulfillmentService;
+import com.dtached.payment.application.service.PaymentQueryService;
+import com.dtached.payment.application.service.PaymentService;
 import com.stripe.exception.StripeException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,8 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.player.domain.entity.Player;
 
 @ExtendWith(MockitoExtension.class)
 class PaymentControllerTest {

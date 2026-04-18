@@ -1,16 +1,21 @@
 package com.dtached.mapper;
 
-import com.dtached.dto.AdminUserDTO;
-import com.dtached.model.User;
-import com.dtached.model.enums.AccountType;
-import com.dtached.model.enums.AuthProvider;
-import com.dtached.model.enums.UserRole;
+
+import com.dtached.audit.api.response.AuditLogDTO;
+import com.dtached.admin.api.response.AdminUserDTO;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.AccountType;
+import com.dtached.auth.domain.enums.AuthProvider;
+import com.dtached.shared.domain.enums.UserRole;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.dtached.auth.infrastructure.mapper.UserMapper;
+import com.dtached.team.api.response.CoachTeamDTO;
+import com.dtached.team.api.response.TeamInviteDTO;
 
 /**
  * Tests that UserMapper produces AdminUserDTO with the same shape as

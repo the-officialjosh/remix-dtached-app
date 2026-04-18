@@ -1,7 +1,7 @@
 package com.dtached.architecture;
 
 import com.dtached.registration.port.RegistrationEventContextPort;
-import com.dtached.service.registration.RegistrationService;
+import com.dtached.registration.application.service.RegistrationService;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * ArchUnit enforcement of issue #532: the Registration-Event ACL.
  *
- * <p>Keeps {@code com.dtached.service.registration..} from ever acquiring a
+ * <p>Keeps {@code com.dtached.registration.application.service..} from ever acquiring a
  * direct dependency on Event-side repositories. Without this rule the port
  * rots — someone writes "just one quick EventRepository" and the coupling
  * is back.
@@ -50,12 +50,12 @@ class RegistrationEventAclTest {
     void classpathIncludesRegistrationHandlers() {
         // Sanity check: handler classes must be visible.
         long handlerCount = PRODUCTION_CLASSES.stream()
-                .filter(c -> c.getPackageName().equals("com.dtached.service.registration"))
+                .filter(c -> c.getPackageName().equals("com.dtached.registration.application.service"))
                 .filter(c -> c.getSimpleName().endsWith("RegistrationHandler"))
                 .count();
         assertTrue(handlerCount >= 2,
                 "Expected at least 2 *RegistrationHandler classes in "
-                        + "com.dtached.service.registration (found " + handlerCount
+                        + "com.dtached.registration.application.service (found " + handlerCount
                         + "). Did the class names change?");
     }
 
@@ -64,15 +64,15 @@ class RegistrationEventAclTest {
         // TeamRegistrationHandler and IndividualRegistrationHandler must go through
         // RegistrationEventContextPort, not inject Event repos directly.
         ArchRule rule = noClasses()
-                .that().resideInAPackage("com.dtached.service.registration..")
+                .that().resideInAPackage("com.dtached.registration.application.service..")
                 .should().dependOnClassesThat(new com.tngtech.archunit.base.DescribedPredicate<>(
                         "Event-domain repository") {
                     @Override
                     public boolean test(JavaClass javaClass) {
                         String name = javaClass.getFullName();
-                        return name.equals("com.dtached.repository.EventRepository")
-                                || name.equals("com.dtached.repository.EventDivisionRepository")
-                                || name.equals("com.dtached.repository.EventPackageRepository");
+                        return name.equals("com.dtached.event.infrastructure.repository.EventRepository")
+                                || name.equals("com.dtached.event.infrastructure.repository.EventDivisionRepository")
+                                || name.equals("com.dtached.event.infrastructure.repository.EventPackageRepository");
                     }
                 })
                 .because(
@@ -96,9 +96,9 @@ class RegistrationEventAclTest {
                     @Override
                     public boolean test(JavaClass javaClass) {
                         String name = javaClass.getFullName();
-                        return name.equals("com.dtached.repository.EventRepository")
-                                || name.equals("com.dtached.repository.EventDivisionRepository")
-                                || name.equals("com.dtached.repository.EventPackageRepository");
+                        return name.equals("com.dtached.event.infrastructure.repository.EventRepository")
+                                || name.equals("com.dtached.event.infrastructure.repository.EventDivisionRepository")
+                                || name.equals("com.dtached.event.infrastructure.repository.EventPackageRepository");
                     }
                 })
                 .because(

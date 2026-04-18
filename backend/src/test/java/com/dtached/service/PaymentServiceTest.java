@@ -1,18 +1,23 @@
 package com.dtached.service;
 
-import com.dtached.exception.UserNotFoundException;
-import com.dtached.model.Payment;
-import com.dtached.model.Player;
-import com.dtached.model.PricingTier;
-import com.dtached.model.Team;
-import com.dtached.model.User;
-import com.dtached.payment.checkout.CheckoutOrchestrator;
+
+import com.dtached.audit.application.service.AuditService;
+import com.dtached.payment.application.service.PaymentService;
+import com.dtached.payment.application.service.PaymentQueryService;
+import com.dtached.payment.application.service.PaymentFulfillmentService;
+import com.dtached.auth.domain.exception.UserNotFoundException;
+import com.dtached.payment.domain.entity.Payment;
+import com.dtached.player.domain.entity.Player;
+import com.dtached.payment.domain.entity.PricingTier;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.payment.application.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
-import com.dtached.repository.PaymentRepository;
-import com.dtached.repository.PlayerRepository;
-import com.dtached.repository.PricingTierRepository;
-import com.dtached.repository.TeamRepository;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
+import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.payment.infrastructure.repository.PricingTierRepository;
+import com.dtached.team.infrastructure.repository.TeamRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -37,11 +42,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.dtached.auth.application.service.UserService;
 
 /**
  * Post-RFC-C2 scope: PaymentService now covers only payment lifecycle
  * (Stripe-configured check + refunds). Checkout creation tests live alongside
- * each strategy in {@code com.dtached.payment.checkout}.
+ * each strategy in {@code com.dtached.payment.application.checkout}.
  *
  * <p>The class retains tests for {@link PaymentQueryService} and
  * {@link PaymentFulfillmentService} because they share the same

@@ -1,8 +1,8 @@
 package com.dtached.architecture;
 
-import com.dtached.payment.checkout.CheckoutOrchestrator;
+import com.dtached.payment.application.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.EventGateway;
-import com.dtached.service.PaymentService;
+import com.dtached.payment.application.service.PaymentService;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -53,11 +53,11 @@ class PaymentEventAclTest {
     void classpathIncludesPaymentServices() {
         // Sanity check: Payment*Service classes must be in the scan.
         long paymentServiceCount = PRODUCTION_CLASSES.stream()
-                .filter(c -> c.getPackageName().equals("com.dtached.service"))
+                .filter(c -> c.getPackageName().equals("com.dtached.payment.application.service"))
                 .filter(c -> c.getSimpleName().startsWith("Payment"))
                 .count();
         assertTrue(paymentServiceCount >= 3,
-                "Expected at least 3 Payment* services in com.dtached.service "
+                "Expected at least 3 Payment* services in com.dtached.payment.application.service "
                         + "(found " + paymentServiceCount + "). Renamed package?");
     }
 
@@ -65,7 +65,7 @@ class PaymentEventAclTest {
     void paymentServicesMustNotImportEventEntities() {
         ArchRule rule = classes()
                 .that().haveSimpleNameStartingWith("Payment")
-                .and().resideInAPackage("com.dtached.service..")
+                .and().resideInAPackage("com.dtached.payment.application.service..")
                 .should().onlyDependOnClassesThat(new com.tngtech.archunit.base.DescribedPredicate<>(
                         "not in com.dtached.event.. and not an Event entity") {
                     @Override
@@ -74,9 +74,9 @@ class PaymentEventAclTest {
                         if (name.startsWith("com.dtached.event.")) {
                             return false;
                         }
-                        return !name.equals("com.dtached.model.EventRegistration")
-                                && !name.equals("com.dtached.model.EventPackage")
-                                && !name.equals("com.dtached.model.TournamentEvent");
+                        return !name.equals("com.dtached.registration.domain.entity.EventRegistration")
+                                && !name.equals("com.dtached.event.domain.entity.EventPackage")
+                                && !name.equals("com.dtached.event.domain.entity.TournamentEvent");
                     }
                 })
                 .because(
@@ -104,9 +104,9 @@ class PaymentEventAclTest {
                         if (name.startsWith("com.dtached.event.")) {
                             return true;
                         }
-                        return name.equals("com.dtached.model.EventRegistration")
-                                || name.equals("com.dtached.model.EventPackage")
-                                || name.equals("com.dtached.model.TournamentEvent");
+                        return name.equals("com.dtached.registration.domain.entity.EventRegistration")
+                                || name.equals("com.dtached.event.domain.entity.EventPackage")
+                                || name.equals("com.dtached.event.domain.entity.TournamentEvent");
                     }
                 })
                 .because(
@@ -120,11 +120,11 @@ class PaymentEventAclTest {
     void paymentServicesMustNotUseEventRegistrationOrPackageRepositoryDirectly() {
         ArchRule rule = noClasses()
                 .that().haveSimpleNameStartingWith("Payment")
-                .and().resideInAPackage("com.dtached.service..")
+                .and().resideInAPackage("com.dtached.payment.application.service..")
                 .should().dependOnClassesThat().haveFullyQualifiedName(
-                        "com.dtached.repository.EventRegistrationRepository")
+                        "com.dtached.registration.infrastructure.repository.EventRegistrationRepository")
                 .orShould().dependOnClassesThat().haveFullyQualifiedName(
-                        "com.dtached.repository.EventPackageRepository")
+                        "com.dtached.event.infrastructure.repository.EventPackageRepository")
                 .because(
                         "Payment* services must go through the EventGateway / "
                                 + "RegistrationFulfillmentGateway ports. Repository access "
@@ -137,11 +137,11 @@ class PaymentEventAclTest {
 
     @Test
     void checkoutLayerMustNotImportEventEntities() {
-        // The strategies + orchestrator live under com.dtached.payment.checkout.
+        // The strategies + orchestrator live under com.dtached.payment.application.checkout.
         // They face the same ACL as the PaymentService used to — RFC C2
         // didn't broaden the blast radius, it narrowed it.
         ArchRule rule = classes()
-                .that().resideInAPackage("com.dtached.payment.checkout..")
+                .that().resideInAPackage("com.dtached.payment.application.checkout..")
                 .should().onlyDependOnClassesThat(new com.tngtech.archunit.base.DescribedPredicate<>(
                         "not in com.dtached.event.. and not an Event entity") {
                     @Override
@@ -150,9 +150,9 @@ class PaymentEventAclTest {
                         if (name.startsWith("com.dtached.event.")) {
                             return false;
                         }
-                        return !name.equals("com.dtached.model.EventRegistration")
-                                && !name.equals("com.dtached.model.EventPackage")
-                                && !name.equals("com.dtached.model.TournamentEvent");
+                        return !name.equals("com.dtached.registration.domain.entity.EventRegistration")
+                                && !name.equals("com.dtached.event.domain.entity.EventPackage")
+                                && !name.equals("com.dtached.event.domain.entity.TournamentEvent");
                     }
                 })
                 .because("RFC C2: checkout strategies + orchestrator must stay "
@@ -165,11 +165,11 @@ class PaymentEventAclTest {
     @Test
     void checkoutLayerMustNotUseEventRepositoriesDirectly() {
         ArchRule rule = noClasses()
-                .that().resideInAPackage("com.dtached.payment.checkout..")
+                .that().resideInAPackage("com.dtached.payment.application.checkout..")
                 .should().dependOnClassesThat().haveFullyQualifiedName(
-                        "com.dtached.repository.EventRegistrationRepository")
+                        "com.dtached.registration.infrastructure.repository.EventRegistrationRepository")
                 .orShould().dependOnClassesThat().haveFullyQualifiedName(
-                        "com.dtached.repository.EventPackageRepository")
+                        "com.dtached.event.infrastructure.repository.EventPackageRepository")
                 .because("Strategy beans must reach Event state via the gateway, "
                         + "not by injecting its repositories.");
 

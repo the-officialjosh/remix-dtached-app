@@ -1,0 +1,45 @@
+package com.dtached.player.infrastructure.repository;
+
+import com.dtached.player.domain.entity.Player;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface PlayerRepository extends JpaRepository<Player, Long> {
+
+    List<Player> findByUserId(Long userId);
+
+    Optional<Player> findFirstByUserId(Long userId);
+
+    Optional<Player> findByUserIdAndTeamId(Long userId, Long teamId);
+
+    List<Player> findByTeamId(Long teamId);
+
+    List<Player> findByStatus(String status);
+
+    // Free agents filtered by position
+    List<Player> findByStatusAndPosition(String status, String position);
+
+    // Verified free agents only (for coach search)
+    List<Player> findByStatusAndIsVerifiedAndOpenToOffers(String status, Boolean isVerified, Boolean openToOffers);
+    List<Player> findByStatusAndIsVerifiedAndOpenToOffersAndPosition(String status, Boolean isVerified, Boolean openToOffers, String position);
+    // With visibility filter
+    List<Player> findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisible(String status, Boolean isVerified, Boolean openToOffers, Boolean freeAgentVisible);
+    List<Player> findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisibleAndPosition(String status, Boolean isVerified, Boolean openToOffers, Boolean freeAgentVisible, String position);
+
+    Optional<Player> findByWaiverEnvelopeId(String waiverEnvelopeId);
+    Optional<Player> findByPlayerTag(String playerTag);
+    Optional<Player> findByUser(com.dtached.auth.domain.entity.User user);
+
+    // Efficient count queries for dashboard stats
+    long countByIsVerifiedFalse();
+    long countByStatus(String status);
+    List<Player> findByMembershipStatus(String membershipStatus);
+
+    @Query("SELECT p FROM Player p JOIN FETCH p.user WHERE p.user IS NOT NULL AND (p.height IS NULL OR p.weight IS NULL OR p.bio IS NULL OR p.photoUrl IS NULL)")
+    List<Player> findPlayersWithIncompleteProfiles();
+}

@@ -1,4 +1,4 @@
-package com.dtached.auth.spring.jwt;
+package com.dtached.auth.infrastructure.jwt;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
