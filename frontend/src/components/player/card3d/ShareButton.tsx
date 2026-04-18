@@ -39,16 +39,27 @@ export default function ShareButton({
     setState('playing');
     setExportMounted(true);
 
-    // Wait a frame so ExportCanvas has a chance to create its WebGL context
-    // and CardMesh has bound its materials. The encoder's `drive` callback
-    // runs inside encodeCanvasToMp4 after the initial codec config checks,
-    // but we still need `exportRef.current` populated before we hand it off.
-    await new Promise<void>((r) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => r()));
+    // Wait for ExportCanvas to create its WebGL context (onCreated populates
+    // `canvas`) and for CardMesh to run inside Suspense (imperative handle
+    // populates `mesh`). The Environment HDR preload is Suspense-gated, so
+    // two rAFs aren't enough on cold cache — poll up to ~3 s instead.
+    const handle = await new Promise<ExportCanvasHandle | null>((resolve) => {
+      const deadline = performance.now() + 3000;
+      const tick = () => {
+        const h = exportRef.current;
+        if (h?.canvas && h.mesh) {
+          resolve(h);
+          return;
+        }
+        if (performance.now() > deadline) {
+          resolve(null);
+          return;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
     });
-
-    const handle = exportRef.current;
-    if (!handle?.canvas || !handle.mesh) {
+    if (!handle) {
       console.warn('[share] ExportCanvas did not initialise in time');
       setState('idle');
       setExportMounted(false);

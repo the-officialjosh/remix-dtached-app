@@ -429,18 +429,26 @@ export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HT
     fillTracked(ctx, k, cx - kw / 2, STATS_Y + 58, 4);
   });
 
-  // LAST name block.
-  ctx.font = 'italic 900 72px Inter, -apple-system, sans-serif';
+  // LAST name block — auto-shrink (72 → 44 px) so long surnames like
+  // "ATUAHENE-BOUCHARD" fit on one line without a right-edge clip.
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   const lastY = STATS_Y - 28;
+  const lastMakeFont = (px: number) => `italic 900 ${px}px Inter, -apple-system, sans-serif`;
+  let lastPx = 72;
+  ctx.font = lastMakeFont(lastPx);
+  while (lastPx > 44 && ctx.measureText(d.last).width > BTM_W) {
+    lastPx -= 2;
+    ctx.font = lastMakeFont(lastPx);
+  }
 
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.85)';
   ctx.shadowBlur = 24;
   ctx.shadowOffsetY = 4;
   if (tier.goldText) {
-    const grad = ctx.createLinearGradient(0, lastY - 68, 0, lastY + 4);
+    const gradTop = lastY - lastPx + 4;
+    const grad = ctx.createLinearGradient(0, gradTop, 0, lastY + 4);
     grad.addColorStop(0.0, '#fff4c2');
     grad.addColorStop(0.35, '#ffd76b');
     grad.addColorStop(0.6, '#c89324');
@@ -453,13 +461,25 @@ export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HT
   ctx.fillText(d.last, BTM_PAD_X, lastY);
   ctx.restore();
 
-  // First name (small, tracked, muted) above last.
+  // First name (small, tracked, muted) above last — auto-fit by first
+  // tightening tracking (5 → 2 px) and then shrinking the font (26 → 16 px)
+  // so multi-word first names like "JAYKE KOFI" fully render without clip.
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.8)';
   ctx.shadowBlur = 12;
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.font = '800 26px Inter, sans-serif';
-  fillTracked(ctx, d.first, BTM_PAD_X, lastY - 68, 5);
+  let firstPx = 26;
+  let firstTrack = 5;
+  const firstMakeFont = (px: number) => `800 ${px}px Inter, sans-serif`;
+  ctx.font = firstMakeFont(firstPx);
+  if (measureTracked(ctx, d.first, firstTrack) > BTM_W) {
+    firstTrack = 2;
+  }
+  while (firstPx > 16 && measureTracked(ctx, d.first, firstTrack) > BTM_W) {
+    firstPx -= 2;
+    ctx.font = firstMakeFont(firstPx);
+  }
+  fillTracked(ctx, d.first, BTM_PAD_X, lastY - 68, firstTrack);
   ctx.restore();
 
   // Position label above first name.
@@ -567,8 +587,11 @@ export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement
   // scope by `preloadDtachedLogo()`; if it hasn't resolved yet (first paint),
   // fall back to the legacy yellow "D" square so the header isn't blank.
   const markSize = 58;
+  const markH = 42;
   if (dtachedLogo && dtachedLogo.complete && dtachedLogo.naturalWidth) {
-    ctx.drawImage(dtachedLogo, x, y, markSize, markSize);
+    const aspect = dtachedLogo.naturalWidth / dtachedLogo.naturalHeight;
+    const markW = Math.round(markH * aspect);
+    ctx.drawImage(dtachedLogo, x, y + (markSize - markH) / 2, markW, markH);
   } else {
     ctx.save();
     rrect(ctx, x, y, markSize, markSize, 12);
