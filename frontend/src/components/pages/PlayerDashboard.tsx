@@ -113,19 +113,41 @@ export default function PlayerDashboard() {
   }, []);
 
   // ── DocuSign waiver return detection ──
+  // Poll the sync endpoint (mirrors payment flow) because DocuSign Connect
+  // webhooks can arrive after the redirect, or may never fire envelope-level
+  // "completed" when the template has CCs / additional signers.
   const [waiverSuccess, setWaiverSuccess] = useState(false);
   const [waiverSignedLocally, setWaiverSignedLocally] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const docusignEvent = params.get('event');
-    if (docusignEvent === 'signing_complete') {
-      window.history.replaceState({}, '', window.location.pathname);
-      setWaiverSuccess(true);
-      setWaiverSignedLocally(true);
-      setActiveTab('settings');
-      setRefreshKey(k => k + 1);
-      setTimeout(() => setWaiverSuccess(false), 8000);
-    }
+    if (docusignEvent !== 'signing_complete') return;
+
+    window.history.replaceState({}, '', window.location.pathname);
+    setWaiverSuccess(true);
+    setWaiverSignedLocally(true);
+    setActiveTab('settings');
+    setTimeout(() => setWaiverSuccess(false), 8000);
+
+    let attempts = 0;
+    const poll = setInterval(async () => {
+      attempts++;
+      try {
+        const data = await api.docusign.sync();
+        if (data?.waiverStatus === 'SIGNED') {
+          clearInterval(poll);
+          setRefreshKey(k => k + 1);
+          return;
+        }
+      } catch (err) {
+        console.warn('Failed to poll waiver sync:', (err as Error).message);
+      }
+      if (attempts >= 10) {
+        clearInterval(poll);
+        setRefreshKey(k => k + 1);
+      }
+    }, 1000);
+    return () => clearInterval(poll);
   }, []);
 
   // ── Free agent visibility one-time prompt ──
