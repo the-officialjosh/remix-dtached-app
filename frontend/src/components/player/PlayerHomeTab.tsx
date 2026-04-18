@@ -12,6 +12,7 @@ import { api } from '../../lib/api';
 import type { ApiError } from '../../lib/api/client';
 import { useToast } from '../../hooks/useToast';
 import TierPreviewSection from './card3d/TierPreviewSection';
+import ShareButton from './card3d/ShareButton';
 import type { CardTier } from './card3d/tierConfig';
 
 const PlayerCard3D = lazy(() =>
@@ -255,6 +256,7 @@ export default function PlayerHomeTab({
             <PlayerCard3D player={player} tier={activeTier} />
           </Suspense>
         </div>
+        <ShareButton player={player} tier={activeTier} />
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════════

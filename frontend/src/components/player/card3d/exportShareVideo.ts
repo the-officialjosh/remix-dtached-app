@@ -1,7 +1,7 @@
 /**
  * Share-video export — v2.
  *
- * Primary path is MediaRecorder with the Tone.js soundtrack pre-rendered to an
+ * Primary path is MediaRecorder with the bundled MP3 soundtrack decoded into an
  * AudioBuffer and piped through a live AudioContext → MediaStreamAudioDestination
  * combined with `canvas.captureStream()`. This produces MP4/H.264+AAC on modern
  * Chrome and iOS Safari with audible audio.
@@ -12,7 +12,7 @@
  */
 
 import { encodeCanvasToMp4, isWebCodecsSupported, UnsupportedError } from './videoEncoder';
-import { renderShareSoundtrackOffline } from './shareSoundtrack';
+import { getShareAudioBuffer } from './shareSoundtrack';
 
 // ─── v2 entry point ──────────────────────────────────────────────────────────
 
@@ -51,16 +51,16 @@ export async function recordShareAnimationV2(
 ): Promise<ShareExportResult> {
   const { canvas, width, height, durationMs, onProgress, drive } = opts;
 
-  // ── Tier 1: MediaRecorder with wired Tone audio ─────────────────────
-  // Pre-render the soundtrack offline, then play it through a live
+  // ── Tier 1: MediaRecorder with bundled MP3 audio ────────────────────
+  // Decode the soundtrack offline, then play it through a live
   // AudioContext → MediaStreamAudioDestination combined with the canvas
   // captureStream. This is the path that actually produces audible audio
   // on modern Chrome + iOS Safari.
   let audioBuffer: AudioBuffer | undefined;
   try {
-    audioBuffer = await renderShareSoundtrackOffline(durationMs / 1000);
+    audioBuffer = await getShareAudioBuffer(durationMs / 1000);
   } catch (err) {
-    console.warn('[share-export] offline audio render failed:', err);
+    console.warn('[share-export] soundtrack decode failed:', err);
   }
 
   const mediaResult = await recordCanvasWithMediaRecorder({
