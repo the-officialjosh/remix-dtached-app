@@ -70,10 +70,32 @@ public class DocuSignController {
     }
 
     /**
+     * Trusts the DocuSign embedded-signing return event: marks the
+     * authenticated player's waiver SIGNED unconditionally. Called by the
+     * frontend the moment the browser returns from DocuSign with
+     * {@code ?event=signing_complete}. Idempotent.
+     */
+    @PostMapping("/confirm-signed")
+    public ResponseEntity<?> confirmSigned(Authentication auth) {
+        try {
+            Player player = docuSignService.getPlayerByEmail(auth.getName());
+            docuSignService.markWaiverSigned(player);
+            Map<String, Object> body = new java.util.HashMap<>();
+            body.put("waiverStatus", player.getWaiverStatus());
+            if (player.getWaiverSignedAt() != null) {
+                body.put("waiverSignedAt", player.getWaiverSignedAt().toString());
+            }
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
      * Actively pulls envelope status from DocuSign for the authenticated player
      * and updates the player's waiver record if their own recipient has completed.
-     * Called by the frontend right after DocuSign redirects back, so the UI
-     * doesn't have to wait for Connect webhook delivery.
+     * Kept as a secondary safety net alongside {@code /confirm-signed}.
      */
     @PostMapping("/sync")
     public ResponseEntity<?> syncWaiverStatus(Authentication auth) {

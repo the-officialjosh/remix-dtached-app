@@ -195,6 +195,23 @@ public class DocuSignService {
     }
 
     /**
+     * Unconditionally flips the player's waiver record to SIGNED. Intended for
+     * the frontend return-from-DocuSign flow: the embedded-signing redirect
+     * with {@code event=signing_complete} is DocuSign-guaranteed, so we trust
+     * it and don't round-trip through the REST API. Idempotent.
+     */
+    @Transactional
+    public void markWaiverSigned(Player player) {
+        if (player == null) return;
+        if ("SIGNED".equals(player.getWaiverStatus())) return;
+        player.setWaiverStatus("SIGNED");
+        player.setWaiverSignedAt(LocalDateTime.now());
+        playerRepository.save(player);
+        log.info("Waiver confirmed SIGNED for player {} (envelope {})",
+                player.getId(), player.getWaiverEnvelopeId());
+    }
+
+    /**
      * Actively pulls envelope + recipient status from DocuSign and flips the
      * player's waiver state based on the *player's own recipient* completing.
      *

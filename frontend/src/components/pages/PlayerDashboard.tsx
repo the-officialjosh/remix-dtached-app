@@ -113,9 +113,9 @@ export default function PlayerDashboard() {
   }, []);
 
   // ── DocuSign waiver return detection ──
-  // Poll the sync endpoint (mirrors payment flow) because DocuSign Connect
-  // webhooks can arrive after the redirect, or may never fire envelope-level
-  // "completed" when the template has CCs / additional signers.
+  // DocuSign's embedded-signing redirect with ?event=signing_complete is a
+  // guaranteed post-signature signal — trust it and write SIGNED immediately
+  // via /confirm-signed. Avoids relying on webhook delivery or REST polling.
   const [waiverSuccess, setWaiverSuccess] = useState(false);
   const [waiverSignedLocally, setWaiverSignedLocally] = useState(false);
   useEffect(() => {
@@ -129,25 +129,14 @@ export default function PlayerDashboard() {
     setActiveTab('settings');
     setTimeout(() => setWaiverSuccess(false), 8000);
 
-    let attempts = 0;
-    const poll = setInterval(async () => {
-      attempts++;
+    (async () => {
       try {
-        const data = await api.docusign.sync();
-        if (data?.waiverStatus === 'SIGNED') {
-          clearInterval(poll);
-          setRefreshKey(k => k + 1);
-          return;
-        }
+        await api.docusign.confirmSigned();
       } catch (err) {
-        console.warn('Failed to poll waiver sync:', (err as Error).message);
+        console.warn('Failed to confirm waiver signing:', (err as Error).message);
       }
-      if (attempts >= 10) {
-        clearInterval(poll);
-        setRefreshKey(k => k + 1);
-      }
-    }, 1000);
-    return () => clearInterval(poll);
+      setRefreshKey(k => k + 1);
+    })();
   }, []);
 
   const refreshDashboard = () => setRefreshKey(k => k + 1);
