@@ -1,4 +1,4 @@
-package com.dtached.model;
+package com.dtached.auth.domain.entity;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

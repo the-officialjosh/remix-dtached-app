@@ -1,4 +1,4 @@
-package com.dtached.service;
+package com.dtached.auth.application.service;
 
 import org.junit.jupiter.api.Test;
 

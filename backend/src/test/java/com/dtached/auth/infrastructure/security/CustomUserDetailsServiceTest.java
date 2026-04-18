@@ -1,4 +1,4 @@
-package com.dtached.security;
+package com.dtached.auth.infrastructure.security;
 
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.UserRole;

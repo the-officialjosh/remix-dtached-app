@@ -1,4 +1,4 @@
-package com.dtached.util;
+package com.dtached.auth.infrastructure.password;
 
 import com.dtached.auth.infrastructure.password.PasswordValidator;
 import org.junit.jupiter.api.Test;

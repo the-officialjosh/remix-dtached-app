@@ -1,4 +1,4 @@
-package com.dtached.repository;
+package com.dtached.auth.infrastructure.repository;
 
 import com.dtached.auth.domain.entity.RefreshToken;
 import com.dtached.auth.domain.entity.User;

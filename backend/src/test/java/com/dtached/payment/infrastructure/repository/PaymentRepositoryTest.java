@@ -1,4 +1,4 @@
-package com.dtached.repository;
+package com.dtached.payment.infrastructure.repository;
 
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.payment.domain.entity.Payment;

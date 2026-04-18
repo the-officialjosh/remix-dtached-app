@@ -1,4 +1,4 @@
-package com.dtached.model;
+package com.dtached.payment.domain.entity;
 
 import com.dtached.payment.domain.entity.Payment;
 import org.junit.jupiter.api.DisplayName;

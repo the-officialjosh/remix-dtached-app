@@ -1,4 +1,4 @@
-package com.dtached.mapper;
+package com.dtached.auth.infrastructure.mapper;
 
 
 import com.dtached.audit.api.response.AuditLogDTO;

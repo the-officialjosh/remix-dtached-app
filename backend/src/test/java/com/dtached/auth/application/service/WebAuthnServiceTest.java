@@ -1,4 +1,4 @@
-package com.dtached.service;
+package com.dtached.auth.application.service;
 
 import com.dtached.auth.application.facade.validator.WebAuthnChallengeStore;
 import com.dtached.auth.domain.entity.User;

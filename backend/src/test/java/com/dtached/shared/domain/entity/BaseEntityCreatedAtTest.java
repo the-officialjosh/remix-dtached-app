@@ -1,4 +1,4 @@
-package com.dtached.repository;
+package com.dtached.shared.domain.entity;
 
 import com.dtached.team.domain.entity.Team;
 import org.junit.jupiter.api.Test;

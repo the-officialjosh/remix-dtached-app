@@ -1,4 +1,4 @@
-package com.dtached.controller;
+package com.dtached.auth.api.controller;
 
 import com.dtached.auth.application.facade.AuthResult;
 import com.dtached.auth.application.facade.AuthResultHttpMapper;

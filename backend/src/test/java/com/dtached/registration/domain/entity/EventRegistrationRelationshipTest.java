@@ -1,4 +1,4 @@
-package com.dtached.model;
+package com.dtached.registration.domain.entity;
 
 import com.dtached.registration.domain.entity.EventRegistration;
 import com.dtached.registration.domain.entity.EventRegistrationPlayer;

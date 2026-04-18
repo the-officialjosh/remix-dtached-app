@@ -1,4 +1,4 @@
-package com.dtached.controller;
+package com.dtached.payment.api.controller;
 
 import com.dtached.payment.api.controller.PaymentController;
 import com.dtached.payment.domain.entity.PricingTier;

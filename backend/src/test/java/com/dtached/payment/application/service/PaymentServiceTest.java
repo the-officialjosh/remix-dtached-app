@@ -1,4 +1,4 @@
-package com.dtached.service;
+package com.dtached.payment.application.service;
 
 
 import com.dtached.audit.application.service.AuditService;
