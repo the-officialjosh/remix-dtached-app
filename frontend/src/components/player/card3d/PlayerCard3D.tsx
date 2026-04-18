@@ -67,6 +67,8 @@ interface PointerState {
 
   // Drag session.
   dragging: boolean;
+  pendingDrag: boolean;
+  pointerType: string;
   dragStartClientX: number;
   dragStartClientY: number;
   dragBaseRotX: number;
@@ -92,6 +94,8 @@ function makePointerState(): PointerState {
     velRotX: 0,
     velRotY: 0,
     dragging: false,
+    pendingDrag: false,
+    pointerType: 'mouse',
     dragStartClientX: 0,
     dragStartClientY: 0,
     dragBaseRotX: 0,
@@ -107,6 +111,9 @@ const RETURN_K = 0.44;
 const RETURN_D = 2 * Math.sqrt(RETURN_K);
 const DRAG_SENS = 0.01;
 const MAX_X_TILT = Math.PI / 3;
+// Touch gesture classifier threshold — commit to drag only after this much
+// movement, so a tap / vertical scroll on the card doesn't snap-rotate.
+const DRAG_COMMIT_PX = 8;
 
 interface CardPhaseDriverProps {
   meshRef: React.RefObject<CardMeshHandle | null>;
@@ -250,6 +257,37 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
     const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
       if (!canInteract) return;
       const s = pointerState.current;
+
+      // Pending gesture: classify as horizontal scrub vs vertical scroll.
+      // Under `touch-action: pan-y` the browser steals the gesture on vertical
+      // intent — we must not enter the 'drag' phase (and thus coast→return)
+      // for gestures that turn out to be scrolls.
+      if (s.pendingDrag) {
+        const dx = e.clientX - s.dragStartClientX;
+        const dy = e.clientY - s.dragStartClientY;
+        const adx = Math.abs(dx);
+        const ady = Math.abs(dy);
+        if (adx >= DRAG_COMMIT_PX && adx > ady) {
+          s.pendingDrag = false;
+          s.dragging = true;
+          s.phase = 'drag';
+          s.phaseStart = performance.now();
+          try {
+            (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+          } catch {
+            /* ignore */
+          }
+          // fall through to the drag-move branch below with current deltas.
+        } else if (ady >= DRAG_COMMIT_PX) {
+          // Vertical intent — release gesture; browser's pan-y scrolls.
+          s.pendingDrag = false;
+          return;
+        } else {
+          // Still inside the dead-zone; wait for more movement.
+          return;
+        }
+      }
+
       if (s.dragging) {
         const dx = e.clientX - s.dragStartClientX;
         const dy = e.clientY - s.dragStartClientY;
@@ -264,6 +302,10 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
         s.lastActivityAt = performance.now();
         return;
       }
+
+      // Parallax only for mouse — a touch that's already released shouldn't
+      // leave parallax targets hanging.
+      if (s.pointerType !== 'mouse') return;
       const r = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
       const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
       const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
@@ -275,9 +317,7 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
     const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
       if (!canInteract) return;
       const s = pointerState.current;
-      s.dragging = true;
-      s.phase = 'drag';
-      s.phaseStart = performance.now();
+      s.pointerType = e.pointerType;
       s.dragStartClientX = e.clientX;
       s.dragStartClientY = e.clientY;
       s.dragBaseRotX = s.renderRotX;
@@ -286,16 +326,31 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
       s.velRotY = 0;
       const r = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
       s.dragXSign = e.clientY < r.top + r.height / 2 ? -1 : 1;
-      try {
-        (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
-      } catch {
-        /* ignore — some environments block pointer capture. */
-      }
       s.lastActivityAt = performance.now();
+
+      if (e.pointerType === 'mouse') {
+        // Mouse: commit immediately — no pan-y conflict on desktop.
+        s.dragging = true;
+        s.phase = 'drag';
+        s.phaseStart = performance.now();
+        try {
+          (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+        } catch {
+          /* ignore — some environments block pointer capture. */
+        }
+      } else {
+        // Touch / pen: defer. Wait for move deltas to classify the gesture.
+        s.pendingDrag = true;
+      }
     }, [canInteract]);
 
     const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
       const s = pointerState.current;
+      if (s.pendingDrag) {
+        // Tap or aborted classification — don't touch the phase machine.
+        s.pendingDrag = false;
+        return;
+      }
       if (!s.dragging) return;
       s.dragging = false;
       s.phase = 'coast';
