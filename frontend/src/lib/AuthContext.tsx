@@ -4,6 +4,23 @@ import { storage } from './storage';
 
 const GOOGLE_SIGNIN_TIMEOUT_MS = Number(import.meta.env.VITE_GOOGLE_SIGNIN_TIMEOUT_MS) || 60000;
 
+// Apple SDK must only be initialised once per page load. Subsequent calls are no-ops.
+let appleInitialized = false;
+
+interface AppleIDSignInResponse {
+  authorization: { code: string; id_token: string; state?: string };
+  user?: { name?: { firstName?: string; lastName?: string }; email?: string };
+}
+interface AppleIDAuth {
+  init(config: { clientId: string; scope: string; redirectURI: string; usePopup: boolean; state?: string }): void;
+  signIn(): Promise<AppleIDSignInResponse>;
+}
+declare global {
+  interface Window {
+    AppleID?: { auth: AppleIDAuth };
+  }
+}
+
 interface User {
   userId: number;
   email: string;
@@ -171,6 +188,63 @@ async function acquireGoogleIdToken(): Promise<string> {
   });
 
   return response.credential;
+}
+
+/**
+ * Trigger the Apple Sign-In popup and return the authorization code plus any
+ * first/last name the user released on the very first sign-in.
+ *
+ * Apple only returns the `user.name` payload on the VERY FIRST sign-in. On
+ * every subsequent sign-in `response.user` is absent, so callers must handle
+ * both shapes.
+ *
+ * If the user cancels the popup the Apple SDK rejects with an error shaped
+ * `{ error: 'popup_closed_by_user' }` — we re-throw `APPLE_CANCELLED` as a
+ * sentinel so callers can stay silent.
+ */
+async function acquireAppleAuthCode(): Promise<{ code: string; firstName?: string; lastName?: string }> {
+  const clientId = import.meta.env.VITE_APPLE_CLIENT_ID || '';
+  const redirectURI = import.meta.env.VITE_APPLE_REDIRECT_URI || '';
+  if (!clientId || !redirectURI) {
+    throw new Error('Apple Sign-In is not configured');
+  }
+  const appleID = window.AppleID;
+  if (!appleID?.auth) {
+    throw new Error('Apple Sign-In SDK not loaded');
+  }
+
+  if (!appleInitialized) {
+    appleID.auth.init({
+      clientId,
+      scope: 'name email',
+      redirectURI,
+      usePopup: true,
+    });
+    appleInitialized = true;
+  }
+
+  try {
+    const response = await appleID.auth.signIn();
+    const code = response?.authorization?.code;
+    if (!code) {
+      throw new Error('No authorization code received from Apple');
+    }
+    const firstName = response.user?.name?.firstName;
+    const lastName = response.user?.name?.lastName;
+    return { code, firstName, lastName };
+  } catch (e: unknown) {
+    // Apple rejects cancellation as `{ error: 'popup_closed_by_user' }` (no Error prototype).
+    const maybe = e as { error?: string; message?: string };
+    const errorCode = maybe?.error;
+    if (
+      errorCode === 'popup_closed_by_user' ||
+      errorCode === 'user_cancelled_authorize' ||
+      errorCode === 'user_trigger_new_signin_flow'
+    ) {
+      throw new Error('APPLE_CANCELLED');
+    }
+    throw new Error(maybe?.message || maybe?.error || 'Apple sign-in failed');
+  }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
