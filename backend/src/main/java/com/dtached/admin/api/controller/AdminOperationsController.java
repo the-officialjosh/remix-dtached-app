@@ -7,7 +7,7 @@ import com.dtached.admin.api.request.SupportReplyRequest;
 import com.dtached.admin.api.request.UpdateSettingsRequest;
 import com.dtached.admin.application.service.AdminOperationsService;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.event.application.service.MatchingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,14 +26,14 @@ public class AdminOperationsController {
 
     private final AdminOperationsService adminOperationsService;
     private final MatchingService matchingService;
-    private final EmailService emailService;
+    private final EmailPort emailPort;
     private final AuditService auditService;
 
     // ─── Support Reply ───
 
     @PostMapping("/support/reply")
     public ResponseEntity<?> sendSupportReply(@Valid @RequestBody SupportReplyRequest request) {
-        emailService.sendAdminReply(
+        emailPort.sendAdminReply(
                 request.getTo(), request.getRecipientName(),
                 request.getOriginalSubject(), request.getOriginalMessage(),
                 request.getReplyBody());

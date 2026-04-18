@@ -1,6 +1,6 @@
 package com.dtached.service;
 
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 
 import com.dtached.auth.api.response.AuthResponse;
 import com.dtached.auth.api.request.RegisterRequest;
@@ -49,7 +49,7 @@ class AuthServiceTest {
     @Mock private com.dtached.auth.infrastructure.repository.RefreshTokenRepository refreshTokenRepository;
     @Mock private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     @Mock private DtachedJwtEncoder jwtEncoder;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @Mock private LoginTrackingService loginTrackingService;
     @Mock private ApplicationEventPublisher eventPublisher;
 
@@ -408,7 +408,7 @@ class AuthServiceTest {
      * the user is re-saved with the new token + expiry, and the email service
      * is invoked. resendConfirmation sends the email directly rather than
      * publishing a domain event (unlike requestPasswordReset / confirmEmail),
-     * so we assert on emailService + userRepository interactions, not on
+     * so we assert on emailPort + userRepository interactions, not on
      * ApplicationEventPublisher.
      */
     @Test
@@ -436,7 +436,7 @@ class AuthServiceTest {
         // with the same token value (capture proves they match).
         ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
         verify(userRepository).save(testUser);
-        verify(emailService).sendConfirmationEmail(eq("player@test.com"), eq("Test"), tokenCaptor.capture());
+        verify(emailPort).sendConfirmationEmail(eq("player@test.com"), eq("Test"), tokenCaptor.capture());
         assertEquals(testUser.getConfirmationToken(), tokenCaptor.getValue());
 
         // resendConfirmation does not publish a domain event for this path.

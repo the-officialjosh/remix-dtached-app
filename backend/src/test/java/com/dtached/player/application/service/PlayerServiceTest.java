@@ -18,7 +18,7 @@ import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -41,7 +41,7 @@ class PlayerServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private ReleaseRecordRepository releaseRecordRepository;
     @Mock private RosterMovementRepository rosterMovementRepository;
-    @Mock private NotificationService notificationService;
+    @Mock private NotificationPort notificationPort;
     @Mock private PlayerMapper playerMapper;
     @Mock private UserService userService;
     @Mock private TeamRepository teamRepository;

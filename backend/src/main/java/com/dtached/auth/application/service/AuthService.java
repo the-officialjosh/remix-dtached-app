@@ -18,7 +18,7 @@ import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
 import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,7 +53,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final DtachedJwtEncoder jwtEncoder;
-    private final EmailService emailService;
+    private final EmailPort emailPort;
     private final LoginTrackingService loginTrackingService;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -89,7 +89,7 @@ public class AuthService {
         user = userRepository.save(user);
 
         if (mailEnabled) {
-            emailService.sendConfirmationEmail(email, user.getFirstName(), confirmToken);
+            emailPort.sendConfirmationEmail(email, user.getFirstName(), confirmToken);
             log.info("Confirmation email sent to {}", email);
         } else {
             log.info("AUTO-CONFIRMED registration for {} (mail disabled)", email);
@@ -226,7 +226,7 @@ public class AuthService {
         user.setConfirmationExpiresAt(LocalDateTime.now().plusHours(24));
         userRepository.save(user);
 
-        emailService.sendConfirmationEmail(email, user.getFirstName(), confirmToken);
+        emailPort.sendConfirmationEmail(email, user.getFirstName(), confirmToken);
         log.info("Resent confirmation email to userId={}", user.getId());
 
         return buildResponse(user, null);

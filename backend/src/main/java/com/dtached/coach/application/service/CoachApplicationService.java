@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import com.dtached.auth.application.service.UserService;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import com.dtached.team.domain.event.TeamProvisioned;
 
 @Service
@@ -37,7 +37,7 @@ public class CoachApplicationService {
     private final UserService userService;
     private final AuditService auditService;
     private final TeamProvisioningFacade teamProvisioningFacade;
-    private final NotificationService notificationService;
+    private final NotificationPort notificationPort;
     private final CoachApplicationMapper coachApplicationMapper;
 
     /**
@@ -142,7 +142,7 @@ public class CoachApplicationService {
             }
 
             // Notify the coach
-            notificationService.send(user.getId(), "COACH_APPROVED",
+            notificationPort.send(user.getId(), "COACH_APPROVED",
                     "Your coach application has been approved!",
                     "You now have coach access on Dtached. You can create or join a team.",
                     null);

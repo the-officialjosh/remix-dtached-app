@@ -14,7 +14,7 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.DivisionAssignmentStatus;
 import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import com.dtached.audit.infrastructure.repository.ReleaseRecordRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
@@ -39,7 +39,7 @@ public class PlayerService {
     private final PlayerRepository playerRepository;
     private final ReleaseRecordRepository releaseRecordRepository;
     private final RosterMovementRepository rosterMovementRepository;
-    private final NotificationService notificationService;
+    private final NotificationPort notificationPort;
     private final PlayerMapper playerMapper;
     private final UserService userService;
     private final TeamRepository teamRepository;
@@ -339,7 +339,7 @@ public class PlayerService {
 
         // Notify the player
         if (playerUserId != null) {
-            notificationService.send(
+            notificationPort.send(
                     playerUserId, "TEAM_LEAVE",
                     "You have been released from " + teamName,
                     staff.getFirstName() + " " + staff.getLastName() + " released you from " + teamName + ". You are now a free agent.",

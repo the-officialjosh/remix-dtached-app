@@ -1,6 +1,6 @@
 package com.dtached.admin.infrastructure.scheduled;
 
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 
 import com.dtached.admin.infrastructure.scheduled.AdminDigestJob;
 import com.dtached.admin.application.service.AdminDashboardService;
@@ -25,7 +25,7 @@ class AdminDigestJobTest {
     @Mock private AdminDashboardService adminDashboardService;
     @Mock private PaymentRepository paymentRepository;
     @Mock private TeamOnboardingRequestRepository onboardingRequestRepository;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @InjectMocks private AdminDigestJob job;
 
     @Test
@@ -35,7 +35,7 @@ class AdminDigestJobTest {
 
         job.sendDailyDigest();
 
-        verify(emailService, never()).sendAdminDigest(anyString(), anyMap());
+        verify(emailPort, never()).sendAdminDigest(anyString(), anyMap());
     }
 
     @Test
@@ -45,7 +45,7 @@ class AdminDigestJobTest {
 
         job.sendDailyDigest();
 
-        verify(emailService, never()).sendAdminDigest(anyString(), anyMap());
+        verify(emailPort, never()).sendAdminDigest(anyString(), anyMap());
     }
 
     @Test
@@ -62,6 +62,6 @@ class AdminDigestJobTest {
 
         job.sendDailyDigest();
 
-        verify(emailService).sendAdminDigest(eq("admin@test.com"), anyMap());
+        verify(emailPort).sendAdminDigest(eq("admin@test.com"), anyMap());
     }
 }

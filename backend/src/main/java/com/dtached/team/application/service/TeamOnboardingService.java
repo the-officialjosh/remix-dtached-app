@@ -23,7 +23,7 @@ import com.dtached.team.infrastructure.repository.TeamOnboardingRequestRepositor
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 
 /**
  * Legacy helpers for team onboarding workflows that are not the core
@@ -52,7 +52,7 @@ public class TeamOnboardingService {
     private final TeamRepository teamRepository;
     private final TeamStaffRepository teamStaffRepository;
     private final TeamOnboardingRequestRepository onboardingRequestRepository;
-    private final EmailService emailService;
+    private final EmailPort emailPort;
     private final AuditService auditService;
 
     /** Re-send the team provisioning email to the head coach (no temp password). */
@@ -67,7 +67,7 @@ public class TeamOnboardingService {
                 .orElseThrow(() -> new IllegalArgumentException("No head coach found for this team"));
 
         String coachEmail = headCoach.getUser().getEmail();
-        emailService.sendTeamAddedToExistingCoach(coachEmail, team.getName(), team.getTeamTag());
+        emailPort.sendTeamAddedToExistingCoach(coachEmail, team.getName(), team.getTeamTag());
 
         log.info("📧 RESENT provisioning email for team {} to {}", team.getName(), coachEmail);
         auditService.logAction("TEAMS", team.getId(), "RESEND_EMAIL", null, null,
@@ -199,7 +199,7 @@ public class TeamOnboardingService {
 
         // Send confirmation email to the coach
         String contactName = (request.getCoachFirstName() + " " + request.getCoachLastName()).trim();
-        emailService.sendTeamInterestConfirmation(request.getCoachEmail(), contactName, request.getTeamName());
+        emailPort.sendTeamInterestConfirmation(request.getCoachEmail(), contactName, request.getTeamName());
 
         return request;
     }

@@ -5,7 +5,7 @@ import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.repository.EventPackageRepository;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.UserRepository;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.registration.domain.entity.EventRegistration;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
@@ -49,7 +49,7 @@ class DefaultRegistrationFulfillmentGatewayTest {
     @Mock
     private UserRepository userRepo;
     @Mock
-    private NotificationService notificationService;
+    private NotificationPort notificationPort;
 
     @InjectMocks
     private DefaultRegistrationFulfillmentGateway gateway;
@@ -162,11 +162,11 @@ class DefaultRegistrationFulfillmentGatewayTest {
 
         gateway.apply(new RegistrationFulfillment.PackageUpgraded(40L, 31L));
 
-        verify(notificationService).send(eq(1L), eq("SYSTEM"),
+        verify(notificationPort).send(eq(1L), eq("SYSTEM"),
                 contains("Package upgrade failed"),
                 contains("Registration 40"),
                 eq(null));
-        verify(notificationService).send(eq(2L), eq("SYSTEM"),
+        verify(notificationPort).send(eq(2L), eq("SYSTEM"),
                 contains("Package upgrade failed"),
                 contains("Registration 40"),
                 eq(null));

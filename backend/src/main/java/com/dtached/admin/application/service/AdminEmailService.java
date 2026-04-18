@@ -1,39 +1,29 @@
 package com.dtached.admin.application.service;
 
 
-import com.dtached.notification.domain.entity.EmailLog;
-import com.dtached.notification.domain.entity.Notification;
-import com.dtached.payment.domain.entity.Payment;
-import com.dtached.player.domain.entity.Player;
-import com.dtached.team.domain.entity.Team;
-import com.dtached.auth.domain.entity.User;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.EmailService;
-import com.dtached.notification.application.service.RecipientResolverService;
-import com.dtached.notification.domain.entity.EmailLog;
-import com.dtached.notification.infrastructure.repository.EmailLogRepository;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.notification.port.EmailLogEntry;
+import com.dtached.notification.port.EmailLogPort;
+import com.dtached.notification.port.EmailPort;
+import com.dtached.notification.port.RecipientResolverPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
-import com.dtached.auth.domain.entity.User;
-import com.dtached.team.domain.entity.Team;
-import com.dtached.player.domain.entity.Player;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AdminEmailService {
 
-    private final EmailService emailService;
-    private final EmailLogRepository emailLogRepository;
+    private final EmailPort emailPort;
+    private final EmailLogPort emailLogPort;
     private final AuditService auditService;
-    private final RecipientResolverService recipientResolverService;
+    private final RecipientResolverPort recipientResolverPort;
 
     // ─── Preview ───
 
@@ -67,18 +57,16 @@ public class AdminEmailService {
 
             boolean success = sendByType(type, email, name, recipient);
 
-            emailLogRepository.save(EmailLog.builder()
-                    .batchId(batchId)
-                    .emailType(type)
-                    .recipientEmail(email)
-                    .recipientName(name)
-                    .recipientUserId(userId)
-                    .subject(subjectForType(type))
-                    .status(success ? "SENT" : "FAILED")
-                    .errorMessage(success ? null : "Send failed")
-                    .sentBy(adminUserId)
-                    .createdAt(LocalDateTime.now())
-                    .build());
+            emailLogPort.logEmail(
+                    batchId,
+                    type,
+                    email,
+                    name,
+                    userId,
+                    subjectForType(type),
+                    success ? "SENT" : "FAILED",
+                    success ? null : "Send failed",
+                    adminUserId);
 
             if (success) {
                 successCount++;
@@ -106,7 +94,7 @@ public class AdminEmailService {
                                                 List<Long> specificUserIds, Long adminUserId) {
         String batchId = UUID.randomUUID().toString();
 
-        List<User> users = recipientResolverService.resolveCustomRecipientUsers(recipientGroup, specificUserIds);
+        List<User> users = recipientResolverPort.resolveCustomRecipientUsers(recipientGroup, specificUserIds);
 
         int successCount = 0;
         int failureCount = 0;
@@ -116,18 +104,16 @@ public class AdminEmailService {
             String recipientName = buildUserName(user);
             boolean success = trySendCustomAdminEmail(user.getEmail(), recipientName, subject, body);
 
-            emailLogRepository.save(EmailLog.builder()
-                    .batchId(batchId)
-                    .emailType("custom-" + recipientGroup)
-                    .recipientEmail(user.getEmail())
-                    .recipientName(recipientName)
-                    .recipientUserId(user.getId())
-                    .subject(subject)
-                    .status(success ? "SENT" : "FAILED")
-                    .errorMessage(success ? null : "Send failed")
-                    .sentBy(adminUserId)
-                    .createdAt(LocalDateTime.now())
-                    .build());
+            emailLogPort.logEmail(
+                    batchId,
+                    "custom-" + recipientGroup,
+                    user.getEmail(),
+                    recipientName,
+                    user.getId(),
+                    subject,
+                    success ? "SENT" : "FAILED",
+                    success ? null : "Send failed",
+                    adminUserId);
 
             if (success) {
                 successCount++;
@@ -152,25 +138,23 @@ public class AdminEmailService {
     // ─── Individual email ───
 
     public Map<String, Object> sendIndividualEmail(Long userId, String subject, String body, Long adminUserId) {
-        User user = recipientResolverService.resolveUserById(userId);
+        User user = recipientResolverPort.resolveUserById(userId);
 
         String batchId = UUID.randomUUID().toString();
         String recipientName = buildUserName(user);
 
         boolean success = trySendCustomAdminEmail(user.getEmail(), recipientName, subject, body);
 
-        emailLogRepository.save(EmailLog.builder()
-                .batchId(batchId)
-                .emailType("individual")
-                .recipientEmail(user.getEmail())
-                .recipientName(recipientName)
-                .recipientUserId(user.getId())
-                .subject(subject)
-                .status(success ? "SENT" : "FAILED")
-                .errorMessage(success ? null : "Send failed")
-                .sentBy(adminUserId)
-                .createdAt(LocalDateTime.now())
-                .build());
+        emailLogPort.logEmail(
+                batchId,
+                "individual",
+                user.getEmail(),
+                recipientName,
+                user.getId(),
+                subject,
+                success ? "SENT" : "FAILED",
+                success ? null : "Send failed",
+                adminUserId);
 
         auditService.logAction("EMAIL", userId, "INDIVIDUAL_SEND", adminUserId, null,
                 "Individual email [" + subject + "] sent to " + user.getEmail());
@@ -185,9 +169,8 @@ public class AdminEmailService {
 
     // ─── History ───
 
-    public Page<EmailLog> getEmailHistory(int page, int size) {
-        return emailLogRepository.findAllByOrderByCreatedAtDesc(
-                PageRequest.of(page, size));
+    public Page<EmailLogEntry> getEmailHistory(int page, int size) {
+        return emailLogPort.findAllOrderByCreatedAtDesc(page, size);
     }
 
     // ─── Admin identity resolution ───
@@ -197,13 +180,13 @@ public class AdminEmailService {
      * Used by the controller to pass the admin ID into bulk/custom/individual email operations.
      */
     public Long resolveAdminId(String email) {
-        return recipientResolverService.resolveUserByEmail(email).getId();
+        return recipientResolverPort.resolveUserByEmail(email).getId();
     }
 
     // ─── Private: resolve recipients by type ───
 
     private List<Map<String, Object>> resolveRecipients(String type) {
-        return recipientResolverService.resolve(type);
+        return recipientResolverPort.resolve(type);
     }
 
     // ─── Private: send helpers ───
@@ -211,18 +194,18 @@ public class AdminEmailService {
     private boolean sendByType(String type, String email, String name, Map<String, Object> recipient) {
         try {
             switch (type) {
-                case "incomplete-profiles" -> emailService.sendIncompleteProfileReminder(email, name);
+                case "incomplete-profiles" -> emailPort.sendIncompleteProfileReminder(email, name);
                 case "coaches-no-players" -> {
                     String teamName = (String) recipient.getOrDefault("teamName", "your team");
-                    emailService.sendCoachesNoPlayersReminder(email, name, teamName);
+                    emailPort.sendCoachesNoPlayersReminder(email, name, teamName);
                 }
-                case "free-agents" -> emailService.sendFreeAgentReminder(email, name);
+                case "free-agents" -> emailPort.sendFreeAgentReminder(email, name);
                 case "event-deadline" -> {
                     String eventName = (String) recipient.getOrDefault("eventName", "the event");
                     String deadlineStr = (String) recipient.getOrDefault("deadline", "soon");
-                    emailService.sendEventDeadlineReminder(email, name, eventName, deadlineStr);
+                    emailPort.sendEventDeadlineReminder(email, name, eventName, deadlineStr);
                 }
-                case "payment-reminder" -> emailService.sendPaymentReminder(email, name);
+                case "payment-reminder" -> emailPort.sendPaymentReminder(email, name);
                 default -> { return false; }
             }
             return true;
@@ -234,7 +217,7 @@ public class AdminEmailService {
 
     private boolean trySendCustomAdminEmail(String to, String recipientName, String subject, String body) {
         try {
-            emailService.sendCustomAdminEmail(to, recipientName, subject, body);
+            emailPort.sendCustomAdminEmail(to, recipientName, subject, body);
             return true;
         } catch (Exception e) {
             log.error("Failed to send custom email to {}: {}", to, e.getMessage());
@@ -254,6 +237,9 @@ public class AdminEmailService {
     }
 
     private String buildUserName(User user) {
-        return RecipientResolverService.buildUserName(user);
+        String first = user.getFirstName() != null ? user.getFirstName() : "";
+        String last  = user.getLastName()  != null ? user.getLastName()  : "";
+        String full  = (first + " " + last).trim();
+        return full.isEmpty() ? "there" : full;
     }
 }

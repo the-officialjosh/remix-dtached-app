@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 import com.dtached.auth.application.service.UserService;
 import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 
@@ -38,7 +38,7 @@ public class TeamRequestService {
     private final PlayerRepository playerRepository;
     private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
     private final UserService userService;
-    private final NotificationService notificationService;
+    private final NotificationPort notificationPort;
     private final RosterMovementRepository rosterMovementRepository;
 
     /**
@@ -239,7 +239,7 @@ public class TeamRequestService {
 
         // Notify the player they've been approved
         if (player.getUser() != null) {
-            notificationService.send(
+            notificationPort.send(
                     player.getUser().getId(), "TEAM_JOIN",
                     "Welcome to " + request.getTeam().getName() + "!",
                     "Your join request has been approved. You are now on the roster of " + request.getTeam().getName() + ".",
@@ -287,7 +287,7 @@ public class TeamRequestService {
 
         // Notify the player their request was declined
         if (request.getPlayer() != null && request.getPlayer().getUser() != null) {
-            notificationService.send(
+            notificationPort.send(
                     request.getPlayer().getUser().getId(), "TEAM_REQUEST",
                     "Join request declined",
                     "Your request to join " + request.getTeam().getName() + " has been declined.",

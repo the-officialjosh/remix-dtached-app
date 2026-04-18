@@ -1,6 +1,6 @@
 package com.dtached.service;
 
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 
 import com.dtached.auth.domain.entity.LoginSession;
 import com.dtached.auth.domain.entity.User;
@@ -24,7 +24,7 @@ import com.dtached.auth.application.service.LoginTrackingService;
 class LoginTrackingServiceTest {
 
     @Mock private LoginSessionRepository loginSessionRepository;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @InjectMocks private LoginTrackingService service;
 
     // ─── trackLogin ───

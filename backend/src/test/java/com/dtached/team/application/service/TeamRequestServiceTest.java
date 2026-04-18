@@ -36,7 +36,7 @@ import com.dtached.team.domain.entity.TeamRequest;
 import com.dtached.team.domain.entity.TeamStaff;
 import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
@@ -49,7 +49,7 @@ class TeamRequestServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
     @Mock private UserService userService;
-    @Mock private NotificationService notificationService;
+    @Mock private NotificationPort notificationPort;
     @Mock private RosterMovementRepository rosterMovementRepository;
     @InjectMocks private TeamRequestService service;
 

@@ -25,7 +25,7 @@ import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -68,7 +68,7 @@ class DefaultAuthenticationFacadeTest {
     private DtachedJwtEncoder jwtEncoder;
     private AuditService auditService;
     private OAuthTokenVerifier oauthTokenVerifier;
-    private NotificationService notificationService;
+    private NotificationPort notificationPort;
 
     private DefaultAuthenticationFacade facade;
     private User user;
@@ -81,11 +81,11 @@ class DefaultAuthenticationFacadeTest {
         jwtEncoder = mock(DtachedJwtEncoder.class);
         auditService = mock(AuditService.class);
         oauthTokenVerifier = mock(OAuthTokenVerifier.class);
-        notificationService = mock(NotificationService.class);
+        notificationPort = mock(NotificationPort.class);
 
         facade = new DefaultAuthenticationFacade(
                 userRepository, refreshTokenRepository, authenticationManager, jwtEncoder,
-                auditService, oauthTokenVerifier, notificationService);
+                auditService, oauthTokenVerifier, notificationPort);
 
         user = User.builder()
                 .id(1L)
@@ -444,7 +444,7 @@ class DefaultAuthenticationFacadeTest {
         verify(auditService).logAction(
                 eq("USER"), eq(1L), eq("REFRESH_TOKEN_REPLAY_DETECTED"),
                 eq(1L), any(), contains("family revoked"));
-        verify(notificationService).send(
+        verify(notificationPort).send(
                 eq(1L), eq("SECURITY_ALERT"), anyString(), anyString(), isNull());
         // No new tokens should be issued on replay.
         verify(jwtEncoder, never()).issueAccessToken(any());
@@ -479,7 +479,7 @@ class DefaultAuthenticationFacadeTest {
         verify(auditService).logAction(
                 eq("USER"), eq(1L), eq("REFRESH_TOKEN_REPLAY_DETECTED"),
                 eq(1L), any(), anyString());
-        verify(notificationService).send(
+        verify(notificationPort).send(
                 eq(1L), eq("SECURITY_ALERT"), anyString(), anyString(), isNull());
     }
 
@@ -505,7 +505,7 @@ class DefaultAuthenticationFacadeTest {
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals("auth.refresh.invalid", failed.userMessageKey());
         verify(refreshTokenRepository, never()).revokeFamily(any());
-        verify(notificationService, never()).send(any(), anyString(), anyString(), anyString(), any());
+        verify(notificationPort, never()).send(any(), anyString(), anyString(), anyString(), any());
     }
 
     @Test
