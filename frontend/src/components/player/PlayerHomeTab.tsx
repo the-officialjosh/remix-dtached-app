@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useRef } from 'react';
+import React, { lazy, Suspense } from 'react';
 import { motion } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, RegistrationView, PaymentTier } from '../../types';
 import {
@@ -10,7 +10,6 @@ import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import ShareButton from './card3d/ShareButton';
 import TierPreviewSection from './card3d/TierPreviewSection';
-import type { PlayerCard3DHandle } from './card3d/PlayerCard3D';
 
 const PlayerCard3D = lazy(() =>
   import('./card3d/PlayerCard3D').then((m) => ({ default: m.PlayerCard3D })),
@@ -128,7 +127,6 @@ export default function PlayerHomeTab({
   player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate,
 }: PlayerHomeTabProps) {
   const { t } = useLanguage();
-  const cardRef = useRef<PlayerCard3DHandle | null>(null);
 
   // ── Derived state ────────────────────────────────────────────────────────
   const teamName = player.teamName;
@@ -226,10 +224,10 @@ export default function PlayerHomeTab({
               />
             }
           >
-            <PlayerCard3D ref={cardRef} player={player} tier={1} />
+            <PlayerCard3D player={player} tier={1} />
           </Suspense>
         </div>
-        <ShareButton cardRef={cardRef} />
+        <ShareButton player={player} tier={1} />
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
