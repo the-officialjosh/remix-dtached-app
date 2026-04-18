@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import TierPreviewSection from '../components/player/card3d/TierPreviewSection';
 import type { Player } from '../types/player';
 
@@ -74,5 +74,38 @@ describe('TierPreviewSection unlock gating', () => {
       { emailConfirmed: true },
     );
     expect(screen.queryByText('player.card.unlock_tier4')).not.toBeInTheDocument();
+  });
+
+  it('opens confirmation modal when tapping an unlocked non-active tier', () => {
+    const onSelect = vi.fn().mockResolvedValue(undefined);
+    mockUseAuth.mockReturnValue({ user: { emailConfirmed: true } });
+    render(
+      <TierPreviewSection
+        player={{ ...basePlayer, teamName: 'Bandits' }}
+        activeTier={1}
+        onSelectTier={onSelect}
+      />,
+    );
+    // Find the tier-3 (Premium) preview button by its accessible label
+    const tier3 = screen.getByRole('button', { name: /Premium/ });
+    fireEvent.click(tier3);
+    expect(screen.getByText('player.card.switch_title')).toBeInTheDocument();
+  });
+
+  it('calls onAlreadyActive when tapping the currently active tier', () => {
+    const onAlreadyActive = vi.fn();
+    mockUseAuth.mockReturnValue({ user: { emailConfirmed: true } });
+    render(
+      <TierPreviewSection
+        player={{ ...basePlayer, teamName: 'Bandits' }}
+        activeTier={3}
+        onSelectTier={vi.fn()}
+        onAlreadyActive={onAlreadyActive}
+      />,
+    );
+    const tier3 = screen.getByRole('button', { name: /Premium/ });
+    fireEvent.click(tier3);
+    expect(onAlreadyActive).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('player.card.switch_title')).not.toBeInTheDocument();
   });
 });

@@ -1,0 +1,118 @@
+package com.dtached.player.application.service;
+
+import com.dtached.auth.application.service.UserService;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.audit.infrastructure.repository.ReleaseRecordRepository;
+import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
+import com.dtached.notification.port.NotificationPort;
+import com.dtached.player.api.response.PlayerDTO;
+import com.dtached.player.domain.entity.Player;
+import com.dtached.player.infrastructure.mapper.PlayerMapper;
+import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
+import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.team.application.service.TeamService;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.team.infrastructure.repository.TeamRepository;
+import com.dtached.team.infrastructure.repository.TeamRequestRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class PlayerServiceUpdateActiveCardTierTest {
+
+    @Mock PlayerRepository playerRepository;
+    @Mock UserService userService;
+    @Mock PlayerMapper playerMapper;
+    @Mock ReleaseRecordRepository releaseRecordRepository;
+    @Mock RosterMovementRepository rosterMovementRepository;
+    @Mock NotificationPort notificationPort;
+    @Mock TeamRepository teamRepository;
+    @Mock TeamRequestRepository teamRequestRepository;
+    @Mock TeamService teamService;
+    @Mock PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
+
+    @InjectMocks PlayerService service;
+
+    User user;
+    Player player;
+
+    @BeforeEach
+    void setUp() {
+        user = User.builder().email("p@example.com").emailConfirmed(false).build();
+        user.setId(1L);
+        player = Player.builder()
+                .firstName("A").lastName("B")
+                .activeCardTier(1).maxUnlockedCardTier(1).build();
+        player.setId(10L);
+
+        when(userService.findByEmail("p@example.com")).thenReturn(user);
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        lenient().when(playerMapper.toDTO(any())).thenReturn(new PlayerDTO());
+    }
+
+    @Test
+    void tier1_alwaysAllowed() {
+        service.updateActiveCardTier("p@example.com", 1);
+        assertThat(player.getActiveCardTier()).isEqualTo(1);
+    }
+
+    @Test
+    void tier2_rejectedWhenEmailNotConfirmed() {
+        assertThatThrownBy(() -> service.updateActiveCardTier("p@example.com", 2))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("email");
+    }
+
+    @Test
+    void tier2_acceptedWhenEmailConfirmed() {
+        user.setEmailConfirmed(true);
+        service.updateActiveCardTier("p@example.com", 2);
+        assertThat(player.getActiveCardTier()).isEqualTo(2);
+    }
+
+    @Test
+    void tier3_rejectedWhenNoTeam() {
+        user.setEmailConfirmed(true);
+        assertThatThrownBy(() -> service.updateActiveCardTier("p@example.com", 3))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("team");
+    }
+
+    @Test
+    void tier3_acceptedWhenOnTeam() {
+        user.setEmailConfirmed(true);
+        Team team = Team.builder().name("Bandits").build();
+        team.setId(5L);
+        player.setTeam(team);
+        service.updateActiveCardTier("p@example.com", 3);
+        assertThat(player.getActiveCardTier()).isEqualTo(3);
+    }
+
+    @Test
+    void tier4_rejectedWhenNotPurchased() {
+        user.setEmailConfirmed(true);
+        assertThatThrownBy(() -> service.updateActiveCardTier("p@example.com", 4))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("purchase");
+    }
+
+    @Test
+    void tier4_acceptedWhenMaxUnlockedReachesFour() {
+        user.setEmailConfirmed(true);
+        player.setMaxUnlockedCardTier(4);
+        service.updateActiveCardTier("p@example.com", 4);
+        assertThat(player.getActiveCardTier()).isEqualTo(4);
+    }
+}

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, RegistrationView, PaymentTier } from '../../types';
 import {
@@ -8,8 +8,11 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
+import { api } from '../../lib/api';
+import { useToast } from '../../hooks/useToast';
 import ShareButton from './card3d/ShareButton';
 import TierPreviewSection from './card3d/TierPreviewSection';
+import type { CardTier } from './card3d/tierConfig';
 
 const PlayerCard3D = lazy(() =>
   import('./card3d/PlayerCard3D').then((m) => ({ default: m.PlayerCard3D })),
@@ -157,6 +160,26 @@ export default function PlayerHomeTab({
   const sectionDelay = (i: number) => ({ delay: 0.08 * i, duration: 0.5 });
   const sectionInitial = { opacity: 0, y: 20 };
 
+  // ── Active card tier (issue #582) ────────────────────────────────────────
+  const { showToast, ToastOverlay } = useToast();
+  const [activeTier, setActiveTier] = useState<CardTier>(
+    (player.activeCardTier ?? 1) as CardTier,
+  );
+  useEffect(() => {
+    setActiveTier((player.activeCardTier ?? 1) as CardTier);
+  }, [player.activeCardTier]);
+
+  const handleSelectTier = async (tier: CardTier) => {
+    const previous = activeTier;
+    setActiveTier(tier);
+    try {
+      await api.players.updateActiveCardTier({ tier });
+    } catch {
+      setActiveTier(previous);
+      showToast(t('player.card.switch_failed'), 'error');
+    }
+  };
+
   return (
     <div className="space-y-6">
 
@@ -224,10 +247,10 @@ export default function PlayerHomeTab({
               />
             }
           >
-            <PlayerCard3D player={player} tier={1} />
+            <PlayerCard3D player={player} tier={activeTier} />
           </Suspense>
         </div>
-        <ShareButton player={player} tier={1} />
+        <ShareButton player={player} tier={activeTier} />
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -239,8 +262,15 @@ export default function PlayerHomeTab({
         transition={sectionDelay(2)}
         className={cn(glass, 'p-5')}
       >
-        <TierPreviewSection player={player} />
+        <TierPreviewSection
+          player={player}
+          activeTier={activeTier}
+          onSelectTier={handleSelectTier}
+          onAlreadyActive={() => showToast(t('player.card.already_active'), 'info')}
+        />
       </motion.section>
+
+      {ToastOverlay}
     </div>
   );
 }
