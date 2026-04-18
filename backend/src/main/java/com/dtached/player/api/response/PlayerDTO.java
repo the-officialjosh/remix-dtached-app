@@ -8,6 +8,8 @@ import lombok.*;
 public class PlayerDTO {
     private Long id;
     private String name;
+    private String firstName;
+    private String lastName;
     private String teamName;
     private Integer number;
     private String position;
