@@ -2,7 +2,7 @@ export type CardTier = 1 | 2 | 3 | 4;
 
 export type CardFinish = 'standard' | 'holo' | 'prism' | 'gold';
 
-export type CardRarity = 'ROOKIE' | 'VERIFIED' | 'PREMIUM' | 'LEGENDARY';
+export type CardRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 
 export interface TierEntry {
   tier: CardTier;
@@ -11,11 +11,8 @@ export interface TierEntry {
   label: string;
   sublabel: string;
   locked: boolean;
-  /** Chip background color — drawn onto the front canvas */
   chipBg: string;
-  /** Chip text color — drawn onto the front canvas */
   chipText: string;
-  /** Back face top gradient */
   backGradTop: string;
   backGradMid: string;
   backGradBottom: string;
@@ -25,20 +22,20 @@ export const TIERS: Record<CardTier, TierEntry> = {
   1: {
     tier: 1,
     finish: 'standard',
-    rarity: 'ROOKIE',
+    rarity: 'COMMON',
     label: 'Rookie',
     sublabel: 'Unverified',
     locked: false,
     chipBg: '#e8e8ef',
     chipText: '#000000',
     backGradTop: '#0c0320',
-    backGradMid: '#1a1333',
+    backGradMid: '#2a0f5e',
     backGradBottom: '#070218',
   },
   2: {
     tier: 2,
     finish: 'holo',
-    rarity: 'VERIFIED',
+    rarity: 'RARE',
     label: 'Verified',
     sublabel: 'Holographic',
     locked: true,
@@ -51,7 +48,7 @@ export const TIERS: Record<CardTier, TierEntry> = {
   3: {
     tier: 3,
     finish: 'prism',
-    rarity: 'PREMIUM',
+    rarity: 'EPIC',
     label: 'Premium',
     sublabel: 'Prism Finish',
     locked: true,
@@ -86,6 +83,6 @@ export function getFinishSettings(finish: CardFinish) {
       return { foilRest: 0.0, foilMax: 0.8, hueSat: 0.6 };
     case 'standard':
     default:
-      return { foilRest: 0.0, foilMax: 0.18, hueSat: 0.35 };
+      return { foilRest: 0.0, foilMax: 0.0, hueSat: 0.44 };
   }
 }

@@ -14,10 +14,10 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function displayName(player: Player): { first: string; last: string } {
+function displayName(player: Player): string {
   const first = player.firstName || player.name?.split(' ')[0] || '';
   const last = player.lastName || player.name?.split(' ').slice(1).join(' ') || '';
-  return { first, last };
+  return `${first} ${last}`.trim();
 }
 
 export interface CardCanvasInputs {
@@ -34,18 +34,20 @@ export function buildFrontArt({ player, tier, artImage }: CardCanvasInputs): HTM
 
   const FRAME_W = 24;
   const INNER_R = 6;
-  const { first, last } = displayName(player);
+
+  const title = displayName(player) || 'PLAYER';
   const number = player.number ?? player.jerseyNumber ?? null;
   const position = (player.position || '').toUpperCase();
   const teamName = player.teamName || '';
+  const editionText = player.playerTag ? `#${player.playerTag}` : (number !== null ? `#${number}` : '');
 
-  // 1. Outer frame — dark graphite gradient
-  const frame = ctx.createLinearGradient(0, 0, W, H);
-  frame.addColorStop(0, '#1a1b22');
-  frame.addColorStop(0.3, '#13141a');
-  frame.addColorStop(0.7, '#101118');
-  frame.addColorStop(1, '#0e0f16');
-  ctx.fillStyle = frame;
+  // ─── 1. OUTER FRAME ───
+  const frameFill = ctx.createLinearGradient(0, 0, W, H);
+  frameFill.addColorStop(0, '#1a1b22');
+  frameFill.addColorStop(0.3, '#13141a');
+  frameFill.addColorStop(0.7, '#101118');
+  frameFill.addColorStop(1, '#0e0f16');
+  ctx.fillStyle = frameFill;
   ctx.fillRect(0, 0, W, H);
 
   // Frame grain
@@ -54,21 +56,22 @@ export function buildFrontArt({ player, tier, artImage }: CardCanvasInputs): HTM
     ctx.fillRect(Math.random() * W, Math.random() * H, 1, 1);
   }
 
+  // ─── 2. INNER BEVEL ───
   const artX = FRAME_W;
   const artY = FRAME_W;
   const artW = W - FRAME_W * 2;
   const artH = H - FRAME_W * 2;
 
-  // 2. Bevel
   ctx.strokeStyle = 'rgba(200, 205, 220, 0.12)';
   ctx.lineWidth = 1;
   roundRect(ctx, artX - 1, artY - 1, artW + 2, artH + 2, INNER_R + 1);
   ctx.stroke();
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+  ctx.lineWidth = 1;
   roundRect(ctx, artX + 1, artY + 1, artW - 2, artH - 2, INNER_R - 1);
   ctx.stroke();
 
-  // 3. Artwork window
+  // ─── 3. ARTWORK WINDOW ───
   ctx.save();
   roundRect(ctx, artX, artY, artW, artH, INNER_R);
   ctx.clip();
@@ -87,41 +90,26 @@ export function buildFrontArt({ player, tier, artImage }: CardCanvasInputs): HTM
     ctx.drawImage(artImage, sx, sy, sw, sh, artX, artY, artW, artH);
   } else {
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#111118');
-    g.addColorStop(0.55, '#0a0a12');
-    g.addColorStop(1, '#050508');
+    g.addColorStop(0, '#030208');
+    g.addColorStop(0.55, '#0a0a18');
+    g.addColorStop(1, '#010006');
     ctx.fillStyle = g;
     ctx.fillRect(artX, artY, artW, artH);
-
-    // Initials fallback
-    ctx.fillStyle = 'rgba(234, 179, 8, 0.08)';
-    ctx.font = "italic 900 320px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const initials = `${(first[0] || '?').toUpperCase()}${(last[0] || '?').toUpperCase()}`;
-    ctx.fillText(initials, W / 2, H / 2 - 80);
-    ctx.textAlign = 'start';
   }
 
-  // Photo darkening gradient (bottom-up) for text legibility
-  const photoDim = ctx.createLinearGradient(0, artY + artH * 0.45, 0, artY + artH);
-  photoDim.addColorStop(0, 'rgba(0,0,0,0)');
-  photoDim.addColorStop(1, 'rgba(0,0,0,0.78)');
-  ctx.fillStyle = photoDim;
-  ctx.fillRect(artX, artY, artW, artH);
-
-  // Vignette
-  const vig = ctx.createRadialGradient(W / 2, H / 2, artW * 0.3, W / 2, H / 2, artW * 0.78);
-  vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(0,0,0,0.45)');
-  ctx.fillStyle = vig;
+  // Inner shadow vignette
+  const vignetteGrad = ctx.createRadialGradient(W / 2, H / 2, artW * 0.3, W / 2, H / 2, artW * 0.75);
+  vignetteGrad.addColorStop(0, 'rgba(0,0,0,0)');
+  vignetteGrad.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = vignetteGrad;
   ctx.fillRect(artX, artY, artW, artH);
 
   ctx.restore();
 
-  // 4. Top title slab — DTACHED wordmark + rarity chip
-  const titleBarH = 64;
+  // ─── 4. TITLE SLAB (player name) ───
+  const titleBarH = 72;
   const titleBarY = artY + 8;
+
   const titleGrad = ctx.createLinearGradient(0, titleBarY, 0, titleBarY + titleBarH);
   titleGrad.addColorStop(0, 'rgba(8, 8, 14, 0.95)');
   titleGrad.addColorStop(1, 'rgba(6, 6, 12, 0.92)');
@@ -133,22 +121,24 @@ export function buildFrontArt({ player, tier, artImage }: CardCanvasInputs): HTM
   ctx.fillStyle = 'rgba(180, 185, 200, 0.12)';
   ctx.fillRect(artX, titleBarY + titleBarH, artW, 1);
 
-  // DTACHED wordmark
-  ctx.fillStyle = '#eab308';
-  ctx.font = "italic 900 30px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+  ctx.fillStyle = '#f2f4f8';
+  ctx.font = "italic 900 38px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.shadowColor = 'rgba(0,0,0,0.8)';
-  ctx.shadowBlur = 6;
-  ctx.fillText('DTACHED', artX + 24, titleBarY + titleBarH / 2);
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
+  ctx.fillText(title.toUpperCase(), artX + 24, titleBarY + titleBarH / 2);
   ctx.shadowColor = 'transparent';
   ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
 
-  // Rarity chip — slanted parallelogram
-  const chipX = artX + artW - 180;
-  const chipY = titleBarY + 15;
+  // ─── 5. RARITY CHIP (slanted parallelogram) ───
+  const chipX = artX + artW - 185;
+  const chipY = artY + 12;
   const chipH = 34;
   const chipW = 160;
+
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(chipX + 14, chipY);
@@ -166,83 +156,79 @@ export function buildFrontArt({ player, tier, artImage }: CardCanvasInputs): HTM
   ctx.fillStyle = tier.chipText;
   ctx.font = "900 13px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  ctx.fillText(tier.rarity, chipX + chipW / 2 - 4, chipY + chipH / 2);
-
-  // 5. Massive jersey number, low-opacity, right side
-  if (number !== null) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,0.10)';
-    ctx.font = "italic 900 380px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-    ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'right';
-    ctx.fillText(String(number), artX + artW - 36, artY + artH - 220);
-    ctx.restore();
-  }
-
-  // 6. Player name — bottom, bold italic uppercase
-  const nameBaseY = artY + artH - 184;
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(tier.rarity, chipX + 24, chipY + chipH / 2);
 
-  // Position label above name
-  if (position) {
-    ctx.fillStyle = '#eab308';
-    ctx.font = "900 16px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-    ctx.fillText(position + (number !== null ? `   #${number}` : ''), artX + 28, nameBaseY - 68);
+  if (editionText) {
+    ctx.fillStyle = tier.chipText === '#ffffff' ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
+    ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+    ctx.fillText(editionText, chipX + 24 + ctx.measureText(tier.rarity + '  ').width, chipY + chipH / 2);
   }
 
-  // First name
-  ctx.fillStyle = '#ffffff';
-  ctx.font = "italic 900 62px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-  ctx.shadowColor = 'rgba(0,0,0,0.9)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 2;
-  ctx.fillText(first.toUpperCase(), artX + 28, nameBaseY - 8);
+  // ─── 6. LORE / INFO PANEL (position · #N · team) ───
+  const loreH = 135;
+  const loreY = artY + artH - loreH - 12;
 
-  // Last name — accent color
-  ctx.fillStyle = '#eab308';
-  ctx.fillText(last.toUpperCase(), artX + 28, nameBaseY + 50);
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  const loreGrad = ctx.createLinearGradient(0, loreY, 0, loreY + loreH);
+  loreGrad.addColorStop(0, 'rgba(5, 5, 10, 0.88)');
+  loreGrad.addColorStop(1, 'rgba(3, 3, 8, 0.92)');
+  ctx.fillStyle = loreGrad;
+  roundRect(ctx, artX + 16, loreY, artW - 32, loreH, 4);
+  ctx.fill();
 
-  // Team name
-  if (teamName) {
-    ctx.fillStyle = '#a8a8b8';
-    ctx.font = "700 13px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-    ctx.fillText(teamName.toUpperCase(), artX + 28, nameBaseY + 74);
-  }
+  ctx.fillStyle = 'rgba(180, 185, 200, 0.15)';
+  ctx.fillRect(artX + 16, loreY, artW - 32, 1);
 
-  // 7. Stats row
-  const metaH = 56;
+  ctx.strokeStyle = 'rgba(180, 185, 200, 0.08)';
+  ctx.lineWidth = 0.5;
+  roundRect(ctx, artX + 16, loreY, artW - 32, loreH, 4);
+  ctx.stroke();
+
+  const loreParts: string[] = [];
+  if (position) loreParts.push(position);
+  if (number !== null) loreParts.push(`#${number}`);
+  if (teamName) loreParts.push(teamName.toUpperCase());
+  const loreText = loreParts.join('   ·   ');
+
+  ctx.fillStyle = '#bbbec8';
+  ctx.font = "italic 500 20px -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif";
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(loreText, artX + 36, loreY + loreH / 2);
+
+  // ─── 7. METADATA ROW (4-cell stats: TD / YDS / REC / INT) ───
+  const metaH = 36;
   const metaY = artY + artH - metaH;
+
   ctx.fillStyle = 'rgba(5, 5, 10, 0.96)';
   ctx.fillRect(artX, metaY, artW, metaH);
-  ctx.fillStyle = 'rgba(180, 185, 200, 0.15)';
+
+  ctx.fillStyle = 'rgba(180, 185, 200, 0.12)';
   ctx.fillRect(artX, metaY, artW, 1);
 
+  const metaCenterY = metaY + metaH / 2;
   const stats = [
-    { label: 'TD', val: player.totalTouchdowns ?? 0 },
-    { label: 'YDS', val: player.totalYards ?? 0 },
-    { label: 'REC', val: player.totalCatches ?? 0 },
-    { label: 'INT', val: player.totalInterceptions ?? 0 },
+    { label: 'TD', val: String(player.totalTouchdowns ?? 0) },
+    { label: 'YDS', val: String(player.totalYards ?? 0) },
+    { label: 'REC', val: String(player.totalCatches ?? 0) },
+    { label: 'INT', val: String(player.totalInterceptions ?? 0) },
   ];
   const cellW = artW / stats.length;
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
+  ctx.textAlign = 'left';
+
   stats.forEach((s, i) => {
-    const cx = artX + cellW * (i + 0.5);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = "900 22px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-    ctx.fillText(String(s.val), cx, metaY + 22);
-    ctx.fillStyle = '#6e6e7e';
-    ctx.font = "800 10px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-    ctx.fillText(s.label, cx, metaY + 42);
-    // divider
+    const cellX = artX + cellW * i;
+    ctx.fillStyle = '#5e616b';
+    ctx.font = "800 11px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
+    ctx.fillText(s.label, cellX + 20, metaCenterY);
+    ctx.fillStyle = '#f2f4f8';
+    const labelAdvance = ctx.measureText(s.label).width + 12;
+    ctx.fillText(s.val, cellX + 20 + labelAdvance, metaCenterY);
+
     if (i < stats.length - 1) {
-      ctx.fillStyle = 'rgba(180,185,200,0.12)';
-      ctx.fillRect(artX + cellW * (i + 1), metaY + 10, 1, metaH - 20);
+      ctx.fillStyle = 'rgba(180, 185, 200, 0.12)';
+      ctx.fillRect(artX + cellW * (i + 1), metaY + 8, 1, metaH - 16);
     }
   });
 
@@ -262,7 +248,6 @@ export function buildBackArt(tier: TierEntry): HTMLCanvasElement {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // Diagonal streaks
   ctx.strokeStyle = 'rgba(255,255,255,0.04)';
   for (let i = -H; i < W; i += 22) {
     ctx.beginPath();
@@ -271,30 +256,11 @@ export function buildBackArt(tier: TierEntry): HTMLCanvasElement {
     ctx.stroke();
   }
 
-  // Logo mark
-  ctx.fillStyle = '#eab308';
-  ctx.font = "italic 900 84px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = '#ffffff';
+  ctx.font = "800 64px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(0,0,0,0.6)';
-  ctx.shadowBlur = 20;
-  ctx.fillText('DTACHED', W / 2, H / 2 - 40);
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-
-  // Tier label
-  ctx.fillStyle = tier.chipBg;
-  ctx.font = "900 26px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(tier.label.toUpperCase(), W / 2, H / 2 + 40);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.font = "700 14px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(tier.sublabel.toUpperCase(), W / 2, H / 2 + 74);
-
-  // Bottom footer
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  ctx.font = "800 12px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText('OFFICIAL PLAYER CARD', W / 2, H - 60);
+  ctx.fillText('Dtached', W / 2, H / 2);
 
   ctx.textAlign = 'start';
   return c;

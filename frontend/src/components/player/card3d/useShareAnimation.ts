@@ -29,7 +29,8 @@ export function playShareAnimation(
       return;
     }
 
-    const pulse = { v: 0 };
+    const restFoil = shader.uniforms.uFoilRest.value as number;
+    const pulse = { v: restFoil };
     const band = { v: 2.0 };
 
     const restoreRotX = group.rotation.x;
@@ -59,7 +60,7 @@ export function playShareAnimation(
           duration: 0.4,
           ease: 'power2.in',
           onUpdate: () => {
-            shader.uniforms.uShinePulse.value = pulse.v;
+            shader.uniforms.uFoilRest.value = pulse.v;
           },
         },
         '-=1.2',
@@ -79,11 +80,11 @@ export function playShareAnimation(
       .to(
         pulse,
         {
-          v: 0,
+          v: restFoil,
           duration: 0.5,
           ease: 'power2.out',
           onUpdate: () => {
-            shader.uniforms.uShinePulse.value = pulse.v;
+            shader.uniforms.uFoilRest.value = pulse.v;
           },
         },
         '>',

@@ -20,7 +20,6 @@ uniform float uFoilRest;
 uniform float uFoilMax;
 uniform float uHueSat;
 uniform float uBandFreq;
-uniform float uShinePulse;
 
 vec3 hsv2rgb(vec3 c) {
   vec4 K = vec4(1.0, 2.0/3.0, 1.0/3.0, 3.0);
@@ -59,8 +58,8 @@ void main() {
   float grain = noise(vUv * 220.0) * 0.04;
   holo += grain;
 
-  float foilIntensity = (uFoilRest + edgeFactor * uFoilMax + uShinePulse) * foilMask;
-  vec3 col = mix(art, holo, clamp(foilIntensity, 0.0, 1.0));
+  float foilIntensity = (uFoilRest + edgeFactor * uFoilMax) * foilMask;
+  vec3 col = mix(art, holo, foilIntensity);
 
   col += holo * band * 0.08 * foilIntensity * rimZone;
 

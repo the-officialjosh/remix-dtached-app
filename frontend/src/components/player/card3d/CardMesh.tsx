@@ -129,7 +129,6 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
       uFoilMax: { value: finishSettings.foilMax },
       uHueSat: { value: finishSettings.hueSat },
       uBandFreq: { value: 2.0 },
-      uShinePulse: { value: 0 },
     }),
     [finishSettings],
   );
