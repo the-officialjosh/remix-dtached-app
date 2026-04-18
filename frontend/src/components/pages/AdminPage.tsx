@@ -84,7 +84,7 @@ interface CoachApp {
 // ── Sidebar nav groups ──
 interface NavGroup {
   label: string;
-  items: { key: SubTab; label: string; icon: React.ElementType; badge?: number }[];
+  items: { key: SubTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[];
 }
 
 function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null): NavGroup[] {

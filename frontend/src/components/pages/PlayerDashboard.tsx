@@ -135,7 +135,7 @@ export default function PlayerDashboard() {
     if (!player || !user) return;
     // Only prompt free agents (no team)
     if (player.teamName) return;
-    const key = `dtached_fa_prompted_${user.id}`;
+    const key = `dtached_fa_prompted_${user.userId}`;
     if (localStorage.getItem(key)) return;
     setShowFaPrompt(true);
   }, [player, user]);
@@ -145,7 +145,7 @@ export default function PlayerDashboard() {
     try {
       await api.players.updateFreeAgentVisibility({ visible });
     } catch { /* ignore */ }
-    localStorage.setItem(`dtached_fa_prompted_${user.id}`, 'true');
+    localStorage.setItem(`dtached_fa_prompted_${user.userId}`, 'true');
     setShowFaPrompt(false);
     setRefreshKey(k => k + 1);
   }, [token, user]);

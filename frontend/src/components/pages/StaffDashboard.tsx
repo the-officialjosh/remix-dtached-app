@@ -71,7 +71,7 @@ export default function StaffDashboard() {
   ];
 
   const filteredPlayers = players.filter(p =>
-    !search || `${p.firstName} ${p.lastName} ${p.email} ${p.team || ''}`.toLowerCase().includes(search.toLowerCase())
+    !search || `${p.firstName} ${p.lastName} ${p.email} ${p.teamName || ''}`.toLowerCase().includes(search.toLowerCase())
   );
   const filteredTeams = teams.filter(tm =>
     !search || `${tm.name} ${tm.abbreviation || ''} ${tm.division || ''}`.toLowerCase().includes(search.toLowerCase())
@@ -243,7 +243,7 @@ export default function StaffDashboard() {
                       <button onClick={() => setTab('players')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">{t('common.view_all')} <ArrowRight className="w-3 h-3" /></button>
                     </div>
                     <div className="space-y-0.5">
-                      {players.filter((p: { isVerified?: boolean }) => !p.isVerified).slice(0, 5).map((p: { id: number; firstName?: string; lastName?: string; team?: string; position?: string; isVerified?: boolean }) => (
+                      {players.filter((p) => !p.isVerified).slice(0, 5).map((p) => (
                         <div key={p.id} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-zinc-500 border border-zinc-700/50">
@@ -251,7 +251,7 @@ export default function StaffDashboard() {
                             </div>
                             <div className="min-w-0">
                               <p className="text-xs text-white font-bold truncate">{p.firstName} {p.lastName}</p>
-                              <p className="text-[10px] text-zinc-600 truncate">{p.team || 'No team'}{p.position ? ` · ${p.position}` : ''}</p>
+                              <p className="text-[10px] text-zinc-600 truncate">{p.teamName || 'No team'}{p.position ? ` · ${p.position}` : ''}</p>
                             </div>
                           </div>
                           <button

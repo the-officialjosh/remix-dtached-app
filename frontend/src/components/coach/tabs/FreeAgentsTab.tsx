@@ -166,7 +166,7 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <h4 className="font-bold text-white text-sm truncate">{a.firstName} {a.lastName}</h4>
-                  <ShieldCheck className="w-3.5 h-3.5 text-green-400 shrink-0" title={t('coach.fa.verified_title')} />
+                  <ShieldCheck className="w-3.5 h-3.5 text-green-400 shrink-0" aria-label={t('coach.fa.verified_title')} />
                 </div>
                 <div className="flex items-center gap-3 mt-0.5 text-xs text-zinc-400">
                   <span className="text-yellow-500 font-bold uppercase">{a.position}</span>

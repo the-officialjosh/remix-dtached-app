@@ -270,4 +270,17 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.security.err_min_length': { fr: 'Le nouveau mot de passe doit contenir au moins 8 caractères.', en: 'New password must be at least 8 characters.' },
   'player.security.err_no_match': { fr: 'Le nouveau mot de passe et la confirmation ne correspondent pas.', en: 'New password and confirmation do not match.' },
   'player.security.err_update': { fr: 'Échec de la mise à jour du mot de passe', en: 'Failed to update password' },
+
+  // ─── Player Card 3D ───
+  'player.card.share': { fr: 'Partager', en: 'Share' },
+  'player.card.sharing': { fr: 'Animation...', en: 'Playing...' },
+  'player.card.exporting': { fr: 'Export...', en: 'Exporting...' },
+  'player.card.shared': { fr: 'Partagé', en: 'Shared' },
+  'player.card.preview_tiers_title': { fr: 'Autres Niveaux de Carte', en: 'Other Card Tiers' },
+  'player.card.preview_subtitle': { fr: 'Aperçu', en: 'Preview' },
+  'player.card.tier_locked': { fr: 'Verrouillé', en: 'Locked' },
+  'player.card.tier_labels.rookie': { fr: 'Recrue', en: 'Rookie' },
+  'player.card.tier_labels.verified': { fr: 'Vérifié', en: 'Verified' },
+  'player.card.tier_labels.premium': { fr: 'Premium', en: 'Premium' },
+  'player.card.tier_labels.legendary': { fr: 'Légendaire', en: 'Legendary' },
 };

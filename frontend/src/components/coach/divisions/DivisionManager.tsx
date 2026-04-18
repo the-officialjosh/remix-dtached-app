@@ -51,7 +51,7 @@ function InviteCodeCard({
   label, icon: Icon, code, maxUses, useCount, delay = 0, copiedCode, onCopy,
 }: {
   label: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   code: string;
   maxUses?: number;
   useCount?: number;

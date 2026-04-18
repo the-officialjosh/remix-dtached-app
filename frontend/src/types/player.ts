@@ -23,7 +23,8 @@ export interface Player {
   totalPassCompletions?: number;
   totalSacks?: number;
   linkedUserId?: string;
-  isVerified?: number;
+  isVerified?: number | boolean;
+  email?: string;
   registrationStatus?: string;
   pendingTeamName?: string;
   pendingCategory?: string;

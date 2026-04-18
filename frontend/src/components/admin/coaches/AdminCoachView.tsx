@@ -9,7 +9,7 @@ import { api } from '../../../lib/api';
 import { formatStaffRole } from '../../../lib/utils';
 import { useLanguage } from '../../../lib/LanguageContext';
 
-type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
+type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings' | 'divisions';
 
 const TAB_KEYS: { key: Tab; icon: LucideIcon; labelKey: string }[] = [
   { key: 'overview', icon: LayoutDashboard, labelKey: 'admin.coach_view.overview' },
@@ -633,7 +633,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             staffLoading={staffLoading}
             teamTag={teamTag}
             copied={copied}
-            currentUserId={user?.id}
+            currentUserId={user?.userId}
             onRefresh={loadStaff}
             onCopyTag={() => { navigator.clipboard.writeText(teamTag); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
             onChangeRole={changeStaffRole}

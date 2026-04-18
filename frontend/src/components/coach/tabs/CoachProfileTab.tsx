@@ -32,7 +32,7 @@ const Section = ({ children, delay = 0, className = '' }: { children: React.Reac
 );
 
 /* ── Section header — athletic / condensed ── */
-const SectionHeader = ({ icon: Icon, title, desc }: { icon: React.ElementType; title: string; desc: string }) => (
+const SectionHeader = ({ icon: Icon, title, desc }: { icon: React.ComponentType<{ className?: string }>; title: string; desc: string }) => (
   <div className="flex items-center gap-3 pb-4 border-b border-zinc-800/40">
     <div className="w-9 h-9 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center shrink-0">
       <Icon className="w-4 h-4 text-yellow-500" />
