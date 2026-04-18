@@ -123,6 +123,14 @@ public class Player extends SoftDeletableEntity {
     @Column(name = "waiver_signed_at")
     private LocalDateTime waiverSignedAt;
 
+    @Column(name = "active_card_tier", nullable = false)
+    @Builder.Default
+    private Integer activeCardTier = 1;
+
+    @Column(name = "max_unlocked_card_tier", nullable = false)
+    @Builder.Default
+    private Integer maxUnlockedCardTier = 1;
+
     @Transient
     public String getFullName() {
         return firstName + " " + lastName;

@@ -31,4 +31,6 @@ public class PlayerDTO {
     private String divisionName;
     private String waiverStatus;
     private Boolean freeAgentVisible;
+    private Integer activeCardTier;
+    private Integer maxUnlockedCardTier;
 }
