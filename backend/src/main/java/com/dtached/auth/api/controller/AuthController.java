@@ -164,7 +164,7 @@ public class AuthController {
         }
         return responseMapper.toResponse(authenticationFacade.authenticate(
                 new OAuthCredential(OAuthProvider.GOOGLE, request.getIdToken(),
-                        AuthContext.fromHttp(httpRequest))));
+                        null, null, AuthContext.fromHttp(httpRequest))));
     }
 
     // ── OAuth Account Linking ────────────────────────────────────

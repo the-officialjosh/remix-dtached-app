@@ -10,9 +10,12 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.domain.enums.AuthProvider;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -22,6 +25,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,7 +54,7 @@ class OAuthValidatorTest {
 
     @Test
     void validate_returnsMalformed_whenIdTokenBlank() {
-        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "", AuthContext.empty()));
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "", null, null, AuthContext.empty()));
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.MALFORMED_REQUEST, rejected.reason());
@@ -62,7 +66,7 @@ class OAuthValidatorTest {
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "tok"))
                 .thenThrow(new IllegalStateException("Google OAuth is not configured"));
 
-        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, rejected.reason());
@@ -73,7 +77,7 @@ class OAuthValidatorTest {
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "tok"))
                 .thenThrow(new BadCredentialsException("Invalid Google token"));
 
-        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, rejected.reason());
@@ -84,7 +88,7 @@ class OAuthValidatorTest {
         var payload = objectMapper.readTree("{\"given_name\":\"X\"}");
         when(tokenVerifier.verify(any(), any())).thenReturn(payload);
 
-        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, rejected.reason());
@@ -96,7 +100,7 @@ class OAuthValidatorTest {
                 "{\"email\":\"a@g.com\",\"sub\":\"sub1\",\"email_verified\":false}");
         when(tokenVerifier.verify(any(), any())).thenReturn(payload);
 
-        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER, rejected.reason());
@@ -111,7 +115,7 @@ class OAuthValidatorTest {
         when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "sub1"))
                 .thenReturn(Optional.of(existing));
 
-        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var verified = assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
         assertEquals(AuthMethod.OAUTH_GOOGLE, verified.method());
@@ -133,7 +137,7 @@ class OAuthValidatorTest {
         when(userRepository.findByEmail("a@g.com")).thenReturn(Optional.of(local));
 
         var outcome = validator.validate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, rejected.reason());
@@ -157,7 +161,7 @@ class OAuthValidatorTest {
             return u;
         });
 
-        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        var outcome = validator.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var verified = assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
         assertEquals(99L, verified.user().getId());
@@ -184,7 +188,7 @@ class OAuthValidatorTest {
                 .thenReturn(Optional.of(existing));
 
         OAuthValidator v = new OAuthValidator(userRepository, List.of(googleVerifier, appleVerifier));
-        v.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        v.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         verify(googleVerifier).verify(OAuthProvider.GOOGLE, "tok");
         verify(appleVerifier, never()).verify(any(), any());
@@ -207,7 +211,7 @@ class OAuthValidatorTest {
                 .thenReturn(Optional.of(existing));
 
         OAuthValidator v = new OAuthValidator(userRepository, List.of(googleVerifier, appleVerifier));
-        v.validate(new OAuthCredential(OAuthProvider.APPLE, "code", AuthContext.empty()));
+        v.validate(new OAuthCredential(OAuthProvider.APPLE, "code", null, null, AuthContext.empty()));
 
         verify(appleVerifier).verify(OAuthProvider.APPLE, "code");
         verify(googleVerifier, never()).verify(any(), any());
@@ -220,9 +224,172 @@ class OAuthValidatorTest {
 
         OAuthValidator v = new OAuthValidator(userRepository, List.of(googleVerifier));
         // GOOGLE is unsupported → dispatch throws → mapped to AUTH_METHOD_UNAVAILABLE
-        var outcome = v.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+        var outcome = v.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
         assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, rejected.reason());
+    }
+
+    // ── Apple-specific tests ─────────────────────────────────────────────────────
+
+    /**
+     * D1: Apple credential → outcome carries AuthMethod.OAUTH_APPLE.
+     */
+    @Test
+    void apple_returnsVerifiedWithOAuthAppleMethod_forExistingLinkedAccount() {
+        OAuthTokenVerifier appleVerifier = mock(OAuthTokenVerifier.class);
+        when(appleVerifier.supports(OAuthProvider.APPLE)).thenReturn(true);
+
+        ObjectNode payload = JsonNodeFactory.instance.objectNode();
+        payload.put("email", "josh@apple.com");
+        payload.put("sub", "apple-sub-1");
+        payload.put("email_verified", true);
+        payload.putNull("given_name");
+        payload.putNull("family_name");
+        when(appleVerifier.verify(OAuthProvider.APPLE, "auth-code")).thenReturn(payload);
+
+        User existing = User.builder().id(5L).email("josh@apple.com")
+                .authProvider(AuthProvider.APPLE).providerId("apple-sub-1").build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-1"))
+                .thenReturn(Optional.of(existing));
+
+        OAuthValidator v = new OAuthValidator(userRepository, List.of(appleVerifier));
+        var outcome = v.validate(new OAuthCredential(OAuthProvider.APPLE, "auth-code",
+                "Josh", "O", AuthContext.empty()));
+
+        var verified = assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
+        assertEquals(AuthMethod.OAUTH_APPLE, verified.method());
+        assertEquals(existing, verified.user());
+    }
+
+    /**
+     * D2: First Apple sign-in — names from credential flow through to findOrCreate
+     * (verified via the User built by save()).
+     */
+    @Test
+    void apple_nameEnrichment_passesNamesToFindOrCreate_onFirstSignIn() {
+        OAuthTokenVerifier appleVerifier = mock(OAuthTokenVerifier.class);
+        when(appleVerifier.supports(OAuthProvider.APPLE)).thenReturn(true);
+
+        // Verifier returns null names — names come from the credential, not the token.
+        ObjectNode payload = JsonNodeFactory.instance.objectNode();
+        payload.put("email", "josh@apple.com");
+        payload.put("sub", "apple-sub-2");
+        payload.put("email_verified", true);
+        payload.putNull("given_name");
+        payload.putNull("family_name");
+        when(appleVerifier.verify(OAuthProvider.APPLE, "auth-code")).thenReturn(payload);
+
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-2"))
+                .thenReturn(Optional.empty());
+        when(userRepository.findByEmail("josh@apple.com")).thenReturn(Optional.empty());
+
+        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
+        when(userRepository.save(savedUser.capture())).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setId(42L);
+            return u;
+        });
+
+        OAuthValidator v = new OAuthValidator(userRepository, List.of(appleVerifier));
+        v.validate(new OAuthCredential(OAuthProvider.APPLE, "auth-code",
+                "Josh", "O", AuthContext.empty()));
+
+        User created = savedUser.getValue();
+        assertEquals("Josh", created.getFirstName(),
+                "given_name from credential must reach the new user's firstName");
+        assertEquals("O", created.getLastName(),
+                "family_name from credential must reach the new user's lastName");
+    }
+
+    /**
+     * D3: Repeat Apple sign-in with null names — enrichment must NOT overwrite
+     * the verifier's existing null/absent name fields in the JsonNode.
+     */
+    @Test
+    void apple_nameEnrichment_doesNotOverwrite_whenCredentialNamesNull() {
+        OAuthTokenVerifier appleVerifier = mock(OAuthTokenVerifier.class);
+        when(appleVerifier.supports(OAuthProvider.APPLE)).thenReturn(true);
+
+        // Simulate a repeat Apple sign-in: verifier returns null names.
+        ObjectNode payload = JsonNodeFactory.instance.objectNode();
+        payload.put("email", "josh@apple.com");
+        payload.put("sub", "apple-sub-3");
+        payload.put("email_verified", true);
+        payload.putNull("given_name");
+        payload.putNull("family_name");
+        when(appleVerifier.verify(OAuthProvider.APPLE, "auth-code")).thenReturn(payload);
+
+        User existing = User.builder().id(7L).email("josh@apple.com")
+                .authProvider(AuthProvider.APPLE).providerId("apple-sub-3")
+                .firstName("Josh").lastName("O").build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-3"))
+                .thenReturn(Optional.of(existing));
+
+        OAuthValidator v = new OAuthValidator(userRepository, List.of(appleVerifier));
+        // Repeat sign-in: credential carries null names (Apple doesn't resend them).
+        v.validate(new OAuthCredential(OAuthProvider.APPLE, "auth-code",
+                null, null, AuthContext.empty()));
+
+        // The payload JsonNode must not have been mutated with blank values.
+        assertTrue(payload.get("given_name").isNull(),
+                "given_name in the JsonNode must stay null when credential firstName is null");
+        assertTrue(payload.get("family_name").isNull(),
+                "family_name in the JsonNode must stay null when credential lastName is null");
+
+        // The existing user's names must not have been overwritten.
+        assertEquals("Josh", existing.getFirstName(), "existing user firstName must be unchanged");
+        assertEquals("O", existing.getLastName(), "existing user lastName must be unchanged");
+    }
+
+    /**
+     * D4: Email on an existing LOCAL user — Apple sign-in must be rejected with
+     * ACCOUNT_LINK_REQUIRED (same as the Google path).
+     */
+    @Test
+    void apple_rejectsLinkRequired_whenEmailMatchesExistingLocalAccount() {
+        OAuthTokenVerifier appleVerifier = mock(OAuthTokenVerifier.class);
+        when(appleVerifier.supports(OAuthProvider.APPLE)).thenReturn(true);
+
+        ObjectNode payload = JsonNodeFactory.instance.objectNode();
+        payload.put("email", "taken@local.com");
+        payload.put("sub", "apple-sub-4");
+        payload.put("email_verified", true);
+        when(appleVerifier.verify(OAuthProvider.APPLE, "auth-code")).thenReturn(payload);
+
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-4"))
+                .thenReturn(Optional.empty());
+        User local = User.builder().id(99L).email("taken@local.com").authProvider(AuthProvider.LOCAL).build();
+        when(userRepository.findByEmail("taken@local.com")).thenReturn(Optional.of(local));
+
+        OAuthValidator v = new OAuthValidator(userRepository, List.of(appleVerifier));
+        var outcome = v.validate(new OAuthCredential(OAuthProvider.APPLE, "auth-code",
+                "Josh", "O", AuthContext.empty()));
+
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, rejected.reason());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    /**
+     * D5: GOOGLE credential regression — authMethodFor must still emit OAUTH_GOOGLE.
+     */
+    @Test
+    void google_stillEmitsOAuthGoogleMethod() throws Exception {
+        var payload = objectMapper.readTree(
+                "{\"email\":\"g@g.com\",\"sub\":\"gsub\",\"email_verified\":true}");
+        when(tokenVerifier.verify(any(), any())).thenReturn(payload);
+
+        User existing = User.builder().id(3L).email("g@g.com")
+                .authProvider(AuthProvider.GOOGLE).providerId("gsub").build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "gsub"))
+                .thenReturn(Optional.of(existing));
+
+        var outcome = validator.validate(
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
+
+        var verified = assertInstanceOf(CredentialValidator.ValidationOutcome.Verified.class, outcome);
+        assertEquals(AuthMethod.OAUTH_GOOGLE, verified.method(),
+                "Google credential must still produce OAUTH_GOOGLE after authMethodFor refactor");
     }
 }

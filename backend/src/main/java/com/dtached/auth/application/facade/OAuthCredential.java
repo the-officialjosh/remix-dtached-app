@@ -1,12 +1,25 @@
 package com.dtached.auth.application.facade;
 
 /**
- * Third-party OIDC login credential (currently Google only).
+ * Third-party OIDC login credential.
  *
- * <p>{@code idToken} is the JWT issued by the provider — its signature,
- * audience, and email-verified claims are validated by the corresponding
- * {@link CredentialValidator}.
+ * <p>For Apple, {@code idToken} is actually an authorization code — see
+ * {@code AppleOAuthTokenVerifier}. {@code firstName} / {@code lastName} come
+ * from Apple's one-time name payload delivered by the frontend on the very
+ * first sign-in; they are {@code null} for Google and for repeat Apple
+ * sign-ins (Apple only sends names once).
+ *
+ * <p>For Google, {@code idToken} is a standard OIDC JWT whose signature,
+ * audience, and email-verified claims are validated by
+ * {@code GoogleOAuthTokenVerifier}. {@code firstName} and {@code lastName}
+ * are always {@code null} — Google names are extracted from the JWT payload
+ * by the verifier itself.
  */
-public record OAuthCredential(OAuthProvider provider, String idToken, AuthContext context)
-        implements AuthCredential {
+public record OAuthCredential(
+        OAuthProvider provider,
+        String idToken,
+        String firstName,  // Apple one-time name (null for Google / repeat Apple sign-in)
+        String lastName,
+        AuthContext context
+) implements AuthCredential {
 }

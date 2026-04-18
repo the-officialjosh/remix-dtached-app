@@ -10,6 +10,7 @@ import com.dtached.auth.domain.enums.AuthProvider;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.shared.util.TagGenerator;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -71,6 +72,18 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
             return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_PROVIDER_TOKEN);
         }
 
+        // Enrich payload with Apple's one-time name fields when the credential supplies them.
+        // Only overwrites when the credential has non-blank values — null/blank names from
+        // repeat Apple sign-ins must not clobber anything the verifier returned.
+        if (payload instanceof ObjectNode mutable) {
+            if (credential.firstName() != null && !credential.firstName().isBlank()) {
+                mutable.put("given_name", credential.firstName());
+            }
+            if (credential.lastName() != null && !credential.lastName().isBlank()) {
+                mutable.put("family_name", credential.lastName());
+            }
+        }
+
         if (!payload.has("email") || !payload.has("sub")) {
             return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_PROVIDER_TOKEN);
         }
@@ -89,7 +102,7 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
 
         return findOrCreate(email, providerId, firstName, lastName, photoUrl, providerEnum)
                 .map(u -> (CredentialValidator.ValidationOutcome)
-                        new ValidationOutcome.Verified(u, AuthMethod.OAUTH_GOOGLE, false))
+                        new ValidationOutcome.Verified(u, authMethodFor(credential.provider()), false))
                 // #410: carry the targeted email so the facade can enrich the AUTH_FAILED audit row.
                 .orElse(new ValidationOutcome.Rejected(AuthFailureReason.ACCOUNT_LINK_REQUIRED, email));
     }
@@ -113,6 +126,18 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
         return switch (credential.provider()) {
             case GOOGLE -> AuthProvider.GOOGLE;
             case APPLE -> AuthProvider.APPLE;
+        };
+    }
+
+    /**
+     * Maps an {@link OAuthProvider} to its corresponding {@link AuthMethod}.
+     * Exhaustive switch — no default — so the compiler enforces coverage of
+     * every provider at compile time.
+     */
+    private static AuthMethod authMethodFor(OAuthProvider provider) {
+        return switch (provider) {
+            case GOOGLE -> AuthMethod.OAUTH_GOOGLE;
+            case APPLE -> AuthMethod.OAUTH_APPLE;
         };
     }
 

@@ -574,7 +574,7 @@ class DefaultAuthenticationFacadeTest {
                 List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
         when(authenticationManager.authenticate(any())).thenReturn(authed);
 
-        facade.authenticate(new OAuthCredential(OAuthProvider.GOOGLE, "id-token", AuthContext.empty()));
+        facade.authenticate(new OAuthCredential(OAuthProvider.GOOGLE, "id-token", null, null, AuthContext.empty()));
 
         verify(auditService).buildSnapshot("method", "OAUTH_GOOGLE");
         verify(auditService).logAction(
@@ -662,7 +662,7 @@ class DefaultAuthenticationFacadeTest {
                         "Existing password account with this email; explicit link required"));
 
         AuthResult result = facade.authenticate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
@@ -692,7 +692,7 @@ class DefaultAuthenticationFacadeTest {
                         "link required", "existing@example.com"));
 
         AuthResult result = facade.authenticate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
@@ -719,7 +719,7 @@ class DefaultAuthenticationFacadeTest {
                         "Existing password account; explicit link required"));
 
         AuthResult result = facade.authenticate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
@@ -748,7 +748,7 @@ class DefaultAuthenticationFacadeTest {
                 .thenThrow(new BadCredentialsException("invalid google id token"));
 
         AuthResult result = facade.authenticate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
