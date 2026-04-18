@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Player } from '../../../types/player';
 import { CARD_VERT, FRAME_FRAG } from './cardShaders';
-import { buildBackArt, buildFrontArt } from './cardCanvas';
+import { buildBackArt, buildFrontArt, preloadDtachedLogo } from './cardCanvas';
 import { TIERS, type CardTier } from './tierConfig';
 
 // Card dimensions — ported from demo (CARD_W × CARD_H × CARD_D).
@@ -111,6 +111,24 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
 
   const tierEntry = TIERS[tier];
 
+  // Kick off the Dtached-logo preload the first time any card mounts. Once the
+  // PNG resolves we flip `logoReady`, which is in the `backTex` dep list so
+  // the back texture rebuilds with the real logo (replacing the "D" fallback).
+  const [logoReady, setLogoReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    preloadDtachedLogo()
+      .then(() => {
+        if (alive) setLogoReady(true);
+      })
+      .catch(() => {
+        // Leave `logoReady` false — back card keeps the "D" fallback forever.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -159,7 +177,22 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => buildTexture(img);
-      img.onerror = () => buildTexture();
+      img.onerror = (e) => {
+        // Surface which field we pulled from and the URL we tried, so we can
+        // distinguish CORS failures (host didn't send `Access-Control-Allow-Origin`)
+        // from 403/404 (presigned URL expired / wrong path) from an unset
+        // `playerPhotoUrl` in the DTO. See plan for the routing table.
+        console.warn(
+          '[card3d] photo failed to load (rendering card without it):',
+          {
+            src: corsUrl,
+            playerPhotoUrl: player.playerPhotoUrl,
+            photoUrl: player.photoUrl,
+          },
+          e,
+        );
+        buildTexture();
+      };
       img.src = corsUrl;
     } else {
       buildTexture();
@@ -176,7 +209,9 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
     return tex;
-  }, [player, tierEntry]);
+    // `logoReady` is included so the back texture rebuilds once the Dtached
+    // logo PNG has decoded and the module-scope cache is populated.
+  }, [player, tierEntry, logoReady]);
 
   useEffect(() => {
     return () => {

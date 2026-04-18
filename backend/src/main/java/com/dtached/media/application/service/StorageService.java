@@ -6,11 +6,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Object;
@@ -160,6 +162,30 @@ public class StorageService {
         );
 
         return presigned.url().toString();
+    }
+
+    /**
+     * Stream an object's bytes directly from the bucket.
+     *
+     * Used by {@code UploadController.serveFile} to proxy bytes through our
+     * backend instead of redirecting to a presigned bucket URL. The redirect
+     * flow breaks CORS-enforced image loads (`crossOrigin="anonymous"`) in
+     * the browser because Railway Bucket doesn't send
+     * `Access-Control-Allow-Origin` on presigned GET responses. Proxying
+     * through `/api/files/**` keeps the response on our own origin, where
+     * {@link com.dtached.config.CorsConfig} already handles CORS headers.
+     *
+     * The returned {@link ResponseInputStream} MUST be closed by the caller
+     * (try-with-resources or after writing to the servlet response).
+     */
+    public ResponseInputStream<GetObjectResponse> getObjectStream(String key) {
+        if (!enabled) {
+            throw new IllegalStateException("Storage bucket is not configured");
+        }
+        return s3.getObject(GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(key)
+                .build());
     }
 
     /**

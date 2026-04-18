@@ -16,6 +16,30 @@ import type { TierEntry, TierBackStat } from './tierConfig';
 const W = 768;
 const H = 1080;
 
+// ─── Dtached app-logo (back-card header mark) ────────────────────────────────
+// Loaded once at module scope and reused for every back-texture build. Until
+// the PNG has decoded, `buildBackArt` paints the legacy yellow "D" square so
+// the first frame isn't blank. `CardMesh.tsx` awaits `preloadDtachedLogo()`
+// and re-runs the back-texture `useMemo` once the PNG resolves.
+let dtachedLogo: HTMLImageElement | null = null;
+let dtachedLogoPromise: Promise<HTMLImageElement> | null = null;
+
+export function preloadDtachedLogo(): Promise<HTMLImageElement> {
+  if (dtachedLogo) return Promise.resolve(dtachedLogo);
+  if (!dtachedLogoPromise) {
+    dtachedLogoPromise = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        dtachedLogo = img;
+        resolve(img);
+      };
+      img.onerror = reject;
+      img.src = '/logo.png';
+    });
+  }
+  return dtachedLogoPromise;
+}
+
 function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -64,6 +88,56 @@ function wrapText(
   }
   ctx.fillText(line.trim(), x, cy);
   return cy + lineH;
+}
+
+/**
+ * Draw a back-card name left-aligned at (x, y) and make it fit `maxW`.
+ *
+ * Strategy: start at `maxPx`, shrink in 2-px steps down to `minPx` until the
+ * text fits on one line. If still too wide at min size, split on whitespace
+ * and render two lines at min size. Long hyphenated surnames like
+ * "Atuahene-Bouchard" won't break mid-word — that's fine, the min size is
+ * chosen so they still fit.
+ *
+ * Returns the total y-advance consumed so the caller can keep laying out
+ * downstream rows without overlap. Short names always return the legacy
+ * ~62-px advance, so there's no visual regression for common cases.
+ */
+function drawFittedName(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxW: number,
+  fontFamily: string,
+  maxPx = 50,
+  minPx = 30,
+): number {
+  const makeFont = (px: number) => `italic 900 ${px}px ${fontFamily}`;
+  let size = maxPx;
+  ctx.font = makeFont(size);
+  while (size > minPx && ctx.measureText(text).width > maxW) {
+    size -= 2;
+    ctx.font = makeFont(size);
+  }
+  if (ctx.measureText(text).width <= maxW) {
+    ctx.fillText(text, x, y);
+    return size + 12;
+  }
+  // Still too wide at min size — wrap on the longest whitespace prefix that
+  // fits, render both lines at min size.
+  const parts = text.split(' ');
+  let split = parts.length - 1;
+  while (split > 0 && ctx.measureText(parts.slice(0, split).join(' ')).width > maxW) {
+    split -= 1;
+  }
+  const head = Math.max(1, split);
+  const line1 = parts.slice(0, head).join(' ');
+  const line2 = parts.slice(head).join(' ');
+  const lineH = size + 6;
+  ctx.fillText(line1, x, y);
+  ctx.fillText(line2, x, y + lineH);
+  return lineH * 2 + 12;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -128,7 +202,9 @@ function resolveFrontData(player: Player, tier: TierEntry): FrontData {
   const pos = posRaw ? (side ? `${posRaw} · ${side}` : posRaw) : '-';
   const jerseyNum = player.number ?? player.jerseyNumber;
   const jersey = jerseyNum != null ? String(jerseyNum).padStart(2, '0') : '-';
-  const team = player.teamName?.toUpperCase() || '-';
+  // Empty string (not '-') when no team — the front card hides the logo + label
+  // entirely in that case. The back sub-line uses `orDash` separately.
+  const team = player.teamName?.toUpperCase() || '';
   return {
     first: first || '-',
     last: last || '-',
@@ -262,31 +338,36 @@ export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HT
   const L_PAD = IX + 36;
   const logoSize = 44;
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.6)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 4;
-  rrect(ctx, L_PAD, TOP_Y, logoSize, logoSize, 10);
-  ctx.fillStyle = '#eab308';
-  ctx.fill();
-  ctx.restore();
+  // Only render the team logo + name when the player actually has a team.
+  // Otherwise the top-left stays empty (no yellow "D" square, no placeholder
+  // dash). Jersey number still renders top-right unconditionally.
+  if (d.team) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 4;
+    rrect(ctx, L_PAD, TOP_Y, logoSize, logoSize, 10);
+    ctx.fillStyle = '#eab308';
+    ctx.fill();
+    ctx.restore();
 
-  ctx.fillStyle = '#000';
-  ctx.font = 'italic 900 26px Inter, -apple-system, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('D', L_PAD + logoSize / 2, TOP_Y + logoSize / 2 + 1);
+    ctx.fillStyle = '#000';
+    ctx.font = 'italic 900 26px Inter, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('D', L_PAD + logoSize / 2, TOP_Y + logoSize / 2 + 1);
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.9)';
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 2;
-  ctx.fillStyle = '#fff';
-  ctx.font = '900 20px Inter, -apple-system, sans-serif';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  fillTracked(ctx, d.team, L_PAD + logoSize + 16, TOP_Y + logoSize / 2, 5);
-  ctx.restore();
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fff';
+    ctx.font = '900 20px Inter, -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    fillTracked(ctx, d.team, L_PAD + logoSize + 16, TOP_Y + logoSize / 2, 5);
+    ctx.restore();
+  }
 
   // Jersey number — huge italic mono, top-right.
   ctx.save();
@@ -482,18 +563,24 @@ export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement
   let x = PAD, y = PAD;
   const innerW = W - PAD * 2;
 
-  // Header: D mark + edition label.
+  // Header: Dtached app logo + edition label. The PNG is preloaded at module
+  // scope by `preloadDtachedLogo()`; if it hasn't resolved yet (first paint),
+  // fall back to the legacy yellow "D" square so the header isn't blank.
   const markSize = 58;
-  ctx.save();
-  rrect(ctx, x, y, markSize, markSize, 12);
-  ctx.fillStyle = pal.markBg;
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = pal.markText;
-  ctx.font = 'italic 900 34px Inter, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('D', x + markSize / 2, y + markSize / 2 + 1);
+  if (dtachedLogo && dtachedLogo.complete && dtachedLogo.naturalWidth) {
+    ctx.drawImage(dtachedLogo, x, y, markSize, markSize);
+  } else {
+    ctx.save();
+    rrect(ctx, x, y, markSize, markSize, 12);
+    ctx.fillStyle = pal.markBg;
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = pal.markText;
+    ctx.font = 'italic 900 34px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('D', x + markSize / 2, y + markSize / 2 + 1);
+  }
 
   ctx.fillStyle = pal.name;
   ctx.font = '900 18px Inter, sans-serif';
@@ -508,13 +595,16 @@ export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement
   ctx.fillRect(x, y, innerW, 1);
   y += 30;
 
-  // Player name.
+  // Player name — auto-shrink (and wrap on whitespace if needed) so long
+  // names like "Jayke Kofi Atuahene-Bouchard" don't clip the right edge.
+  // Short names still render at the original ~50 px with the legacy 62-px
+  // y-advance, so common cases look unchanged.
   ctx.fillStyle = pal.name;
-  ctx.font = 'italic 900 50px Inter, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(`${d.first} ${d.last}`, x, y);
-  y += 62;
+  const nameText = `${d.first} ${d.last}`;
+  const nameConsumed = drawFittedName(ctx, nameText, x, y, innerW, 'Inter, sans-serif');
+  y += Math.max(62, nameConsumed);
 
   // Sub line: POS · #N · TEAM.
   ctx.fillStyle = pal.sub;
