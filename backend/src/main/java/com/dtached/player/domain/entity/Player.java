@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.time.LocalDateTime;
 import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.Division;
 import com.dtached.team.domain.entity.Team;
 
 @Entity
@@ -93,8 +94,9 @@ public class Player extends SoftDeletableEntity {
     @Column(columnDefinition = "TEXT")
     private String bio;
 
-    @Column(name = "preferred_category")
-    private String preferredCategory;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferred_division", length = 10)
+    private Division preferredDivision;
 
     @Column(name = "school_club")
     private String schoolClub;
@@ -155,7 +157,7 @@ public class Player extends SoftDeletableEntity {
                 && notBlank(dob)
                 && notBlank(gender)
                 && notBlank(bio)
-                && notBlank(preferredCategory);
+                && preferredDivision != null;
     }
 
     private static boolean notBlank(String s) {
