@@ -17,10 +17,12 @@ public abstract class PlayerMapper {
 
     @Mapping(target = "name", expression = "java(player.getFullName())")
     @Mapping(target = "teamName", expression = "java(player.getTeam() != null ? player.getTeam().getName() : null)")
+    @Mapping(target = "teamLogoUrl", expression = "java(player.getTeam() != null ? player.getTeam().getLogoUrl() : null)")
     @Mapping(source = "photoUrl", target = "photo")
     @Mapping(target = "linkedUserId", expression = "java(player.getUser() != null ? player.getUser().getId().toString() : null)")
     @Mapping(target = "isVerified", expression = "java(Boolean.TRUE.equals(player.getIsVerified()) ? 1 : 0)")
     @Mapping(target = "jerseyConfirmed", expression = "java(Boolean.TRUE.equals(player.getJerseyConfirmed()) ? 1 : 0)")
+    @Mapping(target = "totalGames", constant = "0")
     @Mapping(target = "cardSerial", ignore = true)
     @Mapping(target = "instagram", ignore = true)
     @Mapping(target = "pendingTeamName", ignore = true)
