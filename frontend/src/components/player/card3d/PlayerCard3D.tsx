@@ -187,7 +187,7 @@ function CardPhaseDriver({ meshRef, stateRef }: CardPhaseDriverProps) {
     group.rotation.x = s.renderRotX + s.parallaxX;
     group.rotation.y = s.renderRotY + s.parallaxY;
 
-    // Keep the frame + glare shader ticking while we're animating.
+    // Keep the frame shader ticking while we're animating.
     if (s.phase !== 'idle' || s.pointerInside || now - s.lastActivityAt < 1500) {
       invalidate();
     }

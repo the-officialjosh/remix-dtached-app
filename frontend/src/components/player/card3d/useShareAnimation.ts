@@ -10,11 +10,14 @@ export interface ShareTimelineOptions {
  *   1. Intro hold (250 ms)
  *   2. Stage-down to presentation frame
  *   3. Controlled 360° Y-spin
- *   4. Shine pulse via glare shader uIntensity
- *   5. Hero pose settle
- *   6. Hold
+ *   4. Hero pose settle
+ *   5. Hold
  *
- * Returns a promise that resolves after step 6.
+ * The shine pulse (previously driven by the glare shader's `uIntensity`) has
+ * been removed along with the glare mesh. Share video v2 will redesign the
+ * shine effect from scratch.
+ *
+ * Returns a promise that resolves after the final hold.
  */
 export function playShareAnimation(
   mesh: CardMeshHandle | null,
@@ -22,15 +25,11 @@ export function playShareAnimation(
 ): Promise<void> {
   return new Promise((resolve) => {
     const group = mesh?.group;
-    const glareShader = mesh?.glareShader;
-    if (!group || !glareShader) {
+    if (!group) {
       options.onComplete?.();
       resolve();
       return;
     }
-
-    const restIntensity = glareShader.uniforms.uIntensity.value as number;
-    const pulse = { v: restIntensity };
 
     const restoreRotX = group.rotation.x;
     const restoreRotY = group.rotation.y;
@@ -48,30 +47,6 @@ export function playShareAnimation(
       .to(group.scale, { x: 0.78, y: 0.78, z: 0.78, duration: 0.5 }, 0)
       .to({}, { duration: 0.25 }, '>')
       .to(group.rotation, { y: Math.PI * 2, duration: 1.6, ease: 'power2.inOut' }, '>')
-      .to(
-        pulse,
-        {
-          v: 3.4,
-          duration: 0.45,
-          ease: 'power2.in',
-          onUpdate: () => {
-            glareShader.uniforms.uIntensity.value = pulse.v;
-          },
-        },
-        '-=1.2',
-      )
-      .to(
-        pulse,
-        {
-          v: restIntensity,
-          duration: 0.6,
-          ease: 'power2.out',
-          onUpdate: () => {
-            glareShader.uniforms.uIntensity.value = pulse.v;
-          },
-        },
-        '>',
-      )
       .to(
         group.rotation,
         { x: -0.08, y: restoreRotY + 0.12, duration: 0.5, ease: 'back.out(1.4)' },
