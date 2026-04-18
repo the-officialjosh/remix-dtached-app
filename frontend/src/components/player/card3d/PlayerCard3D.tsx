@@ -356,7 +356,11 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
       <div
         ref={stageRef}
         className="relative w-full overflow-hidden rounded-[20px]"
-        style={{ aspectRatio: '2 / 2.82', touchAction: 'none' }}
+        // `pan-y` on the interactive card lets the user scroll the page
+        // vertically by swiping up/down on the card — horizontal drags are
+        // still captured for rotation. Non-interactive previews set `auto`
+        // so the parent snap-carousel and page scroll both work.
+        style={{ aspectRatio: '2 / 2.82', touchAction: canInteract ? 'pan-y' : 'auto' }}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
         onPointerMove={handlePointerMove}
