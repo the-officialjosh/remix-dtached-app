@@ -85,6 +85,7 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
     private AuthProvider mapProvider(OAuthCredential credential) {
         return switch (credential.provider()) {
             case GOOGLE -> AuthProvider.GOOGLE;
+            case APPLE -> AuthProvider.APPLE;
         };
     }
 
