@@ -30,6 +30,21 @@ const basePlayer: Player = {
   totalTouchdowns: 0,
 };
 
+// Player with all 12 fields required by isProfileComplete().
+const completePlayer: Player = {
+  ...basePlayer,
+  firstName: 'Tester',
+  lastName: 'McTest',
+  height: '6\'0"',
+  weight: '180',
+  city: 'Montreal',
+  provinceState: 'QC',
+  dob: '1995-01-01',
+  gender: 'M',
+  bio: 'A test player.',
+  preferredCategory: 'Mens',
+};
+
 function renderSection(player: Player, user: { emailConfirmed: boolean }) {
   mockUseAuth.mockReturnValue({ user });
   return render(<TierPreviewSection player={player} />);
@@ -40,13 +55,13 @@ describe('TierPreviewSection unlock gating', () => {
     mockUseAuth.mockReset();
   });
 
-  it('shows tier-2 email-confirm CTA when email not confirmed', () => {
-    renderSection(basePlayer, { emailConfirmed: false });
+  it('shows tier-2 complete-profile CTA when profile incomplete', () => {
+    renderSection(basePlayer, { emailConfirmed: true });
     expect(screen.getByText('player.card.unlock_tier2')).toBeInTheDocument();
   });
 
-  it('hides tier-2 overlay when email confirmed', () => {
-    renderSection(basePlayer, { emailConfirmed: true });
+  it('hides tier-2 overlay when profile complete', () => {
+    renderSection(completePlayer, { emailConfirmed: false });
     expect(screen.queryByText('player.card.unlock_tier2')).not.toBeInTheDocument();
   });
 
