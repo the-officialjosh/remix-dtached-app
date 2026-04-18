@@ -128,7 +128,9 @@ function resolveFrontData(player: Player, tier: TierEntry): FrontData {
   const pos = posRaw ? (side ? `${posRaw} · ${side}` : posRaw) : '-';
   const jerseyNum = player.number ?? player.jerseyNumber;
   const jersey = jerseyNum != null ? String(jerseyNum).padStart(2, '0') : '-';
-  const team = player.teamName?.toUpperCase() || '-';
+  // Empty string (not '-') when no team — the front card hides the logo + label
+  // entirely in that case. The back sub-line uses `orDash` separately.
+  const team = player.teamName?.toUpperCase() || '';
   return {
     first: first || '-',
     last: last || '-',
@@ -262,31 +264,36 @@ export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HT
   const L_PAD = IX + 36;
   const logoSize = 44;
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.6)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 4;
-  rrect(ctx, L_PAD, TOP_Y, logoSize, logoSize, 10);
-  ctx.fillStyle = '#eab308';
-  ctx.fill();
-  ctx.restore();
+  // Only render the team logo + name when the player actually has a team.
+  // Otherwise the top-left stays empty (no yellow "D" square, no placeholder
+  // dash). Jersey number still renders top-right unconditionally.
+  if (d.team) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 4;
+    rrect(ctx, L_PAD, TOP_Y, logoSize, logoSize, 10);
+    ctx.fillStyle = '#eab308';
+    ctx.fill();
+    ctx.restore();
 
-  ctx.fillStyle = '#000';
-  ctx.font = 'italic 900 26px Inter, -apple-system, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('D', L_PAD + logoSize / 2, TOP_Y + logoSize / 2 + 1);
+    ctx.fillStyle = '#000';
+    ctx.font = 'italic 900 26px Inter, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('D', L_PAD + logoSize / 2, TOP_Y + logoSize / 2 + 1);
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.9)';
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 2;
-  ctx.fillStyle = '#fff';
-  ctx.font = '900 20px Inter, -apple-system, sans-serif';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  fillTracked(ctx, d.team, L_PAD + logoSize + 16, TOP_Y + logoSize / 2, 5);
-  ctx.restore();
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fff';
+    ctx.font = '900 20px Inter, -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    fillTracked(ctx, d.team, L_PAD + logoSize + 16, TOP_Y + logoSize / 2, 5);
+    ctx.restore();
+  }
 
   // Jersey number — huge italic mono, top-right.
   ctx.save();
