@@ -150,13 +150,15 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
               <p className="text-xs text-zinc-400 mt-0.5">Required at check-in for age verification. Bring it to every event.</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 p-4 bg-amber-500/8 rounded-xl border border-amber-500/15">
-            <FileSignature className="w-5 h-5 text-amber-400 shrink-0" />
-            <div>
-              <p className="text-sm font-bold text-white">Medical waiver</p>
-              <p className="text-xs text-zinc-400 mt-0.5">Must be signed before participation. See the Medical Waiver section below.</p>
+          {player.waiverStatus !== 'SIGNED' && (
+            <div className="flex items-center gap-3 p-4 bg-amber-500/8 rounded-xl border border-amber-500/15">
+              <FileSignature className="w-5 h-5 text-amber-400 shrink-0" />
+              <div>
+                <p className="text-sm font-bold text-white">Medical waiver</p>
+                <p className="text-xs text-zinc-400 mt-0.5">Must be signed before participation. See the Medical Waiver section below.</p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
