@@ -16,6 +16,30 @@ import type { TierEntry, TierBackStat } from './tierConfig';
 const W = 768;
 const H = 1080;
 
+// ─── Dtached app-logo (back-card header mark) ────────────────────────────────
+// Loaded once at module scope and reused for every back-texture build. Until
+// the PNG has decoded, `buildBackArt` paints the legacy yellow "D" square so
+// the first frame isn't blank. `CardMesh.tsx` awaits `preloadDtachedLogo()`
+// and re-runs the back-texture `useMemo` once the PNG resolves.
+let dtachedLogo: HTMLImageElement | null = null;
+let dtachedLogoPromise: Promise<HTMLImageElement> | null = null;
+
+export function preloadDtachedLogo(): Promise<HTMLImageElement> {
+  if (dtachedLogo) return Promise.resolve(dtachedLogo);
+  if (!dtachedLogoPromise) {
+    dtachedLogoPromise = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        dtachedLogo = img;
+        resolve(img);
+      };
+      img.onerror = reject;
+      img.src = '/logo.png';
+    });
+  }
+  return dtachedLogoPromise;
+}
+
 function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -489,18 +513,24 @@ export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement
   let x = PAD, y = PAD;
   const innerW = W - PAD * 2;
 
-  // Header: D mark + edition label.
+  // Header: Dtached app logo + edition label. The PNG is preloaded at module
+  // scope by `preloadDtachedLogo()`; if it hasn't resolved yet (first paint),
+  // fall back to the legacy yellow "D" square so the header isn't blank.
   const markSize = 58;
-  ctx.save();
-  rrect(ctx, x, y, markSize, markSize, 12);
-  ctx.fillStyle = pal.markBg;
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = pal.markText;
-  ctx.font = 'italic 900 34px Inter, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('D', x + markSize / 2, y + markSize / 2 + 1);
+  if (dtachedLogo && dtachedLogo.complete && dtachedLogo.naturalWidth) {
+    ctx.drawImage(dtachedLogo, x, y, markSize, markSize);
+  } else {
+    ctx.save();
+    rrect(ctx, x, y, markSize, markSize, 12);
+    ctx.fillStyle = pal.markBg;
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = pal.markText;
+    ctx.font = 'italic 900 34px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('D', x + markSize / 2, y + markSize / 2 + 1);
+  }
 
   ctx.fillStyle = pal.name;
   ctx.font = '900 18px Inter, sans-serif';
