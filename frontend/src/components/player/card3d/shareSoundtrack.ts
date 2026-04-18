@@ -77,25 +77,38 @@ export async function buildShareSoundtrack(): Promise<ShareSoundtrack> {
   padGain.connect(reverb);
 
   // ── Voice 3: bell (shine moment at 5.6s) ────────────────────────────────
-  const bell = new Tone.MetalSynth({
+  // One MetalSynth per chord tone — MetalSynth is monophonic, so a layered
+  // chord on a single instance produces overlapping envelope automation and
+  // AudioParam setValueAtTime throws "Start time must be strictly greater".
+  const bellOpts = {
     harmonicity: 3.1,
     modulationIndex: 16,
     resonance: 4000,
     octaves: 1.5,
     envelope: { attack: 0.001, decay: 1.4, release: 0.4 },
-  });
+  };
+  const bells = [
+    new Tone.MetalSynth(bellOpts),
+    new Tone.MetalSynth(bellOpts),
+    new Tone.MetalSynth(bellOpts),
+  ];
   const bellGain = new Tone.Gain(0.28);
-  bell.connect(bellGain);
+  bells.forEach((b) => b.connect(bellGain));
   bellGain.connect(reverb);
 
   // ── Voice 4: kick (percussive pop on each firework burst) ───────────────
-  const kick = new Tone.MembraneSynth({
+  // Two MembraneSynth instances so the layered hits at t=12.0 don't collide
+  // on the same monophonic envelope.
+  const kickOpts = {
     pitchDecay: 0.03,
     octaves: 6,
     envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.35 },
-  });
+  };
+  const kickA = new Tone.MembraneSynth(kickOpts);
+  const kickB = new Tone.MembraneSynth(kickOpts);
   const kickGain = new Tone.Gain(0.55);
-  kick.connect(kickGain);
+  kickA.connect(kickGain);
+  kickB.connect(kickGain);
   kickGain.connect(master);
 
   // ── Voice 5: sparkle (plucked arpeggio during hold) ─────────────────────
@@ -123,25 +136,27 @@ export async function buildShareSoundtrack(): Promise<ShareSoundtrack> {
       riser.triggerAttackRelease(3.6, time);
     }, t(0.8));
 
-    // Bell chord at 5.6s.
+    // Bell chord at 5.6s — one MetalSynth per tone.
     transport.scheduleOnce((time) => {
-      bell.triggerAttackRelease('C6', '2n', time, 0.9);
-      bell.triggerAttackRelease('G6', '2n', time + 0.01, 0.7);
-      bell.triggerAttackRelease('E7', '2n', time + 0.02, 0.5);
+      bells[0].triggerAttackRelease('C6', '2n', time, 0.9);
+      bells[1].triggerAttackRelease('G6', '2n', time + 0.01, 0.7);
+      bells[2].triggerAttackRelease('E7', '2n', time + 0.02, 0.5);
     }, t(5.6));
 
-    // Kick hits on firework bursts.
-    const kicks: Array<[number, string, number]> = [
-      [6.4, 'C2', 0.95],
-      [8.2, 'G1', 0.9],
-      [10.6, 'E2', 0.92],
-      [12.0, 'C2', 1.0],
-      [12.0, 'A2', 0.6], // layered
-      [13.2, 'G2', 0.6],
+    // Kick hits on firework bursts. `layered` hits use kickB so the two
+    // overlapping triggers at t=12.0 don't stack on the same envelope.
+    const kicks: Array<[number, string, number, 'A' | 'B']> = [
+      [6.4, 'C2', 0.95, 'A'],
+      [8.2, 'G1', 0.9, 'A'],
+      [10.6, 'E2', 0.92, 'A'],
+      [12.0, 'C2', 1.0, 'A'],
+      [12.0, 'A2', 0.6, 'B'], // layered
+      [13.2, 'G2', 0.6, 'A'],
     ];
-    for (const [s, note, vel] of kicks) {
+    for (const [s, note, vel, voice] of kicks) {
+      const target = voice === 'B' ? kickB : kickA;
       transport.scheduleOnce((time) => {
-        kick.triggerAttackRelease(note, '16n', time, vel);
+        target.triggerAttackRelease(note, '16n', time, vel);
       }, t(s));
     }
 
@@ -167,9 +182,10 @@ export async function buildShareSoundtrack(): Promise<ShareSoundtrack> {
       riserGain.dispose();
       pad.dispose();
       padGain.dispose();
-      bell.dispose();
+      bells.forEach((b) => b.dispose());
       bellGain.dispose();
-      kick.dispose();
+      kickA.dispose();
+      kickB.dispose();
       kickGain.dispose();
       sparkle.dispose();
       sparkleGain.dispose();
