@@ -17,6 +17,7 @@ import com.dtached.auth.application.facade.TwoFactorMethod;
 import com.dtached.auth.application.facade.WebAuthnCredential;
 import com.dtached.auth.application.facade.validator.OAuthTokenVerifier;
 import com.dtached.auth.domain.enums.AuthProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
 import com.dtached.auth.infrastructure.token.FacadeAuthenticationToken;
@@ -96,7 +97,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             AuthenticationManager authenticationManager,
             DtachedJwtEncoder jwtEncoder,
             AuditService auditService,
-            OAuthTokenVerifier oauthTokenVerifier,
+            @Qualifier("googleOAuthTokenVerifier") OAuthTokenVerifier oauthTokenVerifier,
             NotificationPort notificationPort
     ) {
         this.userRepository = userRepository;

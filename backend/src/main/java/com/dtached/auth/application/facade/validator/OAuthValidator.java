@@ -9,12 +9,13 @@ import com.dtached.auth.domain.enums.AuthProvider;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.shared.util.TagGenerator;
 import com.fasterxml.jackson.databind.JsonNode;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -28,14 +29,25 @@ import java.util.Optional;
  * <p>Marked {@link Transactional} because the find-or-create path may
  * persist new users or link provider ids onto existing accounts. The
  * facade's outer transaction will enlist on the same one.
+ *
+ * <p>All registered {@link OAuthTokenVerifier} beans are injected as a list.
+ * Each verifier throws {@code IllegalStateException("Provider not supported: ...")}
+ * when called with a provider it does not handle, so the first verifier that does
+ * not throw that exception wins. Adding a new provider requires only a new
+ * verifier bean — no changes to this class.
  */
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class OAuthValidator implements CredentialValidator<OAuthCredential> {
 
     private final UserRepository userRepository;
-    private final OAuthTokenVerifier tokenVerifier;
+    private final List<OAuthTokenVerifier> verifiers;
+
+    @Autowired
+    public OAuthValidator(UserRepository userRepository, List<OAuthTokenVerifier> verifiers) {
+        this.userRepository = userRepository;
+        this.verifiers = verifiers;
+    }
 
     @Override
     public Class<OAuthCredential> supports() {
@@ -51,7 +63,7 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
 
         JsonNode payload;
         try {
-            payload = tokenVerifier.verify(credential.provider(), credential.idToken());
+            payload = verifyWithMatchingVerifier(credential);
         } catch (IllegalStateException e) {
             log.warn("OAuth verification unavailable: {}", e.getMessage());
             return new ValidationOutcome.Rejected(AuthFailureReason.AUTH_METHOD_UNAVAILABLE);
@@ -80,6 +92,37 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
                         new ValidationOutcome.Verified(u, AuthMethod.OAUTH_GOOGLE, false))
                 // #410: carry the targeted email so the facade can enrich the AUTH_FAILED audit row.
                 .orElse(new ValidationOutcome.Rejected(AuthFailureReason.ACCOUNT_LINK_REQUIRED, email));
+    }
+
+    /**
+     * Iterates over all registered {@link OAuthTokenVerifier} beans and delegates
+     * to the first one that accepts {@code credential.provider()}.
+     *
+     * <p>Verifiers signal "not my provider" by throwing
+     * {@code IllegalStateException("Provider not supported: ...")}. All other
+     * exceptions ({@link BadCredentialsException} and other
+     * {@link IllegalStateException} messages) propagate to the caller.
+     *
+     * @throws IllegalStateException if no verifier is registered for the provider
+     */
+    private JsonNode verifyWithMatchingVerifier(OAuthCredential credential) {
+        IllegalStateException lastNotSupported = null;
+        for (OAuthTokenVerifier verifier : verifiers) {
+            try {
+                return verifier.verify(credential.provider(), credential.idToken());
+            } catch (IllegalStateException e) {
+                if (e.getMessage() != null && e.getMessage().startsWith("Provider not supported")) {
+                    lastNotSupported = e;
+                    // try next verifier
+                } else {
+                    throw e; // config error or upstream unavailable — propagate immediately
+                }
+            }
+        }
+        // No verifier handled this provider
+        throw new IllegalStateException(
+                "No verifier registered for OAuth provider: " + credential.provider(),
+                lastNotSupported);
     }
 
     private AuthProvider mapProvider(OAuthCredential credential) {

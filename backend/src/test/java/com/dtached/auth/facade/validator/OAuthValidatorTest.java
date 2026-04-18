@@ -13,11 +13,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.BadCredentialsException;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,9 +29,18 @@ class OAuthValidatorTest {
 
     @Mock private UserRepository userRepository;
     @Mock private OAuthTokenVerifier tokenVerifier;
-    @InjectMocks private OAuthValidator validator;
+
+    private OAuthValidator validator;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @BeforeEach
+    void setUp() {
+        // tokenVerifier mock returns "Provider not supported" for providers it hasn't been told about,
+        // and the test stubs add specific behaviour for the provider under test.
+        // Default: lenient stub — Mockito will NOT complain about un-stubbed interactions.
+        validator = new OAuthValidator(userRepository, List.of(tokenVerifier));
+    }
 
     @Test
     void supports_returnsOAuthCredentialClass() {
