@@ -9,7 +9,7 @@
 
 **Sports league management platform for 7v7 flag football tournaments across Canada.**
 
-`67K lines` | `510 files` | `React 19 + Spring Boot 4` | `PostgreSQL 16` | `Railway`
+`~107K lines` | `~627 source files` | `React 19 + Spring Boot 4` | `PostgreSQL 16` | `Railway`
 
 ---
 
@@ -20,16 +20,19 @@
 | Frontend | React + TypeScript | 19.0 / 5.8 |
 | Build | Vite | 6.2 |
 | Styling | Tailwind CSS | 4.1 |
-| Animations | Motion (Framer) | latest |
+| Animation | Motion (Framer) / GSAP / Lenis | 12.23 / 3.15 / 1.3 |
+| 3D / Visuals | Three.js + React-Three-Fiber + drei | 0.184 / 9.6 / 10.7 |
+| Charts | Recharts | 3.8 |
 | Backend | Spring Boot | 4.0.3 |
 | Language | Java | 25 |
 | Database | PostgreSQL | 16 |
-| Migrations | Flyway | 60 migrations |
+| Migrations | Flyway | 71 migrations (V72 latest) |
 | Auth | JWT + WebAuthn + Google OAuth | JJWT 0.12.6 |
 | Payments | Stripe | Checkout Sessions |
 | eSignature | DocuSign | JWT auth |
 | Email | Postmark | Outbound + Broadcast |
 | Storage | AWS S3 (Railway Bucket) | — |
+| Testing | Vitest / JUnit 5 + Mockito | 4.1 / — |
 | CI/CD | GitHub Actions | Java 25 / Node 22 |
 | Hosting | Railway | Auto-deploy from main |
 
@@ -42,39 +45,60 @@ dtached/
 ├── frontend/                 React 19 SPA (Vite)
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── admin/        Admin dashboard (17 components)
-│   │   │   ├── coach/        Coach dashboard (13 components)
-│   │   │   ├── player/       Player dashboard (8 components)
-│   │   │   ├── pages/        Page-level routes (15 pages)
-│   │   │   ├── shared/       Shared components
+│   │   │   ├── admin/        Admin dashboard (31 components)
+│   │   │   ├── coach/        Coach dashboard (14 components)
+│   │   │   ├── player/       Player dashboard (15 components)
+│   │   │   ├── pages/        Page-level routes (31 pages)
+│   │   │   ├── game/         Game/tournament UI
+│   │   │   ├── team/         Team-related UI
 │   │   │   ├── layout/       Header, footer, nav
-│   │   │   └── team/         Team-related UI
+│   │   │   └── shared/       Shared UI primitives
 │   │   ├── hooks/            Custom hooks (useAsyncData, useToast, etc.)
 │   │   ├── lib/              Core utilities
-│   │   │   ├── apiService.ts   Centralized API client (680+ lines, 100+ endpoints)
-│   │   │   ├── AuthContext.tsx  Auth state + token refresh mutex
+│   │   │   ├── api.ts          Re-export facade
+│   │   │   ├── api/            Domain-split API client (~1,079 LOC across
+│   │   │   │                   admin, auth, cache, client, event, media,
+│   │   │   │                   notification, payment, player, team)
+│   │   │   │                   client.ts owns request(), 401→refresh mutex,
+│   │   │   │                   error formatting
+│   │   │   ├── translations/   Bilingual strings (FR/EN) — 12 modules
+│   │   │   │                   (admin, auth, coach, common, contact, events,
+│   │   │   │                   home, onboarding, player, reg, staff, index)
+│   │   │   ├── AuthContext.tsx Auth state + token refresh mutex
 │   │   │   ├── storage.ts      Centralized localStorage abstraction
-│   │   │   ├── translations.ts Bilingual strings (FR/EN)
+│   │   │   ├── useFeatureFlags.ts  Feature flag hook
 │   │   │   └── utils.ts        Tailwind helpers, formatters
-│   │   └── test/             Vitest test suites
+│   │   ├── lib/__tests__/    Vitest unit tests for lib
+│   │   └── test/             Vitest component test suites
 │   └── vite.config.ts
 │
-├── backend/                  Spring Boot 4 API
-│   ├── src/main/java/.../
-│   │   ├── controller/       34 REST controllers
-│   │   ├── service/          36 business logic services
-│   │   ├── model/            38 JPA entities
-│   │   ├── dto/              46 data transfer objects
-│   │   │   └── request/      19 validated request DTOs (@Valid)
-│   │   ├── repository/       37 Spring Data repositories
-│   │   ├── config/           Security, CORS, cache, exception handling
-│   │   ├── security/         JWT filter, rate limiting
-│   │   └── mapper/           MapStruct entity-to-DTO mappers
+├── backend/                  Spring Boot 4 API — package-by-feature
+│   ├── src/main/java/com/dtached/
+│   │   ├── admin/            Admin tooling
+│   │   ├── audit/            Audit log (best-effort observability)
+│   │   ├── auth/             JWT, WebAuthn, Google OAuth
+│   │   ├── coach/            Coach domain
+│   │   ├── event/            Tournaments & events
+│   │   ├── media/            S3 uploads, gallery
+│   │   ├── notification/     Email dispatch, broadcasts
+│   │   ├── payment/          Stripe checkout + webhooks
+│   │   ├── platform/         Platform settings, feature flags
+│   │   ├── player/           Player domain — layout used by every feature:
+│   │   │   ├── api/            controller/ · request/ · response/
+│   │   │   ├── application/    service/ — business logic
+│   │   │   ├── domain/         entity/ · enums/ · event/
+│   │   │   └── infrastructure/ mapper/ (MapStruct) · repository/ (Spring Data)
+│   │   ├── registration/     Player/team registration flows
+│   │   ├── shared/           Cross-cutting (util, shared domain)
+│   │   ├── team/             Team domain
+│   │   └── config/           Security, CORS, cache, exception handling
+│   │                         Totals: 32 controllers · 53 services · 37 entities
+│   │                                 · 48 request DTOs · 35 repositories
 │   └── src/main/resources/
-│       ├── db/migration/     60 Flyway SQL migrations (V1–V60)
-│       └── templates/        11 HTML email templates
+│       ├── db/migration/     71 Flyway SQL migrations (V1–V72)
+│       └── emails/           16 HTML email templates
 │
-├── docs/                     Developer documentation
+├── docs/                     CHANGELOG + DESIGN_TOKENS
 ├── .github/workflows/        CI + deploy pipelines
 └── docker-compose.yml        Local development stack
 ```
@@ -203,16 +227,16 @@ Toggle via admin Settings page or directly in `platform_settings` table.
 ## Database
 
 **Engine:** PostgreSQL 16 (prod) / H2 (local dev)
-**Migrations:** Flyway, 60 SQL files in `backend/src/main/resources/db/migration/`
+**Migrations:** Flyway, 71 SQL files in `backend/src/main/resources/db/migration/` (latest `V72`)
 
 ### Adding a Migration
 
 ```bash
 # Create new migration file
-touch backend/src/main/resources/db/migration/V61__describe_change.sql
+touch backend/src/main/resources/db/migration/V73__describe_change.sql
 
 # Write SQL
-echo "ALTER TABLE players ADD COLUMN new_field VARCHAR(100);" > V61__describe_change.sql
+echo "ALTER TABLE players ADD COLUMN new_field VARCHAR(100);" > V73__describe_change.sql
 
 # Flyway runs automatically on app startup
 ```
@@ -231,7 +255,7 @@ echo "ALTER TABLE players ADD COLUMN new_field VARCHAR(100);" > V61__describe_ch
 ```bash
 cd backend
 
-# Full test suite (422 tests)
+# Full test suite (1,500+ @Test methods)
 mvn test
 
 # Specific test class
@@ -282,8 +306,7 @@ Push/PR → GitHub Actions
 ## API Documentation
 
 - **Swagger UI**: `http://localhost:8080/swagger-ui/index.html` (admin-only in production)
-- **Full reference**: [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)
-- **API client**: All endpoints centralized in `frontend/src/lib/apiService.ts`
+- **API client**: All endpoints grouped by domain under [`frontend/src/lib/api/`](frontend/src/lib/api) — facade re-exports live in [`frontend/src/lib/api.ts`](frontend/src/lib/api.ts)
 
 ---
 
@@ -304,14 +327,15 @@ Push/PR → GitHub Actions
 
 | Decision | Why |
 |----------|-----|
-| **Centralized apiService** | Single `request()` function handles auth headers, 401→refresh→retry mutex, error formatting. 100+ endpoint methods. |
-| **Token refresh mutex** | `setRefreshHandler()` in apiService delegates to AuthContext. Only one refresh at a time — prevents race conditions. |
+| **Package-by-feature backend** | Each feature (`player`, `team`, `event`, …) owns its `api/` (controllers + request/response DTOs), `application/service`, `domain/{entity,enums,event}`, and `infrastructure/{mapper,repository}`. Enforces module boundaries; cross-feature access goes through `api` only. |
+| **Domain-split API client** | [`frontend/src/lib/api/`](frontend/src/lib/api) — one file per domain (admin, auth, event, media, payment, player, team, …). `client.ts` owns the single `request()` function handling auth headers, 401→refresh→retry mutex, and error formatting. |
+| **Token refresh mutex** | `setRefreshHandler()` in `api/client.ts` delegates to AuthContext. Only one refresh in flight at a time — prevents race conditions. |
 | **StorageService** | Centralized localStorage abstraction (`storage.ts`). Prepares for React Native AsyncStorage migration. |
-| **Request DTOs with @Valid** | 19 typed request DTOs replace raw `Map<String, Object>`. Jakarta validation catches bad input at controller entry. |
-| **Service layer splits** | PaymentService (868→573), EventService (513→225). Each service has single responsibility. |
+| **Request DTOs with @Valid** | 48 typed request DTOs under `{feature}/api/request/` replace raw `Map<String, Object>`. Jakarta validation catches bad input at controller entry. |
+| **Service layer splits** | 53 services after repeated extractions (e.g. PaymentService 868→573, EventService 513→225). Each service has a single responsibility. |
 | **Soft deletes** | `@SQLRestriction` on 4 core entities. Queries auto-filter deleted records. |
 | **Feature flags** | `useFeatureFlags()` hook with 5-min cache + visibility-change refresh. Graceful degradation to defaults. |
-| **Bilingual** | French-first with English toggle. Custom `translations.ts` with `useLanguage()` context. |
+| **Bilingual** | French-first with English toggle. Strings split across [`frontend/src/lib/translations/`](frontend/src/lib/translations) (12 modules: admin, auth, coach, common, contact, events, home, onboarding, player, reg, staff, index) consumed via `useLanguage()` context. |
 
 ---
 
@@ -322,7 +346,7 @@ Push/PR → GitHub Actions
 - **Mobile-first** — design for phones. Desktop gets sidebar at `lg:` breakpoint.
 - **No pills/chips** — use inline text for stats, not bordered pill components.
 - **No green left-border** — use subtle bg tints or status icons for card accents.
-- **Translations required** — add keys to `translations.ts` before using `t()`. The function returns the raw key when missing (truthy), so `||` fallbacks don't work.
+- **Translations required** — add keys to the matching module under `frontend/src/lib/translations/` before using `t()`. The function returns the raw key when missing (truthy), so `||` fallbacks don't work.
 - **Google OAuth users skip email verification** — already verified by Google.
 - **All player profile fields compulsory** — 5-step wizard during onboarding.
 
@@ -339,9 +363,9 @@ npm run dev                            # Frontend only (Vite)
 # ── Verify ───────────────────────────────────
 mvn compile -q                         # Backend compile check
 npx tsc --noEmit                       # Frontend type check
-npm run lint                           # Frontend lint
-mvn test                               # Backend tests (422)
-npm test                               # Frontend tests
+npm run lint                           # Frontend lint (tsc + eslint)
+mvn test                               # Backend tests (1,500+ @Test methods)
+npm test                               # Frontend tests (Vitest)
 
 # ── Database ─────────────────────────────────
 # Migrations auto-run on startup
@@ -353,9 +377,10 @@ gh pr create --title "fix: ..." --body "Closes #XXX"
 gh pr merge --merge --delete-branch
 
 # ── Project Stats ────────────────────────────
-find frontend/src -name "*.tsx" -o -name "*.ts" | wc -l  # Frontend files
-find backend/src -name "*.java" | wc -l                   # Backend files
-wc -l frontend/src/lib/apiService.ts                      # API endpoints
+find frontend/src -name "*.tsx" -o -name "*.ts" | wc -l  # Frontend files (~203)
+find backend/src/main/java -name "*.java" | wc -l        # Backend files (~424)
+wc -l frontend/src/lib/api/*.ts                          # API client (per domain)
+ls backend/src/main/resources/db/migration/ | wc -l      # Migration count
 ```
 
 ---
