@@ -159,7 +159,22 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => buildTexture(img);
-      img.onerror = () => buildTexture();
+      img.onerror = (e) => {
+        // Surface which field we pulled from and the URL we tried, so we can
+        // distinguish CORS failures (host didn't send `Access-Control-Allow-Origin`)
+        // from 403/404 (presigned URL expired / wrong path) from an unset
+        // `playerPhotoUrl` in the DTO. See plan for the routing table.
+        console.warn(
+          '[card3d] photo failed to load (rendering card without it):',
+          {
+            src: corsUrl,
+            playerPhotoUrl: player.playerPhotoUrl,
+            photoUrl: player.photoUrl,
+          },
+          e,
+        );
+        buildTexture();
+      };
       img.src = corsUrl;
     } else {
       buildTexture();
