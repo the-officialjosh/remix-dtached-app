@@ -74,7 +74,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
     dob: player?.dob || '',
     gender: player?.gender || '',
     videoUrl: player?.videoUrl || '',
-    preferredCategory: player?.preferredCategory || '',
+    preferredDivision: player?.preferredDivision || '',
   });
   const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photoUrl || user?.photoUrl || null);
   const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || null);
@@ -96,7 +96,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       dob: player?.dob || '',
       gender: player?.gender || '',
       videoUrl: player?.videoUrl || '',
-      preferredCategory: player?.preferredCategory || '',
+      preferredDivision: player?.preferredDivision || '',
     });
     setPhotoPreview(player?.photo || player?.photoUrl || user?.photoUrl || null);
     setPlayerPhotoPreview(player?.playerPhotoUrl || player?.photo || null);
@@ -151,7 +151,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         dob: form.dob || null,
         gender: form.gender || null,
         bio: form.bio || null,
-        preferredCategory: form.preferredCategory || null,
+        preferredDivision: form.preferredDivision || null,
       });
       setSaved(true);
       await refreshUser();
@@ -330,21 +330,21 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.category')}</label>
+            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.division')}</label>
             <div className="flex flex-wrap gap-1.5">
-              {['14U Boys', '14U Girls', '16U Boys', '16U Girls', '18U Boys', '18U Girls', 'Elite Boys', 'Elite Girls'].map((cat) => (
+              {(['U14', 'U16', 'U18', 'ELITE'] as const).map((value) => (
                 <button
-                  key={cat}
+                  key={value}
                   type="button"
-                  onClick={() => update('preferredCategory', cat)}
+                  onClick={() => update('preferredDivision', value)}
                   className={cn(
                     'px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all',
-                    form.preferredCategory === cat
+                    form.preferredDivision === value
                       ? 'bg-yellow-500/10 border-yellow-500/50 text-yellow-500'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600'
                   )}
                 >
-                  {cat}
+                  {value === 'ELITE' ? 'ELITE' : value.replace('U', '') + 'U'}
                 </button>
               ))}
             </div>
