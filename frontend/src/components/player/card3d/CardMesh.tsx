@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle }
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Player } from '../../../types/player';
-import { CARD_VERT, FRAME_FRAG, GLARE_FRAG } from './cardShaders';
+import { CARD_VERT, FRAME_FRAG } from './cardShaders';
 import { buildBackArt, buildFrontArt } from './cardCanvas';
 import { TIERS, type CardTier } from './tierConfig';
 
@@ -93,9 +93,6 @@ function remapArtUV(geom: THREE.ShapeGeometry) {
 export interface CardMeshHandle {
   group: THREE.Group | null;
   frameShader: THREE.ShaderMaterial | null;
-  glareShader: THREE.ShaderMaterial | null;
-  /** Called by share animation to pulse the specular sweep. */
-  setGlareIntensity: (v: number) => void;
 }
 
 interface CardMeshProps {
@@ -110,7 +107,6 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
   const { invalidate } = useThree();
   const groupRef = useRef<THREE.Group>(null);
   const frameShaderRef = useRef<THREE.ShaderMaterial>(null);
-  const glareShaderRef = useRef<THREE.ShaderMaterial>(null);
   const [frontTex, setFrontTex] = useState<THREE.CanvasTexture | null>(null);
 
   const tierEntry = TIERS[tier];
@@ -124,17 +120,8 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
       get frameShader() {
         return frameShaderRef.current;
       },
-      get glareShader() {
-        return glareShaderRef.current;
-      },
-      setGlareIntensity(v: number) {
-        if (glareShaderRef.current) {
-          glareShaderRef.current.uniforms.uIntensity.value = v;
-          invalidate();
-        }
-      },
     }),
-    [invalidate],
+    [],
   );
 
   const imageSrc = player.playerPhotoUrl || player.photoUrl || player.photo;
@@ -157,20 +144,23 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     };
 
     if (imageSrc) {
-      // First attempt: CORS-clean load (so the canvas stays exportable for share video).
+      // CORS-clean load. If the host doesn't send `Access-Control-Allow-Origin`,
+      // we must render WITHOUT the photo — drawing a non-CORS image taints the
+      // 768×1080 canvas, and WebGL then refuses to upload the texture
+      // (`SecurityError: The canvas has been tainted by cross-origin data`),
+      // leaving the whole front face blank. Better to lose the photo than the
+      // entire front. The photo reappears automatically once the host sends
+      // CORS headers.
+      //
+      // The `?_cors=1` cache-bust prevents the browser from reusing a previously
+      // cached non-CORS response (e.g. from an <img> elsewhere on the page) —
+      // a common reason `crossOrigin="anonymous"` silently fails on repeat visits.
+      const corsUrl = imageSrc.includes('?') ? `${imageSrc}&_cors=1` : `${imageSrc}?_cors=1`;
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => buildTexture(img);
-      img.onerror = () => {
-        // Fallback: retry without crossOrigin so the photo at least *displays*
-        // for users whose host doesn't send CORS headers. This will taint the
-        // canvas and prevent MediaRecorder export, but rendering wins over export.
-        const retry = new Image();
-        retry.onload = () => buildTexture(retry);
-        retry.onerror = () => buildTexture();
-        retry.src = imageSrc;
-      };
-      img.src = imageSrc;
+      img.onerror = () => buildTexture();
+      img.src = corsUrl;
     } else {
       buildTexture();
     }
@@ -215,18 +205,9 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     invalidate();
   }, [tierEntry, frameUniforms, invalidate]);
 
-  const glareUniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uIntensity: { value: 1.0 },
-    }),
-    [],
-  );
-
-  // Animate frame + glare uTime.
+  // Animate frame uTime.
   useFrame((_, delta) => {
     frameUniforms.uTime.value += delta;
-    glareUniforms.uTime.value += delta;
     invalidate();
   });
 
@@ -271,11 +252,6 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     return g;
   }, [outerShape]);
 
-  const glareGeom = useMemo(() => {
-    const g = new THREE.ShapeGeometry(makeRoundedRectShape(INNER_W, INNER_H, INNER_R), 24);
-    return g;
-  }, []);
-
   // Dispose geometries on unmount.
   useEffect(() => {
     return () => {
@@ -283,9 +259,8 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
       frameGeom.dispose();
       backGeom.dispose();
       edgeGeom.dispose();
-      glareGeom.dispose();
     };
-  }, [frontArtGeom, frameGeom, backGeom, edgeGeom, glareGeom]);
+  }, [frontArtGeom, frameGeom, backGeom, edgeGeom]);
 
   // Materials (memoised so references stay stable across renders).
   const frontArtMat = useMemo(
@@ -374,19 +349,6 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
 
       {/* Side walls — dark metal. */}
       <mesh geometry={edgeGeom} material={[hiddenCapMat, edgeMat]} />
-
-      {/* Additive glare sweep floating above the art. */}
-      <mesh geometry={glareGeom} position={[0, 0, CARD_D / 2 + 0.0014]}>
-        <shaderMaterial
-          ref={glareShaderRef}
-          uniforms={glareUniforms}
-          vertexShader={CARD_VERT}
-          fragmentShader={GLARE_FRAG}
-          transparent
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </mesh>
     </group>
   );
 });
