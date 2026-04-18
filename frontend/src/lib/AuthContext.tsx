@@ -244,7 +244,10 @@ async function acquireAppleAuthCode(): Promise<{ code: string; firstName?: strin
     ) {
       throw new Error('APPLE_CANCELLED');
     }
-    throw new Error(maybe?.message || maybe?.error || 'Apple sign-in failed');
+    if (import.meta.env.DEV) {
+      console.warn('[apple-signin] signIn failed', { code: errorCode, clientId, redirectURI });
+    }
+    throw new Error(errorCode ? `Apple sign-in failed: ${errorCode}` : maybe?.message || 'Apple sign-in failed');
   }
 }
 
