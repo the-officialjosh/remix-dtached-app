@@ -12,6 +12,10 @@ server:
 
 # JWT config
 app:
+  # HMAC secret for the display-only player-card serial. Must be set in prod
+  # so serials are stable across restarts; dev falls back to an ephemeral
+  # random secret (re-generated each boot).
+  card-serial-secret: ${CARD_SERIAL_SECRET:}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: 86400000  # 24 hours
