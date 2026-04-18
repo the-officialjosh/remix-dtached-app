@@ -14,7 +14,7 @@ import {
   type CacheOptions,
 } from './cache';
 
-interface ApiError extends Error {
+export interface ApiError extends Error {
   status?: number;
   data?: Record<string, unknown>;
 }
@@ -145,7 +145,9 @@ export async function request<T = any>(method: HttpMethod, path: string, options
     }
 
     const errorData = await res.json().catch(() => ({}));
-    const error: ApiError = new Error(errorData.error || errorData.message || `HTTP ${res.status}`);
+    // `message` carries the actionable cause (e.g. "Tier 2 requires a confirmed email");
+    // `error` is just the HTTP reason phrase ("Conflict"). Prefer the former.
+    const error: ApiError = new Error(errorData.message || errorData.error || `HTTP ${res.status}`);
     error.status = res.status;
     error.data = errorData;
     throw error;
