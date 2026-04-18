@@ -62,6 +62,22 @@ class PlayerServiceUpdateActiveCardTierTest {
         lenient().when(playerMapper.toDTO(any())).thenReturn(new PlayerDTO());
     }
 
+    /** Fills every required profile field so {@link Player#isProfileComplete()} returns true. */
+    private void completeProfile() {
+        player.setFirstName("Alex");
+        player.setLastName("Brown");
+        player.setPosition("QB");
+        player.setHeight("5'11\"");
+        player.setWeight("178");
+        player.setCity("Montreal");
+        player.setProvinceState("QC");
+        player.setNumber(7);
+        player.setDob("2008-01-01");
+        player.setGender("Boy");
+        player.setBio("LB out of MTL.");
+        player.setPreferredCategory("18U Boys");
+    }
+
     @Test
     void tier1_alwaysAllowed() {
         service.updateActiveCardTier("p@example.com", 1);
@@ -69,30 +85,36 @@ class PlayerServiceUpdateActiveCardTierTest {
     }
 
     @Test
-    void tier2_rejectedWhenEmailNotConfirmed() {
+    void tier2_rejectedWhenProfileIncomplete() {
         assertThatThrownBy(() -> service.updateActiveCardTier("p@example.com", 2))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("email");
+                .hasMessageContaining("complete profile");
     }
 
     @Test
-    void tier2_acceptedWhenEmailConfirmed() {
-        user.setEmailConfirmed(true);
+    void tier2_rejectedWhenOnlyBioMissing() {
+        completeProfile();
+        player.setBio(null);
+        assertThatThrownBy(() -> service.updateActiveCardTier("p@example.com", 2))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void tier2_acceptedWhenProfileComplete() {
+        completeProfile();
         service.updateActiveCardTier("p@example.com", 2);
         assertThat(player.getActiveCardTier()).isEqualTo(2);
     }
 
     @Test
     void tier3_rejectedWhenNoTeam() {
-        user.setEmailConfirmed(true);
         assertThatThrownBy(() -> service.updateActiveCardTier("p@example.com", 3))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("team");
     }
 
     @Test
-    void tier3_acceptedWhenOnTeam() {
-        user.setEmailConfirmed(true);
+    void tier3_acceptedWhenOnTeamEvenIfProfileIncomplete() {
         Team team = Team.builder().name("Bandits").build();
         team.setId(5L);
         player.setTeam(team);
@@ -102,7 +124,6 @@ class PlayerServiceUpdateActiveCardTierTest {
 
     @Test
     void tier4_rejectedWhenNotPurchased() {
-        user.setEmailConfirmed(true);
         assertThatThrownBy(() -> service.updateActiveCardTier("p@example.com", 4))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("purchase");
@@ -110,7 +131,6 @@ class PlayerServiceUpdateActiveCardTierTest {
 
     @Test
     void tier4_acceptedWhenMaxUnlockedReachesFour() {
-        user.setEmailConfirmed(true);
         player.setMaxUnlockedCardTier(4);
         service.updateActiveCardTier("p@example.com", 4);
         assertThat(player.getActiveCardTier()).isEqualTo(4);
