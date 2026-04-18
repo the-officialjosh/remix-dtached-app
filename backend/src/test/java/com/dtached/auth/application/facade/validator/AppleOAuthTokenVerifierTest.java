@@ -142,6 +142,13 @@ class AppleOAuthTokenVerifierTest {
     // ── tests ────────────────────────────────────────────────────────────────────
 
     @Test
+    void supports_onlyApple() {
+        AppleOAuthTokenVerifier v = verifier(mock(HttpClient.class), mock(JwkProvider.class));
+        assertTrue(v.supports(OAuthProvider.APPLE));
+        assertFalse(v.supports(OAuthProvider.GOOGLE));
+    }
+
+    @Test
     void happyPath_returnsCorrectJsonNode() throws Exception {
         String idToken = validIdToken("player@example.com", true);
         String responseBody = MAPPER.writeValueAsString(

@@ -36,9 +36,10 @@ class OAuthValidatorTest {
 
     @BeforeEach
     void setUp() {
-        // tokenVerifier mock returns "Provider not supported" for providers it hasn't been told about,
-        // and the test stubs add specific behaviour for the provider under test.
-        // Default: lenient stub — Mockito will NOT complain about un-stubbed interactions.
+        // The tokenVerifier mock declares support for GOOGLE so that OAuthValidator's
+        // supports()-based routing reaches verify() for all existing Google-flavoured tests.
+        // Lenient because a few tests (e.g. blank-token guard) never reach the verifier at all.
+        lenient().when(tokenVerifier.supports(OAuthProvider.GOOGLE)).thenReturn(true);
         validator = new OAuthValidator(userRepository, List.of(tokenVerifier));
     }
 
@@ -163,5 +164,65 @@ class OAuthValidatorTest {
         assertEquals("n@g.com", verified.user().getEmail());
         assertEquals(AuthProvider.GOOGLE, verified.user().getAuthProvider());
         assertTrue(Boolean.TRUE.equals(verified.user().getEmailConfirmed()));
+    }
+
+    // ── supports()-based dispatch tests ──────────────────────────────────────────
+
+    @Test
+    void dispatch_routesGoogleCredentialToGoogleVerifier() throws Exception {
+        OAuthTokenVerifier googleVerifier = mock(OAuthTokenVerifier.class);
+        OAuthTokenVerifier appleVerifier  = mock(OAuthTokenVerifier.class);
+        when(googleVerifier.supports(OAuthProvider.GOOGLE)).thenReturn(true);
+        // googleVerifier is found first for GOOGLE — appleVerifier.supports() is never consulted
+
+        var payload = objectMapper.readTree(
+                "{\"email\":\"g@g.com\",\"sub\":\"gsub\",\"email_verified\":true}");
+        when(googleVerifier.verify(OAuthProvider.GOOGLE, "tok")).thenReturn(payload);
+
+        User existing = User.builder().id(1L).email("g@g.com").authProvider(AuthProvider.GOOGLE).providerId("gsub").build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "gsub"))
+                .thenReturn(Optional.of(existing));
+
+        OAuthValidator v = new OAuthValidator(userRepository, List.of(googleVerifier, appleVerifier));
+        v.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        verify(googleVerifier).verify(OAuthProvider.GOOGLE, "tok");
+        verify(appleVerifier, never()).verify(any(), any());
+    }
+
+    @Test
+    void dispatch_routesAppleCredentialToAppleVerifier() throws Exception {
+        OAuthTokenVerifier googleVerifier = mock(OAuthTokenVerifier.class);
+        OAuthTokenVerifier appleVerifier  = mock(OAuthTokenVerifier.class);
+        // googleVerifier returns false for APPLE → stream continues to appleVerifier
+        when(googleVerifier.supports(OAuthProvider.APPLE)).thenReturn(false);
+        when(appleVerifier.supports(OAuthProvider.APPLE)).thenReturn(true);
+
+        var payload = objectMapper.readTree(
+                "{\"email\":\"a@apple.com\",\"sub\":\"asub\",\"email_verified\":true}");
+        when(appleVerifier.verify(OAuthProvider.APPLE, "code")).thenReturn(payload);
+
+        User existing = User.builder().id(2L).email("a@apple.com").authProvider(AuthProvider.APPLE).providerId("asub").build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "asub"))
+                .thenReturn(Optional.of(existing));
+
+        OAuthValidator v = new OAuthValidator(userRepository, List.of(googleVerifier, appleVerifier));
+        v.validate(new OAuthCredential(OAuthProvider.APPLE, "code", AuthContext.empty()));
+
+        verify(appleVerifier).verify(OAuthProvider.APPLE, "code");
+        verify(googleVerifier, never()).verify(any(), any());
+    }
+
+    @Test
+    void dispatch_throwsIllegalState_whenNoVerifierSupportsProvider() {
+        OAuthTokenVerifier googleVerifier = mock(OAuthTokenVerifier.class);
+        when(googleVerifier.supports(any())).thenReturn(false);
+
+        OAuthValidator v = new OAuthValidator(userRepository, List.of(googleVerifier));
+        // GOOGLE is unsupported → dispatch throws → mapped to AUTH_METHOD_UNAVAILABLE
+        var outcome = v.validate(new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+
+        var rejected = assertInstanceOf(CredentialValidator.ValidationOutcome.Rejected.class, outcome);
+        assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, rejected.reason());
     }
 }

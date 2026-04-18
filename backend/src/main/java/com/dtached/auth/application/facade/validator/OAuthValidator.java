@@ -4,6 +4,7 @@ import com.dtached.auth.application.facade.AuthFailureReason;
 import com.dtached.auth.application.facade.AuthMethod;
 import com.dtached.auth.application.facade.CredentialValidator;
 import com.dtached.auth.application.facade.OAuthCredential;
+import com.dtached.auth.application.facade.OAuthProvider;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.domain.enums.AuthProvider;
 import com.dtached.auth.infrastructure.repository.UserRepository;
@@ -31,10 +32,9 @@ import java.util.Optional;
  * facade's outer transaction will enlist on the same one.
  *
  * <p>All registered {@link OAuthTokenVerifier} beans are injected as a list.
- * Each verifier throws {@code IllegalStateException("Provider not supported: ...")}
- * when called with a provider it does not handle, so the first verifier that does
- * not throw that exception wins. Adding a new provider requires only a new
- * verifier bean — no changes to this class.
+ * Each verifier declares which provider it handles via {@link OAuthTokenVerifier#supports}.
+ * The validator selects the first matching verifier and delegates. Adding a new provider
+ * requires only a new verifier bean — no changes to this class.
  */
 @Component
 @Slf4j
@@ -63,7 +63,7 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
 
         JsonNode payload;
         try {
-            payload = verifyWithMatchingVerifier(credential);
+            payload = verifyWithMatchingVerifier(credential.provider(), credential.idToken());
         } catch (IllegalStateException e) {
             log.warn("OAuth verification unavailable: {}", e.getMessage());
             return new ValidationOutcome.Rejected(AuthFailureReason.AUTH_METHOD_UNAVAILABLE);
@@ -95,34 +95,18 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
     }
 
     /**
-     * Iterates over all registered {@link OAuthTokenVerifier} beans and delegates
-     * to the first one that accepts {@code credential.provider()}.
-     *
-     * <p>Verifiers signal "not my provider" by throwing
-     * {@code IllegalStateException("Provider not supported: ...")}. All other
-     * exceptions ({@link BadCredentialsException} and other
-     * {@link IllegalStateException} messages) propagate to the caller.
+     * Selects the first registered {@link OAuthTokenVerifier} that declares
+     * support for {@code provider} and delegates verification to it.
      *
      * @throws IllegalStateException if no verifier is registered for the provider
      */
-    private JsonNode verifyWithMatchingVerifier(OAuthCredential credential) {
-        IllegalStateException lastNotSupported = null;
-        for (OAuthTokenVerifier verifier : verifiers) {
-            try {
-                return verifier.verify(credential.provider(), credential.idToken());
-            } catch (IllegalStateException e) {
-                if (e.getMessage() != null && e.getMessage().startsWith("Provider not supported")) {
-                    lastNotSupported = e;
-                    // try next verifier
-                } else {
-                    throw e; // config error or upstream unavailable — propagate immediately
-                }
-            }
-        }
-        // No verifier handled this provider
-        throw new IllegalStateException(
-                "No verifier registered for OAuth provider: " + credential.provider(),
-                lastNotSupported);
+    private JsonNode verifyWithMatchingVerifier(OAuthProvider provider, String idToken) {
+        OAuthTokenVerifier verifier = verifiers.stream()
+                .filter(v -> v.supports(provider))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "No verifier registered for " + provider));
+        return verifier.verify(provider, idToken);
     }
 
     private AuthProvider mapProvider(OAuthCredential credential) {

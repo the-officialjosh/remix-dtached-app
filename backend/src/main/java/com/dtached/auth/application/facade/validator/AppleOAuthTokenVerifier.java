@@ -30,13 +30,13 @@ import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Verifies Apple Sign-In credentials by exchanging an authorization code for tokens
- * at Apple's {@code /auth/token} endpoint and verifying the resulting id_token.
- *
- * <p>For {@link OAuthProvider#APPLE}, the {@code token} argument to {@code verify(...)}
+ * For {@link OAuthProvider#APPLE}, the {@code token} argument to {@code verify(...)}
  * is Apple's authorization code, NOT an id_token. The authorization code is exchanged
  * for an id_token via Apple's {@code /auth/token} endpoint; only the resulting id_token
  * is subject to JWKS verification.
+ *
+ * <p>Verifies Apple Sign-In credentials by exchanging an authorization code for tokens
+ * at Apple's {@code /auth/token} endpoint and verifying the resulting id_token.
  *
  * <p>Exception contract:
  * <ul>
@@ -114,10 +114,12 @@ public class AppleOAuthTokenVerifier implements OAuthTokenVerifier {
     }
 
     @Override
+    public boolean supports(OAuthProvider provider) {
+        return provider == OAuthProvider.APPLE;
+    }
+
+    @Override
     public JsonNode verify(OAuthProvider provider, String token) {
-        if (provider != OAuthProvider.APPLE) {
-            throw new IllegalStateException("Provider not supported: " + provider);
-        }
         if (clientId == null || clientId.isBlank()) {
             throw new IllegalStateException("Apple OAuth not configured");
         }

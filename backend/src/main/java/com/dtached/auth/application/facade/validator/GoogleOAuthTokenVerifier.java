@@ -53,10 +53,12 @@ public class GoogleOAuthTokenVerifier implements OAuthTokenVerifier {
     }
 
     @Override
+    public boolean supports(OAuthProvider provider) {
+        return provider == OAuthProvider.GOOGLE;
+    }
+
+    @Override
     public JsonNode verify(OAuthProvider provider, String idToken) {
-        if (provider != OAuthProvider.GOOGLE) {
-            throw new IllegalStateException("Provider not supported: " + provider);
-        }
         if (googleClientId == null || googleClientId.isBlank()) {
             throw new IllegalStateException("Google OAuth is not configured");
         }
