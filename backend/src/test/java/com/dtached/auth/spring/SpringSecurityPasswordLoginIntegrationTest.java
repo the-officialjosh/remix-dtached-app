@@ -12,7 +12,7 @@ import com.dtached.auth.infrastructure.security.PasswordAuthenticationProvider;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.auth.infrastructure.repository.UserRepository;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.auth.application.service.LoginTrackingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -64,7 +64,7 @@ class SpringSecurityPasswordLoginIntegrationTest {
 
     @Mock private UserRepository userRepository;
     @Mock private PasswordValidator passwordValidator;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @Mock private LoginTrackingService loginTrackingService;
 
     private PasswordAuthenticationProvider provider;
@@ -76,7 +76,7 @@ class SpringSecurityPasswordLoginIntegrationTest {
     @BeforeEach
     void setUp() {
         provider = new PasswordAuthenticationProvider(passwordValidator, userRepository);
-        lockoutListener = new LockoutEventListener(userRepository, emailService);
+        lockoutListener = new LockoutEventListener(userRepository, emailPort);
         trackingListener = new LoginTrackingListener(loginTrackingService);
 
         ProviderManager pm = new ProviderManager(List.of(provider));

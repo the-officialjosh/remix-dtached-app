@@ -18,7 +18,7 @@ import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.team.infrastructure.repository.TeamDivisionRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.team.application.service.TeamAuthorizationHelper;
 import com.dtached.auth.application.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +53,7 @@ class IndividualRegistrationHandlerTest {
     @Mock private UserService userService;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private TeamDivisionRepository teamDivisionRepository;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @Mock private AuditService auditService;
 
     private IndividualRegistrationHandler handler;
@@ -63,7 +63,7 @@ class IndividualRegistrationHandlerTest {
         TeamAuthorizationHelper authHelper = new TeamAuthorizationHelper(teamStaffRepository, teamDivisionRepository, userService);
         handler = new IndividualRegistrationHandler(
                 eventContextPort, playerRegRepository,
-                playerRepository, authHelper, emailService, auditService);
+                playerRepository, authHelper, emailPort, auditService);
     }
 
     private TournamentEvent publishedEvent(Long id) {
@@ -266,7 +266,7 @@ class IndividualRegistrationHandlerTest {
         RegistrationView.IndividualView view = handler.transition(500L, "ACCEPTED", "admin@test.com");
 
         assertEquals("ACCEPTED", view.status());
-        verify(emailService).sendPlayerRegistrationNotice(eq("jane@test.com"), anyString(),
+        verify(emailPort).sendPlayerRegistrationNotice(eq("jane@test.com"), anyString(),
                 eq("Summer Cup"), anyBoolean());
     }
 
@@ -311,7 +311,7 @@ class IndividualRegistrationHandlerTest {
         when(userService.findByEmail("admin@test.com")).thenReturn(admin());
         when(playerRegRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         doThrow(new RuntimeException("smtp down"))
-                .when(emailService).sendPlayerRegistrationNotice(anyString(), anyString(), anyString(), anyBoolean());
+                .when(emailPort).sendPlayerRegistrationNotice(anyString(), anyString(), anyString(), anyBoolean());
 
         ArgumentCaptor<PlayerEventRegistration> captor = ArgumentCaptor.forClass(PlayerEventRegistration.class);
 
@@ -336,7 +336,7 @@ class IndividualRegistrationHandlerTest {
         when(userService.findByEmail("admin@test.com")).thenReturn(admin());
         when(playerRegRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         doThrow(new RuntimeException("smtp down"))
-                .when(emailService).sendPlayerRegistrationNotice(anyString(), anyString(), anyString(), anyBoolean());
+                .when(emailPort).sendPlayerRegistrationNotice(anyString(), anyString(), anyString(), anyBoolean());
 
         handler.transition(500L, "ACCEPTED", "admin@test.com");
 

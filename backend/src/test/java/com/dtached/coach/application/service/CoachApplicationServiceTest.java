@@ -2,7 +2,7 @@ package com.dtached.coach.application.service;
 
 
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 
 import com.dtached.coach.api.response.CoachApplicationSummaryDTO;
 import com.dtached.auth.domain.exception.UserNotFoundException;
@@ -41,7 +41,7 @@ class CoachApplicationServiceTest {
     @Mock private UserService userService;
     @Mock private AuditService auditService;
     @Mock private TeamProvisioningFacade teamProvisioningFacade;
-    @Mock private NotificationService notificationService;
+    @Mock private NotificationPort notificationPort;
     @Mock private CoachApplicationMapper coachApplicationMapper;
     @InjectMocks private CoachApplicationService service;
 

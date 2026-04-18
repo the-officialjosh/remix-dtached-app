@@ -30,7 +30,7 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -88,7 +88,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
     private final OAuthTokenVerifier oauthTokenVerifier;
-    private final NotificationService notificationService;
+    private final NotificationPort notificationPort;
 
     public DefaultAuthenticationFacade(
             UserRepository userRepository,
@@ -97,7 +97,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             DtachedJwtEncoder jwtEncoder,
             AuditService auditService,
             OAuthTokenVerifier oauthTokenVerifier,
-            NotificationService notificationService
+            NotificationPort notificationPort
     ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -105,7 +105,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         this.jwtEncoder = jwtEncoder;
         this.auditService = auditService;
         this.oauthTokenVerifier = oauthTokenVerifier;
-        this.notificationService = notificationService;
+        this.notificationPort = notificationPort;
     }
 
     @Override
@@ -408,7 +408,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
 
         if (userId != null) {
             try {
-                notificationService.send(
+                notificationPort.send(
                         userId,
                         "SECURITY_ALERT",
                         "Suspicious activity detected",

@@ -5,7 +5,7 @@ import com.dtached.auth.application.facade.AuthMethod;
 import com.dtached.auth.domain.entity.LoginSession;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.LoginSessionRepository;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +21,7 @@ import java.util.List;
 public class LoginTrackingService {
 
     private final LoginSessionRepository loginSessionRepository;
-    private final EmailService emailService;
+    private final EmailPort emailPort;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -66,7 +66,7 @@ public class LoginTrackingService {
         // Alert on new device/IP
         if (isNewDevice && mailEnabled) {
             try {
-                emailService.sendNewLoginAlertEmail(
+                emailPort.sendNewLoginAlertEmail(
                         user.getEmail(),
                         user.getFirstName(),
                         deviceLabel,

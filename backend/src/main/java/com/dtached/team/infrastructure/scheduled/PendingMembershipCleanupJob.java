@@ -2,7 +2,7 @@ package com.dtached.team.infrastructure.scheduled;
 
 import com.dtached.player.domain.entity.Player;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,7 +16,7 @@ import com.dtached.team.domain.entity.Team;
 @Slf4j
 public class PendingMembershipCleanupJob {
     private final PlayerRepository playerRepository;
-    private final NotificationService notificationService;
+    private final NotificationPort notificationPort;
 
     @Scheduled(cron = "0 0 5 * * *") // 5 AM daily
     public void expireStalePendingMemberships() {
@@ -27,7 +27,7 @@ public class PendingMembershipCleanupJob {
 
         for (Player p : pending) {
             if (p.getUser() != null) {
-                notificationService.send(p.getUser().getId(), "REMINDER",
+                notificationPort.send(p.getUser().getId(), "REMINDER",
                     "Pending Team Approval",
                     "Your team membership request is still pending. Contact your coach.",
                     "/dashboard");

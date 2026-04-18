@@ -30,7 +30,7 @@ import com.dtached.team.infrastructure.repository.TeamOnboardingRequestRepositor
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 
 /**
  * After RFC B2 (#329) the core {@code provisionTeam} path moved to
@@ -44,7 +44,7 @@ class TeamOnboardingServiceTest {
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private TeamOnboardingRequestRepository onboardingRequestRepository;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @Mock private AuditService auditService;
     @InjectMocks private TeamOnboardingService service;
 
@@ -111,7 +111,7 @@ class TeamOnboardingServiceTest {
 
         service.resendProvisioningEmail(10L);
 
-        verify(emailService).sendTeamAddedToExistingCoach("coach@test.com", "Lions", "DTX-ABCDEF");
+        verify(emailPort).sendTeamAddedToExistingCoach("coach@test.com", "Lions", "DTX-ABCDEF");
         verify(auditService).logAction(eq("TEAMS"), eq(10L), eq("RESEND_EMAIL"), any(), any(), anyString());
     }
 

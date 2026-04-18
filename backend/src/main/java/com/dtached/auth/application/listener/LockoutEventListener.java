@@ -3,7 +3,7 @@ package com.dtached.auth.application.listener;
 import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.UserRepository;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,7 +42,7 @@ public class LockoutEventListener {
     private static final int LOCKOUT_MINUTES = 15;
 
     private final UserRepository userRepository;
-    private final EmailService emailService;
+    private final EmailPort emailPort;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -75,7 +75,7 @@ public class LockoutEventListener {
             log.warn("ACCOUNT LOCKED: {} after {} failed attempts", user.getEmail(), attempts);
             if (mailEnabled) {
                 try {
-                    emailService.sendAccountLockedEmail(
+                    emailPort.sendAccountLockedEmail(
                             user.getEmail(), user.getFirstName(), LOCKOUT_MINUTES);
                 } catch (Exception e) {
                     log.error("Failed to send lockout email to {}", user.getEmail(), e);

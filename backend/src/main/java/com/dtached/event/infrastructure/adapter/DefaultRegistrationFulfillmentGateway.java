@@ -3,7 +3,7 @@ package com.dtached.event.infrastructure.adapter;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.event.infrastructure.repository.EventPackageRepository;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.registration.domain.entity.EventRegistration;
@@ -34,7 +34,7 @@ class DefaultRegistrationFulfillmentGateway implements RegistrationFulfillmentGa
     private final EventRegistrationRepository registrationRepo;
     private final EventPackageRepository packageRepo;
     private final UserRepository userRepo;
-    private final NotificationService notificationService;
+    private final NotificationPort notificationPort;
 
     @Override
     @Transactional
@@ -86,7 +86,7 @@ class DefaultRegistrationFulfillmentGateway implements RegistrationFulfillmentGa
                 + "The customer was charged but the upgrade was not applied. Manual resolution required.",
                 registrationId, missingPackageId);
         userRepo.findByRole(UserRole.ADMIN).forEach(admin ->
-                notificationService.send(admin.getId(), "SYSTEM", title, message, null));
+                notificationPort.send(admin.getId(), "SYSTEM", title, message, null));
     }
 
     private void applyRefunded(EventRegistration reg,

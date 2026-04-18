@@ -6,7 +6,7 @@ import com.dtached.team.domain.entity.TeamOnboardingRequest;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.team.infrastructure.repository.TeamOnboardingRequestRepository;
 import com.dtached.admin.application.service.AdminDashboardService;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,7 +34,7 @@ public class AdminDigestJob {
     private final AdminDashboardService adminDashboardService;
     private final PaymentRepository paymentRepository;
     private final TeamOnboardingRequestRepository onboardingRequestRepository;
-    private final EmailService emailService;
+    private final EmailPort emailPort;
 
     @Scheduled(cron = "0 0 22 * * *") // 10 PM daily
     public void sendDailyDigest() {
@@ -66,7 +66,7 @@ public class AdminDigestJob {
         vars.put("new_requests_section", buildRequestsHtml(todayRequests));
         vars.put("new_payments_section", buildPaymentsHtml(todayPayments));
 
-        emailService.sendAdminDigest(adminEmail, vars);
+        emailPort.sendAdminDigest(adminEmail, vars);
         log.info("Admin digest sent to {}", adminEmail);
     }
 

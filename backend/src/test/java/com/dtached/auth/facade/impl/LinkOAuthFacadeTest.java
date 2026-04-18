@@ -12,7 +12,7 @@ import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.NotificationService;
+import com.dtached.notification.port.NotificationPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,11 +58,11 @@ class LinkOAuthFacadeTest {
         auditService = mock(AuditService.class);
         tokenVerifier = mock(OAuthTokenVerifier.class);
         AuthenticationManager authManager = mock(AuthenticationManager.class);
-        NotificationService notificationService = mock(NotificationService.class);
+        NotificationPort notificationPort = mock(NotificationPort.class);
 
         facade = new DefaultAuthenticationFacade(
                 userRepository, refreshTokenRepository, authManager,
-                jwtEncoder, auditService, tokenVerifier, notificationService);
+                jwtEncoder, auditService, tokenVerifier, notificationPort);
 
         currentUser = User.builder()
                 .id(42L)

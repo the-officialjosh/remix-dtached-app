@@ -4,7 +4,7 @@ import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.admin.application.service.AdminOperationsService;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.event.application.service.MatchingService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +36,7 @@ class AdminOperationsControllerTest {
 
     @Mock private AdminOperationsService adminOperationsService;
     @Mock private MatchingService matchingService;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @Mock private AuditService auditService;
     @InjectMocks private AdminOperationsController controller;
 
@@ -60,7 +60,7 @@ class AdminOperationsControllerTest {
                         ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Reply sent to user@test.com"));
-        verify(emailService).sendAdminReply(eq("user@test.com"), eq("Test User"), any(), any(), eq("Your issue has been resolved"));
+        verify(emailPort).sendAdminReply(eq("user@test.com"), eq("Test User"), any(), any(), eq("Your issue has been resolved"));
     }
 
     @Test

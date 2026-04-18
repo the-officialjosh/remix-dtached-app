@@ -31,7 +31,7 @@ import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.registration.port.RegistrationEventContext;
 import com.dtached.registration.port.RegistrationEventContextPort;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.team.application.service.TeamAuthorizationHelper;
 import com.dtached.auth.application.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,7 +78,7 @@ class RegistrationServiceTest {
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private TeamDivisionRepository teamDivisionRepository;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @Mock private AuditService auditService;
 
     private RegistrationService service;
@@ -92,7 +92,7 @@ class RegistrationServiceTest {
                 teamRepository, authHelper);
         IndividualRegistrationHandler individualHandler = new IndividualRegistrationHandler(
                 eventContextPort, playerRegRepository,
-                playerRepository, authHelper, emailService, auditService);
+                playerRepository, authHelper, emailPort, auditService);
         service = new RegistrationService(teamHandler, individualHandler, userRepository, playerRepository);
     }
 

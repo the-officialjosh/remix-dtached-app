@@ -20,7 +20,7 @@ import com.dtached.registration.port.RegistrationEventContextPort;
 import com.dtached.registration.infrastructure.repository.PlayerEventRegistrationRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.audit.application.service.AuditService;
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.team.application.service.TeamAuthorizationHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +53,7 @@ class IndividualRegistrationHandler {
     private final PlayerEventRegistrationRepository playerRegRepository;
     private final PlayerRepository playerRepository;
     private final TeamAuthorizationHelper authHelper;
-    private final EmailService emailService;
+    private final EmailPort emailPort;
     private final AuditService auditService;
 
     // ========== register ==========
@@ -221,7 +221,7 @@ class IndividualRegistrationHandler {
             String firstName = user.getFirstName() != null ? user.getFirstName() : user.getEmail();
             String eventName = reg.getEvent() != null ? reg.getEvent().getName() : "the event";
             boolean hasTeam = Boolean.TRUE.equals(reg.getHasTeam());
-            emailService.sendPlayerRegistrationNotice(user.getEmail(), firstName, eventName, hasTeam);
+            emailPort.sendPlayerRegistrationNotice(user.getEmail(), firstName, eventName, hasTeam);
         } catch (Exception e) {
             log.error("Failed to send player registration notice for reg {}: {}",
                     reg.getId(), e.getMessage());
