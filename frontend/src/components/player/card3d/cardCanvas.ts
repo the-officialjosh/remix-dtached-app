@@ -90,6 +90,56 @@ function wrapText(
   return cy + lineH;
 }
 
+/**
+ * Draw a back-card name left-aligned at (x, y) and make it fit `maxW`.
+ *
+ * Strategy: start at `maxPx`, shrink in 2-px steps down to `minPx` until the
+ * text fits on one line. If still too wide at min size, split on whitespace
+ * and render two lines at min size. Long hyphenated surnames like
+ * "Atuahene-Bouchard" won't break mid-word — that's fine, the min size is
+ * chosen so they still fit.
+ *
+ * Returns the total y-advance consumed so the caller can keep laying out
+ * downstream rows without overlap. Short names always return the legacy
+ * ~62-px advance, so there's no visual regression for common cases.
+ */
+function drawFittedName(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxW: number,
+  fontFamily: string,
+  maxPx = 50,
+  minPx = 30,
+): number {
+  const makeFont = (px: number) => `italic 900 ${px}px ${fontFamily}`;
+  let size = maxPx;
+  ctx.font = makeFont(size);
+  while (size > minPx && ctx.measureText(text).width > maxW) {
+    size -= 2;
+    ctx.font = makeFont(size);
+  }
+  if (ctx.measureText(text).width <= maxW) {
+    ctx.fillText(text, x, y);
+    return size + 12;
+  }
+  // Still too wide at min size — wrap on the longest whitespace prefix that
+  // fits, render both lines at min size.
+  const parts = text.split(' ');
+  let split = parts.length - 1;
+  while (split > 0 && ctx.measureText(parts.slice(0, split).join(' ')).width > maxW) {
+    split -= 1;
+  }
+  const head = Math.max(1, split);
+  const line1 = parts.slice(0, head).join(' ');
+  const line2 = parts.slice(head).join(' ');
+  const lineH = size + 6;
+  ctx.fillText(line1, x, y);
+  ctx.fillText(line2, x, y + lineH);
+  return lineH * 2 + 12;
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // DATA RESOLVERS — map Player → demo slots
 // ═══════════════════════════════════════════════════════════════════
@@ -545,13 +595,16 @@ export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement
   ctx.fillRect(x, y, innerW, 1);
   y += 30;
 
-  // Player name.
+  // Player name — auto-shrink (and wrap on whitespace if needed) so long
+  // names like "Jayke Kofi Atuahene-Bouchard" don't clip the right edge.
+  // Short names still render at the original ~50 px with the legacy 62-px
+  // y-advance, so common cases look unchanged.
   ctx.fillStyle = pal.name;
-  ctx.font = 'italic 900 50px Inter, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(`${d.first} ${d.last}`, x, y);
-  y += 62;
+  const nameText = `${d.first} ${d.last}`;
+  const nameConsumed = drawFittedName(ctx, nameText, x, y, innerW, 'Inter, sans-serif');
+  y += Math.max(62, nameConsumed);
 
   // Sub line: POS · #N · TEAM.
   ctx.fillStyle = pal.sub;
