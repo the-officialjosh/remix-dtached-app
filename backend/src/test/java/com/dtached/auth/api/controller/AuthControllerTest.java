@@ -7,6 +7,7 @@ import com.dtached.auth.application.facade.AuthResult;
 import com.dtached.auth.application.facade.AuthResultHttpMapper;
 import com.dtached.auth.application.facade.AuthenticationFacade;
 import com.dtached.auth.application.facade.OAuthCredential;
+import com.dtached.auth.application.facade.OAuthProvider;
 import com.dtached.auth.application.facade.PasswordCredential;
 import com.dtached.auth.application.facade.TotpStepUpCredential;
 import com.dtached.auth.api.response.AuthResponse;
@@ -161,6 +162,35 @@ class AuthControllerTest {
     @Test
     void googleLogin_shouldReturn400WhenMissingToken() throws Exception {
         mockMvc.perform(post("/api/auth/oauth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authenticationFacade);
+    }
+
+    @Test
+    void appleLogin_shouldDelegateToFacadeWithProviderAndNames() throws Exception {
+        when(authenticationFacade.authenticate(any())).thenReturn(authenticated("jwt-apple"));
+
+        mockMvc.perform(post("/api/auth/oauth/apple")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"code-123\",\"firstName\":\"Josh\",\"lastName\":\"O\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt-apple"));
+
+        ArgumentCaptor<OAuthCredential> captor = ArgumentCaptor.forClass(OAuthCredential.class);
+        verify(authenticationFacade).authenticate(captor.capture());
+        OAuthCredential cred = captor.getValue();
+        assert cred.provider() == OAuthProvider.APPLE;
+        assert cred.idToken().equals("code-123");
+        assert "Josh".equals(cred.firstName());
+        assert "O".equals(cred.lastName());
+    }
+
+    @Test
+    void appleLogin_shouldReturn400WhenMissingToken() throws Exception {
+        mockMvc.perform(post("/api/auth/oauth/apple")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"idToken\":\"\"}"))
                 .andExpect(status().isBadRequest());

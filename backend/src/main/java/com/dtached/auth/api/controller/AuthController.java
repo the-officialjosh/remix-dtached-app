@@ -167,6 +167,17 @@ public class AuthController {
                         null, null, AuthContext.fromHttp(httpRequest))));
     }
 
+    @PostMapping("/oauth/apple")
+    public ResponseEntity<AuthResponse> appleLogin(@RequestBody com.dtached.auth.api.request.OAuthRequest request,
+                                                   jakarta.servlet.http.HttpServletRequest httpRequest) {
+        if (request.getIdToken() == null || request.getIdToken().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        return responseMapper.toResponse(authenticationFacade.authenticate(
+                new OAuthCredential(OAuthProvider.APPLE, request.getIdToken(),
+                        request.getFirstName(), request.getLastName(), AuthContext.fromHttp(httpRequest))));
+    }
+
     // ── OAuth Account Linking ────────────────────────────────────
 
     /**
