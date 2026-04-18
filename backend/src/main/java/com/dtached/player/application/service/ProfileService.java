@@ -57,7 +57,7 @@ public class ProfileService {
                     .bio(player.getBio())
                     .playerPhotoUrl(player.getPlayerPhotoUrl())
                     .videoUrl(player.getVideoUrl())
-                    .preferredCategory(player.getPreferredCategory());
+                    .preferredDivision(player.getPreferredDivision());
         });
 
         return builder.build();
@@ -120,7 +120,7 @@ public class ProfileService {
                 player.setPlayerPhotoUrl(request.getPlayerPhotoUrl());
             }
             if (request.getVideoUrl() != null) player.setVideoUrl(request.getVideoUrl());
-            if (request.getPreferredCategory() != null) player.setPreferredCategory(request.getPreferredCategory());
+            if (request.getPreferredDivision() != null) player.setPreferredDivision(request.getPreferredDivision());
             playerRepository.save(player);
         }
 

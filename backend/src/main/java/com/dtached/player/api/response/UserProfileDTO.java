@@ -1,5 +1,6 @@
 package com.dtached.player.api.response;
 
+import com.dtached.shared.domain.enums.Division;
 import lombok.*;
 
 @Data
@@ -29,7 +30,7 @@ public class UserProfileDTO {
     private String teamName;
     private String dob;
     private String gender;
-    private String preferredCategory;
+    private Division preferredDivision;
     private Boolean isVerified;
     private Boolean hasPlayerProfile;
     private Boolean notifyTeamRequests;

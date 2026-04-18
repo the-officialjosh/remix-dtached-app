@@ -10,6 +10,7 @@ import com.dtached.player.domain.entity.Player;
 import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.shared.domain.enums.Division;
 import com.dtached.team.application.service.TeamService;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.infrastructure.repository.TeamRepository;
@@ -75,7 +76,7 @@ class PlayerServiceUpdateActiveCardTierTest {
         player.setDob("2008-01-01");
         player.setGender("Boy");
         player.setBio("LB out of MTL.");
-        player.setPreferredCategory("18U Boys");
+        player.setPreferredDivision(Division.U18);
     }
 
     @Test
