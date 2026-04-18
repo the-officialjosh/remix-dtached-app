@@ -35,6 +35,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.Instant;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -361,7 +362,7 @@ class AuthControllerTest {
         ArgumentCaptor<OAuthProvider> providerCaptor = ArgumentCaptor.forClass(OAuthProvider.class);
         verify(authenticationFacade).linkOAuth(eq(currentUser), eq("apple-code"),
                 providerCaptor.capture(), eq("Josh"), eq("O"));
-        assert providerCaptor.getValue() == OAuthProvider.APPLE;
+        assertEquals(OAuthProvider.APPLE, providerCaptor.getValue(), "provider must be APPLE");
     }
 
     @Test
@@ -382,7 +383,7 @@ class AuthControllerTest {
         ArgumentCaptor<OAuthProvider> providerCaptor = ArgumentCaptor.forClass(OAuthProvider.class);
         verify(authenticationFacade).linkOAuth(eq(currentUser), eq("g-tok"),
                 providerCaptor.capture(), isNull(), isNull());
-        assert providerCaptor.getValue() == OAuthProvider.GOOGLE
-                : "omitted provider must default to GOOGLE for backward compat";
+        assertEquals(OAuthProvider.GOOGLE, providerCaptor.getValue(),
+                "omitted provider must default to GOOGLE for backward compat");
     }
 }
