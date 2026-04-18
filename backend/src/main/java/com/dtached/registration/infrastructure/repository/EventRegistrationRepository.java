@@ -25,7 +25,7 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
 
     /**
      * Single-query checkout hydration — used by
-     * {@code com.dtached.event.infrastructure.adapter.EventGatewayAdapter} to populate a
+     * {@code com.dtached.event.infrastructure.adapter.DefaultEventQueryPort} to populate a
      * {@code CheckoutContext} without triggering lazy-load traversal.
      *
      * <p>The explicit {@code JOIN FETCH}es replace 3-4 separate queries when

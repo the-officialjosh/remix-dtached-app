@@ -5,10 +5,10 @@ import com.dtached.player.domain.entity.Player;
 import com.dtached.payment.domain.entity.PricingTier;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
-import com.dtached.payment.port.CheckoutContext;
-import com.dtached.payment.port.EventGateway;
-import com.dtached.payment.port.PackageSnapshot;
-import com.dtached.payment.port.RegistrationPaymentStatus;
+import com.dtached.event.port.CheckoutContext;
+import com.dtached.event.port.EventQueryPort;
+import com.dtached.event.port.PackageSnapshot;
+import com.dtached.event.port.RegistrationPaymentStatus;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.auth.application.service.UserService;
@@ -48,7 +48,7 @@ public class BulkCoachCheckoutStrategy
     private final UserService userService;
     private final PlayerRepository playerRepository;
     private final PricingResolver pricingResolver;
-    private final EventGateway eventGateway;
+    private final EventQueryPort eventQueryPort;
     private final StripeSessionGateway stripe;
     private final TeamRepository teamRepository;
 
@@ -114,7 +114,7 @@ public class BulkCoachCheckoutStrategy
 
             Team playerTeam = player.getTeam();
             Long playerTeamId = playerTeam.getId();
-            if (!eventGateway.isTeamAuthorized(coach.getId(), playerTeamId)) {
+            if (!eventQueryPort.isTeamAuthorized(coach.getId(), playerTeamId)) {
                 throw new AccessDeniedException(
                         "You are not authorized to manage team " + playerTeamId);
             }
@@ -162,7 +162,7 @@ public class BulkCoachCheckoutStrategy
         long running = 0L;
 
         // Batch load: one DB round trip instead of N (issue #379).
-        Map<Long, CheckoutContext> ctxById = eventGateway
+        Map<Long, CheckoutContext> ctxById = eventQueryPort
                 .loadCheckoutContexts(eventRegistrationIds, coach.getId()).stream()
                 .collect(Collectors.toMap(CheckoutContext::registrationId, Function.identity()));
 
@@ -181,7 +181,7 @@ public class BulkCoachCheckoutStrategy
                 throw new java.util.NoSuchElementException(
                         "EventRegistration not found: " + regId);
             }
-            if (!eventGateway.isTeamAuthorized(coach.getId(), entryCtx.teamId())) {
+            if (!eventQueryPort.isTeamAuthorized(coach.getId(), entryCtx.teamId())) {
                 throw new AccessDeniedException(
                         "You are not authorized to manage team " + entryCtx.teamId());
             }

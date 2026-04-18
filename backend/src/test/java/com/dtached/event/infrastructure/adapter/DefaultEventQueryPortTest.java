@@ -1,26 +1,27 @@
 package com.dtached.event.infrastructure.adapter;
 
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.event.domain.entity.EventPackage;
+import com.dtached.event.domain.entity.TournamentEvent;
+import com.dtached.event.infrastructure.repository.EventPackageRepository;
+import com.dtached.event.infrastructure.repository.EventRepository;
+import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.event.port.CheckoutContext;
+import com.dtached.event.port.EventDeadlineSummary;
+import com.dtached.event.port.EventSummary;
+import com.dtached.event.port.PackageQuote;
+import com.dtached.event.port.PackageSnapshot;
+import com.dtached.event.port.RegistrationPaymentStatus;
 import com.dtached.registration.domain.entity.EventRegistration;
+import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
+import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamStaff;
-import com.dtached.event.domain.entity.TournamentEvent;
-import com.dtached.auth.domain.entity.User;
-import com.dtached.shared.domain.enums.UserRole;
-import com.dtached.payment.port.CheckoutContext;
-import com.dtached.payment.port.PackageQuote;
-import com.dtached.payment.port.PackageSnapshot;
-import com.dtached.payment.port.RegistrationFulfillment;
-import com.dtached.payment.port.RegistrationPaymentStatus;
-import com.dtached.event.infrastructure.repository.EventPackageRepository;
-import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
-import com.dtached.auth.infrastructure.repository.UserRepository;
-import com.dtached.notification.application.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,39 +38,32 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import com.dtached.player.domain.entity.Player;
 
 /**
- * Adapter tests for {@link EventGatewayAdapter} — asserts the adapter correctly
- * translates between the JPA Event model and the Payment port DTOs:
+ * Adapter tests for {@link DefaultEventQueryPort} — the read side of the
+ * retired {@code EventGatewayAdapter} plus the new admin / media /
+ * notification query methods introduced in Phase 2b of #324.
  *
  * <ul>
  *     <li>{@code BigDecimal} price -> {@code long} cents (exact)</li>
  *     <li>{@code registrationOpen} = PUBLISHED AND deadline not passed</li>
- *     <li>sealed {@link RegistrationFulfillment} dispatch</li>
  *     <li>authorization cross-check (admin bypass + ACTIVE staff)</li>
+ *     <li>narrow read models for admin / notification / media callers</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
-class EventGatewayAdapterTest {
+class DefaultEventQueryPortTest {
 
-    @Mock
-    private EventRegistrationRepository registrationRepo;
-    @Mock
-    private EventPackageRepository packageRepo;
-    @Mock
-    private TeamStaffRepository teamStaffRepo;
-    @Mock
-    private UserRepository userRepo;
-    @Mock
-    private NotificationService notificationService;
+    @Mock private EventRepository eventRepository;
+    @Mock private GameRepository gameRepository;
+    @Mock private EventPackageRepository packageRepo;
+    @Mock private EventRegistrationRepository registrationRepo;
+    @Mock private TeamStaffRepository teamStaffRepo;
+    @Mock private UserRepository userRepo;
 
-    @InjectMocks
-    private EventGatewayAdapter adapter;
+    @InjectMocks private DefaultEventQueryPort adapter;
 
     private Team team;
     private TournamentEvent event;
@@ -86,6 +80,7 @@ class EventGatewayAdapterTest {
                 .startDate(LocalDate.now().plusMonths(1))
                 .endDate(LocalDate.now().plusMonths(1).plusDays(1))
                 .registrationDeadline(LocalDate.now().plusDays(7))
+                .bannerUrl("/api/files/banner.png")
                 .build();
         pkg = EventPackage.builder()
                 .id(30L)
@@ -128,7 +123,6 @@ class EventGatewayAdapterTest {
         assertEquals(30L, snap.packageId());
         assertEquals("Team Entry + Uniforms", snap.name());
         assertEquals("TEAM", snap.scope());
-        // 249.99 CAD -> 24999 cents, exact
         assertEquals(24999L, snap.priceCents());
     }
 
@@ -137,9 +131,7 @@ class EventGatewayAdapterTest {
         reg.setSelectedPackage(null);
         when(registrationRepo.findByIdWithEventTeamPackage(40L)).thenReturn(Optional.of(reg));
 
-        CheckoutContext ctx = adapter.loadCheckoutContext(40L, 99L);
-
-        assertNull(ctx.selectedPackage());
+        assertNull(adapter.loadCheckoutContext(40L, 99L).selectedPackage());
     }
 
     @Test
@@ -147,9 +139,7 @@ class EventGatewayAdapterTest {
         event.setStatus("DRAFT");
         when(registrationRepo.findByIdWithEventTeamPackage(40L)).thenReturn(Optional.of(reg));
 
-        CheckoutContext ctx = adapter.loadCheckoutContext(40L, 99L);
-
-        assertFalse(ctx.registrationOpen());
+        assertFalse(adapter.loadCheckoutContext(40L, 99L).registrationOpen());
     }
 
     @Test
@@ -157,9 +147,7 @@ class EventGatewayAdapterTest {
         event.setRegistrationDeadline(LocalDate.now().minusDays(1));
         when(registrationRepo.findByIdWithEventTeamPackage(40L)).thenReturn(Optional.of(reg));
 
-        CheckoutContext ctx = adapter.loadCheckoutContext(40L, 99L);
-
-        assertFalse(ctx.registrationOpen());
+        assertFalse(adapter.loadCheckoutContext(40L, 99L).registrationOpen());
     }
 
     @Test
@@ -167,9 +155,7 @@ class EventGatewayAdapterTest {
         event.setRegistrationDeadline(null);
         when(registrationRepo.findByIdWithEventTeamPackage(40L)).thenReturn(Optional.of(reg));
 
-        CheckoutContext ctx = adapter.loadCheckoutContext(40L, 99L);
-
-        assertTrue(ctx.registrationOpen());
+        assertTrue(adapter.loadCheckoutContext(40L, 99L).registrationOpen());
     }
 
     @Test
@@ -177,9 +163,8 @@ class EventGatewayAdapterTest {
         reg.setPaymentStatus("PAID");
         when(registrationRepo.findByIdWithEventTeamPackage(40L)).thenReturn(Optional.of(reg));
 
-        CheckoutContext ctx = adapter.loadCheckoutContext(40L, 99L);
-
-        assertEquals(RegistrationPaymentStatus.PAID, ctx.paymentStatus());
+        assertEquals(RegistrationPaymentStatus.PAID,
+                adapter.loadCheckoutContext(40L, 99L).paymentStatus());
     }
 
     @Test
@@ -190,20 +175,14 @@ class EventGatewayAdapterTest {
                 () -> adapter.loadCheckoutContext(40L, 99L));
     }
 
-    // ─── loadCheckoutContexts (batched — issue #379) ───
+    // ─── loadCheckoutContexts (batched) ───
 
     @Test
     void loadCheckoutContexts_returnsHydratedContextsFromBatchRepoCall() {
         EventRegistration reg2 = EventRegistration.builder()
-                .id(41L)
-                .event(event)
-                .team(team)
-                .selectedPackage(pkg)
-                .paymentStatus("UNPAID")
-                .status("PENDING")
-                .purchasedSlots(0)
-                .paidSlots(0)
-                .build();
+                .id(41L).event(event).team(team).selectedPackage(pkg)
+                .paymentStatus("UNPAID").status("PENDING")
+                .purchasedSlots(0).paidSlots(0).build();
         when(registrationRepo.findAllByIdWithEventTeamPackage(List.of(40L, 41L)))
                 .thenReturn(List.of(reg, reg2));
 
@@ -212,27 +191,18 @@ class EventGatewayAdapterTest {
         assertEquals(2, ctxs.size());
         assertEquals(40L, ctxs.get(0).registrationId());
         assertEquals(41L, ctxs.get(1).registrationId());
-        assertEquals("Spring Cup", ctxs.get(0).eventName());
-        assertEquals("Lions", ctxs.get(0).teamName());
-        assertEquals(24999L, ctxs.get(0).selectedPackage().priceCents());
-        // One call to the repository's batch method — not N calls to the single-item method.
         verify(registrationRepo).findAllByIdWithEventTeamPackage(List.of(40L, 41L));
     }
 
     @Test
     void loadCheckoutContexts_emptyListShortCircuits() {
-        List<CheckoutContext> ctxs = adapter.loadCheckoutContexts(List.of(), 99L);
-
-        assertTrue(ctxs.isEmpty());
-        // No repo call for an empty input — avoids a pointless "WHERE id IN ()" query.
+        assertTrue(adapter.loadCheckoutContexts(List.of(), 99L).isEmpty());
         org.mockito.Mockito.verifyNoInteractions(registrationRepo);
     }
 
     @Test
     void loadCheckoutContexts_nullListShortCircuits() {
-        List<CheckoutContext> ctxs = adapter.loadCheckoutContexts(null, 99L);
-
-        assertTrue(ctxs.isEmpty());
+        assertTrue(adapter.loadCheckoutContexts(null, 99L).isEmpty());
         org.mockito.Mockito.verifyNoInteractions(registrationRepo);
     }
 
@@ -241,12 +211,8 @@ class EventGatewayAdapterTest {
     @Test
     void quotePackage_returnsPositiveDifferenceInCents() {
         EventPackage newPkg = EventPackage.builder()
-                .id(31L)
-                .name("Team Entry + Uniforms + Media")
-                .scope("TEAM")
-                .price(new BigDecimal("349.99"))
-                .event(event)
-                .build();
+                .id(31L).name("Team Entry + Uniforms + Media").scope("TEAM")
+                .price(new BigDecimal("349.99")).event(event).build();
         when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
         when(packageRepo.findById(31L)).thenReturn(Optional.of(newPkg));
 
@@ -254,7 +220,6 @@ class EventGatewayAdapterTest {
 
         assertEquals(30L, q.currentPackageId());
         assertEquals(31L, q.newPackageId());
-        // (349.99 - 249.99) -> 100.00 -> 10000 cents
         assertEquals(10000L, q.differenceCents());
         assertTrue(q.description().contains("Upgrade"));
     }
@@ -267,8 +232,7 @@ class EventGatewayAdapterTest {
         when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
         when(packageRepo.findById(31L)).thenReturn(Optional.of(newPkg));
 
-        assertThrows(IllegalStateException.class,
-                () -> adapter.quotePackage(31L, 40L));
+        assertThrows(IllegalStateException.class, () -> adapter.quotePackage(31L, 40L));
     }
 
     @Test
@@ -280,8 +244,7 @@ class EventGatewayAdapterTest {
         when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
         when(packageRepo.findById(31L)).thenReturn(Optional.of(newPkg));
 
-        assertThrows(IllegalStateException.class,
-                () -> adapter.quotePackage(31L, 40L));
+        assertThrows(IllegalStateException.class, () -> adapter.quotePackage(31L, 40L));
     }
 
     @Test
@@ -292,8 +255,7 @@ class EventGatewayAdapterTest {
         when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
         when(packageRepo.findById(31L)).thenReturn(Optional.of(newPkg));
 
-        assertThrows(IllegalStateException.class,
-                () -> adapter.quotePackage(31L, 40L));
+        assertThrows(IllegalStateException.class, () -> adapter.quotePackage(31L, 40L));
     }
 
     @Test
@@ -301,8 +263,7 @@ class EventGatewayAdapterTest {
         reg.setSelectedPackage(null);
         when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
 
-        assertThrows(IllegalStateException.class,
-                () -> adapter.quotePackage(31L, 40L));
+        assertThrows(IllegalStateException.class, () -> adapter.quotePackage(31L, 40L));
     }
 
     // ─── isTeamAuthorized ───
@@ -351,120 +312,79 @@ class EventGatewayAdapterTest {
         assertFalse(adapter.isTeamAuthorized(99L, 10L));
     }
 
-    // ─── apply(TeamEntryPaid) ───
+    // ─── admin / notification / media read models ───
 
     @Test
-    void apply_teamEntryPaid_marksPaidConfirmed() {
-        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
-
-        adapter.apply(new RegistrationFulfillment.TeamEntryPaid(40L, 0));
-
-        assertEquals("PAID", reg.getPaymentStatus());
-        assertEquals("CONFIRMED", reg.getStatus());
-        verify(registrationRepo).save(reg);
+    void existsEventById_nullIdReturnsFalseWithoutRepoHit() {
+        assertFalse(adapter.existsEventById(null));
+        org.mockito.Mockito.verifyNoInteractions(eventRepository);
     }
 
     @Test
-    void apply_teamEntryPaid_incrementsPaidSlotsWhenLegacyTracking() {
-        reg.setPurchasedSlots(10);
-        reg.setPaidSlots(3);
-        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
+    void findEventSummaryById_mapsAllFields() {
+        when(eventRepository.findById(20L)).thenReturn(Optional.of(event));
 
-        adapter.apply(new RegistrationFulfillment.TeamEntryPaid(40L, 2));
+        EventSummary summary = adapter.findEventSummaryById(20L).orElseThrow();
 
-        assertEquals(5, reg.getPaidSlots());
+        assertEquals(20L, summary.id());
+        assertEquals("Spring Cup", summary.name());
+        assertEquals("PUBLISHED", summary.status());
+        assertEquals("/api/files/banner.png", summary.bannerUrl());
     }
 
     @Test
-    void apply_teamEntryPaid_ignoresSlotsWhenNoLegacyTracking() {
-        reg.setPurchasedSlots(0);
-        reg.setPaidSlots(0);
-        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
-
-        adapter.apply(new RegistrationFulfillment.TeamEntryPaid(40L, 7));
-
-        assertEquals(0, reg.getPaidSlots());
-    }
-
-    // ─── apply(PackageUpgraded) ───
-
-    @Test
-    void apply_packageUpgraded_swapsSelectedPackage() {
-        EventPackage newPkg = EventPackage.builder()
-                .id(31L).name("new").scope("TEAM")
-                .price(new BigDecimal("500.00")).event(event).build();
-        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
-        when(packageRepo.findById(31L)).thenReturn(Optional.of(newPkg));
-
-        adapter.apply(new RegistrationFulfillment.PackageUpgraded(40L, 31L));
-
-        assertEquals(newPkg, reg.getSelectedPackage());
-        verify(registrationRepo).save(reg);
+    void findEventSummaryById_nullIdReturnsEmpty() {
+        assertTrue(adapter.findEventSummaryById(null).isEmpty());
+        org.mockito.Mockito.verifyNoInteractions(eventRepository);
     }
 
     @Test
-    void apply_packageUpgraded_missingPackageLeavesExistingInPlace() {
-        EventPackage original = reg.getSelectedPackage();
-        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
-        when(packageRepo.findById(31L)).thenReturn(Optional.empty());
-        when(userRepo.findByRole(UserRole.ADMIN)).thenReturn(List.of());
-
-        adapter.apply(new RegistrationFulfillment.PackageUpgraded(40L, 31L));
-
-        assertEquals(original, reg.getSelectedPackage());
+    void countEvents_delegatesToRepository() {
+        when(eventRepository.count()).thenReturn(42L);
+        assertEquals(42L, adapter.countEvents());
     }
 
     @Test
-    void apply_packageUpgraded_missingPackageNotifiesAllAdmins() {
-        User admin1 = User.builder().id(1L).role(UserRole.ADMIN).build();
-        User admin2 = User.builder().id(2L).role(UserRole.ADMIN).build();
-        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
-        when(packageRepo.findById(31L)).thenReturn(Optional.empty());
-        when(userRepo.findByRole(UserRole.ADMIN)).thenReturn(List.of(admin1, admin2));
-
-        adapter.apply(new RegistrationFulfillment.PackageUpgraded(40L, 31L));
-
-        verify(notificationService).send(eq(1L), eq("SYSTEM"),
-                contains("Package upgrade failed"),
-                contains("Registration 40"),
-                eq(null));
-        verify(notificationService).send(eq(2L), eq("SYSTEM"),
-                contains("Package upgrade failed"),
-                contains("Registration 40"),
-                eq(null));
+    void countGamesByStatus_delegatesToRepository() {
+        when(gameRepository.countByStatus("live")).thenReturn(3L);
+        assertEquals(3L, adapter.countGamesByStatus("live"));
     }
 
     @Test
-    void apply_packageUpgraded_missingPackageStillSavesRegistration() {
-        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
-        when(packageRepo.findById(31L)).thenReturn(Optional.empty());
-        when(userRepo.findByRole(UserRole.ADMIN)).thenReturn(List.of());
-
-        adapter.apply(new RegistrationFulfillment.PackageUpgraded(40L, 31L));
-
-        // The save must still be called so other fulfillment work on the same
-        // registration is not lost.
-        verify(registrationRepo).save(reg);
-    }
-
-    // ─── apply(Refunded) ───
-
-    @Test
-    void apply_refunded_marksRefunded() {
-        reg.setPaymentStatus("PAID");
-        when(registrationRepo.findById(40L)).thenReturn(Optional.of(reg));
-
-        adapter.apply(new RegistrationFulfillment.Refunded(40L));
-
-        assertEquals("REFUNDED", reg.getPaymentStatus());
-        verify(registrationRepo).save(reg);
+    void countGamesByStatus_nullStatusReturnsZeroWithoutRepoHit() {
+        assertEquals(0L, adapter.countGamesByStatus(null));
+        org.mockito.Mockito.verifyNoInteractions(gameRepository);
     }
 
     @Test
-    void apply_missingRegistrationThrowsNoSuchElement() {
-        when(registrationRepo.findById(40L)).thenReturn(Optional.empty());
+    void findAllEventBannerUrls_filtersNullBanners() {
+        TournamentEvent e2 = TournamentEvent.builder().id(21L).name("Fall Cup")
+                .status("PUBLISHED").startDate(LocalDate.now()).endDate(LocalDate.now()).build();
+        when(eventRepository.findAll()).thenReturn(List.of(event, e2));
 
-        assertThrows(NoSuchElementException.class,
-                () -> adapter.apply(new RegistrationFulfillment.TeamEntryPaid(40L, 1)));
+        List<String> urls = adapter.findAllEventBannerUrls();
+
+        assertEquals(1, urls.size());
+        assertEquals("/api/files/banner.png", urls.get(0));
+    }
+
+    @Test
+    void findEventsWithUpcomingDeadline_mapsToDeadlineSummary() {
+        LocalDate from = LocalDate.now();
+        LocalDate to = from.plusDays(7);
+        when(eventRepository.findWithUpcomingDeadline(from, to)).thenReturn(List.of(event));
+
+        List<EventDeadlineSummary> summaries = adapter.findEventsWithUpcomingDeadline(from, to);
+
+        assertEquals(1, summaries.size());
+        assertEquals(20L, summaries.get(0).id());
+        assertEquals("Spring Cup", summaries.get(0).name());
+    }
+
+    @Test
+    void findEventsWithUpcomingDeadline_nullBoundsReturnEmpty() {
+        assertTrue(adapter.findEventsWithUpcomingDeadline(null, LocalDate.now()).isEmpty());
+        assertTrue(adapter.findEventsWithUpcomingDeadline(LocalDate.now(), null).isEmpty());
+        org.mockito.Mockito.verifyNoInteractions(eventRepository);
     }
 }

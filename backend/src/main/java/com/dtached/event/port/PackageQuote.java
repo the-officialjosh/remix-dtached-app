@@ -1,8 +1,8 @@
-package com.dtached.payment.port;
+package com.dtached.event.port;
 
 /**
- * Quote returned by {@link EventGateway#quotePackage} — the delta the user must
- * pay to upgrade an existing registration to a new package.
+ * Quote returned by {@link EventQueryPort#quotePackage} — the delta the user
+ * must pay to upgrade an existing registration to a new package.
  *
  * <p>Encapsulates the "new - current" math so the checkout service never pulls
  * a BigDecimal subtraction back into the Payment module. The adapter applies

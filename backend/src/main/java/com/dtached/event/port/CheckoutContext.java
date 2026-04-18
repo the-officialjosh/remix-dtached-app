@@ -1,4 +1,4 @@
-package com.dtached.payment.port;
+package com.dtached.event.port;
 
 /**
  * The complete, flattened view of an event registration that the Payment module
@@ -12,8 +12,7 @@ package com.dtached.payment.port;
  *     <li>Authorization cross-check (teamId)</li>
  *     <li>Stripe line-item naming (teamName, eventName)</li>
  *     <li>Idempotency guard (paymentStatus)</li>
- *     <li>Registration-open guard (registrationOpen) — previously NOT checked,
- *         see RFC C1 "what the adapter hides"</li>
+ *     <li>Registration-open guard (registrationOpen)</li>
  *     <li>Pricing (selectedPackage)</li>
  *     <li>Currency formatting (currency)</li>
  * </ul>

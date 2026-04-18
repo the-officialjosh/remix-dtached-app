@@ -1,14 +1,13 @@
-package com.dtached.payment.port;
+package com.dtached.event.port;
 
 /**
- * Flat, Payment-owned snapshot of an {@code EventPackage} at checkout time.
+ * Flat snapshot of an {@code EventPackage} at checkout time, exposed by the
+ * event read port so the Payment module never pulls a JPA entity across the
+ * boundary.
  *
  * <p>Intentionally denormalized — no JPA, no {@code BigDecimal}, no Event
  * entity traversal. Prices are carried in <strong>cents</strong> (the Stripe
  * native unit) so the checkout layer never rounds a decimal.</p>
- *
- * <p>Only the fields that checkout / upgrade flows actually read are included;
- * the adapter absorbs any additional Event-side columns.</p>
  *
  * @param packageId  the underlying {@code EventPackage.id}
  * @param name       customer-facing package name

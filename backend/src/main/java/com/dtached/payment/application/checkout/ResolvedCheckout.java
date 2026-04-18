@@ -11,8 +11,9 @@ import java.util.Objects;
  * bundled into a single value so the orchestrator can feed it straight into
  * the Stripe gateway and the payment writer.
  *
- * <p>Distinct from {@link com.dtached.payment.port.CheckoutContext}, which is
- * the RFC C1 <em>input</em> DTO the EventGateway adapter returns. This type
+ * <p>Distinct from {@link com.dtached.event.port.CheckoutContext}, which is
+ * the <em>input</em> DTO the {@link com.dtached.event.port.EventQueryPort}
+ * adapter returns. This type
  * is the checkout layer's <em>output</em> — composed of one-or-more payment
  * drafts (bulk checkout produces several) plus the fully-built Stripe params.
  * </p>

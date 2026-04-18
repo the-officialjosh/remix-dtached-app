@@ -2,7 +2,7 @@ package com.dtached.media.infrastructure.scheduled;
 
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.event.infrastructure.repository.EventRepository;
+import com.dtached.event.port.EventQueryPort;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.registration.infrastructure.repository.PlayerEventRegistrationRepository;
 import com.dtached.media.application.service.StorageService;
@@ -31,7 +31,7 @@ public class OrphanedFileCleanupJob {
     private final UserRepository userRepository;
     private final PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
-    private final EventRepository eventRepository;
+    private final EventQueryPort eventQueryPort;
     private final PlayerEventRegistrationRepository playerEventRegistrationRepository;
 
     @Scheduled(cron = "0 0 3 * * *") // Every day at 3:00 AM
@@ -59,9 +59,8 @@ public class OrphanedFileCleanupJob {
             extractKey(team.getBannerUrl(), referencedKeys);
         });
 
-        eventRepository.findAll().forEach(event -> {
-            extractKey(event.getBannerUrl(), referencedKeys);
-        });
+        eventQueryPort.findAllEventBannerUrls().forEach(url ->
+                extractKey(url, referencedKeys));
 
         playerEventRegistrationRepository.findAll().forEach(reg -> {
             extractKey(reg.getVideoUrl(), referencedKeys);

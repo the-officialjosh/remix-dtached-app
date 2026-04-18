@@ -4,33 +4,21 @@ import com.dtached.registration.domain.entity.EventRegistration;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamStaff;
-import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.auth.domain.entity.User;
+import com.dtached.event.port.EventDeadlineSummary;
+import com.dtached.event.port.EventQueryPort;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
-import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
-import com.dtached.event.domain.entity.*;
-import com.dtached.event.infrastructure.repository.*;
 import com.dtached.shared.domain.enums.TeamStaffRole;
-import com.dtached.registration.domain.entity.EventRegistration;
-import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
-import com.dtached.auth.domain.entity.User;
-import com.dtached.auth.infrastructure.repository.UserRepository;
-import com.dtached.team.domain.entity.Team;
-import com.dtached.team.domain.entity.TeamStaff;
-import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.team.infrastructure.repository.TeamStaffRepository;
-import com.dtached.player.domain.entity.Player;
-import com.dtached.player.infrastructure.repository.PlayerRepository;
 
 /**
  * Resolves the recipient list for a given bulk-email type or custom-email group.
@@ -45,7 +33,7 @@ public class RecipientResolverService {
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
     private final TeamStaffRepository teamStaffRepository;
-    private final EventRepository eventRepository;
+    private final EventQueryPort eventQueryPort;
     private final EventRegistrationRepository eventRegistrationRepository;
 
     /**
@@ -153,13 +141,13 @@ public class RecipientResolverService {
     private List<Map<String, Object>> buildEventDeadlineRecipients() {
         LocalDate now = LocalDate.now();
         LocalDate deadline = now.plusDays(7);
-        List<TournamentEvent> events = eventRepository.findWithUpcomingDeadline(now, deadline);
+        List<EventDeadlineSummary> events = eventQueryPort.findEventsWithUpcomingDeadline(now, deadline);
 
         Set<Long> seenUserIds = new HashSet<>();
         List<Map<String, Object>> recipients = new ArrayList<>();
 
-        for (TournamentEvent event : events) {
-            List<EventRegistration> registrations = eventRegistrationRepository.findByEventId(event.getId());
+        for (EventDeadlineSummary event : events) {
+            List<EventRegistration> registrations = eventRegistrationRepository.findByEventId(event.id());
             for (EventRegistration reg : registrations) {
                 Team team = reg.getTeam();
                 if (team == null) continue;
@@ -172,9 +160,9 @@ public class RecipientResolverService {
                             User user = coach.getUser();
                             if (user != null && seenUserIds.add(user.getId())) {
                                 Map<String, Object> r = recipientMap(user.getId(), user.getEmail(), buildUserName(user));
-                                r.put("eventName", event.getName());
-                                r.put("deadline", event.getRegistrationDeadline() != null
-                                        ? event.getRegistrationDeadline().toString() : "soon");
+                                r.put("eventName", event.name());
+                                r.put("deadline", event.registrationDeadline() != null
+                                        ? event.registrationDeadline().toString() : "soon");
                                 recipients.add(r);
                             }
                         });
