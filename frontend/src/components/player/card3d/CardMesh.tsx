@@ -157,10 +157,19 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     };
 
     if (imageSrc) {
+      // First attempt: CORS-clean load (so the canvas stays exportable for share video).
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => buildTexture(img);
-      img.onerror = () => buildTexture();
+      img.onerror = () => {
+        // Fallback: retry without crossOrigin so the photo at least *displays*
+        // for users whose host doesn't send CORS headers. This will taint the
+        // canvas and prevent MediaRecorder export, but rendering wins over export.
+        const retry = new Image();
+        retry.onload = () => buildTexture(retry);
+        retry.onerror = () => buildTexture();
+        retry.src = imageSrc;
+      };
       img.src = imageSrc;
     } else {
       buildTexture();
