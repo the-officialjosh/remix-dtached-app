@@ -1,8 +1,6 @@
 package com.dtached.payment.port;
 
 import java.util.List;
-import com.dtached.team.domain.entity.TeamStaff;
-import com.dtached.team.infrastructure.repository.TeamStaffRepository;
 
 /**
  * Payment-owned read-side port into the Event bounded context.
