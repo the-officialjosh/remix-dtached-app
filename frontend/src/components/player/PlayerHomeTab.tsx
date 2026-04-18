@@ -9,6 +9,7 @@ import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
+import type { ApiError } from '../../lib/api/client';
 import { useToast } from '../../hooks/useToast';
 import TierPreviewSection from './card3d/TierPreviewSection';
 import type { CardTier } from './card3d/tierConfig';
@@ -173,9 +174,14 @@ export default function PlayerHomeTab({
     setActiveTier(tier);
     try {
       await api.players.updateActiveCardTier({ tier });
-    } catch {
+    } catch (err) {
       setActiveTier(previous);
-      showToast(t('player.card.switch_failed'), 'error');
+      const apiErr = err as ApiError;
+      console.warn('updateActiveCardTier failed', apiErr);
+      const isClientError =
+        typeof apiErr.status === 'number' && apiErr.status >= 400 && apiErr.status < 500;
+      const msg = isClientError && apiErr.message ? apiErr.message : t('player.card.switch_failed');
+      showToast(msg, 'error');
     }
   };
 
