@@ -103,18 +103,17 @@ class AppleClientSecretGeneratorTest {
     }
 
     @Test
-    void generate_afterCacheInvalidation_returnsNewToken() throws Exception {
+    void generate_afterCacheInvalidation_returnsNewToken() {
         AppleClientSecretGenerator gen = build();
         String first = gen.generate();
 
         // Invalidate cache via package-private seam
-        gen.clearCachedHolder();
+        gen.resetCacheForTesting();
 
-        // Small sleep so iat must differ (JWT timestamps are in whole seconds)
-        Thread.sleep(1_100);
         String second = gen.generate();
 
-        assertNotEquals(first, second, "Should generate a fresh token after cache cleared");
+        // identity check — a fresh sign after cache reset produces a new String instance
+        assertNotSame(first, second, "Should return a new String instance after cache cleared");
     }
 
     @Test

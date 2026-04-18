@@ -41,12 +41,12 @@ public class AppleClientSecretGenerator {
     private final String teamId;
     private final String keyId;
     private final String clientId;
-    private final String rawPrivateKey;
+    private String rawPrivateKey;
 
     // ── state ────────────────────────────────────────────────────────────────
 
-    private ECPrivateKey  ecPrivateKey;   // set in @PostConstruct; null if unconfigured
-    private boolean       configured;
+    private volatile ECPrivateKey  ecPrivateKey;   // set in @PostConstruct; null if unconfigured
+    private volatile boolean       configured;
 
     private final AtomicReference<Holder> cache = new AtomicReference<>();
 
@@ -78,16 +78,19 @@ public class AppleClientSecretGenerator {
                      "[team-id, key-id, client-id, private-key] is blank. " +
                      "generate() will throw until the env vars are set.");
             this.configured = false;
+            this.rawPrivateKey = null;  // clear PEM from heap even in the unconfigured branch
             return;
         }
 
         try {
-            this.ecPrivateKey = parsePkcs8Pem(rawPrivateKey);
-            this.configured   = true;
+            this.ecPrivateKey  = parsePkcs8Pem(rawPrivateKey);
+            this.rawPrivateKey = null;  // clear PEM from heap after successful parse
+            this.configured    = true;
             log.info("AppleClientSecretGenerator initialised (kid={})", keyId);
         } catch (Exception e) {
             log.warn("AppleClientSecretGenerator: failed to parse Apple private key — " +
                      "generate() will throw until the env var is corrected.", e);
+            this.rawPrivateKey = null;  // clear PEM from heap even on parse failure
             this.configured = false;
         }
     }
@@ -112,21 +115,23 @@ public class AppleClientSecretGenerator {
             return current.token();
         }
 
-        return generateAndCache(now);
+        return generateAndCache();
     }
 
     // ── package-private seam for tests ───────────────────────────────────────
 
     /** Clears the cache so the next {@link #generate()} call issues a fresh token. */
-    void clearCachedHolder() {
+    void resetCacheForTesting() {
         cache.set(null);
     }
 
     // ── private helpers ──────────────────────────────────────────────────────
 
-    private synchronized String generateAndCache(Instant now) {
-        // Double-checked: another thread may have just refreshed while we waited
+    private synchronized String generateAndCache() {
+        // Double-checked: another thread may have just refreshed while we waited.
+        // Re-sample Instant.now() inside the lock so iat/exp reflect sign-time, not caller snapshot.
         Holder current = cache.get();
+        Instant now = Instant.now();
         if (current != null && current.expiresAt().isAfter(now.plusSeconds(CACHE_SKEW_SECONDS))) {
             return current.token();
         }
