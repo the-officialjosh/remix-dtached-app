@@ -587,8 +587,11 @@ export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement
   // scope by `preloadDtachedLogo()`; if it hasn't resolved yet (first paint),
   // fall back to the legacy yellow "D" square so the header isn't blank.
   const markSize = 58;
+  const markH = 42;
   if (dtachedLogo && dtachedLogo.complete && dtachedLogo.naturalWidth) {
-    ctx.drawImage(dtachedLogo, x, y, markSize, markSize);
+    const aspect = dtachedLogo.naturalWidth / dtachedLogo.naturalHeight;
+    const markW = Math.round(markH * aspect);
+    ctx.drawImage(dtachedLogo, x, y + (markSize - markH) / 2, markW, markH);
   } else {
     ctx.save();
     rrect(ctx, x, y, markSize, markSize, 12);
