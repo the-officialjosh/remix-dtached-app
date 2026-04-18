@@ -1,10 +1,22 @@
-import type { Player } from '../../../types';
-import { type TierEntry } from './tierConfig';
+/**
+ * Canvas art — ported 1:1 from `/Users/josh/Desktop/Raredrop Clone/demo.html`.
+ *
+ *   - `buildFrontArt` ≡ demo `buildFrontArt` (demo.html lines 197–396)
+ *   - `buildBackArt`  ≡ demo `buildBackArt`  (demo.html lines 470–624)
+ *
+ * The only adaptation is a `resolveBackData(player, tier)` step that swaps
+ * demo placeholders for real `Player` fields when present (height, weight,
+ * bio, serial from playerTag). Front data slots (name / jersey / pos /
+ * team / stats) always come from `Player` with safe fallbacks.
+ */
+
+import type { Player } from '../../../types/player';
+import type { TierEntry, TierBackStat } from './tierConfig';
 
 const W = 768;
 const H = 1080;
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -14,254 +26,562 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function displayName(player: Player): string {
-  const first = player.firstName || player.name?.split(' ')[0] || '';
-  const last = player.lastName || player.name?.split(' ').slice(1).join(' ') || '';
-  return `${first} ${last}`.trim();
+/** Emulates CSS letter-spacing, which 2D canvas lacks. */
+function fillTracked(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, trackingPx: number) {
+  let cx = x;
+  for (const ch of text) {
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + trackingPx;
+  }
 }
 
-export interface CardCanvasInputs {
+function measureTracked(ctx: CanvasRenderingContext2D, text: string, trackingPx: number) {
+  let w = 0;
+  for (const ch of text) w += ctx.measureText(ch).width + trackingPx;
+  return w - trackingPx;
+}
+
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxW: number,
+  lineH: number,
+) {
+  const words = text.split(' ');
+  let line = '';
+  let cy = y;
+  for (const word of words) {
+    const test = line + word + ' ';
+    if (ctx.measureText(test).width > maxW && line) {
+      ctx.fillText(line.trim(), x, cy);
+      line = word + ' ';
+      cy += lineH;
+    } else {
+      line = test;
+    }
+  }
+  ctx.fillText(line.trim(), x, cy);
+  return cy + lineH;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DATA RESOLVERS — map Player → demo slots
+// ═══════════════════════════════════════════════════════════════════
+
+interface FrontData {
+  first: string;
+  last: string;
+  pos: string;
+  jersey: string;
+  team: string;
+  /** [value, key] tuples, 3 cells. */
+  stats: Array<[string, string]>;
+}
+
+interface BackData {
+  first: string;
+  last: string;
+  pos: string;
+  jersey: string;
+  team: string;
+  bio: string;
+  backStats: TierBackStat[];
+  serial: string;
+  edition: string;
+}
+
+function splitName(player: Player): { first: string; last: string } {
+  const first = (player.firstName || player.name?.split(' ')[0] || '').toUpperCase();
+  const last = (player.lastName || player.name?.split(' ').slice(1).join(' ') || '').toUpperCase();
+  return { first, last };
+}
+
+function formatK(n: number): string {
+  if (!Number.isFinite(n)) return '0';
+  if (Math.abs(n) >= 1000) {
+    const k = n / 1000;
+    return `${k.toFixed(k < 10 ? 1 : 0)}K`;
+  }
+  return String(Math.round(n));
+}
+
+function frontStats(player: Player): Array<[string, string]> {
+  const yds = player.totalPassYards ?? player.totalYards ?? 0;
+  const td = player.totalTouchdowns ?? 0;
+  const att = player.totalPassAttempts ?? 0;
+  const cmp = player.totalPassCompletions ?? 0;
+  const pct = att > 0 ? Math.round((cmp / att) * 100) : 0;
+  return [
+    [formatK(yds), 'YDS'],
+    [String(td), 'TD'],
+    [`${pct}%`, 'CMP'],
+  ];
+}
+
+function resolveFrontData(player: Player, tier: TierEntry): FrontData {
+  void tier;
+  const { first, last } = splitName(player);
+  const pos = (player.position || 'ATH').toUpperCase();
+  const side = (player.teamPosition || player.team_position || '').toUpperCase();
+  const posLabel = side ? `${pos} · ${side}` : pos;
+  const jerseyNum = player.number ?? player.jerseyNumber ?? 0;
+  const jersey = String(jerseyNum).padStart(2, '0');
+  const team = (player.teamName || '').toUpperCase() || 'DTACHED';
+  return { first, last, pos: posLabel, jersey, team, stats: frontStats(player) };
+}
+
+function ageFromDob(dob?: string): string | undefined {
+  if (!dob) return undefined;
+  const ts = Date.parse(dob);
+  if (Number.isNaN(ts)) return undefined;
+  const d = new Date(ts);
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const mDiff = now.getMonth() - d.getMonth();
+  if (mDiff < 0 || (mDiff === 0 && now.getDate() < d.getDate())) age -= 1;
+  return String(age);
+}
+
+export function resolveBackData(player: Player, tier: TierEntry): BackData {
+  const { first, last } = splitName(player);
+  const pos = (player.position || 'ATH').toUpperCase();
+  const jersey = String(player.number ?? player.jerseyNumber ?? 0).padStart(2, '0');
+  const team = (player.teamName || '').toUpperCase() || 'DTACHED';
+
+  const baseByLabel: Record<string, TierBackStat> = Object.fromEntries(
+    tier.backStats.map((s) => [s.label, s]),
+  );
+  const override = (label: string, value: string | undefined): TierBackStat =>
+    value ? { label, value } : baseByLabel[label];
+
+  const derivedAge = ageFromDob(player.dob);
+  const division = player.divisionName || player.division_name || player.division;
+
+  const backStats: TierBackStat[] = [
+    override('Height', player.height),
+    override('Weight', player.weight),
+    baseByLabel['Hand'],
+    baseByLabel['40-YD'],
+    override('Age', derivedAge),
+    override('Division', division?.toUpperCase()),
+  ].filter(Boolean) as TierBackStat[];
+
+  const serial = player.playerTag ? `${player.playerTag} / ∞` : tier.serial;
+
+  return {
+    first,
+    last,
+    pos,
+    jersey,
+    team,
+    bio: player.bio || tier.bio,
+    backStats,
+    serial,
+    edition: tier.edition,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FRONT ART — verbatim port of demo `buildFrontArt` (demo.html:197–396)
+// ═══════════════════════════════════════════════════════════════════
+export interface BuildFrontArtOpts {
   player: Player;
   tier: TierEntry;
   artImage?: HTMLImageElement;
 }
 
-export function buildFrontArt({ player, tier, artImage }: CardCanvasInputs): HTMLCanvasElement {
+export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d')!;
 
-  const FRAME_W = 24;
-  const INNER_R = 6;
+  const R_OUTER = 44;
+  const FT = 28;
+  const R_INNER = 17;
+  const IX = FT, IY = FT, IW = W - FT * 2, IH = H - FT * 2;
 
-  const title = displayName(player) || 'PLAYER';
-  const number = player.number ?? player.jerseyNumber ?? null;
-  const position = (player.position || '').toUpperCase();
-  const teamName = player.teamName || '';
-  const editionText = player.playerTag ? `#${player.playerTag}` : (number !== null ? `#${number}` : '');
-
-  // ─── 1. OUTER FRAME ───
-  const frameFill = ctx.createLinearGradient(0, 0, W, H);
-  frameFill.addColorStop(0, '#1a1b22');
-  frameFill.addColorStop(0.3, '#13141a');
-  frameFill.addColorStop(0.7, '#101118');
-  frameFill.addColorStop(1, '#0e0f16');
-  ctx.fillStyle = frameFill;
-  ctx.fillRect(0, 0, W, H);
-
-  // Frame grain
-  for (let i = 0; i < 12000; i++) {
-    ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.015})`;
-    ctx.fillRect(Math.random() * W, Math.random() * H, 1, 1);
-  }
-
-  // ─── 2. INNER BEVEL ───
-  const artX = FRAME_W;
-  const artY = FRAME_W;
-  const artW = W - FRAME_W * 2;
-  const artH = H - FRAME_W * 2;
-
-  ctx.strokeStyle = 'rgba(200, 205, 220, 0.12)';
-  ctx.lineWidth = 1;
-  roundRect(ctx, artX - 1, artY - 1, artW + 2, artH + 2, INNER_R + 1);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
-  ctx.lineWidth = 1;
-  roundRect(ctx, artX + 1, artY + 1, artW - 2, artH - 2, INNER_R - 1);
-  ctx.stroke();
-
-  // ─── 3. ARTWORK WINDOW ───
+  // Outer clip + solid black fill — protects against UV samples near the
+  // inner-corner rounding showing grey.
   ctx.save();
-  roundRect(ctx, artX, artY, artW, artH, INNER_R);
+  rrect(ctx, 0, 0, W, H, R_OUTER);
+  ctx.clip();
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // Inner card region
+  ctx.save();
+  rrect(ctx, IX, IY, IW, IH, R_INNER);
   ctx.clip();
 
-  if (artImage) {
-    const imgAspect = artImage.width / artImage.height;
-    const winAspect = artW / artH;
-    let sx = 0, sy = 0, sw = artImage.width, sh = artImage.height;
-    if (imgAspect > winAspect) {
-      sw = artImage.height * winAspect;
-      sx = (artImage.width - sw) / 2;
-    } else {
-      sh = artImage.width / winAspect;
-      sy = (artImage.height - sh) / 2;
-    }
-    ctx.drawImage(artImage, sx, sy, sw, sh, artX, artY, artW, artH);
-  } else {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#030208');
-    g.addColorStop(0.55, '#0a0a18');
-    g.addColorStop(1, '#010006');
-    ctx.fillStyle = g;
-    ctx.fillRect(artX, artY, artW, artH);
+  ctx.fillStyle = '#050505';
+  ctx.fillRect(IX, IY, IW, IH);
+
+  // Photo — cover-fit, center 22% (matches background-position of the CSS source).
+  if (artImage && artImage.complete && artImage.naturalWidth) {
+    const scale = Math.max(IW / artImage.naturalWidth, IH / artImage.naturalHeight);
+    const dw = artImage.naturalWidth * scale;
+    const dh = artImage.naturalHeight * scale;
+    const dx = IX + (IW - dw) / 2;
+    const dy = IY + (IH - dh) * 0.22;
+    ctx.save();
+    ctx.filter =
+      tier.slug === 'common'
+        ? 'saturate(100%) contrast(105%)'
+        : 'saturate(105%) contrast(106%)';
+    ctx.drawImage(artImage, dx, dy, dw, dh);
+    ctx.restore();
   }
 
-  // Inner shadow vignette
-  const vignetteGrad = ctx.createRadialGradient(W / 2, H / 2, artW * 0.3, W / 2, H / 2, artW * 0.75);
-  vignetteGrad.addColorStop(0, 'rgba(0,0,0,0)');
-  vignetteGrad.addColorStop(1, 'rgba(0,0,0,0.45)');
-  ctx.fillStyle = vignetteGrad;
-  ctx.fillRect(artX, artY, artW, artH);
+  // Photo overlay: top dim + heavy bottom fade.
+  {
+    const g = ctx.createLinearGradient(0, IY, 0, IY + IH);
+    g.addColorStop(0.0, 'rgba(0,0,0,0.45)');
+    g.addColorStop(0.22, 'rgba(0,0,0,0.00)');
+    g.addColorStop(0.48, 'rgba(0,0,0,0.00)');
+    g.addColorStop(1.0, 'rgba(0,0,0,0.95)');
+    ctx.fillStyle = g;
+    ctx.fillRect(IX, IY, IW, IH);
+  }
 
-  ctx.restore();
+  const d = resolveFrontData(player, tier);
 
-  // ─── 4. TITLE SLAB (player name) ───
-  const titleBarH = 72;
-  const titleBarY = artY + 8;
-
-  const titleGrad = ctx.createLinearGradient(0, titleBarY, 0, titleBarY + titleBarH);
-  titleGrad.addColorStop(0, 'rgba(8, 8, 14, 0.95)');
-  titleGrad.addColorStop(1, 'rgba(6, 6, 12, 0.92)');
-  ctx.fillStyle = titleGrad;
-  ctx.fillRect(artX, titleBarY, artW, titleBarH);
-
-  ctx.fillStyle = 'rgba(180, 185, 200, 0.18)';
-  ctx.fillRect(artX, titleBarY, artW, 1);
-  ctx.fillStyle = 'rgba(180, 185, 200, 0.12)';
-  ctx.fillRect(artX, titleBarY + titleBarH, artW, 1);
-
-  ctx.fillStyle = '#f2f4f8';
-  ctx.font = "italic 900 38px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.shadowColor = 'rgba(0,0,0,0.8)';
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 2;
-  ctx.fillText(title.toUpperCase(), artX + 24, titleBarY + titleBarH / 2);
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-
-  // ─── 5. RARITY CHIP (slanted parallelogram) ───
-  const chipX = artX + artW - 185;
-  const chipY = artY + 12;
-  const chipH = 34;
-  const chipW = 160;
+  // ── Top row: team logo + name | jersey ────────────────────────────
+  const TOP_Y = IY + 32;
+  const L_PAD = IX + 36;
+  const logoSize = 44;
 
   ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(chipX + 14, chipY);
-  ctx.lineTo(chipX + chipW, chipY);
-  ctx.lineTo(chipX + chipW - 14, chipY + chipH);
-  ctx.lineTo(chipX, chipY + chipH);
-  ctx.closePath();
-  ctx.fillStyle = tier.chipBg;
+  ctx.shadowColor = 'rgba(0,0,0,0.6)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 4;
+  rrect(ctx, L_PAD, TOP_Y, logoSize, logoSize, 10);
+  ctx.fillStyle = '#eab308';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-  ctx.lineWidth = 0.5;
+  ctx.restore();
+
+  ctx.fillStyle = '#000';
+  ctx.font = 'italic 900 26px Inter, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('D', L_PAD + logoSize / 2, TOP_Y + logoSize / 2 + 1);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.9)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = '#fff';
+  ctx.font = '900 20px Inter, -apple-system, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  fillTracked(ctx, d.team, L_PAD + logoSize + 16, TOP_Y + logoSize / 2, 5);
+  ctx.restore();
+
+  // Jersey number — huge italic mono, top-right.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 4;
+  ctx.font = 'italic 900 90px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'top';
+  if (tier.goldText) {
+    const jGrad = ctx.createLinearGradient(0, TOP_Y - 14, 0, TOP_Y - 14 + 90);
+    jGrad.addColorStop(0.0, '#fff4c2');
+    jGrad.addColorStop(0.25, '#ffd76b');
+    jGrad.addColorStop(0.55, '#c08a1a');
+    jGrad.addColorStop(0.7, '#6b4a0e');
+    jGrad.addColorStop(0.85, '#b07a15');
+    jGrad.addColorStop(1.0, '#ffe79a');
+    ctx.fillStyle = jGrad;
+  } else {
+    ctx.fillStyle = '#fff';
+  }
+  ctx.fillText(d.jersey, IX + IW - 36, TOP_Y - 14);
+  ctx.restore();
+
+  // ── Bottom content: stats pill, name block, position ──────────────
+  const BTM_PAD_X = IX + 44;
+  const BTM_W = IW - 88;
+  const STATS_H = 74;
+  const STATS_Y = IY + IH - 44 - STATS_H;
+
+  // Stats pill.
+  ctx.save();
+  rrect(ctx, BTM_PAD_X, STATS_Y, BTM_W, STATS_H, 20);
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
   ctx.stroke();
   ctx.restore();
 
-  ctx.fillStyle = tier.chipText;
-  ctx.font = "900 13px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(tier.rarity, chipX + 24, chipY + chipH / 2);
-
-  if (editionText) {
-    ctx.fillStyle = tier.chipText === '#ffffff' ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
-    ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-    ctx.fillText(editionText, chipX + 24 + ctx.measureText(tier.rarity + '  ').width, chipY + chipH / 2);
+  const colW = BTM_W / 3;
+  for (let i = 1; i < 3; i++) {
+    const dx = BTM_PAD_X + colW * i;
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(dx, STATS_Y + 10, 2, STATS_H - 20);
   }
+  d.stats.forEach(([v, k], i) => {
+    const cx = BTM_PAD_X + colW * i + colW / 2;
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 36px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(v, cx, STATS_Y + 26);
 
-  // ─── 6. LORE / INFO PANEL (position · #N · team) ───
-  const loreH = 135;
-  const loreY = artY + artH - loreH - 12;
-
-  const loreGrad = ctx.createLinearGradient(0, loreY, 0, loreY + loreH);
-  loreGrad.addColorStop(0, 'rgba(5, 5, 10, 0.88)');
-  loreGrad.addColorStop(1, 'rgba(3, 3, 8, 0.92)');
-  ctx.fillStyle = loreGrad;
-  roundRect(ctx, artX + 16, loreY, artW - 32, loreH, 4);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(180, 185, 200, 0.15)';
-  ctx.fillRect(artX + 16, loreY, artW - 32, 1);
-
-  ctx.strokeStyle = 'rgba(180, 185, 200, 0.08)';
-  ctx.lineWidth = 0.5;
-  roundRect(ctx, artX + 16, loreY, artW - 32, loreH, 4);
-  ctx.stroke();
-
-  const loreParts: string[] = [];
-  if (position) loreParts.push(position);
-  if (number !== null) loreParts.push(`#${number}`);
-  if (teamName) loreParts.push(teamName.toUpperCase());
-  const loreText = loreParts.join('   ·   ');
-
-  ctx.fillStyle = '#bbbec8';
-  ctx.font = "italic 500 20px -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif";
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(loreText, artX + 36, loreY + loreH / 2);
-
-  // ─── 7. METADATA ROW (4-cell stats: TD / YDS / REC / INT) ───
-  const metaH = 36;
-  const metaY = artY + artH - metaH;
-
-  ctx.fillStyle = 'rgba(5, 5, 10, 0.96)';
-  ctx.fillRect(artX, metaY, artW, metaH);
-
-  ctx.fillStyle = 'rgba(180, 185, 200, 0.12)';
-  ctx.fillRect(artX, metaY, artW, 1);
-
-  const metaCenterY = metaY + metaH / 2;
-  const stats = [
-    { label: 'TD', val: String(player.totalTouchdowns ?? 0) },
-    { label: 'YDS', val: String(player.totalYards ?? 0) },
-    { label: 'REC', val: String(player.totalCatches ?? 0) },
-    { label: 'INT', val: String(player.totalInterceptions ?? 0) },
-  ];
-  const cellW = artW / stats.length;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-
-  stats.forEach((s, i) => {
-    const cellX = artX + cellW * i;
-    ctx.fillStyle = '#5e616b';
-    ctx.font = "800 11px -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif";
-    ctx.fillText(s.label, cellX + 20, metaCenterY);
-    ctx.fillStyle = '#f2f4f8';
-    const labelAdvance = ctx.measureText(s.label).width + 12;
-    ctx.fillText(s.val, cellX + 20 + labelAdvance, metaCenterY);
-
-    if (i < stats.length - 1) {
-      ctx.fillStyle = 'rgba(180, 185, 200, 0.12)';
-      ctx.fillRect(artX + cellW * (i + 1), metaY + 8, 1, metaH - 16);
-    }
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.font = '900 16px Inter, sans-serif';
+    const kw = measureTracked(ctx, k, 4);
+    ctx.textAlign = 'left';
+    fillTracked(ctx, k, cx - kw / 2, STATS_Y + 58, 4);
   });
+
+  // LAST name block.
+  ctx.font = 'italic 900 72px Inter, -apple-system, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const lastY = STATS_Y - 28;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 4;
+  if (tier.goldText) {
+    const grad = ctx.createLinearGradient(0, lastY - 68, 0, lastY + 4);
+    grad.addColorStop(0.0, '#fff4c2');
+    grad.addColorStop(0.35, '#ffd76b');
+    grad.addColorStop(0.6, '#c89324');
+    grad.addColorStop(0.8, '#ffd76b');
+    grad.addColorStop(1.0, '#ffe79a');
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = '#fff';
+  }
+  ctx.fillText(d.last, BTM_PAD_X, lastY);
+  ctx.restore();
+
+  // First name (small, tracked, muted) above last.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.font = '800 26px Inter, sans-serif';
+  fillTracked(ctx, d.first, BTM_PAD_X, lastY - 68, 5);
+  ctx.restore();
+
+  // Position label above first name.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.font = '900 20px Inter, sans-serif';
+  fillTracked(ctx, d.pos, BTM_PAD_X, lastY - 108, 6);
+  ctx.restore();
+
+  ctx.restore(); // end inner clip
 
   return c;
 }
 
-export function buildBackArt(tier: TierEntry): HTMLCanvasElement {
+// ═══════════════════════════════════════════════════════════════════
+// BACK ART — verbatim port of demo `buildBackArt` (demo.html:470–624)
+// ═══════════════════════════════════════════════════════════════════
+interface Palette {
+  bgTop: string;
+  bgBot: string;
+  streak: [number, number, number];
+  shine: string;
+  shineTail: string;
+  divider: string;
+  markBg: string;
+  markText: string;
+  name: string;
+  sub: string;
+  bioLabel: string;
+  bio: string;
+  label: string;
+  gridLine: string;
+  barBg: string;
+  barRule: string;
+  barLabel: string;
+  barValue: string;
+}
+
+const PAL_GOLD: Palette = {
+  bgTop: '#3d2e12', bgBot: '#15100a',
+  streak: [180, 150, 90],
+  shine: 'rgba(255,210,120,0.12)', shineTail: 'rgba(255,210,120,0.05)',
+  divider: 'rgba(232,199,107,0.22)',
+  markBg: '#e8c76b', markText: '#2a1f0c',
+  name: '#fff5d0', sub: '#e8c76b', bioLabel: 'rgba(255,240,200,0.55)', bio: '#d9c99a', label: '#e8c76b',
+  gridLine: 'rgba(232,199,107,0.18)', barBg: '#1f1608', barRule: 'rgba(232,199,107,0.10)',
+  barLabel: '#b89455', barValue: '#ffe2a2',
+};
+
+const PAL_SILVER: Palette = {
+  bgTop: '#2a2c33', bgBot: '#151619',
+  streak: [180, 184, 190],
+  shine: 'rgba(255,255,255,0.08)', shineTail: 'rgba(255,255,255,0.04)',
+  divider: 'rgba(224,228,236,0.18)',
+  markBg: '#c0c4cc', markText: '#15171c',
+  name: '#e5e7eb', sub: '#c0c4cc', bioLabel: 'rgba(224,228,236,0.55)', bio: '#d6d8dd', label: '#e5e7eb',
+  gridLine: 'rgba(224,228,236,0.14)', barBg: '#1f2025', barRule: 'rgba(224,228,236,0.08)',
+  barLabel: '#8b8f96', barValue: '#e5e7eb',
+};
+
+export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d')!;
 
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, tier.backGradTop);
-  g.addColorStop(0.55, tier.backGradMid);
-  g.addColorStop(1, tier.backGradBottom);
-  ctx.fillStyle = g;
+  const pal = tier.slug === 'gold' ? PAL_GOLD : PAL_SILVER;
+
+  // Full-bleed plate.
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, pal.bgTop);
+  bg.addColorStop(1, pal.bgBot);
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-  for (let i = -H; i < W; i += 22) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i + H, H);
-    ctx.stroke();
+  // Brushed-metal hairline noise.
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  for (let y = 0; y < H; y += 2) {
+    const v = Math.floor(Math.random() * 28);
+    ctx.fillStyle = `rgb(${pal.streak[0] + v},${pal.streak[1] + v},${pal.streak[2] + v})`;
+    ctx.fillRect(0, y, W, 1);
+  }
+  ctx.restore();
+
+  // Diagonal shine.
+  {
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0.0, pal.shine);
+    g.addColorStop(0.35, 'rgba(0,0,0,0)');
+    g.addColorStop(0.65, 'rgba(0,0,0,0)');
+    g.addColorStop(1.0, pal.shineTail);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
   }
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = "800 64px -apple-system, BlinkMacSystemFont, sans-serif";
+  const d = resolveBackData(player, tier);
+  const PAD = 56;
+  let x = PAD, y = PAD;
+  const innerW = W - PAD * 2;
+
+  // Header: D mark + edition label.
+  const markSize = 58;
+  ctx.save();
+  rrect(ctx, x, y, markSize, markSize, 12);
+  ctx.fillStyle = pal.markBg;
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = pal.markText;
+  ctx.font = 'italic 900 34px Inter, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Dtached', W / 2, H / 2);
+  ctx.fillText('D', x + markSize / 2, y + markSize / 2 + 1);
 
-  ctx.textAlign = 'start';
+  ctx.fillStyle = pal.name;
+  ctx.font = '900 18px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const edW = measureTracked(ctx, d.edition, 5);
+  fillTracked(ctx, d.edition, x + innerW - edW, y + markSize / 2, 5);
+
+  // Divider under header.
+  y += markSize + 26;
+  ctx.fillStyle = pal.divider;
+  ctx.fillRect(x, y, innerW, 1);
+  y += 30;
+
+  // Player name.
+  ctx.fillStyle = pal.name;
+  ctx.font = 'italic 900 50px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(`${d.first} ${d.last}`, x, y);
+  y += 62;
+
+  // Sub line: POS · #N · TEAM.
+  ctx.fillStyle = pal.sub;
+  ctx.font = '800 20px Inter, sans-serif';
+  const subText = `${d.pos.split('·')[0].trim()} · #${d.jersey} · ${d.team}`;
+  fillTracked(ctx, subText, x, y, 5);
+  y += 50;
+
+  // Bio label.
+  ctx.fillStyle = pal.bioLabel;
+  ctx.font = '900 16px Inter, sans-serif';
+  fillTracked(ctx, 'PLAYER BIO', x, y, 6);
+  y += 32;
+
+  // Bio body.
+  ctx.fillStyle = pal.bio;
+  ctx.font = '500 22px Inter, sans-serif';
+  ctx.textBaseline = 'top';
+  y = wrapText(ctx, d.bio, x, y, innerW, 32);
+  y += 14;
+
+  // Stats grid.
+  ctx.fillStyle = pal.gridLine;
+  ctx.fillRect(x, y, innerW, 1);
+  y += 22;
+
+  const colGap = 28;
+  const col1 = x;
+  const col2 = x + innerW / 2 + colGap / 2;
+  const rowH = 32;
+  const statsLeft = d.backStats.filter((_, i) => i % 2 === 0);
+  const statsRight = d.backStats.filter((_, i) => i % 2 === 1);
+  const rows = Math.max(statsLeft.length, statsRight.length);
+
+  for (let i = 0; i < rows; i++) {
+    drawStatRow(ctx, statsLeft[i], col1, y + i * rowH, innerW / 2 - colGap / 2);
+    drawStatRow(ctx, statsRight[i], col2, y + i * rowH, innerW / 2 - colGap / 2);
+  }
+  y += rows * rowH + 10;
+  ctx.fillStyle = pal.gridLine;
+  ctx.fillRect(x, y, innerW, 1);
+
+  // Footer serial bar — full-width.
+  const barH = 64;
+  ctx.fillStyle = pal.barBg;
+  ctx.fillRect(0, H - barH, W, barH);
+  ctx.fillStyle = pal.barRule;
+  ctx.fillRect(0, H - barH, W, 1);
+
+  ctx.fillStyle = pal.barLabel;
+  ctx.font = '700 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText('SERIAL ', PAD, H - barH / 2 + 1);
+  const serialLabelW = ctx.measureText('SERIAL ').width;
+  ctx.fillStyle = pal.barValue;
+  ctx.fillText(d.serial, PAD + serialLabelW, H - barH / 2 + 1);
+
+  ctx.fillStyle = pal.barLabel;
+  ctx.textAlign = 'right';
+  ctx.fillText('DTACHED · TOURNOI 2026', W - PAD, H - barH / 2 + 1);
+
   return c;
+}
+
+function drawStatRow(ctx: CanvasRenderingContext2D, pair: TierBackStat | undefined, x: number, y: number, w: number) {
+  if (!pair) return;
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.font = '700 16px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  fillTracked(ctx, pair.label.toUpperCase(), x, y + 22, 4);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '700 20px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(pair.value, x + w, y + 22);
 }
