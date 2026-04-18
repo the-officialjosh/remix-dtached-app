@@ -291,24 +291,6 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
       if (s.dragging) {
         const dx = e.clientX - s.dragStartClientX;
         const dy = e.clientY - s.dragStartClientY;
-        // Even after committing to a drag, a clear vertical swipe should
-        // hand control back to the browser's native scroll. Release pointer
-        // capture so `touch-action: pan-y` can take over.
-        if (
-          s.pointerType !== 'mouse' &&
-          Math.abs(dy) > 16 &&
-          Math.abs(dy) > Math.abs(dx) * 1.75
-        ) {
-          s.dragging = false;
-          s.phase = 'coast';
-          s.phaseStart = performance.now();
-          try {
-            (e.currentTarget as HTMLDivElement).releasePointerCapture(e.pointerId);
-          } catch {
-            /* ignore */
-          }
-          return;
-        }
         const ny = s.dragBaseRotY + dx * DRAG_SENS;
         const nx = THREE.MathUtils.clamp(
           s.dragBaseRotX + s.dragXSign * dy * DRAG_SENS,
