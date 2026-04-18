@@ -89,8 +89,12 @@ public class PlayerCardSelfCheckoutStrategy
         playerRepository.findById(payment.getPlayer().getId()).ifPresent(player -> {
             player.setIsVerified(true);
             player.setStatus("FREE_AGENT");
+            // Ratchet the unlock ceiling up to gold (4); never down.
+            int currentMax = player.getMaxUnlockedCardTier() == null ? 1 : player.getMaxUnlockedCardTier();
+            player.setMaxUnlockedCardTier(Math.max(4, currentMax));
+            player.setActiveCardTier(4);
             playerRepository.save(player);
-            log.info("Player {} verified via Player Card purchase", player.getId());
+            log.info("Player {} verified via Player Card purchase (tier ratcheted to 4)", player.getId());
         });
     }
 }

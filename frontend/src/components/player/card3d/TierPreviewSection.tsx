@@ -18,7 +18,7 @@ export default function TierPreviewSection({ player }: TierPreviewSectionProps) 
   const isUnlocked = (tier: CardTier): boolean => {
     if (tier === 2) return !!user?.emailConfirmed;
     if (tier === 3) return !!player.teamName;
-    // Tier 4 unlock arrives in PR2 via player.maxUnlockedCardTier; until then, locked.
+    if (tier === 4) return (player.maxUnlockedCardTier ?? 1) >= 4;
     return false;
   };
 

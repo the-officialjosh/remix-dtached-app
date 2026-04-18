@@ -104,14 +104,32 @@ class PlayerCardSelfCheckoutStrategyTest {
         Payment payment = Payment.builder()
                 .id(1L).player(linked).paymentType("PLAYER_CARD_SELF").build();
         Player toFulfill = Player.builder()
-                .id(10L).isVerified(false).build();
+                .id(10L).isVerified(false).activeCardTier(1).maxUnlockedCardTier(1).build();
         when(playerRepository.findById(10L)).thenReturn(Optional.of(toFulfill));
 
         strategy.settle(payment, "cs_settle", Map.of());
 
         assertThat(toFulfill.getIsVerified()).isTrue();
         assertThat(toFulfill.getStatus()).isEqualTo("FREE_AGENT");
+        assertThat(toFulfill.getMaxUnlockedCardTier()).isEqualTo(4);
+        assertThat(toFulfill.getActiveCardTier()).isEqualTo(4);
         verify(playerRepository).save(toFulfill);
+    }
+
+    @Test
+    void settleRatchetNeverLowersExistingMaxUnlockedTier() {
+        Player linked = Player.builder().id(10L).firstName("Pat").lastName("Player").build();
+        Payment payment = Payment.builder()
+                .id(1L).player(linked).paymentType("PLAYER_CARD_SELF").build();
+        // Hypothetical future state: max already past 4 — must not be lowered.
+        Player toFulfill = Player.builder()
+                .id(10L).isVerified(false).activeCardTier(1).maxUnlockedCardTier(5).build();
+        when(playerRepository.findById(10L)).thenReturn(Optional.of(toFulfill));
+
+        strategy.settle(payment, "cs_settle", Map.of());
+
+        assertThat(toFulfill.getMaxUnlockedCardTier()).isEqualTo(5);
+        assertThat(toFulfill.getActiveCardTier()).isEqualTo(4);
     }
 
     @Test

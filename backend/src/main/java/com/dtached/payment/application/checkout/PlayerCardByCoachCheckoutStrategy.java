@@ -106,8 +106,11 @@ public class PlayerCardByCoachCheckoutStrategy
         playerRepository.findById(payment.getPlayer().getId()).ifPresent(player -> {
             player.setIsVerified(true);
             player.setStatus("FREE_AGENT");
+            int currentMax = player.getMaxUnlockedCardTier() == null ? 1 : player.getMaxUnlockedCardTier();
+            player.setMaxUnlockedCardTier(Math.max(4, currentMax));
+            player.setActiveCardTier(4);
             playerRepository.save(player);
-            log.info("Player {} verified via coach-paid Player Card", player.getId());
+            log.info("Player {} verified via coach-paid Player Card (tier ratcheted to 4)", player.getId());
         });
     }
 }

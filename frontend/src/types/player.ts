@@ -51,6 +51,8 @@ export interface Player {
   emergencyPhone?: string;
   waiverStatus?: string;
   preferredCategory?: string;
+  activeCardTier?: number;
+  maxUnlockedCardTier?: number;
 }
 
 export interface UserPlayerProfile {
