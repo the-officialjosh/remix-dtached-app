@@ -1,18 +1,18 @@
 /**
  * Share-video export — v2.
  *
- * Primary path is `recordShareAnimationV2`, which produces a 1080×1522 MP4 with
- * baked AAC audio via WebCodecs. If the browser doesn't support WebCodecs, it
- * falls through to MediaRecorder MP4, then MediaRecorder WebM. The fallback
- * paths are silent (the Tone.js soundtrack is only baked in on the WebCodecs
- * path; wiring it into MediaRecorder would require a MediaStreamAudioDestination
- * and live realtime playback, which is out of scope for v2).
+ * Primary path is MediaRecorder with the Tone.js soundtrack pre-rendered to an
+ * AudioBuffer and piped through a live AudioContext → MediaStreamAudioDestination
+ * combined with `canvas.captureStream()`. This produces MP4/H.264+AAC on modern
+ * Chrome and iOS Safari with audible audio.
  *
- * The legacy `recordShareAnimation` entry point is kept for the existing
- * `ShareButton` codepath until that migrates to v2.
+ * WebCodecs was the original primary path but emitted silent audio in practice
+ * (on both Chrome and Safari). It's kept as a last-resort fallback only when
+ * MediaRecorder isn't usable.
  */
 
 import { encodeCanvasToMp4, isWebCodecsSupported, UnsupportedError } from './videoEncoder';
+import { renderShareSoundtrackOffline } from './shareSoundtrack';
 
 // ─── v2 entry point ──────────────────────────────────────────────────────────
 
@@ -43,7 +43,7 @@ export interface ShareExportResult {
 }
 
 /**
- * Tiered export: WebCodecs MP4 → MediaRecorder MP4 → MediaRecorder WebM.
+ * Tiered export: MediaRecorder (with audio) → WebCodecs.
  * Returns `{ ok: false, reason }` only when every path has failed.
  */
 export async function recordShareAnimationV2(
@@ -51,7 +51,32 @@ export async function recordShareAnimationV2(
 ): Promise<ShareExportResult> {
   const { canvas, width, height, durationMs, onProgress, drive } = opts;
 
-  // ── Tier 1: WebCodecs + mp4-muxer (full quality, baked soundtrack) ──
+  // ── Tier 1: MediaRecorder with wired Tone audio ─────────────────────
+  // Pre-render the soundtrack offline, then play it through a live
+  // AudioContext → MediaStreamAudioDestination combined with the canvas
+  // captureStream. This is the path that actually produces audible audio
+  // on modern Chrome + iOS Safari.
+  let audioBuffer: AudioBuffer | undefined;
+  try {
+    audioBuffer = await renderShareSoundtrackOffline(durationMs / 1000);
+  } catch (err) {
+    console.warn('[share-export] offline audio render failed:', err);
+  }
+
+  const mediaResult = await recordCanvasWithMediaRecorder({
+    canvas,
+    durationMs,
+    onProgress,
+    audioBuffer,
+    drive,
+  });
+  if (mediaResult.ok) {
+    onProgress?.(1);
+    return mediaResult;
+  }
+  console.warn('[share-export] mediarecorder path failed, trying webcodecs:', mediaResult.reason);
+
+  // ── Tier 2: WebCodecs (silent in practice; last resort only) ────────
   if (isWebCodecsSupported()) {
     try {
       const { blob, mimeType } = await encodeCanvasToMp4({
@@ -65,41 +90,38 @@ export async function recordShareAnimationV2(
       return { ok: true, blob, mimeType, via: 'webcodecs-mp4' };
     } catch (err) {
       if (!(err instanceof UnsupportedError)) {
-        // Hard failure — bubble up so the UI can surface it.
-        console.warn('[share-export] webcodecs path failed, falling back:', err);
+        console.warn('[share-export] webcodecs path failed:', err);
       }
-      // Otherwise fall through to MediaRecorder.
     }
   }
 
-  // ── Tier 2 / 3: MediaRecorder (silent) ──
-  // These paths don't know about the Tone.js soundtrack; they just record
-  // whatever is rasterized on the canvas for the duration of `drive()`.
-  const drivePromise = drive();
-  const mediaResult = await recordCanvasWithMediaRecorder({
-    canvas,
-    durationMs,
-    onProgress,
-  });
-  await drivePromise.catch(() => {});
-
-  onProgress?.(1);
   return mediaResult;
 }
 
-// ─── MediaRecorder helper (shared by v2 fallback + legacy entry point) ──────
+// ─── MediaRecorder helper (shared by v2 primary + legacy entry point) ───────
 
 interface MediaRecorderOptions {
   canvas: HTMLCanvasElement;
   durationMs: number;
   fps?: number;
   onProgress?: (p: number) => void;
+  /**
+   * If provided, played through a live AudioContext → MediaStreamAudioDestination
+   * and combined with the canvas video track so the MP4/WebM has baked audio.
+   */
+  audioBuffer?: AudioBuffer;
+  /**
+   * Optional animation driver. Called once right after `recorder.start()` so
+   * the recorded clip begins at animation t=0, synchronised with the audio.
+   * If omitted, the caller is responsible for driving the canvas externally.
+   */
+  drive?: () => Promise<void>;
 }
 
 async function recordCanvasWithMediaRecorder(
   opts: MediaRecorderOptions,
 ): Promise<ShareExportResult> {
-  const { canvas, durationMs, fps = 30, onProgress } = opts;
+  const { canvas, durationMs, fps = 30, onProgress, audioBuffer, drive } = opts;
 
   type CanvasWithStream = HTMLCanvasElement & {
     captureStream?: (fps: number) => MediaStream;
@@ -113,47 +135,109 @@ async function recordCanvasWithMediaRecorder(
   }
 
   // Try MP4 first (Safari emits H.264 MP4 out of MediaRecorder on newer
-  // versions); fall through to WebM everywhere else.
+  // versions; Chrome ≥130 also supports it); fall through to WebM.
   const candidates: Array<{ mime: string; via: ShareExportResult['via'] }> = [
+    { mime: 'video/mp4;codecs=avc1.42E028,mp4a.40.2', via: 'mediarecorder-mp4' },
     { mime: 'video/mp4;codecs=avc1', via: 'mediarecorder-mp4' },
     { mime: 'video/mp4', via: 'mediarecorder-mp4' },
+    { mime: 'video/webm;codecs=vp9,opus', via: 'mediarecorder-webm' },
     { mime: 'video/webm;codecs=vp9', via: 'mediarecorder-webm' },
+    { mime: 'video/webm;codecs=vp8,opus', via: 'mediarecorder-webm' },
     { mime: 'video/webm;codecs=vp8', via: 'mediarecorder-webm' },
     { mime: 'video/webm', via: 'mediarecorder-webm' },
   ];
   const picked = candidates.find((c) => MediaRecorder.isTypeSupported(c.mime));
   if (!picked) return { ok: false, reason: 'no-supported-mime' };
 
-  try {
-    const stream = cs.call(canvas, fps);
-    const chunks: Blob[] = [];
-    const recorder = new MediaRecorder(stream, { mimeType: picked.mime });
+  // ── Wire canvas video + (optional) audio into a combined MediaStream ──
+  const videoStream = cs.call(canvas, fps);
+  let combinedStream: MediaStream = videoStream;
+  let audioCtx: AudioContext | null = null;
+  let audioSource: AudioBufferSourceNode | null = null;
 
-    // Progress ticker — MediaRecorder doesn't expose its own.
+  if (audioBuffer) {
+    try {
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      audioCtx = new AC();
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+      audioSource = audioCtx.createBufferSource();
+      audioSource.buffer = audioBuffer;
+      const audioDest = audioCtx.createMediaStreamDestination();
+      audioSource.connect(audioDest);
+      combinedStream = new MediaStream([
+        ...videoStream.getVideoTracks(),
+        ...audioDest.stream.getAudioTracks(),
+      ]);
+    } catch (err) {
+      console.warn('[share-export] audio wiring failed, recording silent:', err);
+      try {
+        audioSource?.disconnect();
+      } catch {
+        /* ignore */
+      }
+      try {
+        await audioCtx?.close();
+      } catch {
+        /* ignore */
+      }
+      audioSource = null;
+      audioCtx = null;
+      combinedStream = videoStream;
+    }
+  }
+
+  try {
+    const chunks: Blob[] = [];
+    const recorder = new MediaRecorder(combinedStream, {
+      mimeType: picked.mime,
+      videoBitsPerSecond: 8_000_000,
+      audioBitsPerSecond: 128_000,
+    });
+
     const startWall = performance.now();
     const progressInterval = window.setInterval(() => {
       const p = Math.min(1, (performance.now() - startWall) / durationMs);
       onProgress?.(p);
     }, 100);
 
+    const cleanup = () => {
+      window.clearInterval(progressInterval);
+      videoStream.getTracks().forEach((t) => t.stop());
+      combinedStream.getTracks().forEach((t) => t.stop());
+      try {
+        audioSource?.stop();
+      } catch {
+        /* already stopped */
+      }
+      try {
+        audioSource?.disconnect();
+      } catch {
+        /* ignore */
+      }
+      if (audioCtx) void audioCtx.close();
+    };
+
     return await new Promise<ShareExportResult>((resolve) => {
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunks.push(e.data);
       };
       recorder.onstop = () => {
-        window.clearInterval(progressInterval);
+        cleanup();
         const outMime: 'video/mp4' | 'video/webm' = picked.mime.startsWith(
           'video/mp4',
         )
           ? 'video/mp4'
           : 'video/webm';
         const blob = new Blob(chunks, { type: outMime });
-        stream.getTracks().forEach((t) => t.stop());
         resolve({ ok: true, blob, mimeType: outMime, via: picked.via });
       };
       recorder.onerror = (ev) => {
-        window.clearInterval(progressInterval);
-        stream.getTracks().forEach((t) => t.stop());
+        cleanup();
         resolve({
           ok: false,
           reason: `recorder-error: ${String(
@@ -161,12 +245,33 @@ async function recordCanvasWithMediaRecorder(
           )}`,
         });
       };
+
       recorder.start();
+      if (audioSource && audioCtx) {
+        try {
+          audioSource.start(audioCtx.currentTime);
+        } catch (err) {
+          console.warn('[share-export] audio start failed:', err);
+        }
+      }
+      // Drive the animation now so the recorded frames align with t=0.
+      const drivePromise = drive?.().catch(() => {});
+
       window.setTimeout(() => {
         if (recorder.state !== 'inactive') recorder.stop();
       }, durationMs + 200);
+
+      // Swallow drive errors once it settles (recorder is already timed).
+      void drivePromise;
     });
   } catch (err) {
+    try {
+      audioSource?.disconnect();
+    } catch {
+      /* ignore */
+    }
+    if (audioCtx) void audioCtx.close();
+    videoStream.getTracks().forEach((t) => t.stop());
     return { ok: false, reason: `exception: ${(err as Error).message}` };
   }
 }
