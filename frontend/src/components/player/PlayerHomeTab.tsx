@@ -10,7 +10,6 @@ import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
 import { useToast } from '../../hooks/useToast';
-import ShareButton from './card3d/ShareButton';
 import TierPreviewSection from './card3d/TierPreviewSection';
 import type { CardTier } from './card3d/tierConfig';
 
@@ -250,7 +249,6 @@ export default function PlayerHomeTab({
             <PlayerCard3D player={player} tier={activeTier} />
           </Suspense>
         </div>
-        <ShareButton player={player} tier={activeTier} />
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════════

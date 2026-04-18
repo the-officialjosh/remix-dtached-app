@@ -12,6 +12,7 @@ import { api } from '../../lib/api';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
 import { PlayerCard3D, type PlayerCard3DHandle } from './card3d';
+import ShareButton from './card3d/ShareButton';
 
 export interface PlayerSettingsNewTabProps {
   player: Player;
@@ -202,22 +203,25 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
         )}
       </section>
 
-      {/* Download Player Card — with visible preview */}
+      {/* Card Exports — Download Image + Share Video */}
       <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-4">
-        <SectionHeader icon={Download} title={t('player.download_card_title')} desc={t('player.download_card_desc')} />
+        <SectionHeader
+          icon={Download}
+          title={t('player.card_exports_title')}
+          desc={t('player.card_exports_desc')}
+        />
         {error && (
           <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {error}
           </div>
         )}
-        <div className="flex flex-col sm:flex-row items-center gap-5">
-          {/* Card preview — same canvas used for download */}
+        <div className="flex flex-col sm:flex-row items-start gap-5">
+          {/* Card preview — same canvas used for the PNG snapshot */}
           <div className="w-full sm:w-[220px] shrink-0 rounded-xl overflow-hidden border border-zinc-700/40 shadow-lg shadow-black/30">
             <PlayerCard3D ref={cardDownloadRef} player={player} tier={1} interactive={false} compact />
           </div>
-          {/* Download action */}
+          {/* Actions */}
           <div className="flex-1 w-full space-y-3">
-            <p className="text-xs text-zinc-400">Preview your player card above. Download a snapshot to share on social media.</p>
             <button
               type="button"
               onClick={handleDownloadCard}
@@ -225,8 +229,9 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
               className="w-full flex items-center justify-center gap-2 py-3 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 font-black text-xs uppercase tracking-widest rounded-xl hover:bg-yellow-500/20 transition-all disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
-              {downloading ? t('player.downloading') : t('player.download_card_btn')}
+              {downloading ? t('player.downloading') : t('player.download_image_btn')}
             </button>
+            <ShareButton player={player} tier={1} />
           </div>
         </div>
       </section>

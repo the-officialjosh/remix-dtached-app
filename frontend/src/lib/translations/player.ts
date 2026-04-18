@@ -185,6 +185,9 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.download_card_title': { fr: 'Carte de Joueur', en: 'Player Card' },
   'player.download_card_desc': { fr: 'Téléchargez votre carte en image pour la partager', en: 'Download your card as an image to share' },
   'player.download_card_btn': { fr: 'Télécharger la Carte', en: 'Download Player Card' },
+  'player.card_exports_title': { fr: 'Exporter la Carte', en: 'Card Exports' },
+  'player.card_exports_desc': { fr: 'Téléchargez une image ou partagez une vidéo de votre carte', en: 'Download an image or share a video of your card' },
+  'player.download_image_btn': { fr: "Télécharger l'Image", en: 'Download Image' },
   'player.downloading': { fr: 'Génération en cours...', en: 'Generating...' },
   'player.download_failed': { fr: 'Échec du téléchargement.', en: 'Failed to download card.' },
 
