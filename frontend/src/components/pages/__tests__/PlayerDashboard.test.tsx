@@ -26,8 +26,16 @@ vi.mock('@/lib/utils', () => ({
 }));
 
 // Mock sub-components
-vi.mock('@/components/player/DigitalPlayerCard', () => ({
-  default: () => <div data-testid="digital-player-card">Card</div>,
+vi.mock('@/components/player/card3d/PlayerCard3D', () => ({
+  PlayerCard3D: () => <div data-testid="player-card-3d">Card</div>,
+}));
+
+vi.mock('@/components/player/card3d/ShareButton', () => ({
+  default: () => <button data-testid="share-button">Share</button>,
+}));
+
+vi.mock('@/components/player/card3d/TierPreviewSection', () => ({
+  default: () => <div data-testid="tier-preview-section">Tiers</div>,
 }));
 
 vi.mock('@/components/shared/SecuritySettings', () => ({
@@ -163,7 +171,7 @@ describe('PlayerDashboard', () => {
     }, { timeout: 3000 });
   });
 
-  it('should render DigitalPlayerCard after loading', async () => {
+  it('should render PlayerCard3D after loading', async () => {
     const playerData = {
       id: 1, name: 'John Doe', firstName: 'John', lastName: 'Doe',
       teamName: 'Lions', position: 'QB', playerTag: 'ABC123',
@@ -179,7 +187,7 @@ describe('PlayerDashboard', () => {
     render(<PlayerDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('digital-player-card')).toBeTruthy();
+      expect(screen.getByTestId('player-card-3d')).toBeTruthy();
     }, { timeout: 3000 });
   });
 

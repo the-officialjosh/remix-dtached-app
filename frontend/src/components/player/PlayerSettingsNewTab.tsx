@@ -11,8 +11,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
 import { useOnboarding } from '../../lib/onboarding/useOnboarding';
 
-import DigitalPlayerCard from './DigitalPlayerCard';
-import html2canvas from 'html2canvas';
+import { PlayerCard3D, type PlayerCard3DHandle } from './card3d';
 
 export interface PlayerSettingsNewTabProps {
   player: Player;
@@ -29,7 +28,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
 
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState('');
-  const cardDownloadRef = useRef<HTMLDivElement>(null);
+  const cardDownloadRef = useRef<PlayerCard3DHandle | null>(null);
 
   // Free agent visibility toggle
   const [faVisible, setFaVisible] = useState(player.freeAgentVisible ?? false);
@@ -83,26 +82,21 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
   };
 
   const handleDownloadCard = async () => {
-    if (!cardDownloadRef.current) {
+    const canvasEl = cardDownloadRef.current?.canvas;
+    if (!canvasEl) {
       setError(t('player.download_failed') || 'Failed to download card.');
       return;
     }
     setDownloading(true);
     setError('');
     try {
-      const canvas = await html2canvas(cardDownloadRef.current, {
-        backgroundColor: '#000',
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-      });
+      const dataUrl = canvasEl.toDataURL('image/png');
       const link = document.createElement('a');
       link.download = `${player.firstName || 'player'}-${player.lastName || 'card'}-dtached.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.href = dataUrl;
       link.click();
     } catch (err) {
-      console.error('[PlayerCard] html2canvas download failed:', err);
+      console.error('[PlayerCard] download failed:', err);
       setError(t('player.download_failed') || 'Failed to download card.');
     } finally {
       setDownloading(false);
@@ -217,15 +211,13 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
           </div>
         )}
         <div className="flex flex-col sm:flex-row items-center gap-5">
-          {/* Card preview */}
+          {/* Card preview — same canvas used for download */}
           <div className="w-full sm:w-[220px] shrink-0 rounded-xl overflow-hidden border border-zinc-700/40 shadow-lg shadow-black/30">
-            <div className="transform scale-[0.58] origin-top-left w-[380px]" style={{ height: 'auto', marginBottom: '-42%' }}>
-              <DigitalPlayerCard player={player} teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl} />
-            </div>
+            <PlayerCard3D ref={cardDownloadRef} player={player} tier={1} interactive={false} compact />
           </div>
           {/* Download action */}
           <div className="flex-1 w-full space-y-3">
-            <p className="text-xs text-zinc-400">Preview your player card above. Download the high-res version to share on social media.</p>
+            <p className="text-xs text-zinc-400">Preview your player card above. Download a snapshot to share on social media.</p>
             <button
               type="button"
               onClick={handleDownloadCard}
@@ -236,10 +228,6 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
               {downloading ? t('player.downloading') : t('player.download_card_btn')}
             </button>
           </div>
-        </div>
-        {/* Hidden render target for html2canvas (full-res capture) */}
-        <div ref={cardDownloadRef} className="fixed -left-[9999px] top-0 w-[380px] z-[-1]" aria-hidden="true">
-          <DigitalPlayerCard player={player} teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl} />
         </div>
       </section>
 
