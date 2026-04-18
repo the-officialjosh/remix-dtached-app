@@ -1,23 +1,23 @@
 package com.dtached.controller;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.facade.AuthResult;
-import com.dtached.auth.facade.AuthResultHttpMapper;
-import com.dtached.auth.facade.AuthenticationFacade;
-import com.dtached.auth.facade.OAuthCredential;
-import com.dtached.auth.facade.PasswordCredential;
-import com.dtached.auth.facade.TotpStepUpCredential;
-import com.dtached.dto.AuthResponse;
-import com.dtached.dto.LoginRequest;
-import com.dtached.dto.RegisterRequest;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserRepository;
-import com.dtached.service.AuthService;
-import com.dtached.service.LoginTrackingService;
-import com.dtached.service.UserService;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.AuthMethod;
+import com.dtached.auth.application.facade.AuthResult;
+import com.dtached.auth.application.facade.AuthResultHttpMapper;
+import com.dtached.auth.application.facade.AuthenticationFacade;
+import com.dtached.auth.application.facade.OAuthCredential;
+import com.dtached.auth.application.facade.PasswordCredential;
+import com.dtached.auth.application.facade.TotpStepUpCredential;
+import com.dtached.auth.api.response.AuthResponse;
+import com.dtached.auth.api.request.LoginRequest;
+import com.dtached.auth.api.request.RegisterRequest;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.auth.application.service.AuthService;
+import com.dtached.auth.application.service.LoginTrackingService;
+import com.dtached.auth.application.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +38,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.dtached.auth.api.controller.AuthController;
 
 // NOTE: unauthenticated-access enforcement for protected endpoints (e.g. /link-oauth)
 // is verified via SecurityConfigTest or equivalent Spring Security integration tests.

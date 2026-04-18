@@ -1,0 +1,87 @@
+package com.dtached.event.application.service;
+
+import com.dtached.event.api.response.GameDTO;
+import com.dtached.event.infrastructure.mapper.GameMapper;
+import com.dtached.event.domain.entity.Game;
+import com.dtached.event.infrastructure.repository.GameRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import com.dtached.team.infrastructure.mapper.StaffMapper;
+
+@Service
+@RequiredArgsConstructor
+public class GameService {
+
+    private final GameRepository gameRepository;
+    private final GameMapper gameMapper;
+
+    public List<GameDTO> getGamesByType(String type) {
+        return gameMapper.toDTOList(gameRepository.findByType(type));
+    }
+
+    public List<GameDTO> getAllGames() {
+        return gameMapper.toDTOList(gameRepository.findAll());
+    }
+
+    /** Total game count — used by dashboard aggregations. */
+    @Transactional(readOnly = true)
+    public long countAll() {
+        return gameRepository.count();
+    }
+
+    /**
+     * Returns all game entities for staff/admin list views.
+     * Callers map to their own DTO shape (e.g. StaffGameDTO via StaffMapper).
+     */
+    @Transactional(readOnly = true)
+    public List<Game> findAll() {
+        return gameRepository.findAll();
+    }
+
+    /**
+     * Apply a partial livestream/live-score update to a game.
+     * Only the keys present in {@code data} are updated — missing keys are
+     * left untouched. Recognised keys: {@code streamUrl, status, homeScore,
+     * awayScore, possessionTeamId, currentDown, distance, yardLine}.
+     *
+     * <p>The raw {@code Map<String, Object>} shape is preserved to keep
+     * the existing /api/staff/games/{id}/livestream contract unchanged
+     * (see issue #530 acceptance — same response shapes, frontend stable).
+     */
+    @Transactional
+    public void updateLivestream(Long gameId, Map<String, Object> data) {
+        Game game = gameRepository.findById(gameId)
+                .orElseThrow(() -> new RuntimeException("Game not found"));
+
+        if (data.containsKey("streamUrl")) {
+            game.setStreamUrl((String) data.get("streamUrl"));
+        }
+        if (data.containsKey("status")) {
+            game.setStatus((String) data.get("status"));
+        }
+        if (data.containsKey("homeScore")) {
+            game.setHomeScore((Integer) data.get("homeScore"));
+        }
+        if (data.containsKey("awayScore")) {
+            game.setAwayScore((Integer) data.get("awayScore"));
+        }
+        if (data.containsKey("possessionTeamId")) {
+            game.setPossessionTeamId(Long.valueOf(data.get("possessionTeamId").toString()));
+        }
+        if (data.containsKey("currentDown")) {
+            game.setCurrentDown((Integer) data.get("currentDown"));
+        }
+        if (data.containsKey("distance")) {
+            game.setDistance((String) data.get("distance"));
+        }
+        if (data.containsKey("yardLine")) {
+            game.setYardLine((String) data.get("yardLine"));
+        }
+
+        gameRepository.save(game);
+    }
+}

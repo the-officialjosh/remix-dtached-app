@@ -5,9 +5,9 @@ package com.dtached.registration.port;
  *
  * <p><strong>Dependency direction:</strong> Registration defines this interface;
  * Event provides the adapter. The registration package MUST NOT import any
- * {@code com.dtached.repository.EventRepository},
- * {@code com.dtached.repository.EventDivisionRepository}, or
- * {@code com.dtached.repository.EventPackageRepository} types — all
+ * {@code com.dtached.event.infrastructure.repository.EventRepository},
+ * {@code com.dtached.event.infrastructure.repository.EventDivisionRepository}, or
+ * {@code com.dtached.event.infrastructure.repository.EventPackageRepository} types — all
  * Event-domain reads cross the boundary here.</p>
  *
  * <p>Enforced by ArchUnit — see {@code RegistrationEventAclTest}.</p>

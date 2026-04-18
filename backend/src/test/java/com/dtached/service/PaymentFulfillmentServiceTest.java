@@ -1,14 +1,17 @@
 package com.dtached.service;
 
-import com.dtached.events.CheckoutCompleted;
-import com.dtached.events.PaymentFulfilled;
-import com.dtached.model.Payment;
-import com.dtached.model.Player;
-import com.dtached.model.User;
-import com.dtached.payment.checkout.CheckoutOrchestrator;
+
+import com.dtached.audit.application.service.AuditService;
+import com.dtached.payment.application.service.PaymentFulfillmentService;
+import com.dtached.payment.domain.event.CheckoutCompleted;
+import com.dtached.payment.domain.event.PaymentFulfilled;
+import com.dtached.payment.domain.entity.Payment;
+import com.dtached.player.domain.entity.Player;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.payment.application.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
-import com.dtached.repository.PaymentRepository;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.stripe.model.Charge;
 import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.Test;

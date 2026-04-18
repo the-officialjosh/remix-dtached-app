@@ -1,13 +1,13 @@
-package com.dtached.auth.facade.validator;
+package com.dtached.auth.application.facade.validator;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.facade.CredentialValidator;
-import com.dtached.auth.facade.PasswordCredential;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserRepository;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.AuthMethod;
+import com.dtached.auth.application.facade.CredentialValidator;
+import com.dtached.auth.application.facade.PasswordCredential;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

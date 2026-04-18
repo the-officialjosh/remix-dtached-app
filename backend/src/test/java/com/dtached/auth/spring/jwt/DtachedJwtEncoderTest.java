@@ -1,7 +1,7 @@
-package com.dtached.auth.spring.jwt;
+package com.dtached.auth.infrastructure.jwt;
 
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

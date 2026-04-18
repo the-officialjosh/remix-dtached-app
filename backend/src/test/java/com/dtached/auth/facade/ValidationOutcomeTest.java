@@ -1,6 +1,6 @@
-package com.dtached.auth.facade;
+package com.dtached.auth.application.facade;
 
-import com.dtached.model.User;
+import com.dtached.auth.domain.entity.User;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;

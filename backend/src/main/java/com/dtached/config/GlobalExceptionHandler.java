@@ -1,7 +1,7 @@
 package com.dtached.config;
 
-import com.dtached.dto.ErrorResponse;
-import com.dtached.exception.UserNotFoundException;
+import com.dtached.shared.api.response.ErrorResponse;
+import com.dtached.auth.domain.exception.UserNotFoundException;
 import com.stripe.exception.StripeException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

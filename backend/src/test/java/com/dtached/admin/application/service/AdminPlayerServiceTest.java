@@ -1,0 +1,323 @@
+package com.dtached.admin.application.service;
+
+
+import com.dtached.audit.application.service.AuditService;
+import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.player.api.response.PlayerDTO;
+import com.dtached.player.infrastructure.mapper.PlayerMapper;
+import com.dtached.player.domain.entity.Player;
+import com.dtached.payment.domain.entity.PricingTier;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.payment.infrastructure.repository.PricingTierRepository;
+import com.dtached.team.infrastructure.repository.TeamRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("AdminPlayerService")
+class AdminPlayerServiceTest {
+
+    @Mock private PlayerRepository playerRepository;
+    @Mock private TeamRepository teamRepository;
+    @Mock private PricingTierRepository pricingTierRepository;
+    @Mock private PlayerMapper playerMapper;
+    @Mock private AuditService auditService;
+
+    @InjectMocks private AdminPlayerService adminPlayerService;
+
+    private Player buildPlayer(Long id, String firstName, String lastName, String status) {
+        return Player.builder()
+                .id(id)
+                .firstName(firstName)
+                .lastName(lastName)
+                .status(status)
+                .isVerified(false)
+                .jerseyConfirmed(false)
+                .openToOffers(false)
+                .build();
+    }
+
+    // ─── createPlayer() ───
+
+    @Nested
+    @DisplayName("createPlayer()")
+    class CreatePlayer {
+
+        @Test
+        @DisplayName("saves player with ON_TEAM status when teamId is provided")
+        void shouldCreatePlayerOnTeam() {
+            Team team = Team.builder().id(1L).name("Storm FC").status("APPROVED").build();
+            AdminPlayerUpsertRequest req = AdminPlayerUpsertRequest.builder()
+                    .firstName("Alice")
+                    .lastName("Roy")
+                    .teamId(1L)
+                    .position("QB")
+                    .build();
+            Player saved = buildPlayer(10L, "Alice", "Roy", "ON_TEAM");
+            saved.setTeam(team);
+            PlayerDTO dto = PlayerDTO.builder().id(10L).name("Alice Roy").build();
+
+            when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+            when(playerRepository.save(any(Player.class))).thenReturn(saved);
+            when(playerMapper.toDTO(saved)).thenReturn(dto);
+
+            PlayerDTO result = adminPlayerService.createPlayer(req);
+
+            assertThat(result.getId()).isEqualTo(10L);
+            ArgumentCaptor<Player> captor = ArgumentCaptor.forClass(Player.class);
+            verify(playerRepository).save(captor.capture());
+            assertThat(captor.getValue().getStatus()).isEqualTo("ON_TEAM");
+            verify(auditService).logAction(eq("PLAYERS"), eq(10L), eq("CREATE"), any(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("saves player with FREE_AGENT status when teamId is null")
+        void shouldCreateFreeAgentWhenNoTeam() {
+            AdminPlayerUpsertRequest req = AdminPlayerUpsertRequest.builder()
+                    .firstName("Bob")
+                    .lastName("Tremblay")
+                    .teamId(null)
+                    .build();
+            Player saved = buildPlayer(11L, "Bob", "Tremblay", "FREE_AGENT");
+            PlayerDTO dto = PlayerDTO.builder().id(11L).name("Bob Tremblay").build();
+
+            when(playerRepository.save(any(Player.class))).thenReturn(saved);
+            when(playerMapper.toDTO(saved)).thenReturn(dto);
+
+            PlayerDTO result = adminPlayerService.createPlayer(req);
+
+            assertThat(result.getId()).isEqualTo(11L);
+            ArgumentCaptor<Player> captor = ArgumentCaptor.forClass(Player.class);
+            verify(playerRepository).save(captor.capture());
+            assertThat(captor.getValue().getStatus()).isEqualTo("FREE_AGENT");
+        }
+
+        @Test
+        @DisplayName("throws IllegalArgumentException when first name is blank")
+        void shouldRejectBlankFirstName() {
+            AdminPlayerUpsertRequest req = AdminPlayerUpsertRequest.builder()
+                    .firstName("  ")
+                    .lastName("Roy")
+                    .build();
+
+            assertThatThrownBy(() -> adminPlayerService.createPlayer(req))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("First name");
+        }
+    }
+
+    // ─── updatePlayer() ───
+
+    @Nested
+    @DisplayName("updatePlayer()")
+    class UpdatePlayer {
+
+        @Test
+        @DisplayName("updates player fields that are non-null and non-blank")
+        void shouldUpdateProvidedFields() {
+            Player player = buildPlayer(5L, "Old", "Name", "ON_TEAM");
+            PlayerDTO dto = PlayerDTO.builder().id(5L).name("New Name").build();
+            AdminPlayerUpsertRequest req = AdminPlayerUpsertRequest.builder()
+                    .firstName("New")
+                    .lastName("Name")
+                    .position("WR")
+                    .build();
+
+            when(playerRepository.findById(5L)).thenReturn(Optional.of(player));
+            when(playerMapper.toDTO(player)).thenReturn(dto);
+
+            adminPlayerService.updatePlayer(5L, req);
+
+            assertThat(player.getFirstName()).isEqualTo("New");
+            assertThat(player.getLastName()).isEqualTo("Name");
+            assertThat(player.getPosition()).isEqualTo("WR");
+            verify(playerRepository).save(player);
+            verify(auditService).logAction(eq("PLAYERS"), eq(5L), eq("UPDATE"), any(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("throws RuntimeException when player not found")
+        void shouldThrowWhenPlayerNotFound() {
+            when(playerRepository.findById(999L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminPlayerService.updatePlayer(999L,
+                    AdminPlayerUpsertRequest.builder().firstName("X").lastName("Y").build()))
+                    .isInstanceOf(RuntimeException.class)
+                    .hasMessageContaining("Player not found");
+        }
+    }
+
+    // ─── deletePlayer() ───
+
+    @Nested
+    @DisplayName("deletePlayer()")
+    class DeletePlayer {
+
+        @Test
+        @DisplayName("deletes player and logs audit action")
+        void shouldDeleteAndAudit() {
+            Player player = buildPlayer(3L, "Jake", "Lalonde", "ON_TEAM");
+            when(playerRepository.findById(3L)).thenReturn(Optional.of(player));
+
+            adminPlayerService.deletePlayer(3L);
+
+            verify(playerRepository).delete(player);
+            verify(auditService).logAction(eq("PLAYERS"), eq(3L), eq("DELETE"), any(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("throws RuntimeException when player not found")
+        void shouldThrowWhenNotFound() {
+            when(playerRepository.findById(404L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminPlayerService.deletePlayer(404L))
+                    .isInstanceOf(RuntimeException.class)
+                    .hasMessageContaining("Player not found");
+        }
+    }
+
+    // ─── getPlayers() ───
+
+    @Nested
+    @DisplayName("getPlayers()")
+    class GetPlayers {
+
+        @Test
+        @DisplayName("returns all players when no filters are provided")
+        void shouldReturnAllWhenNoFilters() {
+            List<Player> all = List.of(buildPlayer(1L, "A", "B", "ON_TEAM"));
+            when(playerRepository.findAll()).thenReturn(all);
+
+            List<Player> result = adminPlayerService.getPlayers(null, null);
+
+            assertThat(result).hasSize(1);
+            verify(playerRepository).findAll();
+        }
+
+        @Test
+        @DisplayName("filters by status only when position is null")
+        void shouldFilterByStatusOnly() {
+            List<Player> freeAgents = List.of(buildPlayer(2L, "C", "D", "FREE_AGENT"));
+            when(playerRepository.findByStatus("FREE_AGENT")).thenReturn(freeAgents);
+
+            List<Player> result = adminPlayerService.getPlayers("FREE_AGENT", null);
+
+            assertThat(result).hasSize(1);
+            verify(playerRepository).findByStatus("FREE_AGENT");
+        }
+
+        @Test
+        @DisplayName("filters by both status and position when both provided")
+        void shouldFilterByStatusAndPosition() {
+            List<Player> qbs = List.of(buildPlayer(3L, "E", "F", "ON_TEAM"));
+            when(playerRepository.findByStatusAndPosition("ON_TEAM", "QB")).thenReturn(qbs);
+
+            List<Player> result = adminPlayerService.getPlayers("ON_TEAM", "QB");
+
+            assertThat(result).hasSize(1);
+            verify(playerRepository).findByStatusAndPosition("ON_TEAM", "QB");
+        }
+    }
+
+    // ─── graceVerifyPlayer() ───
+
+    @Nested
+    @DisplayName("graceVerifyPlayer()")
+    class GraceVerifyPlayer {
+
+        @Test
+        @DisplayName("sets isVerified to true")
+        void shouldVerifyPlayer() {
+            Player player = buildPlayer(7L, "Verified", "Player", "ON_TEAM");
+            when(playerRepository.findById(7L)).thenReturn(Optional.of(player));
+
+            adminPlayerService.graceVerifyPlayer(7L);
+
+            assertThat(player.getIsVerified()).isTrue();
+            verify(playerRepository).save(player);
+        }
+    }
+
+    // ─── overrideWaiverStatus() ───
+
+    @Nested
+    @DisplayName("overrideWaiverStatus()")
+    class OverrideWaiverStatus {
+
+        @Test
+        @DisplayName("sets waiver status and waiverSignedAt when status is SIGNED")
+        void shouldSetWaiverSignedAt() {
+            Player player = buildPlayer(8L, "Waiver", "Test", "ON_TEAM");
+            when(playerRepository.findById(8L)).thenReturn(Optional.of(player));
+
+            adminPlayerService.overrideWaiverStatus(8L, "SIGNED", "admin@test.com");
+
+            assertThat(player.getWaiverStatus()).isEqualTo("SIGNED");
+            assertThat(player.getWaiverSignedAt()).isNotNull();
+            verify(playerRepository).save(player);
+            verify(auditService).logAction(eq("PLAYERS"), eq(8L), eq("WAIVER_OVERRIDE"), any(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("sets waiver status without waiverSignedAt when status is not SIGNED")
+        void shouldNotSetWaiverSignedAtForOtherStatus() {
+            Player player = buildPlayer(9L, "Waiver", "Pending", "ON_TEAM");
+            when(playerRepository.findById(9L)).thenReturn(Optional.of(player));
+
+            adminPlayerService.overrideWaiverStatus(9L, "PENDING", "admin@test.com");
+
+            assertThat(player.getWaiverStatus()).isEqualTo("PENDING");
+            assertThat(player.getWaiverSignedAt()).isNull();
+        }
+    }
+
+    // ─── updatePricingTier() ───
+
+    @Nested
+    @DisplayName("updatePricingTier()")
+    class UpdatePricingTier {
+
+        @Test
+        @DisplayName("updates priceCents, description, and isActive from provided fields")
+        void shouldUpdateAllFields() {
+            PricingTier tier = PricingTier.builder().id(1L).name("BASIC").priceCents(999).isActive(true).build();
+            when(pricingTierRepository.findById(1L)).thenReturn(Optional.of(tier));
+            when(pricingTierRepository.save(tier)).thenReturn(tier);
+
+            Map<String, Object> fields = Map.of("priceCents", 1999, "description", "Updated", "isActive", false);
+            PricingTier result = adminPlayerService.updatePricingTier(1L, fields);
+
+            assertThat(result.getPriceCents()).isEqualTo(1999);
+            assertThat(result.getDescription()).isEqualTo("Updated");
+            assertThat(result.getIsActive()).isFalse();
+        }
+
+        @Test
+        @DisplayName("throws RuntimeException when pricing tier not found")
+        void shouldThrowWhenTierNotFound() {
+            when(pricingTierRepository.findById(999L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminPlayerService.updatePricingTier(999L, Map.of("priceCents", 100)))
+                    .isInstanceOf(RuntimeException.class)
+                    .hasMessageContaining("Pricing tier not found");
+        }
+    }
+}

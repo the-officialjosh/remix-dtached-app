@@ -1,0 +1,88 @@
+package com.dtached.admin.api.controller;
+
+import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.player.api.response.PlayerDTO;
+import com.dtached.player.infrastructure.mapper.PlayerMapper;
+import com.dtached.admin.application.service.AdminPlayerService;
+import com.dtached.audit.application.service.AuditService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+import com.dtached.player.domain.entity.Player;
+
+@RestController
+@RequestMapping("/api/admin")
+@PreAuthorize("hasRole('ADMIN')")
+@RequiredArgsConstructor
+public class AdminPlayerController {
+
+    private final AdminPlayerService adminPlayerService;
+    private final AuditService auditService;
+    private final PlayerMapper playerMapper;
+
+    @GetMapping("/players")
+    public ResponseEntity<?> getAllPlayers(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String position
+    ) {
+        return ResponseEntity.ok(playerMapper.toDTOList(adminPlayerService.getPlayers(status, position)));
+    }
+
+    @PostMapping("/players")
+    public ResponseEntity<PlayerDTO> createPlayer(@Valid @RequestBody AdminPlayerUpsertRequest data) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminPlayerService.createPlayer(data));
+    }
+
+    @PutMapping("/players/{id}")
+    public ResponseEntity<PlayerDTO> editPlayer(
+            @PathVariable Long id,
+            @Valid @RequestBody AdminPlayerUpsertRequest data
+    ) {
+        return ResponseEntity.ok(adminPlayerService.updatePlayer(id, data));
+    }
+
+    @PostMapping("/players/{id}/verify")
+    public ResponseEntity<?> graceVerifyPlayer(@PathVariable Long id) {
+        adminPlayerService.graceVerifyPlayer(id);
+        return ResponseEntity.ok(Map.of("message", "Player verified (grace)", "playerId", id));
+    }
+
+    @DeleteMapping("/players/{playerId}")
+    public ResponseEntity<Void> deletePlayer(@PathVariable Long playerId) {
+        adminPlayerService.deletePlayer(playerId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/pricing-tiers/{id}")
+    public ResponseEntity<?> updatePricingTier(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body
+    ) {
+        return ResponseEntity.ok(adminPlayerService.updatePricingTier(id, body));
+    }
+
+    @PutMapping("/{playerId}/waiver-status")
+    public ResponseEntity<?> overrideWaiverStatus(
+            @PathVariable Long playerId,
+            @RequestBody Map<String, String> body,
+            Authentication auth) {
+        String newStatus = body.getOrDefault("status", "SIGNED");
+        adminPlayerService.overrideWaiverStatus(playerId, newStatus, auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Waiver status updated to " + newStatus));
+    }
+
+    @PutMapping("/{playerId}/verify")
+    public ResponseEntity<?> forceVerifyPlayer(
+            @PathVariable Long playerId,
+            Authentication auth) {
+        adminPlayerService.forceVerifyPlayer(playerId, auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Player verified"));
+    }
+}

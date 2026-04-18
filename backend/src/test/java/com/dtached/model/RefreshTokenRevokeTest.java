@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import com.dtached.auth.domain.entity.RefreshToken;
 
 /**
  * Pure Java unit tests for {@link RefreshToken#revoke()}.
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * built via the Lombok builder and assertions are made directly on field
  * values.
  *
- * @see com.dtached.auth.facade.impl.DefaultAuthenticationFacade — delegates
+ * @see com.dtached.auth.application.facade.impl.DefaultAuthenticationFacade — delegates
  *      to this method during refresh-rotation and replay-detection paths
  */
 class RefreshTokenRevokeTest {

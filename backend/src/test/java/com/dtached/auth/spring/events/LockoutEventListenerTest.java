@@ -1,10 +1,10 @@
-package com.dtached.auth.spring.events;
+package com.dtached.auth.application.listener;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.spring.token.PasswordAuthenticationToken;
-import com.dtached.model.User;
-import com.dtached.repository.UserRepository;
-import com.dtached.service.EmailService;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.notification.application.service.EmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -189,7 +189,7 @@ class LockoutEventListenerTest {
         var authed = PasswordAuthenticationToken.authenticated(
                 u, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")),
                 AuthContext.empty(),
-                com.dtached.auth.facade.AuthMethod.PASSWORD, false);
+                com.dtached.auth.application.facade.AuthMethod.PASSWORD, false);
 
         listener.onAuthenticationSuccess(successEvent(authed));
 
@@ -206,7 +206,7 @@ class LockoutEventListenerTest {
 
         var authed = PasswordAuthenticationToken.authenticated(
                 u, List.of(), AuthContext.empty(),
-                com.dtached.auth.facade.AuthMethod.PASSWORD, false);
+                com.dtached.auth.application.facade.AuthMethod.PASSWORD, false);
 
         listener.onAuthenticationSuccess(successEvent(authed));
 

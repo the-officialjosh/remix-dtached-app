@@ -1,5 +1,6 @@
 package com.dtached.model;
 
+import com.dtached.payment.domain.entity.Payment;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Hibernate — a {@code Payment} is built via the Lombok {@code @SuperBuilder}
  * and assertions check field values directly.
  *
- * @see com.dtached.service.PaymentService#refundPayment — full-refund path
- * @see com.dtached.payment.checkout.CheckoutOrchestrator#settle — markPaid path
+ * @see com.dtached.payment.application.service.PaymentService#refundPayment — full-refund path
+ * @see com.dtached.payment.application.checkout.CheckoutOrchestrator#settle — markPaid path
  */
 class PaymentBehaviorTest {
 

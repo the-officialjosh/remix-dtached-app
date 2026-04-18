@@ -1,8 +1,8 @@
 package com.dtached.registration.port;
 
-import com.dtached.model.EventDivision;
-import com.dtached.model.EventPackage;
-import com.dtached.model.TournamentEvent;
+import com.dtached.event.domain.entity.EventDivision;
+import com.dtached.event.domain.entity.EventPackage;
+import com.dtached.event.domain.entity.TournamentEvent;
 
 /**
  * Flattened snapshot of the Event-domain data needed to create or validate a

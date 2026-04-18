@@ -1,15 +1,15 @@
-package com.dtached.auth.spring.provider;
+package com.dtached.auth.infrastructure.security;
 
-import com.dtached.auth.facade.AccountLinkRequiredException;
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.facade.CredentialValidator;
-import com.dtached.auth.facade.OAuthProvider;
-import com.dtached.auth.facade.validator.OAuthValidator;
-import com.dtached.auth.spring.token.OAuthAuthenticationToken;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
+import com.dtached.auth.application.facade.AccountLinkRequiredException;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.AuthMethod;
+import com.dtached.auth.application.facade.CredentialValidator;
+import com.dtached.auth.application.facade.OAuthProvider;
+import com.dtached.auth.application.facade.validator.OAuthValidator;
+import com.dtached.auth.infrastructure.token.OAuthAuthenticationToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

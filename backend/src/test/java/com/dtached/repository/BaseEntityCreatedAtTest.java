@@ -1,6 +1,6 @@
 package com.dtached.repository;
 
-import com.dtached.model.Team;
+import com.dtached.team.domain.entity.Team;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -8,9 +8,10 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.test.context.TestPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.dtached.team.infrastructure.repository.TeamRepository;
 
 /**
- * Verifies that {@link com.dtached.model.BaseEntity#createdAt} is automatically
+ * Verifies that {@link com.dtached.shared.domain.entity.BaseEntity#createdAt} is automatically
  * populated by {@link org.hibernate.annotations.CreationTimestamp} at insert time
  * (issue #525).
  *

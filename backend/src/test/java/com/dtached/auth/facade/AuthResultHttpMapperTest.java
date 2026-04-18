@@ -1,6 +1,6 @@
-package com.dtached.auth.facade;
+package com.dtached.auth.application.facade;
 
-import com.dtached.dto.AuthResponse;
+import com.dtached.auth.api.response.AuthResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

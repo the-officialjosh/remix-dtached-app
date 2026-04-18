@@ -1,10 +1,10 @@
-package com.dtached.auth.spring.events;
+package com.dtached.auth.application.listener;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.spring.token.PasswordAuthenticationToken;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserRepository;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

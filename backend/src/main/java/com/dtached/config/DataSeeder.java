@@ -1,11 +1,27 @@
 package com.dtached.config;
 
-import com.dtached.model.*;
-import com.dtached.model.enums.AccountType;
-import com.dtached.model.enums.DivisionAssignmentStatus;
-import com.dtached.model.enums.TeamStaffRole;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.*;
+import com.dtached.coach.domain.entity.CoachDivisionScope;
+import com.dtached.player.domain.entity.Player;
+import com.dtached.player.domain.entity.PlayerCard;
+import com.dtached.player.domain.entity.PlayerDivisionAssignment;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.team.domain.entity.TeamDivision;
+import com.dtached.team.domain.entity.TeamInvite;
+import com.dtached.team.domain.entity.TeamStaff;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.coach.infrastructure.repository.CoachDivisionScopeRepository;
+import com.dtached.player.infrastructure.repository.PlayerCardRepository;
+import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
+import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.team.infrastructure.repository.TeamDivisionRepository;
+import com.dtached.team.infrastructure.repository.TeamInviteRepository;
+import com.dtached.team.infrastructure.repository.TeamRepository;
+import com.dtached.team.infrastructure.repository.TeamStaffRepository;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.shared.domain.enums.AccountType;
+import com.dtached.shared.domain.enums.DivisionAssignmentStatus;
+import com.dtached.shared.domain.enums.TeamStaffRole;
+import com.dtached.shared.domain.enums.UserRole;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -13,6 +29,22 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.team.domain.entity.TeamDivision;
+import com.dtached.team.domain.entity.TeamInvite;
+import com.dtached.team.domain.entity.TeamStaff;
+import com.dtached.team.infrastructure.repository.TeamDivisionRepository;
+import com.dtached.team.infrastructure.repository.TeamInviteRepository;
+import com.dtached.team.infrastructure.repository.TeamRepository;
+import com.dtached.team.infrastructure.repository.TeamStaffRepository;
+import com.dtached.player.domain.entity.Player;
+import com.dtached.player.domain.entity.PlayerCard;
+import com.dtached.player.domain.entity.PlayerDivisionAssignment;
+import com.dtached.player.infrastructure.repository.PlayerCardRepository;
+import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
+import com.dtached.player.infrastructure.repository.PlayerRepository;
 
 /**
  * Seeds the database with test data on startup.

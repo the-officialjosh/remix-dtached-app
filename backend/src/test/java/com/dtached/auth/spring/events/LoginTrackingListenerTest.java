@@ -1,14 +1,14 @@
-package com.dtached.auth.spring.events;
+package com.dtached.auth.application.listener;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.facade.OAuthProvider;
-import com.dtached.auth.spring.token.OAuthAuthenticationToken;
-import com.dtached.auth.spring.token.PasswordAuthenticationToken;
-import com.dtached.auth.spring.token.TotpAuthenticationToken;
-import com.dtached.auth.spring.token.WebAuthnAuthenticationToken;
-import com.dtached.model.User;
-import com.dtached.service.LoginTrackingService;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthMethod;
+import com.dtached.auth.application.facade.OAuthProvider;
+import com.dtached.auth.infrastructure.token.OAuthAuthenticationToken;
+import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
+import com.dtached.auth.infrastructure.token.TotpAuthenticationToken;
+import com.dtached.auth.infrastructure.token.WebAuthnAuthenticationToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.application.service.LoginTrackingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

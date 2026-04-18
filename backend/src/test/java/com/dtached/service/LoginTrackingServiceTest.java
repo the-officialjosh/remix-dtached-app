@@ -1,8 +1,10 @@
 package com.dtached.service;
 
-import com.dtached.model.LoginSession;
-import com.dtached.model.User;
-import com.dtached.repository.LoginSessionRepository;
+import com.dtached.notification.application.service.EmailService;
+
+import com.dtached.auth.domain.entity.LoginSession;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.infrastructure.repository.LoginSessionRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import com.dtached.auth.application.service.LoginTrackingService;
 
 @ExtendWith(MockitoExtension.class)
 class LoginTrackingServiceTest {
