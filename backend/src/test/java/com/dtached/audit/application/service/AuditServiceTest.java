@@ -8,6 +8,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -49,6 +50,32 @@ class AuditServiceTest {
         assertEquals("Created player", saved.getDescription());
         assertNotNull(saved.getCreatedAt());
         assertNotNull(saved.getPreviousData());
+    }
+
+    @Test
+    void logAction_shouldAcceptNullEntityId() {
+        // #618 — auth-failure audits legitimately have no target entity when the
+        // user is not yet resolved (OAuth flows, password with unknown email).
+        when(auditLogRepository.save(any(AuditLog.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        auditService.logAction("USER", null, "AUTH_FAILED", null,
+                Map.of("reason", "INVALID_CREDENTIALS"), "Login failed");
+
+        ArgumentCaptor<AuditLog> captor = ArgumentCaptor.forClass(AuditLog.class);
+        verify(auditLogRepository).save(captor.capture());
+        assertNull(captor.getValue().getEntityId());
+    }
+
+    @Test
+    void logAction_shouldSwallowPersistenceFailures() {
+        // #618 — audit is best-effort observability. A DB failure here must not
+        // propagate, or the outer transaction rolls back and a clean 401/409
+        // mutates into a 500.
+        when(auditLogRepository.save(any(AuditLog.class)))
+                .thenThrow(new DataIntegrityViolationException("simulated constraint"));
+
+        assertDoesNotThrow(() ->
+                auditService.logAction("USER", 1L, "AUTH_FAILED", null, null, "desc"));
     }
 
     @Test

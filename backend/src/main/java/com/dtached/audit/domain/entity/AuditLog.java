@@ -20,7 +20,7 @@ public class AuditLog extends BaseEntity {
     @Column(name = "entity_type", nullable = false)
     private String entityType;
 
-    @Column(name = "entity_id", nullable = false)
+    @Column(name = "entity_id")
     private Long entityId;
 
     @Column(nullable = false)
