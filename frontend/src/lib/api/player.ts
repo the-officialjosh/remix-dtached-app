@@ -34,6 +34,8 @@ export const playersApi = {
     request('PUT', '/players/me/free-agent-visibility', { body }),
   updateDivision: (playerId: number, body: { divisionId: number }) =>
     request('PUT', `/players/${playerId}/division`, { body }),
+  updateActiveCardTier: (body: { tier: number }) =>
+    request('PATCH', '/players/me/active-card-tier', { body }),
 };
 
 export const meApi = {

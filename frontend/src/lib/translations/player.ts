@@ -291,4 +291,15 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.card.unlock_tier2': { fr: 'Confirmez votre courriel pour débloquer', en: 'Confirm your email to unlock' },
   'player.card.unlock_tier3': { fr: 'Rejoignez une équipe pour débloquer', en: 'Join a team to unlock' },
   'player.card.unlock_tier4': { fr: 'Achetez votre carte pour débloquer', en: 'Buy your card to unlock' },
+
+  // ─── Player Card 3D — tier switcher modal (#582) ───
+  'player.card.switch_title': { fr: 'Définir comme votre carte active ?', en: 'Set this as your active card?' },
+  'player.card.switch_body': {
+    fr: 'Votre carte {{label}} deviendra votre carte principale. Vous pouvez changer à tout moment.',
+    en: 'Your {{label}} card will become your main card. You can switch back anytime.',
+  },
+  'player.card.switch_cancel': { fr: 'Annuler', en: 'Cancel' },
+  'player.card.switch_confirm': { fr: 'Confirmer', en: 'Confirm' },
+  'player.card.already_active': { fr: 'Ceci est déjà votre carte active.', en: 'This is already your active card.' },
+  'player.card.switch_failed': { fr: 'Échec du changement de carte. Réessayez.', en: 'Could not switch card. Please try again.' },
 };
