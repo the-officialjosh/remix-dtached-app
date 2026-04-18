@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import type { Player } from '../../../types';
 import { useLanguage } from '../../../lib/LanguageContext';
-import { useAuth } from '../../../lib/AuthContext';
+import { isProfileComplete } from '../../../lib/profileCompleteness';
 import { Modal } from '../../shared/Modal';
 import { PlayerCard3D } from './PlayerCard3D';
 import { TIERS, type CardTier } from './tierConfig';
@@ -23,13 +23,12 @@ export default function TierPreviewSection({
   onAlreadyActive,
 }: TierPreviewSectionProps) {
   const { t } = useLanguage();
-  const { user } = useAuth();
   const [pending, setPending] = useState<CardTier | null>(null);
   const [busy, setBusy] = useState(false);
 
   const isUnlocked = (tier: CardTier): boolean => {
     if (tier === 1) return true;
-    if (tier === 2) return !!user?.emailConfirmed;
+    if (tier === 2) return isProfileComplete(player);
     if (tier === 3) return !!player.teamName;
     if (tier === 4) return (player.maxUnlockedCardTier ?? 1) >= 4;
     return false;

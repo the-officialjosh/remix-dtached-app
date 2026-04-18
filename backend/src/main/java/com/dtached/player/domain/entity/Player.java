@@ -136,6 +136,32 @@ public class Player extends SoftDeletableEntity {
         return firstName + " " + lastName;
     }
 
+    /**
+     * Required-field check for the Premium card tier unlock and the player
+     * dashboard checklist. Mirrors the frontend helper at
+     * {@code frontend/src/lib/profileCompleteness.ts} — keep the two lists
+     * in sync.
+     */
+    @Transient
+    public boolean isProfileComplete() {
+        return notBlank(firstName)
+                && notBlank(lastName)
+                && notBlank(position)
+                && notBlank(height)
+                && notBlank(weight)
+                && notBlank(city)
+                && notBlank(provinceState)
+                && number != null
+                && notBlank(dob)
+                && notBlank(gender)
+                && notBlank(bio)
+                && notBlank(preferredCategory);
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.isBlank();
+    }
+
     // --- Bidirectional relationship helpers (issue #243) -------------------
     // Lombok's @Setter generates a setter that only updates the owning FK on
     // this side; the inverse Team.players collection stays stale inside the

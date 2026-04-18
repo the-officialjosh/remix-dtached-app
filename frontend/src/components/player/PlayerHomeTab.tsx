@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { isProfileComplete } from '../../lib/profileCompleteness';
 import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
 import type { ApiError } from '../../lib/api/client';
@@ -138,13 +139,7 @@ export default function PlayerHomeTab({
   const hasRegistrations = registrations.length > 0;
   const waiverSigned = player.waiverStatus?.toUpperCase() === 'SIGNED';
 
-  // Profile completeness
-  const profileFields = [
-    player.firstName, player.lastName, player.position, player.height,
-    player.weight, player.city, player.provinceState || player.province,
-    player.number || player.jerseyNumber, player.dob, player.gender,
-  ];
-  const profileComplete = profileFields.every(f => !!f);
+  const profileComplete = isProfileComplete(player);
 
   // ── Checklist tasks ──────────────────────────────────────────────────────
   const checklist: ChecklistTask[] = [

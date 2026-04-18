@@ -432,8 +432,8 @@ public class PlayerService {
 
         switch (tier) {
             case 2 -> {
-                if (!Boolean.TRUE.equals(user.getEmailConfirmed())) {
-                    throw new IllegalStateException("Tier 2 requires a confirmed email");
+                if (!player.isProfileComplete()) {
+                    throw new IllegalStateException("Tier 2 requires a complete profile");
                 }
             }
             case 3 -> {
