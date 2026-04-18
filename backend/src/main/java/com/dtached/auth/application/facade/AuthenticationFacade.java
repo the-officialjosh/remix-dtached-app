@@ -51,8 +51,8 @@ public interface AuthenticationFacade {
     void logout(String refreshToken, AuthContext context);
 
     /**
-     * Link a Google account to {@code currentUser} by verifying the supplied
-     * Google ID token and persisting the provider subject on the user record.
+     * Link an OAuth provider account to {@code currentUser} by verifying the
+     * supplied provider token and persisting the provider subject on the user record.
      *
      * <p>Behaviour matrix:
      * <ul>
@@ -63,14 +63,18 @@ public interface AuthenticationFacade {
      *       {@link AuthFailureReason#OAUTH_LINK_SUBJECT_CONFLICT}.</li>
      *   <li>Token's {@code sub} is already bound to {@code currentUser} (same subject) →
      *       idempotent success. No write occurs; the existing link is preserved.</li>
-     *   <li>Happy path: writes {@code GOOGLE} provider + subject, logs an audit row. →
+     *   <li>Happy path: writes the provider + subject, logs an audit row. →
      *       {@link AuthResult.Authenticated} with a fresh access + refresh token pair.</li>
      * </ul>
      *
      * @param currentUser the already-authenticated user requesting the link
-     * @param googleIdToken raw Google OIDC ID token from the client popup
+     * @param idToken     raw provider token (OIDC ID token for Google; authorization code for Apple)
+     * @param provider    which OAuth provider to link; defaults to {@code GOOGLE} for backward compat
+     * @param firstName   optional first name from Apple's one-time name payload (may be null)
+     * @param lastName    optional last name from Apple's one-time name payload (may be null)
      * @return {@link AuthResult.Authenticated} on success,
      *         {@link AuthResult.Failed} on any rejection
      */
-    AuthResult linkOAuth(User currentUser, String googleIdToken);
+    AuthResult linkOAuth(User currentUser, String idToken, OAuthProvider provider,
+                         String firstName, String lastName);
 }

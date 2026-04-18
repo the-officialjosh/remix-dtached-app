@@ -23,6 +23,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,12 +31,12 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit tests for {@link DefaultAuthenticationFacade#linkOAuth(User, String)}.
+ * Unit tests for {@link DefaultAuthenticationFacade#linkOAuth(User, String, OAuthProvider, String, String)}.
  *
  * <p>Each case covers one cell of the behaviour matrix documented on
  * {@link com.dtached.auth.application.facade.AuthenticationFacade#linkOAuth}.
  *
- * <p>See issue #408.
+ * <p>See issue #408 / #574.
  */
 class LinkOAuthFacadeTest {
 
@@ -60,9 +61,12 @@ class LinkOAuthFacadeTest {
         AuthenticationManager authManager = mock(AuthenticationManager.class);
         NotificationPort notificationPort = mock(NotificationPort.class);
 
+        // The verifier supports all providers for simplicity in these Google-focused tests
+        when(tokenVerifier.supports(any(OAuthProvider.class))).thenReturn(true);
+
         facade = new DefaultAuthenticationFacade(
                 userRepository, refreshTokenRepository, authManager,
-                jwtEncoder, auditService, tokenVerifier, notificationPort);
+                jwtEncoder, auditService, List.of(tokenVerifier), notificationPort);
 
         currentUser = User.builder()
                 .id(42L)
@@ -105,7 +109,7 @@ class LinkOAuthFacadeTest {
                 .thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok", OAuthProvider.GOOGLE, null, null);
 
         var auth = assertInstanceOf(AuthResult.Authenticated.class, result);
         assertEquals("access-jwt", auth.accessToken());
@@ -133,7 +137,7 @@ class LinkOAuthFacadeTest {
         when(userRepository.findByAuthProviderAndProviderId(any(), any())).thenReturn(Optional.empty());
         when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        facade.linkOAuth(currentUser, "my-id-token");
+        facade.linkOAuth(currentUser, "my-id-token", OAuthProvider.GOOGLE, null, null);
 
         verify(tokenVerifier).verify(OAuthProvider.GOOGLE, "my-id-token");
     }
@@ -146,7 +150,7 @@ class LinkOAuthFacadeTest {
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "id-tok"))
                 .thenReturn(validPayload("different@gmail.com", "google-sub-123"));
 
-        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok", OAuthProvider.GOOGLE, null, null);
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.OAUTH_LINK_EMAIL_MISMATCH, failed.reason());
@@ -166,7 +170,7 @@ class LinkOAuthFacadeTest {
                 .thenReturn(Optional.empty());
         when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok", OAuthProvider.GOOGLE, null, null);
 
         assertInstanceOf(AuthResult.Authenticated.class, result);
     }
@@ -183,7 +187,7 @@ class LinkOAuthFacadeTest {
         when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-taken"))
                 .thenReturn(Optional.of(otherUser));
 
-        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok", OAuthProvider.GOOGLE, null, null);
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT, failed.reason());
@@ -210,7 +214,7 @@ class LinkOAuthFacadeTest {
         when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-same"))
                 .thenReturn(Optional.of(linkedSelf));
 
-        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok", OAuthProvider.GOOGLE, null, null);
 
         var auth = assertInstanceOf(AuthResult.Authenticated.class, result);
         assertEquals("access-jwt", auth.accessToken());
@@ -231,7 +235,7 @@ class LinkOAuthFacadeTest {
         payload.put("email_verified", false);
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "unverified-tok")).thenReturn(payload);
 
-        AuthResult result = facade.linkOAuth(currentUser, "unverified-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "unverified-tok", OAuthProvider.GOOGLE, null, null);
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER, failed.reason());
@@ -248,7 +252,7 @@ class LinkOAuthFacadeTest {
         // email_verified intentionally absent
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "noverified-tok")).thenReturn(payload);
 
-        AuthResult result = facade.linkOAuth(currentUser, "noverified-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "noverified-tok", OAuthProvider.GOOGLE, null, null);
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER, failed.reason());
@@ -264,7 +268,7 @@ class LinkOAuthFacadeTest {
         payload.put("email_verified", true);
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "noemail-tok")).thenReturn(payload);
 
-        AuthResult result = facade.linkOAuth(currentUser, "noemail-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "noemail-tok", OAuthProvider.GOOGLE, null, null);
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, failed.reason());
@@ -279,7 +283,7 @@ class LinkOAuthFacadeTest {
         // sub intentionally absent
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "nosub-tok")).thenReturn(payload);
 
-        AuthResult result = facade.linkOAuth(currentUser, "nosub-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "nosub-tok", OAuthProvider.GOOGLE, null, null);
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, failed.reason());
@@ -293,7 +297,7 @@ class LinkOAuthFacadeTest {
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "bad-tok"))
                 .thenThrow(new BadCredentialsException("invalid"));
 
-        AuthResult result = facade.linkOAuth(currentUser, "bad-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "bad-tok", OAuthProvider.GOOGLE, null, null);
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.INVALID_PROVIDER_TOKEN, failed.reason());
@@ -305,7 +309,7 @@ class LinkOAuthFacadeTest {
         when(tokenVerifier.verify(OAuthProvider.GOOGLE, "any-tok"))
                 .thenThrow(new IllegalStateException("Google client id not configured"));
 
-        AuthResult result = facade.linkOAuth(currentUser, "any-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "any-tok", OAuthProvider.GOOGLE, null, null);
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, failed.reason());
@@ -325,7 +329,7 @@ class LinkOAuthFacadeTest {
         doThrow(new RuntimeException("audit DB down"))
                 .when(auditService).logAction(any(), any(), eq("OAUTH_LINKED"), any(), any(), any());
 
-        AuthResult result = facade.linkOAuth(currentUser, "id-tok");
+        AuthResult result = facade.linkOAuth(currentUser, "id-tok", OAuthProvider.GOOGLE, null, null);
 
         // Tokens issued despite audit failure
         assertInstanceOf(AuthResult.Authenticated.class, result);
