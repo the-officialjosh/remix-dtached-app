@@ -286,4 +286,9 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.card.tier_labels.verified': { fr: 'Vérifié', en: 'Verified' },
   'player.card.tier_labels.premium': { fr: 'Premium', en: 'Premium' },
   'player.card.tier_labels.legendary': { fr: 'Légendaire', en: 'Legendary' },
+
+  // ─── Player Card 3D — per-tier unlock CTAs ───
+  'player.card.unlock_tier2': { fr: 'Confirmez votre courriel pour débloquer', en: 'Confirm your email to unlock' },
+  'player.card.unlock_tier3': { fr: 'Rejoignez une équipe pour débloquer', en: 'Join a team to unlock' },
+  'player.card.unlock_tier4': { fr: 'Achetez votre carte pour débloquer', en: 'Buy your card to unlock' },
 };
