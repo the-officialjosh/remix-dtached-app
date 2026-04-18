@@ -9,7 +9,6 @@ import com.dtached.auth.domain.exception.UserNotFoundException;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.payment.domain.entity.PricingTier;
-import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.payment.application.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.RegistrationFulfillment;
@@ -17,7 +16,7 @@ import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.payment.infrastructure.repository.PricingTierRepository;
-import com.dtached.team.infrastructure.repository.TeamRepository;
+import com.dtached.team.port.TeamQueryPort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -66,7 +65,7 @@ class PaymentServiceTest {
     @Mock
     private UserService userService;
     @Mock
-    private TeamRepository teamRepository;
+    private TeamQueryPort teamQueryPort;
     @Mock
     private CheckoutOrchestrator orchestrator;
     @Mock
@@ -172,8 +171,7 @@ class PaymentServiceTest {
 
     @Test
     void getTeamPaymentSummary_shouldReturnCorrectSummary() {
-        Team team = Team.builder().id(1L).name("Lions").build();
-        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+        when(teamQueryPort.existsById(1L)).thenReturn(true);
 
         Player p1 = Player.builder().id(10L).isVerified(true).build();
         Player p2 = Player.builder().id(11L).isVerified(false).build();
@@ -195,7 +193,7 @@ class PaymentServiceTest {
 
     @Test
     void getTeamPaymentSummary_shouldThrowForUnknownTeam() {
-        when(teamRepository.findById(99L)).thenReturn(Optional.empty());
+        when(teamQueryPort.existsById(99L)).thenReturn(false);
         assertThrows(RuntimeException.class, () -> paymentQueryService.getTeamPaymentSummary(99L));
     }
 

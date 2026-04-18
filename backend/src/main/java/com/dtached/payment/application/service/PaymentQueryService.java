@@ -3,16 +3,11 @@ package com.dtached.payment.application.service;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.payment.domain.entity.PricingTier;
-import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.payment.infrastructure.repository.PricingTierRepository;
-import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.payment.domain.entity.Payment;
-import com.dtached.payment.domain.entity.PricingTier;
-import com.dtached.payment.infrastructure.repository.PaymentRepository;
-import com.dtached.payment.infrastructure.repository.PricingTierRepository;
+import com.dtached.team.port.TeamQueryPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,11 +15,6 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
 import com.dtached.auth.application.service.UserService;
-import com.dtached.auth.domain.entity.User;
-import com.dtached.team.domain.entity.Team;
-import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.player.domain.entity.Player;
-import com.dtached.player.infrastructure.repository.PlayerRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +25,7 @@ public class PaymentQueryService {
     private final PricingTierRepository pricingTierRepository;
     private final PlayerRepository playerRepository;
     private final UserService userService;
-    private final TeamRepository teamRepository;
+    private final TeamQueryPort teamQueryPort;
 
     /**
      * Get all payments (admin).
@@ -90,8 +80,9 @@ public class PaymentQueryService {
      * Team-level payment summary.
      */
     public Map<String, Object> getTeamPaymentSummary(Long teamId) {
-        teamRepository.findById(teamId)
-                .orElseThrow(() -> new RuntimeException("Team not found"));
+        if (!teamQueryPort.existsById(teamId)) {
+            throw new RuntimeException("Team not found");
+        }
 
         List<Player> teamPlayers = playerRepository.findByTeamId(teamId);
 
