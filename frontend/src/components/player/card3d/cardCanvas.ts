@@ -41,6 +41,27 @@ export function preloadDtachedLogo(): Promise<HTMLImageElement> {
   return dtachedLogoPromise;
 }
 
+// ─── Team-logo cache (front card top-left) ──────────────────────────────────
+// One promise per unique URL; resolves to the decoded image, or null on
+// decode error so the card can fall back to the yellow "D" placeholder.
+// Mirrors the `preloadDtachedLogo` pattern.
+const teamLogoCache = new Map<string, Promise<HTMLImageElement | null>>();
+
+export function preloadTeamLogo(url: string | undefined | null): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  const cached = teamLogoCache.get(url);
+  if (cached) return cached;
+  const promise = new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+  teamLogoCache.set(url, promise);
+  return promise;
+}
+
 function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -151,6 +172,9 @@ interface FrontData {
   pos: string;
   jersey: string;
   team: string;
+  /** Display form of the player's preferred division: `14U`, `16U`, `18U`, `ELITE`. */
+  division: string;
+  teamLogoUrl: string | undefined;
   /** [value, key] tuples, 3 cells. */
   stats: Array<[string, string]>;
 }
@@ -183,16 +207,21 @@ function formatK(n: number): string {
 }
 
 function frontStats(player: Player): Array<[string, string]> {
+  const games = player.totalGames ?? 0;
   const yds = player.totalPassYards ?? player.totalYards ?? 0;
   const td = player.totalTouchdowns ?? 0;
-  const att = player.totalPassAttempts ?? 0;
-  const cmp = player.totalPassCompletions ?? 0;
-  const pct = att > 0 ? Math.round((cmp / att) * 100) : 0;
   return [
-    [formatK(yds), 'YDS'],
+    [String(games), 'GAMES'],
+    [formatK(yds), 'YARDS'],
     [String(td), 'TD'],
-    [`${pct}%`, 'CMP'],
   ];
+}
+
+function divisionLabel(div: Player['preferredDivision']): string {
+  if (!div) return '';
+  if (div === 'ELITE') return 'ELITE';
+  // `U14` -> `14U`, `U16` -> `16U`, `U18` -> `18U`.
+  return div.replace('U', '') + 'U';
 }
 
 function resolveFrontData(player: Player, tier: TierEntry): FrontData {
@@ -212,6 +241,8 @@ function resolveFrontData(player: Player, tier: TierEntry): FrontData {
     pos,
     jersey,
     team,
+    division: divisionLabel(player.preferredDivision),
+    teamLogoUrl: player.teamLogoUrl,
     stats: frontStats(player),
   };
 }
@@ -244,15 +275,14 @@ export function resolveBackData(player: Player, tier: TierEntry): BackData {
   const derivedAge = ageFromDob(player.dob);
   const division = player.divisionName || player.division_name || player.division;
 
-  // Always show all six stat rows. Missing backend fields render as "-"
-  // (no more demo placeholder values leaking through).
+  // Back-face stats. Missing backend fields render as "-" (no demo
+  // placeholder values leaking through).
   const backStats: TierBackStat[] = [
     { label: 'Height', value: orDash(player.height) },
     { label: 'Weight', value: orDash(player.weight) },
-    { label: 'Hand', value: '-' }, // not yet in PlayerDTO
-    { label: '40-YD', value: '-' }, // not yet in PlayerDTO
     { label: 'Age', value: orDash(derivedAge) },
     { label: 'Division', value: orDash(division?.toUpperCase()) },
+    { label: 'Team', value: orDash(player.teamName?.toUpperCase()) },
   ];
 
   return {
@@ -277,9 +307,11 @@ export interface BuildFrontArtOpts {
   player: Player;
   tier: TierEntry;
   artImage?: HTMLImageElement;
+  /** Pre-loaded team logo image (from `preloadTeamLogo`). Null if the team has no logo or decode failed. */
+  teamLogoImage?: HTMLImageElement | null;
 }
 
-export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HTMLCanvasElement {
+export function buildFrontArt({ player, tier, artImage, teamLogoImage }: BuildFrontArtOpts): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -341,35 +373,48 @@ export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HT
   const L_PAD = IX + 36;
   const logoSize = 44;
 
-  // Only render the team logo + name when the player actually has a team.
-  // Otherwise the top-left stays empty (no yellow "D" square, no placeholder
-  // dash). Jersey number still renders top-right unconditionally.
+  // Top-left: team logo (real image when loaded, yellow "D" fallback otherwise)
+  // + division label. Only rendered when the player has a team. Team name text
+  // is intentionally omitted — the division is what identifies the bracket.
   if (d.team) {
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.6)';
     ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 4;
     rrect(ctx, L_PAD, TOP_Y, logoSize, logoSize, 10);
-    ctx.fillStyle = '#eab308';
-    ctx.fill();
+    if (teamLogoImage && teamLogoImage.complete && teamLogoImage.naturalWidth) {
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = '#000';
+      ctx.fillRect(L_PAD, TOP_Y, logoSize, logoSize);
+      ctx.drawImage(teamLogoImage, L_PAD, TOP_Y, logoSize, logoSize);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#eab308';
+      ctx.fill();
+    }
     ctx.restore();
 
-    ctx.fillStyle = '#000';
-    ctx.font = 'italic 900 26px Inter, -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('D', L_PAD + logoSize / 2, TOP_Y + logoSize / 2 + 1);
+    if (!teamLogoImage || !teamLogoImage.complete || !teamLogoImage.naturalWidth) {
+      ctx.fillStyle = '#000';
+      ctx.font = 'italic 900 26px Inter, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('D', L_PAD + logoSize / 2, TOP_Y + logoSize / 2 + 1);
+    }
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.9)';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 2;
-    ctx.fillStyle = '#fff';
-    ctx.font = '900 20px Inter, -apple-system, sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    fillTracked(ctx, d.team, L_PAD + logoSize + 16, TOP_Y + logoSize / 2, 5);
-    ctx.restore();
+    if (d.division) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.9)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#fff';
+      ctx.font = '900 20px Inter, -apple-system, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      fillTracked(ctx, d.division, L_PAD + logoSize + 16, TOP_Y + logoSize / 2, 5);
+      ctx.restore();
+    }
   }
 
   // Jersey number — huge italic mono, top-right.
@@ -392,7 +437,7 @@ export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HT
   } else {
     ctx.fillStyle = '#fff';
   }
-  ctx.fillText(d.jersey, IX + IW - 36, TOP_Y - 14);
+  ctx.fillText(`#${d.jersey}`, IX + IW - 36, TOP_Y - 14);
   ctx.restore();
 
   // ── Bottom content: stats pill, name block, position ──────────────
