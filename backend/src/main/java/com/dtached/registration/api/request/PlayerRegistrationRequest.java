@@ -31,6 +31,13 @@ public class PlayerRegistrationRequest {
     private String jerseySize;
     private String shortsSize;
 
+    private String bio;
+    private String preferredCategory;
+    private Integer jerseyNumber;
+    private String photoUrl;
+    private String playerPhotoUrl;
+    private String videoUrl;
+
     // Optional — if provided, player joins the team
     private String inviteCode;
 }
