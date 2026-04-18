@@ -5,7 +5,7 @@ import com.dtached.player.domain.entity.Player;
 import com.dtached.payment.domain.entity.PricingTier;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
-import com.dtached.payment.port.EventGateway;
+import com.dtached.event.port.EventQueryPort;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.auth.application.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -31,7 +31,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
     @Mock private UserService userService;
     @Mock private PlayerRepository playerRepository;
     @Mock private PricingResolver pricingResolver;
-    @Mock private EventGateway eventGateway;
+    @Mock private EventQueryPort eventQueryPort;
     @Mock private StripeSessionGateway stripe;
 
     @InjectMocks private PlayerCardByCoachCheckoutStrategy strategy;
@@ -63,7 +63,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
     void resolveBuildsHappyPath() {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(playerRepository.findById(42L)).thenReturn(Optional.of(player));
-        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
+        when(eventQueryPort.isTeamAuthorized(7L, 1L)).thenReturn(true);
         when(pricingResolver.requireTier(PricingTierCode.PLAYER_CARD)).thenReturn(tier);
 
         ResolvedCheckout resolved = strategy.resolve(
@@ -106,7 +106,7 @@ class PlayerCardByCoachCheckoutStrategyTest {
     void resolveRejectsUnauthorizedCoach() {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
         when(playerRepository.findById(42L)).thenReturn(Optional.of(player));
-        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(false);
+        when(eventQueryPort.isTeamAuthorized(7L, 1L)).thenReturn(false);
 
         assertThatThrownBy(() -> strategy.resolve(
                 new CheckoutIntent.PlayerCardByCoach("coach@test.com", 42L)))

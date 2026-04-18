@@ -3,13 +3,13 @@ package com.dtached.payment.application.checkout;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
-import com.dtached.payment.port.CheckoutContext;
-import com.dtached.payment.port.EventGateway;
-import com.dtached.payment.port.PackageQuote;
-import com.dtached.payment.port.PackageSnapshot;
+import com.dtached.event.port.CheckoutContext;
+import com.dtached.event.port.EventQueryPort;
+import com.dtached.event.port.PackageQuote;
+import com.dtached.event.port.PackageSnapshot;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
-import com.dtached.payment.port.RegistrationPaymentStatus;
+import com.dtached.event.port.RegistrationPaymentStatus;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.auth.application.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 class PackageUpgradeCheckoutStrategyTest {
 
     @Mock private UserService userService;
-    @Mock private EventGateway eventGateway;
+    @Mock private EventQueryPort eventQueryPort;
     @Mock private RegistrationFulfillmentGateway fulfillmentGateway;
     @Mock private StripeSessionGateway stripe;
     @Mock private TeamRepository teamRepository;
@@ -71,9 +71,9 @@ class PackageUpgradeCheckoutStrategyTest {
     @Test
     void resolveBuildsUpgradeWithDifferenceAmount() {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
-        when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
-        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(true);
-        when(eventGateway.quotePackage(31L, 100L)).thenReturn(
+        when(eventQueryPort.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
+        when(eventQueryPort.isTeamAuthorized(7L, 1L)).thenReturn(true);
+        when(eventQueryPort.quotePackage(31L, 100L)).thenReturn(
                 new PackageQuote(30L, 31L, 3000L, "Upgrade: Team Entry -> Team Entry + Uniforms — Spring Cup"));
         when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
 
@@ -92,7 +92,7 @@ class PackageUpgradeCheckoutStrategyTest {
     @Test
     void resolveRejectsMismatchedTeam() {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
-        when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
+        when(eventQueryPort.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
 
         assertThatThrownBy(() -> strategy.resolve(
                 new CheckoutIntent.PackageUpgrade("coach@test.com", 999L, 100L, 31L)))
@@ -102,8 +102,8 @@ class PackageUpgradeCheckoutStrategyTest {
     @Test
     void resolveRejectsUnauthorized() {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach);
-        when(eventGateway.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
-        when(eventGateway.isTeamAuthorized(7L, 1L)).thenReturn(false);
+        when(eventQueryPort.loadCheckoutContext(100L, 7L)).thenReturn(ctx(RegistrationPaymentStatus.UNPAID));
+        when(eventQueryPort.isTeamAuthorized(7L, 1L)).thenReturn(false);
 
         assertThatThrownBy(() -> strategy.resolve(
                 new CheckoutIntent.PackageUpgrade("coach@test.com", 1L, 100L, 31L)))

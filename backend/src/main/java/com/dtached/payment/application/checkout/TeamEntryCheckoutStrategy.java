@@ -3,12 +3,12 @@ package com.dtached.payment.application.checkout;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
-import com.dtached.payment.port.CheckoutContext;
-import com.dtached.payment.port.EventGateway;
-import com.dtached.payment.port.PackageSnapshot;
+import com.dtached.event.port.CheckoutContext;
+import com.dtached.event.port.EventQueryPort;
+import com.dtached.event.port.PackageSnapshot;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
-import com.dtached.payment.port.RegistrationPaymentStatus;
+import com.dtached.event.port.RegistrationPaymentStatus;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.auth.application.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -35,7 +35,7 @@ import java.util.Map;
 public class TeamEntryCheckoutStrategy implements CheckoutStrategy<CheckoutIntent.TeamEntry> {
 
     private final UserService userService;
-    private final EventGateway eventGateway;
+    private final EventQueryPort eventQueryPort;
     private final RegistrationFulfillmentGateway fulfillmentGateway;
     private final StripeSessionGateway stripe;
     private final TeamRepository teamRepository;
@@ -49,14 +49,14 @@ public class TeamEntryCheckoutStrategy implements CheckoutStrategy<CheckoutInten
     public ResolvedCheckout resolve(CheckoutIntent.TeamEntry intent) {
         User user = userService.findByEmail(intent.actorEmail());
 
-        CheckoutContext ctx = eventGateway.loadCheckoutContext(
+        CheckoutContext ctx = eventQueryPort.loadCheckoutContext(
                 intent.eventRegistrationId(), user.getId());
 
         if (ctx.teamId() != intent.teamId()) {
             throw new IllegalArgumentException(
                     "Registration does not belong to this team");
         }
-        if (!eventGateway.isTeamAuthorized(user.getId(), ctx.teamId())) {
+        if (!eventQueryPort.isTeamAuthorized(user.getId(), ctx.teamId())) {
             throw new AccessDeniedException(
                     "You are not authorized to manage this team");
         }

@@ -3,9 +3,9 @@ package com.dtached.payment.application.checkout;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
-import com.dtached.payment.port.CheckoutContext;
-import com.dtached.payment.port.EventGateway;
-import com.dtached.payment.port.PackageQuote;
+import com.dtached.event.port.CheckoutContext;
+import com.dtached.event.port.EventQueryPort;
+import com.dtached.event.port.PackageQuote;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.team.infrastructure.repository.TeamRepository;
@@ -26,7 +26,7 @@ import java.util.Map;
  *
  * <p>Migrated from {@code PaymentService.createPackageUpgradeCheckout}. All
  * quote math (new-vs-current, positive delta, scope check, same event) lives
- * in {@link EventGateway#quotePackage}. settle() routes a
+ * in {@link EventQueryPort#quotePackage}. settle() routes a
  * {@link RegistrationFulfillment.PackageUpgraded} intent through the
  * fulfillment gateway.</p>
  */
@@ -37,7 +37,7 @@ public class PackageUpgradeCheckoutStrategy
         implements CheckoutStrategy<CheckoutIntent.PackageUpgrade> {
 
     private final UserService userService;
-    private final EventGateway eventGateway;
+    private final EventQueryPort eventQueryPort;
     private final RegistrationFulfillmentGateway fulfillmentGateway;
     private final StripeSessionGateway stripe;
     private final TeamRepository teamRepository;
@@ -51,21 +51,21 @@ public class PackageUpgradeCheckoutStrategy
     public ResolvedCheckout resolve(CheckoutIntent.PackageUpgrade intent) {
         User user = userService.findByEmail(intent.actorEmail());
 
-        CheckoutContext ctx = eventGateway.loadCheckoutContext(
+        CheckoutContext ctx = eventQueryPort.loadCheckoutContext(
                 intent.eventRegistrationId(), user.getId());
 
         if (ctx.teamId() != intent.teamId()) {
             throw new IllegalArgumentException(
                     "Registration does not belong to this team");
         }
-        if (!eventGateway.isTeamAuthorized(user.getId(), ctx.teamId())) {
+        if (!eventQueryPort.isTeamAuthorized(user.getId(), ctx.teamId())) {
             throw new AccessDeniedException(
                     "You are not authorized to manage this team");
         }
 
         // Validates: current pkg exists, new pkg exists, TEAM scope, same
         // event, positive difference.
-        PackageQuote quote = eventGateway.quotePackage(intent.newPackageId(),
+        PackageQuote quote = eventQueryPort.quotePackage(intent.newPackageId(),
                 intent.eventRegistrationId());
 
         String description = quote.description() + " — " + ctx.teamName();

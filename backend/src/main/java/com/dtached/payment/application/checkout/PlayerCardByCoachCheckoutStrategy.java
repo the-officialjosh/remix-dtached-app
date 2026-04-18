@@ -4,7 +4,7 @@ import com.dtached.payment.domain.entity.Payment;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.payment.domain.entity.PricingTier;
 import com.dtached.auth.domain.entity.User;
-import com.dtached.payment.port.EventGateway;
+import com.dtached.event.port.EventQueryPort;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.auth.application.service.UserService;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -34,7 +34,7 @@ public class PlayerCardByCoachCheckoutStrategy
     private final UserService userService;
     private final PlayerRepository playerRepository;
     private final PricingResolver pricingResolver;
-    private final EventGateway eventGateway;
+    private final EventQueryPort eventQueryPort;
     private final StripeSessionGateway stripe;
 
     @Override
@@ -58,7 +58,7 @@ public class PlayerCardByCoachCheckoutStrategy
 
         com.dtached.team.domain.entity.Team team = player.getTeam();
         Long teamId = team.getId();
-        if (!eventGateway.isTeamAuthorized(coach.getId(), teamId)) {
+        if (!eventQueryPort.isTeamAuthorized(coach.getId(), teamId)) {
             throw new AccessDeniedException("You are not authorized to manage this team");
         }
 

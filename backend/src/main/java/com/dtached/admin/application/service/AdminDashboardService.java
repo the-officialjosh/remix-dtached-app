@@ -3,8 +3,7 @@ package com.dtached.admin.application.service;
 import com.dtached.audit.api.response.ActivityFeedItemDTO;
 import com.dtached.admin.api.response.DashboardStatsDTO;
 import com.dtached.coach.infrastructure.repository.CoachApplicationRepository;
-import com.dtached.event.infrastructure.repository.EventRepository;
-import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.event.port.EventQueryPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,9 +22,8 @@ public class AdminDashboardService {
     private final UserService userService;
     private final TeamService teamService;
     private final PlayerService playerService;
-    private final GameRepository gameRepository;
+    private final EventQueryPort eventQueryPort;
     private final CoachApplicationRepository coachApplicationRepository;
-    private final EventRepository eventRepository;
 
     @Transactional(readOnly = true)
     public DashboardStatsDTO getDashboardStats() {
@@ -35,10 +33,10 @@ public class AdminDashboardService {
                 .totalPlayers(playerService.countAll())
                 .pendingTeams(teamService.countByStatus("PENDING"))
                 .freeAgents(playerService.countByStatus("FREE_AGENT"))
-                .activeGames(gameRepository.countByStatus("live"))
+                .activeGames(eventQueryPort.countGamesByStatus("live"))
                 .pendingCoachApps(coachApplicationRepository.countByStatus("APPLIED"))
                 .unverifiedPlayers(playerService.countUnverified())
-                .totalEvents(eventRepository.count())
+                .totalEvents(eventQueryPort.countEvents())
                 .build();
     }
 

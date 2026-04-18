@@ -4,19 +4,15 @@ import com.dtached.registration.domain.entity.EventRegistration;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamStaff;
-import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.auth.domain.entity.User;
+import com.dtached.event.port.EventDeadlineSummary;
+import com.dtached.event.port.EventQueryPort;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
-import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
-import com.dtached.event.domain.entity.*;
-import com.dtached.event.infrastructure.repository.*;
 import com.dtached.shared.domain.enums.TeamStaffRole;
-import com.dtached.registration.domain.entity.EventRegistration;
-import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -52,7 +48,7 @@ class RecipientResolverServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
-    @Mock private EventRepository eventRepository;
+    @Mock private EventQueryPort eventQueryPort;
     @Mock private EventRegistrationRepository eventRegistrationRepository;
 
     @InjectMocks private RecipientResolverService service;
@@ -196,10 +192,8 @@ class RecipientResolverServiceTest {
 
     @Test
     void resolve_eventDeadline_returnsHeadCoachOfRegisteredTeam() {
-        TournamentEvent event = new TournamentEvent();
-        event.setId(100L);
-        event.setName("Spring Cup");
-        event.setRegistrationDeadline(LocalDate.now().plusDays(3));
+        EventDeadlineSummary event = new EventDeadlineSummary(
+                100L, "Spring Cup", LocalDate.now().plusDays(3));
 
         Team t = team(30L, "Storm");
         EventRegistration reg = new EventRegistration();
@@ -208,7 +202,7 @@ class RecipientResolverServiceTest {
         User coachUser = user(40L, "storm@test.com", "Hana", "Cruz");
         TeamStaff coach = headCoach(coachUser, t);
 
-        when(eventRepository.findWithUpcomingDeadline(any(), any())).thenReturn(List.of(event));
+        when(eventQueryPort.findEventsWithUpcomingDeadline(any(), any())).thenReturn(List.of(event));
         when(eventRegistrationRepository.findByEventId(100L)).thenReturn(List.of(reg));
         when(teamStaffRepository.findByTeamId(30L)).thenReturn(List.of(coach));
 
@@ -221,15 +215,10 @@ class RecipientResolverServiceTest {
 
     @Test
     void resolve_eventDeadline_deduplicatesCoachAcrossMultipleEvents() {
-        TournamentEvent e1 = new TournamentEvent();
-        e1.setId(101L);
-        e1.setName("Event A");
-        e1.setRegistrationDeadline(LocalDate.now().plusDays(2));
-
-        TournamentEvent e2 = new TournamentEvent();
-        e2.setId(102L);
-        e2.setName("Event B");
-        e2.setRegistrationDeadline(LocalDate.now().plusDays(5));
+        EventDeadlineSummary e1 = new EventDeadlineSummary(
+                101L, "Event A", LocalDate.now().plusDays(2));
+        EventDeadlineSummary e2 = new EventDeadlineSummary(
+                102L, "Event B", LocalDate.now().plusDays(5));
 
         Team t = team(31L, "Rockets");
         User coachUser = user(41L, "rockets@test.com", "Ivan", "Moore");
@@ -240,7 +229,7 @@ class RecipientResolverServiceTest {
         EventRegistration reg2 = new EventRegistration();
         reg2.setTeam(t);
 
-        when(eventRepository.findWithUpcomingDeadline(any(), any())).thenReturn(List.of(e1, e2));
+        when(eventQueryPort.findEventsWithUpcomingDeadline(any(), any())).thenReturn(List.of(e1, e2));
         when(eventRegistrationRepository.findByEventId(101L)).thenReturn(List.of(reg1));
         when(eventRegistrationRepository.findByEventId(102L)).thenReturn(List.of(reg2));
         when(teamStaffRepository.findByTeamId(31L)).thenReturn(List.of(coach));

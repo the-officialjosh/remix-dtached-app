@@ -5,8 +5,7 @@ import com.dtached.admin.api.response.DashboardStatsDTO;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.coach.infrastructure.repository.CoachApplicationRepository;
-import com.dtached.event.infrastructure.repository.EventRepository;
-import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.event.port.EventQueryPort;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -31,9 +30,8 @@ class AdminDashboardServiceTest {
     @Mock private UserService userService;
     @Mock private TeamService teamService;
     @Mock private PlayerService playerService;
-    @Mock private GameRepository gameRepository;
+    @Mock private EventQueryPort eventQueryPort;
     @Mock private CoachApplicationRepository coachApplicationRepository;
-    @Mock private EventRepository eventRepository;
 
     @InjectMocks private AdminDashboardService adminDashboardService;
 
@@ -51,10 +49,10 @@ class AdminDashboardServiceTest {
             when(playerService.countAll()).thenReturn(150L);
             when(teamService.countByStatus("PENDING")).thenReturn(3L);
             when(playerService.countByStatus("FREE_AGENT")).thenReturn(25L);
-            when(gameRepository.countByStatus("live")).thenReturn(2L);
+            when(eventQueryPort.countGamesByStatus("live")).thenReturn(2L);
             when(coachApplicationRepository.countByStatus("APPLIED")).thenReturn(5L);
             when(playerService.countUnverified()).thenReturn(10L);
-            when(eventRepository.count()).thenReturn(4L);
+            when(eventQueryPort.countEvents()).thenReturn(4L);
 
             DashboardStatsDTO stats = adminDashboardService.getDashboardStats();
 
@@ -77,10 +75,10 @@ class AdminDashboardServiceTest {
             when(playerService.countAll()).thenReturn(0L);
             when(teamService.countByStatus("PENDING")).thenReturn(0L);
             when(playerService.countByStatus("FREE_AGENT")).thenReturn(0L);
-            when(gameRepository.countByStatus("live")).thenReturn(0L);
+            when(eventQueryPort.countGamesByStatus("live")).thenReturn(0L);
             when(coachApplicationRepository.countByStatus("APPLIED")).thenReturn(0L);
             when(playerService.countUnverified()).thenReturn(0L);
-            when(eventRepository.count()).thenReturn(0L);
+            when(eventQueryPort.countEvents()).thenReturn(0L);
 
             DashboardStatsDTO stats = adminDashboardService.getDashboardStats();
 
