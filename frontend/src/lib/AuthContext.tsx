@@ -52,13 +52,14 @@ interface AuthContextType {
   isImpersonating: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
-  socialLogin: (provider: 'google') => Promise<void>;
+  socialLogin: (provider: 'google' | 'apple') => Promise<void>;
   selectRole: (role: string) => Promise<void>;
   forceResetPassword: (newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   resendConfirmation: () => Promise<void>;
   refreshUser: () => Promise<void>;
   linkGoogleAccount: () => Promise<void>;
+  linkAppleAccount: () => Promise<void>;
   impersonate: (userId: number) => Promise<void>;
   exitImpersonation: () => void;
   logout: () => void;
@@ -430,16 +431,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const socialLogin = async (provider: 'google') => {
+  const socialLogin = async (provider: 'google' | 'apple') => {
     try {
-      const idToken = await acquireGoogleIdToken();
-      const data = await api.auth.oauthGoogle({ idToken }) as unknown as RawAuthResponse;
+      let data: RawAuthResponse;
+      if (provider === 'apple') {
+        const { code, firstName, lastName } = await acquireAppleAuthCode();
+        data = await api.auth.oauthApple({ idToken: code, firstName, lastName }) as unknown as RawAuthResponse;
+      } else {
+        const idToken = await acquireGoogleIdToken();
+        data = await api.auth.oauthGoogle({ idToken }) as unknown as RawAuthResponse;
+      }
       const jwt = data.token as string;
       storage.setToken(jwt);
       setToken(jwt);
       setUser(parseUser(data));
     } catch (err: unknown) {
-      throw new Error(err instanceof Error ? err.message : 'Google sign-in failed');
+      // APPLE_CANCELLED is the sentinel — re-throw verbatim so callers stay silent.
+      if (err instanceof Error && err.message === 'APPLE_CANCELLED') throw err;
+      const fallback = provider === 'apple' ? 'Apple sign-in failed' : 'Google sign-in failed';
+      throw new Error(err instanceof Error ? err.message : fallback);
     }
   };
 
@@ -466,6 +476,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const idToken = await acquireGoogleIdToken();
     const data = await api.auth.linkOAuth({ idToken }) as unknown as RawAuthResponse;
     // Refresh tokens from the response
+    if (data.token) {
+      storage.setToken(data.token as string);
+      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
+      setToken(data.token as string);
+    }
+    setUser(parseUser(data));
+  };
+
+  /**
+   * Trigger an Apple sign-in popup, obtain the authorization code, POST it
+   * to /auth/link-oauth with provider=APPLE, and refresh the user on success.
+   *
+   * Mirrors linkGoogleAccount. Re-throws the APPLE_CANCELLED sentinel verbatim
+   * so callers can stay silent on user cancellation.
+   */
+  const linkAppleAccount = async () => {
+    if (!token) throw new Error('Not authenticated');
+    const { code } = await acquireAppleAuthCode();
+    const data = await api.auth.linkOAuth({ idToken: code, provider: 'APPLE' }) as unknown as RawAuthResponse;
     if (data.token) {
       storage.setToken(data.token as string);
       if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
@@ -522,6 +551,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resendConfirmation,
         refreshUser,
         linkGoogleAccount,
+        linkAppleAccount,
         impersonate,
         exitImpersonation,
         logout,
