@@ -138,20 +138,64 @@ export function useSharePrerender({
     void run();
   }, [disabled, run]);
 
-  // Auto-start after delay, guarded by visibility + Data-Saver.
+  // Auto-start on first user interaction, guarded by visibility + Data-Saver.
+  //
+  // We used to fire this on a mount timeout, but that runs outside any user
+  // gesture — which means AudioContext never actually resumes on iOS Safari
+  // (resume() promise resolves, state stays 'suspended') and gets suspended by
+  // the autoplay policy on desktop Chrome. The encode ran but the audio track
+  // was silent. Gating on first interaction lets us synchronously unlock audio
+  // inside the gesture, and the encode's internal AudioContext then runs.
   useEffect(() => {
     if (disabled) return;
     if (typeof document === 'undefined') return;
-    if (document.visibilityState && document.visibilityState !== 'visible') return;
     type ConnWithSaveData = { saveData?: boolean };
     const conn = (navigator as Navigator & { connection?: ConnWithSaveData })
       .connection;
     if (conn?.saveData) return;
-    const id = window.setTimeout(() => {
-      if (startedRef.current) return;
-      void run();
-    }, autoStartDelayMs);
-    return () => window.clearTimeout(id);
+
+    let fired = false;
+    const handler = () => {
+      if (fired) return;
+      fired = true;
+      // Synchronously unlock audio inside the user gesture.
+      try {
+        const AC =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        const ctx = new AC();
+        void ctx.resume();
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+        window.setTimeout(() => void ctx.close(), 500);
+      } catch {
+        // best-effort — if unlock fails we still try the encode
+      }
+      // Give the page a beat to settle before pinning the GPU + encoder.
+      window.setTimeout(() => {
+        if (startedRef.current) return;
+        if (document.visibilityState && document.visibilityState !== 'visible') return;
+        void run();
+      }, autoStartDelayMs);
+
+      document.removeEventListener('pointerdown', handler);
+      document.removeEventListener('touchstart', handler);
+      document.removeEventListener('keydown', handler);
+    };
+
+    document.addEventListener('pointerdown', handler, { passive: true });
+    document.addEventListener('touchstart', handler, { passive: true });
+    document.addEventListener('keydown', handler);
+
+    return () => {
+      document.removeEventListener('pointerdown', handler);
+      document.removeEventListener('touchstart', handler);
+      document.removeEventListener('keydown', handler);
+    };
   }, [autoStartDelayMs, disabled, run]);
 
   const consume = useCallback(
