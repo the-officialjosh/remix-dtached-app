@@ -100,4 +100,19 @@ export const authTranslations: Record<string, { fr: string; en: string }> = {
   'auth.invalid_credentials': { fr: 'Courriel ou mot de passe invalide', en: 'Invalid email or password' },
   'auth.login_failed_generic': { fr: 'Échec de la connexion', en: 'Login failed' },
   'auth.password_min_length': { fr: 'Le mot de passe doit contenir au moins 8 caractères', en: 'Password must be at least 8 characters' },
+
+  // ─── Auth: Sign in with Apple (#574) ───
+  'auth.apple.signin': { fr: 'Continuer avec Apple', en: 'Continue with Apple' },
+  'auth.apple.signup': { fr: "S'inscrire avec Apple", en: 'Sign up with Apple' },
+  'auth.apple.link.button': { fr: 'Lier le compte Apple', en: 'Link Apple account' },
+  'auth.apple.link.linking': { fr: 'Liaison en cours…', en: 'Linking...' },
+  'auth.apple.link.success': { fr: 'Compte Apple lié avec succès.', en: 'Apple account linked successfully.' },
+  'auth.apple.errors.popupBlocked': { fr: "La fenêtre contextuelle a été bloquée. Veuillez l'autoriser et réessayer.", en: 'The popup was blocked. Please allow it and try again.' },
+  'auth.apple.errors.configMissing': { fr: "La connexion Apple n'est pas configurée.", en: 'Sign in with Apple is not configured.' },
+  'auth.apple.errors.generic': { fr: 'Échec de la connexion Apple. Veuillez réessayer.', en: 'Apple sign-in failed. Please try again.' },
+  'auth.apple.errors.emailMismatch': { fr: "Le courriel du compte Apple ne correspond pas à votre courriel Dtached.", en: 'The Apple account email does not match your Dtached account email.' },
+  'auth.apple.errors.subjectConflict': { fr: 'Ce compte Apple est déjà lié à un autre compte Dtached.', en: 'This Apple account is already linked to a different Dtached account.' },
+  'auth.apple.errors.providerAlreadyLinked': { fr: "Un autre fournisseur OAuth est déjà lié à votre compte. Déliez-le d'abord.", en: 'Another OAuth provider is already linked to your account. Unlink it first.' },
+  'auth.apple.errors.emailNotVerified': { fr: "L'adresse courriel Apple n'est pas vérifiée.", en: 'Your Apple email is not verified.' },
+  'auth.apple.errors.accountLinkRequired': { fr: 'Connectez-vous avec votre mot de passe, puis liez Apple depuis Paramètres.', en: 'Sign in with your password, then link Apple from Settings.' },
 };
