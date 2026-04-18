@@ -379,22 +379,23 @@ export default function PlayerDashboard() {
               </span>
             </div>
 
-            {/* Mobile: team switcher + bell in Row 1 */}
-            <div className="md:hidden flex items-center gap-1.5 shrink-0">
-              <div data-tour="player-team-switcher-mobile">
-                <TeamSwitcher
-                  selectedTeamId={selectedTeamId}
-                  onTeamChange={(team) => { setSelectedTeamId(team.id); setActiveTeamName(team.name); }}
-                />
-              </div>
+            {/* Mobile: bell only in Row 1 (team switcher moves to Row 2) */}
+            <div className="md:hidden flex items-center shrink-0">
               <span data-tour="player-notifications">
                 <NotificationBell />
               </span>
             </div>
           </div>
 
-          {/* Row 2 (mobile only): Tag + Badge */}
-          <div className="flex md:hidden items-center gap-1.5 mt-2 pl-[52px]">
+          {/* Row 2 (mobile only): Team switcher + Tag + Badge */}
+          <div className="flex md:hidden items-center flex-wrap gap-1.5 mt-2.5">
+            <div data-tour="player-team-switcher-mobile">
+              <TeamSwitcher
+                compact
+                selectedTeamId={selectedTeamId}
+                onTeamChange={(team) => { setSelectedTeamId(team.id); setActiveTeamName(team.name); }}
+              />
+            </div>
             <button
               onClick={(e) => {
                 const tag = player.playerTag || 'NO-TAG';
@@ -404,7 +405,7 @@ export default function PlayerDashboard() {
                 setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
               }}
               title="Copy Player Tag"
-              className="group flex items-center gap-1 bg-black/40 border border-zinc-700/40 hover:border-yellow-500/30 text-zinc-300 px-2 py-0.5 rounded-md transition-all duration-200 min-h-[28px]"
+              className="group flex items-center gap-1 bg-black/40 border border-zinc-700/40 hover:border-yellow-500/30 text-zinc-300 px-2 py-1 rounded-md transition-all duration-200 min-h-[36px]"
             >
               <Hash className="w-2.5 h-2.5 text-yellow-500" />
               <span className="text-[9px] font-mono font-black uppercase tracking-[0.12em]">
@@ -412,7 +413,7 @@ export default function PlayerDashboard() {
               </span>
             </button>
             <div className={cn(
-              'flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9px] font-black uppercase tracking-wider min-h-[28px]',
+              'flex items-center gap-1 px-2 py-1 rounded-md border text-[9px] font-black uppercase tracking-wider min-h-[36px]',
               player.teamName
                 ? 'bg-blue-500/8 border-blue-500/15 text-blue-400'
                 : 'bg-orange-500/8 border-orange-500/15 text-orange-400'
