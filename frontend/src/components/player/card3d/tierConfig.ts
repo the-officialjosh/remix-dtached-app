@@ -8,7 +8,7 @@
 
 export type CardTier = 1 | 2 | 3 | 4;
 
-export type CardRarity = 'COMMON' | 'RARE' | 'LEGENDARY' | 'GOLD';
+export type CardRarity = 'STANDARD' | 'PREMIUM' | 'EPIC' | 'LEGENDARY';
 
 /** Demo slug for the tier — used when porting shader / color tables. */
 export type CardTierSlug = 'common' | 'rare' | 'legendary' | 'gold';
@@ -64,9 +64,9 @@ export const TIERS: Record<CardTier, TierEntry> = {
   1: {
     tier: 1,
     slug: 'common',
-    rarity: 'COMMON',
-    label: 'Metal',
-    sublabel: 'Standard',
+    rarity: 'STANDARD',
+    label: 'Standard',
+    sublabel: 'Metal',
     locked: false,
     pattern: 0,
     colorA: '#1a1c22',
@@ -80,13 +80,13 @@ export const TIERS: Record<CardTier, TierEntry> = {
   2: {
     tier: 2,
     slug: 'rare',
-    rarity: 'RARE',
-    label: 'Verified',
+    rarity: 'PREMIUM',
+    label: 'Premium',
     sublabel: 'Aurora',
     locked: true,
     pattern: 2,
-    colorA: '#2a0a4a',
-    colorB: '#ff4bd0',
+    colorA: '#4c1d95',
+    colorB: '#c084fc',
     backStats: BASE_BACK_STATS,
     bio: BASE_BIO,
     serial: '087 / 500',
@@ -96,8 +96,8 @@ export const TIERS: Record<CardTier, TierEntry> = {
   3: {
     tier: 3,
     slug: 'legendary',
-    rarity: 'LEGENDARY',
-    label: 'Premium',
+    rarity: 'EPIC',
+    label: 'Epic',
     sublabel: 'Liquid Flow',
     locked: true,
     pattern: 1,
@@ -112,7 +112,7 @@ export const TIERS: Record<CardTier, TierEntry> = {
   4: {
     tier: 4,
     slug: 'gold',
-    rarity: 'GOLD',
+    rarity: 'LEGENDARY',
     label: 'Legendary',
     sublabel: 'Gold Foil',
     locked: true,

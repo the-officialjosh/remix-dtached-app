@@ -86,21 +86,21 @@ describe('TierPreviewSection unlock gating', () => {
         onSelectTier={onSelect}
       />,
     );
-    // Find the tier-3 (Premium) preview button by its accessible label
-    const tier3 = screen.getByRole('button', { name: /Premium/ });
+    // Find the tier-3 (Epic) preview button by its accessible label
+    const tier3 = screen.getByRole('button', { name: /Epic/ });
     fireEvent.click(tier3);
     expect(screen.getByText('player.card.switch_title')).toBeInTheDocument();
   });
 
-  it('always shows tier 1 (Metal) unlocked', () => {
+  it('always shows tier 1 (Standard) unlocked', () => {
     mockUseAuth.mockReturnValue({ user: { emailConfirmed: false } });
     render(<TierPreviewSection player={basePlayer} activeTier={1} />);
-    const metal = screen.getByRole('button', { name: /Metal/ });
-    expect(metal).toBeInTheDocument();
-    expect(metal).not.toBeDisabled();
+    const standard = screen.getByRole('button', { name: /Standard/ });
+    expect(standard).toBeInTheDocument();
+    expect(standard).not.toBeDisabled();
   });
 
-  it('calls onAlreadyActive when tapping active Metal (tier 1)', () => {
+  it('calls onAlreadyActive when tapping active Standard (tier 1)', () => {
     const onAlreadyActive = vi.fn();
     mockUseAuth.mockReturnValue({ user: { emailConfirmed: false } });
     render(
@@ -111,8 +111,8 @@ describe('TierPreviewSection unlock gating', () => {
         onAlreadyActive={onAlreadyActive}
       />,
     );
-    const metal = screen.getByRole('button', { name: /Metal/ });
-    fireEvent.click(metal);
+    const standard = screen.getByRole('button', { name: /Standard/ });
+    fireEvent.click(standard);
     expect(onAlreadyActive).toHaveBeenCalledTimes(1);
   });
 
@@ -127,7 +127,7 @@ describe('TierPreviewSection unlock gating', () => {
         onAlreadyActive={onAlreadyActive}
       />,
     );
-    const tier3 = screen.getByRole('button', { name: /Premium/ });
+    const tier3 = screen.getByRole('button', { name: /Epic/ });
     fireEvent.click(tier3);
     expect(onAlreadyActive).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('player.card.switch_title')).not.toBeInTheDocument();

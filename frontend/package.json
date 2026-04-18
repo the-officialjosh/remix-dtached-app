@@ -31,7 +31,6 @@
     "serve": "^14.2.0",
     "tailwind-merge": "^3.5.0",
     "three": "^0.184.0",
-    "tone": "^15.1.22",
     "vite": "^6.2.0"
   },
   "devDependencies": {

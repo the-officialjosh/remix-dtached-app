@@ -278,10 +278,9 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.card.preview_tiers_title': { fr: 'Niveaux de Carte', en: 'Card Tiers' },
   'player.card.preview_subtitle': { fr: 'Aperçu', en: 'Preview' },
   'player.card.tier_locked': { fr: 'Verrouillé', en: 'Locked' },
-  'player.card.tier_labels.metal': { fr: 'Métal', en: 'Metal' },
-  'player.card.tier_labels.rookie': { fr: 'Recrue', en: 'Rookie' },
-  'player.card.tier_labels.verified': { fr: 'Vérifié', en: 'Verified' },
+  'player.card.tier_labels.standard': { fr: 'Standard', en: 'Standard' },
   'player.card.tier_labels.premium': { fr: 'Premium', en: 'Premium' },
+  'player.card.tier_labels.epic': { fr: 'Épique', en: 'Epic' },
   'player.card.tier_labels.legendary': { fr: 'Légendaire', en: 'Legendary' },
 
   // ─── Player Card 3D — per-tier unlock CTAs ───

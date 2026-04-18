@@ -258,16 +258,13 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
       if (!canInteract) return;
       const s = pointerState.current;
 
-      // Pending gesture: classify as horizontal scrub vs vertical scroll.
-      // Under `touch-action: pan-y` the browser steals the gesture on vertical
-      // intent — we must not enter the 'drag' phase (and thus coast→return)
-      // for gestures that turn out to be scrolls.
+      // Pending gesture: commit to drag on either axis once the dead-zone is
+      // crossed. With `touch-action: none` the browser no longer competes for
+      // vertical swipes, so we don't need to release on vertical intent.
       if (s.pendingDrag) {
         const dx = e.clientX - s.dragStartClientX;
         const dy = e.clientY - s.dragStartClientY;
-        const adx = Math.abs(dx);
-        const ady = Math.abs(dy);
-        if (adx >= DRAG_COMMIT_PX && adx > ady) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) >= DRAG_COMMIT_PX) {
           s.pendingDrag = false;
           s.dragging = true;
           s.phase = 'drag';
@@ -278,10 +275,6 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
             /* ignore */
           }
           // fall through to the drag-move branch below with current deltas.
-        } else if (ady >= DRAG_COMMIT_PX) {
-          // Vertical intent — release gesture; browser's pan-y scrolls.
-          s.pendingDrag = false;
-          return;
         } else {
           // Still inside the dead-zone; wait for more movement.
           return;
@@ -411,11 +404,12 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
       <div
         ref={stageRef}
         className="relative w-full overflow-hidden rounded-[20px]"
-        // `pan-y` on the interactive card lets the user scroll the page
-        // vertically by swiping up/down on the card — horizontal drags are
-        // still captured for rotation. Non-interactive previews set `auto`
-        // so the parent snap-carousel and page scroll both work.
-        style={{ aspectRatio: '2 / 2.82', touchAction: canInteract ? 'pan-y' : 'auto' }}
+        // `none` on the interactive card claims every touch gesture for the
+        // card — the page never scrolls while a finger sits on the canvas, so
+        // both vertical and horizontal swipes manipulate the rotation.
+        // Non-interactive previews set `auto` so the parent snap-carousel and
+        // page scroll both work.
+        style={{ aspectRatio: '2 / 2.82', touchAction: canInteract ? 'none' : 'auto' }}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
         onPointerMove={handlePointerMove}

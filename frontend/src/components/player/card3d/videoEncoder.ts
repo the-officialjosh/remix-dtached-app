@@ -2,8 +2,8 @@
  * WebCodecs + mp4-muxer encoder for the share video v2 export.
  *
  * Produces a 1080×1522 H.264 MP4 with baked AAC audio, deterministically
- * reading frames from a source canvas at a fixed 30 fps cadence and running
- * the Tone.js soundtrack through an OfflineAudioContext in parallel.
+ * reading frames from a source canvas at a fixed 30 fps cadence and decoding
+ * the bundled MP3 soundtrack into an AudioBuffer in parallel.
  *
  * The caller is responsible for driving the card animation on the source
  * canvas — this module just captures whatever's on screen at each wallclock
@@ -15,7 +15,7 @@
  */
 
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
-import { renderShareSoundtrackOffline } from './shareSoundtrack';
+import { getShareAudioBuffer } from './shareSoundtrack';
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
@@ -73,8 +73,8 @@ export async function encodeCanvasToMp4(opts: EncodeOptions): Promise<EncodeResu
   const totalFrames = Math.round((durationMs / 1000) * fps);
   const frameDurationUs = Math.round(1_000_000 / fps);
 
-  // ── Render the soundtrack to an AudioBuffer first (faster than realtime) ──
-  const audioBuffer = await renderShareSoundtrackOffline(durationMs / 1000);
+  // ── Decode the bundled MP3 soundtrack into an AudioBuffer ────────────────
+  const audioBuffer = await getShareAudioBuffer(durationMs / 1000);
   const sampleRate = audioBuffer.sampleRate;
   const numberOfChannels = audioBuffer.numberOfChannels;
 
