@@ -39,4 +39,6 @@ public class PlayerDTO {
     private Boolean freeAgentVisible;
     private Integer activeCardTier;
     private Integer maxUnlockedCardTier;
+    private String bio;
+    private String preferredCategory;
 }
