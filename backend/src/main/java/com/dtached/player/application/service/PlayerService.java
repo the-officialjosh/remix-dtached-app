@@ -71,6 +71,12 @@ public class PlayerService {
                 .planPackage(request.getPlanPackage())
                 .jerseySize(request.getJerseySize())
                 .shortsSize(request.getShortsSize())
+                .bio(request.getBio())
+                .preferredCategory(request.getPreferredCategory())
+                .number(request.getJerseyNumber())
+                .photoUrl(request.getPhotoUrl())
+                .playerPhotoUrl(request.getPlayerPhotoUrl())
+                .videoUrl(request.getVideoUrl())
                 .status("FREE_AGENT");
 
         // Auto-generate permanent player tag
