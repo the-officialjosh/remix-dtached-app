@@ -4,6 +4,7 @@ import com.dtached.audit.domain.entity.AuditLog;
 import com.dtached.audit.infrastructure.repository.AuditLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,21 +24,28 @@ public class AuditService {
     private final JdbcTemplate jdbcTemplate;
 
     /**
-     * Log an action to the audit trail.
+     * Log an action to the audit trail. Audit is best-effort observability —
+     * persistence failures are swallowed so they never roll back the caller's
+     * transaction. #618
      */
     public void logAction(String entityType, Long entityId, String action,
                           Long performedBy, Map<String, Object> previousData, String description) {
-        AuditLog entry = AuditLog.builder()
-                .entityType(entityType)
-                .entityId(entityId)
-                .action(action)
-                .performedBy(performedBy)
-                .previousData(previousData)
-                .description(description)
-                .createdAt(LocalDateTime.now())
-                .build();
-        auditLogRepository.save(entry);
-        log.info("AUDIT: {} {} #{} by user #{} — {}", action, entityType, entityId, performedBy, description);
+        try {
+            AuditLog entry = AuditLog.builder()
+                    .entityType(entityType)
+                    .entityId(entityId)
+                    .action(action)
+                    .performedBy(performedBy)
+                    .previousData(previousData)
+                    .description(description)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            auditLogRepository.save(entry);
+            log.info("AUDIT: {} {} #{} by user #{} — {}", action, entityType, entityId, performedBy, description);
+        } catch (DataAccessException e) {
+            log.warn("Failed to persist audit entry (type={}, action={}): {}",
+                    entityType, action, e.getMessage());
+        }
     }
 
     /**
