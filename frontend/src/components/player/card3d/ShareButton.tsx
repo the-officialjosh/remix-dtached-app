@@ -1,16 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
-import { Share2, Sparkles } from 'lucide-react';
+import { Check, Share2, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
 import type { Player } from '../../../types/player';
 import type { CardTier } from './tierConfig';
-import { playShareAnimation, SHARE_TIMELINE_DURATION_S } from './useShareAnimation';
-import { publishShareBlob, recordShareAnimationV2 } from './exportShareVideo';
-import {
-  ExportCanvas,
-  EXPORT_WIDTH,
-  EXPORT_HEIGHT,
-  type ExportCanvasHandle,
-} from './ExportCanvas';
+import { SHARE_TIMELINE_DURATION_S } from './useShareAnimation';
+import { ExportCanvas } from './ExportCanvas';
+import { useSharePrerender } from './useSharePrerender';
 
 interface ShareButtonProps {
   player: Player;
@@ -30,91 +24,78 @@ export default function ShareButton({
   durationMs = DEFAULT_DURATION_MS,
 }: ShareButtonProps) {
   const { t } = useLanguage();
-  const [state, setState] = useState<'idle' | 'playing' | 'exporting' | 'done'>('idle');
-  const [exportMounted, setExportMounted] = useState(false);
-  const exportRef = useRef<ExportCanvasHandle>(null);
+  const { exportMounted, exportRef, status, progress, consume } = useSharePrerender({
+    player,
+    tier,
+    durationMs,
+  });
 
-  const handleShare = useCallback(async () => {
-    if (state !== 'idle') return;
-    setState('playing');
-    setExportMounted(true);
+  const busy = status === 'preparing' || status === 'sharing';
 
-    // Wait for ExportCanvas to create its WebGL context (onCreated populates
-    // `canvas`) and for CardMesh to run inside Suspense (imperative handle
-    // populates `mesh`). The Environment HDR preload is Suspense-gated, so
-    // two rAFs aren't enough on cold cache — poll up to ~3 s instead.
-    const handle = await new Promise<ExportCanvasHandle | null>((resolve) => {
-      const deadline = performance.now() + 3000;
-      const tick = () => {
-        const h = exportRef.current;
-        if (h?.canvas && h.mesh) {
-          resolve(h);
-          return;
-        }
-        if (performance.now() > deadline) {
-          resolve(null);
-          return;
-        }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    if (!handle) {
-      console.warn('[share] ExportCanvas did not initialise in time');
-      setState('idle');
-      setExportMounted(false);
-      return;
-    }
+  const handleClick = () => {
+    if (status === 'sharing' || status === 'done') return;
+    void consume(`dtached-${player.firstName ?? 'card'}`);
+  };
 
-    const drive = async () => {
-      await playShareAnimation(handle.mesh, {
-        onProgress: (p) => handle.setFireworksProgress(p),
-      });
-    };
+  // Pick label + icon purely from the hook's status.
+  let label: string;
+  let Icon = Share2;
+  if (status === 'preparing') {
+    label = t('player.card.preparing');
+    Icon = Sparkles;
+  } else if (status === 'sharing') {
+    // If the blob is cached the 'sharing' state is a near-instant flash, so
+    // show "Downloading…" to tell the user the file is being handed off.
+    label = progress >= 1 ? t('player.card.downloading') : t('player.card.preparing');
+    Icon = Sparkles;
+  } else if (status === 'done') {
+    label = t('player.card.shared');
+    Icon = Check;
+  } else {
+    label = t('player.card.share');
+    Icon = Share2;
+  }
 
-    const result = await recordShareAnimationV2({
-      canvas: handle.canvas,
-      width: EXPORT_WIDTH,
-      height: EXPORT_HEIGHT,
-      durationMs,
-      drive,
-    });
-
-    setState('exporting');
-    if (result.ok) {
-      await publishShareBlob(result, `dtached-${player.firstName ?? 'card'}`);
-    } else {
-      console.warn('[share] export failed:', result.reason);
-    }
-
-    setState('done');
-    setExportMounted(false);
-    setTimeout(() => setState('idle'), 1500);
-  }, [durationMs, player, state]);
-
-  const busy = state === 'playing' || state === 'exporting';
+  // Always-on progress fill: during preparing we show encoder progress; once
+  // ready/done we peg at 100% so the bar reads as a completion indicator.
+  const fillPct = (() => {
+    if (status === 'preparing') return progress * 100;
+    if (status === 'sharing') return progress >= 1 ? 100 : progress * 100;
+    if (status === 'ready' || status === 'done') return 100;
+    return 0;
+  })();
 
   return (
     <>
       <button
         type="button"
-        onClick={handleShare}
-        disabled={busy}
-        className={`group relative mx-auto flex items-center gap-2 overflow-hidden rounded-full border border-yellow-500/40 bg-gradient-to-r from-yellow-500/20 via-yellow-400/10 to-yellow-500/20 px-6 py-3 font-black uppercase tracking-[0.2em] text-yellow-400 shadow-lg shadow-yellow-500/10 transition-all hover:border-yellow-400/70 hover:text-yellow-300 hover:shadow-yellow-500/30 disabled:opacity-70 ${
+        onClick={handleClick}
+        disabled={status === 'sharing'}
+        className={`group relative mx-auto flex items-center gap-2 overflow-hidden rounded-full border border-yellow-500/40 bg-gradient-to-r from-yellow-500/20 via-yellow-400/10 to-yellow-500/20 px-6 py-3 font-black uppercase tracking-[0.2em] text-yellow-400 shadow-lg shadow-yellow-500/10 transition-all hover:border-yellow-400/70 hover:text-yellow-300 hover:shadow-yellow-500/30 disabled:cursor-wait ${
           busy ? 'cursor-wait' : 'cursor-pointer'
         }`}
         aria-label={t('player.card.share')}
       >
+        {/* Progress fill — sits behind the label, width driven by encoder progress. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 bg-yellow-400/25 transition-[width] duration-150 ease-out"
+          style={{ width: `${fillPct}%` }}
+        />
         <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-        {state === 'idle' && <Share2 className="h-4 w-4" />}
-        {busy && <Sparkles className="h-4 w-4 animate-pulse" />}
-        {state === 'done' && <Sparkles className="h-4 w-4" />}
-        <span className="text-xs">
-          {state === 'playing' && t('player.card.sharing')}
-          {state === 'exporting' && t('player.card.exporting')}
-          {state === 'done' && t('player.card.shared')}
-          {state === 'idle' && t('player.card.share')}
-        </span>
+        <Icon
+          className={`relative h-4 w-4 ${status === 'preparing' ? 'animate-pulse' : ''}`}
+        />
+        <span className="relative text-xs">{label}</span>
+        {status === 'ready' && (
+          <span
+            className="relative ml-1 flex items-center gap-1 text-[0.6rem] font-semibold tracking-widest text-green-400"
+            aria-label={t('player.card.ready')}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.8)]" />
+            {t('player.card.ready')}
+          </span>
+        )}
       </button>
 
       <ExportCanvas ref={exportRef} player={player} tier={tier} enabled={exportMounted} />
