@@ -223,6 +223,7 @@ public class AuthController {
      * <ul>
      *   <li>{@link AuthFailureReason#OAUTH_LINK_EMAIL_MISMATCH} → 400 Bad Request</li>
      *   <li>{@link AuthFailureReason#OAUTH_LINK_SUBJECT_CONFLICT} → 409 Conflict</li>
+     *   <li>{@link AuthFailureReason#OAUTH_LINK_ANOTHER_PROVIDER_BOUND} → 409 Conflict</li>
      *   <li>all other failures → 401 Unauthorized (via BadCredentialsException)</li>
      * </ul>
      */
@@ -236,6 +237,10 @@ public class AuthController {
                     ResponseEntity.status(HttpStatus.CONFLICT)
                             .body(Map.of("error", f.userMessageKey(),
                                     "reason", AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT.name()));
+            case OAUTH_LINK_ANOTHER_PROVIDER_BOUND ->
+                    ResponseEntity.status(HttpStatus.CONFLICT)
+                            .body(Map.of("error", f.userMessageKey(),
+                                    "reason", AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND.name()));
             default -> throw new BadCredentialsException(f.userMessageKey());
         };
     }

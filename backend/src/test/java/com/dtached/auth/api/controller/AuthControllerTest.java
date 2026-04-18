@@ -343,6 +343,25 @@ class AuthControllerTest {
     }
 
     @Test
+    @org.junit.jupiter.api.DisplayName("#574 T7 — POST /auth/link-oauth with GOOGLE when user has APPLE linked → 409")
+    void linkOAuth_anotherProviderBound_returns409() throws Exception {
+        User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
+        when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString(),
+                any(OAuthProvider.class), any(), any()))
+                .thenReturn(new AuthResult.Failed(
+                        AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND,
+                        "auth.oauth.link.another-provider-bound"));
+
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"apple-tok\",\"provider\":\"GOOGLE\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("OAUTH_LINK_ANOTHER_PROVIDER_BOUND"));
+    }
+
+    @Test
     @org.junit.jupiter.api.DisplayName("#574 — POST /auth/link-oauth with provider=APPLE routes to Apple")
     void linkOAuth_appleProvider_routesToApple() throws Exception {
         User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();

@@ -55,6 +55,13 @@ public enum AuthFailureReason {
      * See issue #408.
      */
     OAUTH_LINK_SUBJECT_CONFLICT,
+    /**
+     * The current user already has a DIFFERENT OAuth provider linked.
+     * v1 policy: one user = one linked OAuth provider (single-column schema).
+     * Linking a second provider requires a {@code UserOAuthLink} join table
+     * which is out of scope for v1. See issue #574.
+     */
+    OAUTH_LINK_ANOTHER_PROVIDER_BOUND,
     /** Malformed request payload (missing fields, bad format). */
     MALFORMED_REQUEST
 }

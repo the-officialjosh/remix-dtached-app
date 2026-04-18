@@ -315,6 +315,97 @@ class LinkOAuthFacadeTest {
         assertEquals(AuthFailureReason.AUTH_METHOD_UNAVAILABLE, failed.reason());
     }
 
+    // ─── cross-provider guard (#574 T7) ──────────────────────────────────────
+
+    @Test
+    @DisplayName("User has GOOGLE linked → tries to link APPLE → Failed(OAUTH_LINK_ANOTHER_PROVIDER_BOUND)")
+    void googleLinked_tryLinkApple_returnsAnotherProviderBound() {
+        // Arrange: currentUser already has GOOGLE linked
+        currentUser.setAuthProvider(AuthProvider.GOOGLE);
+        currentUser.setProviderId("google-sub-existing");
+
+        when(tokenVerifier.verify(OAuthProvider.APPLE, "apple-id-tok"))
+                .thenReturn(validPayload("player@test.com", "apple-sub-123"));
+
+        AuthResult result = facade.linkOAuth(currentUser, "apple-id-tok", OAuthProvider.APPLE, null, null);
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND, failed.reason());
+
+        // No save must occur
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("User has APPLE linked → tries to link GOOGLE → Failed(OAUTH_LINK_ANOTHER_PROVIDER_BOUND)")
+    void appleLinked_tryLinkGoogle_returnsAnotherProviderBound() {
+        // Arrange: currentUser already has APPLE linked
+        currentUser.setAuthProvider(AuthProvider.APPLE);
+        currentUser.setProviderId("apple-sub-existing");
+
+        when(tokenVerifier.verify(OAuthProvider.GOOGLE, "google-id-tok"))
+                .thenReturn(validPayload("player@test.com", "google-sub-123"));
+
+        AuthResult result = facade.linkOAuth(currentUser, "google-id-tok", OAuthProvider.GOOGLE, null, null);
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND, failed.reason());
+
+        // No save must occur
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("User has APPLE linked → re-links APPLE (idempotent) → Authenticated without a write (regression T6)")
+    void appleLinked_reLinkApple_idempotentSuccess() {
+        // Arrange: currentUser already has APPLE linked (same provider, same sub)
+        currentUser.setAuthProvider(AuthProvider.APPLE);
+        currentUser.setProviderId("apple-sub-same");
+
+        when(tokenVerifier.verify(OAuthProvider.APPLE, "apple-id-tok"))
+                .thenReturn(validPayload("player@test.com", "apple-sub-same"));
+
+        // existingOwner IS currentUser
+        User linkedSelf = User.builder()
+                .id(42L)
+                .email("player@test.com")
+                .authProvider(AuthProvider.APPLE)
+                .providerId("apple-sub-same")
+                .build();
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-same"))
+                .thenReturn(Optional.of(linkedSelf));
+
+        AuthResult result = facade.linkOAuth(currentUser, "apple-id-tok", OAuthProvider.APPLE, null, null);
+
+        var auth = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals("access-jwt", auth.accessToken());
+
+        // No write (idempotent) and no OAUTH_LINKED audit row
+        verify(userRepository, never()).save(any());
+        verify(auditService, never()).logAction(any(), any(), eq("OAUTH_LINKED"), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Password-only user (authProvider=LOCAL) → links APPLE → succeeds (happy-path T6 regression)")
+    void localUser_linkApple_succeeds() {
+        // currentUser has LOCAL (the default from setUp) — no OAuth linked yet
+        when(tokenVerifier.verify(OAuthProvider.APPLE, "apple-id-tok"))
+                .thenReturn(validPayload("player@test.com", "apple-sub-new"));
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-new"))
+                .thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthResult result = facade.linkOAuth(currentUser, "apple-id-tok", OAuthProvider.APPLE, null, null);
+
+        var auth = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals("access-jwt", auth.accessToken());
+
+        // User saved with APPLE provider
+        verify(userRepository).save(argThat(u ->
+                u.getAuthProvider() == AuthProvider.APPLE
+                        && "apple-sub-new".equals(u.getProviderId())));
+    }
+
     // ─── audit failure tolerance ──────────────────────────────────────────────
 
     @Test

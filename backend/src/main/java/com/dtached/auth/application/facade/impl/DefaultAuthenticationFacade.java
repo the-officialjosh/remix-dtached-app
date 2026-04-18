@@ -497,6 +497,21 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         String tokenEmail = payload.get("email").asText().toLowerCase().trim();
         String subject = payload.get("sub").asText();
 
+        // 4a. Cross-provider guard (v1 invariant: one user = one linked OAuth provider).
+        //     Triggers only when the user already has a DIFFERENT provider linked.
+        //     Same-provider re-link (idempotent) still proceeds — the sub-conflict
+        //     check below handles the identity confirmation for that case.
+        AuthProvider existing = currentUser.getAuthProvider();
+        if (existing != null
+                && existing != AuthProvider.LOCAL
+                && existing != mapToAuthProvider(provider)) {
+            log.warn("OAuth link cross-provider rejected: user #{} has {} linked, tried to link {}",
+                    currentUser.getId(), existing, provider);
+            return new AuthResult.Failed(
+                    AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND,
+                    reasonToMessageKey(AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND));
+        }
+
         // 4. Email must match the authenticated user's email (case-insensitive)
         if (!currentUser.getEmail().toLowerCase().trim().equals(tokenEmail)) {
             log.warn("OAuth link email mismatch: user #{} ({}) tried to link {} account for {}",
@@ -673,6 +688,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             case ACCOUNT_LINK_REQUIRED -> "auth.oauth.link-required";
             case OAUTH_LINK_EMAIL_MISMATCH -> "auth.oauth.link.email-mismatch";
             case OAUTH_LINK_SUBJECT_CONFLICT -> "auth.oauth.link.already-linked-elsewhere";
+            case OAUTH_LINK_ANOTHER_PROVIDER_BOUND -> "auth.oauth.link.another-provider-bound";
             case TOTP_LOCKED_OUT -> "auth.totp.locked-out";
             case MALFORMED_REQUEST -> "auth.malformed";
         };
