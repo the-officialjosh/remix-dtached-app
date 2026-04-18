@@ -14,7 +14,7 @@ interface TierPreviewSectionProps {
   onAlreadyActive?: () => void;
 }
 
-const PREVIEW_TIERS: CardTier[] = [1, 2, 3, 4];
+const ALL_TIERS: CardTier[] = [1, 2, 3, 4];
 
 export default function TierPreviewSection({
   player,
@@ -34,6 +34,11 @@ export default function TierPreviewSection({
     if (tier === 4) return (player.maxUnlockedCardTier ?? 1) >= 4;
     return false;
   };
+
+  const orderedTiers: CardTier[] = [
+    ...ALL_TIERS.filter(isUnlocked),
+    ...ALL_TIERS.filter((tier) => !isUnlocked(tier)),
+  ];
 
   const lockCopy = (tier: CardTier): string => {
     if (tier === 2) return t('player.card.unlock_tier2');
@@ -77,7 +82,7 @@ export default function TierPreviewSection({
 
       <div className="-mx-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex gap-4 snap-x snap-mandatory lg:grid lg:grid-cols-3 lg:gap-5">
-          {PREVIEW_TIERS.map((tier) => {
+          {orderedTiers.map((tier) => {
             const t_ = TIERS[tier];
             const unlocked = isUnlocked(tier);
             const isActive = tier === activeTier;
