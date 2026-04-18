@@ -60,8 +60,19 @@ describe('TierPreviewSection unlock gating', () => {
     expect(screen.queryByText('player.card.unlock_tier3')).not.toBeInTheDocument();
   });
 
-  it('always shows tier-4 buy-card CTA (PR1 has no purchase signal yet)', () => {
-    renderSection({ ...basePlayer, teamName: 'Bandits' }, { emailConfirmed: true });
+  it('shows tier-4 buy-card CTA when maxUnlockedCardTier < 4', () => {
+    renderSection(
+      { ...basePlayer, teamName: 'Bandits', maxUnlockedCardTier: 1 },
+      { emailConfirmed: true },
+    );
     expect(screen.getByText('player.card.unlock_tier4')).toBeInTheDocument();
+  });
+
+  it('hides tier-4 overlay when maxUnlockedCardTier >= 4', () => {
+    renderSection(
+      { ...basePlayer, teamName: 'Bandits', maxUnlockedCardTier: 4 },
+      { emailConfirmed: true },
+    );
+    expect(screen.queryByText('player.card.unlock_tier4')).not.toBeInTheDocument();
   });
 });
