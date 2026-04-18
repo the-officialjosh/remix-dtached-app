@@ -14,13 +14,14 @@ interface TeamSwitcherProps {
   selectedTeamId: number | null;
   onTeamChange: (team: TeamInfo) => void;
   className?: string;
+  compact?: boolean;
 }
 
 /**
  * Team Switcher dropdown — fetches user's teams from /api/me/teams
  * and lets them switch the active team context.
  */
-export default function TeamSwitcher({ selectedTeamId, onTeamChange, className = '' }: TeamSwitcherProps) {
+export default function TeamSwitcher({ selectedTeamId, onTeamChange, className = '', compact = false }: TeamSwitcherProps) {
   const [teams, setTeams] = useState<TeamInfo[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -56,14 +57,18 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
 
   if (loading) {
     return (
-      <div className="h-10 w-48 bg-zinc-800 rounded-xl animate-pulse" />
+      <div className={compact ? 'h-9 w-24 bg-zinc-800 rounded-lg animate-pulse' : 'h-10 w-48 bg-zinc-800 rounded-xl animate-pulse'} />
     );
   }
 
   if (teams.length === 0) {
     return (
-      <div className="flex items-center gap-2 px-3 py-2 bg-zinc-800/50 border border-zinc-700 rounded-xl text-xs text-zinc-500">
-        <Users className="w-4 h-4" />
+      <div className={
+        compact
+          ? 'flex items-center gap-1.5 px-2 py-1 bg-zinc-800/50 border border-zinc-700 rounded-lg text-[10px] text-zinc-500 min-h-[36px]'
+          : 'flex items-center gap-2 px-3 py-2 bg-zinc-800/50 border border-zinc-700 rounded-xl text-xs text-zinc-500'
+      }>
+        <Users className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
         No teams yet
       </div>
     );
@@ -73,20 +78,34 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
     <div ref={ref} className={`relative ${className}`}>
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl hover:border-yellow-500/40 transition-all min-w-[180px]"
+        className={
+          compact
+            ? 'flex items-center gap-1.5 px-2 py-1 bg-zinc-800 border border-zinc-700 rounded-lg hover:border-yellow-500/40 transition-all min-h-[36px]'
+            : 'flex items-center gap-2 px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl hover:border-yellow-500/40 transition-all min-w-[180px]'
+        }
       >
-        <div className="w-6 h-6 rounded-lg bg-yellow-500/10 flex items-center justify-center shrink-0">
-          <Users className="w-3.5 h-3.5 text-yellow-500" />
+        <div className={
+          compact
+            ? 'w-5 h-5 rounded-md bg-yellow-500/10 flex items-center justify-center shrink-0'
+            : 'w-6 h-6 rounded-lg bg-yellow-500/10 flex items-center justify-center shrink-0'
+        }>
+          <Users className={compact ? 'w-3 h-3 text-yellow-500' : 'w-3.5 h-3.5 text-yellow-500'} />
         </div>
         <div className="flex-1 text-left">
-          <p className="text-xs font-bold text-white truncate max-w-[140px]">
+          <p className={
+            compact
+              ? 'text-[10px] font-black uppercase tracking-wider text-white truncate max-w-[90px]'
+              : 'text-xs font-bold text-white truncate max-w-[140px]'
+          }>
             {activeTeam?.name || 'Select team'}
           </p>
-          <p className="text-[9px] text-zinc-500 uppercase tracking-wider">
-            {teams.length} team{teams.length !== 1 ? 's' : ''}
-          </p>
+          {!compact && (
+            <p className="text-[9px] text-zinc-500 uppercase tracking-wider">
+              {teams.length} team{teams.length !== 1 ? 's' : ''}
+            </p>
+          )}
         </div>
-        <ChevronDown className={`w-4 h-4 text-zinc-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-zinc-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
