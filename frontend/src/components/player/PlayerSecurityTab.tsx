@@ -52,10 +52,7 @@ export default function PlayerSecurityTab() {
         return;
       }
       const upper = message.toUpperCase();
-      const lower = message.toLowerCase();
-      // Surface an authentication-level error (e.g. the backend returned 401
-      // and AuthContext wiped the session) — treat as session expired.
-      if (upper.includes('OAUTH_LINK_EMAIL_MISMATCH') || lower.includes('email')) {
+      if (upper.includes('OAUTH_LINK_EMAIL_MISMATCH')) {
         setAppleError(t('auth.apple.errors.emailMismatch'));
       } else if (upper.includes('OAUTH_LINK_SUBJECT_CONFLICT')) {
         setAppleError(t('auth.apple.errors.subjectConflict'));
