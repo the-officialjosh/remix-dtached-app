@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense, useRef } from 'react';
 import { motion } from 'motion/react';
 import type { Player, Team, TeamJoinRequest, RegistrationView, PaymentTier } from '../../types';
 import {
@@ -8,7 +8,13 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
-import DigitalPlayerCard from './DigitalPlayerCard';
+import ShareButton from './card3d/ShareButton';
+import TierPreviewSection from './card3d/TierPreviewSection';
+import type { PlayerCard3DHandle } from './card3d/PlayerCard3D';
+
+const PlayerCard3D = lazy(() =>
+  import('./card3d/PlayerCard3D').then((m) => ({ default: m.PlayerCard3D })),
+);
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -122,6 +128,7 @@ export default function PlayerHomeTab({
   player, teamRequests, registrations, pricingTiers, teamDetails, onNavigate,
 }: PlayerHomeTabProps) {
   const { t } = useLanguage();
+  const cardRef = useRef<PlayerCard3DHandle | null>(null);
 
   // ── Derived state ────────────────────────────────────────────────────────
   const teamName = player.teamName;
@@ -201,21 +208,40 @@ export default function PlayerHomeTab({
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          2. PLAYER CARD
+          2. PLAYER CARD (3D)
           ═══════════════════════════════════════════════════════════════════════ */}
       <motion.section
         initial={sectionInitial}
         animate={{ opacity: 1, y: 0 }}
         transition={sectionDelay(1)}
         data-tour="player-card"
-        className="flex justify-center"
+        className="flex flex-col items-center gap-5"
       >
         <div className="w-full max-w-[360px]">
-          <DigitalPlayerCard
-            player={player}
-            teamLogoUrl={teamDetails?.logo || teamDetails?.logoUrl}
-          />
+          <Suspense
+            fallback={
+              <div
+                className="w-full animate-pulse rounded-[20px] bg-zinc-900/60"
+                style={{ aspectRatio: '2 / 2.78' }}
+              />
+            }
+          >
+            <PlayerCard3D ref={cardRef} player={player} tier={1} />
+          </Suspense>
         </div>
+        <ShareButton cardRef={cardRef} />
+      </motion.section>
+
+      {/* ═══════════════════════════════════════════════════════════════════════
+          3. TIER PREVIEW (locked tiers 2–4)
+          ═══════════════════════════════════════════════════════════════════════ */}
+      <motion.section
+        initial={sectionInitial}
+        animate={{ opacity: 1, y: 0 }}
+        transition={sectionDelay(2)}
+        className={cn(glass, 'p-5')}
+      >
+        <TierPreviewSection player={player} />
       </motion.section>
     </div>
   );
