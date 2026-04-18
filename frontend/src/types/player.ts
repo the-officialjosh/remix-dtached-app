@@ -52,7 +52,9 @@ export interface Player {
   emergencyContact?: string;
   emergencyPhone?: string;
   waiverStatus?: string;
-  preferredCategory?: string;
+  preferredDivision?: 'U14' | 'U16' | 'U18' | 'ELITE';
+  teamLogoUrl?: string;
+  totalGames?: number;
   activeCardTier?: number;
   maxUnlockedCardTier?: number;
 }

@@ -1,5 +1,6 @@
 package com.dtached.player.api.request;
 
+import com.dtached.shared.domain.enums.Division;
 import lombok.*;
 
 @Data
@@ -21,7 +22,7 @@ public class UpdateProfileRequest {
     private String videoUrl;
     private String dob;
     private String gender;
-    private String preferredCategory;
+    private Division preferredDivision;
     private Boolean notifyTeamRequests;
     private Boolean notifyMatchUpdates;
     private Boolean notifyEventEligibility;

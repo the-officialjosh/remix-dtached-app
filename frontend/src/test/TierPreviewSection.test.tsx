@@ -42,7 +42,7 @@ const completePlayer: Player = {
   dob: '1995-01-01',
   gender: 'M',
   bio: 'A test player.',
-  preferredCategory: 'Mens',
+  preferredDivision: 'U18',
 };
 
 function renderSection(player: Player, user: { emailConfirmed: boolean }) {

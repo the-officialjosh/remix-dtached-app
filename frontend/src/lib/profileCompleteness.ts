@@ -20,7 +20,7 @@ export function isProfileComplete(player: Player | null | undefined): boolean {
     player.dob,
     player.gender,
     player.bio,
-    player.preferredCategory,
+    player.preferredDivision,
   ];
   return fields.every((f) => !!f);
 }

@@ -229,6 +229,7 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.profile.player_details_desc': { fr: 'Position, statistiques et profil football', en: 'Position, stats, and football profile' },
   'player.profile.position': { fr: 'Position', en: 'Position' },
   'player.profile.category': { fr: 'Catégorie', en: 'Category' },
+  'player.profile.division': { fr: 'Division', en: 'Division' },
   'player.profile.height': { fr: 'Taille', en: 'Height' },
   'player.profile.select_height': { fr: 'Sélectionner la taille', en: 'Select height' },
   'player.profile.weight': { fr: 'Poids', en: 'Weight' },

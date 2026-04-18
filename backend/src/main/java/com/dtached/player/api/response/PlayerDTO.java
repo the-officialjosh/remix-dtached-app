@@ -1,5 +1,6 @@
 package com.dtached.player.api.response;
 
+import com.dtached.shared.domain.enums.Division;
 import lombok.*;
 
 @Data
@@ -42,5 +43,7 @@ public class PlayerDTO {
     private Integer activeCardTier;
     private Integer maxUnlockedCardTier;
     private String bio;
-    private String preferredCategory;
+    private Division preferredDivision;
+    private String teamLogoUrl;
+    private Integer totalGames;
 }

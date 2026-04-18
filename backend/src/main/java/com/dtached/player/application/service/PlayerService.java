@@ -72,7 +72,7 @@ public class PlayerService {
                 .jerseySize(request.getJerseySize())
                 .shortsSize(request.getShortsSize())
                 .bio(request.getBio())
-                .preferredCategory(request.getPreferredCategory())
+                .preferredDivision(request.getPreferredDivision())
                 .number(request.getJerseyNumber())
                 .photoUrl(request.getPhotoUrl())
                 .playerPhotoUrl(request.getPlayerPhotoUrl())

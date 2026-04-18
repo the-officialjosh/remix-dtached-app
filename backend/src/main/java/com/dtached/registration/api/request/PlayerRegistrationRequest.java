@@ -1,5 +1,6 @@
 package com.dtached.registration.api.request;
 
+import com.dtached.shared.domain.enums.Division;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
@@ -32,7 +33,7 @@ public class PlayerRegistrationRequest {
     private String shortsSize;
 
     private String bio;
-    private String preferredCategory;
+    private Division preferredDivision;
     private Integer jerseyNumber;
     private String photoUrl;
     private String playerPhotoUrl;
