@@ -8,6 +8,7 @@ import com.docusign.esign.model.*;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.player.application.service.PlayerService;
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -147,6 +148,24 @@ public class DocuSignService {
         signer.setRoleName("Player");
         signer.setClientUserId(player.getId().toString());
 
+        // Pre-fill text tabs on the template so the printed-name and date fields
+        // don't render blank on the signed document. We populate by both tab type
+        // (FullName / DateSigned — DocuSign auto-fill types) and a set of common
+        // text-tab labels ("Name", "FullName", "PrintName", "Date") so whichever
+        // variant the template uses will resolve.
+        String today = java.time.LocalDate.now().toString();
+        String fullName = player.getFullName();
+
+        Tabs tabs = new Tabs();
+        tabs.setTextTabs(java.util.List.of(
+                textTab("FullName", fullName),
+                textTab("Name", fullName),
+                textTab("PrintName", fullName),
+                textTab("CompetitorName", fullName),
+                textTab("Date", today)
+        ));
+        signer.setTabs(tabs);
+
         EnvelopeDefinition envelope = new EnvelopeDefinition();
         envelope.setTemplateId(templateId);
         envelope.setTemplateRoles(List.of(signer));
@@ -174,6 +193,95 @@ public class DocuSignService {
                 envelopeId, player.getId(), player.getFullName());
         return viewUrl.getUrl();
     }
+
+    /**
+     * Actively pulls envelope + recipient status from DocuSign and flips the
+     * player's waiver state based on the *player's own recipient* completing.
+     *
+     * Why this exists on top of the webhook: (a) webhook may fire after the user
+     * returns to the app, and (b) webhook only reports envelope-level status,
+     * so templates with additional signers/CCs never complete from the player's
+     * perspective. We key on the recipient matched by clientUserId.
+     */
+    @Transactional
+    public void syncWaiverStatus(Player player) {
+        if (player == null || player.getWaiverEnvelopeId() == null || player.getWaiverEnvelopeId().isBlank()) {
+            return;
+        }
+        String current = player.getWaiverStatus();
+        if ("SIGNED".equals(current) || "DECLINED".equals(current)
+                || "VOIDED".equals(current) || "EXPIRED".equals(current)) {
+            return;
+        }
+        if (!isConfigured()) {
+            return;
+        }
+
+        EnvelopeStatusSnapshot snapshot;
+        try {
+            snapshot = fetchEnvelopeStatusForPlayer(player);
+        } catch (Exception e) {
+            log.warn("DocuSign sync failed for player {} envelope {}: {}",
+                    player.getId(), player.getWaiverEnvelopeId(), e.getMessage());
+            return;
+        }
+        applySnapshot(player, snapshot);
+    }
+
+    /** Package-private so tests can spy-stub without hitting DocuSign. */
+    EnvelopeStatusSnapshot fetchEnvelopeStatusForPlayer(Player player) throws ApiException, IOException {
+        String accessToken = getAccessToken();
+        ApiClient apiClient = new ApiClient(baseUrl);
+        apiClient.addDefaultHeader("Authorization", "Bearer " + accessToken);
+        EnvelopesApi envelopesApi = new EnvelopesApi(apiClient);
+
+        String envelopeId = player.getWaiverEnvelopeId();
+        Envelope envelope = envelopesApi.getEnvelope(accountId, envelopeId, null);
+        Recipients recipients = envelopesApi.listRecipients(accountId, envelopeId);
+
+        String recipientStatus = null;
+        if (recipients != null && recipients.getSigners() != null) {
+            String target = player.getId().toString();
+            recipientStatus = recipients.getSigners().stream()
+                    .filter(s -> target.equals(s.getClientUserId()))
+                    .map(Signer::getStatus)
+                    .findFirst()
+                    .orElse(null);
+        }
+        return new EnvelopeStatusSnapshot(envelope != null ? envelope.getStatus() : null, recipientStatus);
+    }
+
+    private void applySnapshot(Player player, EnvelopeStatusSnapshot snapshot) {
+        String env = snapshot.envelopeStatus();
+        String recip = snapshot.recipientStatus();
+
+        if ("completed".equalsIgnoreCase(recip) || "completed".equalsIgnoreCase(env)) {
+            player.setWaiverStatus("SIGNED");
+            player.setWaiverSignedAt(LocalDateTime.now());
+            playerRepository.save(player);
+            log.info("DocuSign sync: waiver SIGNED for player {} (envelope {}, recipient={}, envStatus={})",
+                    player.getId(), player.getWaiverEnvelopeId(), recip, env);
+            return;
+        }
+        if ("declined".equalsIgnoreCase(recip) || "declined".equalsIgnoreCase(env)) {
+            player.setWaiverStatus("DECLINED");
+            playerRepository.save(player);
+            log.info("DocuSign sync: waiver DECLINED for player {} (envelope {})",
+                    player.getId(), player.getWaiverEnvelopeId());
+            return;
+        }
+        if ("voided".equalsIgnoreCase(env)) {
+            player.setWaiverStatus("VOIDED");
+            playerRepository.save(player);
+            return;
+        }
+        if ("expired".equalsIgnoreCase(env)) {
+            player.setWaiverStatus("EXPIRED");
+            playerRepository.save(player);
+        }
+    }
+
+    public record EnvelopeStatusSnapshot(String envelopeStatus, String recipientStatus) {}
 
     @Transactional
     public void handleWebhook(String payload, String hmacHeader) {
@@ -206,38 +314,48 @@ public class DocuSignService {
                 return;
             }
 
+            JsonNode recipientsNode = data.path("envelopeSummary").path("recipients");
+
             playerRepository.findByWaiverEnvelopeId(envelopeId).ifPresentOrElse(player -> {
+                // Templates with CCs or additional signers never go to envelope-level
+                // "completed" for this player. When the payload includes recipients[],
+                // prefer THIS player's recipient status (matched by clientUserId).
+                String recipientStatus = findPlayerRecipientStatus(recipientsNode, player);
+                String effectiveStatus = recipientStatus != null ? recipientStatus : status;
+
                 // Idempotency: skip if already processed
-                if ("completed".equalsIgnoreCase(status) && "SIGNED".equals(player.getWaiverStatus())) {
+                if ("completed".equalsIgnoreCase(effectiveStatus) && "SIGNED".equals(player.getWaiverStatus())) {
                     log.info("DocuSign webhook: envelope {} already SIGNED, skipping", envelopeId);
                     return;
                 }
-                if ("declined".equalsIgnoreCase(status) && "DECLINED".equals(player.getWaiverStatus())) {
+                if ("declined".equalsIgnoreCase(effectiveStatus) && "DECLINED".equals(player.getWaiverStatus())) {
                     log.info("DocuSign webhook: envelope {} already DECLINED, skipping", envelopeId);
                     return;
                 }
-                if ("expired".equalsIgnoreCase(status) && "EXPIRED".equals(player.getWaiverStatus())) {
+                if ("expired".equalsIgnoreCase(effectiveStatus) && "EXPIRED".equals(player.getWaiverStatus())) {
                     log.info("DocuSign webhook: envelope {} already EXPIRED, skipping", envelopeId);
                     return;
                 }
 
-                if ("completed".equalsIgnoreCase(status)) {
+                if ("completed".equalsIgnoreCase(effectiveStatus)) {
                     player.setWaiverStatus("SIGNED");
                     player.setWaiverSignedAt(LocalDateTime.now());
-                    log.info("DocuSign waiver SIGNED for player {} (envelope {})",
-                            player.getId(), envelopeId);
-                } else if ("declined".equalsIgnoreCase(status)) {
+                    log.info("DocuSign waiver SIGNED for player {} (envelope {}, recipient match={})",
+                            player.getId(), envelopeId, recipientStatus != null);
+                } else if ("declined".equalsIgnoreCase(effectiveStatus)) {
                     player.setWaiverStatus("DECLINED");
                     log.info("DocuSign waiver DECLINED for player {} (envelope {})",
                             player.getId(), envelopeId);
-                } else if ("voided".equalsIgnoreCase(status)) {
+                } else if ("voided".equalsIgnoreCase(effectiveStatus)) {
                     player.setWaiverStatus("VOIDED");
                     log.info("DocuSign waiver VOIDED for player {} (envelope {})",
                             player.getId(), envelopeId);
-                } else if ("expired".equalsIgnoreCase(status)) {
+                } else if ("expired".equalsIgnoreCase(effectiveStatus)) {
                     player.setWaiverStatus("EXPIRED");
                     log.info("DocuSign waiver EXPIRED for player {} (envelope {})",
                             player.getId(), envelopeId);
+                } else {
+                    return; // unknown / intermediate status — do not save
                 }
                 playerRepository.save(player);
             }, () -> log.warn("DocuSign webhook: no player found for envelope {}", envelopeId));
@@ -254,6 +372,37 @@ public class DocuSignService {
      */
     public Player getPlayerByEmail(String email) {
         return playerService.findByUserEmail(email);
+    }
+
+    private Text textTab(String label, String value) {
+        Text t = new Text();
+        t.setTabLabel(label);
+        t.setValue(value);
+        return t;
+    }
+
+    /**
+     * Given a Connect payload's {@code envelopeSummary.recipients} node, returns
+     * the status of the signer whose {@code clientUserId} matches the player's id.
+     * Returns {@code null} if the node or a matching signer isn't present.
+     */
+    private String findPlayerRecipientStatus(JsonNode recipients, Player player) {
+        if (recipients == null || recipients.isMissingNode() || player == null || player.getId() == null) {
+            return null;
+        }
+        String target = player.getId().toString();
+        JsonNode signers = recipients.path("signers");
+        if (!signers.isArray()) {
+            return null;
+        }
+        for (JsonNode signer : signers) {
+            String clientUserId = signer.path("clientUserId").asText(null);
+            if (target.equals(clientUserId)) {
+                String signerStatus = signer.path("status").asText(null);
+                return signerStatus != null && !signerStatus.isBlank() ? signerStatus : null;
+            }
+        }
+        return null;
     }
 
     private String computeHmac(String payload, String secret) {

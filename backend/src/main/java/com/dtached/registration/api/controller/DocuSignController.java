@@ -68,4 +68,27 @@ public class DocuSignController {
                     .body(Map.of("error", e.getMessage()));
         }
     }
+
+    /**
+     * Actively pulls envelope status from DocuSign for the authenticated player
+     * and updates the player's waiver record if their own recipient has completed.
+     * Called by the frontend right after DocuSign redirects back, so the UI
+     * doesn't have to wait for Connect webhook delivery.
+     */
+    @PostMapping("/sync")
+    public ResponseEntity<?> syncWaiverStatus(Authentication auth) {
+        try {
+            Player player = docuSignService.getPlayerByEmail(auth.getName());
+            docuSignService.syncWaiverStatus(player);
+            Map<String, Object> body = new java.util.HashMap<>();
+            body.put("waiverStatus", player.getWaiverStatus());
+            if (player.getWaiverSignedAt() != null) {
+                body.put("waiverSignedAt", player.getWaiverSignedAt().toString());
+            }
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
 }

@@ -29,7 +29,7 @@ class DocuSignServiceTest {
 
     @Mock private PlayerRepository playerRepository;
     @Mock private PlayerService playerService;
-    @InjectMocks private DocuSignService docuSignService;
+    @org.mockito.Spy @InjectMocks private DocuSignService docuSignService;
 
     @BeforeEach
     void setUp() {
@@ -256,6 +256,186 @@ class DocuSignServiceTest {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> docuSignService.createEnvelopeAndGetSigningUrl(player, "http://localhost/callback"));
         assertTrue(ex.getMessage().contains("no linked user"));
+    }
+
+    // ─── syncWaiverStatus() ───
+
+    @Test
+    void syncWaiverStatus_noOpWhenNoEnvelopeId() throws Exception {
+        Player player = Player.builder().id(1L).firstName("T").lastName("P")
+                .waiverStatus("PENDING").build();
+
+        docuSignService.syncWaiverStatus(player);
+
+        verify(playerRepository, never()).save(any());
+        verify(docuSignService, never()).fetchEnvelopeStatusForPlayer(any());
+    }
+
+    @Test
+    void syncWaiverStatus_noOpWhenAlreadySigned() throws Exception {
+        LocalDateTime originalSignedAt = LocalDateTime.of(2025, 6, 1, 12, 0);
+        Player player = Player.builder().id(1L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-1").waiverStatus("SIGNED")
+                .waiverSignedAt(originalSignedAt).build();
+
+        docuSignService.syncWaiverStatus(player);
+
+        assertEquals(originalSignedAt, player.getWaiverSignedAt());
+        verify(playerRepository, never()).save(any());
+        verify(docuSignService, never()).fetchEnvelopeStatusForPlayer(any());
+    }
+
+    @Test
+    void syncWaiverStatus_noOpWhenNotConfigured() throws Exception {
+        // Defaults are placeholders → isConfigured() = false
+        Player player = Player.builder().id(1L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-1").waiverStatus("SENT").build();
+
+        docuSignService.syncWaiverStatus(player);
+
+        verify(playerRepository, never()).save(any());
+        verify(docuSignService, never()).fetchEnvelopeStatusForPlayer(any());
+    }
+
+    @Test
+    void syncWaiverStatus_flipsToSignedWhenPlayerRecipientCompleted() throws Exception {
+        configureDocuSignReal();
+        Player player = Player.builder().id(42L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-42").waiverStatus("SENT").build();
+
+        // Envelope still "sent" (CCs pending) but the player's own recipient is done
+        doReturn(new DocuSignService.EnvelopeStatusSnapshot("sent", "completed"))
+                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+        when(playerRepository.save(any(Player.class))).thenReturn(player);
+
+        docuSignService.syncWaiverStatus(player);
+
+        assertEquals("SIGNED", player.getWaiverStatus());
+        assertNotNull(player.getWaiverSignedAt());
+        verify(playerRepository).save(player);
+    }
+
+    @Test
+    void syncWaiverStatus_flipsToSignedWhenEnvelopeCompleted() throws Exception {
+        configureDocuSignReal();
+        Player player = Player.builder().id(43L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-43").waiverStatus("SENT").build();
+
+        doReturn(new DocuSignService.EnvelopeStatusSnapshot("completed", null))
+                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+        when(playerRepository.save(any(Player.class))).thenReturn(player);
+
+        docuSignService.syncWaiverStatus(player);
+
+        assertEquals("SIGNED", player.getWaiverStatus());
+        verify(playerRepository).save(player);
+    }
+
+    @Test
+    void syncWaiverStatus_leavesStatusUnchangedWhileRecipientStillPending() throws Exception {
+        configureDocuSignReal();
+        Player player = Player.builder().id(44L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-44").waiverStatus("SENT").build();
+
+        doReturn(new DocuSignService.EnvelopeStatusSnapshot("sent", "sent"))
+                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+
+        docuSignService.syncWaiverStatus(player);
+
+        assertEquals("SENT", player.getWaiverStatus());
+        assertNull(player.getWaiverSignedAt());
+        verify(playerRepository, never()).save(any());
+    }
+
+    @Test
+    void syncWaiverStatus_flipsToDeclined() throws Exception {
+        configureDocuSignReal();
+        Player player = Player.builder().id(45L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-45").waiverStatus("SENT").build();
+
+        doReturn(new DocuSignService.EnvelopeStatusSnapshot("declined", null))
+                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+        when(playerRepository.save(any(Player.class))).thenReturn(player);
+
+        docuSignService.syncWaiverStatus(player);
+
+        assertEquals("DECLINED", player.getWaiverStatus());
+        assertNull(player.getWaiverSignedAt());
+        verify(playerRepository).save(player);
+    }
+
+    @Test
+    void syncWaiverStatus_swallowsFetchErrors() throws Exception {
+        configureDocuSignReal();
+        Player player = Player.builder().id(46L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-46").waiverStatus("SENT").build();
+
+        doThrow(new RuntimeException("DocuSign unreachable"))
+                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+
+        assertDoesNotThrow(() -> docuSignService.syncWaiverStatus(player));
+        assertEquals("SENT", player.getWaiverStatus());
+        verify(playerRepository, never()).save(any());
+    }
+
+    // ─── handleWebhook — recipient-level detection ───
+
+    @Test
+    void handleWebhook_flipsToSignedFromRecipientStatusEvenIfEnvelopeNotCompleted() {
+        // Envelope-level status is "sent" (CCs pending) but this player's signer is "completed".
+        String envelopeId = "env-recip-1";
+        String payload = "{\"event\":\"recipient-completed\",\"data\":{" +
+                "\"envelopeId\":\"" + envelopeId + "\"," +
+                "\"envelopeSummary\":{" +
+                "\"status\":\"sent\"," +
+                "\"recipients\":{\"signers\":[" +
+                "{\"clientUserId\":\"50\",\"status\":\"completed\"}," +
+                "{\"clientUserId\":\"other\",\"status\":\"sent\"}" +
+                "]}}}}";
+        String hmac = computeHmac(payload, "test-secret");
+
+        Player player = Player.builder().id(50L).firstName("T").lastName("P")
+                .waiverEnvelopeId(envelopeId).waiverStatus("SENT").build();
+        when(playerRepository.findByWaiverEnvelopeId(envelopeId)).thenReturn(Optional.of(player));
+        when(playerRepository.save(any(Player.class))).thenReturn(player);
+
+        docuSignService.handleWebhook(payload, hmac);
+
+        assertEquals("SIGNED", player.getWaiverStatus());
+        assertNotNull(player.getWaiverSignedAt());
+        verify(playerRepository).save(player);
+    }
+
+    @Test
+    void handleWebhook_ignoresRecipientForDifferentPlayer() {
+        // Signers present but none match this player's clientUserId → fall back to envelope status.
+        String envelopeId = "env-recip-2";
+        String payload = "{\"event\":\"recipient-completed\",\"data\":{" +
+                "\"envelopeId\":\"" + envelopeId + "\"," +
+                "\"envelopeSummary\":{" +
+                "\"status\":\"sent\"," +
+                "\"recipients\":{\"signers\":[" +
+                "{\"clientUserId\":\"999\",\"status\":\"completed\"}" +
+                "]}}}}";
+        String hmac = computeHmac(payload, "test-secret");
+
+        Player player = Player.builder().id(51L).firstName("T").lastName("P")
+                .waiverEnvelopeId(envelopeId).waiverStatus("SENT").build();
+        when(playerRepository.findByWaiverEnvelopeId(envelopeId)).thenReturn(Optional.of(player));
+
+        docuSignService.handleWebhook(payload, hmac);
+
+        // Envelope is still "sent" → no recognized terminal state → no save
+        assertEquals("SENT", player.getWaiverStatus());
+        verify(playerRepository, never()).save(any());
+    }
+
+    private void configureDocuSignReal() {
+        ReflectionTestUtils.setField(docuSignService, "integrationKey", "real-key-123");
+        ReflectionTestUtils.setField(docuSignService, "userId", "real-user-456");
+        ReflectionTestUtils.setField(docuSignService, "accountId", "real-account-789");
+        ReflectionTestUtils.setField(docuSignService, "templateId", "real-template-abc");
+        ReflectionTestUtils.setField(docuSignService, "rsaPrivateKeyBytes", new byte[]{1, 2, 3});
     }
 
     // ─── getPlayerByEmail() ───

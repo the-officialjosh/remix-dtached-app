@@ -107,6 +107,39 @@ class DocuSignControllerTest {
     }
 
     @Test
+    void sync_shouldReturnUpdatedWaiverStatus() throws Exception {
+        User user = User.builder().id(1L).email("player@test.com").build();
+        Player player = Player.builder().id(1L).user(user)
+                .waiverStatus("PENDING").build();
+
+        // Simulate service flipping the record to SIGNED during sync
+        when(docuSignService.getPlayerByEmail("player@test.com")).thenReturn(player);
+        doAnswer(inv -> {
+            Player p = inv.getArgument(0);
+            p.setWaiverStatus("SIGNED");
+            p.setWaiverSignedAt(java.time.LocalDateTime.of(2026, 4, 18, 12, 0));
+            return null;
+        }).when(docuSignService).syncWaiverStatus(player);
+
+        mockMvc.perform(post("/api/docusign/sync")
+                        .principal(new UsernamePasswordAuthenticationToken("player@test.com", null, List.of())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.waiverStatus").value("SIGNED"))
+                .andExpect(jsonPath("$.waiverSignedAt").value("2026-04-18T12:00"));
+    }
+
+    @Test
+    void sync_shouldReturn500WhenPlayerLookupFails() throws Exception {
+        when(docuSignService.getPlayerByEmail("player@test.com"))
+                .thenThrow(new RuntimeException("No player profile found"));
+
+        mockMvc.perform(post("/api/docusign/sync")
+                        .principal(new UsernamePasswordAuthenticationToken("player@test.com", null, List.of())))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.error").value("No player profile found"));
+    }
+
+    @Test
     void status_shouldReturn500WhenNoPlayerProfile() throws Exception {
         when(docuSignService.getPlayerByEmail("player@test.com"))
                 .thenThrow(new RuntimeException("No player profile found"));
