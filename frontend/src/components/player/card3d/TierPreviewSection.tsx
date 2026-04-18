@@ -14,7 +14,7 @@ interface TierPreviewSectionProps {
   onAlreadyActive?: () => void;
 }
 
-const PREVIEW_TIERS: CardTier[] = [2, 3, 4];
+const PREVIEW_TIERS: CardTier[] = [1, 2, 3, 4];
 
 export default function TierPreviewSection({
   player,
@@ -28,6 +28,7 @@ export default function TierPreviewSection({
   const [busy, setBusy] = useState(false);
 
   const isUnlocked = (tier: CardTier): boolean => {
+    if (tier === 1) return true;
     if (tier === 2) return !!user?.emailConfirmed;
     if (tier === 3) return !!player.teamName;
     if (tier === 4) return (player.maxUnlockedCardTier ?? 1) >= 4;

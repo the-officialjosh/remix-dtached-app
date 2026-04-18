@@ -258,6 +258,55 @@ class DocuSignServiceTest {
         assertTrue(ex.getMessage().contains("no linked user"));
     }
 
+    // ─── markWaiverSigned() ───
+
+    @Test
+    void markWaiverSigned_flipsToSigned() {
+        Player player = Player.builder().id(7L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-7").waiverStatus("SENT").build();
+        when(playerRepository.save(any(Player.class))).thenReturn(player);
+
+        docuSignService.markWaiverSigned(player);
+
+        assertEquals("SIGNED", player.getWaiverStatus());
+        assertNotNull(player.getWaiverSignedAt());
+        verify(playerRepository).save(player);
+    }
+
+    @Test
+    void markWaiverSigned_idempotentWhenAlreadySigned() {
+        LocalDateTime originalSignedAt = LocalDateTime.of(2025, 6, 1, 12, 0);
+        Player player = Player.builder().id(8L).firstName("T").lastName("P")
+                .waiverEnvelopeId("env-8").waiverStatus("SIGNED")
+                .waiverSignedAt(originalSignedAt).build();
+
+        docuSignService.markWaiverSigned(player);
+
+        assertEquals("SIGNED", player.getWaiverStatus());
+        assertEquals(originalSignedAt, player.getWaiverSignedAt());
+        verify(playerRepository, never()).save(any());
+    }
+
+    @Test
+    void markWaiverSigned_noOpWhenPlayerNull() {
+        docuSignService.markWaiverSigned(null);
+        verify(playerRepository, never()).save(any());
+    }
+
+    @Test
+    void markWaiverSigned_flipsEvenWhenNoEnvelopeId() {
+        // Trust the return event even if the SENT save never persisted the envelope id.
+        Player player = Player.builder().id(9L).firstName("T").lastName("P")
+                .waiverStatus("PENDING").build();
+        when(playerRepository.save(any(Player.class))).thenReturn(player);
+
+        docuSignService.markWaiverSigned(player);
+
+        assertEquals("SIGNED", player.getWaiverStatus());
+        assertNotNull(player.getWaiverSignedAt());
+        verify(playerRepository).save(player);
+    }
+
     // ─── syncWaiverStatus() ───
 
     @Test

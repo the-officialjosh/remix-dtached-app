@@ -92,6 +92,30 @@ describe('TierPreviewSection unlock gating', () => {
     expect(screen.getByText('player.card.switch_title')).toBeInTheDocument();
   });
 
+  it('always shows tier 1 (Metal) unlocked', () => {
+    mockUseAuth.mockReturnValue({ user: { emailConfirmed: false } });
+    render(<TierPreviewSection player={basePlayer} activeTier={1} />);
+    const metal = screen.getByRole('button', { name: /Metal/ });
+    expect(metal).toBeInTheDocument();
+    expect(metal).not.toBeDisabled();
+  });
+
+  it('calls onAlreadyActive when tapping active Metal (tier 1)', () => {
+    const onAlreadyActive = vi.fn();
+    mockUseAuth.mockReturnValue({ user: { emailConfirmed: false } });
+    render(
+      <TierPreviewSection
+        player={basePlayer}
+        activeTier={1}
+        onSelectTier={vi.fn()}
+        onAlreadyActive={onAlreadyActive}
+      />,
+    );
+    const metal = screen.getByRole('button', { name: /Metal/ });
+    fireEvent.click(metal);
+    expect(onAlreadyActive).toHaveBeenCalledTimes(1);
+  });
+
   it('calls onAlreadyActive when tapping the currently active tier', () => {
     const onAlreadyActive = vi.fn();
     mockUseAuth.mockReturnValue({ user: { emailConfirmed: true } });

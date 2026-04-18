@@ -78,4 +78,6 @@ export const docusignApi = {
     request('POST', '/docusign/sign', { params: returnPath ? { returnPath } : undefined }),
   sync: () =>
     request<{ waiverStatus: string; waiverSignedAt?: string }>('POST', '/docusign/sync'),
+  confirmSigned: () =>
+    request<{ waiverStatus: string; waiverSignedAt?: string }>('POST', '/docusign/confirm-signed'),
 };
