@@ -193,13 +193,6 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.fa_visibility_desc': { fr: 'Quand activé, les entraîneurs peuvent vous trouver sur le marché des agents libres et exprimer leur intérêt.', en: 'When on, coaches can find you in the free agent market and send interest.' },
   'player.fa_visibility_on': { fr: 'Visible', en: 'Visible' },
   'player.fa_visibility_off': { fr: 'Masqué', en: 'Hidden' },
-  'player.fa_prompt_title': { fr: 'Est-ce que tu as déjà une équipe?', en: 'Do you already have a team?' },
-  'player.fa_prompt_desc': { fr: "Si tu n'as pas encore d'équipe et tu cherches à en rejoindre une, tu peux te rendre visible aux entraîneurs.", en: "If you don't have a team yet and you're looking to join one, you can make yourself visible to coaches." },
-  'player.fa_prompt_has_team': { fr: "J'ai déjà une équipe", en: 'I already have a team' },
-  'player.fa_prompt_looking': { fr: "Je cherche une nouvelle équipe", en: "I'm looking for a new team" },
-  'player.fa_prompt_yes': { fr: 'Oui, me rendre visible', en: 'Yes, make me visible' },
-  'player.fa_prompt_no': { fr: 'Non merci', en: 'No thanks' },
-
   // ─── Player: Profile Tab ───
   'player.profile.subtitle': { fr: 'Gérez votre profil joueur et vos informations', en: 'Manage your player profile and details' },
   'player.profile.photos_title': { fr: 'Photos', en: 'Photos' },
