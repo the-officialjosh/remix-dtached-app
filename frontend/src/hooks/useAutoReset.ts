@@ -10,7 +10,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
  */
 export function useAutoReset<T>(initialValue: T, delay: number) {
   const [value, setValue] = useState(initialValue);
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const trigger = useCallback((activeValue?: T) => {
     const next = activeValue !== undefined
