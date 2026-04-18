@@ -10,5 +10,6 @@ public enum AuthMethod {
     PASSWORD,
     OAUTH_GOOGLE,
     WEBAUTHN,
-    TOTP
+    TOTP,
+    OAUTH_APPLE
 }

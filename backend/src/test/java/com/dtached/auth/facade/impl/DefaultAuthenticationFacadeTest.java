@@ -14,6 +14,7 @@ import com.dtached.auth.application.facade.TotpStepUpCredential;
 import com.dtached.auth.application.facade.TwoFactorMethod;
 import com.dtached.auth.application.facade.WebAuthnCredential;
 import com.dtached.auth.application.facade.validator.OAuthTokenVerifier;
+import com.dtached.auth.domain.enums.AuthProvider;
 import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
 import com.dtached.auth.infrastructure.token.OAuthAuthenticationToken;
 import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
@@ -26,6 +27,8 @@ import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.notification.port.NotificationPort;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -67,7 +70,8 @@ class DefaultAuthenticationFacadeTest {
     private AuthenticationManager authenticationManager;
     private DtachedJwtEncoder jwtEncoder;
     private AuditService auditService;
-    private OAuthTokenVerifier oauthTokenVerifier;
+    private OAuthTokenVerifier googleVerifier;
+    private OAuthTokenVerifier appleVerifier;
     private NotificationPort notificationPort;
 
     private DefaultAuthenticationFacade facade;
@@ -80,12 +84,19 @@ class DefaultAuthenticationFacadeTest {
         authenticationManager = mock(AuthenticationManager.class);
         jwtEncoder = mock(DtachedJwtEncoder.class);
         auditService = mock(AuditService.class);
-        oauthTokenVerifier = mock(OAuthTokenVerifier.class);
+        googleVerifier = mock(OAuthTokenVerifier.class);
+        appleVerifier = mock(OAuthTokenVerifier.class);
         notificationPort = mock(NotificationPort.class);
+
+        // Wire the verifiers so each supports its own provider only
+        when(googleVerifier.supports(OAuthProvider.GOOGLE)).thenReturn(true);
+        when(googleVerifier.supports(OAuthProvider.APPLE)).thenReturn(false);
+        when(appleVerifier.supports(OAuthProvider.APPLE)).thenReturn(true);
+        when(appleVerifier.supports(OAuthProvider.GOOGLE)).thenReturn(false);
 
         facade = new DefaultAuthenticationFacade(
                 userRepository, refreshTokenRepository, authenticationManager, jwtEncoder,
-                auditService, oauthTokenVerifier, notificationPort);
+                auditService, List.of(googleVerifier, appleVerifier), notificationPort);
 
         user = User.builder()
                 .id(1L)
@@ -574,7 +585,7 @@ class DefaultAuthenticationFacadeTest {
                 List.of(new SimpleGrantedAuthority("ROLE_PLAYER")));
         when(authenticationManager.authenticate(any())).thenReturn(authed);
 
-        facade.authenticate(new OAuthCredential(OAuthProvider.GOOGLE, "id-token", AuthContext.empty()));
+        facade.authenticate(new OAuthCredential(OAuthProvider.GOOGLE, "id-token", null, null, AuthContext.empty()));
 
         verify(auditService).buildSnapshot("method", "OAUTH_GOOGLE");
         verify(auditService).logAction(
@@ -662,7 +673,7 @@ class DefaultAuthenticationFacadeTest {
                         "Existing password account with this email; explicit link required"));
 
         AuthResult result = facade.authenticate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
@@ -692,7 +703,7 @@ class DefaultAuthenticationFacadeTest {
                         "link required", "existing@example.com"));
 
         AuthResult result = facade.authenticate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
@@ -719,7 +730,7 @@ class DefaultAuthenticationFacadeTest {
                         "Existing password account; explicit link required"));
 
         AuthResult result = facade.authenticate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.ACCOUNT_LINK_REQUIRED, failed.reason());
@@ -748,7 +759,7 @@ class DefaultAuthenticationFacadeTest {
                 .thenThrow(new BadCredentialsException("invalid google id token"));
 
         AuthResult result = facade.authenticate(
-                new OAuthCredential(OAuthProvider.GOOGLE, "tok", AuthContext.empty()));
+                new OAuthCredential(OAuthProvider.GOOGLE, "tok", null, null, AuthContext.empty()));
 
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals(AuthFailureReason.INVALID_CREDENTIALS, failed.reason());
@@ -759,5 +770,113 @@ class DefaultAuthenticationFacadeTest {
         verify(auditService).logAction(
                 eq("USER"), isNull(), eq("AUTH_FAILED"), isNull(), any(),
                 contains("INVALID_CREDENTIALS"));
+    }
+
+    // ─── linkOAuth — Apple and Google (#574) ───────────────────────────────
+
+    /**
+     * Helper — build a minimal valid token payload for provider linking tests.
+     */
+    private ObjectNode tokenPayload(String email, String sub) {
+        ObjectNode node = JsonNodeFactory.instance.objectNode();
+        node.put("email", email);
+        node.put("sub", sub);
+        node.put("email_verified", true);
+        return node;
+    }
+
+    @Test
+    @DisplayName("#574 — Apple link happy path: persists APPLE provider/sub, returns OAUTH_APPLE method")
+    void appleLinkHappyPath() {
+        User currentUser = User.builder().id(2L).email("foo@x.com")
+                .authProvider(AuthProvider.LOCAL).role(UserRole.PLAYER).isActive(true).build();
+
+        when(appleVerifier.verify(OAuthProvider.APPLE, "apple-code"))
+                .thenReturn(tokenPayload("foo@x.com", "apple-sub-1"));
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-1"))
+                .thenReturn(Optional.empty());
+
+        AuthResult result = facade.linkOAuth(currentUser, "apple-code", OAuthProvider.APPLE, "Josh", "O");
+
+        var a = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals(AuthMethod.OAUTH_APPLE, a.method());
+        assertEquals(AuthProvider.APPLE, currentUser.getAuthProvider());
+        assertEquals("apple-sub-1", currentUser.getProviderId());
+        verify(userRepository).save(currentUser);
+    }
+
+    @Test
+    @DisplayName("#574 — Apple link email mismatch returns OAUTH_LINK_EMAIL_MISMATCH")
+    void appleLinkEmailMismatch() {
+        User currentUser = User.builder().id(2L).email("foo@x.com")
+                .authProvider(AuthProvider.LOCAL).role(UserRole.PLAYER).isActive(true).build();
+
+        when(appleVerifier.verify(OAuthProvider.APPLE, "apple-code"))
+                .thenReturn(tokenPayload("bar@x.com", "apple-sub-1"));
+
+        AuthResult result = facade.linkOAuth(currentUser, "apple-code", OAuthProvider.APPLE, null, null);
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.OAUTH_LINK_EMAIL_MISMATCH, failed.reason());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("#574 — Apple link sub conflict returns OAUTH_LINK_SUBJECT_CONFLICT")
+    void appleLinkSubjectConflict() {
+        User currentUser = User.builder().id(2L).email("foo@x.com")
+                .authProvider(AuthProvider.LOCAL).role(UserRole.PLAYER).isActive(true).build();
+        User otherUser = User.builder().id(99L).email("foo@x.com").build();
+
+        when(appleVerifier.verify(OAuthProvider.APPLE, "apple-code"))
+                .thenReturn(tokenPayload("foo@x.com", "apple-sub-1"));
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-1"))
+                .thenReturn(Optional.of(otherUser));
+
+        AuthResult result = facade.linkOAuth(currentUser, "apple-code", OAuthProvider.APPLE, null, null);
+
+        var failed = assertInstanceOf(AuthResult.Failed.class, result);
+        assertEquals(AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT, failed.reason());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("#574 — Apple re-link same sub is idempotent (success, no write)")
+    void appleLinkIdempotent() {
+        User currentUser = User.builder().id(2L).email("foo@x.com")
+                .authProvider(AuthProvider.APPLE).providerId("apple-sub-1")
+                .role(UserRole.PLAYER).isActive(true).build();
+
+        when(appleVerifier.verify(OAuthProvider.APPLE, "apple-code"))
+                .thenReturn(tokenPayload("foo@x.com", "apple-sub-1"));
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.APPLE, "apple-sub-1"))
+                .thenReturn(Optional.of(currentUser));
+
+        AuthResult result = facade.linkOAuth(currentUser, "apple-code", OAuthProvider.APPLE, null, null);
+
+        assertInstanceOf(AuthResult.Authenticated.class, result);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("#574 — Google link still works with new List<OAuthTokenVerifier> injection (regression)")
+    void googleLinkRegression() {
+        User currentUser = User.builder().id(3L).email("g@x.com")
+                .authProvider(AuthProvider.LOCAL).role(UserRole.PLAYER).isActive(true).build();
+
+        when(googleVerifier.verify(OAuthProvider.GOOGLE, "g-id-token"))
+                .thenReturn(tokenPayload("g@x.com", "google-sub-1"));
+        when(userRepository.findByAuthProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-1"))
+                .thenReturn(Optional.empty());
+
+        AuthResult result = facade.linkOAuth(currentUser, "g-id-token", OAuthProvider.GOOGLE, null, null);
+
+        var a = assertInstanceOf(AuthResult.Authenticated.class, result);
+        assertEquals(AuthMethod.OAUTH_GOOGLE, a.method());
+        assertEquals(AuthProvider.GOOGLE, currentUser.getAuthProvider());
+        assertEquals("google-sub-1", currentUser.getProviderId());
+        verify(googleVerifier).verify(OAuthProvider.GOOGLE, "g-id-token");
+        verify(appleVerifier, never()).verify(any(), anyString());
+        verify(userRepository).save(currentUser);
     }
 }

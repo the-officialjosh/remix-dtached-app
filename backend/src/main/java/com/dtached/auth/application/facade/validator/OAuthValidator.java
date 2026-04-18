@@ -4,17 +4,20 @@ import com.dtached.auth.application.facade.AuthFailureReason;
 import com.dtached.auth.application.facade.AuthMethod;
 import com.dtached.auth.application.facade.CredentialValidator;
 import com.dtached.auth.application.facade.OAuthCredential;
+import com.dtached.auth.application.facade.OAuthProvider;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.domain.enums.AuthProvider;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.shared.util.TagGenerator;
 import com.fasterxml.jackson.databind.JsonNode;
-import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -28,14 +31,24 @@ import java.util.Optional;
  * <p>Marked {@link Transactional} because the find-or-create path may
  * persist new users or link provider ids onto existing accounts. The
  * facade's outer transaction will enlist on the same one.
+ *
+ * <p>All registered {@link OAuthTokenVerifier} beans are injected as a list.
+ * Each verifier declares which provider it handles via {@link OAuthTokenVerifier#supports}.
+ * The validator selects the first matching verifier and delegates. Adding a new provider
+ * requires only a new verifier bean — no changes to this class.
  */
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class OAuthValidator implements CredentialValidator<OAuthCredential> {
 
     private final UserRepository userRepository;
-    private final OAuthTokenVerifier tokenVerifier;
+    private final List<OAuthTokenVerifier> verifiers;
+
+    @Autowired
+    public OAuthValidator(UserRepository userRepository, List<OAuthTokenVerifier> verifiers) {
+        this.userRepository = userRepository;
+        this.verifiers = verifiers;
+    }
 
     @Override
     public Class<OAuthCredential> supports() {
@@ -51,12 +64,24 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
 
         JsonNode payload;
         try {
-            payload = tokenVerifier.verify(credential.provider(), credential.idToken());
+            payload = verifyWithMatchingVerifier(credential.provider(), credential.idToken());
         } catch (IllegalStateException e) {
             log.warn("OAuth verification unavailable: {}", e.getMessage());
             return new ValidationOutcome.Rejected(AuthFailureReason.AUTH_METHOD_UNAVAILABLE);
         } catch (BadCredentialsException e) {
             return new ValidationOutcome.Rejected(AuthFailureReason.INVALID_PROVIDER_TOKEN);
+        }
+
+        // Enrich payload with Apple's one-time name fields when the credential supplies them.
+        // Only overwrites when the credential has non-blank values — null/blank names from
+        // repeat Apple sign-ins must not clobber anything the verifier returned.
+        if (payload instanceof ObjectNode mutable) {
+            if (credential.firstName() != null && !credential.firstName().isBlank()) {
+                mutable.put("given_name", credential.firstName());
+            }
+            if (credential.lastName() != null && !credential.lastName().isBlank()) {
+                mutable.put("family_name", credential.lastName());
+            }
         }
 
         if (!payload.has("email") || !payload.has("sub")) {
@@ -77,14 +102,42 @@ public class OAuthValidator implements CredentialValidator<OAuthCredential> {
 
         return findOrCreate(email, providerId, firstName, lastName, photoUrl, providerEnum)
                 .map(u -> (CredentialValidator.ValidationOutcome)
-                        new ValidationOutcome.Verified(u, AuthMethod.OAUTH_GOOGLE, false))
+                        new ValidationOutcome.Verified(u, authMethodFor(credential.provider()), false))
                 // #410: carry the targeted email so the facade can enrich the AUTH_FAILED audit row.
                 .orElse(new ValidationOutcome.Rejected(AuthFailureReason.ACCOUNT_LINK_REQUIRED, email));
+    }
+
+    /**
+     * Selects the first registered {@link OAuthTokenVerifier} that declares
+     * support for {@code provider} and delegates verification to it.
+     *
+     * @throws IllegalStateException if no verifier is registered for the provider
+     */
+    private JsonNode verifyWithMatchingVerifier(OAuthProvider provider, String idToken) {
+        OAuthTokenVerifier verifier = verifiers.stream()
+                .filter(v -> v.supports(provider))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "No verifier registered for " + provider));
+        return verifier.verify(provider, idToken);
     }
 
     private AuthProvider mapProvider(OAuthCredential credential) {
         return switch (credential.provider()) {
             case GOOGLE -> AuthProvider.GOOGLE;
+            case APPLE -> AuthProvider.APPLE;
+        };
+    }
+
+    /**
+     * Maps an {@link OAuthProvider} to its corresponding {@link AuthMethod}.
+     * Exhaustive switch — no default — so the compiler enforces coverage of
+     * every provider at compile time.
+     */
+    private static AuthMethod authMethodFor(OAuthProvider provider) {
+        return switch (provider) {
+            case GOOGLE -> AuthMethod.OAUTH_GOOGLE;
+            case APPLE -> AuthMethod.OAUTH_APPLE;
         };
     }
 

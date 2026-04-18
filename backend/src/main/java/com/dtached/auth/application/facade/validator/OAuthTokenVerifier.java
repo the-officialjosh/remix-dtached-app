@@ -19,6 +19,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 public interface OAuthTokenVerifier {
 
     /**
+     * Which OAuth provider this verifier handles. Used by OAuthValidator
+     * to route credentials to the correct implementation.
+     */
+    boolean supports(OAuthProvider provider);
+
+    /**
      * Verify the given id token with the provider and return the decoded
      * payload (email, sub, given_name, family_name, picture, email_verified).
      *

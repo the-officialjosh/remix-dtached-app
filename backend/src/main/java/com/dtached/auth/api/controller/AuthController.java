@@ -164,19 +164,35 @@ public class AuthController {
         }
         return responseMapper.toResponse(authenticationFacade.authenticate(
                 new OAuthCredential(OAuthProvider.GOOGLE, request.getIdToken(),
-                        AuthContext.fromHttp(httpRequest))));
+                        null, null, AuthContext.fromHttp(httpRequest))));
+    }
+
+    @PostMapping("/oauth/apple")
+    public ResponseEntity<AuthResponse> appleLogin(@RequestBody com.dtached.auth.api.request.OAuthRequest request,
+                                                   jakarta.servlet.http.HttpServletRequest httpRequest) {
+        if (request.getIdToken() == null || request.getIdToken().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        return responseMapper.toResponse(authenticationFacade.authenticate(
+                new OAuthCredential(OAuthProvider.APPLE, request.getIdToken(),
+                        request.getFirstName(), request.getLastName(), AuthContext.fromHttp(httpRequest))));
     }
 
     // ── OAuth Account Linking ────────────────────────────────────
 
     /**
-     * Link a Google account to the currently authenticated (password-login) user.
+     * Link an OAuth provider account to the currently authenticated user.
      *
-     * <p>The client obtains a fresh Google ID token via the OAuth popup and
+     * <p>The client obtains a fresh provider token via the OAuth popup and
      * POSTs it here. The facade verifies the token, confirms the email matches,
-     * and writes the Google subject onto the current user record.
+     * and writes the provider subject onto the current user record.
      *
-     * <p>See issue #408.
+     * <p>The {@code provider} field defaults to {@code GOOGLE} when absent for
+     * backward compatibility with older frontends. Apple linking sets
+     * {@code provider: "APPLE"} and may include {@code firstName}/{@code lastName}
+     * from Apple's one-time name payload.
+     *
+     * <p>See issue #408 / #574.
      */
     @PostMapping("/link-oauth")
     @PreAuthorize("isAuthenticated()")
@@ -185,7 +201,12 @@ public class AuthController {
             @Valid @RequestBody LinkOAuthRequest request
     ) {
         User currentUser = userService.findByEmail(authentication.getName());
-        AuthResult result = authenticationFacade.linkOAuth(currentUser, request.getIdToken());
+        AuthResult result = authenticationFacade.linkOAuth(
+                currentUser,
+                request.getIdToken(),
+                request.getProvider(),
+                request.getFirstName(),
+                request.getLastName());
         return switch (result) {
             case AuthResult.Authenticated a -> ResponseEntity.ok(a.response());
             case AuthResult.Failed f -> mapLinkOAuthFailure(f);
@@ -202,6 +223,7 @@ public class AuthController {
      * <ul>
      *   <li>{@link AuthFailureReason#OAUTH_LINK_EMAIL_MISMATCH} → 400 Bad Request</li>
      *   <li>{@link AuthFailureReason#OAUTH_LINK_SUBJECT_CONFLICT} → 409 Conflict</li>
+     *   <li>{@link AuthFailureReason#OAUTH_LINK_ANOTHER_PROVIDER_BOUND} → 409 Conflict</li>
      *   <li>all other failures → 401 Unauthorized (via BadCredentialsException)</li>
      * </ul>
      */
@@ -215,6 +237,10 @@ public class AuthController {
                     ResponseEntity.status(HttpStatus.CONFLICT)
                             .body(Map.of("error", f.userMessageKey(),
                                     "reason", AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT.name()));
+            case OAUTH_LINK_ANOTHER_PROVIDER_BOUND ->
+                    ResponseEntity.status(HttpStatus.CONFLICT)
+                            .body(Map.of("error", f.userMessageKey(),
+                                    "reason", AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND.name()));
             default -> throw new BadCredentialsException(f.userMessageKey());
         };
     }

@@ -47,7 +47,7 @@ public class OAuthAuthenticationProvider implements AuthenticationProvider {
                 ? input.getAuthContext() : AuthContext.empty();
 
         CredentialValidator.ValidationOutcome outcome = validator.validate(
-                new OAuthCredential(input.getProvider(), idToken, context));
+                new OAuthCredential(input.getProvider(), idToken, null, null, context));
 
         if (outcome instanceof CredentialValidator.ValidationOutcome.Rejected rejected) {
             throw mapRejectionToSpringException(rejected);

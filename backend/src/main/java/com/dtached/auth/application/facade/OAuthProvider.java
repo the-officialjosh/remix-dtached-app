@@ -11,5 +11,6 @@ import com.dtached.auth.domain.entity.User;
  * until they are wired in).
  */
 public enum OAuthProvider {
-    GOOGLE
+    GOOGLE,
+    APPLE
 }

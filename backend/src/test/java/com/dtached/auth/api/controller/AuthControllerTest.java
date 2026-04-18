@@ -7,6 +7,7 @@ import com.dtached.auth.application.facade.AuthResult;
 import com.dtached.auth.application.facade.AuthResultHttpMapper;
 import com.dtached.auth.application.facade.AuthenticationFacade;
 import com.dtached.auth.application.facade.OAuthCredential;
+import com.dtached.auth.application.facade.OAuthProvider;
 import com.dtached.auth.application.facade.PasswordCredential;
 import com.dtached.auth.application.facade.TotpStepUpCredential;
 import com.dtached.auth.api.response.AuthResponse;
@@ -34,6 +35,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.Instant;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -169,6 +171,35 @@ class AuthControllerTest {
     }
 
     @Test
+    void appleLogin_shouldDelegateToFacadeWithProviderAndNames() throws Exception {
+        when(authenticationFacade.authenticate(any())).thenReturn(authenticated("jwt-apple"));
+
+        mockMvc.perform(post("/api/auth/oauth/apple")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"code-123\",\"firstName\":\"Josh\",\"lastName\":\"O\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt-apple"));
+
+        ArgumentCaptor<OAuthCredential> captor = ArgumentCaptor.forClass(OAuthCredential.class);
+        verify(authenticationFacade).authenticate(captor.capture());
+        OAuthCredential cred = captor.getValue();
+        assert cred.provider() == OAuthProvider.APPLE;
+        assert cred.idToken().equals("code-123");
+        assert "Josh".equals(cred.firstName());
+        assert "O".equals(cred.lastName());
+    }
+
+    @Test
+    void appleLogin_shouldReturn400WhenMissingToken() throws Exception {
+        mockMvc.perform(post("/api/auth/oauth/apple")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authenticationFacade);
+    }
+
+    @Test
     void forgotPassword_shouldReturn200() throws Exception {
         mockMvc.perform(post("/api/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -249,7 +280,8 @@ class AuthControllerTest {
     void linkOAuth_authenticatedHappyPath_returns200() throws Exception {
         User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
         when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
-        when(authenticationFacade.linkOAuth(eq(currentUser), eq("g-id-tok")))
+        when(authenticationFacade.linkOAuth(eq(currentUser), eq("g-id-tok"),
+                eq(OAuthProvider.GOOGLE), isNull(), isNull()))
                 .thenReturn(authenticated("linked-jwt"));
 
         mockMvc.perform(post("/api/auth/link-oauth")
@@ -259,7 +291,8 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("linked-jwt"));
 
-        verify(authenticationFacade).linkOAuth(currentUser, "g-id-tok");
+        verify(authenticationFacade).linkOAuth(currentUser, "g-id-tok",
+                OAuthProvider.GOOGLE, null, null);
     }
 
     @Test
@@ -277,7 +310,8 @@ class AuthControllerTest {
     void linkOAuth_emailMismatch_returns400() throws Exception {
         User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
         when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
-        when(authenticationFacade.linkOAuth(eq(currentUser), anyString()))
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString(),
+                any(OAuthProvider.class), any(), any()))
                 .thenReturn(new AuthResult.Failed(
                         AuthFailureReason.OAUTH_LINK_EMAIL_MISMATCH,
                         "auth.oauth.link.email-mismatch"));
@@ -294,7 +328,8 @@ class AuthControllerTest {
     void linkOAuth_subjectConflict_returns409() throws Exception {
         User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
         when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
-        when(authenticationFacade.linkOAuth(eq(currentUser), anyString()))
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString(),
+                any(OAuthProvider.class), any(), any()))
                 .thenReturn(new AuthResult.Failed(
                         AuthFailureReason.OAUTH_LINK_SUBJECT_CONFLICT,
                         "auth.oauth.link.already-linked-elsewhere"));
@@ -305,5 +340,69 @@ class AuthControllerTest {
                         .content("{\"idToken\":\"conflict-tok\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.reason").value("OAUTH_LINK_SUBJECT_CONFLICT"));
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("#574 T7 — POST /auth/link-oauth with GOOGLE when user has APPLE linked → 409")
+    void linkOAuth_anotherProviderBound_returns409() throws Exception {
+        User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
+        when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString(),
+                any(OAuthProvider.class), any(), any()))
+                .thenReturn(new AuthResult.Failed(
+                        AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND,
+                        "auth.oauth.link.another-provider-bound"));
+
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"apple-tok\",\"provider\":\"GOOGLE\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("OAUTH_LINK_ANOTHER_PROVIDER_BOUND"));
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("#574 — POST /auth/link-oauth with provider=APPLE routes to Apple")
+    void linkOAuth_appleProvider_routesToApple() throws Exception {
+        User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
+        when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString(),
+                eq(OAuthProvider.APPLE), eq("Josh"), eq("O")))
+                .thenReturn(authenticated("apple-linked-jwt"));
+
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"apple-code\",\"provider\":\"APPLE\","
+                                + "\"firstName\":\"Josh\",\"lastName\":\"O\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("apple-linked-jwt"));
+
+        ArgumentCaptor<OAuthProvider> providerCaptor = ArgumentCaptor.forClass(OAuthProvider.class);
+        verify(authenticationFacade).linkOAuth(eq(currentUser), eq("apple-code"),
+                providerCaptor.capture(), eq("Josh"), eq("O"));
+        assertEquals(OAuthProvider.APPLE, providerCaptor.getValue(), "provider must be APPLE");
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("#574 — POST /auth/link-oauth without provider defaults to GOOGLE (backward compat)")
+    void linkOAuth_missingProvider_defaultsToGoogle() throws Exception {
+        User currentUser = User.builder().id(1L).email("test@test.com").role(UserRole.PLAYER).build();
+        when(userService.findByEmail("test@test.com")).thenReturn(currentUser);
+        when(authenticationFacade.linkOAuth(eq(currentUser), anyString(),
+                eq(OAuthProvider.GOOGLE), isNull(), isNull()))
+                .thenReturn(authenticated("google-linked-jwt"));
+
+        mockMvc.perform(post("/api/auth/link-oauth")
+                        .principal(AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"g-tok\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<OAuthProvider> providerCaptor = ArgumentCaptor.forClass(OAuthProvider.class);
+        verify(authenticationFacade).linkOAuth(eq(currentUser), eq("g-tok"),
+                providerCaptor.capture(), isNull(), isNull());
+        assertEquals(OAuthProvider.GOOGLE, providerCaptor.getValue(),
+                "omitted provider must default to GOOGLE for backward compat");
     }
 }

@@ -187,6 +187,13 @@ class AuthResultHttpMapperTest {
         assertNotBlank(ex.getMessage());
     }
 
+    @Test
+    @DisplayName("Failed(OAUTH_LINK_ANOTHER_PROVIDER_BOUND) → BadCredentialsException with non-blank message (#574 T7)")
+    void toResponse_failed_oauthLinkAnotherProviderBound() {
+        BadCredentialsException ex = assertThrowsBadCredentials(AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND);
+        assertNotBlank(ex.getMessage());
+    }
+
     /**
      * Spec requirement: {@code TOTP_LOCKED_OUT} must expose a user-facing hint
      * containing "locked", "too many", or "sign in again" so the client can
