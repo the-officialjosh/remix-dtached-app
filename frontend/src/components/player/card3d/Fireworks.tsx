@@ -46,8 +46,8 @@ void main() {
 const FRAG = /* glsl */ `
 precision highp float;
 
-#define NUM_EXPLOSIONS 5.
-#define NUM_PARTICLES 75.
+#define NUM_EXPLOSIONS 3.
+#define NUM_PARTICLES 40.
 
 uniform float iTime;
 uniform vec2 iResolution;
@@ -91,7 +91,7 @@ void main() {
     offset *= vec2(1.77, 1.);
     col += Explosion(uv - offset, fract(t)) * color;
   }
-  col *= 2.;
+  col *= 1.1;
   // Additive blending ignores alpha, but set it to luminance so the effect
   // composites cleanly if the blend mode ever changes.
   float lum = clamp(max(max(col.r, col.g), col.b), 0., 1.);
@@ -118,7 +118,7 @@ export function Fireworks({ enabled, progress, seed }: FireworksProps) {
         },
         transparent: true,
         depthWrite: false,
-        depthTest: false,
+        depthTest: true,
         blending: THREE.AdditiveBlending,
       }),
     [],
