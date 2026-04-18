@@ -439,7 +439,7 @@ const TeamManagement = ({ teams, onUpdate, initialExpandAppId }: { teams: TeamSt
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-[10px] text-zinc-400 uppercase font-bold">{t('admin.teams_mgmt.format')}</label>
-                        <select className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.type || '7v7'} onChange={e => setEditingTeam({...editingTeam, type: e.target.value})}>
+                        <select className="w-full bg-zinc-800/60 border border-zinc-700/50 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" value={editingTeam.type || '7v7'} onChange={e => setEditingTeam({...editingTeam, type: e.target.value as '7v7' | 'Flag'})}>
                           <option value="7v7">7v7</option>
                           <option value="Flag">{t('admin.teams_mgmt.format_flag')}</option>
                           <option value="11v11">11v11</option>

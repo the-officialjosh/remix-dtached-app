@@ -102,7 +102,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
       try {
         const tms = await api.coach.getMyTeams();
         if (!cancelled) {
-          setTeams(tms);
+          setTeams(tms as unknown as Team[]);
           if (tms.length > 0) setSelectedTeamId(prev => prev || tms[0].id);
         }
       } catch {

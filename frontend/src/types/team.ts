@@ -41,6 +41,8 @@ export interface Team {
   playerCount?: number;
   roster?: Player[];
   staffMembers?: TeamStaffMember[];
+  /** Populated only when loaded via `coach.getMyTeams()` — the viewer's staff role on this team. */
+  role?: string;
 }
 
 /**

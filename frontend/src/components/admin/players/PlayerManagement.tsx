@@ -12,7 +12,7 @@ const POSITIONS = ['', 'QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH
 
 const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdate: () => void }) => {
   const { t } = useLanguage();
-  const [editingPlayer, setEditingPlayer] = useState<AdminPlayer | null>(null);
+  const [editingPlayer, setEditingPlayer] = useState<Partial<AdminPlayer> | null>(null);
   const [allPlayers, setAllPlayers] = useState<AdminPlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
@@ -127,7 +127,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
       ...p,
       firstName: p.firstName || p.name?.split(' ')[0] || '',
       lastName: p.lastName || p.name?.split(' ').slice(1).join(' ') || '',
-      team_id: p.team?.id || p.teamId || p.teamId || null,
+      teamId: p.team?.id || p.teamId || null,
       gender: p.gender || 'Boy',
       dob: p.dob || '',
     });
@@ -170,7 +170,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
           <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{displayPlayers.length} {t('admin.players.count_suffix')}</span>
           <div className="w-px h-6 bg-zinc-800/40" />
           <button
-            onClick={() => setEditingPlayer({ firstName: '', lastName: '', number: 0, position: 'WR', team_id: null, dob: '', gender: 'Boy' })}
+            onClick={() => setEditingPlayer({ firstName: '', lastName: '', number: 0, position: 'WR', teamId: undefined, dob: '', gender: 'Boy' })}
             className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all"
           >
             <Plus className="w-4 h-4" /> {t('admin.players.create_profile')}
@@ -283,7 +283,7 @@ const PlayerManagement = ({ teams, onUpdate }: { teams: TeamStandings[]; onUpdat
               onChange={e => {
                 const selectedId = parseInt(e.target.value);
                 const team = teams.find(t => t.id === selectedId);
-                setEditingPlayer({...editingPlayer, team_id: team?.id || null, teamId: team?.id || null});
+                setEditingPlayer({...editingPlayer, teamId: team?.id ?? undefined});
               }}
             >
               <option value="">{t('filter.no_team')}</option>
