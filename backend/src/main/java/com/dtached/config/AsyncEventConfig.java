@@ -32,7 +32,7 @@ import java.util.concurrent.ThreadPoolExecutor;
  * <p>Audit listeners stay <b>synchronous</b> on the caller thread — they must
  * run inside the outer transaction so that a failed audit rolls the write back.
  *
- * @see com.dtached.events.DomainEvent
+ * @see com.dtached.shared.domain.event.DomainEvent
  */
 @Configuration
 @EnableAsync

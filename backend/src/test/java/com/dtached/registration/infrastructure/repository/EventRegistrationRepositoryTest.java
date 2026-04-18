@@ -1,0 +1,259 @@
+package com.dtached.registration.infrastructure.repository;
+
+import com.dtached.event.domain.entity.EventPackage;
+import com.dtached.registration.domain.entity.EventRegistration;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.event.domain.entity.TournamentEvent;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.Hibernate;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.test.context.TestPropertySource;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Canonical {@link DataJpaTest} example (tracks issue #338).
+ *
+ * <p>Validates that {@link EventRegistrationRepository#findByIdWithEventTeamPackage}
+ * returns a fully-hydrated entity graph — {@code event}, {@code team}, and
+ * {@code selectedPackage} are eagerly fetched via {@code JOIN FETCH} so callers
+ * can read them without triggering lazy loads. A regression where someone
+ * drops a {@code JOIN FETCH} clause will fail at this test instead of silently
+ * degrading the checkout hot path to N+1 queries.
+ *
+ * <p>Assertions use {@link Hibernate#isInitialized} because {@code @DataJpaTest}
+ * wraps each method in an open transaction; simply reading a lazy association
+ * would transparently resolve it via an extra SELECT, masking the bug.
+ *
+ * <p>Flyway is disabled via {@code @TestPropertySource} so Hibernate can build
+ * the schema from entities against H2 — the production Flyway migrations use
+ * PostgreSQL-only syntax that H2 rejects.
+ */
+@DataJpaTest
+@TestPropertySource(properties = {
+        "spring.flyway.enabled=false",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        // Issue #379 — enable Hibernate query counters so the bulk-load test
+        // can assert "exactly one SELECT" instead of relying on timing.
+        "spring.jpa.properties.hibernate.generate_statistics=true"
+})
+class EventRegistrationRepositoryTest {
+
+    @Autowired private TestEntityManager em;
+    @Autowired private EventRegistrationRepository repository;
+    @Autowired private EntityManagerFactory emf;
+
+    @Test
+    void findByIdWithEventTeamPackage_hydratesAllAssociations() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        Team team = em.persist(Team.builder()
+                .name("Bandits")
+                .build());
+        EventPackage pkg = em.persist(EventPackage.builder()
+                .event(event)
+                .name("Standard")
+                .price(new BigDecimal("100.00"))
+                .build());
+        EventRegistration reg = em.persist(EventRegistration.builder()
+                .event(event)
+                .team(team)
+                .selectedPackage(pkg)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        EventRegistration found = repository.findByIdWithEventTeamPackage(reg.getId())
+                .orElseThrow();
+
+        assertThat(Hibernate.isInitialized(found.getEvent()))
+                .as("event must be eager-fetched by JOIN FETCH").isTrue();
+        assertThat(Hibernate.isInitialized(found.getTeam()))
+                .as("team must be eager-fetched by JOIN FETCH").isTrue();
+        assertThat(Hibernate.isInitialized(found.getSelectedPackage()))
+                .as("selectedPackage must be eager-fetched by LEFT JOIN FETCH").isTrue();
+
+        assertThat(found.getEvent().getName()).isEqualTo("Spring Cup");
+        assertThat(found.getTeam().getName()).isEqualTo("Bandits");
+        assertThat(found.getSelectedPackage().getName()).isEqualTo("Standard");
+    }
+
+    @Test
+    void findByIdWithEventTeamPackage_returnsEmptyForUnknownId() {
+        assertThat(repository.findByIdWithEventTeamPackage(Long.MAX_VALUE)).isEmpty();
+    }
+
+    // ========== findByEventIdAndTeamId (#341) ==========
+
+    /**
+     * Verifies the single-query path used by
+     * {@code RegistrationService.findTeamRegistration}: one indexed lookup by
+     * (event_id, team_id) instead of loading every team registration and filtering
+     * in memory (the O(N) scan replaced by issue #341).
+     */
+    @Test
+    void findByEventIdAndTeamId_returnsRegistrationForMatchingEventAndTeam() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        Team team = em.persist(Team.builder()
+                .name("Bandits")
+                .build());
+        EventRegistration reg = em.persist(EventRegistration.builder()
+                .event(event)
+                .team(team)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        java.util.Optional<EventRegistration> found =
+                repository.findByEventIdAndTeamId(event.getId(), team.getId());
+
+        assertThat(found).isPresent();
+        assertThat(found.get().getId()).isEqualTo(reg.getId());
+    }
+
+    @Test
+    void findByEventIdAndTeamId_returnsEmptyWhenTeamNotRegistered() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        Team team = em.persist(Team.builder()
+                .name("Bandits")
+                .build());
+        // Deliberately do NOT register the team.
+        em.flush();
+        em.clear();
+
+        java.util.Optional<EventRegistration> found =
+                repository.findByEventIdAndTeamId(event.getId(), team.getId());
+
+        assertThat(found).isEmpty();
+    }
+
+    @Test
+    void findByEventIdAndTeamId_doesNotReturnRegistrationForDifferentEvent() {
+        TournamentEvent event1 = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        TournamentEvent event2 = em.persist(TournamentEvent.builder()
+                .name("Fall Classic")
+                .startDate(LocalDate.now().plusDays(30))
+                .endDate(LocalDate.now().plusDays(31))
+                .build());
+        Team team = em.persist(Team.builder()
+                .name("Bandits")
+                .build());
+        // Register team only for event1.
+        em.persist(EventRegistration.builder()
+                .event(event1)
+                .team(team)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        // Querying event2 must return empty even though the team exists.
+        java.util.Optional<EventRegistration> found =
+                repository.findByEventIdAndTeamId(event2.getId(), team.getId());
+
+        assertThat(found).isEmpty();
+    }
+
+    // ========== findAllByIdWithEventTeamPackage (#379) ==========
+
+    /**
+     * Issue #379 — the batched variant must hydrate N registrations in a
+     * single SELECT. If someone replaces the {@code IN :ids} clause with a
+     * per-id loop this test fails loudly.
+     */
+    @Test
+    void findAllByIdWithEventTeamPackage_issuesSingleQueryForManyIds() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        EventPackage pkg = em.persist(EventPackage.builder()
+                .event(event)
+                .name("Standard")
+                .price(new BigDecimal("100.00"))
+                .build());
+
+        List<Long> ids = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            Team team = em.persist(Team.builder().name("Team " + i).build());
+            EventRegistration reg = em.persist(EventRegistration.builder()
+                    .event(event)
+                    .team(team)
+                    .selectedPackage(pkg)
+                    .build());
+            ids.add(reg.getId());
+        }
+        em.flush();
+        em.clear();
+
+        Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
+        stats.setStatisticsEnabled(true);
+        stats.clear();
+
+        List<EventRegistration> found = repository.findAllByIdWithEventTeamPackage(ids);
+
+        assertThat(found).hasSize(10);
+        assertThat(stats.getQueryExecutionCount())
+                .as("batched load must issue exactly one SQL query for N ids")
+                .isEqualTo(1);
+
+        for (EventRegistration reg : found) {
+            assertThat(Hibernate.isInitialized(reg.getEvent()))
+                    .as("event must be eager-fetched by JOIN FETCH").isTrue();
+            assertThat(Hibernate.isInitialized(reg.getTeam()))
+                    .as("team must be eager-fetched by JOIN FETCH").isTrue();
+            assertThat(Hibernate.isInitialized(reg.getSelectedPackage()))
+                    .as("selectedPackage must be eager-fetched by LEFT JOIN FETCH").isTrue();
+        }
+    }
+
+    @Test
+    void findAllByIdWithEventTeamPackage_skipsMissingIds() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        Team team = em.persist(Team.builder().name("Bandits").build());
+        EventRegistration reg = em.persist(EventRegistration.builder()
+                .event(event)
+                .team(team)
+                .build());
+        em.flush();
+        em.clear();
+
+        List<EventRegistration> found = repository.findAllByIdWithEventTeamPackage(
+                List.of(reg.getId(), Long.MAX_VALUE));
+
+        assertThat(found).hasSize(1);
+        assertThat(found.get(0).getId()).isEqualTo(reg.getId());
+    }
+}

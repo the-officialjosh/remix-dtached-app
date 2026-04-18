@@ -1,7 +1,7 @@
 package com.dtached.config;
 
-import com.dtached.auth.spring.jwt.TokenVersionCheckFilter;
-import com.dtached.security.RateLimitFilter;
+import com.dtached.auth.infrastructure.jwt.TokenVersionCheckFilter;
+import com.dtached.config.RateLimitFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -24,6 +24,9 @@ import org.springframework.web.cors.CorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.List;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.player.domain.entity.Player;
 
 /**
  * Central Spring Security configuration.

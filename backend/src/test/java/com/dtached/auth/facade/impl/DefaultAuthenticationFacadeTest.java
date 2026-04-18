@@ -1,31 +1,31 @@
-package com.dtached.auth.facade.impl;
+package com.dtached.auth.application.facade.impl;
 
-import com.dtached.auth.facade.AccountLinkRequiredException;
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.facade.AuthProviderMisregistrationException;
-import com.dtached.auth.facade.AuthResult;
-import com.dtached.auth.facade.OAuthCredential;
-import com.dtached.auth.facade.OAuthProvider;
-import com.dtached.auth.facade.PasswordCredential;
-import com.dtached.auth.facade.TotpLockedOutException;
-import com.dtached.auth.facade.TotpStepUpCredential;
-import com.dtached.auth.facade.TwoFactorMethod;
-import com.dtached.auth.facade.WebAuthnCredential;
-import com.dtached.auth.facade.validator.OAuthTokenVerifier;
-import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
-import com.dtached.auth.spring.token.OAuthAuthenticationToken;
-import com.dtached.auth.spring.token.PasswordAuthenticationToken;
-import com.dtached.auth.spring.token.TotpAuthenticationToken;
-import com.dtached.auth.spring.token.WebAuthnAuthenticationToken;
-import com.dtached.model.RefreshToken;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.RefreshTokenRepository;
-import com.dtached.repository.UserRepository;
-import com.dtached.service.AuditService;
-import com.dtached.service.NotificationService;
+import com.dtached.auth.application.facade.AccountLinkRequiredException;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.AuthMethod;
+import com.dtached.auth.application.facade.AuthProviderMisregistrationException;
+import com.dtached.auth.application.facade.AuthResult;
+import com.dtached.auth.application.facade.OAuthCredential;
+import com.dtached.auth.application.facade.OAuthProvider;
+import com.dtached.auth.application.facade.PasswordCredential;
+import com.dtached.auth.application.facade.TotpLockedOutException;
+import com.dtached.auth.application.facade.TotpStepUpCredential;
+import com.dtached.auth.application.facade.TwoFactorMethod;
+import com.dtached.auth.application.facade.WebAuthnCredential;
+import com.dtached.auth.application.facade.validator.OAuthTokenVerifier;
+import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
+import com.dtached.auth.infrastructure.token.OAuthAuthenticationToken;
+import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
+import com.dtached.auth.infrastructure.token.TotpAuthenticationToken;
+import com.dtached.auth.infrastructure.token.WebAuthnAuthenticationToken;
+import com.dtached.auth.domain.entity.RefreshToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.audit.application.service.AuditService;
+import com.dtached.notification.port.NotificationPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -68,7 +68,7 @@ class DefaultAuthenticationFacadeTest {
     private DtachedJwtEncoder jwtEncoder;
     private AuditService auditService;
     private OAuthTokenVerifier oauthTokenVerifier;
-    private NotificationService notificationService;
+    private NotificationPort notificationPort;
 
     private DefaultAuthenticationFacade facade;
     private User user;
@@ -81,11 +81,11 @@ class DefaultAuthenticationFacadeTest {
         jwtEncoder = mock(DtachedJwtEncoder.class);
         auditService = mock(AuditService.class);
         oauthTokenVerifier = mock(OAuthTokenVerifier.class);
-        notificationService = mock(NotificationService.class);
+        notificationPort = mock(NotificationPort.class);
 
         facade = new DefaultAuthenticationFacade(
                 userRepository, refreshTokenRepository, authenticationManager, jwtEncoder,
-                auditService, oauthTokenVerifier, notificationService);
+                auditService, oauthTokenVerifier, notificationPort);
 
         user = User.builder()
                 .id(1L)
@@ -444,7 +444,7 @@ class DefaultAuthenticationFacadeTest {
         verify(auditService).logAction(
                 eq("USER"), eq(1L), eq("REFRESH_TOKEN_REPLAY_DETECTED"),
                 eq(1L), any(), contains("family revoked"));
-        verify(notificationService).send(
+        verify(notificationPort).send(
                 eq(1L), eq("SECURITY_ALERT"), anyString(), anyString(), isNull());
         // No new tokens should be issued on replay.
         verify(jwtEncoder, never()).issueAccessToken(any());
@@ -479,7 +479,7 @@ class DefaultAuthenticationFacadeTest {
         verify(auditService).logAction(
                 eq("USER"), eq(1L), eq("REFRESH_TOKEN_REPLAY_DETECTED"),
                 eq(1L), any(), anyString());
-        verify(notificationService).send(
+        verify(notificationPort).send(
                 eq(1L), eq("SECURITY_ALERT"), anyString(), anyString(), isNull());
     }
 
@@ -505,7 +505,7 @@ class DefaultAuthenticationFacadeTest {
         var failed = assertInstanceOf(AuthResult.Failed.class, result);
         assertEquals("auth.refresh.invalid", failed.userMessageKey());
         verify(refreshTokenRepository, never()).revokeFamily(any());
-        verify(notificationService, never()).send(any(), anyString(), anyString(), anyString(), any());
+        verify(notificationPort, never()).send(any(), anyString(), anyString(), anyString(), any());
     }
 
     @Test
@@ -624,7 +624,7 @@ class DefaultAuthenticationFacadeTest {
 
     /**
      * #388: if a misregistered provider returns a vanilla Spring auth
-     * instead of a {@link com.dtached.auth.spring.token.FacadeAuthenticationToken},
+     * instead of a {@link com.dtached.auth.infrastructure.token.FacadeAuthenticationToken},
      * the facade must fail loud instead of silently defaulting AuthMethod to
      * PASSWORD and leaking corrupted audit rows. The dedicated exception
      * extends {@link RuntimeException} (not {@code IllegalStateException}) so

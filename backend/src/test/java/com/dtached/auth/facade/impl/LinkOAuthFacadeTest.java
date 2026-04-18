@@ -1,18 +1,18 @@
-package com.dtached.auth.facade.impl;
+package com.dtached.auth.application.facade.impl;
 
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.AuthResult;
-import com.dtached.auth.facade.validator.OAuthTokenVerifier;
-import com.dtached.auth.facade.OAuthProvider;
-import com.dtached.auth.spring.jwt.DtachedJwtEncoder;
-import com.dtached.model.RefreshToken;
-import com.dtached.model.User;
-import com.dtached.model.enums.AuthProvider;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.RefreshTokenRepository;
-import com.dtached.repository.UserRepository;
-import com.dtached.service.AuditService;
-import com.dtached.service.NotificationService;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.AuthResult;
+import com.dtached.auth.application.facade.validator.OAuthTokenVerifier;
+import com.dtached.auth.application.facade.OAuthProvider;
+import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
+import com.dtached.auth.domain.entity.RefreshToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.domain.enums.AuthProvider;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.audit.application.service.AuditService;
+import com.dtached.notification.port.NotificationPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +33,7 @@ import static org.mockito.Mockito.*;
  * Unit tests for {@link DefaultAuthenticationFacade#linkOAuth(User, String)}.
  *
  * <p>Each case covers one cell of the behaviour matrix documented on
- * {@link com.dtached.auth.facade.AuthenticationFacade#linkOAuth}.
+ * {@link com.dtached.auth.application.facade.AuthenticationFacade#linkOAuth}.
  *
  * <p>See issue #408.
  */
@@ -58,11 +58,11 @@ class LinkOAuthFacadeTest {
         auditService = mock(AuditService.class);
         tokenVerifier = mock(OAuthTokenVerifier.class);
         AuthenticationManager authManager = mock(AuthenticationManager.class);
-        NotificationService notificationService = mock(NotificationService.class);
+        NotificationPort notificationPort = mock(NotificationPort.class);
 
         facade = new DefaultAuthenticationFacade(
                 userRepository, refreshTokenRepository, authManager,
-                jwtEncoder, auditService, tokenVerifier, notificationService);
+                jwtEncoder, auditService, tokenVerifier, notificationPort);
 
         currentUser = User.builder()
                 .id(42L)

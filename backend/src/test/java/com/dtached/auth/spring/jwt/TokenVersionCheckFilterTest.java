@@ -1,7 +1,7 @@
-package com.dtached.auth.spring.jwt;
+package com.dtached.auth.infrastructure.jwt;
 
-import com.dtached.model.User;
-import com.dtached.repository.UserRepository;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

@@ -1,19 +1,19 @@
 package com.dtached.auth.spring;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.AuthMethod;
-import com.dtached.auth.facade.CredentialValidator;
-import com.dtached.auth.facade.PasswordCredential;
-import com.dtached.auth.facade.validator.PasswordValidator;
-import com.dtached.auth.spring.events.LockoutEventListener;
-import com.dtached.auth.spring.events.LoginTrackingListener;
-import com.dtached.auth.spring.provider.PasswordAuthenticationProvider;
-import com.dtached.model.User;
-import com.dtached.model.enums.UserRole;
-import com.dtached.repository.UserRepository;
-import com.dtached.service.EmailService;
-import com.dtached.service.LoginTrackingService;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.AuthMethod;
+import com.dtached.auth.application.facade.CredentialValidator;
+import com.dtached.auth.application.facade.PasswordCredential;
+import com.dtached.auth.application.facade.validator.PasswordValidator;
+import com.dtached.auth.application.listener.LockoutEventListener;
+import com.dtached.auth.application.listener.LoginTrackingListener;
+import com.dtached.auth.infrastructure.security.PasswordAuthenticationProvider;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.notification.port.EmailPort;
+import com.dtached.auth.application.service.LoginTrackingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,7 +64,7 @@ class SpringSecurityPasswordLoginIntegrationTest {
 
     @Mock private UserRepository userRepository;
     @Mock private PasswordValidator passwordValidator;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @Mock private LoginTrackingService loginTrackingService;
 
     private PasswordAuthenticationProvider provider;
@@ -76,7 +76,7 @@ class SpringSecurityPasswordLoginIntegrationTest {
     @BeforeEach
     void setUp() {
         provider = new PasswordAuthenticationProvider(passwordValidator, userRepository);
-        lockoutListener = new LockoutEventListener(userRepository, emailService);
+        lockoutListener = new LockoutEventListener(userRepository, emailPort);
         trackingListener = new LoginTrackingListener(loginTrackingService);
 
         ProviderManager pm = new ProviderManager(List.of(provider));
@@ -105,8 +105,8 @@ class SpringSecurityPasswordLoginIntegrationTest {
                 .build();
     }
 
-    private com.dtached.auth.spring.token.PasswordAuthenticationToken tokenFor(String pw) {
-        return com.dtached.auth.spring.token.PasswordAuthenticationToken.unauthenticated(
+    private com.dtached.auth.infrastructure.token.PasswordAuthenticationToken tokenFor(String pw) {
+        return com.dtached.auth.infrastructure.token.PasswordAuthenticationToken.unauthenticated(
                 "end2end@test.com", pw, AuthContext.empty());
     }
 
@@ -198,7 +198,7 @@ class SpringSecurityPasswordLoginIntegrationTest {
         Authentication result = authenticationManager.authenticate(tokenFor("correct"));
 
         assertTrue(result.isAuthenticated());
-        var pat = (com.dtached.auth.spring.token.PasswordAuthenticationToken) result;
+        var pat = (com.dtached.auth.infrastructure.token.PasswordAuthenticationToken) result;
         assertTrue(pat.isRequiresSecondFactor(),
                 "2FA-enabled users propagate requires2fa=true so the facade "
                         + "issues a pending-auth token instead of an access token.");

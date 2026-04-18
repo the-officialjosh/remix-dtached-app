@@ -1,10 +1,10 @@
-package com.dtached.auth.spring.events;
+package com.dtached.auth.application.listener;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.spring.token.PasswordAuthenticationToken;
-import com.dtached.model.User;
-import com.dtached.repository.UserRepository;
-import com.dtached.service.EmailService;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.notification.port.EmailPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,13 +41,13 @@ import static org.mockito.Mockito.when;
 class LockoutEventListenerTest {
 
     @Mock private UserRepository userRepository;
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
 
     private LockoutEventListener listener;
 
     @BeforeEach
     void setUp() {
-        listener = new LockoutEventListener(userRepository, emailService);
+        listener = new LockoutEventListener(userRepository, emailPort);
         // mailEnabled is @Value-injected — default false in tests; set via reflection
         setMailEnabled(false);
     }
@@ -124,7 +124,7 @@ class LockoutEventListenerTest {
         listener.onAuthenticationFailure(failureEvent(
                 PasswordAuthenticationToken.unauthenticated("u@test.com", "wrong", AuthContext.empty())));
 
-        verify(emailService).sendAccountLockedEmail("u@test.com", "Alex", 15);
+        verify(emailPort).sendAccountLockedEmail("u@test.com", "Alex", 15);
     }
 
     @Test
@@ -135,7 +135,7 @@ class LockoutEventListenerTest {
         u.setFailedLoginAttempts(4);
         when(userRepository.findByEmail("u@test.com")).thenReturn(Optional.of(u));
         org.mockito.Mockito.doThrow(new RuntimeException("Postmark down"))
-                .when(emailService).sendAccountLockedEmail(anyString(), any(), anyInt());
+                .when(emailPort).sendAccountLockedEmail(anyString(), any(), anyInt());
 
         assertDoesNotThrow(() -> listener.onAuthenticationFailure(failureEvent(
                 PasswordAuthenticationToken.unauthenticated("u@test.com", "wrong", AuthContext.empty()))));
@@ -189,7 +189,7 @@ class LockoutEventListenerTest {
         var authed = PasswordAuthenticationToken.authenticated(
                 u, List.of(new SimpleGrantedAuthority("ROLE_PLAYER")),
                 AuthContext.empty(),
-                com.dtached.auth.facade.AuthMethod.PASSWORD, false);
+                com.dtached.auth.application.facade.AuthMethod.PASSWORD, false);
 
         listener.onAuthenticationSuccess(successEvent(authed));
 
@@ -206,7 +206,7 @@ class LockoutEventListenerTest {
 
         var authed = PasswordAuthenticationToken.authenticated(
                 u, List.of(), AuthContext.empty(),
-                com.dtached.auth.facade.AuthMethod.PASSWORD, false);
+                com.dtached.auth.application.facade.AuthMethod.PASSWORD, false);
 
         listener.onAuthenticationSuccess(successEvent(authed));
 

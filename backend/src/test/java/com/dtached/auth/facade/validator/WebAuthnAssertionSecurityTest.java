@@ -1,13 +1,13 @@
-package com.dtached.auth.facade.validator;
+package com.dtached.auth.application.facade.validator;
 
-import com.dtached.auth.facade.AuthContext;
-import com.dtached.auth.facade.AuthFailureReason;
-import com.dtached.auth.facade.CredentialValidator;
-import com.dtached.auth.facade.WebAuthnCredential;
-import com.dtached.model.User;
-import com.dtached.model.UserCredential;
-import com.dtached.repository.UserCredentialRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.auth.application.facade.AuthContext;
+import com.dtached.auth.application.facade.AuthFailureReason;
+import com.dtached.auth.application.facade.CredentialValidator;
+import com.dtached.auth.application.facade.WebAuthnCredential;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.domain.entity.UserCredential;
+import com.dtached.auth.infrastructure.repository.UserCredentialRepository;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.yubico.webauthn.AssertionRequest;
 import com.yubico.webauthn.CredentialRepository;
 import com.yubico.webauthn.RegisteredCredential;

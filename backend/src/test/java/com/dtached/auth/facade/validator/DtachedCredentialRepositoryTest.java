@@ -1,12 +1,12 @@
-package com.dtached.auth.facade.validator;
+package com.dtached.auth.application.facade.validator;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.dtached.model.UserCredential;
-import com.dtached.repository.UserCredentialRepository;
-import com.dtached.repository.UserRepository;
+import com.dtached.auth.domain.entity.UserCredential;
+import com.dtached.auth.infrastructure.repository.UserCredentialRepository;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.yubico.webauthn.RegisteredCredential;
 import com.yubico.webauthn.data.ByteArray;
 import org.junit.jupiter.api.AfterEach;
@@ -164,7 +164,7 @@ class DtachedCredentialRepositoryTest {
 
     @Test
     void getCredentialIdsForUsername_skipsCredentialsWithMalformedIds() {
-        com.dtached.model.User user = com.dtached.model.User.builder()
+        com.dtached.auth.domain.entity.User user = com.dtached.auth.domain.entity.User.builder()
                 .id(42L).email("u@test.com").build();
         UserCredential good = UserCredential.builder()
                 .id(1L).userId(42L)

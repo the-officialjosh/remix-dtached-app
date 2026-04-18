@@ -1,8 +1,9 @@
 package com.dtached.architecture;
 
-import com.dtached.payment.checkout.CheckoutOrchestrator;
-import com.dtached.payment.port.EventGateway;
-import com.dtached.service.PaymentService;
+import com.dtached.event.port.EventQueryPort;
+import com.dtached.payment.application.checkout.CheckoutOrchestrator;
+import com.dtached.payment.application.service.PaymentService;
+import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -22,8 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * (empirically) within a sprint — someone writes "just one quick
  * {@code import EventRegistration}" and the coupling is back.</p>
  *
+ * <p>Phase 2b of #324 moved the read-side port to
+ * {@link com.dtached.event.port.EventQueryPort} (replacing the retired
+ * inverted-ownership {@code payment.port.EventGateway}). The Payment module
+ * still defines {@link com.dtached.payment.port.RegistrationFulfillmentGateway}
+ * as its own write-side port.</p>
+ *
  * <p>If this test fails, the fix is NOT to relax the rule. The fix is to
- * route the new dependency through {@link com.dtached.payment.port.EventGateway}
+ * route the new dependency through {@link com.dtached.event.port.EventQueryPort}
  * or {@link com.dtached.payment.port.RegistrationFulfillmentGateway} — extend
  * them if needed, keep the Event types behind the adapter.</p>
  */
@@ -34,7 +41,8 @@ class PaymentEventAclTest {
     private static final JavaClasses PRODUCTION_CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_JARS)
-            .importPackagesOf(EventGateway.class, PaymentService.class, CheckoutOrchestrator.class);
+            .importPackagesOf(EventQueryPort.class, PaymentService.class, CheckoutOrchestrator.class,
+                    RegistrationFulfillmentGateway.class);
 
     @Test
     void classpathIncludesPaymentPortPackage() {
@@ -44,8 +52,11 @@ class PaymentEventAclTest {
         long portClassCount = PRODUCTION_CLASSES.stream()
                 .filter(c -> c.getPackageName().equals("com.dtached.payment.port"))
                 .count();
-        assertTrue(portClassCount >= 7,
-                "Expected at least 7 classes under com.dtached.payment.port "
+        // After Phase 2b (#324) the read-model DTOs + EventGateway moved
+        // to com.dtached.event.port. Payment's own port package now only
+        // carries the write-side fulfillment contracts.
+        assertTrue(portClassCount >= 2,
+                "Expected at least 2 classes under com.dtached.payment.port "
                         + "(found " + portClassCount + "). Did the package rename?");
     }
 
@@ -53,11 +64,11 @@ class PaymentEventAclTest {
     void classpathIncludesPaymentServices() {
         // Sanity check: Payment*Service classes must be in the scan.
         long paymentServiceCount = PRODUCTION_CLASSES.stream()
-                .filter(c -> c.getPackageName().equals("com.dtached.service"))
+                .filter(c -> c.getPackageName().equals("com.dtached.payment.application.service"))
                 .filter(c -> c.getSimpleName().startsWith("Payment"))
                 .count();
         assertTrue(paymentServiceCount >= 3,
-                "Expected at least 3 Payment* services in com.dtached.service "
+                "Expected at least 3 Payment* services in com.dtached.payment.application.service "
                         + "(found " + paymentServiceCount + "). Renamed package?");
     }
 
@@ -65,35 +76,43 @@ class PaymentEventAclTest {
     void paymentServicesMustNotImportEventEntities() {
         ArchRule rule = classes()
                 .that().haveSimpleNameStartingWith("Payment")
-                .and().resideInAPackage("com.dtached.service..")
+                .and().resideInAPackage("com.dtached.payment.application.service..")
                 .should().onlyDependOnClassesThat(new com.tngtech.archunit.base.DescribedPredicate<>(
-                        "not in com.dtached.event.. and not an Event entity") {
+                        "not in com.dtached.event.. (except com.dtached.event.port..) and not an Event entity") {
                     @Override
                     public boolean test(JavaClass javaClass) {
                         String name = javaClass.getFullName();
+                        // Post-Phase 2b (#324): event.port.. is the legit
+                        // cross-domain surface. Anything else in
+                        // com.dtached.event.. is still off-limits.
+                        if (name.startsWith("com.dtached.event.port.")) {
+                            return true;
+                        }
                         if (name.startsWith("com.dtached.event.")) {
                             return false;
                         }
-                        return !name.equals("com.dtached.model.EventRegistration")
-                                && !name.equals("com.dtached.model.EventPackage")
-                                && !name.equals("com.dtached.model.TournamentEvent");
+                        return !name.equals("com.dtached.registration.domain.entity.EventRegistration")
+                                && !name.equals("com.dtached.event.domain.entity.EventPackage")
+                                && !name.equals("com.dtached.event.domain.entity.TournamentEvent");
                     }
                 })
                 .because(
-                        "RFC C1: Payment* services must talk to Event only through "
-                                + "payment.port interfaces (EventGateway, "
-                                + "RegistrationFulfillmentGateway). Direct imports of "
+                        "RFC C1 / Phase 2b (#324): Payment* services must talk to "
+                                + "Event only through event.port interfaces "
+                                + "(EventQueryPort) and payment.port write-side "
+                                + "(RegistrationFulfillmentGateway). Direct imports of "
                                 + "EventRegistration / EventPackage / TournamentEvent "
-                                + "(or anything in com.dtached.event..) re-create the "
-                                + "bidirectional coupling the port is designed to break.");
+                                + "(or anything else in com.dtached.event..) re-create "
+                                + "the bidirectional coupling the ports are designed "
+                                + "to break.");
 
         rule.check(PRODUCTION_CLASSES);
     }
 
     @Test
     void paymentPortMustNotDependOnEventOrModelEventClasses() {
-        // The port DTOs must themselves stay clean — if someone adds a
-        // method to EventGateway that returns EventRegistration, this fires.
+        // payment.port is reduced to the write-side fulfillment contracts
+        // after Phase 2b (#324) — it has no reason to touch Event state.
         ArchRule rule = noClasses()
                 .that().resideInAPackage("com.dtached.payment.port")
                 .should().dependOnClassesThat(new com.tngtech.archunit.base.DescribedPredicate<>(
@@ -104,9 +123,9 @@ class PaymentEventAclTest {
                         if (name.startsWith("com.dtached.event.")) {
                             return true;
                         }
-                        return name.equals("com.dtached.model.EventRegistration")
-                                || name.equals("com.dtached.model.EventPackage")
-                                || name.equals("com.dtached.model.TournamentEvent");
+                        return name.equals("com.dtached.registration.domain.entity.EventRegistration")
+                                || name.equals("com.dtached.event.domain.entity.EventPackage")
+                                || name.equals("com.dtached.event.domain.entity.TournamentEvent");
                     }
                 })
                 .because(
@@ -120,15 +139,16 @@ class PaymentEventAclTest {
     void paymentServicesMustNotUseEventRegistrationOrPackageRepositoryDirectly() {
         ArchRule rule = noClasses()
                 .that().haveSimpleNameStartingWith("Payment")
-                .and().resideInAPackage("com.dtached.service..")
+                .and().resideInAPackage("com.dtached.payment.application.service..")
                 .should().dependOnClassesThat().haveFullyQualifiedName(
-                        "com.dtached.repository.EventRegistrationRepository")
+                        "com.dtached.registration.infrastructure.repository.EventRegistrationRepository")
                 .orShould().dependOnClassesThat().haveFullyQualifiedName(
-                        "com.dtached.repository.EventPackageRepository")
+                        "com.dtached.event.infrastructure.repository.EventPackageRepository")
                 .because(
-                        "Payment* services must go through the EventGateway / "
+                        "Payment* services must go through the EventQueryPort / "
                                 + "RegistrationFulfillmentGateway ports. Repository access "
-                                + "is reserved for the event.adapter.EventGatewayAdapter.");
+                                + "is reserved for the event.infrastructure.adapter.. "
+                                + "implementations.");
 
         rule.check(PRODUCTION_CLASSES);
     }
@@ -137,27 +157,32 @@ class PaymentEventAclTest {
 
     @Test
     void checkoutLayerMustNotImportEventEntities() {
-        // The strategies + orchestrator live under com.dtached.payment.checkout.
-        // They face the same ACL as the PaymentService used to — RFC C2
-        // didn't broaden the blast radius, it narrowed it.
+        // The strategies + orchestrator live under com.dtached.payment.application.checkout.
+        // They face the same ACL as the PaymentService used to — Phase 2b
+        // (#324) made event.port.. the legit cross-domain surface, but any
+        // other event.. type is still off-limits.
         ArchRule rule = classes()
-                .that().resideInAPackage("com.dtached.payment.checkout..")
+                .that().resideInAPackage("com.dtached.payment.application.checkout..")
                 .should().onlyDependOnClassesThat(new com.tngtech.archunit.base.DescribedPredicate<>(
-                        "not in com.dtached.event.. and not an Event entity") {
+                        "not in com.dtached.event.. (except com.dtached.event.port..) and not an Event entity") {
                     @Override
                     public boolean test(JavaClass javaClass) {
                         String name = javaClass.getFullName();
+                        if (name.startsWith("com.dtached.event.port.")) {
+                            return true;
+                        }
                         if (name.startsWith("com.dtached.event.")) {
                             return false;
                         }
-                        return !name.equals("com.dtached.model.EventRegistration")
-                                && !name.equals("com.dtached.model.EventPackage")
-                                && !name.equals("com.dtached.model.TournamentEvent");
+                        return !name.equals("com.dtached.registration.domain.entity.EventRegistration")
+                                && !name.equals("com.dtached.event.domain.entity.EventPackage")
+                                && !name.equals("com.dtached.event.domain.entity.TournamentEvent");
                     }
                 })
-                .because("RFC C2: checkout strategies + orchestrator must stay "
-                        + "behind the payment.port interfaces. Direct Event-entity "
-                        + "imports would defeat the RFC C1 ACL.");
+                .because("RFC C2 / Phase 2b (#324): checkout strategies + "
+                        + "orchestrator must stay behind the event.port + "
+                        + "payment.port interfaces. Direct Event-entity imports "
+                        + "would defeat the ACL.");
 
         rule.check(PRODUCTION_CLASSES);
     }
@@ -165,11 +190,11 @@ class PaymentEventAclTest {
     @Test
     void checkoutLayerMustNotUseEventRepositoriesDirectly() {
         ArchRule rule = noClasses()
-                .that().resideInAPackage("com.dtached.payment.checkout..")
+                .that().resideInAPackage("com.dtached.payment.application.checkout..")
                 .should().dependOnClassesThat().haveFullyQualifiedName(
-                        "com.dtached.repository.EventRegistrationRepository")
+                        "com.dtached.registration.infrastructure.repository.EventRegistrationRepository")
                 .orShould().dependOnClassesThat().haveFullyQualifiedName(
-                        "com.dtached.repository.EventPackageRepository")
+                        "com.dtached.event.infrastructure.repository.EventPackageRepository")
                 .because("Strategy beans must reach Event state via the gateway, "
                         + "not by injecting its repositories.");
 
