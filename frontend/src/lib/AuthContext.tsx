@@ -4,6 +4,23 @@ import { storage } from './storage';
 
 const GOOGLE_SIGNIN_TIMEOUT_MS = Number(import.meta.env.VITE_GOOGLE_SIGNIN_TIMEOUT_MS) || 60000;
 
+// Apple SDK must only be initialised once per page load. Subsequent calls are no-ops.
+let appleInitialized = false;
+
+interface AppleIDSignInResponse {
+  authorization: { code: string; id_token: string; state?: string };
+  user?: { name?: { firstName?: string; lastName?: string }; email?: string };
+}
+interface AppleIDAuth {
+  init(config: { clientId: string; scope: string; redirectURI: string; usePopup: boolean; state?: string }): void;
+  signIn(): Promise<AppleIDSignInResponse>;
+}
+declare global {
+  interface Window {
+    AppleID?: { auth: AppleIDAuth };
+  }
+}
+
 interface User {
   userId: number;
   email: string;
@@ -35,13 +52,14 @@ interface AuthContextType {
   isImpersonating: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
-  socialLogin: (provider: 'google') => Promise<void>;
+  socialLogin: (provider: 'google' | 'apple') => Promise<void>;
   selectRole: (role: string) => Promise<void>;
   forceResetPassword: (newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   resendConfirmation: () => Promise<void>;
   refreshUser: () => Promise<void>;
   linkGoogleAccount: () => Promise<void>;
+  linkAppleAccount: () => Promise<void>;
   impersonate: (userId: number) => Promise<void>;
   exitImpersonation: () => void;
   logout: () => void;
@@ -171,6 +189,63 @@ async function acquireGoogleIdToken(): Promise<string> {
   });
 
   return response.credential;
+}
+
+/**
+ * Trigger the Apple Sign-In popup and return the authorization code plus any
+ * first/last name the user released on the very first sign-in.
+ *
+ * Apple only returns the `user.name` payload on the VERY FIRST sign-in. On
+ * every subsequent sign-in `response.user` is absent, so callers must handle
+ * both shapes.
+ *
+ * If the user cancels the popup the Apple SDK rejects with an error shaped
+ * `{ error: 'popup_closed_by_user' }` — we re-throw `APPLE_CANCELLED` as a
+ * sentinel so callers can stay silent.
+ */
+async function acquireAppleAuthCode(): Promise<{ code: string; firstName?: string; lastName?: string }> {
+  const clientId = import.meta.env.VITE_APPLE_CLIENT_ID || '';
+  const redirectURI = import.meta.env.VITE_APPLE_REDIRECT_URI || '';
+  if (!clientId || !redirectURI) {
+    throw new Error('Apple Sign-In is not configured');
+  }
+  const appleID = window.AppleID;
+  if (!appleID?.auth) {
+    throw new Error('Apple Sign-In SDK not loaded');
+  }
+
+  if (!appleInitialized) {
+    appleID.auth.init({
+      clientId,
+      scope: 'name email',
+      redirectURI,
+      usePopup: true,
+    });
+    appleInitialized = true;
+  }
+
+  try {
+    const response = await appleID.auth.signIn();
+    const code = response?.authorization?.code;
+    if (!code) {
+      throw new Error('No authorization code received from Apple');
+    }
+    const firstName = response.user?.name?.firstName;
+    const lastName = response.user?.name?.lastName;
+    return { code, firstName, lastName };
+  } catch (e: unknown) {
+    // Apple rejects cancellation as `{ error: 'popup_closed_by_user' }` (no Error prototype).
+    const maybe = e as { error?: string; message?: string };
+    const errorCode = maybe?.error;
+    if (
+      errorCode === 'popup_closed_by_user' ||
+      errorCode === 'user_cancelled_authorize' ||
+      errorCode === 'user_trigger_new_signin_flow'
+    ) {
+      throw new Error('APPLE_CANCELLED');
+    }
+    throw new Error(maybe?.message || maybe?.error || 'Apple sign-in failed');
+  }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -356,16 +431,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const socialLogin = async (provider: 'google') => {
+  const socialLogin = async (provider: 'google' | 'apple') => {
     try {
-      const idToken = await acquireGoogleIdToken();
-      const data = await api.auth.oauthGoogle({ idToken }) as unknown as RawAuthResponse;
+      let data: RawAuthResponse;
+      if (provider === 'apple') {
+        const { code, firstName, lastName } = await acquireAppleAuthCode();
+        data = await api.auth.oauthApple({ idToken: code, firstName, lastName }) as unknown as RawAuthResponse;
+      } else {
+        const idToken = await acquireGoogleIdToken();
+        data = await api.auth.oauthGoogle({ idToken }) as unknown as RawAuthResponse;
+      }
       const jwt = data.token as string;
       storage.setToken(jwt);
       setToken(jwt);
       setUser(parseUser(data));
     } catch (err: unknown) {
-      throw new Error(err instanceof Error ? err.message : 'Google sign-in failed');
+      // APPLE_CANCELLED is the sentinel — re-throw verbatim so callers stay silent.
+      if (err instanceof Error && err.message === 'APPLE_CANCELLED') throw err;
+      const fallback = provider === 'apple' ? 'Apple sign-in failed' : 'Google sign-in failed';
+      throw new Error(err instanceof Error ? err.message : fallback);
     }
   };
 
@@ -392,6 +476,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const idToken = await acquireGoogleIdToken();
     const data = await api.auth.linkOAuth({ idToken }) as unknown as RawAuthResponse;
     // Refresh tokens from the response
+    if (data.token) {
+      storage.setToken(data.token as string);
+      if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
+      setToken(data.token as string);
+    }
+    setUser(parseUser(data));
+  };
+
+  /**
+   * Trigger an Apple sign-in popup, obtain the authorization code, POST it
+   * to /auth/link-oauth with provider=APPLE, and refresh the user on success.
+   *
+   * Mirrors linkGoogleAccount. Re-throws the APPLE_CANCELLED sentinel verbatim
+   * so callers can stay silent on user cancellation.
+   */
+  const linkAppleAccount = async () => {
+    if (!token) throw new Error('Not authenticated');
+    const { code } = await acquireAppleAuthCode();
+    const data = await api.auth.linkOAuth({ idToken: code, provider: 'APPLE' }) as unknown as RawAuthResponse;
     if (data.token) {
       storage.setToken(data.token as string);
       if (data.refreshToken) storage.setRefreshToken(data.refreshToken as string);
@@ -448,6 +551,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resendConfirmation,
         refreshUser,
         linkGoogleAccount,
+        linkAppleAccount,
         impersonate,
         exitImpersonation,
         logout,

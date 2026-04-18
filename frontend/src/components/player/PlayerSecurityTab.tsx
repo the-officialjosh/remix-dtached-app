@@ -10,12 +10,18 @@ import { useLanguage } from '../../lib/LanguageContext';
 import SecuritySettings from '../shared/SecuritySettings';
 
 export default function PlayerSecurityTab() {
-  const { changePassword, linkGoogleAccount, user } = useAuth();
+  const { changePassword, linkGoogleAccount, linkAppleAccount, user } = useAuth();
   const { t } = useLanguage();
+
+  const appleEnabled = !!import.meta.env.VITE_APPLE_CLIENT_ID;
 
   const [oauthLinking, setOauthLinking] = useState(false);
   const [oauthSuccess, setOauthSuccess] = useState(false);
   const [oauthError, setOauthError] = useState('');
+
+  const [appleLinking, setAppleLinking] = useState(false);
+  const [appleSuccess, setAppleSuccess] = useState(false);
+  const [appleError, setAppleError] = useState('');
 
   const handleLinkGoogle = async () => {
     setOauthLinking(true);
@@ -28,6 +34,35 @@ export default function PlayerSecurityTab() {
       setOauthError(err instanceof Error ? err.message : t('auth.oauth.link.generic-error'));
     } finally {
       setOauthLinking(false);
+    }
+  };
+
+  const handleLinkApple = async () => {
+    setAppleLinking(true);
+    setAppleSuccess(false);
+    setAppleError('');
+    try {
+      await linkAppleAccount();
+      setAppleSuccess(true);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      // User cancelled — stay silent.
+      if (message === 'APPLE_CANCELLED') {
+        setAppleLinking(false);
+        return;
+      }
+      const upper = message.toUpperCase();
+      if (upper.includes('OAUTH_LINK_EMAIL_MISMATCH')) {
+        setAppleError(t('auth.apple.errors.emailMismatch'));
+      } else if (upper.includes('OAUTH_LINK_SUBJECT_CONFLICT')) {
+        setAppleError(t('auth.apple.errors.subjectConflict'));
+      } else if (upper.includes('OAUTH_LINK_ANOTHER_PROVIDER_BOUND') || message.includes('409')) {
+        setAppleError(t('auth.apple.errors.providerAlreadyLinked'));
+      } else {
+        setAppleError(t('auth.apple.errors.generic'));
+      }
+    } finally {
+      setAppleLinking(false);
     }
   };
 
@@ -202,6 +237,32 @@ export default function PlayerSecurityTab() {
               </svg>
               {oauthLinking ? t('auth.oauth.link.linking') : t('auth.oauth.link.button')}
             </button>
+
+            {appleEnabled && (
+              <>
+                {appleError && (
+                  <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs">
+                    <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {appleError}
+                  </div>
+                )}
+                {appleSuccess && (
+                  <div className="flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/20 rounded-xl text-green-400 text-xs">
+                    <CheckCircle className="w-4 h-4 flex-shrink-0" /> {t('auth.apple.link.success')}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLinkApple}
+                  disabled={appleLinking}
+                  className="flex items-center gap-3 px-5 py-2.5 bg-black text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-zinc-900 hover:shadow-lg disabled:opacity-50 transition-all border border-zinc-700"
+                >
+                  <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 384 512" aria-hidden="true" fill="currentColor">
+                    <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zM256.5 110.4c22.3-26.5 20.3-50.6 19.7-59.3-19.8 1.1-42.7 13.4-55.7 28.6-14.3 16.3-22.8 36.4-21 58.9 21.4 1.7 40.9-9.4 57-28.2z" />
+                  </svg>
+                  {appleLinking ? t('auth.apple.link.linking') : t('auth.apple.link.button')}
+                </button>
+              </>
+            )}
           </div>
         </section>
       )}

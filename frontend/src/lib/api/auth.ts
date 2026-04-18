@@ -27,7 +27,15 @@ export const authApi = {
     request('POST', '/auth/resend-confirmation'),
   oauthGoogle: (body: { idToken: string }) =>
     request<{ token: string; [key: string]: unknown }>('POST', '/auth/oauth/google', { body, noAuth: true }),
-  linkOAuth: (body: { idToken: string }) =>
+  /**
+   * Sign in / sign up with Apple. `idToken` carries the authorization CODE
+   * returned by AppleID.auth.signIn() — the backend exchanges it with Apple
+   * for an id_token. The field is named `idToken` to mirror the Google
+   * endpoint's DTO shape on the server side.
+   */
+  oauthApple: (body: { idToken: string; firstName?: string; lastName?: string }) =>
+    request<{ token: string; [key: string]: unknown }>('POST', '/auth/oauth/apple', { body, noAuth: true }),
+  linkOAuth: (body: { idToken: string; provider?: 'GOOGLE' | 'APPLE' }) =>
     request<{ token: string; [key: string]: unknown }>('POST', '/auth/link-oauth', { body }),
   refreshToken: (body: { refreshToken: string }) =>
     request<{ token: string; refreshToken: string; [key: string]: unknown }>('POST', '/auth/refresh', { body, noAuth: true }),
