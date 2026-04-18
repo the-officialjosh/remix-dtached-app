@@ -413,4 +413,45 @@ public class PlayerService {
 
         playerRepository.save(player);
     }
+
+    /**
+     * Set the authenticated player's active card tier (issue #582).
+     *
+     * <p>Server-side unlock validation — never trust the client. Each tier
+     * has its own gate; throws {@link IllegalStateException} if the player
+     * has not satisfied that tier's unlock condition.
+     */
+    @Transactional
+    public PlayerDTO updateActiveCardTier(String email, Integer tier) {
+        if (tier == null || tier < 1 || tier > 4) {
+            throw new IllegalArgumentException("Tier must be 1..4");
+        }
+        User user = userService.findByEmail(email);
+        Player player = playerRepository.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("No player profile found"));
+
+        switch (tier) {
+            case 2 -> {
+                if (!Boolean.TRUE.equals(user.getEmailConfirmed())) {
+                    throw new IllegalStateException("Tier 2 requires a confirmed email");
+                }
+            }
+            case 3 -> {
+                if (player.getTeam() == null) {
+                    throw new IllegalStateException("Tier 3 requires team membership");
+                }
+            }
+            case 4 -> {
+                int max = player.getMaxUnlockedCardTier() == null ? 1 : player.getMaxUnlockedCardTier();
+                if (max < 4) {
+                    throw new IllegalStateException("Tier 4 requires a card purchase");
+                }
+            }
+            default -> { /* tier 1 always allowed */ }
+        }
+
+        player.setActiveCardTier(tier);
+        playerRepository.save(player);
+        return playerMapper.toDTO(player);
+    }
 }

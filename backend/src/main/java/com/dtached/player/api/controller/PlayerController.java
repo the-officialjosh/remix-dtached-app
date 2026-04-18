@@ -47,6 +47,21 @@ public class PlayerController {
     }
 
     /**
+     * Set the player's active card tier (issue #582). Server validates the
+     * unlock conditions; this endpoint always acts on the authenticated
+     * user's own player record.
+     */
+    @PatchMapping("/me/active-card-tier")
+    @org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PlayerDTO> updateActiveCardTier(
+            Authentication authentication,
+            @Valid @RequestBody com.dtached.player.api.request.UpdateActiveCardTierRequest request
+    ) {
+        return ResponseEntity.ok(
+                playerService.updateActiveCardTier(authentication.getName(), request.getTier()));
+    }
+
+    /**
      * Get the authenticated player's own team with roster + division data.
      */
     @GetMapping("/my-team")
