@@ -42,40 +42,6 @@ function webglAvailable(): boolean {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Scene backdrop — warm radial gradient canvas texture (demo makeBackdrop).
-// ═══════════════════════════════════════════════════════════════════
-function makeBackdropTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 1024;
-  const g = c.getContext('2d')!;
-  const rg = g.createRadialGradient(512, 460, 40, 512, 512, 950);
-  rg.addColorStop(0, '#6e5428');
-  rg.addColorStop(0.2, '#3e2f18');
-  rg.addColorStop(0.55, '#1a140c');
-  rg.addColorStop(1, '#060504');
-  g.fillStyle = rg;
-  g.fillRect(0, 0, 1024, 1024);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function SceneBackground() {
-  const { scene } = useThree();
-  useEffect(() => {
-    const tex = makeBackdropTexture();
-    const prev = scene.background;
-    scene.background = tex;
-    return () => {
-      scene.background = prev ?? null;
-      tex.dispose();
-    };
-  }, [scene]);
-  return null;
-}
-
-// ═══════════════════════════════════════════════════════════════════
 // Phase machine — mirrors demo `animate()` loop (demo.html lines 1013–1197).
 // ═══════════════════════════════════════════════════════════════════
 type Phase = 'idle' | 'drag' | 'coast' | 'return';
@@ -414,7 +380,6 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
             canvasElRef.current = gl.domElement;
           }}
         >
-          <SceneBackground />
           {!compact && <Environment preset="apartment" environmentIntensity={0.6} />}
 
           {/* Key + fill lights (demo lines 969–980). */}
