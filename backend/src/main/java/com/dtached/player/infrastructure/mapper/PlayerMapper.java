@@ -3,12 +3,17 @@ package com.dtached.player.infrastructure.mapper;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.api.response.PlayerSummaryDTO;
 import com.dtached.player.domain.entity.Player;
+import com.dtached.shared.util.CardSerialGenerator;
 import org.mapstruct.*;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 
 @Mapper(componentModel = "spring")
-public interface PlayerMapper {
+public abstract class PlayerMapper {
+
+    @Autowired
+    protected CardSerialGenerator cardSerialGenerator;
 
     @Mapping(target = "name", expression = "java(player.getFullName())")
     @Mapping(target = "teamName", expression = "java(player.getTeam() != null ? player.getTeam().getName() : null)")
@@ -16,12 +21,13 @@ public interface PlayerMapper {
     @Mapping(target = "linkedUserId", expression = "java(player.getUser() != null ? player.getUser().getId().toString() : null)")
     @Mapping(target = "isVerified", expression = "java(Boolean.TRUE.equals(player.getIsVerified()) ? 1 : 0)")
     @Mapping(target = "jerseyConfirmed", expression = "java(Boolean.TRUE.equals(player.getJerseyConfirmed()) ? 1 : 0)")
+    @Mapping(target = "cardSerial", ignore = true)
     @Mapping(target = "instagram", ignore = true)
     @Mapping(target = "pendingTeamName", ignore = true)
     @Mapping(target = "pendingCategory", ignore = true)
-    PlayerDTO toDTO(Player player);
+    public abstract PlayerDTO toDTO(Player player);
 
-    List<PlayerDTO> toDTOList(List<Player> players);
+    public abstract List<PlayerDTO> toDTOList(List<Player> players);
 
     /**
      * Public free-agent projection — maps {@link Player} to the
@@ -30,7 +36,12 @@ public interface PlayerMapper {
      * previously lived in {@code PlayerService#getFreeAgents}.
      */
     @Mapping(source = "provinceState", target = "province")
-    PlayerSummaryDTO toSummaryDTO(Player player);
+    public abstract PlayerSummaryDTO toSummaryDTO(Player player);
 
-    List<PlayerSummaryDTO> toSummaryDTOList(List<Player> players);
+    public abstract List<PlayerSummaryDTO> toSummaryDTOList(List<Player> players);
+
+    @AfterMapping
+    protected void fillCardSerial(Player player, @MappingTarget PlayerDTO dto) {
+        dto.setCardSerial(cardSerialGenerator.serialFor(player.getId()));
+    }
 }

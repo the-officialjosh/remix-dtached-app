@@ -26,6 +26,12 @@ public class PlayerDTO {
     private String pendingCategory;
     private Integer jerseyConfirmed;
     private String playerTag;
+    /**
+     * Display-only HMAC of {@code id} — rendered as the card's visible
+     * "SERIAL". Safe to screenshot or ship in an export video; unlike
+     * {@link #playerTag} it can't be used for {@code /api/teams/join-by-tag}.
+     */
+    private String cardSerial;
     private String playerPhotoUrl;
     private String videoUrl;
     private String divisionName;

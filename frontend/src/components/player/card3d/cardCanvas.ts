@@ -6,8 +6,9 @@
  *
  * The only adaptation is a `resolveBackData(player, tier)` step that swaps
  * demo placeholders for real `Player` fields when present (height, weight,
- * bio, serial from playerTag). Front data slots (name / jersey / pos /
- * team / stats) always come from `Player` with safe fallbacks.
+ * bio, serial from cardSerial — server-derived HMAC, display-only). Front
+ * data slots (name / jersey / pos / team / stats) always come from `Player`
+ * with safe fallbacks.
  */
 
 import type { Player } from '../../../types/player';
@@ -262,7 +263,9 @@ export function resolveBackData(player: Player, tier: TierEntry): BackData {
     team,
     bio: orDash(player.bio),
     backStats,
-    serial: orDash(player.playerTag),
+    // `playerTag` is the team-invite code (POST /api/teams/join-by-tag) — never
+    // render it on the card. `cardSerial` is the display-only HMAC from the API.
+    serial: orDash(player.cardSerial),
     edition: tier.edition,
   };
 }

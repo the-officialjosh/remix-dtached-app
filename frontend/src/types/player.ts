@@ -31,6 +31,8 @@ export interface Player {
   jerseyConfirmed?: number;
   playerTag?: string;
   player_tag?: string;
+  /** Display-only HMAC serial rendered on the 3D card. Safe to share publicly. */
+  cardSerial?: string;
   playerPhotoUrl?: string;
   videoUrl?: string;
   bio?: string;
