@@ -217,7 +217,7 @@ export default function PlayerHomeTab({
         data-tour="player-card"
         className="flex flex-col items-center gap-5"
       >
-        <div className="w-full max-w-[360px]">
+        <div className="w-full max-w-[480px] sm:max-w-[520px]">
           <Suspense
             fallback={
               <div

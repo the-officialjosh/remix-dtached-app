@@ -123,13 +123,20 @@ function frontStats(player: Player): Array<[string, string]> {
 function resolveFrontData(player: Player, tier: TierEntry): FrontData {
   void tier;
   const { first, last } = splitName(player);
-  const pos = (player.position || 'ATH').toUpperCase();
+  const posRaw = player.position?.toUpperCase();
   const side = (player.teamPosition || player.team_position || '').toUpperCase();
-  const posLabel = side ? `${pos} · ${side}` : pos;
-  const jerseyNum = player.number ?? player.jerseyNumber ?? 0;
-  const jersey = String(jerseyNum).padStart(2, '0');
-  const team = (player.teamName || '').toUpperCase() || 'DTACHED';
-  return { first, last, pos: posLabel, jersey, team, stats: frontStats(player) };
+  const pos = posRaw ? (side ? `${posRaw} · ${side}` : posRaw) : '-';
+  const jerseyNum = player.number ?? player.jerseyNumber;
+  const jersey = jerseyNum != null ? String(jerseyNum).padStart(2, '0') : '-';
+  const team = player.teamName?.toUpperCase() || '-';
+  return {
+    first: first || '-',
+    last: last || '-',
+    pos,
+    jersey,
+    team,
+    stats: frontStats(player),
+  };
 }
 
 function ageFromDob(dob?: string): string | undefined {
@@ -144,41 +151,42 @@ function ageFromDob(dob?: string): string | undefined {
   return String(age);
 }
 
+/** Normalise a possibly-empty field into a displayable string, using `-` as the canonical empty value. */
+function orDash(value: string | number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  const s = String(value).trim();
+  return s.length > 0 ? s : '-';
+}
+
 export function resolveBackData(player: Player, tier: TierEntry): BackData {
   const { first, last } = splitName(player);
-  const pos = (player.position || 'ATH').toUpperCase();
+  const pos = orDash(player.position?.toUpperCase());
   const jersey = String(player.number ?? player.jerseyNumber ?? 0).padStart(2, '0');
-  const team = (player.teamName || '').toUpperCase() || 'DTACHED';
-
-  const baseByLabel: Record<string, TierBackStat> = Object.fromEntries(
-    tier.backStats.map((s) => [s.label, s]),
-  );
-  const override = (label: string, value: string | undefined): TierBackStat =>
-    value ? { label, value } : baseByLabel[label];
+  const team = orDash(player.teamName?.toUpperCase());
 
   const derivedAge = ageFromDob(player.dob);
   const division = player.divisionName || player.division_name || player.division;
 
+  // Always show all six stat rows. Missing backend fields render as "-"
+  // (no more demo placeholder values leaking through).
   const backStats: TierBackStat[] = [
-    override('Height', player.height),
-    override('Weight', player.weight),
-    baseByLabel['Hand'],
-    baseByLabel['40-YD'],
-    override('Age', derivedAge),
-    override('Division', division?.toUpperCase()),
-  ].filter(Boolean) as TierBackStat[];
-
-  const serial = player.playerTag ? `${player.playerTag} / ∞` : tier.serial;
+    { label: 'Height', value: orDash(player.height) },
+    { label: 'Weight', value: orDash(player.weight) },
+    { label: 'Hand', value: '-' }, // not yet in PlayerDTO
+    { label: '40-YD', value: '-' }, // not yet in PlayerDTO
+    { label: 'Age', value: orDash(derivedAge) },
+    { label: 'Division', value: orDash(division?.toUpperCase()) },
+  ];
 
   return {
-    first,
-    last,
+    first: first || '-',
+    last: last || '-',
     pos,
     jersey,
     team,
-    bio: player.bio || tier.bio,
+    bio: orDash(player.bio),
     backStats,
-    serial,
+    serial: orDash(player.playerTag),
     edition: tier.edition,
   };
 }
