@@ -25,7 +25,7 @@ interface DashStats {
 }
 
 interface ActivityItem { name: string; email: string; role: string; createdAt: string; }
-interface CoachApp { id: number; fullName?: string; firstName?: string; lastName?: string; email: string; teamName?: string; city?: string; status: string; createdAt: string; }
+interface CoachApp { id: number; fullName?: string; firstName?: string; lastName?: string; email: string; teamName?: string; city?: string; status: string; createdAt: string; notes?: string; }
 
 type SubTab = 'overview' | 'teams' | 'people' | 'games' | 'events' | 'revenue' | 'settings';
 
@@ -50,7 +50,11 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
     api.admin.recentActivity()
       .then(setRecentActivity).catch(() => console.warn('Failed to load recent activity'));
     api.admin.getCoachApplications()
-      .then((apps: CoachApp[]) => setPendingApps((apps || []).filter(a => a.status === 'APPLIED').slice(0, 5)))
+      .then((apps: CoachApp[]) => setPendingApps(
+        (apps || [])
+          .filter(a => a.status === 'APPLIED' && !a.notes?.startsWith('[GENERAL CONTACT]'))
+          .slice(0, 5)
+      ))
       .catch(() => console.warn('Failed to load coach applications'));
   }, [token]);
 

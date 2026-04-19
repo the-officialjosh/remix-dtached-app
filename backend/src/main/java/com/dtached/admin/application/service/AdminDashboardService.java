@@ -34,7 +34,7 @@ public class AdminDashboardService {
                 .pendingTeams(teamService.countByStatus("PENDING"))
                 .freeAgents(playerService.countByStatus("FREE_AGENT"))
                 .activeGames(eventQueryPort.countGamesByStatus("live"))
-                .pendingCoachApps(coachApplicationRepository.countByStatus("APPLIED"))
+                .pendingCoachApps(coachApplicationRepository.countPendingCoachApplications("APPLIED"))
                 .unverifiedPlayers(playerService.countUnverified())
                 .totalEvents(eventQueryPort.countEvents())
                 .build();
