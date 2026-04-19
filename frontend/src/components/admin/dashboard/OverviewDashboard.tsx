@@ -27,7 +27,7 @@ interface DashStats {
 interface ActivityItem { name: string; email: string; role: string; createdAt: string; }
 interface CoachApp { id: number; fullName?: string; firstName?: string; lastName?: string; email: string; teamName?: string; city?: string; status: string; createdAt: string; }
 
-type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'revenue' | 'users' | 'settings';
+type SubTab = 'overview' | 'teams' | 'people' | 'games' | 'events' | 'revenue' | 'settings';
 
 interface OverviewProps {
   dashStats: DashStats | null;
@@ -78,8 +78,8 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
   const actionItems = [
     { label: t('admin.pending_teams'), value: pendingTeams, icon: Clock, accent: 'orange', tab: 'teams' as SubTab },
     { label: t('admin.coach_apps'), value: pendingCoachApps, icon: Shield, accent: 'cyan', tab: 'teams' as SubTab },
-    { label: t('common.unverified'), value: unverified, icon: AlertTriangle, accent: 'amber', tab: 'players' as SubTab },
-    { label: t('admin.free_agents'), value: freeAgents, icon: Users, accent: 'purple', tab: 'players' as SubTab },
+    { label: t('common.unverified'), value: unverified, icon: AlertTriangle, accent: 'amber', tab: 'people' as SubTab },
+    { label: t('admin.free_agents'), value: freeAgents, icon: Users, accent: 'purple', tab: 'people' as SubTab },
   ].filter(i => i.value > 0);
 
   // Chart data
@@ -106,9 +106,9 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
   };
 
   const statCards = [
-    { label: t('admin.total_users'), value: totalUsers, icon: Users, gradient: 'from-blue-500/10 to-blue-600/5', iconColor: 'text-blue-400', borderHover: 'hover:border-blue-500/30', tab: 'users' as SubTab },
+    { label: t('admin.total_users'), value: totalUsers, icon: Users, gradient: 'from-blue-500/10 to-blue-600/5', iconColor: 'text-blue-400', borderHover: 'hover:border-blue-500/30', tab: 'people' as SubTab },
     { label: t('admin.total_teams'), value: totalTeams, icon: Trophy, gradient: 'from-yellow-500/10 to-yellow-600/5', iconColor: 'text-yellow-500', borderHover: 'hover:border-yellow-500/30', tab: 'teams' as SubTab },
-    { label: t('admin.total_players'), value: totalPlayers, icon: UserCheck, gradient: 'from-emerald-500/10 to-emerald-600/5', iconColor: 'text-emerald-400', borderHover: 'hover:border-emerald-500/30', tab: 'players' as SubTab },
+    { label: t('admin.total_players'), value: totalPlayers, icon: UserCheck, gradient: 'from-emerald-500/10 to-emerald-600/5', iconColor: 'text-emerald-400', borderHover: 'hover:border-emerald-500/30', tab: 'people' as SubTab },
     { label: t('admin.total_events'), value: totalEvents, icon: Calendar, gradient: 'from-pink-500/10 to-pink-600/5', iconColor: 'text-pink-400', borderHover: 'hover:border-pink-500/30', tab: 'events' as SubTab },
   ];
 
@@ -279,7 +279,7 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
               </div>
               <h4 className="text-xs font-black text-zinc-300 uppercase tracking-[0.15em]">{t('admin.recent_registrations')}</h4>
             </div>
-            <button onClick={() => onNavigate('users')} className="text-[10px] text-yellow-500/80 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1 tracking-wider">
+            <button onClick={() => onNavigate('people')} className="text-[10px] text-yellow-500/80 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1 tracking-wider">
               {t('common.view_all')} <ArrowRight className="w-3 h-3" />
             </button>
           </div>
