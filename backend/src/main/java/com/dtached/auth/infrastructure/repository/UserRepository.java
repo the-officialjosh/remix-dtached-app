@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -59,4 +60,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Modifying(clearAutomatically = true)
     @Query("UPDATE User u SET u.totpFailureCount = 0 WHERE u.id = :id AND u.totpFailureCount > 0")
     int resetTotpFailureCount(@Param("id") Long id);
+
+    /**
+     * Bump {@code last_active_at} for the authenticated user (#648).
+     *
+     * <p>Called from {@link com.dtached.auth.infrastructure.jwt.LastActiveAtFilter}
+     * on every authenticated request, throttled to at most once per 30s per email
+     * so we are not writing on every poll. The filter swallows failures so a DB
+     * hiccup here never fails the caller's request.
+     *
+     * @return number of rows updated (1 when the user exists, 0 otherwise)
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE User u SET u.lastActiveAt = :now WHERE u.email = :email")
+    int touchLastActiveAt(@Param("email") String email, @Param("now") LocalDateTime now);
 }

@@ -670,4 +670,8 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.people.col.verified': { fr: 'Vérifié', en: 'Verified' },
   'admin.people.count_suffix': { fr: 'résultats', en: 'results' },
   'admin.people.count_label': { fr: 'Résultats', en: 'Results' },
+  'admin.people.online': { fr: 'En ligne', en: 'Online' },
+  'admin.people.offline': { fr: 'Hors ligne', en: 'Offline' },
+  'admin.people.never_active': { fr: 'Jamais connecté', en: 'Never signed in' },
+  'admin.people.filter_all_presence': { fr: 'Tous', en: 'All' },
 };

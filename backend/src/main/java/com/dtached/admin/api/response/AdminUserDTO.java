@@ -36,4 +36,5 @@ public class AdminUserDTO {
     private String authProvider;
     private LocalDateTime createdAt;
     private LocalDateTime deletedAt;
+    private LocalDateTime lastActiveAt;
 }
