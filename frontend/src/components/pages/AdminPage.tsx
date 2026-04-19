@@ -8,6 +8,7 @@ import PlayerManagement from '../admin/players/PlayerManagement';
 import GameManagement from '../admin/games/GameManagement';
 import AdminCoachView from '../admin/coaches/AdminCoachView';
 import UsersManagement from '../admin/users/UsersManagement';
+import PeopleHub from '../admin/people/PeopleHub';
 import RevenuePanel from '../admin/revenue/RevenuePanel';
 import EventManagement from '../admin/events/EventManagement';
 import AdminSettings from '../admin/settings/AdminSettings';
@@ -18,7 +19,7 @@ import SupportInbox from '../admin/support/SupportInbox';
 import AdminEmailCenter from '../admin/email/AdminEmailCenter';
 import AdminMediaManager from '../admin/media/AdminMediaManager';
 import {
-  Shield, ShieldAlert, Users, Trophy, UserCheck, Clock, Zap, User, ScrollText,
+  Shield, ShieldAlert, Users, Users2, Trophy, UserCheck, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
   Image as ImageIcon,
@@ -29,7 +30,9 @@ import { api } from '../../lib/api';
 import { timeAgo } from '../../lib/timeAgo';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
-type SubTab = 'overview' | 'teams' | 'players' | 'games' | 'events' | 'media' | 'revenue' | 'users' | 'support' | 'email' | 'settings' | 'profile' | 'audit';
+import { resolveAdminTabFromUrl, type AdminTab } from '../../lib/adminTabRedirect';
+
+type SubTab = AdminTab;
 
 interface AdminPageProps {
   adminSubTab: string;
@@ -101,7 +104,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       label: t('admin.nav_management') || 'Management',
       items: [
         { key: 'teams', label: t('admin.teams'), icon: Trophy, badge: pendingApps },
-        { key: 'players', label: t('admin.players'), icon: UserCheck },
+        { key: 'people', label: t('admin.people.title'), icon: Users2 },
         { key: 'games', label: t('admin.games'), icon: Gamepad2 },
         { key: 'events', label: t('admin.events'), icon: Calendar },
         { key: 'media', label: t('admin.media'), icon: ImageIcon },
@@ -111,7 +114,6 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       label: t('admin.nav_operations') || 'Operations',
       items: [
         { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
-        { key: 'users', label: t('admin.users'), icon: Users },
         { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
         { key: 'email', label: t('admin.email_center'), icon: Mail },
       ],
@@ -245,13 +247,7 @@ function HealthBar({ label, value }: { label: string; value: number }) {
 // ── Overview Dashboard → extracted to ../admin/OverviewDashboard.tsx ──
 
 // ── Main Admin Page ──
-const VALID_ADMIN_TABS: SubTab[] = ['overview', 'teams', 'players', 'games', 'events', 'media', 'revenue', 'users', 'support', 'email', 'settings', 'profile', 'audit'];
-
-function getTabFromUrl(): SubTab {
-  const params = new URLSearchParams(window.location.search);
-  const tab = params.get('tab') as SubTab | null;
-  return tab && VALID_ADMIN_TABS.includes(tab) ? tab : 'overview';
-}
+const getTabFromUrl = resolveAdminTabFromUrl;
 
 export default function AdminPage({
   adminSubTab, setAdminSubTab, players, teams, games, onUpdate
@@ -363,6 +359,7 @@ export default function AdminPage({
         ) : (
           <div className="flex-1 min-w-0">
             {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} initialExpandAppId={expandAppId} />}
+            {currentTab === 'people' && <PeopleHub teams={teams} onUpdate={onUpdate} />}
             {currentTab === 'players' && <PlayerManagement teams={teams} onUpdate={onUpdate} />}
             {currentTab === 'games' && <GameManagement teams={teams} games={games} players={players} onUpdate={onUpdate} />}
             {currentTab === 'events' && <EventManagement />}
