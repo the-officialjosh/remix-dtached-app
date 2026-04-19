@@ -25,6 +25,34 @@ const ROLE_FOR_SEGMENT: Record<Exclude<PeopleSegment, 'all' | 'players'>, string
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH'];
 const PLAYER_STATUSES = ['ON_TEAM', 'FREE_AGENT', 'PENDING_TRANSFER', 'PENDING_MATCH', 'INACTIVE'];
 
+interface PersonAvatarProps {
+  src?: string | null;
+  name?: string;
+  tone?: 'neutral' | 'player';
+}
+
+function PersonAvatar({ src, name, tone = 'neutral' }: PersonAvatarProps) {
+  const toneClass = tone === 'player'
+    ? 'bg-blue-500/15 text-blue-400'
+    : 'bg-zinc-800 text-zinc-400';
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={name || ''}
+        loading="lazy"
+        onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+        className="w-8 h-8 rounded-xl object-cover bg-zinc-900"
+      />
+    );
+  }
+  return (
+    <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${toneClass}`}>
+      <UserCircle className="w-4 h-4" />
+    </div>
+  );
+}
+
 const roleBorderColor = (role?: string) => {
   switch (role) {
     case 'ADMIN': return 'border-l-red-500/60';
@@ -86,10 +114,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   };
 
   const loadPlayers = () => {
-    return api.admin.getPlayers({
-      status: statusFilter || undefined,
-      position: positionFilter || undefined,
-    })
+    return api.admin.getPlayers()
       .then((data: AdminPlayer[]) => setPlayers(data))
       .catch((err) => { console.warn('Failed to load players:', err.message); setPlayers([]); });
   };
@@ -102,7 +127,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
       : Promise.all([loadUsers(), loadPlayers()]);
     work.finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, segment, statusFilter, positionFilter]);
+  }, [token, segment]);
 
   useEffect(() => {
     const onPopState = () => setSegment(readSegmentFromUrl());
@@ -142,6 +167,11 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   const filteredPlayers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return players.filter(p => {
+      if (positionFilter && p.position !== positionFilter) return false;
+      if (statusFilter) {
+        const status = p.status ?? p.membershipStatus ?? p.registrationStatus ?? '';
+        if (status !== statusFilter) return false;
+      }
       if (teamFilter && String(p.teamId ?? p.team?.id ?? '') !== teamFilter) return false;
       if (verifiedFilter === 'VERIFIED' && !p.isVerified) return false;
       if (verifiedFilter === 'UNVERIFIED' && p.isVerified) return false;
@@ -149,7 +179,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
       const hay = `${p.firstName ?? ''} ${p.lastName ?? ''} ${p.name ?? ''} ${p.email ?? ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [players, search, teamFilter, verifiedFilter]);
+  }, [players, search, positionFilter, statusFilter, teamFilter, verifiedFilter]);
 
   // Segment tab config.
   const segmentTabs = SEGMENTS.map(key => ({ key, label: t(`admin.people.segments.${key}`) }));
@@ -226,17 +256,20 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     {
       key: 'name',
       header: t('admin.people.col.name'),
-      render: u => (
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-zinc-800 flex items-center justify-center text-zinc-400">
-            <UserCircle className="w-4 h-4" />
+      render: u => {
+        const linkedPlayer = playersByUserId.get(u.id);
+        const src = u.photoUrl || linkedPlayer?.playerPhotoUrl || linkedPlayer?.photoUrl || linkedPlayer?.photo;
+        const tone = u.role === 'PLAYER' ? 'player' : 'neutral';
+        return (
+          <div className="flex items-center gap-2.5">
+            <PersonAvatar src={src} name={`${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()} tone={tone} />
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-white truncate">{u.firstName} {u.lastName}</div>
+              <div className="text-[11px] text-zinc-500 truncate">{u.email}</div>
+            </div>
           </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-white truncate">{u.firstName} {u.lastName}</div>
-            <div className="text-[11px] text-zinc-500 truncate">{u.email}</div>
-          </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       key: 'role',
@@ -266,17 +299,19 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     {
       key: 'name',
       header: t('admin.people.col.name'),
-      render: p => (
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
-            <UserCircle className="w-4 h-4" />
+      render: p => {
+        const src = p.playerPhotoUrl || p.photoUrl || p.photo;
+        const name = `${p.firstName || p.name || ''} ${p.lastName || ''}`.trim();
+        return (
+          <div className="flex items-center gap-2.5">
+            <PersonAvatar src={src} name={name} tone="player" />
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-white truncate">{p.firstName || p.name} {p.lastName || ''}</div>
+              <div className="text-[11px] text-zinc-500 truncate">{p.email || ''}</div>
+            </div>
           </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-white truncate">{p.firstName || p.name} {p.lastName || ''}</div>
-            <div className="text-[11px] text-zinc-500 truncate">{p.email || ''}</div>
-          </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       key: 'position',
