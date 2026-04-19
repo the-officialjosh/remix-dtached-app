@@ -4,10 +4,8 @@ import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import type { Player, TeamStandings, Game } from '../../types';
 import TeamManagement from '../admin/teams/TeamManagement';
-import PlayerManagement from '../admin/players/PlayerManagement';
 import GameManagement from '../admin/games/GameManagement';
 import AdminCoachView from '../admin/coaches/AdminCoachView';
-import UsersManagement from '../admin/users/UsersManagement';
 import PeopleHub from '../admin/people/PeopleHub';
 import RevenuePanel from '../admin/revenue/RevenuePanel';
 import EventManagement from '../admin/events/EventManagement';
@@ -19,7 +17,7 @@ import SupportInbox from '../admin/support/SupportInbox';
 import AdminEmailCenter from '../admin/email/AdminEmailCenter';
 import AdminMediaManager from '../admin/media/AdminMediaManager';
 import {
-  Shield, ShieldAlert, Users, Users2, Trophy, UserCheck, Clock, Zap, User, ScrollText,
+  Shield, ShieldAlert, Users2, Trophy, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
   Image as ImageIcon,
@@ -360,12 +358,10 @@ export default function AdminPage({
           <div className="flex-1 min-w-0">
             {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} initialExpandAppId={expandAppId} />}
             {currentTab === 'people' && <PeopleHub teams={teams} onUpdate={onUpdate} />}
-            {currentTab === 'players' && <PlayerManagement teams={teams} onUpdate={onUpdate} />}
             {currentTab === 'games' && <GameManagement teams={teams} games={games} players={players} onUpdate={onUpdate} />}
             {currentTab === 'events' && <EventManagement />}
             {currentTab === 'media' && <AdminMediaManager />}
             {currentTab === 'revenue' && <RevenuePanel />}
-            {currentTab === 'users' && <UsersManagement />}
             {currentTab === 'support' && <SupportInbox />}
             {currentTab === 'email' && <AdminEmailCenter />}
             {currentTab === 'settings' && <AdminSettings />}
