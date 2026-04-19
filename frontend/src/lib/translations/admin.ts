@@ -636,4 +636,20 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.fa_search.empty_filter': { fr: 'Aucun résultat pour votre recherche.', en: 'No matches for your search.' },
   'admin.fa_search.interest_sent': { fr: 'Intérêt Envoyé', en: 'Interest Sent' },
   'admin.fa_search.express_interest': { fr: 'Exprimer Intérêt', en: 'Express Interest' },
+
+  // ─── Admin: People hub (unified Users + Players) ───
+  'admin.people.loading': { fr: 'Chargement...', en: 'Loading...' },
+  'admin.people.empty': { fr: 'Aucun résultat.', en: 'No results.' },
+  'admin.people.search_placeholder': { fr: 'Rechercher par nom ou email...', en: 'Search by name or email...' },
+  'admin.people.refresh': { fr: 'Actualiser', en: 'Refresh' },
+  'admin.people.drawer.title': { fr: 'Détails de la personne', en: 'Person details' },
+  'admin.people.drawer.close': { fr: 'Fermer', en: 'Close' },
+  'admin.people.drawer.account': { fr: 'Compte', en: 'Account' },
+  'admin.people.drawer.player': { fr: 'Joueur', en: 'Player' },
+  'admin.people.edit_name': { fr: 'Modifier le nom', en: 'Edit name' },
+  'admin.people.send_email': { fr: 'Envoyer un email', en: 'Send Email' },
+  'admin.people.email_send': { fr: 'Envoyer', en: 'Send' },
+  'admin.people.email_sending': { fr: 'Envoi...', en: 'Sending...' },
+  'admin.people.email_sent': { fr: 'Email envoyé !', en: 'Email sent!' },
+  'admin.people.email_failed': { fr: "Échec de l'envoi de l'email", en: 'Failed to send email' },
 };
