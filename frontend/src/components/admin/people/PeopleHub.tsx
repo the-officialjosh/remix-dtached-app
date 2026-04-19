@@ -25,6 +25,48 @@ const ROLE_FOR_SEGMENT: Record<Exclude<PeopleSegment, 'all' | 'players'>, string
 const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH'];
 const PLAYER_STATUSES = ['ON_TEAM', 'FREE_AGENT', 'PENDING_TRANSFER', 'PENDING_MATCH', 'INACTIVE'];
 
+const ONLINE_THRESHOLD_MS = 2 * 60 * 1000;
+
+function parseServerTimestamp(value?: string | null): number | null {
+  if (!value) return null;
+  const normalized = value.endsWith('Z') || value.includes('+') || value.includes('-', 10)
+    ? value
+    : value + 'Z';
+  const ts = new Date(normalized).getTime();
+  return Number.isNaN(ts) ? null : ts;
+}
+
+function isOnline(lastActiveAt?: string | null): boolean {
+  const ts = parseServerTimestamp(lastActiveAt);
+  if (ts === null) return false;
+  return Date.now() - ts < ONLINE_THRESHOLD_MS;
+}
+
+function renderPresence(lastActiveAt: string | null | undefined, t: (k: string) => string): React.ReactElement {
+  if (!lastActiveAt) {
+    return (
+      <span className="flex items-center gap-1.5">
+        <span className="w-2 h-2 rounded-full bg-zinc-700" />
+        <span className="text-xs font-bold text-zinc-500">{t('admin.people.never_active')}</span>
+      </span>
+    );
+  }
+  if (isOnline(lastActiveAt)) {
+    return (
+      <span className="flex items-center gap-1.5">
+        <span className="w-2 h-2 rounded-full bg-green-400" />
+        <span className="text-xs font-bold text-green-400">{t('admin.people.online')}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="w-2 h-2 rounded-full bg-zinc-500" />
+      <span className="text-xs font-semibold text-zinc-400">{timeAgo(lastActiveAt)}</span>
+    </span>
+  );
+}
+
 interface PersonAvatarProps {
   src?: string | null;
   name?: string;
@@ -95,6 +137,14 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   const [teamFilter, setTeamFilter] = useState('');
   const [verifiedFilter, setVerifiedFilter] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState('');
+  const [presenceFilter, setPresenceFilter] = useState('');
+
+  // Force a re-render every 30s so "2m ago" → "3m ago" ticks along without a refetch.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick(n => n + 1), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<AdminPlayer | null>(null);
@@ -158,11 +208,13 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     return users.filter(u => {
       if (userStatusFilter === 'ACTIVE' && u.isActive === false) return false;
       if (userStatusFilter === 'SUSPENDED' && u.isActive !== false) return false;
+      if (presenceFilter === 'ONLINE' && !isOnline(u.lastActiveAt)) return false;
+      if (presenceFilter === 'OFFLINE' && isOnline(u.lastActiveAt)) return false;
       if (!q) return true;
       const hay = `${u.firstName ?? ''} ${u.lastName ?? ''} ${u.email ?? ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [users, search, userStatusFilter]);
+  }, [users, search, userStatusFilter, presenceFilter]);
 
   const filteredPlayers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -172,6 +224,13 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
         const status = p.status ?? p.membershipStatus ?? p.registrationStatus ?? '';
         if (status !== statusFilter) return false;
       }
+      if (presenceFilter) {
+        const linked = p.linkedUserId ? Number(p.linkedUserId) : NaN;
+        const linkedUser = !Number.isNaN(linked) ? users.find(u => u.id === linked) : undefined;
+        const online = isOnline(linkedUser?.lastActiveAt);
+        if (presenceFilter === 'ONLINE' && !online) return false;
+        if (presenceFilter === 'OFFLINE' && online) return false;
+      }
       if (teamFilter && String(p.teamId ?? p.team?.id ?? '') !== teamFilter) return false;
       if (verifiedFilter === 'VERIFIED' && !p.isVerified) return false;
       if (verifiedFilter === 'UNVERIFIED' && p.isVerified) return false;
@@ -179,15 +238,29 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
       const hay = `${p.firstName ?? ''} ${p.lastName ?? ''} ${p.name ?? ''} ${p.email ?? ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [players, search, positionFilter, statusFilter, teamFilter, verifiedFilter]);
+  }, [players, users, search, positionFilter, statusFilter, presenceFilter, teamFilter, verifiedFilter]);
 
   // Segment tab config.
   const segmentTabs = SEGMENTS.map(key => ({ key, label: t(`admin.people.segments.${key}`) }));
 
   // Filter schema per segment.
+  const presenceField: FilterField = {
+    type: 'select',
+    key: 'presence',
+    label: t('admin.people.col.status'),
+    value: presenceFilter,
+    onChange: setPresenceFilter,
+    options: [
+      { value: '', label: t('admin.people.filter_all_presence') },
+      { value: 'ONLINE', label: t('admin.people.online') },
+      { value: 'OFFLINE', label: t('admin.people.offline') },
+    ],
+  };
+
   const filterFields: FilterField[] = useMemo(() => {
     if (isPlayerSegment) {
       return [
+        presenceField,
         {
           type: 'select',
           key: 'status',
@@ -235,6 +308,9 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
         },
       ];
     }
+    if (segment === 'coaches') {
+      return [presenceField];
+    }
     return [
       {
         type: 'select',
@@ -249,7 +325,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
         ],
       },
     ];
-  }, [isPlayerSegment, statusFilter, positionFilter, teamFilter, verifiedFilter, userStatusFilter, teams, t]);
+  }, [isPlayerSegment, segment, statusFilter, positionFilter, teamFilter, verifiedFilter, userStatusFilter, presenceFilter, teams, t]);
 
   // Column schemas.
   const userColumns: PeopleColumn<AdminUser>[] = [
@@ -279,14 +355,21 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     {
       key: 'status',
       header: t('admin.people.col.status'),
-      render: u => (
-        <span className="flex items-center gap-1.5">
-          <span className={`w-2 h-2 rounded-full ${u.isActive !== false ? 'bg-green-400' : 'bg-red-400'}`} />
-          <span className={`text-xs font-bold ${u.isActive !== false ? 'text-green-400' : 'text-red-400'}`}>
-            {u.isActive !== false ? t('admin.users.active') : t('admin.users.suspended')}
+      render: u => {
+        // Show presence (online / "2h ago") for players and coaches; keep
+        // account status (active / suspended) for admin/staff/team-manager.
+        if (u.role === 'PLAYER' || u.role === 'COACH') {
+          return renderPresence(u.lastActiveAt, t);
+        }
+        return (
+          <span className="flex items-center gap-1.5">
+            <span className={`w-2 h-2 rounded-full ${u.isActive !== false ? 'bg-green-400' : 'bg-red-400'}`} />
+            <span className={`text-xs font-bold ${u.isActive !== false ? 'text-green-400' : 'text-red-400'}`}>
+              {u.isActive !== false ? t('admin.users.active') : t('admin.users.suspended')}
+            </span>
           </span>
-        </span>
-      ),
+        );
+      },
     },
     {
       key: 'joined',
@@ -311,6 +394,15 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
             </div>
           </div>
         );
+      },
+    },
+    {
+      key: 'presence',
+      header: t('admin.people.col.status'),
+      render: p => {
+        const linked = p.linkedUserId ? Number(p.linkedUserId) : NaN;
+        const linkedUser = !Number.isNaN(linked) ? users.find(u => u.id === linked) : undefined;
+        return renderPresence(linkedUser?.lastActiveAt, t);
       },
     },
     {

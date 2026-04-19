@@ -1,5 +1,6 @@
 package com.dtached.config;
 
+import com.dtached.auth.infrastructure.jwt.LastActiveAtFilter;
 import com.dtached.auth.infrastructure.jwt.TokenVersionCheckFilter;
 import com.dtached.config.RateLimitFilter;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +54,7 @@ public class SecurityConfig {
     private final JwtDecoder jwtDecoder;
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
     private final TokenVersionCheckFilter tokenVersionCheckFilter;
+    private final LastActiveAtFilter lastActiveAtFilter;
     private final List<AuthenticationProvider> authenticationProviders;
 
     /**
@@ -252,7 +254,10 @@ public class SecurityConfig {
             .addFilterBefore(rateLimitFilter, BearerTokenAuthenticationFilter.class)
             // Revocation check runs AFTER bearer decoding so it has a JwtAuthenticationToken
             // in the SecurityContext to inspect.
-            .addFilterAfter(tokenVersionCheckFilter, BearerTokenAuthenticationFilter.class);
+            .addFilterAfter(tokenVersionCheckFilter, BearerTokenAuthenticationFilter.class)
+            // Presence bookkeeping — runs after version check so revoked tokens don't
+            // record activity. Throttled internally; failures are swallowed (#648).
+            .addFilterAfter(lastActiveAtFilter, TokenVersionCheckFilter.class);
 
         // Security headers
         http.headers(headers -> {

@@ -130,4 +130,7 @@ public class User extends SoftDeletableEntity {
     @Column(name = "totp_failure_count", nullable = false)
     @Builder.Default
     private Integer totpFailureCount = 0;
+
+    @Column(name = "last_active_at")
+    private LocalDateTime lastActiveAt;
 }

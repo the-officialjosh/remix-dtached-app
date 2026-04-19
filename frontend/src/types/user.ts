@@ -14,6 +14,7 @@ export interface AdminUser {
   mustResetPassword?: boolean;
   userTag?: string;
   createdAt?: string;
+  lastActiveAt?: string;
   photoUrl?: string;
   teamMemberships?: TeamMembership[];
   playerProfile?: UserPlayerProfile;
