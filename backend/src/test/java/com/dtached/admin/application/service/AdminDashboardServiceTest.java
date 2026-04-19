@@ -50,7 +50,7 @@ class AdminDashboardServiceTest {
             when(teamService.countByStatus("PENDING")).thenReturn(3L);
             when(playerService.countByStatus("FREE_AGENT")).thenReturn(25L);
             when(eventQueryPort.countGamesByStatus("live")).thenReturn(2L);
-            when(coachApplicationRepository.countByStatus("APPLIED")).thenReturn(5L);
+            when(coachApplicationRepository.countPendingCoachApplications("APPLIED")).thenReturn(5L);
             when(playerService.countUnverified()).thenReturn(10L);
             when(eventQueryPort.countEvents()).thenReturn(4L);
 
@@ -76,7 +76,7 @@ class AdminDashboardServiceTest {
             when(teamService.countByStatus("PENDING")).thenReturn(0L);
             when(playerService.countByStatus("FREE_AGENT")).thenReturn(0L);
             when(eventQueryPort.countGamesByStatus("live")).thenReturn(0L);
-            when(coachApplicationRepository.countByStatus("APPLIED")).thenReturn(0L);
+            when(coachApplicationRepository.countPendingCoachApplications("APPLIED")).thenReturn(0L);
             when(playerService.countUnverified()).thenReturn(0L);
             when(eventQueryPort.countEvents()).thenReturn(0L);
 
