@@ -1,10 +1,14 @@
 package com.dtached.admin.api.controller;
 
+import com.dtached.admin.api.request.AdminResetPasswordRequest;
+import com.dtached.admin.api.request.ChangeUserRoleRequest;
+import com.dtached.admin.api.request.UpdateAdminUserRequest;
 import com.dtached.admin.api.response.AdminUserDetailDTO;
 import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
 import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.admin.application.service.AdminUserService;
 import com.dtached.audit.application.service.AuditService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
 import java.util.Map;
-import com.dtached.auth.domain.entity.User;
 
 @RestController
 @RequestMapping("/api/admin/users")
@@ -45,9 +48,9 @@ public class AdminUserController {
     @PutMapping("/{userId}")
     public ResponseEntity<AdminUserDetailDTO> updateUser(
             @PathVariable Long userId,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody UpdateAdminUserRequest data
     ) {
-        return ResponseEntity.ok(adminUserService.updateUser(userId, body));
+        return ResponseEntity.ok(adminUserService.updateUser(userId, data));
     }
 
     @PutMapping("/{userId}/activate")
@@ -71,32 +74,20 @@ public class AdminUserController {
     @PutMapping("/{userId}/role")
     public ResponseEntity<?> changeUserRole(
             @PathVariable Long userId,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody ChangeUserRoleRequest data
     ) {
-        String roleStr = body.get("role");
-        if (roleStr == null || roleStr.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Role is required"));
-        }
-        try {
-            var newRole = UserRole.valueOf(roleStr);
-            adminUserService.changeUserRole(userId, newRole);
-            return ResponseEntity.ok(Map.of("message", "Role updated to " + newRole));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Invalid role: " + roleStr));
-        }
+        var newRole = UserRole.valueOf(data.getRole());
+        adminUserService.changeUserRole(userId, newRole);
+        return ResponseEntity.ok(Map.of("message", "Role updated to " + newRole));
     }
 
     @PutMapping("/{userId}/reset-password")
     public ResponseEntity<?> adminResetPassword(
             @PathVariable Long userId,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody AdminResetPasswordRequest data
     ) {
-        String tempPassword = body.get("tempPassword");
-        if (tempPassword == null || tempPassword.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Temporary password is required"));
-        }
         try {
-            adminUserService.adminResetUserPassword(userId, tempPassword);
+            adminUserService.adminResetUserPassword(userId, data.getTempPassword());
             return ResponseEntity.ok(Map.of("message", "Password reset. User must change it on next login."));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
