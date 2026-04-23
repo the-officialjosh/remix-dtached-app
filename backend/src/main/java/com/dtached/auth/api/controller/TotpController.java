@@ -5,6 +5,7 @@ import com.dtached.auth.application.service.TotpService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +13,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth/2fa")
+@PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class TotpController {
 

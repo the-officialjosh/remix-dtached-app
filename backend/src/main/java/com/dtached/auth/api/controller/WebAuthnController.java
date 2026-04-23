@@ -8,10 +8,12 @@ import com.dtached.auth.api.response.AuthResponse;
 import com.dtached.auth.api.request.WebAuthnFinishAuthenticationRequest;
 import com.dtached.auth.api.request.WebAuthnFinishRegistrationRequest;
 import com.dtached.auth.application.service.WebAuthnService;
+import com.dtached.shared.security.PublicEndpoint;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,11 +33,13 @@ public class WebAuthnController {
     // ── Registration (authenticated user adds a passkey) ──
 
     @PostMapping("/register/begin")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, Object>> beginRegistration(Authentication authentication) {
         return ResponseEntity.ok(webAuthnService.beginRegistration(authentication.getName()));
     }
 
     @PostMapping("/register/finish")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, Object>> finishRegistration(
             Authentication authentication,
             @Valid @RequestBody WebAuthnFinishRegistrationRequest request
@@ -48,6 +52,7 @@ public class WebAuthnController {
     // ── Authentication (unauthenticated — passkey login) ──
 
     @PostMapping("/login/begin")
+    @PublicEndpoint(reason = "Passkey login challenge — no credentials yet presented")
     public ResponseEntity<Map<String, Object>> beginAuthentication() {
         return ResponseEntity.ok(webAuthnService.beginAuthentication());
     }
@@ -71,6 +76,7 @@ public class WebAuthnController {
      * is the only trusted source.
      */
     @PostMapping("/login/finish")
+    @PublicEndpoint(reason = "Passkey login verification — token is issued on success")
     public ResponseEntity<AuthResponse> finishAuthentication(
             @Valid @RequestBody WebAuthnFinishAuthenticationRequest request,
             jakarta.servlet.http.HttpServletRequest httpRequest
@@ -84,11 +90,13 @@ public class WebAuthnController {
     // ── Management (authenticated user manages passkeys) ──
 
     @GetMapping("/list")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<Map<String, Object>>> listCredentials(Authentication authentication) {
         return ResponseEntity.ok(webAuthnService.listCredentials(authentication.getName()));
     }
 
     @DeleteMapping("/{credentialId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, Object>> deleteCredential(
             Authentication authentication,
             @PathVariable Long credentialId

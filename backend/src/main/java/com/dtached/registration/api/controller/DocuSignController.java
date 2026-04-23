@@ -2,9 +2,11 @@ package com.dtached.registration.api.controller;
 
 import com.dtached.player.domain.entity.Player;
 import com.dtached.registration.application.service.DocuSignService;
+import com.dtached.shared.security.PublicEndpoint;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +23,7 @@ public class DocuSignController {
     private String frontendUrl;
 
     @PostMapping("/sign")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> initiateWaiverSigning(
             Authentication auth,
             @RequestParam(value = "returnPath", defaultValue = "/registration") String returnPath) {
@@ -40,6 +43,7 @@ public class DocuSignController {
     }
 
     @PostMapping("/webhook")
+    @PublicEndpoint(reason = "DocuSign Connect callback — verified via HMAC header, no JWT")
     public ResponseEntity<?> handleWebhook(
             @RequestBody String payload,
             @RequestHeader(value = "X-DocuSign-Signature-1", required = false) String hmacHeader) {
@@ -59,6 +63,7 @@ public class DocuSignController {
     }
 
     @GetMapping("/status")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getWaiverStatus(Authentication auth) {
         try {
             Player player = docuSignService.getPlayerByEmail(auth.getName());
@@ -76,6 +81,7 @@ public class DocuSignController {
      * {@code ?event=signing_complete}. Idempotent.
      */
     @PostMapping("/confirm-signed")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> confirmSigned(Authentication auth) {
         try {
             Player player = docuSignService.getPlayerByEmail(auth.getName());
@@ -98,6 +104,7 @@ public class DocuSignController {
      * Kept as a secondary safety net alongside {@code /confirm-signed}.
      */
     @PostMapping("/sync")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> syncWaiverStatus(Authentication auth) {
         try {
             Player player = docuSignService.getPlayerByEmail(auth.getName());
