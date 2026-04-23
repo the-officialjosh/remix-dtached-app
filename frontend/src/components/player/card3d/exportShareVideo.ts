@@ -318,21 +318,3 @@ export async function publishShareBlob(
 
 // ─── Legacy v1 entry point (kept for the current ShareButton) ───────────────
 
-export interface ShareExportOptions {
-  durationMs: number;
-  canvas: HTMLCanvasElement | null;
-  fps?: number;
-}
-
-/**
- * @deprecated Use `recordShareAnimationV2` with an ExportCanvas-backed sibling
- * canvas. This legacy path records the live interactive canvas and produces a
- * WebM (or MP4 on Safari) with no audio. Remove once ShareButton fully migrates.
- */
-export async function recordShareAnimation(
-  opts: ShareExportOptions,
-): Promise<ShareExportResult> {
-  const { canvas, durationMs, fps } = opts;
-  if (!canvas) return { ok: false, reason: 'no-canvas' };
-  return recordCanvasWithMediaRecorder({ canvas, durationMs, fps });
-}
