@@ -46,6 +46,7 @@ class PlayerServiceUpdateActiveCardTierTest {
     // Collaborators split out in W6 (issue #681).
     PlayerVerificationService playerVerificationService;
     PlayerFreeAgentService playerFreeAgentService;
+    PlayerProfileService playerProfileService;
     PlayerService service;
 
     User user;
@@ -62,6 +63,7 @@ class PlayerServiceUpdateActiveCardTierTest {
                 playerMapper,
                 userService
         );
+        playerProfileService = new PlayerProfileService(playerRepository, playerMapper, userService);
         service = new PlayerService(
                 playerRepository,
                 releaseRecordRepository,
@@ -74,7 +76,8 @@ class PlayerServiceUpdateActiveCardTierTest {
                 teamService,
                 playerDivisionAssignmentRepository,
                 playerVerificationService,
-                playerFreeAgentService
+                playerFreeAgentService,
+                playerProfileService
         );
         user = User.builder().email("p@example.com").emailConfirmed(false).build();
         user.setId(1L);

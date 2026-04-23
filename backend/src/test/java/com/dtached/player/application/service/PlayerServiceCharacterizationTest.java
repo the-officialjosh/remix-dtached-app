@@ -99,6 +99,7 @@ class PlayerServiceCharacterizationTest {
     // persistence / lookup calls the characterization tests guard against.
     private PlayerVerificationService playerVerificationService;
     private PlayerFreeAgentService playerFreeAgentService;
+    private PlayerProfileService playerProfileService;
     private PlayerService playerService;
 
     @BeforeEach
@@ -112,6 +113,7 @@ class PlayerServiceCharacterizationTest {
                 playerMapper,
                 userService
         );
+        playerProfileService = new PlayerProfileService(playerRepository, playerMapper, userService);
         playerService = new PlayerService(
                 playerRepository,
                 releaseRecordRepository,
@@ -124,7 +126,8 @@ class PlayerServiceCharacterizationTest {
                 teamService,
                 playerDivisionAssignmentRepository,
                 playerVerificationService,
-                playerFreeAgentService
+                playerFreeAgentService,
+                playerProfileService
         );
     }
 
