@@ -9,6 +9,7 @@ import { onboardingTranslations } from './onboarding';
 import { regTranslations } from './reg';
 import { staffTranslations } from './staff';
 import { commonTranslations } from './common';
+import { uniformTranslations } from './uniform';
 
 export const translations: Record<string, { fr: string; en: string }> = {
   ...adminTranslations,
@@ -22,4 +23,5 @@ export const translations: Record<string, { fr: string; en: string }> = {
   ...regTranslations,
   ...staffTranslations,
   ...commonTranslations,
+  ...uniformTranslations,
 };
