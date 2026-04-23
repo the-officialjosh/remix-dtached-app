@@ -1,20 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Play, Image as ImageIcon, Clock, Zap, Shield } from 'lucide-react';
-import { motion } from 'motion/react';
-import { cn } from '../../lib/utils';
+import { Modal } from '../shared/Modal';
 import type { Player, Media } from '../../types';
 import { api } from '../../lib/api';
 
-const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () => void }) => {
+interface PlayerProfileModalProps {
+  player: Player | null;
+  open: boolean;
+  onClose: () => void;
+}
+
+const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfileModalProps) => {
   const [media, setMedia] = useState<Media[]>([]);
   const currentUserId = "user_123"; // Simulated current user ID
-  const isLinked = player.linkedUserId === currentUserId;
+  // Cache the last non-null player so the exit animation still has content when the parent clears selectedPlayer.
+  const lastPlayerRef = useRef<Player | null>(playerProp);
+  if (playerProp) lastPlayerRef.current = playerProp;
+  const player = playerProp ?? lastPlayerRef.current;
+  const isLinked = player?.linkedUserId === currentUserId;
 
   useEffect(() => {
-    api.media.getByPlayer(player.id)
+    if (!playerProp) return;
+    api.media.getByPlayer(playerProp.id)
       .then(data => setMedia(data))
       .catch(() => setMedia([]));
-  }, [player.id]);
+  }, [playerProp?.id]);
 
   const calculateAge = (dob?: string) => {
     if (!dob) return null;
@@ -28,23 +38,19 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
     return age;
   };
 
+  if (!player) return null;
+
   const age = calculateAge(player.dob);
 
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm"
-      onClick={onClose}
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      showClose={false}
+      backdropClassName="bg-black/90"
+      className="rounded-3xl max-h-[90vh] overflow-hidden flex flex-col md:flex-row"
     >
-      <motion.div 
-        initial={{ scale: 0.9, y: 20 }}
-        animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.9, y: 20 }}
-        className="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col md:flex-row"
-        onClick={e => e.stopPropagation()}
-      >
         {/* Left: Media/Photo */}
         <div className="w-full md:w-2/5 relative aspect-[3/4] md:aspect-auto">
           <img 
@@ -181,8 +187,7 @@ const PlayerProfileModal = ({ player, onClose }: { player: Player; onClose: () =
             )}
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+    </Modal>
   );
 };
 
