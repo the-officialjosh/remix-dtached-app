@@ -1,20 +1,17 @@
 package com.dtached.auth.application.facade.impl;
 
-import com.dtached.auth.application.facade.AccountLinkRequiredException;
 import com.dtached.auth.application.facade.AuthCredential;
 import com.dtached.auth.application.facade.AuthContext;
 import com.dtached.auth.application.facade.AuthFailureReason;
 import com.dtached.auth.application.facade.AuthMethod;
-import com.dtached.auth.application.facade.AuthProviderMisregistrationException;
 import com.dtached.auth.application.facade.AuthResult;
 import com.dtached.auth.application.facade.AuthenticationFacade;
 import com.dtached.auth.application.facade.OAuthCredential;
 import com.dtached.auth.application.facade.OAuthProvider;
 import com.dtached.auth.application.facade.PasswordCredential;
-import com.dtached.auth.application.facade.TotpLockedOutException;
 import com.dtached.auth.application.facade.TotpStepUpCredential;
-import com.dtached.auth.application.facade.TwoFactorMethod;
 import com.dtached.auth.application.facade.WebAuthnCredential;
+import com.dtached.auth.application.facade.handler.AuthPipeline;
 import com.dtached.auth.application.facade.handler.JwtMintingService;
 import com.dtached.auth.application.facade.handler.RefreshTokenRotationService;
 import com.dtached.auth.application.facade.validator.OAuthTokenVerifier;
@@ -22,7 +19,6 @@ import com.dtached.auth.domain.enums.AuthProvider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
-import com.dtached.auth.infrastructure.token.FacadeAuthenticationToken;
 import com.dtached.auth.infrastructure.token.OAuthAuthenticationToken;
 import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
 import com.dtached.auth.infrastructure.token.TotpAuthenticationToken;
@@ -33,22 +29,10 @@ import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.notification.port.NotificationPort;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.LockedException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeParseException;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -84,14 +68,12 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private static final int LOCKOUT_MINUTES = 15;
 
     private final UserRepository userRepository;
-    private final RefreshTokenRepository refreshTokenRepository;
-    private final AuthenticationManager authenticationManager;
     private final DtachedJwtEncoder jwtEncoder;
     private final AuditService auditService;
     private final List<OAuthTokenVerifier> verifiers;
-    private final NotificationPort notificationPort;
     private final JwtMintingService jwtMintingService;
     private final RefreshTokenRotationService refreshTokenRotationService;
+    private final AuthPipeline authPipeline;
 
     /**
      * Spring-wired constructor (production). Collaborators are auto-wired from
@@ -99,24 +81,20 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
      */
     public DefaultAuthenticationFacade(
             UserRepository userRepository,
-            RefreshTokenRepository refreshTokenRepository,
-            AuthenticationManager authenticationManager,
             DtachedJwtEncoder jwtEncoder,
             AuditService auditService,
             List<OAuthTokenVerifier> verifiers,
-            NotificationPort notificationPort,
             JwtMintingService jwtMintingService,
-            RefreshTokenRotationService refreshTokenRotationService
+            RefreshTokenRotationService refreshTokenRotationService,
+            AuthPipeline authPipeline
     ) {
         this.userRepository = userRepository;
-        this.refreshTokenRepository = refreshTokenRepository;
-        this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
         this.auditService = auditService;
         this.verifiers = verifiers;
-        this.notificationPort = notificationPort;
         this.jwtMintingService = jwtMintingService;
         this.refreshTokenRotationService = refreshTokenRotationService;
+        this.authPipeline = authPipeline;
     }
 
     /**
@@ -124,7 +102,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
      * the facade with raw mocks (pre-W5 split). Builds the collaborators inline
      * from the same mocks so Mockito {@code verify(...)} calls on
      * {@code jwtEncoder} / {@code refreshTokenRepository} / {@code auditService}
-     * / {@code notificationPort} still land as expected.
+     * / {@code notificationPort} / {@code authenticationManager} still land as
+     * expected during delegation.
      *
      * <p>Production code wires through the primary Spring constructor above.
      */
@@ -138,200 +117,39 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             NotificationPort notificationPort
     ) {
         this.userRepository = userRepository;
-        this.refreshTokenRepository = refreshTokenRepository;
-        this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
         this.auditService = auditService;
         this.verifiers = verifiers;
-        this.notificationPort = notificationPort;
         // Build collaborators from the same mocks so Mockito verifications
-        // on the raw dependencies (jwtEncoder, refreshTokenRepository, ...)
-        // still land during delegation.
+        // on the raw dependencies still land during delegation.
         this.jwtMintingService = new JwtMintingService(jwtEncoder, refreshTokenRepository);
         this.refreshTokenRotationService = new RefreshTokenRotationService(
                 refreshTokenRepository, auditService, notificationPort, jwtMintingService);
+        this.authPipeline = new AuthPipeline(
+                authenticationManager, jwtEncoder, auditService, userRepository, jwtMintingService);
     }
 
     @Override
     @Transactional
     public AuthResult authenticate(AuthCredential credential) {
         return switch (credential) {
-            case PasswordCredential pc -> authenticateViaManager(
+            case PasswordCredential pc -> authPipeline.authenticateViaManager(
                     PasswordAuthenticationToken.unauthenticated(
                             pc.email(), pc.password(), pc.context()),
                     pc.email());
-            case OAuthCredential oc -> authenticateViaManager(
+            case OAuthCredential oc -> authPipeline.authenticateViaManager(
                     OAuthAuthenticationToken.unauthenticated(
                             oc.provider(), oc.idToken(), oc.context()),
                     null);
-            case TotpStepUpCredential tc -> authenticateViaManager(
+            case TotpStepUpCredential tc -> authPipeline.authenticateViaManager(
                     TotpAuthenticationToken.unauthenticated(
                             tc.pendingAuthToken(), tc.code(), tc.context()),
                     null);
-            case WebAuthnCredential wc -> authenticateViaManager(
+            case WebAuthnCredential wc -> authPipeline.authenticateViaManager(
                     WebAuthnAuthenticationToken.unauthenticated(
                             wc.challengeId(), wc.responseJson(), wc.context()),
                     null);
         };
-    }
-
-    private AuthResult authenticateViaManager(AbstractAuthenticationToken input,
-                                              String emailHintForLockout) {
-        Authentication authed;
-        try {
-            authed = authenticationManager.authenticate(input);
-        } catch (LockedException e) {
-            auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "locked");
-            return mapLockedException(e, emailHintForLockout);
-        } catch (DisabledException e) {
-            auditAuthFailure(emailHintForLockout, AuthFailureReason.ACCOUNT_DEACTIVATED, "disabled");
-            return new AuthResult.Failed(
-                    AuthFailureReason.ACCOUNT_DEACTIVATED,
-                    reasonToMessageKey(AuthFailureReason.ACCOUNT_DEACTIVATED));
-        } catch (AccountLinkRequiredException e) {
-            // #214: OAuthAuthenticationProvider throws this specific subclass
-            // ahead of BadCredentialsException so the reason survives the
-            // Spring Security round-trip. The generic AuthenticationException
-            // catch below would otherwise flatten it to INVALID_CREDENTIALS and
-            // hide the "link from account settings" guidance from the client.
-            // #410: prefer the targetEmail carried on the exception (populated by
-            // OAuthAuthenticationProvider) so the audit row has a non-null
-            // entityId even though OAuth flows never supply emailHintForLockout.
-            String linkEmail = e.getTargetEmail() != null ? e.getTargetEmail() : emailHintForLockout;
-            auditAuthFailure(linkEmail,
-                    AuthFailureReason.ACCOUNT_LINK_REQUIRED, "account-link-required");
-            return new AuthResult.Failed(
-                    AuthFailureReason.ACCOUNT_LINK_REQUIRED,
-                    reasonToMessageKey(AuthFailureReason.ACCOUNT_LINK_REQUIRED));
-        } catch (TotpLockedOutException e) {
-            // #357 — per-user TOTP failure threshold reached. Emit a distinct
-            // audit row and expose TOTP_LOCKED_OUT so the HTTP mapper can
-            // direct the client to re-login instead of re-presenting the
-            // code on the same pending-auth session.
-            auditAuthFailure(emailHintForLockout, AuthFailureReason.TOTP_LOCKED_OUT, "totp-locked-out");
-            return new AuthResult.Failed(
-                    AuthFailureReason.TOTP_LOCKED_OUT,
-                    reasonToMessageKey(AuthFailureReason.TOTP_LOCKED_OUT));
-        } catch (BadCredentialsException e) {
-            auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "bad-credentials");
-            return new AuthResult.Failed(
-                    AuthFailureReason.INVALID_CREDENTIALS,
-                    reasonToMessageKey(AuthFailureReason.INVALID_CREDENTIALS));
-        } catch (AuthenticationException e) {
-            log.warn("Unexpected AuthenticationException: {}", e.getMessage());
-            auditAuthFailure(emailHintForLockout, AuthFailureReason.INVALID_CREDENTIALS, "auth-exception");
-            return new AuthResult.Failed(
-                    AuthFailureReason.INVALID_CREDENTIALS,
-                    reasonToMessageKey(AuthFailureReason.INVALID_CREDENTIALS));
-        }
-
-        if (!(authed.getPrincipal() instanceof User user)) {
-            log.error("AuthenticationManager returned unexpected principal type: {}",
-                    authed.getPrincipal() != null ? authed.getPrincipal().getClass() : "null");
-            return new AuthResult.Failed(
-                    AuthFailureReason.AUTH_METHOD_UNAVAILABLE,
-                    reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
-        }
-
-        // Every registered provider must return a FacadeAuthenticationToken subclass
-        // (the marker carries AuthMethod + AuthContext). Silently defaulting to
-        // AuthMethod.PASSWORD when this contract is violated would leak corrupted
-        // audit rows for every subsequent WebAuthn / TOTP success — a programming
-        // error, not a credential failure, so fail loud rather than degrade.
-        if (!(authed instanceof FacadeAuthenticationToken facadeToken)) {
-            log.error("AuthenticationManager returned non-FacadeAuthenticationToken: {}",
-                    authed.getClass().getName());
-            throw new AuthProviderMisregistrationException(
-                    "AuthenticationManager returned a non-FacadeAuthenticationToken; "
-                            + "every registered AuthenticationProvider must return a "
-                            + "FacadeAuthenticationToken subclass.");
-        }
-        AuthMethod method = facadeToken.getAuthMethod();
-        boolean requires2fa = facadeToken.isRequiresSecondFactor();
-
-        if (requires2fa) {
-            // #357 — a successful first-factor (password) verification starts
-            // a NEW pending-auth session. Reset the per-user TOTP failure
-            // counter so any residue from a previously-locked-out attempt
-            // does not poison this fresh flow. This is the only safe reset
-            // point: resetting inside TotpValidator on success is too late
-            // (the validator short-circuits before verifying the code when
-            // already locked out), and resetting inside the refresh flow
-            // would give bypass opportunities.
-            resetTotpFailureCounter(user);
-
-            String pendingToken = jwtEncoder.issuePendingAuthToken(user.getEmail());
-            Instant expiry = Instant.now().plus(jwtEncoder.getPendingAuthTtl());
-            return new AuthResult.TwoFactorRequired(
-                    pendingToken,
-                    user.getEmail(),
-                    EnumSet.of(TwoFactorMethod.TOTP),
-                    expiry);
-        }
-
-        auditAuthSuccess(user, method);
-        return jwtMintingService.authenticatedResult(user, method);
-    }
-
-    private void auditAuthSuccess(User user, AuthMethod method) {
-        try {
-            auditService.logAction(
-                    "USER",
-                    user.getId(),
-                    "AUTH_SUCCESS",
-                    user.getId(),
-                    auditService.buildSnapshot("method", method.name()),
-                    "Login succeeded via " + method.name());
-        } catch (Exception e) {
-            // Audit must never block the login response.
-            log.error("Failed to audit AUTH_SUCCESS for user #{}", user.getId(), e);
-        }
-    }
-
-    private void auditAuthFailure(String emailHint, AuthFailureReason reason, String subReason) {
-        try {
-            // A findByEmail lookup here is intentional — we want the audit row keyed
-            // on the user id when resolvable. This is a second index lookup on top of
-            // LockoutEventListener's existing one, but both unknown and known emails
-            // now pay the same number of queries, so the relative timing does not
-            // widen the enumeration oracle RFC E Phase 1 already narrowed (#213).
-            Long entityId = null;
-            if (emailHint != null && !emailHint.isBlank()) {
-                entityId = userRepository.findByEmail(emailHint.toLowerCase().trim())
-                        .map(User::getId)
-                        .orElse(null);
-            }
-            auditService.logAction(
-                    "USER",
-                    entityId,
-                    "AUTH_FAILED",
-                    entityId,
-                    auditService.buildSnapshot("reason", reason.name(), "subReason", subReason),
-                    "Login failed: " + reason.name() + " (" + subReason + ")");
-        } catch (Exception e) {
-            log.error("Failed to audit AUTH_FAILED", e);
-        }
-    }
-
-    /**
-     * Map a Spring {@link LockedException} emitted by
-     * {@code PasswordAuthenticationProvider} back to an {@link AuthResult.LockedOut}.
-     * The provider stamps the message with "locked-until:&lt;instant&gt;" so we can
-     * recover the retry timestamp even when the outer transaction rolled back.
-     */
-    private AuthResult.LockedOut mapLockedException(LockedException e, String email) {
-        Instant retryAfter = Instant.now().plus(Duration.ofMinutes(LOCKOUT_MINUTES));
-        String msg = e.getMessage();
-        if (msg != null && msg.startsWith("locked-until:")) {
-            try {
-                LocalDateTime lockedUntil = LocalDateTime.parse(
-                        msg.substring("locked-until:".length()));
-                retryAfter = lockedUntil.atZone(ZoneId.systemDefault()).toInstant();
-            } catch (DateTimeParseException ignored) {
-                // keep fallback
-            }
-        }
-        return new AuthResult.LockedOut(retryAfter);
     }
 
     // ───────────────────────── Refresh + logout ─────────────────────────
@@ -376,11 +194,11 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             log.warn("OAuth link: verifier unavailable for user #{}: {}", currentUser.getId(), e.getMessage());
             return new AuthResult.Failed(
                     AuthFailureReason.AUTH_METHOD_UNAVAILABLE,
-                    reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
+                    authPipeline.reasonToMessageKey(AuthFailureReason.AUTH_METHOD_UNAVAILABLE));
         } catch (org.springframework.security.authentication.BadCredentialsException e) {
             return new AuthResult.Failed(
                     AuthFailureReason.INVALID_PROVIDER_TOKEN,
-                    reasonToMessageKey(AuthFailureReason.INVALID_PROVIDER_TOKEN));
+                    authPipeline.reasonToMessageKey(AuthFailureReason.INVALID_PROVIDER_TOKEN));
         }
 
         // 3. Enrich payload with credential-supplied names (Apple one-time name payload).
@@ -398,13 +216,13 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         if (!payload.has("email_verified") || !payload.get("email_verified").asBoolean()) {
             return new AuthResult.Failed(
                     AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER,
-                    reasonToMessageKey(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER));
+                    authPipeline.reasonToMessageKey(AuthFailureReason.EMAIL_NOT_VERIFIED_BY_PROVIDER));
         }
 
         if (!payload.has("email") || !payload.has("sub")) {
             return new AuthResult.Failed(
                     AuthFailureReason.INVALID_PROVIDER_TOKEN,
-                    reasonToMessageKey(AuthFailureReason.INVALID_PROVIDER_TOKEN));
+                    authPipeline.reasonToMessageKey(AuthFailureReason.INVALID_PROVIDER_TOKEN));
         }
 
         String tokenEmail = payload.get("email").asText().toLowerCase().trim();
@@ -422,7 +240,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                     currentUser.getId(), existing, provider);
             return new AuthResult.Failed(
                     AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND,
-                    reasonToMessageKey(AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND));
+                    authPipeline.reasonToMessageKey(AuthFailureReason.OAUTH_LINK_ANOTHER_PROVIDER_BOUND));
         }
 
         // 4. Email must match the authenticated user's email (case-insensitive)
@@ -501,47 +319,4 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         };
     }
 
-    // ───────────────────────── Helpers ─────────────────────────
-
-    /**
-     * Reset the per-user TOTP failure counter (#357).
-     *
-     * <p>Called when a new pending-auth session starts so a previously
-     * locked-out state does not leak into a fresh attempt. Best-effort: a
-     * DB error here does not derail the login response (the user can still
-     * see the pending-auth token and retry TOTP — worst case they hit the
-     * old residue again and get redirected back to login, which is the
-     * expected lockout behaviour).
-     */
-    private void resetTotpFailureCounter(User user) {
-        if (user == null || user.getTotpFailureCount() == null || user.getTotpFailureCount() == 0) {
-            return;
-        }
-        try {
-            userRepository.resetTotpFailureCount(user.getId());
-            user.setTotpFailureCount(0);
-        } catch (Exception e) {
-            log.error("Failed to reset TOTP failure counter for user #{}", user.getId(), e);
-        }
-    }
-
-    private String reasonToMessageKey(AuthFailureReason reason) {
-        return switch (reason) {
-            case UNKNOWN_PRINCIPAL, INVALID_CREDENTIALS -> "auth.invalid-credentials";
-            case ACCOUNT_DEACTIVATED -> "auth.account-deactivated";
-            case EMAIL_NOT_CONFIRMED -> "auth.email-not-confirmed";
-            case INVALID_TOTP_CODE -> "auth.totp.invalid";
-            case INVALID_PENDING_AUTH_TOKEN -> "auth.pending.invalid";
-            case INVALID_PROVIDER_TOKEN -> "auth.oauth.invalid";
-            case INVALID_ASSERTION -> "auth.webauthn.invalid";
-            case EMAIL_NOT_VERIFIED_BY_PROVIDER -> "auth.oauth.unverified";
-            case AUTH_METHOD_UNAVAILABLE -> "auth.unavailable";
-            case ACCOUNT_LINK_REQUIRED -> "auth.oauth.link-required";
-            case OAUTH_LINK_EMAIL_MISMATCH -> "auth.oauth.link.email-mismatch";
-            case OAUTH_LINK_SUBJECT_CONFLICT -> "auth.oauth.link.already-linked-elsewhere";
-            case OAUTH_LINK_ANOTHER_PROVIDER_BOUND -> "auth.oauth.link.another-provider-bound";
-            case TOTP_LOCKED_OUT -> "auth.totp.locked-out";
-            case MALFORMED_REQUEST -> "auth.malformed";
-        };
-    }
 }
