@@ -1,7 +1,8 @@
 import type { FilterField } from './PeopleFilters';
 import type { PeopleSegment } from './segments';
 import { PLAYER_STATUSES, POSITIONS } from './segments';
-import type { TeamStandings } from '../../../types';
+import { isOnline } from './presence';
+import type { AdminPlayer, AdminUser, TeamStandings } from '../../../types';
 
 /**
  * Per-segment filter-field configs for the People hub.
@@ -138,4 +139,60 @@ export function getFiltersForSegment(
     return [buildPresenceField(ctx)];
   }
   return [buildUserStatusFilter(ctx)];
+}
+
+/**
+ * Predicate inputs for the row-level filtering side of the filter system.
+ * Everything here is a plain value — the caller owns React state.
+ */
+export interface UserPredicateInput {
+  search: string;
+  userStatusFilter: string;
+  presenceFilter: string;
+}
+
+export interface PlayerPredicateInput {
+  search: string;
+  statusFilter: string;
+  positionFilter: string;
+  teamFilter: string;
+  verifiedFilter: string;
+  presenceFilter: string;
+  users: AdminUser[];
+}
+
+export function filterUsers(users: AdminUser[], input: UserPredicateInput): AdminUser[] {
+  const { search, userStatusFilter, presenceFilter } = input;
+  const q = search.trim().toLowerCase();
+  return users.filter(u => {
+    if (userStatusFilter === 'ACTIVE' && u.isActive === false) return false;
+    if (userStatusFilter === 'SUSPENDED' && u.isActive !== false) return false;
+    if (presenceFilter === 'ONLINE' && !isOnline(u.lastActiveAt)) return false;
+    if (presenceFilter === 'OFFLINE' && isOnline(u.lastActiveAt)) return false;
+    if (!q) return true;
+    const hay = `${u.firstName ?? ''} ${u.lastName ?? ''} ${u.email ?? ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+export function filterPlayers(players: AdminPlayer[], input: PlayerPredicateInput): AdminPlayer[] {
+  const { search, statusFilter, positionFilter, teamFilter, verifiedFilter, presenceFilter, users } = input;
+  const q = search.trim().toLowerCase();
+  return players.filter(p => {
+    if (positionFilter && p.position !== positionFilter) return false;
+    if (statusFilter && (p.status ?? '') !== statusFilter) return false;
+    if (presenceFilter) {
+      const linked = p.linkedUserId ? Number(p.linkedUserId) : NaN;
+      const linkedUser = !Number.isNaN(linked) ? users.find(u => u.id === linked) : undefined;
+      const online = isOnline(linkedUser?.lastActiveAt);
+      if (presenceFilter === 'ONLINE' && !online) return false;
+      if (presenceFilter === 'OFFLINE' && online) return false;
+    }
+    if (teamFilter && String(p.teamId ?? p.team?.id ?? '') !== teamFilter) return false;
+    if (verifiedFilter === 'VERIFIED' && !p.isVerified) return false;
+    if (verifiedFilter === 'UNVERIFIED' && p.isVerified) return false;
+    if (!q) return true;
+    const hay = `${p.firstName ?? ''} ${p.lastName ?? ''} ${p.name ?? ''} ${p.email ?? ''}`.toLowerCase();
+    return hay.includes(q);
+  });
 }
