@@ -1,0 +1,25 @@
+-- V77: Contract phase of the Player photo schema canonicalisation (issue
+-- #694, follow-up to V76 / #688).
+--
+-- V76 backfilled every non-null `player_photo_url` value onto the
+-- canonical `photo_url` column and kept the legacy column in place so
+-- rolling deploys could still read/write it during the expand window.
+--
+-- All producers and consumers have since been migrated to the canonical
+-- `photo_url`:
+--   * Player entity no longer maps the legacy column.
+--   * PlayerDTO no longer exposes `photo` / `playerPhotoUrl` JSON keys.
+--   * PlayerMapper fallback chain collapsed to
+--     photoUrl -> user.photoUrl -> null.
+--   * UpdateProfileRequest / PlayerRegistrationRequest / UserProfileDTO
+--     drop the legacy request/response field.
+--   * OrphanedFileCleanupJob no longer scans the legacy column when
+--     computing the retention set (safe: any file referenced only by
+--     the legacy column has already been mirrored onto `photo_url` by
+--     V76's backfill).
+--   * Frontend `avatar.ts` helpers + PlayerDTO TS type drop the
+--     `playerPhotoUrl` / `photo` branches.
+--
+-- It is therefore safe to drop the column outright.
+
+ALTER TABLE players DROP COLUMN IF EXISTS player_photo_url;
