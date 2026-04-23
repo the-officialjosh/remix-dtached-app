@@ -15,6 +15,7 @@ import com.dtached.auth.application.facade.TotpLockedOutException;
 import com.dtached.auth.application.facade.TotpStepUpCredential;
 import com.dtached.auth.application.facade.TwoFactorMethod;
 import com.dtached.auth.application.facade.WebAuthnCredential;
+import com.dtached.auth.application.facade.handler.JwtMintingService;
 import com.dtached.auth.application.facade.validator.OAuthTokenVerifier;
 import com.dtached.auth.domain.enums.AuthProvider;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -25,7 +26,6 @@ import com.dtached.auth.infrastructure.token.OAuthAuthenticationToken;
 import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
 import com.dtached.auth.infrastructure.token.TotpAuthenticationToken;
 import com.dtached.auth.infrastructure.token.WebAuthnAuthenticationToken;
-import com.dtached.auth.api.response.AuthResponse;
 import com.dtached.auth.domain.entity.RefreshToken;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
@@ -91,7 +91,40 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final AuditService auditService;
     private final List<OAuthTokenVerifier> verifiers;
     private final NotificationPort notificationPort;
+    private final JwtMintingService jwtMintingService;
 
+    /**
+     * Spring-wired constructor (production). Collaborators are auto-wired from
+     * the container so each has its own unit tests.
+     */
+    public DefaultAuthenticationFacade(
+            UserRepository userRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            AuthenticationManager authenticationManager,
+            DtachedJwtEncoder jwtEncoder,
+            AuditService auditService,
+            List<OAuthTokenVerifier> verifiers,
+            NotificationPort notificationPort,
+            JwtMintingService jwtMintingService
+    ) {
+        this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.authenticationManager = authenticationManager;
+        this.jwtEncoder = jwtEncoder;
+        this.auditService = auditService;
+        this.verifiers = verifiers;
+        this.notificationPort = notificationPort;
+        this.jwtMintingService = jwtMintingService;
+    }
+
+    /**
+     * Legacy constructor retained for characterization-era tests that construct
+     * the facade with raw mocks (pre-W5 split). Builds the collaborators inline
+     * from the same mocks so Mockito {@code verify(...)} calls on
+     * {@code jwtEncoder} / {@code refreshTokenRepository} still land as expected.
+     *
+     * <p>Production code wires through the primary Spring constructor above.
+     */
     public DefaultAuthenticationFacade(
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
@@ -101,13 +134,9 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             List<OAuthTokenVerifier> verifiers,
             NotificationPort notificationPort
     ) {
-        this.userRepository = userRepository;
-        this.refreshTokenRepository = refreshTokenRepository;
-        this.authenticationManager = authenticationManager;
-        this.jwtEncoder = jwtEncoder;
-        this.auditService = auditService;
-        this.verifiers = verifiers;
-        this.notificationPort = notificationPort;
+        this(userRepository, refreshTokenRepository, authenticationManager, jwtEncoder,
+                auditService, verifiers, notificationPort,
+                new JwtMintingService(jwtEncoder, refreshTokenRepository));
     }
 
     @Override
@@ -227,20 +256,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
                     expiry);
         }
 
-        String accessToken = jwtEncoder.issueAccessToken(user);
-        String refreshTokenStr = issueRefreshToken(user);
-        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
-
         auditAuthSuccess(user, method);
-
-        AuthResponse response = buildAuthResponse(user, accessToken, refreshTokenStr);
-        return new AuthResult.Authenticated(
-                user.getId(),
-                accessToken,
-                refreshTokenStr,
-                accessExpiry,
-                method,
-                response);
+        return jwtMintingService.authenticatedResult(user, method);
     }
 
     private void auditAuthSuccess(User user, AuthMethod method) {
@@ -353,22 +370,12 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         refreshTokenRepository.save(rt);
 
         User user = rt.getUser();
-        String accessToken = jwtEncoder.issueAccessToken(user);
         // Rotated token inherits the family id — every descendant of the
         // original login shares it so a later replay detection can revoke
         // the whole chain.
-        String newRefresh = issueRefreshToken(user, rt.getFamilyId());
-        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
-
         log.info("TOKEN REFRESHED for {} (userId={})", user.getEmail(), user.getId());
-        AuthResponse response = buildAuthResponse(user, accessToken, newRefresh);
-        return new AuthResult.Authenticated(
-                user.getId(),
-                accessToken,
-                newRefresh,
-                accessExpiry,
-                AuthMethod.PASSWORD,
-                response);
+        return jwtMintingService.authenticatedResultForRotation(
+                user, AuthMethod.PASSWORD, rt.getFamilyId());
     }
 
     /**
@@ -540,13 +547,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         if (existingOwner.isPresent()) {
             log.info("OAuth link: user #{} already has {} subject {} linked (idempotent)",
                     currentUser.getId(), provider, subject);
-            String accessToken = jwtEncoder.issueAccessToken(currentUser);
-            String refreshTokenStr = issueRefreshToken(currentUser);
-            Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
-            AuthResponse response = buildAuthResponse(currentUser, accessToken, refreshTokenStr);
-            return new AuthResult.Authenticated(
-                    currentUser.getId(), accessToken, refreshTokenStr, accessExpiry,
-                    method, response);
+            return jwtMintingService.authenticatedResult(currentUser, method);
         }
 
         // 8. Happy path: write provider + subject, audit, issue fresh tokens
@@ -569,13 +570,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         log.info("OAUTH_LINKED: user #{} ({}) linked {} subject {}", currentUser.getId(),
                 currentUser.getEmail(), provider, subject);
 
-        String accessToken = jwtEncoder.issueAccessToken(currentUser);
-        String refreshTokenStr = issueRefreshToken(currentUser);
-        Instant accessExpiry = Instant.now().plusMillis(jwtEncoder.getAccessExpirationMs());
-        AuthResponse response = buildAuthResponse(currentUser, accessToken, refreshTokenStr);
-        return new AuthResult.Authenticated(
-                currentUser.getId(), accessToken, refreshTokenStr, accessExpiry,
-                method, response);
+        return jwtMintingService.authenticatedResult(currentUser, method);
     }
 
     /**
@@ -622,56 +617,6 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         } catch (Exception e) {
             log.error("Failed to reset TOTP failure counter for user #{}", user.getId(), e);
         }
-    }
-
-    /**
-     * Initial-login variant — a brand new rotation chain. The builder default
-     * on {@link RefreshToken#familyId} generates a fresh UUID.
-     */
-    private String issueRefreshToken(User user) {
-        return issueRefreshToken(user, UUID.randomUUID());
-    }
-
-    /**
-     * Rotation variant — the new token is stamped with the parent token's
-     * {@code familyId} so #357 replay detection can revoke the chain.
-     */
-    private String issueRefreshToken(User user, UUID familyId) {
-        String tokenStr = jwtEncoder.issueRefreshToken();
-        RefreshToken refreshToken = RefreshToken.builder()
-                .token(tokenStr)
-                .user(user)
-                .familyId(familyId)
-                .expiresAt(LocalDateTime.now().plusSeconds(jwtEncoder.getRefreshExpirationMs() / 1000))
-                .build();
-        refreshTokenRepository.save(refreshToken);
-        return tokenStr;
-    }
-
-    private AuthResponse buildAuthResponse(User user, String accessToken, String refreshToken) {
-        return AuthResponse.builder()
-                .token(accessToken)
-                .refreshToken(refreshToken)
-                .email(user.getEmail())
-                .role(user.getRole() != null ? user.getRole().name() : null)
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .photoUrl(user.getPhotoUrl())
-                .userId(user.getId())
-                .userTag(user.getUserTag())
-                .emailConfirmed(Boolean.TRUE.equals(user.getEmailConfirmed()))
-                .needsRole(user.getRole() == null)
-                .mustResetPassword(Boolean.TRUE.equals(user.getMustResetPassword()))
-                .notifyTeamRequests(Boolean.TRUE.equals(user.getNotifyTeamRequests()))
-                .notifyMatchUpdates(Boolean.TRUE.equals(user.getNotifyMatchUpdates()))
-                .notifyEventEligibility(Boolean.TRUE.equals(user.getNotifyEventEligibility()))
-                .notifyRosterLocks(Boolean.TRUE.equals(user.getNotifyRosterLocks()))
-                .twoFactorEnabled(Boolean.TRUE.equals(user.getTwoFactorEnabled()))
-                .accountType(user.getAccountType() != null ? user.getAccountType().name() : null)
-                .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().toString() : null)
-                .oauthLinked(user.getAuthProvider() != null && user.getAuthProvider() != AuthProvider.LOCAL
-                        && user.getProviderId() != null && !user.getProviderId().isBlank())
-                .build();
     }
 
     private String reasonToMessageKey(AuthFailureReason reason) {
