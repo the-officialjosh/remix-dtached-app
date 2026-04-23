@@ -111,6 +111,11 @@ public class EmailService {
         transactionalEmailService.sendPlayerRegistrationNotice(email, firstName, eventName, hasTeam);
     }
 
+    public void sendTeamRegistrationNotice(String coachEmail, String coachFirstName, String teamName,
+                                            String eventName, String status) {
+        transactionalEmailService.sendTeamRegistrationNotice(coachEmail, coachFirstName, teamName, eventName, status);
+    }
+
     public void sendAdminDigest(String to, Map<String, String> digestVars) {
         transactionalEmailService.sendAdminDigest(to, digestVars);
     }

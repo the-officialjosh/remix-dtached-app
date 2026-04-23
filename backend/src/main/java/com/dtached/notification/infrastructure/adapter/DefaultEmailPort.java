@@ -79,6 +79,12 @@ class DefaultEmailPort implements EmailPort {
     }
 
     @Override
+    public void sendTeamRegistrationNotice(String coachEmail, String coachFirstName, String teamName,
+                                            String eventName, String status) {
+        emailService.sendTeamRegistrationNotice(coachEmail, coachFirstName, teamName, eventName, status);
+    }
+
+    @Override
     public void sendAdminDigest(String to, Map<String, String> digestVars) {
         emailService.sendAdminDigest(to, digestVars);
     }

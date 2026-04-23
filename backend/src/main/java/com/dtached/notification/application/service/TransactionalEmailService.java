@@ -156,6 +156,18 @@ public class TransactionalEmailService {
         sendTemplated(email, "Your Event Registration on Dtached", "player-registration-notice", vars);
     }
 
+    /** Notify a head coach that their team's event registration was processed by an admin. */
+    public void sendTeamRegistrationNotice(String coachEmail, String coachFirstName, String teamName,
+                                            String eventName, String status) {
+        Map<String, String> vars = new HashMap<>(Map.of(
+                "coach_first_name", coachFirstName != null ? coachFirstName : "there",
+                "team_name", teamName != null ? teamName : "your team",
+                "event_name", eventName != null ? eventName : "the event",
+                "status", status != null ? status : "",
+                "dashboard_url", templateRenderer.getFrontendUrl() + "/dashboard"));
+        sendTemplated(coachEmail, "Your Team Registration on Dtached", "team-registration-notice", vars);
+    }
+
     /** Daily platform digest to an admin. */
     public void sendAdminDigest(String to, Map<String, String> digestVars) {
         digestVars.put("dashboard_url", templateRenderer.getFrontendUrl() + "/admin");
