@@ -5,6 +5,8 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.infrastructure.repository.TeamRepository;
+import com.dtached.uniform.api.dto.request.RosterItemDto;
+import com.dtached.uniform.api.dto.request.SaveUniformDraftRequest;
 import com.dtached.uniform.domain.entity.UniformRequest;
 import com.dtached.uniform.domain.entity.UniformRequestRosterItem;
 import com.dtached.uniform.domain.entity.UniformRequestStatusEvent;
@@ -12,6 +14,7 @@ import com.dtached.uniform.domain.enums.UniformRequestStatus;
 import com.dtached.uniform.domain.event.UniformRequestSubmitted;
 import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
 import com.dtached.uniform.infrastructure.repository.UniformRequestStatusEventRepository;
+import com.dtached.uniform.infrastructure.repository.UniformTemplateRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +39,7 @@ public class UniformRequestService {
     private final UniformRosterSnapshotService snapshotService;
     private final ApplicationEventPublisher publisher;
     private final AuditService auditService;
+    private final UniformTemplateRepository templateRepo;
 
     @Transactional
     public UniformRequest getOrCreateDraft(Long teamId) {
@@ -101,5 +105,42 @@ public class UniformRequestService {
 
         publisher.publishEvent(UniformRequestSubmitted.of(saved.getId(), req.getTeam().getId(), submittingUserId));
         return saved;
+    }
+
+    @Transactional
+    public UniformRequest updateDraft(Long requestId, SaveUniformDraftRequest body) {
+        UniformRequest req = getById(requestId);
+        if (req.getStatus() != UniformRequestStatus.DRAFT) {
+            throw new IllegalStateException("Can only edit DRAFT requests; current status: " + req.getStatus());
+        }
+        if (body.shippingStreet() != null)   req.setShippingStreet(body.shippingStreet());
+        if (body.shippingApt() != null)      req.setShippingApt(body.shippingApt());
+        if (body.shippingCity() != null)     req.setShippingCity(body.shippingCity());
+        if (body.shippingProvince() != null) req.setShippingProvince(body.shippingProvince());
+        if (body.shippingPostal() != null)   req.setShippingPostal(body.shippingPostal());
+        if (body.firstEventDate() != null)   req.setFirstEventDate(body.firstEventDate());
+        if (body.neededByDate() != null)     req.setNeededByDate(body.neededByDate());
+        if (body.designPath() != null)       req.setDesignPath(body.designPath());
+        if (body.primaryColor() != null)     req.setPrimaryColor(body.primaryColor());
+        if (body.secondaryColor() != null)   req.setSecondaryColor(body.secondaryColor());
+        if (body.fontChoice() != null)       req.setFontChoice(body.fontChoice());
+        if (body.namesOnBack() != null)      req.setNamesOnBack(body.namesOnBack());
+        if (body.designNotes() != null)      req.setDesignNotes(body.designNotes());
+        if (body.uniformTemplateId() != null) {
+            templateRepo.findById(body.uniformTemplateId()).ifPresent(req::setUniformTemplate);
+        }
+        if (body.roster() != null) {
+            req.getRoster().clear();
+            for (RosterItemDto dto : body.roster()) {
+                req.getRoster().add(UniformRequestRosterItem.builder()
+                        .uniformRequest(req)
+                        .playerName(dto.playerName())
+                        .jerseyNumber(dto.jerseyNumber())
+                        .jerseySize(dto.jerseySize())
+                        .shortsSize(dto.shortsSize())
+                        .build());
+            }
+        }
+        return requestRepo.save(req);
     }
 }

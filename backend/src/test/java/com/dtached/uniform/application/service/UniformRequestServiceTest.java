@@ -11,6 +11,7 @@ import com.dtached.uniform.domain.enums.UniformRequestStatus;
 import com.dtached.uniform.domain.event.UniformRequestSubmitted;
 import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
 import com.dtached.uniform.infrastructure.repository.UniformRequestStatusEventRepository;
+import com.dtached.uniform.infrastructure.repository.UniformTemplateRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +39,7 @@ class UniformRequestServiceTest {
     @Mock private UniformRosterSnapshotService snapshotService;
     @Mock private ApplicationEventPublisher publisher;
     @Mock private AuditService auditService;
+    @Mock private UniformTemplateRepository templateRepo;
 
     @InjectMocks private UniformRequestService service;
 
