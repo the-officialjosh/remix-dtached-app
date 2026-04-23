@@ -1,4 +1,11 @@
 export const commonTranslations: Record<string, { fr: string; en: string }> = {
+  // --- Form placeholders (shared across auth, onboarding, and member forms) ---
+  'form.placeholder.email': { fr: 'votre@courriel.com', en: 'your@email.com' },
+  'form.placeholder.password_dots': { fr: '••••••', en: '••••••' },
+  'form.placeholder.code_6_digits': { fr: '000000', en: '000000' },
+  'form.placeholder.code_6_digits_label': { fr: 'Code à 6 chiffres', en: '6-digit code' },
+  'form.placeholder.invite_code_example': { fr: 'ex. INV-A1B2C3D4', en: 'e.g. INV-A1B2C3D4' },
+
   // --- Language Picker ---
   'lang.title': { fr: 'Choisir la langue', en: 'Select Language' },
   'lang.subtitle': { fr: 'Sélectionnez votre langue', en: 'Select your language' },

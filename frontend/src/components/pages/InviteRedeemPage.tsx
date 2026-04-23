@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
 import { Ticket, CheckCircle, AlertTriangle, Loader2, Shield, Users, MapPin, UserPlus, Briefcase } from 'lucide-react';
 
@@ -34,6 +35,7 @@ interface RedeemResult {
  */
 export default function InviteRedeemPage() {
   const { isAuthenticated, token } = useAuth();
+  const { t } = useLanguage();
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'input' | 'preview' | 'confirming' | 'success' | 'error'>('input');
   const [message, setMessage] = useState('');
@@ -134,7 +136,7 @@ export default function InviteRedeemPage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 onKeyDown={(e) => e.key === 'Enter' && handleLookup()}
-                placeholder="e.g. INV-A1B2C3D4"
+                placeholder={t('form.placeholder.invite_code_example')}
                 className="flex-1 bg-zinc-900 border border-zinc-700 px-4 py-3 rounded-xl text-sm text-white font-mono uppercase tracking-widest placeholder:text-zinc-600 focus:outline-none focus:border-yellow-500/50"
                 disabled={loading}
               />

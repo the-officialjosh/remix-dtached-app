@@ -92,7 +92,7 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-12 pr-12 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                  placeholder="••••••"
+                  placeholder={t('form.placeholder.password_dots')}
                   required
                   minLength={8}
                 />
@@ -111,7 +111,7 @@ export default function ResetPasswordPage({ token, onBack }: ResetPasswordPagePr
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full pl-12 pr-12 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                  placeholder="••••••"
+                  placeholder={t('form.placeholder.password_dots')}
                   required
                   minLength={8}
                 />

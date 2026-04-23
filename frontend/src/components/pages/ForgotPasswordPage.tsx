@@ -78,7 +78,7 @@ export default function ForgotPasswordPage({ onBack }: ForgotPasswordPageProps) 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                  placeholder="your@email.com"
+                  placeholder={t('form.placeholder.email')}
                   required
                 />
               </div>

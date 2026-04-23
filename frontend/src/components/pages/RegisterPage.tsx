@@ -183,7 +183,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                   value={form.email}
                   onChange={(e) => update('email', e.target.value)}
                   className="w-full pl-12 pr-4 py-3 bg-zinc-800/60 border border-zinc-700/50 rounded-xl text-white placeholder-zinc-600 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                  placeholder="your@email.com"
+                  placeholder={t('form.placeholder.email')}
                   required
                 />
               </div>

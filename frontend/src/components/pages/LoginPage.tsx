@@ -203,7 +203,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
                 type="text"
                 value={tfaCode}
                 onChange={e => setTfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="000000"
+                placeholder={t('form.placeholder.code_6_digits')}
                 className="w-48 px-4 py-4 bg-zinc-800 border border-zinc-700 rounded-xl text-white text-center text-2xl tracking-[0.5em] font-mono focus:border-yellow-500/50 focus:outline-none transition-colors"
                 maxLength={6}
                 autoFocus
@@ -270,7 +270,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-12 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                placeholder="your@email.com"
+                placeholder={t('form.placeholder.email')}
                 required
               />
             </div>
@@ -285,7 +285,7 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-12 pr-12 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:border-yellow-500/50 focus:outline-none transition-colors"
-                placeholder="••••••"
+                placeholder={t('form.placeholder.password_dots')}
                 required
                 minLength={8}
               />
