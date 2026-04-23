@@ -16,6 +16,7 @@ import com.dtached.auth.application.facade.TotpStepUpCredential;
 import com.dtached.auth.application.facade.TwoFactorMethod;
 import com.dtached.auth.application.facade.WebAuthnCredential;
 import com.dtached.auth.application.facade.handler.JwtMintingService;
+import com.dtached.auth.application.facade.handler.RefreshTokenRotationService;
 import com.dtached.auth.application.facade.validator.OAuthTokenVerifier;
 import com.dtached.auth.domain.enums.AuthProvider;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,7 +27,6 @@ import com.dtached.auth.infrastructure.token.OAuthAuthenticationToken;
 import com.dtached.auth.infrastructure.token.PasswordAuthenticationToken;
 import com.dtached.auth.infrastructure.token.TotpAuthenticationToken;
 import com.dtached.auth.infrastructure.token.WebAuthnAuthenticationToken;
-import com.dtached.auth.domain.entity.RefreshToken;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
@@ -51,7 +51,6 @@ import java.time.format.DateTimeParseException;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Default implementation of the {@link AuthenticationFacade}.
@@ -92,6 +91,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
     private final List<OAuthTokenVerifier> verifiers;
     private final NotificationPort notificationPort;
     private final JwtMintingService jwtMintingService;
+    private final RefreshTokenRotationService refreshTokenRotationService;
 
     /**
      * Spring-wired constructor (production). Collaborators are auto-wired from
@@ -105,7 +105,8 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             AuditService auditService,
             List<OAuthTokenVerifier> verifiers,
             NotificationPort notificationPort,
-            JwtMintingService jwtMintingService
+            JwtMintingService jwtMintingService,
+            RefreshTokenRotationService refreshTokenRotationService
     ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -115,13 +116,15 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         this.verifiers = verifiers;
         this.notificationPort = notificationPort;
         this.jwtMintingService = jwtMintingService;
+        this.refreshTokenRotationService = refreshTokenRotationService;
     }
 
     /**
      * Legacy constructor retained for characterization-era tests that construct
      * the facade with raw mocks (pre-W5 split). Builds the collaborators inline
      * from the same mocks so Mockito {@code verify(...)} calls on
-     * {@code jwtEncoder} / {@code refreshTokenRepository} still land as expected.
+     * {@code jwtEncoder} / {@code refreshTokenRepository} / {@code auditService}
+     * / {@code notificationPort} still land as expected.
      *
      * <p>Production code wires through the primary Spring constructor above.
      */
@@ -134,9 +137,19 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
             List<OAuthTokenVerifier> verifiers,
             NotificationPort notificationPort
     ) {
-        this(userRepository, refreshTokenRepository, authenticationManager, jwtEncoder,
-                auditService, verifiers, notificationPort,
-                new JwtMintingService(jwtEncoder, refreshTokenRepository));
+        this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.authenticationManager = authenticationManager;
+        this.jwtEncoder = jwtEncoder;
+        this.auditService = auditService;
+        this.verifiers = verifiers;
+        this.notificationPort = notificationPort;
+        // Build collaborators from the same mocks so Mockito verifications
+        // on the raw dependencies (jwtEncoder, refreshTokenRepository, ...)
+        // still land during delegation.
+        this.jwtMintingService = new JwtMintingService(jwtEncoder, refreshTokenRepository);
+        this.refreshTokenRotationService = new RefreshTokenRotationService(
+                refreshTokenRepository, auditService, notificationPort, jwtMintingService);
     }
 
     @Override
@@ -321,123 +334,16 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
         return new AuthResult.LockedOut(retryAfter);
     }
 
-    // ───────────────────────── Refresh + logout (unchanged) ─────────────────────────
+    // ───────────────────────── Refresh + logout ─────────────────────────
 
     @Override
-    @Transactional
     public AuthResult refresh(String refreshTokenStr, AuthContext context) {
-        if (refreshTokenStr == null || refreshTokenStr.isBlank()) {
-            return new AuthResult.Failed(
-                    AuthFailureReason.INVALID_CREDENTIALS,
-                    "auth.refresh.missing");
-        }
-
-        Optional<RefreshToken> found = refreshTokenRepository.findByToken(refreshTokenStr);
-        if (found.isEmpty()) {
-            return new AuthResult.Failed(
-                    AuthFailureReason.INVALID_CREDENTIALS,
-                    "auth.refresh.invalid");
-        }
-
-        RefreshToken rt = found.get();
-
-        // #357 — replay detection. A token found but already revoked means the
-        // chain has rotated past it; the presenter either is (a) a legitimate
-        // client that raced its own rotation (rare — both tokens reach the
-        // server within a few ms) or (b) an attacker replaying a stolen,
-        // previously-rotated refresh token.
-        //
-        // We cannot distinguish (a) from (b) from this side of the wire, so
-        // per RFC 6749 §10.4 we always treat a revoked-token replay as a
-        // compromise signal: revoke every still-live sibling in the family,
-        // audit, and notify the user. The legitimate client retry cost is a
-        // forced re-login — a tolerable price for defense against an actual
-        // token-theft chain.
-        if (Boolean.TRUE.equals(rt.getRevoked())) {
-            handleRefreshTokenReplay(rt);
-            return new AuthResult.Failed(
-                    AuthFailureReason.INVALID_CREDENTIALS,
-                    "auth.refresh.replay-detected");
-        }
-
-        if (rt.isExpired()) {
-            return new AuthResult.Failed(
-                    AuthFailureReason.INVALID_CREDENTIALS,
-                    "auth.refresh.invalid");
-        }
-
-        rt.revoke();
-        refreshTokenRepository.save(rt);
-
-        User user = rt.getUser();
-        // Rotated token inherits the family id — every descendant of the
-        // original login shares it so a later replay detection can revoke
-        // the whole chain.
-        log.info("TOKEN REFRESHED for {} (userId={})", user.getEmail(), user.getId());
-        return jwtMintingService.authenticatedResultForRotation(
-                user, AuthMethod.PASSWORD, rt.getFamilyId());
-    }
-
-    /**
-     * Handle a presented-but-already-revoked refresh token (#357) — revoke
-     * the entire rotation family, emit an audit event, and push a notification
-     * to the user about the suspicious activity. Best-effort: any step that
-     * throws is logged but does not short-circuit the caller's rejection
-     * response.
-     */
-    private void handleRefreshTokenReplay(RefreshToken rt) {
-        UUID familyId = rt.getFamilyId();
-        User user = rt.getUser();
-        Long userId = user != null ? user.getId() : null;
-
-        int revokedCount = 0;
-        try {
-            revokedCount = refreshTokenRepository.revokeFamily(familyId);
-        } catch (Exception e) {
-            log.error("Failed to revoke refresh-token family {} on replay", familyId, e);
-        }
-
-        log.warn("REFRESH_TOKEN_REPLAY_DETECTED userId={} familyId={} revokedSiblings={}",
-                userId, familyId, revokedCount);
-
-        try {
-            auditService.logAction(
-                    "USER",
-                    userId,
-                    "REFRESH_TOKEN_REPLAY_DETECTED",
-                    userId,
-                    auditService.buildSnapshot(
-                            "familyId", familyId.toString(),
-                            "revokedSiblings", revokedCount),
-                    "Replay of a previously-rotated refresh token detected; "
-                            + "family revoked (" + revokedCount + " sibling tokens).");
-        } catch (Exception e) {
-            log.error("Failed to audit REFRESH_TOKEN_REPLAY_DETECTED for user #{}", userId, e);
-        }
-
-        if (userId != null) {
-            try {
-                notificationPort.send(
-                        userId,
-                        "SECURITY_ALERT",
-                        "Suspicious activity detected",
-                        "We detected a replay of a previously-used refresh token. "
-                                + "All active sessions for your account have been revoked. "
-                                + "Please log in again.",
-                        null);
-            } catch (Exception e) {
-                log.error("Failed to notify user #{} about refresh-token replay", userId, e);
-            }
-        }
+        return refreshTokenRotationService.refresh(refreshTokenStr, context);
     }
 
     @Override
-    @Transactional
     public void logout(String refreshToken, AuthContext context) {
-        if (refreshToken != null && !refreshToken.isBlank()) {
-            refreshTokenRepository.revokeByToken(refreshToken);
-            log.info("Refresh token revoked on logout");
-        }
+        refreshTokenRotationService.logout(refreshToken, context);
     }
 
     // ───────────────────────── OAuth account linking (#408 / #574) ──────────────────
