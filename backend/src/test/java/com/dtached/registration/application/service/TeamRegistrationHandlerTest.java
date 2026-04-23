@@ -14,7 +14,10 @@ import com.dtached.registration.domain.value.RegistrationIntent;
 import com.dtached.registration.domain.value.RegistrationView;
 
 import com.dtached.event.domain.entity.*;
+import com.dtached.shared.domain.enums.TeamStaffRole;
 import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.audit.application.service.AuditService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.registration.port.RegistrationEventContext;
 import com.dtached.registration.port.RegistrationEventContextPort;
 import com.dtached.registration.infrastructure.repository.EventRegistrationPlayerRepository;
@@ -40,6 +43,9 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.team.domain.entity.Team;
@@ -57,6 +63,8 @@ class TeamRegistrationHandlerTest {
     @Mock private TeamRepository teamRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private TeamDivisionRepository teamDivisionRepository;
+    @Mock private EmailPort emailPort;
+    @Mock private AuditService auditService;
 
     private TeamRegistrationHandler handler;
 
@@ -69,7 +77,10 @@ class TeamRegistrationHandlerTest {
                 eventRegPlayerRepository,
                 playerRepository,
                 teamRepository,
-                authHelper);
+                teamStaffRepository,
+                authHelper,
+                emailPort,
+                auditService);
     }
 
     private TournamentEvent publishedEvent(Long id) {
@@ -339,6 +350,111 @@ class TeamRegistrationHandlerTest {
         when(userService.findByEmail("coach@test.com")).thenReturn(coach("coach@test.com"));
 
         assertThrows(AccessDeniedException.class, () -> handler.transition(100L, "ACCEPTED", "coach@test.com"));
+    }
+
+    @Test
+    void transition_admin_promotesPendingToAccepted_sendsCoachEmail() {
+        TournamentEvent event = publishedEvent(42L);
+        Team team = team(7L, "Hawks");
+        User headCoach = User.builder().id(55L).email("head@test.com").firstName("Morgan").build();
+        TeamStaff staff = TeamStaff.builder().id(11L).user(headCoach).team(team)
+                .role(TeamStaffRole.HEAD_COACH).build();
+        EventRegistration reg = EventRegistration.builder()
+                .id(100L).event(event).team(team)
+                .status("PENDING").paymentStatus("UNPAID")
+                .registeredAt(LocalDateTime.of(2026, 1, 15, 10, 0))
+                .build();
+        reg.setRegistrationPlayers(List.of());
+
+        when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
+        when(registrationRepository.save(any(EventRegistration.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(teamStaffRepository.findByTeamIdAndRoleWithUser(7L, TeamStaffRole.HEAD_COACH))
+                .thenReturn(List.of(staff));
+
+        handler.transition(100L, "ACCEPTED", "admin@test.com");
+
+        verify(emailPort).sendTeamRegistrationNotice(
+                eq("head@test.com"), eq("Morgan"), eq("Hawks"), eq("Summer Cup"), eq("Accepted"));
+    }
+
+    @Test
+    void transition_noHeadCoach_doesNotBlockOrAudit() {
+        TournamentEvent event = publishedEvent(42L);
+        Team team = team(7L, "Hawks");
+        EventRegistration reg = EventRegistration.builder()
+                .id(100L).event(event).team(team)
+                .status("PENDING").paymentStatus("UNPAID")
+                .registeredAt(LocalDateTime.now()).build();
+        reg.setRegistrationPlayers(List.of());
+
+        when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
+        when(registrationRepository.save(any(EventRegistration.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(teamStaffRepository.findByTeamIdAndRoleWithUser(7L, TeamStaffRole.HEAD_COACH))
+                .thenReturn(List.of());
+
+        assertDoesNotThrow(() -> handler.transition(100L, "ACCEPTED", "admin@test.com"));
+        verifyNoInteractions(emailPort);
+        verifyNoInteractions(auditService);
+    }
+
+    @Test
+    void transition_emailFailureDoesNotAbortTransaction() {
+        TournamentEvent event = publishedEvent(42L);
+        Team team = team(7L, "Hawks");
+        User headCoach = User.builder().id(55L).email("head@test.com").firstName("Morgan").build();
+        TeamStaff staff = TeamStaff.builder().id(11L).user(headCoach).team(team)
+                .role(TeamStaffRole.HEAD_COACH).build();
+        EventRegistration reg = EventRegistration.builder()
+                .id(100L).event(event).team(team)
+                .status("PENDING").paymentStatus("UNPAID")
+                .registeredAt(LocalDateTime.now()).build();
+        reg.setRegistrationPlayers(List.of());
+
+        when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
+        when(teamStaffRepository.findByTeamIdAndRoleWithUser(7L, TeamStaffRole.HEAD_COACH))
+                .thenReturn(List.of(staff));
+        ArgumentCaptor<EventRegistration> captor = ArgumentCaptor.forClass(EventRegistration.class);
+        when(registrationRepository.save(captor.capture())).thenAnswer(inv -> inv.getArgument(0));
+        doThrow(new RuntimeException("smtp down"))
+                .when(emailPort).sendTeamRegistrationNotice(anyString(), anyString(), anyString(), anyString(), anyString());
+
+        assertDoesNotThrow(() -> handler.transition(100L, "ACCEPTED", "admin@test.com"));
+        assertEquals("ACCEPTED", captor.getValue().getStatus());
+    }
+
+    @Test
+    void transition_emailFailure_writesEmailFailedAuditEntry() {
+        TournamentEvent event = publishedEvent(42L);
+        Team team = team(7L, "Hawks");
+        User headCoach = User.builder().id(55L).email("head@test.com").firstName("Morgan").build();
+        TeamStaff staff = TeamStaff.builder().id(11L).user(headCoach).team(team)
+                .role(TeamStaffRole.HEAD_COACH).build();
+        EventRegistration reg = EventRegistration.builder()
+                .id(100L).event(event).team(team)
+                .status("PENDING").paymentStatus("UNPAID")
+                .registeredAt(LocalDateTime.now()).build();
+        reg.setRegistrationPlayers(List.of());
+
+        when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
+        when(userService.findByEmail("admin@test.com")).thenReturn(admin());
+        when(registrationRepository.save(any(EventRegistration.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(teamStaffRepository.findByTeamIdAndRoleWithUser(7L, TeamStaffRole.HEAD_COACH))
+                .thenReturn(List.of(staff));
+        doThrow(new RuntimeException("smtp down"))
+                .when(emailPort).sendTeamRegistrationNotice(anyString(), anyString(), anyString(), anyString(), anyString());
+
+        handler.transition(100L, "ACCEPTED", "admin@test.com");
+
+        verify(auditService).logAction(
+                eq("EVENT_REGISTRATIONS"),
+                eq(100L),
+                eq("EMAIL_FAILED"),
+                isNull(),
+                any(),
+                anyString());
     }
 
     // ========== cancel ==========

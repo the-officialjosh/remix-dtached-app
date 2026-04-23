@@ -21,7 +21,11 @@ import com.dtached.registration.infrastructure.repository.EventRegistrationPlaye
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
+import com.dtached.team.infrastructure.repository.TeamStaffRepository;
 import com.dtached.team.application.service.TeamAuthorizationHelper;
+import com.dtached.shared.domain.enums.TeamStaffRole;
+import com.dtached.audit.application.service.AuditService;
+import com.dtached.notification.port.EmailPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,6 +33,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
@@ -60,7 +65,10 @@ class TeamRegistrationHandler {
     private final EventRegistrationPlayerRepository eventRegPlayerRepository;
     private final PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
+    private final TeamStaffRepository teamStaffRepository;
     private final TeamAuthorizationHelper authHelper;
+    private final EmailPort emailPort;
+    private final AuditService auditService;
 
     // ========== register ==========
 
@@ -157,6 +165,7 @@ class TeamRegistrationHandler {
         reg.setStatus(newStatus);
 
         EventRegistration saved = registrationRepository.save(reg);
+        notifyHeadCoachSafe(saved);
         return RegistrationViewMapper.toTeamView(saved);
     }
 
@@ -256,6 +265,48 @@ class TeamRegistrationHandler {
         registrationRepository.findByEventIdAndTeamId(eventId, teamId).ifPresent(r -> {
             throw new IllegalStateException("Team is already registered for this event");
         });
+    }
+
+    private void notifyHeadCoachSafe(EventRegistration reg) {
+        try {
+            Team team = reg.getTeam();
+            if (team == null) return;
+            List<TeamStaff> heads = teamStaffRepository.findByTeamIdAndRoleWithUser(
+                    team.getId(), TeamStaffRole.HEAD_COACH);
+            if (heads.isEmpty()) return;
+            User coach = heads.get(0).getUser();
+            if (coach == null || coach.getEmail() == null) return;
+            String firstName = coach.getFirstName() != null ? coach.getFirstName() : coach.getEmail();
+            String eventName = reg.getEvent() != null ? reg.getEvent().getName() : "the event";
+            String status = humanStatus(reg.getStatus());
+            emailPort.sendTeamRegistrationNotice(coach.getEmail(), firstName, team.getName(), eventName, status);
+        } catch (Exception e) {
+            log.error("Failed to send team registration notice for reg {}: {}",
+                    reg.getId(), e.getMessage());
+            // Best-effort audit trail so admins can see transitions whose notification
+            // emails were silently lost (mirrors #227 pattern used on the individual side).
+            try {
+                auditService.logAction(
+                        "EVENT_REGISTRATIONS",
+                        reg.getId(),
+                        "EMAIL_FAILED",
+                        null,
+                        Map.<String, Object>of("status", String.valueOf(reg.getStatus()),
+                                "error", String.valueOf(e.getMessage())),
+                        "Team registration status updated to " + reg.getStatus()
+                                + " but notification email could not be delivered: "
+                                + e.getMessage());
+            } catch (Exception auditEx) {
+                log.error("Failed to write EMAIL_FAILED audit entry for reg {}: {}",
+                        reg.getId(), auditEx.getMessage());
+            }
+        }
+    }
+
+    private static String humanStatus(String status) {
+        if (status == null || status.isEmpty()) return "";
+        String lower = status.toLowerCase().replace('_', ' ');
+        return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
     }
 
     private List<EventRegistrationPlayer> buildRosterSlots(EventRegistration reg, List<Long> playerIds) {

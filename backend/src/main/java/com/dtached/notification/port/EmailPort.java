@@ -65,6 +65,10 @@ public interface EmailPort {
     /** Notify a player that their event registration was processed by an admin. */
     void sendPlayerRegistrationNotice(String email, String firstName, String eventName, boolean hasTeam);
 
+    /** Notify a head coach that their team's event registration was processed by an admin. */
+    void sendTeamRegistrationNotice(String coachEmail, String coachFirstName, String teamName,
+                                    String eventName, String status);
+
     /** Daily platform digest to an admin. */
     void sendAdminDigest(String to, Map<String, String> digestVars);
 

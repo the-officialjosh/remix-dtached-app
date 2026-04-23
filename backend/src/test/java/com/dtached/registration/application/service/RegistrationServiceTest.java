@@ -89,7 +89,8 @@ class RegistrationServiceTest {
         TeamRegistrationHandler teamHandler = new TeamRegistrationHandler(
                 eventContextPort, registrationRepository,
                 eventRegPlayerRepository, playerRepository,
-                teamRepository, authHelper);
+                teamRepository, teamStaffRepository, authHelper,
+                emailPort, auditService);
         IndividualRegistrationHandler individualHandler = new IndividualRegistrationHandler(
                 eventContextPort, playerRegRepository,
                 playerRepository, authHelper, emailPort, auditService);
