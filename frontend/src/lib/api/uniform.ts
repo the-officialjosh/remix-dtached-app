@@ -1,0 +1,102 @@
+import { request } from './client';
+
+export type UniformStatus =
+  | 'DRAFT'
+  | 'PENDING'
+  | 'QUOTED'
+  | 'PAID'
+  | 'IN_PRODUCTION'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CANCELLED'
+  | 'QUOTE_DECLINED';
+
+export type UniformDesignPath = 'STANDARD' | 'CUSTOM';
+
+export interface UniformRequestDraftBody {
+  shippingStreet?: string;
+  shippingApt?: string;
+  shippingCity?: string;
+  shippingProvince?: string;
+  shippingPostal?: string;
+  neededByDate?: string;
+  firstEventDate?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  designPath?: UniformDesignPath;
+  templateId?: number;
+  fontChoice?: string;
+  namesOnBack?: boolean;
+  designNotes?: string;
+  roster?: Array<{
+    playerId?: number | null;
+    playerName: string;
+    jerseyNumber?: number | null;
+    jerseySize?: string;
+    shortsSize?: string;
+  }>;
+}
+
+export interface UniformRosterItemDto {
+  id: number;
+  playerId: number | null;
+  playerName: string;
+  jerseyNumber: number | null;
+  jerseySize: string | null;
+  shortsSize: string | null;
+}
+
+export interface UniformRequestDto {
+  id: number;
+  teamId: number;
+  teamName: string;
+  status: UniformStatus;
+  shippingStreet: string | null;
+  shippingApt: string | null;
+  shippingCity: string | null;
+  shippingProvince: string | null;
+  shippingPostal: string | null;
+  neededByDate: string | null;
+  firstEventDate: string | null;
+  designPath: UniformDesignPath | null;
+  templateId: number | null;
+  primaryColor: string | null;
+  secondaryColor: string | null;
+  fontChoice: string | null;
+  namesOnBack: boolean | null;
+  designNotes: string | null;
+  quoteAmountCents: number | null;
+  quoteCurrency: string | null;
+  submittedAt: string | null;
+  quotedAt: string | null;
+  roster: UniformRosterItemDto[];
+}
+
+export interface UniformTemplateDto {
+  id: number;
+  code: string;
+  displayName: string;
+  previewUrl: string;
+  displayOrder: number;
+}
+
+export const uniformsApi = {
+  // Coach
+  getOrCreateDraft: (teamId: number) =>
+    request<UniformRequestDto>('POST', `/coach/uniform-requests/teams/${teamId}/draft`),
+  get: (id: number) => request<UniformRequestDto>('GET', `/coach/uniform-requests/${id}`),
+  saveDraft: (id: number, body: UniformRequestDraftBody) =>
+    request<UniformRequestDto>('PUT', `/coach/uniform-requests/${id}`, {
+      body: body as Record<string, unknown>,
+    }),
+  submit: (id: number) =>
+    request<UniformRequestDto>('POST', `/coach/uniform-requests/${id}/submit`),
+  listTemplates: () =>
+    request<UniformTemplateDto[]>('GET', '/coach/uniform-requests/templates'),
+
+  // Admin
+  adminList: (status?: UniformStatus) =>
+    request<UniformRequestDto[]>('GET', '/admin/uniform-requests', { params: { status } }),
+  adminGet: (id: number) =>
+    request<UniformRequestDto>('GET', `/admin/uniform-requests/${id}`),
+};
