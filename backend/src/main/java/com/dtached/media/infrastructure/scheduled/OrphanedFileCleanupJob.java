@@ -50,7 +50,6 @@ public class OrphanedFileCleanupJob {
 
         playerRepository.findAll().forEach(player -> {
             extractKey(player.getPhotoUrl(), referencedKeys);
-            extractKey(player.getPlayerPhotoUrl(), referencedKeys);
             extractKey(player.getVideoUrl(), referencedKeys);
         });
 

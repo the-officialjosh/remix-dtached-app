@@ -52,25 +52,6 @@ public class Player extends SoftDeletableEntity {
     @Column(name = "photo_url")
     private String photoUrl;
 
-    /**
-     * Legacy "printed-card pose" photo column, retained during the W3b
-     * expand-phase rollout of issue #688.
-     *
-     * <p>The canonical photo for a player is {@link #photoUrl}. New writers
-     * should populate {@code photoUrl}; readers should prefer it and fall
-     * back to the linked {@link User#getPhotoUrl()} before reading this
-     * legacy slot.
-     *
-     * <p>This column is scheduled for removal in a follow-up CONTRACT
-     * migration once all readers are verified migrated in production.
-     *
-     * @deprecated use {@link #photoUrl} (canonical). Retained for
-     * back-compat; will be dropped in the contract phase.
-     */
-    @Deprecated(since = "W3b (issue #688)", forRemoval = true)
-    @Column(name = "player_photo_url")
-    private String playerPhotoUrl;
-
     @Column(name = "event_type")
     private String eventType;
 

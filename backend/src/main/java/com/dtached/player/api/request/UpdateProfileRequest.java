@@ -18,7 +18,6 @@ public class UpdateProfileRequest {
     private String province;
     private Integer jerseyNumber;
     private String bio;
-    private String playerPhotoUrl;
     private String videoUrl;
     private String dob;
     private String gender;

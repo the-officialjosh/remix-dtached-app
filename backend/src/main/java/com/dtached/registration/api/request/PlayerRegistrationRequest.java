@@ -36,7 +36,6 @@ public class PlayerRegistrationRequest {
     private Division preferredDivision;
     private Integer jerseyNumber;
     private String photoUrl;
-    private String playerPhotoUrl;
     private String videoUrl;
 
     // Optional — if provided, player joins the team

@@ -67,7 +67,6 @@ public class PlayerCrudService {
                 .preferredDivision(request.getPreferredDivision())
                 .number(request.getJerseyNumber())
                 .photoUrl(request.getPhotoUrl())
-                .playerPhotoUrl(request.getPlayerPhotoUrl())
                 .videoUrl(request.getVideoUrl())
                 .status("FREE_AGENT");
 
