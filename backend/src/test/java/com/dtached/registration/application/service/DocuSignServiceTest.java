@@ -6,8 +6,8 @@ import com.dtached.player.application.service.PlayerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -29,32 +29,42 @@ class DocuSignServiceTest {
 
     @Mock private PlayerRepository playerRepository;
     @Mock private PlayerService playerService;
-    @org.mockito.Spy @InjectMocks private DocuSignService docuSignService;
+    @Mock private DocuSignTokenCache tokenCache;
+
+    private DocuSignCredentials credentials;
+    private DocuSignEnvelopeService envelopeService;
+    private DocuSignService docuSignService;
 
     @BeforeEach
     void setUp() {
-        // Set placeholder values by default
-        ReflectionTestUtils.setField(docuSignService, "integrationKey", "placeholder");
-        ReflectionTestUtils.setField(docuSignService, "userId", "placeholder");
-        ReflectionTestUtils.setField(docuSignService, "accountId", "placeholder");
-        ReflectionTestUtils.setField(docuSignService, "templateId", "placeholder");
-        ReflectionTestUtils.setField(docuSignService, "webhookSecret", "test-secret");
+        // Real credentials instance so ReflectionTestUtils can set @Value fields.
+        credentials = new DocuSignCredentials();
+        ReflectionTestUtils.setField(credentials, "integrationKey", "placeholder");
+        ReflectionTestUtils.setField(credentials, "userId", "placeholder");
+        ReflectionTestUtils.setField(credentials, "accountId", "placeholder");
+        ReflectionTestUtils.setField(credentials, "templateId", "placeholder");
+        ReflectionTestUtils.setField(credentials, "webhookSecret", "test-secret");
+
+        // Envelope service is spied so tests can stub fetchEnvelopeStatusForPlayer
+        // without hitting the real DocuSign API.
+        envelopeService = Mockito.spy(new DocuSignEnvelopeService(credentials, tokenCache, playerRepository));
+        docuSignService = new DocuSignService(envelopeService, playerService);
     }
 
     @Test
     void isConfigured_returnsFalse_whenPlaceholderValues() {
-        assertFalse(docuSignService.isConfigured());
+        assertFalse(credentials.isConfigured());
     }
 
     @Test
     void isConfigured_returnsTrue_whenAllValuesSet() {
-        ReflectionTestUtils.setField(docuSignService, "integrationKey", "real-key-123");
-        ReflectionTestUtils.setField(docuSignService, "userId", "real-user-456");
-        ReflectionTestUtils.setField(docuSignService, "accountId", "real-account-789");
-        ReflectionTestUtils.setField(docuSignService, "templateId", "real-template-abc");
-        ReflectionTestUtils.setField(docuSignService, "rsaPrivateKeyBytes", new byte[]{1, 2, 3});
+        ReflectionTestUtils.setField(credentials, "integrationKey", "real-key-123");
+        ReflectionTestUtils.setField(credentials, "userId", "real-user-456");
+        ReflectionTestUtils.setField(credentials, "accountId", "real-account-789");
+        ReflectionTestUtils.setField(credentials, "templateId", "real-template-abc");
+        ReflectionTestUtils.setField(credentials, "rsaPrivateKeyBytes", new byte[]{1, 2, 3});
 
-        assertTrue(docuSignService.isConfigured());
+        assertTrue(credentials.isConfigured());
     }
 
     @Test
@@ -67,7 +77,7 @@ class DocuSignServiceTest {
 
     @Test
     void handleWebhook_rejectsMissingSecret() {
-        ReflectionTestUtils.setField(docuSignService, "webhookSecret", "");
+        ReflectionTestUtils.setField(credentials, "webhookSecret", "");
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> docuSignService.handleWebhook("{}", "signature"));
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
@@ -75,7 +85,7 @@ class DocuSignServiceTest {
 
     @Test
     void handleWebhook_rejectsNullSecret() {
-        ReflectionTestUtils.setField(docuSignService, "webhookSecret", null);
+        ReflectionTestUtils.setField(credentials, "webhookSecret", null);
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> docuSignService.handleWebhook("{}", "signature"));
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
@@ -244,11 +254,11 @@ class DocuSignServiceTest {
     @Test
     void createEnvelopeAndGetSigningUrl_throwsWhenPlayerHasNoUser() {
         // Configure DocuSign as "active" so it doesn't fail the isConfigured() check
-        ReflectionTestUtils.setField(docuSignService, "integrationKey", "real-key-123");
-        ReflectionTestUtils.setField(docuSignService, "userId", "real-user-456");
-        ReflectionTestUtils.setField(docuSignService, "accountId", "real-account-789");
-        ReflectionTestUtils.setField(docuSignService, "templateId", "real-template-abc");
-        ReflectionTestUtils.setField(docuSignService, "rsaPrivateKeyBytes", new byte[]{1, 2, 3});
+        ReflectionTestUtils.setField(credentials, "integrationKey", "real-key-123");
+        ReflectionTestUtils.setField(credentials, "userId", "real-user-456");
+        ReflectionTestUtils.setField(credentials, "accountId", "real-account-789");
+        ReflectionTestUtils.setField(credentials, "templateId", "real-template-abc");
+        ReflectionTestUtils.setField(credentials, "rsaPrivateKeyBytes", new byte[]{1, 2, 3});
 
         Player player = Player.builder().id(99L).firstName("Orphan").lastName("Player").build();
         // player.getUser() is null
@@ -317,7 +327,7 @@ class DocuSignServiceTest {
         docuSignService.syncWaiverStatus(player);
 
         verify(playerRepository, never()).save(any());
-        verify(docuSignService, never()).fetchEnvelopeStatusForPlayer(any());
+        verify(envelopeService, never()).fetchEnvelopeStatusForPlayer(any());
     }
 
     @Test
@@ -331,7 +341,7 @@ class DocuSignServiceTest {
 
         assertEquals(originalSignedAt, player.getWaiverSignedAt());
         verify(playerRepository, never()).save(any());
-        verify(docuSignService, never()).fetchEnvelopeStatusForPlayer(any());
+        verify(envelopeService, never()).fetchEnvelopeStatusForPlayer(any());
     }
 
     @Test
@@ -343,7 +353,7 @@ class DocuSignServiceTest {
         docuSignService.syncWaiverStatus(player);
 
         verify(playerRepository, never()).save(any());
-        verify(docuSignService, never()).fetchEnvelopeStatusForPlayer(any());
+        verify(envelopeService, never()).fetchEnvelopeStatusForPlayer(any());
     }
 
     @Test
@@ -353,8 +363,8 @@ class DocuSignServiceTest {
                 .waiverEnvelopeId("env-42").waiverStatus("SENT").build();
 
         // Envelope still "sent" (CCs pending) but the player's own recipient is done
-        doReturn(new DocuSignService.EnvelopeStatusSnapshot("sent", "completed"))
-                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+        doReturn(new DocuSignEnvelopeService.EnvelopeStatusSnapshot("sent", "completed"))
+                .when(envelopeService).fetchEnvelopeStatusForPlayer(player);
         when(playerRepository.save(any(Player.class))).thenReturn(player);
 
         docuSignService.syncWaiverStatus(player);
@@ -370,8 +380,8 @@ class DocuSignServiceTest {
         Player player = Player.builder().id(43L).firstName("T").lastName("P")
                 .waiverEnvelopeId("env-43").waiverStatus("SENT").build();
 
-        doReturn(new DocuSignService.EnvelopeStatusSnapshot("completed", null))
-                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+        doReturn(new DocuSignEnvelopeService.EnvelopeStatusSnapshot("completed", null))
+                .when(envelopeService).fetchEnvelopeStatusForPlayer(player);
         when(playerRepository.save(any(Player.class))).thenReturn(player);
 
         docuSignService.syncWaiverStatus(player);
@@ -386,8 +396,8 @@ class DocuSignServiceTest {
         Player player = Player.builder().id(44L).firstName("T").lastName("P")
                 .waiverEnvelopeId("env-44").waiverStatus("SENT").build();
 
-        doReturn(new DocuSignService.EnvelopeStatusSnapshot("sent", "sent"))
-                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+        doReturn(new DocuSignEnvelopeService.EnvelopeStatusSnapshot("sent", "sent"))
+                .when(envelopeService).fetchEnvelopeStatusForPlayer(player);
 
         docuSignService.syncWaiverStatus(player);
 
@@ -402,8 +412,8 @@ class DocuSignServiceTest {
         Player player = Player.builder().id(45L).firstName("T").lastName("P")
                 .waiverEnvelopeId("env-45").waiverStatus("SENT").build();
 
-        doReturn(new DocuSignService.EnvelopeStatusSnapshot("declined", null))
-                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+        doReturn(new DocuSignEnvelopeService.EnvelopeStatusSnapshot("declined", null))
+                .when(envelopeService).fetchEnvelopeStatusForPlayer(player);
         when(playerRepository.save(any(Player.class))).thenReturn(player);
 
         docuSignService.syncWaiverStatus(player);
@@ -420,7 +430,7 @@ class DocuSignServiceTest {
                 .waiverEnvelopeId("env-46").waiverStatus("SENT").build();
 
         doThrow(new RuntimeException("DocuSign unreachable"))
-                .when(docuSignService).fetchEnvelopeStatusForPlayer(player);
+                .when(envelopeService).fetchEnvelopeStatusForPlayer(player);
 
         assertDoesNotThrow(() -> docuSignService.syncWaiverStatus(player));
         assertEquals("SENT", player.getWaiverStatus());
@@ -480,11 +490,11 @@ class DocuSignServiceTest {
     }
 
     private void configureDocuSignReal() {
-        ReflectionTestUtils.setField(docuSignService, "integrationKey", "real-key-123");
-        ReflectionTestUtils.setField(docuSignService, "userId", "real-user-456");
-        ReflectionTestUtils.setField(docuSignService, "accountId", "real-account-789");
-        ReflectionTestUtils.setField(docuSignService, "templateId", "real-template-abc");
-        ReflectionTestUtils.setField(docuSignService, "rsaPrivateKeyBytes", new byte[]{1, 2, 3});
+        ReflectionTestUtils.setField(credentials, "integrationKey", "real-key-123");
+        ReflectionTestUtils.setField(credentials, "userId", "real-user-456");
+        ReflectionTestUtils.setField(credentials, "accountId", "real-account-789");
+        ReflectionTestUtils.setField(credentials, "templateId", "real-template-abc");
+        ReflectionTestUtils.setField(credentials, "rsaPrivateKeyBytes", new byte[]{1, 2, 3});
     }
 
     // ─── getPlayerByEmail() ───
