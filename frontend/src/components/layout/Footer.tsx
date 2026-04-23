@@ -181,10 +181,10 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
             <button
               onClick={toggleTheme}
               className="flex items-center gap-1.5 bg-surface-card border border-edge rounded-full p-1 px-2"
-              aria-label="Toggle theme"
+              aria-label={t('layout.toggle_theme')}
             >
               {isDark ? <Sun className="w-3.5 h-3.5 text-yellow-500" /> : <Moon className="w-3.5 h-3.5 text-content-muted" />}
-              <span className="text-[10px] font-black uppercase tracking-widest text-content-muted">{isDark ? 'Light' : 'Dark'}</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-content-muted">{isDark ? t('layout.theme_light') : t('layout.theme_dark')}</span>
             </button>
 
             {/* Language Switcher */}

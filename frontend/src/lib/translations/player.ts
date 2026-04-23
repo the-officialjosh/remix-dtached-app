@@ -299,4 +299,7 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.card.switch_confirm': { fr: 'Confirmer', en: 'Confirm' },
   'player.card.already_active': { fr: 'Ceci est déjà votre carte active.', en: 'This is already your active card.' },
   'player.card.switch_failed': { fr: 'Échec du changement de carte. Réessayez.', en: 'Could not switch card. Please try again.' },
+
+  // ─── W10b: Dashboard header ───
+  'player.dashboard.copy_tag_title': { fr: 'Copier l\'étiquette du joueur', en: 'Copy Player Tag' },
 };

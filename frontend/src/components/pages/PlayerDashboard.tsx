@@ -287,7 +287,7 @@ export default function PlayerDashboard() {
                     btn.classList.add('ring-2', 'ring-green-500');
                     setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
                   }}
-                  title="Copy Player Tag"
+                  title={t('player.dashboard.copy_tag_title')}
                   className="group flex items-center gap-1.5 bg-black/40 border border-zinc-700/40 hover:border-yellow-500/30 text-zinc-300 px-2.5 py-1 rounded-lg transition-all duration-200"
                 >
                   <Hash className="w-3 h-3 text-yellow-500" />
@@ -349,7 +349,7 @@ export default function PlayerDashboard() {
                 btn.classList.add('ring-2', 'ring-green-500');
                 setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
               }}
-              title="Copy Player Tag"
+              title={t('player.dashboard.copy_tag_title')}
               className="group flex items-center gap-1 bg-black/40 border border-zinc-700/40 hover:border-yellow-500/30 text-zinc-300 px-2 py-1 rounded-md transition-all duration-200 min-h-[36px]"
             >
               <Hash className="w-2.5 h-2.5 text-yellow-500" />

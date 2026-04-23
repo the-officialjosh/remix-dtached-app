@@ -5,6 +5,7 @@ import {
 import { StatCard } from './CoachViewComponents';
 import { InfoRow } from './CoachViewComponents';
 import { formatStaffRole } from '../../../lib/utils';
+import { useLanguage } from '../../../lib/LanguageContext';
 import type { Player, TeamStaffMember, RegistrationView, Team, TeamJoinRequest, TournamentEvent } from '../../../types';
 
 type Tab = 'overview' | 'profile' | 'invite' | 'roster' | 'requests' | 'events' | 'freeagents' | 'staff' | 'settings';
@@ -34,9 +35,10 @@ export function CoachOverviewTab({
   events,
   setTab,
 }: CoachOverviewTabProps) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-8">
-      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Overview</h3>
+      <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('admin.coach_view.team_overview')}</h3>
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -96,11 +98,11 @@ export function CoachOverviewTab({
         {/* Team Admins */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Team Staff</p>
-            <button onClick={() => setTab('staff')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">Manage →</button>
+            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.team_staff')}</p>
+            <button onClick={() => setTab('staff')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.coach_view.manage_arrow')}</button>
           </div>
           {staffList.length === 0 ? (
-            <p className="text-xs text-zinc-600 italic">No staff loaded yet</p>
+            <p className="text-xs text-zinc-600 italic">{t('admin.coach_view.no_staff_loaded')}</p>
           ) : (
             <div className="space-y-2">
               {staffList.map((s: TeamStaffMember) => (
@@ -123,11 +125,11 @@ export function CoachOverviewTab({
         {/* Roster Breakdown */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Roster Breakdown</p>
-            <button onClick={() => setTab('roster')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">View All →</button>
+            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.roster_breakdown')}</p>
+            <button onClick={() => setTab('roster')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.coach_view.view_all_arrow')}</button>
           </div>
           {rosterCount === 0 ? (
-            <p className="text-xs text-zinc-600 italic">No players on roster</p>
+            <p className="text-xs text-zinc-600 italic">{t('admin.coach_view.no_players_roster')}</p>
           ) : (
             <div className="space-y-1">
               {Object.entries(
@@ -150,7 +152,7 @@ export function CoachOverviewTab({
       {/* Upcoming Events */}
       {(events.length > 0 || myRegistrations.length > 0) && (
         <div className="space-y-3">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Events & Registrations</p>
+          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.events_regs')}</p>
           {myRegistrations.length > 0 ? (
             <div className="space-y-2">
               {myRegistrations.slice(0, 4).map((reg) => (
@@ -168,7 +170,7 @@ export function CoachOverviewTab({
             </div>
           ) : (
             <div className="bg-zinc-800/30 border border-zinc-800 px-4 py-3 rounded-xl">
-              <p className="text-xs text-zinc-500">{events.length} event{events.length !== 1 ? 's' : ''} available — <button onClick={() => setTab('events')} className="text-yellow-500 font-bold">View Events</button></p>
+              <p className="text-xs text-zinc-500">{events.length} event{events.length !== 1 ? 's' : ''} available — <button onClick={() => setTab('events')} className="text-yellow-500 font-bold">{t('admin.coach_view.view_events')}</button></p>
             </div>
           )}
         </div>
@@ -177,13 +179,13 @@ export function CoachOverviewTab({
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-2 pt-2 border-t border-zinc-800">
         <button onClick={() => setTab('invite')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
-          <Ticket className="w-3 h-3" /> Share Invite Code
+          <Ticket className="w-3 h-3" /> {t('admin.coach_view.share_invite_code')}
         </button>
         <button onClick={() => setTab('freeagents')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
-          <Search className="w-3 h-3" /> Find Free Agents
+          <Search className="w-3 h-3" /> {t('admin.coach_view.find_free_agents')}
         </button>
         <button onClick={() => setTab('profile')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
-          <Edit3 className="w-3 h-3" /> Edit Profile
+          <Edit3 className="w-3 h-3" /> {t('admin.coach_view.edit_profile')}
         </button>
       </div>
     </div>

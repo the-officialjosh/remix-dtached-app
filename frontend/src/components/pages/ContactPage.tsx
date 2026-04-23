@@ -114,7 +114,7 @@ const AchievementRow: React.FC<AchievementRowProps> = ({ index, achievement, onC
             className="w-full bg-zinc-800/50 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-white appearance-none focus:border-yellow-500/50 transition-all outline-none"
           >
             <option value="">{t('contact.select')}</option>
-            <option value="Champion">Champion</option>
+            <option value="Champion">{t('contact.champion')}</option>
             <option value="Runner Up">{t('contact.runner_up')}</option>
             <option value="3rd Place">{t('contact.third_place')}</option>
             <option value="4th Place">{t('contact.fourth_place')}</option>

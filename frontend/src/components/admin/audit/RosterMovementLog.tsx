@@ -2,8 +2,10 @@ import type { RosterMovement } from "../../../types";
 import React, { useState, useEffect } from 'react';
 import { ArrowRightLeft, ArrowUpRight, ArrowDownRight, RefreshCw, User, Shield } from 'lucide-react';
 import { api } from '../../../lib/api';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 export default function RosterMovementLog() {
+  const { t } = useLanguage();
   const [movements, setMovements] = useState<RosterMovement[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'ALL' | 'JOIN' | 'RELEASE'>('ALL');
@@ -57,8 +59,8 @@ export default function RosterMovementLog() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Roster Movement Log</h3>
-          <p className="text-xs text-zinc-500 mt-1">Every roster change is tracked here — who joined, who was released, when, and how.</p>
+          <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">{t('admin.roster_log.title')}</h3>
+          <p className="text-xs text-zinc-500 mt-1">{t('admin.roster_log.subtitle')}</p>
         </div>
         <button onClick={load} className="text-zinc-500 hover:text-white transition-colors"><RefreshCw className="w-4 h-4" /></button>
       </div>
@@ -80,7 +82,7 @@ export default function RosterMovementLog() {
       {filtered.length === 0 ? (
         <div className="text-center py-12 border border-dashed border-zinc-800 rounded-2xl">
           <ArrowRightLeft className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
-          <p className="text-zinc-500 text-sm">No roster movements recorded yet.</p>
+          <p className="text-zinc-500 text-sm">{t('admin.roster_log.no_movements')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -92,24 +94,24 @@ export default function RosterMovementLog() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-white text-sm">{m.playerName || 'Unknown Player'}</span>
+                    <span className="font-bold text-white text-sm">{m.playerName || t('admin.roster_log.unknown_player')}</span>
                     <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded ${typeBadge(m.movementType)}`}>{m.movementType}</span>
                     <span className="text-[9px] text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded">{sourceBadge(m.source)}</span>
                   </div>
                   <div className="flex items-center gap-2 mt-1 text-[10px] text-zinc-500">
                     <Shield className="w-3 h-3" />
-                    <span>{m.teamName || 'Unknown Team'}</span>
+                    <span>{m.teamName || t('admin.roster_log.unknown_team')}</span>
                     {m.performedByName && (
                       <>
                         <span className="text-zinc-700">•</span>
                         <User className="w-3 h-3" />
-                        <span>by {m.performedByName}</span>
+                        <span>{t('admin.roster_log.by')} {m.performedByName}</span>
                       </>
                     )}
                     {m.previousTeamName && (
                       <>
                         <span className="text-zinc-700">•</span>
-                        <span>from {m.previousTeamName}</span>
+                        <span>{t('admin.roster_log.from')} {m.previousTeamName}</span>
                       </>
                     )}
                   </div>

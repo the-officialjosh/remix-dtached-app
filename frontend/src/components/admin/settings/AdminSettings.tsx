@@ -170,7 +170,7 @@ export default function AdminSettings() {
     const newVal = !toggles[key];
     setToggles(prev => ({ ...prev, [key]: newVal }));
     const ok = await saveSettings({ [`feature.${String(key)}`]: String(newVal) });
-    if (ok) showToast(`${String(key)} ${newVal ? 'enabled' : 'coming soon'}`);
+    if (ok) showToast(`${String(key)} ${newVal ? t('admin.settings.toast_feature_enabled') : t('admin.settings.toast_feature_coming_soon')}`);
     else showToast(t('admin.settings.toast_failed_save'), 'error');
   };
 
@@ -178,7 +178,7 @@ export default function AdminSettings() {
     const newVal = !navToggles[key];
     setNavToggles(prev => ({ ...prev, [key]: newVal }));
     const ok = await saveSettings({ [`nav.${String(key)}`]: String(newVal) });
-    if (ok) showToast(`${String(key)} ${newVal ? 'shown in nav' : 'hidden from nav'}`);
+    if (ok) showToast(`${String(key)} ${newVal ? t('admin.settings.toast_nav_shown') : t('admin.settings.toast_nav_hidden')}`);
     else showToast(t('admin.settings.toast_failed_save'), 'error');
   };
 
@@ -199,7 +199,7 @@ export default function AdminSettings() {
     const newVal = !regControls[key];
     setRegControls(prev => ({ ...prev, [key]: newVal }));
     const ok = await saveSettings({ [`registration.${String(key)}`]: String(newVal) });
-    if (ok) showToast(`${String(key)} ${newVal ? 'enabled' : 'disabled'}`);
+    if (ok) showToast(`${String(key)} ${newVal ? t('admin.settings.toast_feature_enabled') : t('admin.settings.toast_feature_disabled')}`);
     else showToast(t('admin.settings.toast_failed_save'), 'error');
   };
 
@@ -212,7 +212,7 @@ export default function AdminSettings() {
       const match = users.find((u: { email?: string; id?: number }) => u.email?.toLowerCase() === inviteEmail.toLowerCase().trim());
       if (!match) { showToast(t('admin.settings.toast_user_not_found'), 'error'); setInviting(false); return; }
       await api.admin.changeUserRole(match.id!, { role: inviteRole });
-      showToast(`${inviteEmail} promoted to ${inviteRole}`);
+      showToast(`${inviteEmail} ${t('admin.settings.toast_promoted')} ${inviteRole}`);
       setInviteEmail('');
     } catch { showToast(t('admin.settings.toast_failed_promote'), 'error'); }
     setInviting(false);
@@ -248,8 +248,8 @@ export default function AdminSettings() {
           <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
             <SectionHeader icon={Globe} title={t('admin.settings.platform_config')} desc={t('admin.settings.platform_config_desc')} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <InputField label={t('admin.settings.platform_name')} value={platformConfig.name} onChange={v => setPlatformConfig(p => ({ ...p, name: v }))} placeholder="Dtached Football" />
-              <InputField label={t('admin.settings.contact_email')} value={platformConfig.contactEmail} onChange={v => setPlatformConfig(p => ({ ...p, contactEmail: v }))} type="email" placeholder="admin@dtached.com" />
+              <InputField label={t('admin.settings.platform_name')} value={platformConfig.name} onChange={v => setPlatformConfig(p => ({ ...p, name: v }))} placeholder={t('admin.settings.platform_name_placeholder')} />
+              <InputField label={t('admin.settings.contact_email')} value={platformConfig.contactEmail} onChange={v => setPlatformConfig(p => ({ ...p, contactEmail: v }))} type="email" placeholder={t('admin.settings.contact_email_placeholder')} />
               <div className="space-y-1.5">
                 <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.timezone')}</label>
                 <select value={platformConfig.timezone} onChange={e => setPlatformConfig(p => ({ ...p, timezone: e.target.value }))} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none">

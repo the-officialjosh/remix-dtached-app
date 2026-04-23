@@ -50,8 +50,14 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
   const [mediaType, setMediaType] = useState<'photo' | 'video'>('photo');
 
   const statLabels: Record<string, string> = {
-    totalYards: 'Yards', totalTouchdowns: 'TDs', totalCatches: 'Catches', totalInterceptions: 'INTs',
-    totalPassYards: 'Pass Yds', totalPassAttempts: 'Pass Att', totalPassCompletions: 'Pass Comp', totalSacks: 'Sacks'
+    totalYards: t('admin.games_mgmt.stat_yards'),
+    totalTouchdowns: t('admin.games_mgmt.stat_tds'),
+    totalCatches: t('admin.games_mgmt.stat_catches'),
+    totalInterceptions: t('admin.games_mgmt.stat_ints'),
+    totalPassYards: t('admin.games_mgmt.stat_pass_yds'),
+    totalPassAttempts: t('admin.games_mgmt.stat_pass_att'),
+    totalPassCompletions: t('admin.games_mgmt.stat_pass_comp'),
+    totalSacks: t('admin.games_mgmt.stat_sacks'),
   };
 
   const handleSaveGame = async (e: React.FormEvent) => {
@@ -67,11 +73,11 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
         homeScore: editingGame?.homeScore || 0,
         awayScore: editingGame?.awayScore || 0,
       });
-      showToast(editingGame?.id ? 'Game updated' : 'Game created');
+      showToast(editingGame?.id ? t('admin.games_mgmt.toast_game_updated') : t('admin.games_mgmt.toast_game_created'));
       setEditingGame(null);
       onUpdate();
     } catch (e: unknown) {
-      showToast(e instanceof Error ? e.message : 'Failed to save game', 'error');
+      showToast(e instanceof Error ? e.message : t('admin.games_mgmt.toast_game_save_failed'), 'error');
     }
   };
 
@@ -81,11 +87,11 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
     setSaving(true);
     try {
       await api.admin.updateStats({ playerId: selectedPlayerId, stats });
-      showToast('Stats updated successfully');
+      showToast(t('admin.games_mgmt.toast_stats_updated'));
       setStats({ totalYards: 0, totalTouchdowns: 0, totalCatches: 0, totalInterceptions: 0, totalPassYards: 0, totalPassAttempts: 0, totalPassCompletions: 0, totalSacks: 0 });
       onUpdate();
     } catch (e: unknown) {
-      showToast(e instanceof Error ? e.message : 'Failed to update stats', 'error');
+      showToast(e instanceof Error ? e.message : t('admin.games_mgmt.toast_stats_failed'), 'error');
     }
     setSaving(false);
   };
@@ -95,10 +101,10 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
     if (!selectedGameId) return;
     try {
       await api.staff.updateLivestream(selectedGameId as number, { streamUrl, homeScore, awayScore, currentDown, yardLine });
-      showToast('Livestream updated');
+      showToast(t('admin.games_mgmt.toast_stream_updated'));
       onUpdate();
     } catch (e: unknown) {
-      showToast(e instanceof Error ? e.message : 'Failed to update stream', 'error');
+      showToast(e instanceof Error ? e.message : t('admin.games_mgmt.toast_stream_failed'), 'error');
     }
   };
 
@@ -106,11 +112,11 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
     e.preventDefault();
     try {
       await api.staff.uploadMedia({ url: mediaUrl, type: mediaType });
-      showToast('Media uploaded');
+      showToast(t('admin.games_mgmt.toast_media_uploaded'));
       setMediaUrl('');
       onUpdate();
     } catch (e: unknown) {
-      showToast(e instanceof Error ? e.message : 'Upload failed', 'error');
+      showToast(e instanceof Error ? e.message : t('admin.games_mgmt.toast_upload_failed'), 'error');
     }
   };
 
@@ -128,17 +134,17 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
             <Gamepad2 className="w-5 h-5 text-yellow-500" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white tracking-tight">Games & Stats</h3>
-            <p className="text-xs text-zinc-500">Manage matchups, player stats, and live streams</p>
+            <h3 className="text-lg font-bold text-white tracking-tight">{t('admin.games_mgmt.games_stats')}</h3>
+            <p className="text-xs text-zinc-500">{t('admin.games_mgmt.games_stats_desc')}</p>
           </div>
         </div>
 
         {/* ── Sub-tab bar ── */}
         <div className="flex gap-1 bg-zinc-900/60 backdrop-blur-sm p-1.5 rounded-2xl border border-zinc-800/50">
           {[
-            { key: 'matchups' as Section, label: 'Matchups', icon: Plus },
-            { key: 'stats' as Section, label: 'Stats', icon: Zap },
-            { key: 'livestream' as Section, label: 'Live & Media', icon: Video },
+            { key: 'matchups' as Section, label: t('admin.games_mgmt.matchups'), icon: Plus },
+            { key: 'stats' as Section, label: t('admin.games_mgmt.stats'), icon: Zap },
+            { key: 'livestream' as Section, label: t('admin.games_mgmt.live_media'), icon: Video },
           ].map(s => (
             <button
               key={s.key}
@@ -174,7 +180,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               })}
               className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black font-bold rounded-full text-xs hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all duration-200"
             >
-              <Plus className="w-4 h-4" /> Create Matchup
+              <Plus className="w-4 h-4" /> {t('admin.games_mgmt.create_matchup')}
             </button>
           </div>
 
@@ -197,7 +203,13 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 </select>
                 <select className={inputClasses} value={editingGame.field || ''} onChange={e => setEditingGame({...editingGame, field: e.target.value})}>
                   <option value="">{t('game.select_field')}</option>
-                  {['Field 1','Field 2','Field 3','Field 4','Field 5'].map(f => <option key={f} value={f}>{f}</option>)}
+                  {[
+                    { value: 'Field 1', label: t('admin.games_mgmt.field_1') },
+                    { value: 'Field 2', label: t('admin.games_mgmt.field_2') },
+                    { value: 'Field 3', label: t('admin.games_mgmt.field_3') },
+                    { value: 'Field 4', label: t('admin.games_mgmt.field_4') },
+                    { value: 'Field 5', label: t('admin.games_mgmt.field_5') },
+                  ].map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
                 </select>
                 <select className={inputClasses} value={editingGame.type || '7v7'} onChange={e => setEditingGame({...editingGame, type: e.target.value as Game['type']})}>
                   <option value="7v7">7v7</option>
@@ -216,8 +228,8 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 </div>
               </div>
               <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setEditingGame(null)} className="px-6 py-2.5 text-zinc-500 hover:text-zinc-300 font-bold text-xs uppercase transition-colors">Cancel</button>
-                <button type="submit" className="px-6 py-2.5 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2 hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all duration-200"><Save className="w-4 h-4" /> Save</button>
+                <button type="button" onClick={() => setEditingGame(null)} className="px-6 py-2.5 text-zinc-500 hover:text-zinc-300 font-bold text-xs uppercase transition-colors">{t('admin.games_mgmt.cancel')}</button>
+                <button type="submit" className="px-6 py-2.5 bg-yellow-500 text-zinc-950 font-bold rounded-full text-xs uppercase flex items-center gap-2 hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 transition-all duration-200"><Save className="w-4 h-4" /> {t('admin.games_mgmt.save')}</button>
               </div>
             </motion.form>
           )}
@@ -316,7 +328,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
           </div>
 
           <button type="submit" disabled={saving} className="w-full py-4 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/25 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:hover:shadow-none">
-            <Save className="w-5 h-5" /> {saving ? 'Updating...' : 'Submit Stats Update'}
+            <Save className="w-5 h-5" /> {saving ? t('admin.games_mgmt.updating') : t('admin.games_mgmt.submit_stats')}
           </button>
         </motion.form>
       )}
@@ -337,8 +349,8 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 <Video className="w-4 h-4 text-red-500" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-white tracking-tight">Livestream & Scores</h4>
-                <p className="text-[10px] text-zinc-500">Update live game data in real-time</p>
+                <h4 className="text-sm font-bold text-white tracking-tight">{t('admin.games_mgmt.livestream_scores')}</h4>
+                <p className="text-[10px] text-zinc-500">{t('admin.games_mgmt.livestream_scores_desc')}</p>
               </div>
             </div>
 
@@ -365,26 +377,26 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.homeTeam || 'Home'} Score</label>
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.homeTeam || t('admin.games_mgmt.home_fallback')} {t('admin.games_mgmt.score_suffix')}</label>
                     <input type="number" value={homeScore} onChange={e => setHomeScore(parseInt(e.target.value) || 0)} className={cn(inputClasses, 'w-full font-mono text-lg font-black')} />
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.awayTeam || 'Away'} Score</label>
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.awayTeam || t('admin.games_mgmt.away_fallback')} {t('admin.games_mgmt.score_suffix')}</label>
                     <input type="number" value={awayScore} onChange={e => setAwayScore(parseInt(e.target.value) || 0)} className={cn(inputClasses, 'w-full font-mono text-lg font-black')} />
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">Down</label>
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{t('admin.games_mgmt.down')}</label>
                     <select value={currentDown} onChange={e => setCurrentDown(parseInt(e.target.value))} className={cn(inputClasses, 'w-full')}>
                       {[1,2,3,4].map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">Yard Line</label>
-                    <input placeholder="e.g. OPP 35" value={yardLine} onChange={e => setYardLine(e.target.value)} className={cn(inputClasses, 'w-full')} />
+                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{t('admin.games_mgmt.yard_line')}</label>
+                    <input placeholder={t('admin.games_mgmt.yard_line_placeholder')} value={yardLine} onChange={e => setYardLine(e.target.value)} className={cn(inputClasses, 'w-full')} />
                   </div>
                 </div>
                 <button type="submit" className="w-full py-3 bg-red-500 text-white font-black uppercase tracking-widest rounded-xl hover:bg-red-400 hover:shadow-lg hover:shadow-red-500/25 transition-all duration-200 flex items-center justify-center gap-2">
-                  <Gamepad2 className="w-5 h-5" /> Update Livestream
+                  <Gamepad2 className="w-5 h-5" /> {t('admin.games_mgmt.update_livestream')}
                 </button>
               </motion.div>
             )}
@@ -397,8 +409,8 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 <Camera className="w-4 h-4 text-yellow-500" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-white tracking-tight">Upload Media</h4>
-                <p className="text-[10px] text-zinc-500">Add photos and video content</p>
+                <h4 className="text-sm font-bold text-white tracking-tight">{t('admin.games_mgmt.upload_media')}</h4>
+                <p className="text-[10px] text-zinc-500">{t('admin.games_mgmt.upload_media_desc')}</p>
               </div>
             </div>
 
@@ -411,7 +423,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               <option value="video">{t('game.video')}</option>
             </select>
             <button type="submit" className="w-full py-3 bg-yellow-500 text-black font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/25 transition-all duration-200 flex items-center justify-center gap-2">
-              <Upload className="w-5 h-5" /> Upload Media
+              <Upload className="w-5 h-5" /> {t('admin.games_mgmt.upload_media')}
             </button>
           </form>
         </motion.div>

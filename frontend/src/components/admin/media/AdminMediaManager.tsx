@@ -333,7 +333,7 @@ export default function AdminMediaManager() {
                   </button>
                 ))}
                 {events.length === 0 && (
-                  <p className="px-4 py-3 text-xs text-zinc-600">No events found</p>
+                  <p className="px-4 py-3 text-xs text-zinc-600">{t('admin.media.no_events')}</p>
                 )}
               </div>
             </motion.div>
@@ -363,7 +363,7 @@ export default function AdminMediaManager() {
             type="text"
             value={tagsValue}
             onChange={(e) => setTagsValue(e.target.value)}
-            placeholder="e.g., game, ceremony, warmup"
+            placeholder={t('admin.media.tags_placeholder')}
             className="w-full px-4 py-3 bg-zinc-900/60 border border-zinc-800/60 rounded-xl text-sm text-white placeholder-zinc-600 outline-none focus:border-yellow-500/40 focus:ring-1 focus:ring-yellow-500/10 transition-all duration-200"
           />
         </div>

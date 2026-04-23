@@ -3,6 +3,7 @@ import { CheckCircle, XCircle, UserPlus, ArrowRight, ArrowRightLeft, RefreshCw }
 import { cn } from '../../../lib/utils';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../hooks/useToast';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 interface RequestItem {
   id: number;
@@ -22,6 +23,7 @@ interface RequestItem {
 type FilterType = 'ALL' | 'JOIN' | 'TRANSFER';
 
 export default function RequestApprovals() {
+  const { t } = useLanguage();
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('ALL');
@@ -41,13 +43,13 @@ export default function RequestApprovals() {
     setActionLoading(id);
     try {
       await (action === 'approve' ? api.admin.approveRequest(id) : api.admin.rejectRequest(id));
-      showToast(`Request ${action}d successfully`);
+      showToast(action === 'approve' ? t('admin.approvals.toast_request_approved') : t('admin.approvals.toast_request_rejected'));
       setRequests(prev => prev.filter(r => r.id !== id));
     } catch (e: unknown) {
-      showToast(e instanceof Error ? e.message : `Failed to ${action} request`, 'error');
+      showToast(e instanceof Error ? e.message : (action === 'approve' ? t('admin.approvals.toast_request_failed_approve') : t('admin.approvals.toast_request_failed_reject')), 'error');
     }
     setActionLoading(null);
-  }, [showToast]);
+  }, [showToast, t]);
 
   const filtered = useMemo(() => requests.filter(r => {
     if (filter === 'ALL') return true;
@@ -66,13 +68,13 @@ export default function RequestApprovals() {
       {ToastOverlay}
 
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">Requests & Transfers</h3>
+        <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">{t('admin.approvals.requests_transfers')}</h3>
         <div className="flex items-center gap-2">
           <div className="flex gap-1 bg-zinc-800 p-1 rounded-xl">
             {([
-              { key: 'ALL' as FilterType, label: `All (${requests.length})` },
-              { key: 'JOIN' as FilterType, label: `Joins (${joinCount})` },
-              { key: 'TRANSFER' as FilterType, label: `Transfers (${transferCount})` },
+              { key: 'ALL' as FilterType, label: `${t('admin.approvals.filter_all')} (${requests.length})` },
+              { key: 'JOIN' as FilterType, label: `${t('admin.approvals.filter_joins')} (${joinCount})` },
+              { key: 'TRANSFER' as FilterType, label: `${t('admin.approvals.filter_transfers')} (${transferCount})` },
             ]).map(f => (
               <button
                 key={f.key}
@@ -108,17 +110,17 @@ export default function RequestApprovals() {
                   </div>
                   <div>
                     <p className="text-white font-bold">
-                      {req.playerName || 'Unknown Player'}
+                      {req.playerName || t('admin.roster_log.unknown_player')}
                     </p>
                     <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">
                       {isTransfer ? (
-                        <>{req.fromTeamName || 'Unknown'} → {req.teamName || 'Unknown'}</>
+                        <>{req.fromTeamName || t('admin.approvals.unknown')} → {req.teamName || t('admin.approvals.unknown')}</>
                       ) : (
-                        <>Wants to join {req.teamName || 'Unknown'}</>
+                        <>{t('admin.approvals.wants_to_join')} {req.teamName || t('admin.approvals.unknown')}</>
                       )}
                     </p>
                     <p className="text-[9px] text-zinc-600 mt-0.5">
-                      {isTransfer ? 'Transfer' : 'Join'} • {req.direction || ''} • {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : ''}
+                      {isTransfer ? t('admin.approvals.type_transfer') : t('admin.approvals.type_join')} • {req.direction || ''} • {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : ''}
                     </p>
                   </div>
                 </div>
@@ -128,14 +130,14 @@ export default function RequestApprovals() {
                     disabled={actionLoading === req.id}
                     className="flex items-center gap-1 px-4 py-2 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 transition-all disabled:opacity-50"
                   >
-                    <CheckCircle className="w-3 h-3" /> Approve
+                    <CheckCircle className="w-3 h-3" /> {t('admin.approvals.approve')}
                   </button>
                   <button
                     onClick={() => handleAction(req.id, 'reject')}
                     disabled={actionLoading === req.id}
                     className="flex items-center gap-1 px-4 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all disabled:opacity-50"
                   >
-                    <XCircle className="w-3 h-3" /> Reject
+                    <XCircle className="w-3 h-3" /> {t('admin.approvals.reject')}
                   </button>
                 </div>
               </div>
@@ -146,7 +148,7 @@ export default function RequestApprovals() {
         <div className="p-12 text-center border border-zinc-800 border-dashed rounded-2xl">
           <UserPlus className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
           <p className="text-zinc-500 font-medium italic">
-            {filter === 'ALL' ? 'No pending requests or transfers.' : `No pending ${filter.toLowerCase()}s.`}
+            {filter === 'ALL' ? t('admin.approvals.no_pending_requests') : t('admin.approvals.no_pending_filtered').replace('{type}', filter.toLowerCase())}
           </p>
         </div>
       )}

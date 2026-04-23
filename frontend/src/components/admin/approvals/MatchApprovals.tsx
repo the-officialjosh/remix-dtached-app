@@ -3,6 +3,7 @@ import { Heart, CheckCircle, XCircle, RefreshCw, Users, ArrowRightLeft, UserChec
 import { cn } from '../../../lib/utils';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../hooks/useToast';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 interface MatchItem {
   id: number;
@@ -17,6 +18,7 @@ interface MatchItem {
 }
 
 export default function MatchApprovals() {
+  const { t } = useLanguage();
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
@@ -37,10 +39,10 @@ export default function MatchApprovals() {
     setConfirmAction(null);
     try {
       await (action === 'approve' ? api.admin.approveMatch(id) : api.admin.rejectMatch(id));
-      showToast(action === 'approve' ? 'Player assigned to team!' : 'Match rejected');
+      showToast(action === 'approve' ? t('admin.approvals.toast_player_assigned') : t('admin.approvals.toast_match_rejected'));
       setMatches(matches.filter(m => m.id !== id));
     } catch (e: unknown) {
-      showToast(e instanceof Error ? e.message : `Failed to ${action} match`, 'error');
+      showToast(e instanceof Error ? e.message : `${t('admin.approvals.' + (action === 'approve' ? 'approve' : 'reject'))}`, 'error');
     }
     setActionLoading(null);
   };
@@ -76,11 +78,11 @@ export default function MatchApprovals() {
                 </div>
               )}
               <div>
-                <h4 className="text-white font-bold text-sm">{confirmAction.action === 'approve' ? 'Approve Match' : 'Reject Match'}</h4>
+                <h4 className="text-white font-bold text-sm">{confirmAction.action === 'approve' ? t('admin.approvals.approve_match') : t('admin.approvals.reject_match')}</h4>
                 <p className="text-[10px] text-zinc-500">
                   {confirmAction.action === 'approve'
-                    ? 'The player will be assigned to this team immediately.'
-                    : 'This match will be dismissed.'}
+                    ? t('admin.approvals.approve_desc')
+                    : t('admin.approvals.reject_desc')}
                 </p>
               </div>
             </div>
@@ -88,9 +90,9 @@ export default function MatchApprovals() {
               const m = matches.find(x => x.id === confirmAction.id);
               return m ? (
                 <div className="bg-zinc-800/50 rounded-xl p-3 text-xs text-zinc-300">
-                  <span className="text-white font-bold">{m.playerName || 'Unknown Player'}</span>
+                  <span className="text-white font-bold">{m.playerName || t('admin.roster_log.unknown_player')}</span>
                   <span className="text-zinc-500 mx-1.5">→</span>
-                  <span className="text-yellow-500 font-bold">{m.teamName || 'Unknown Team'}</span>
+                  <span className="text-yellow-500 font-bold">{m.teamName || t('admin.roster_log.unknown_team')}</span>
                 </div>
               ) : null;
             })()}
@@ -99,7 +101,7 @@ export default function MatchApprovals() {
                 onClick={() => setConfirmAction(null)}
                 className="flex-1 px-4 py-2.5 bg-zinc-800 text-zinc-300 text-xs font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 onClick={() => handleAction(confirmAction.id, confirmAction.action)}
@@ -111,7 +113,7 @@ export default function MatchApprovals() {
                     : 'bg-red-500 text-white hover:bg-red-400'
                 )}
               >
-                {actionLoading === confirmAction.id ? 'Processing...' : confirmAction.action === 'approve' ? 'Yes, Approve' : 'Yes, Reject'}
+                {actionLoading === confirmAction.id ? t('admin.approvals.processing') : confirmAction.action === 'approve' ? t('admin.approvals.yes_approve') : t('admin.approvals.yes_reject')}
               </button>
             </div>
           </div>
@@ -125,8 +127,8 @@ export default function MatchApprovals() {
             <Heart className="w-5 h-5 text-pink-400" />
           </div>
           <div>
-            <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Match Approvals</h3>
-            <p className="text-[10px] text-zinc-500 mt-0.5">Mutual interest matches awaiting your review</p>
+            <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">{t('admin.approvals.match_approvals')}</h3>
+            <p className="text-[10px] text-zinc-500 mt-0.5">{t('admin.approvals.match_subtitle')}</p>
           </div>
         </div>
         <button onClick={load} className="p-2 text-zinc-500 hover:text-white bg-zinc-800 rounded-xl hover:bg-zinc-700 transition-all">
@@ -138,15 +140,15 @@ export default function MatchApprovals() {
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-4 text-center">
           <p className="text-2xl font-black text-yellow-500">{pendingCount}</p>
-          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">Pending</p>
+          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{t('admin.approvals.pending')}</p>
         </div>
         <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-4 text-center">
           <p className="text-2xl font-black text-blue-400">{uniquePlayers}</p>
-          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">Players</p>
+          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{t('admin.approvals.players')}</p>
         </div>
         <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-4 text-center">
           <p className="text-2xl font-black text-green-400">{uniqueTeams}</p>
-          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">Teams</p>
+          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{t('admin.approvals.teams')}</p>
         </div>
       </div>
 
@@ -154,8 +156,8 @@ export default function MatchApprovals() {
       {matches.length > 0 ? (
         <div className="space-y-3">
           {matches.map((match: MatchItem) => {
-            const playerName = match.playerName || 'Unknown Player';
-            const teamName = match.teamName || 'Unknown Team';
+            const playerName = match.playerName || t('admin.roster_log.unknown_player');
+            const teamName = match.teamName || t('admin.roster_log.unknown_team');
             const position = match.playerPosition;
             const initials = playerName.split(' ').map(n => n[0]).join('').slice(0, 2) || '?';
             const createdAt = match.createdAt ? new Date(match.createdAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -184,7 +186,7 @@ export default function MatchApprovals() {
                           </span>
                         )}
                         <span className="px-2 py-0.5 bg-pink-500/10 text-pink-400 rounded-lg text-[9px] font-bold uppercase tracking-wider">
-                          Mutual Interest
+                          {t('admin.approvals.mutual_interest')}
                         </span>
                         {createdAt && (
                           <span className="text-[9px] text-zinc-600">{createdAt}</span>
@@ -200,14 +202,14 @@ export default function MatchApprovals() {
                       disabled={actionLoading === match.id}
                       className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-xl hover:bg-green-500/20 border border-green-500/20 transition-all disabled:opacity-50"
                     >
-                      <CheckCircle className="w-3.5 h-3.5" /> Approve
+                      <CheckCircle className="w-3.5 h-3.5" /> {t('admin.approvals.approve')}
                     </button>
                     <button
                       onClick={() => setConfirmAction({ id: match.id, action: 'reject' })}
                       disabled={actionLoading === match.id}
                       className="flex items-center gap-1.5 px-4 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-xl hover:bg-red-500/20 border border-red-500/20 transition-all disabled:opacity-50"
                     >
-                      <XCircle className="w-3.5 h-3.5" /> Reject
+                      <XCircle className="w-3.5 h-3.5" /> {t('admin.approvals.reject')}
                     </button>
                   </div>
                 </div>
@@ -220,9 +222,9 @@ export default function MatchApprovals() {
           <div className="w-16 h-16 bg-zinc-800/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Sparkles className="w-8 h-8 text-zinc-700" />
           </div>
-          <h4 className="text-white font-bold text-sm mb-1">All Clear!</h4>
+          <h4 className="text-white font-bold text-sm mb-1">{t('admin.approvals.all_clear')}</h4>
           <p className="text-zinc-500 text-xs max-w-sm mx-auto">
-            No mutual interest matches pending review. When a player and team both express interest, it will appear here for your approval.
+            {t('admin.approvals.no_matches_desc')}
           </p>
         </div>
       )}

@@ -345,4 +345,47 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   // ─── Shared: Team Switcher ───
   'team_switch.switch_team': { fr: 'Changer d\'Équipe', en: 'Switch Team' },
   'team_switch.current': { fr: 'Équipe Actuelle', en: 'Current Team' },
+
+  // ─── W10b: Standings skeleton ───
+  'standings.division_badge': { fr: 'Division', en: 'Division' },
+  'standings.col_team': { fr: 'Équipe', en: 'Team' },
+  'standings.division_label': { fr: 'Division', en: 'Division' },
+
+  // ─── W10b: Leaderboard skeleton ───
+  'leaderboard.col_team': { fr: 'Équipe', en: 'Team' },
+  'leaderboard.col_player': { fr: 'Joueur', en: 'Player' },
+  'leaderboard.player_leaders': { fr: 'Leaders des Joueurs', en: 'Player Leaders' },
+
+  // ─── W10b: Live page ───
+  'live.badge_live': { fr: 'En Direct', en: 'Live' },
+
+  // ─── W10b: Invite Redeem ───
+  'invite.team': { fr: 'Équipe', en: 'Team' },
+  'invite.joining_as': { fr: 'Rejoindre en tant que', en: 'Joining As' },
+  'invite.divisions': { fr: 'Divisions', en: 'Divisions' },
+  'invite.head_coach': { fr: 'Entraîneur-chef', en: 'Head Coach' },
+  'invite.coach': { fr: 'Entraîneur', en: 'Coach' },
+  'invite.player': { fr: 'Joueur', en: 'Player' },
+  'invite.spots_remaining': { fr: '{remaining} places sur {total} restantes', en: '{remaining} of {total} spots remaining' },
+
+  // ─── W10b: Account Type Selection ───
+  'account_type.permanent': { fr: 'C\'est permanent', en: 'This is permanent' },
+  'account_type.go_back': { fr: 'Retour', en: 'Go Back' },
+  'account_type.player_title': { fr: 'Compte Joueur', en: 'Player Account' },
+  'account_type.coach_title': { fr: 'Compte Entraîneur / Personnel', en: 'Coach / Staff Account' },
+
+  // ─── W10b: Staff Dashboard ───
+  'staff.col_division': { fr: 'Division', en: 'Division' },
+
+  // ─── W10b: Notification bell ───
+  'notifications.title': { fr: 'Notifications', en: 'Notifications' },
+  'notifications.read_all': { fr: 'Tout Lire', en: 'Read All' },
+  'notifications.empty': { fr: 'Aucune notification pour le moment', en: 'No notifications yet' },
+
+  // ─── W10b: Layout a11y ───
+  'layout.toggle_theme': { fr: 'Basculer le thème', en: 'Toggle theme' },
+  'layout.toggle_menu': { fr: 'Basculer le menu', en: 'Toggle menu' },
+  'layout.theme': { fr: 'Thème', en: 'Theme' },
+  'layout.theme_light': { fr: 'Clair', en: 'Light' },
+  'layout.theme_dark': { fr: 'Sombre', en: 'Dark' },
 };

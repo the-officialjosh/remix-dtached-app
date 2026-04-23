@@ -63,7 +63,7 @@ export default function LanguagePicker() {
 
           {/* Theme Toggle */}
           <div className="space-y-2">
-            <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.2em]">Theme</p>
+            <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.2em]">{t('layout.theme')}</p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => { if (!isDark) toggleTheme(); }}
@@ -74,7 +74,7 @@ export default function LanguagePicker() {
                     : "bg-zinc-700 text-zinc-400 border-zinc-700 hover:border-zinc-600"
                 )}
               >
-                <Moon className="w-4 h-4" /> Dark
+                <Moon className="w-4 h-4" /> {t('layout.theme_dark')}
               </button>
               <button
                 onClick={() => { if (isDark) toggleTheme(); }}
@@ -85,7 +85,7 @@ export default function LanguagePicker() {
                     : "bg-zinc-800 text-zinc-400 border-zinc-700 hover:border-yellow-500/50"
                 )}
               >
-                <Sun className="w-4 h-4" /> Light
+                <Sun className="w-4 h-4" /> {t('layout.theme_light')}
               </button>
             </div>
           </div>

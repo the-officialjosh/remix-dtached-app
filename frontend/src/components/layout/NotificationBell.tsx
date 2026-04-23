@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
+import { useLanguage } from '../../lib/LanguageContext';
 import { timeAgo } from '../../lib/timeAgo';
 
 interface NotificationItem {
@@ -21,6 +22,7 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { token } = useAuth();
+  const { t } = useLanguage();
 
   const fetchUnreadCount = async () => {
     try {
@@ -107,11 +109,11 @@ export default function NotificationBell() {
         <div className="absolute right-0 top-full mt-2 w-[360px] max-w-[calc(100vw-2rem)] bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-            <h4 className="text-[11px] font-black text-white uppercase tracking-widest">Notifications</h4>
+            <h4 className="text-[11px] font-black text-white uppercase tracking-widest">{t('notifications.title')}</h4>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
                 <button onClick={markAllRead} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400 flex items-center gap-1">
-                  <CheckCheck className="w-3 h-3" /> Read All
+                  <CheckCheck className="w-3 h-3" /> {t('notifications.read_all')}
                 </button>
               )}
               <button onClick={() => setOpen(false)} className="text-zinc-500 hover:text-white"><X className="w-3.5 h-3.5" /></button>
@@ -127,7 +129,7 @@ export default function NotificationBell() {
             ) : notifications.length === 0 ? (
               <div className="py-12 text-center">
                 <Bell className="w-8 h-8 text-zinc-700 mx-auto mb-2" />
-                <p className="text-zinc-600 text-xs">No notifications yet</p>
+                <p className="text-zinc-600 text-xs">{t('notifications.empty')}</p>
               </div>
             ) : (
               notifications.map(n => (

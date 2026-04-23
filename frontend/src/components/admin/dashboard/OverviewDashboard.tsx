@@ -233,9 +233,9 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
                 <div className="p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
                   <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
                 </div>
-                <h4 className="text-xs font-black text-zinc-300 uppercase tracking-[0.15em]">Registration Trend</h4>
+                <h4 className="text-xs font-black text-zinc-300 uppercase tracking-[0.15em]">{t('admin.dashboard.registration_trend')}</h4>
               </div>
-              <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">7 days</span>
+              <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">{t('admin.dashboard.seven_days')}</span>
             </div>
             <div className="h-40">
               <ResponsiveContainer width="100%" height="100%">
@@ -252,15 +252,15 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
                     labelStyle={{ color: '#71717a', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}
                     itemStyle={{ color: '#eab308' }}
                   />
-                  <Area type="monotone" dataKey="count" stroke="#eab308" strokeWidth={2.5} fill="url(#chartGradient)" name="Registrations" dot={false} activeDot={{ r: 4, fill: '#eab308', stroke: '#18181b', strokeWidth: 2 }} />
+                  <Area type="monotone" dataKey="count" stroke="#eab308" strokeWidth={2.5} fill="url(#chartGradient)" name={t('admin.dashboard.registrations')} dot={false} activeDot={{ r: 4, fill: '#eab308', stroke: '#18181b', strokeWidth: 2 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
             {/* Health indicators */}
             {totalPlayers > 0 && (
               <div className="flex gap-3 mt-5 pt-5 border-t border-zinc-800/40">
-                <HealthBadge label="Verified" current={totalPlayers - unverified} total={totalPlayers} pct={verifyPct} />
-                <HealthBadge label="Approved" current={totalTeams - pendingTeams} total={totalTeams} pct={approvalPct} />
+                <HealthBadge label={t('admin.dashboard.verified')} current={totalPlayers - unverified} total={totalPlayers} pct={verifyPct} />
+                <HealthBadge label={t('admin.dashboard.approved')} current={totalTeams - pendingTeams} total={totalTeams} pct={approvalPct} />
               </div>
             )}
           </div>
