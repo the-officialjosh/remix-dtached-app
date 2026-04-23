@@ -15,16 +15,14 @@ public abstract class PlayerMapper {
     @Autowired
     protected CardSerialGenerator cardSerialGenerator;
 
-    // `photo`, `photoUrl`, and `playerPhotoUrl` are all populated in the
-    // @AfterMapping hook via resolvePhotoUrl(). MapStruct is told to
-    // ignore them here so it doesn't emit its own copy (which would
-    // bypass the fallback chain).
+    // `photoUrl` is populated in the @AfterMapping hook via
+    // resolvePhotoUrl(). MapStruct is told to ignore it here so it
+    // doesn't emit its own copy (which would bypass the linked-user
+    // fallback).
     @Mapping(target = "name", expression = "java(player.getFullName())")
     @Mapping(target = "teamName", expression = "java(player.getTeam() != null ? player.getTeam().getName() : null)")
     @Mapping(target = "teamLogoUrl", expression = "java(player.getTeam() != null ? player.getTeam().getLogoUrl() : null)")
-    @Mapping(target = "photo", ignore = true)
     @Mapping(target = "photoUrl", ignore = true)
-    @Mapping(target = "playerPhotoUrl", ignore = true)
     @Mapping(target = "linkedUserId", expression = "java(player.getUser() != null ? player.getUser().getId().toString() : null)")
     @Mapping(target = "isVerified", expression = "java(Boolean.TRUE.equals(player.getIsVerified()) ? 1 : 0)")
     @Mapping(target = "jerseyConfirmed", expression = "java(Boolean.TRUE.equals(player.getJerseyConfirmed()) ? 1 : 0)")
@@ -59,21 +57,17 @@ public abstract class PlayerMapper {
     }
 
     /**
-     * Populate the canonical {@code photoUrl} plus the deprecated
-     * {@code photo} / {@code playerPhotoUrl} legacy slots on {@link PlayerDTO}
-     * so every consumer — whether migrated to the canonical field or still
-     * reading the legacy ones — sees the same resolved value during the
-     * W3b expand window (issue #688).
+     * Populate the canonical {@code photoUrl} on {@link PlayerDTO}. The
+     * pre-contract expand window (#688) also populated the deprecated
+     * {@code photo} / {@code playerPhotoUrl} slots on the DTO; those
+     * duplicate-value fields have been removed in the contract phase
+     * (#694), leaving {@code photoUrl} as the single avatar slot.
      *
      * <p>See {@link #resolvePhotoUrl(Player)} for the precedence rules.
      */
     @AfterMapping
-    @SuppressWarnings("deprecation")
     protected void fillPhotoUrl(Player player, @MappingTarget PlayerDTO dto) {
-        String resolved = resolvePhotoUrl(player);
-        dto.setPhotoUrl(resolved);
-        dto.setPhoto(resolved);
-        dto.setPlayerPhotoUrl(resolved);
+        dto.setPhotoUrl(resolvePhotoUrl(player));
     }
 
     /** Populate canonical {@code photoUrl} on the summary DTO. */
@@ -85,14 +79,16 @@ public abstract class PlayerMapper {
     /**
      * Canonical photo-URL resolution. Precedence, highest first:
      * <ol>
-     *   <li>{@code player.photoUrl} — the post-#688 canonical slot.</li>
-     *   <li>{@code player.playerPhotoUrl} — legacy "premium pose" column,
-     *       still backing historical rows until the V76 backfill lands.</li>
+     *   <li>{@code player.photoUrl} — the canonical slot (post-#688 /
+     *       #694 contract).</li>
      *   <li>{@code player.user.photoUrl} — the linked user's avatar
      *       (e.g. a Google OAuth photo) when no player-level photo exists.</li>
      * </ol>
      * Returns {@code null} if none of the above are set — callers render
      * their own placeholder.
+     *
+     * <p>The legacy {@code player.playerPhotoUrl} branch was removed in
+     * #694 after the V77 migration dropped the underlying column.
      */
     protected String resolvePhotoUrl(Player player) {
         if (player == null) {
@@ -100,11 +96,6 @@ public abstract class PlayerMapper {
         }
         if (isNotBlank(player.getPhotoUrl())) {
             return player.getPhotoUrl();
-        }
-        @SuppressWarnings("deprecation")
-        String legacyPlayerPhoto = player.getPlayerPhotoUrl();
-        if (isNotBlank(legacyPlayerPhoto)) {
-            return legacyPlayerPhoto;
         }
         if (player.getUser() != null && isNotBlank(player.getUser().getPhotoUrl())) {
             return player.getUser().getPhotoUrl();
