@@ -33,8 +33,6 @@ export interface EventRegistration {
   packagePrice?: number;
   status?: string;
   paymentStatus?: string;
-  /** @deprecated use `kind` from the sealed RegistrationView discriminated union instead. */
-  registeredVia?: string;
   divisionName?: string;
   userName?: string;
   assignedPlayers?: number[];
