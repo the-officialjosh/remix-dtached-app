@@ -1,6 +1,7 @@
 package com.dtached.media.api.controller;
 
 import com.dtached.media.application.service.StorageService;
+import com.dtached.shared.security.PublicEndpoint;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.InputStreamResource;
@@ -8,6 +9,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.ResponseInputStream;
@@ -29,6 +31,7 @@ public class UploadController {
      * Returns a proxy URL that, when accessed, redirects to a presigned bucket URL.
      */
     @PostMapping("/uploads/image")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, String>> uploadImage(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "folder", defaultValue = "photos") String folder
@@ -71,6 +74,7 @@ public class UploadController {
      * (&lt;10 MB each, capped by {@code StorageService.MAX_SIZE}).
      */
     @GetMapping("/files/**")
+    @PublicEndpoint(reason = "Streams publicly-readable player/team media through the backend to preserve CORS headers")
     public ResponseEntity<InputStreamResource> serveFile(jakarta.servlet.http.HttpServletRequest request) {
         String fullPath = request.getRequestURI();
         int idx = fullPath.indexOf("/api/files/");
