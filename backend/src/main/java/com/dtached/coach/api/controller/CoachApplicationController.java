@@ -1,7 +1,10 @@
 package com.dtached.coach.api.controller;
 
+import com.dtached.coach.api.request.RejectCoachApplicationRequest;
+import com.dtached.coach.api.request.SubmitCoachApplicationRequest;
 import com.dtached.coach.domain.entity.CoachApplication;
 import com.dtached.coach.application.service.CoachApplicationService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +25,10 @@ public class CoachApplicationController {
      * Submit a new coach/team-manager application.
      */
     @PostMapping("/api/coach-applications")
-    public ResponseEntity<?> submitApplication(Authentication auth, @RequestBody Map<String, String> form) {
+    public ResponseEntity<?> submitApplication(
+            Authentication auth,
+            @Valid @RequestBody SubmitCoachApplicationRequest form
+    ) {
         try {
             CoachApplication app = applicationService.submit(auth.getName(), form);
             return ResponseEntity.status(HttpStatus.CREATED)
@@ -37,7 +43,9 @@ public class CoachApplicationController {
      * Rate limiting handled by RateLimitFilter.
      */
     @PostMapping("/api/coach-applications/public")
-    public ResponseEntity<?> submitPublicApplication(@RequestBody Map<String, String> form) {
+    public ResponseEntity<?> submitPublicApplication(
+            @Valid @RequestBody SubmitCoachApplicationRequest form
+    ) {
         try {
             CoachApplication app = applicationService.submitPublic(form);
             return ResponseEntity.status(HttpStatus.CREATED)
@@ -89,8 +97,11 @@ public class CoachApplicationController {
      */
     @PutMapping("/api/admin/coach-applications/{id}/reject")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> rejectApplication(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
-        String notes = body != null ? body.get("notes") : null;
+    public ResponseEntity<?> rejectApplication(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) RejectCoachApplicationRequest data
+    ) {
+        String notes = data != null ? data.getNotes() : null;
         CoachApplication app = applicationService.reject(id, notes);
         return ResponseEntity.ok(Map.of("message", "Application rejected", "id", app.getId()));
     }

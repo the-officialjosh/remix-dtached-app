@@ -1,9 +1,11 @@
 package com.dtached.team.api.controller;
 
+import com.dtached.team.api.request.SendDirectInviteRequest;
 import com.dtached.team.api.response.TeamInviteDTO;
 import com.dtached.team.infrastructure.mapper.TeamInviteMapper;
 import com.dtached.team.domain.entity.TeamInvite;
 import com.dtached.team.application.service.InviteService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -103,20 +105,16 @@ public class InviteController {
     public ResponseEntity<Map<String, Object>> sendDirectInvite(
             Authentication auth,
             @PathVariable Long teamId,
-            @RequestBody Map<String, Object> body
+            @Valid @RequestBody SendDirectInviteRequest data
     ) {
-        String email = body.containsKey("email") && body.get("email") != null
-                ? body.get("email").toString() : null;
-        String targetAccountType = body.containsKey("targetAccountType")
-                ? body.get("targetAccountType").toString() : "PLAYER";
-        Long divisionId = body.containsKey("divisionId")
-                ? Long.valueOf(body.get("divisionId").toString()) : null;
+        String targetAccountType = data.getTargetAccountType() != null
+                ? data.getTargetAccountType() : "PLAYER";
 
         TeamInvite invite = inviteService.sendDirectInvite(
-                auth.getName(), teamId, divisionId, email, targetAccountType);
+                auth.getName(), teamId, data.getDivisionId(), data.getEmail(), targetAccountType);
 
         Map<String, Object> response = new java.util.HashMap<>();
-        response.put("message", email != null ? "Invite sent to " + email : "Invite code created");
+        response.put("message", data.getEmail() != null ? "Invite sent to " + data.getEmail() : "Invite code created");
         response.put("inviteId", invite.getId());
         response.put("inviteCode", invite.getInviteCode());
         response.put("status", invite.getStatus());

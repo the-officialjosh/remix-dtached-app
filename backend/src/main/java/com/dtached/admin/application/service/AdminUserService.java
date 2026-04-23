@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
+import com.dtached.admin.api.request.UpdateAdminUserRequest;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.player.domain.entity.Player;
 
@@ -132,18 +132,14 @@ public class AdminUserService {
      * Update basic user name fields.
      */
     @Transactional
-    public AdminUserDetailDTO updateUser(Long userId, Map<String, String> fields) {
+    public AdminUserDetailDTO updateUser(Long userId, UpdateAdminUserRequest data) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        if (fields.containsKey("firstName")
-                && fields.get("firstName") != null
-                && !fields.get("firstName").isBlank()) {
-            user.setFirstName(fields.get("firstName").trim());
+        if (data.getFirstName() != null && !data.getFirstName().isBlank()) {
+            user.setFirstName(data.getFirstName().trim());
         }
-        if (fields.containsKey("lastName")
-                && fields.get("lastName") != null
-                && !fields.get("lastName").isBlank()) {
-            user.setLastName(fields.get("lastName").trim());
+        if (data.getLastName() != null && !data.getLastName().isBlank()) {
+            user.setLastName(data.getLastName().trim());
         }
         userRepository.save(user);
         return getUserDetail(userId);

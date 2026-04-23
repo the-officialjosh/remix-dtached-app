@@ -4,6 +4,7 @@ package com.dtached.coach.application.service;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.notification.port.NotificationPort;
 
+import com.dtached.coach.api.request.SubmitCoachApplicationRequest;
 import com.dtached.coach.api.response.CoachApplicationSummaryDTO;
 import com.dtached.auth.domain.exception.UserNotFoundException;
 import com.dtached.coach.infrastructure.mapper.CoachApplicationMapper;
@@ -58,11 +59,12 @@ class CoachApplicationServiceTest {
         when(applicationRepo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
         when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        CoachApplication result = service.submit("coach@test.com", Map.of(
-                "teamName", "Tigers",
-                "city", "Montreal",
-                "phone", "514-555-1234"
-        ));
+        CoachApplication result = service.submit("coach@test.com",
+                SubmitCoachApplicationRequest.builder()
+                        .teamName("Tigers")
+                        .city("Montreal")
+                        .phone("514-555-1234")
+                        .build());
 
         assertEquals("Tigers", result.getTeamName());
         assertEquals("APPLIED", result.getStatus());
@@ -77,7 +79,7 @@ class CoachApplicationServiceTest {
                 .thenReturn(Optional.of(CoachApplication.builder().status("APPLIED").build()));
 
         assertThrows(IllegalStateException.class,
-                () -> service.submit("coach@test.com", Map.of()));
+                () -> service.submit("coach@test.com", SubmitCoachApplicationRequest.builder().build()));
     }
 
     @Test
@@ -88,7 +90,7 @@ class CoachApplicationServiceTest {
                 .thenReturn(Optional.of(CoachApplication.builder().status("REJECTED").build()));
         when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        CoachApplication result = service.submit("coach@test.com", Map.of());
+        CoachApplication result = service.submit("coach@test.com", SubmitCoachApplicationRequest.builder().build());
 
         assertEquals("APPLIED", result.getStatus());
     }
@@ -99,7 +101,7 @@ class CoachApplicationServiceTest {
                 .thenThrow(new UserNotFoundException("User not found: nobody@test.com"));
 
         assertThrows(UserNotFoundException.class,
-                () -> service.submit("nobody@test.com", Map.of()));
+                () -> service.submit("nobody@test.com", SubmitCoachApplicationRequest.builder().build()));
     }
 
     // ─── submitPublic() ───
@@ -108,11 +110,12 @@ class CoachApplicationServiceTest {
     void submitPublic_shouldCreateWithoutUser() {
         when(applicationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        CoachApplication result = service.submitPublic(Map.of(
-                "fullName", "Jane Smith",
-                "email", "jane@external.com",
-                "teamName", "Hawks"
-        ));
+        CoachApplication result = service.submitPublic(
+                SubmitCoachApplicationRequest.builder()
+                        .fullName("Jane Smith")
+                        .email("jane@external.com")
+                        .teamName("Hawks")
+                        .build());
 
         assertNull(result.getUser());
         assertEquals("Jane Smith", result.getFullName());

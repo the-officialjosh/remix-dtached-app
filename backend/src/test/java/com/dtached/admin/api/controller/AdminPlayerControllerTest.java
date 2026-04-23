@@ -107,6 +107,16 @@ class AdminPlayerControllerTest {
         verify(adminPlayerService).updatePricingTier(eq(1L), any());
     }
 
+    @Test
+    void updatePricingTier_shouldReturn400OnNegativePrice() throws Exception {
+        mockMvc.perform(put("/api/admin/pricing-tiers/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"priceCents\":-100}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(adminPlayerService);
+    }
+
     // ── PUT /api/admin/{playerId}/waiver-status → 200 ──
 
     @Test
@@ -119,6 +129,28 @@ class AdminPlayerControllerTest {
                         .principal(ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Waiver status updated to SIGNED"));
+    }
+
+    @Test
+    void overrideWaiverStatus_shouldReturn400WhenStatusMissing() throws Exception {
+        mockMvc.perform(put("/api/admin/2/waiver-status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+                        .principal(ADMIN_AUTH))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(adminPlayerService);
+    }
+
+    @Test
+    void overrideWaiverStatus_shouldReturn400OnUnknownStatus() throws Exception {
+        mockMvc.perform(put("/api/admin/2/waiver-status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"BOGUS\"}")
+                        .principal(ADMIN_AUTH))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(adminPlayerService);
     }
 
     // ── PUT /api/admin/{playerId}/verify → 200 ──

@@ -1,7 +1,9 @@
 package com.dtached.team.api.controller;
 
+import com.dtached.team.api.request.AddTeamNeedRequest;
 import com.dtached.team.domain.entity.TeamNeed;
 import com.dtached.team.application.service.TeamNeedService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,7 +11,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -41,12 +42,11 @@ public class TeamNeedController {
     @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
     public ResponseEntity<TeamNeed> addNeed(
             @PathVariable Long teamId,
-            @RequestBody Map<String, Object> body
+            @Valid @RequestBody AddTeamNeedRequest data
     ) {
-        String position = (String) body.get("position");
-        int count = body.containsKey("count") ? (int) body.get("count") : 1;
+        int count = data.getCount() != null ? data.getCount() : 1;
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(teamNeedService.addNeed(teamId, position, count));
+                .body(teamNeedService.addNeed(teamId, data.getPosition(), count));
     }
 
     /**

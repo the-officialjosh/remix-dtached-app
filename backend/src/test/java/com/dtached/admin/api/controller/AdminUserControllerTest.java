@@ -39,7 +39,9 @@ class AdminUserControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new com.dtached.config.GlobalExceptionHandler())
+                .build();
         ReflectionTestUtils.setField(controller, "impersonationExpirationMs", 1800000L);
     }
 
@@ -101,7 +103,9 @@ class AdminUserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\":\"INVALID\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Invalid role: INVALID"));
+                .andExpect(jsonPath("$.fields.role").exists());
+
+        verifyNoInteractions(adminUserService);
     }
 
     @Test
@@ -110,7 +114,9 @@ class AdminUserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\":\"\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Role is required"));
+                .andExpect(jsonPath("$.fields.role").exists());
+
+        verifyNoInteractions(adminUserService);
     }
 
     @Test
