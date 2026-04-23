@@ -59,6 +59,15 @@ public class StorageService {
     private static final long MAX_SIZE = 10 * 1024 * 1024; // 10MB
     private static final Duration PRESIGN_DURATION = Duration.ofDays(7);
 
+    private static final Set<String> ALLOWED_DESIGN_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/webp", "image/gif",
+            "image/svg+xml",
+            "application/pdf",
+            "application/postscript",              // .ai / .eps
+            "application/vnd.adobe.photoshop"      // .psd
+    );
+    private static final long MAX_DESIGN_SIZE = 50L * 1024 * 1024; // 50 MB
+
     @PostConstruct
     public void init() {
         if (bucketName == null || bucketName.isBlank() || endpoint == null || endpoint.isBlank()) {
@@ -232,5 +241,33 @@ public class StorageService {
         StringBuilder sb = new StringBuilder();
         for (byte b : bytes) sb.append(String.format("%02X", b));
         return sb.toString();
+    }
+
+    /**
+     * Upload a design asset (logo, reference image). Accepts PDF + PSD + AI + SVG
+     * in addition to raster images. Max 50 MB.
+     */
+    public String putDesignUpload(MultipartFile file, String keyPrefix) throws IOException {
+        if (!enabled) {
+            throw new IllegalStateException("Storage not configured");
+        }
+        if (file.getSize() > MAX_DESIGN_SIZE) {
+            throw new IllegalArgumentException("File exceeds 50 MB limit");
+        }
+        String ct = file.getContentType();
+        if (ct == null || !ALLOWED_DESIGN_TYPES.contains(ct)) {
+            throw new IllegalArgumentException("Unsupported MIME type: " + ct);
+        }
+        String key = keyPrefix.replaceAll("/+$", "") + "/" + UUID.randomUUID()
+                + "-" + sanitizeFilename(file.getOriginalFilename());
+        s3.putObject(PutObjectRequest.builder()
+                        .bucket(bucketName).key(key).contentType(ct).build(),
+                RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+        return key;
+    }
+
+    private String sanitizeFilename(String name) {
+        if (name == null) return "upload";
+        return name.replaceAll("[^a-zA-Z0-9._-]", "_");
     }
 }
