@@ -18,8 +18,7 @@ function ToggleRow({ label, desc, value, onToggle }: { label: string; desc?: str
       </div>
       <button
         onClick={onToggle}
-        className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none"
-        style={{ backgroundColor: value ? '#eab308' : '#3f3f46' }}
+        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none ${value ? 'bg-yellow-500' : 'bg-zinc-700'}`}
       >
         <span
           className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${value ? 'translate-x-6' : 'translate-x-1'}`}
