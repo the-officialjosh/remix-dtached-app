@@ -1,6 +1,8 @@
 package com.dtached.admin.api.controller;
 
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.admin.api.request.OverrideWaiverStatusRequest;
+import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.admin.application.service.AdminPlayerService;
@@ -63,19 +65,18 @@ public class AdminPlayerController {
     @PutMapping("/pricing-tiers/{id}")
     public ResponseEntity<?> updatePricingTier(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> body
+            @Valid @RequestBody UpdatePricingTierRequest data
     ) {
-        return ResponseEntity.ok(adminPlayerService.updatePricingTier(id, body));
+        return ResponseEntity.ok(adminPlayerService.updatePricingTier(id, data));
     }
 
     @PutMapping("/{playerId}/waiver-status")
     public ResponseEntity<?> overrideWaiverStatus(
             @PathVariable Long playerId,
-            @RequestBody Map<String, String> body,
+            @Valid @RequestBody OverrideWaiverStatusRequest data,
             Authentication auth) {
-        String newStatus = body.getOrDefault("status", "SIGNED");
-        adminPlayerService.overrideWaiverStatus(playerId, newStatus, auth.getName());
-        return ResponseEntity.ok(Map.of("message", "Waiver status updated to " + newStatus));
+        adminPlayerService.overrideWaiverStatus(playerId, data.getStatus(), auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Waiver status updated to " + data.getStatus()));
     }
 
     @PutMapping("/{playerId}/verify")

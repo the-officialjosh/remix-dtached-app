@@ -3,6 +3,7 @@ package com.dtached.admin.application.service;
 
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.player.domain.entity.Player;
@@ -302,8 +303,12 @@ class AdminPlayerServiceTest {
             when(pricingTierRepository.findById(1L)).thenReturn(Optional.of(tier));
             when(pricingTierRepository.save(tier)).thenReturn(tier);
 
-            Map<String, Object> fields = Map.of("priceCents", 1999, "description", "Updated", "isActive", false);
-            PricingTier result = adminPlayerService.updatePricingTier(1L, fields);
+            UpdatePricingTierRequest data = UpdatePricingTierRequest.builder()
+                    .priceCents(1999)
+                    .description("Updated")
+                    .isActive(false)
+                    .build();
+            PricingTier result = adminPlayerService.updatePricingTier(1L, data);
 
             assertThat(result.getPriceCents()).isEqualTo(1999);
             assertThat(result.getDescription()).isEqualTo("Updated");
@@ -315,7 +320,8 @@ class AdminPlayerServiceTest {
         void shouldThrowWhenTierNotFound() {
             when(pricingTierRepository.findById(999L)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> adminPlayerService.updatePricingTier(999L, Map.of("priceCents", 100)))
+            UpdatePricingTierRequest data = UpdatePricingTierRequest.builder().priceCents(100).build();
+            assertThatThrownBy(() -> adminPlayerService.updatePricingTier(999L, data))
                     .isInstanceOf(RuntimeException.class)
                     .hasMessageContaining("Pricing tier not found");
         }

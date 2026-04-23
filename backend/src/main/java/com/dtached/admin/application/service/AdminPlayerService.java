@@ -3,6 +3,7 @@ package com.dtached.admin.application.service;
 
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.player.domain.entity.Player;
@@ -19,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -154,17 +154,17 @@ public class AdminPlayerService {
      */
     @CacheEvict(value = "paymentTiers", allEntries = true)
     @Transactional
-    public PricingTier updatePricingTier(Long tierId, Map<String, Object> fields) {
+    public PricingTier updatePricingTier(Long tierId, UpdatePricingTierRequest data) {
         PricingTier tier = pricingTierRepository.findById(tierId)
                 .orElseThrow(() -> new RuntimeException("Pricing tier not found"));
-        if (fields.containsKey("priceCents")) {
-            tier.setPriceCents(((Number) fields.get("priceCents")).intValue());
+        if (data.getPriceCents() != null) {
+            tier.setPriceCents(data.getPriceCents());
         }
-        if (fields.containsKey("description")) {
-            tier.setDescription((String) fields.get("description"));
+        if (data.getDescription() != null) {
+            tier.setDescription(data.getDescription());
         }
-        if (fields.containsKey("isActive")) {
-            tier.setIsActive((Boolean) fields.get("isActive"));
+        if (data.getIsActive() != null) {
+            tier.setIsActive(data.getIsActive());
         }
         return pricingTierRepository.save(tier);
     }
