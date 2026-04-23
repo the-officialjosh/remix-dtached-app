@@ -15,7 +15,6 @@ interface PeopleTableProps<Row> {
   columns: PeopleColumn<Row>[];
   getRowKey: (row: Row) => string | number;
   onRowClick?: (row: Row) => void;
-  rowAccentClass?: (row: Row) => string | undefined;
   loading?: boolean;
   emptyLabel?: string;
   countLabel?: string;
@@ -26,7 +25,6 @@ export function PeopleTable<Row>({
   columns,
   getRowKey,
   onRowClick,
-  rowAccentClass,
   loading = false,
   emptyLabel,
   countLabel,
@@ -78,16 +76,14 @@ export function PeopleTable<Row>({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, idx) => {
-              const accent = rowAccentClass?.(row) || '';
-              return (
+            {rows.map((row, idx) => (
                 <motion.tr
                   key={getRowKey(row)}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: Math.min(idx * 0.02, 0.2), duration: 0.2 }}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`border-b border-zinc-800/30 hover:bg-zinc-800/20 transition-colors border-l-2 ${accent} ${onRowClick ? 'cursor-pointer' : ''}`}
+                  className={`border-b border-zinc-800/30 hover:bg-zinc-800/20 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
                 >
                   {columns.map(col => (
                     <td key={col.key} className={`py-3 px-4 ${alignClass(col.align)}`}>
@@ -95,8 +91,7 @@ export function PeopleTable<Row>({
                     </td>
                   ))}
                 </motion.tr>
-              );
-            })}
+            ))}
           </tbody>
         </table>
       </div>

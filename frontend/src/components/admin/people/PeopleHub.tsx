@@ -95,17 +95,6 @@ function PersonAvatar({ src, name, tone = 'neutral' }: PersonAvatarProps) {
   );
 }
 
-const roleBorderColor = (role?: string) => {
-  switch (role) {
-    case 'ADMIN': return 'border-l-red-500/60';
-    case 'STAFF': return 'border-l-purple-500/60';
-    case 'COACH': return 'border-l-yellow-500/60';
-    case 'TEAM_MANAGER': return 'border-l-orange-500/60';
-    case 'PLAYER': return 'border-l-blue-500/60';
-    default: return 'border-l-transparent';
-  }
-};
-
 function readSegmentFromUrl(): PeopleSegment {
   const params = new URLSearchParams(window.location.search);
   const segment = params.get('segment') as PeopleSegment | null;
@@ -551,7 +540,6 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
           columns={playerColumns}
           getRowKey={p => p.id}
           onRowClick={handlePlayerRowClick}
-          rowAccentClass={() => roleBorderColor('PLAYER')}
           loading={loading}
           countLabel={`${filteredPlayers.length} ${t('admin.people.count_suffix')}`}
         />
@@ -561,7 +549,6 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
           columns={userColumns}
           getRowKey={u => u.id}
           onRowClick={handleUserRowClick}
-          rowAccentClass={u => roleBorderColor(u.role)}
           loading={loading}
           countLabel={`${filteredUsers.length} ${t('admin.people.count_suffix')}`}
         />
