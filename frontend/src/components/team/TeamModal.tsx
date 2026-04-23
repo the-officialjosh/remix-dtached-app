@@ -1,35 +1,43 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Play, Zap } from 'lucide-react';
-import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
+import { Modal } from '../shared/Modal';
 import type { TeamStandings, Player, Media } from '../../types';
 import { api } from '../../lib/api';
 
-const TeamModal = ({ team, onClose, onPlayerClick }: { team: TeamStandings; onClose: () => void; onPlayerClick: (p: Player) => void }) => {
+interface TeamModalProps {
+  team: TeamStandings | null;
+  open: boolean;
+  onClose: () => void;
+  onPlayerClick: (p: Player) => void;
+}
+
+const TeamModal = ({ team: teamProp, open, onClose, onPlayerClick }: TeamModalProps) => {
   const [media, setMedia] = useState<Media[]>([]);
+  // Cache the last non-null team so the exit animation still has content when the parent clears selectedTeam.
+  const lastTeamRef = useRef<TeamStandings | null>(teamProp);
+  if (teamProp) lastTeamRef.current = teamProp;
+  const team = teamProp ?? lastTeamRef.current;
 
   useEffect(() => {
-    api.media.getByTeam(team.id)
+    if (!teamProp) return;
+    api.media.getByTeam(teamProp.id)
       .then(data => setMedia(data))
       .catch(() => setMedia([]));
-  }, [team.id]);
+  }, [teamProp?.id]);
+
+  if (!team) return null;
 
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm"
-      onClick={onClose}
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      showClose={false}
+      backdropClassName="bg-black/90"
+      className="rounded-3xl max-h-[90vh] overflow-hidden flex flex-col"
     >
-      <motion.div 
-        initial={{ scale: 0.9, y: 20 }}
-        animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.9, y: 20 }}
-        className="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="p-8 border-b border-zinc-800 flex justify-between items-center bg-zinc-800/20">
+      <div className="p-8 border-b border-zinc-800 flex justify-between items-center bg-zinc-800/20">
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 bg-zinc-800 rounded-2xl flex items-center justify-center text-2xl font-black text-white border border-zinc-700 overflow-hidden">
               {team.logo ? (
@@ -137,9 +145,8 @@ const TeamModal = ({ team, onClose, onPlayerClick }: { team: TeamStandings; onCl
               </div>
             </div>
           </div>
-        </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </Modal>
   );
 };
 

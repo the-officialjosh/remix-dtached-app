@@ -1,6 +1,7 @@
 import React, { useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
+import { cn } from '../../lib/utils';
 
 const SIZE_MAP = {
   sm: 'max-w-sm',
@@ -16,12 +17,16 @@ interface ModalProps {
   size?: keyof typeof SIZE_MAP;
   showClose?: boolean;
   closeOnBackdrop?: boolean;
+  /** Extra classes for the backdrop / overlay wrapper. */
+  backdropClassName?: string;
+  /** Extra classes for the content card. Uses `tailwind-merge` so defaults can be overridden (e.g. `rounded-3xl`). */
   className?: string;
 }
 
 export function Modal({
   open, onClose, children, size = 'md',
-  showClose = true, closeOnBackdrop = true, className = '',
+  showClose = true, closeOnBackdrop = true,
+  backdropClassName = '', className = '',
 }: ModalProps) {
   const handleEscape = useCallback((e: KeyboardEvent) => {
     if (e.key === 'Escape') onClose();
@@ -45,7 +50,10 @@ export function Modal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className={cn(
+            'fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4',
+            backdropClassName,
+          )}
           onClick={closeOnBackdrop ? onClose : undefined}
         >
           <motion.div
@@ -54,7 +62,11 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.15 }}
             onClick={(e) => e.stopPropagation()}
-            className={`w-full ${SIZE_MAP[size]} bg-zinc-900 border border-zinc-800 rounded-2xl relative ${className}`}
+            className={cn(
+              'w-full bg-zinc-900 border border-zinc-800 rounded-2xl relative',
+              SIZE_MAP[size],
+              className,
+            )}
           >
             {showClose && (
               <button

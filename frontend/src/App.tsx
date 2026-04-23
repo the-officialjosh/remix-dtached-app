@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { AnimatePresence } from 'motion/react';
 import type { Player, TeamStandings, Game, TournamentEvent } from './types';
 import { fetchTournamentData } from './lib/api';
 import { api } from './lib/api';
@@ -178,28 +177,22 @@ function AppContent() {
       </Layout>
 
       {/* Team Modal */}
-      <AnimatePresence>
-        {selectedTeam && (
-          <TeamModal
-            team={selectedTeam}
-            onClose={() => setSelectedTeam(null)}
-            onPlayerClick={(p) => {
-              setSelectedTeam(null);
-              setSelectedPlayer(p);
-            }}
-          />
-        )}
-      </AnimatePresence>
+      <TeamModal
+        team={selectedTeam}
+        open={!!selectedTeam}
+        onClose={() => setSelectedTeam(null)}
+        onPlayerClick={(p) => {
+          setSelectedTeam(null);
+          setSelectedPlayer(p);
+        }}
+      />
 
       {/* Player Profile Modal */}
-      <AnimatePresence>
-        {selectedPlayer && (
-          <PlayerProfileModal
-            player={selectedPlayer}
-            onClose={() => setSelectedPlayer(null)}
-          />
-        )}
-      </AnimatePresence>
+      <PlayerProfileModal
+        player={selectedPlayer}
+        open={!!selectedPlayer}
+        onClose={() => setSelectedPlayer(null)}
+      />
 
       {ToastOverlay}
       <OnboardingOverlay />

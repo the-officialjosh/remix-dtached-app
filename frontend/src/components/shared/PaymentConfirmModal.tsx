@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, CreditCard, Shield, AlertTriangle } from 'lucide-react';
+import { Modal } from './Modal';
 
 interface PaymentConfirmModalProps {
   open: boolean;
@@ -34,84 +35,83 @@ export default function PaymentConfirmModal({
     }
   };
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-
-      {/* Modal */}
-      <div className="relative bg-zinc-900 border border-zinc-700 rounded-3xl w-full max-w-md mx-4 shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-zinc-800">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
-              <CreditCard className="w-5 h-5 text-yellow-500" />
-            </div>
-            <div>
-              <h3 className="text-white font-black text-lg uppercase tracking-tight">{title}</h3>
-              <p className="text-[10px] text-zinc-500 mt-0.5">{description}</p>
-            </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="md"
+      showClose={false}
+      backdropClassName="bg-black/70 p-0"
+      className="border-zinc-700 rounded-3xl mx-4 shadow-2xl overflow-hidden"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 py-5 border-b border-zinc-800">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
+            <CreditCard className="w-5 h-5 text-yellow-500" />
           </div>
-          <button onClick={onClose} className="p-2 text-zinc-500 hover:text-white transition-colors rounded-xl hover:bg-zinc-800">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Price */}
-        <div className="px-6 py-5 space-y-3">
-          <div className="flex justify-between items-center">
-            <span className="text-white font-bold text-lg">Amount</span>
-            <span className="text-yellow-500 font-black text-xl">{formatCurrency(priceCents)}</span>
-          </div>
-
-          <p className="text-[10px] text-zinc-500">Tax will be calculated at checkout by Stripe.</p>
-
-          <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-3 py-2.5 rounded-xl mt-2">
-            <Shield className="w-4 h-4 text-green-400 shrink-0" />
-            <p className="text-[10px] text-zinc-500">Secure checkout powered by Stripe. All payments are non-refundable per organizational policy.</p>
+          <div>
+            <h3 className="text-white font-black text-lg uppercase tracking-tight">{title}</h3>
+            <p className="text-[10px] text-zinc-500 mt-0.5">{description}</p>
           </div>
         </div>
+        <button onClick={onClose} className="p-2 text-zinc-500 hover:text-white transition-colors rounded-xl hover:bg-zinc-800">
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
-        {/* Error */}
-        {error && (
-          <div className="px-6 pb-2">
-            <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 px-3 py-2.5 rounded-xl">
-              <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-              <p className="text-xs text-red-400">{error}</p>
-            </div>
-          </div>
-        )}
+      {/* Price */}
+      <div className="px-6 py-5 space-y-3">
+        <div className="flex justify-between items-center">
+          <span className="text-white font-bold text-lg">Amount</span>
+          <span className="text-yellow-500 font-black text-xl">{formatCurrency(priceCents)}</span>
+        </div>
 
-        {/* Actions */}
-        <div className="px-6 py-5 border-t border-zinc-800 flex gap-3">
-          <button
-            onClick={onClose}
-            disabled={loading}
-            className="flex-1 px-4 py-3 bg-zinc-800 text-zinc-400 font-bold text-xs uppercase rounded-xl hover:bg-zinc-700 hover:text-white transition-all disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleConfirm}
-            disabled={loading}
-            className="flex-1 px-4 py-3 bg-yellow-500 text-black font-black text-xs uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <>
-                <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
-                Processing...
-              </>
-            ) : (
-              <>
-                <CreditCard className="w-4 h-4" />
-                Continue to Checkout
-              </>
-            )}
-          </button>
+        <p className="text-[10px] text-zinc-500">Tax will be calculated at checkout by Stripe.</p>
+
+        <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-3 py-2.5 rounded-xl mt-2">
+          <Shield className="w-4 h-4 text-green-400 shrink-0" />
+          <p className="text-[10px] text-zinc-500">Secure checkout powered by Stripe. All payments are non-refundable per organizational policy.</p>
         </div>
       </div>
-    </div>
+
+      {/* Error */}
+      {error && (
+        <div className="px-6 pb-2">
+          <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 px-3 py-2.5 rounded-xl">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+            <p className="text-xs text-red-400">{error}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Actions */}
+      <div className="px-6 py-5 border-t border-zinc-800 flex gap-3">
+        <button
+          onClick={onClose}
+          disabled={loading}
+          className="flex-1 px-4 py-3 bg-zinc-800 text-zinc-400 font-bold text-xs uppercase rounded-xl hover:bg-zinc-700 hover:text-white transition-all disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleConfirm}
+          disabled={loading}
+          className="flex-1 px-4 py-3 bg-yellow-500 text-black font-black text-xs uppercase rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {loading ? (
+            <>
+              <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+              Processing...
+            </>
+          ) : (
+            <>
+              <CreditCard className="w-4 h-4" />
+              Continue to Checkout
+            </>
+          )}
+        </button>
+      </div>
+    </Modal>
   );
 }
