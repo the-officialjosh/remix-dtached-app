@@ -1,13 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Trophy,
-  Users,
-  Calendar,
-  Play,
-  Image as ImageIcon,
-  MessageSquare,
   Settings,
-  Plus,
   Star,
   LogIn,
   UserPlus,
@@ -21,7 +14,6 @@ import {
   Moon,
   ShoppingBag,
   ExternalLink,
-  Shield,
 } from 'lucide-react';
 import { cn, formatRole } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -30,6 +22,7 @@ import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import NotificationBell from './NotificationBell';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTheme } from '../../lib/ThemeContext';
+import { buildNavItems } from './navConfig';
 
 interface HeaderProps {
   activeTab: string;
@@ -73,18 +66,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
     return () => { document.body.style.overflow = ''; };
   }, [mobileMenuOpen]);
 
-  const allNavItems = [
-    {id: 'stats', label: t('nav.leaderboard'), icon: Trophy, navFlag: 'navLeaderboard' as keyof typeof flags},
-    {id: 'standings', label: t('nav.standings'), icon: Users, navFlag: 'navStandings' as keyof typeof flags},
-    {id: 'schedule', label: t('nav.schedule'), icon: Calendar, navFlag: 'navSchedule' as keyof typeof flags},
-    {id: 'media', label: t('nav.media'), icon: ImageIcon, navFlag: 'navMedia' as keyof typeof flags},
-    {id: 'live', label: t('nav.livestream'), icon: Play, navFlag: 'navLivestream' as keyof typeof flags},
-    {id: 'register', label: t('nav.events'), icon: Plus, navFlag: 'navEvents' as keyof typeof flags},
-    {id: 'rules', label: t('nav.rules'), icon: Shield},
-    {id: 'contact', label: t('nav.contact'), icon: MessageSquare},
-  ];
-
-  const navItems = allNavItems.filter(item => !('navFlag' in item) || flags[item.navFlag!]);
+  const navItems = buildNavItems(t, flags);
 
   const handleDropdownNav = (tab: string) => {
     setActiveTab(tab);
