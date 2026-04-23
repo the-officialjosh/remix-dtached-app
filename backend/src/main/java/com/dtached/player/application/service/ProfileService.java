@@ -55,7 +55,6 @@ public class ProfileService {
                     .isVerified(player.getIsVerified())
                     .hasPlayerProfile(true)
                     .bio(player.getBio())
-                    .playerPhotoUrl(player.getPlayerPhotoUrl())
                     .videoUrl(player.getVideoUrl())
                     .preferredDivision(player.getPreferredDivision());
         });
@@ -113,12 +112,6 @@ public class ProfileService {
             if (request.getDob() != null) player.setDob(request.getDob());
             if (request.getGender() != null) player.setGender(request.getGender());
             if (request.getBio() != null) player.setBio(request.getBio());
-            if (request.getPlayerPhotoUrl() != null) {
-                if (!request.getPlayerPhotoUrl().equals(player.getPlayerPhotoUrl())) {
-                    deleteOldBucketFile(player.getPlayerPhotoUrl());
-                }
-                player.setPlayerPhotoUrl(request.getPlayerPhotoUrl());
-            }
             if (request.getVideoUrl() != null) player.setVideoUrl(request.getVideoUrl());
             if (request.getPreferredDivision() != null) player.setPreferredDivision(request.getPreferredDivision());
             playerRepository.save(player);

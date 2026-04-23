@@ -377,9 +377,9 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
           className="relative w-full overflow-hidden rounded-[20px] border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black shadow-2xl"
           style={{ aspectRatio: '2 / 2.82' }}
         >
-          {(player.playerPhotoUrl || player.photoUrl || player.photo) && (
+          {player.photoUrl && (
             <img
-              src={player.playerPhotoUrl || player.photoUrl || player.photo}
+              src={player.photoUrl}
               alt=""
               className="absolute inset-0 h-full w-full object-cover opacity-70"
               referrerPolicy="no-referrer"

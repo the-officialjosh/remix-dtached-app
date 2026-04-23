@@ -16,27 +16,16 @@ public class PlayerDTO {
     private String position;
     private String teamPosition;
     /**
-     * Legacy avatar field — same value as {@link #photoUrl}, preserved for
-     * frontend consumers that still read {@code photo}. Prefer
-     * {@link #photoUrl} in new code.
-     *
-     * @deprecated use {@link #photoUrl} (canonical). Will be removed
-     * alongside {@code playerPhotoUrl} in the contract phase of #688.
-     */
-    @Deprecated(since = "W3b (issue #688)", forRemoval = true)
-    private String photo;
-    /**
      * Canonical player avatar URL, resolved server-side via
      * {@code PlayerMapper} with the precedence:
      * <ol>
      *   <li>{@code Player.photoUrl}</li>
-     *   <li>{@code Player.playerPhotoUrl} (legacy duplicate)</li>
      *   <li>{@code Player.user.photoUrl} (linked user avatar)</li>
      * </ol>
      *
-     * <p>New frontend code must read this field. The legacy {@link #photo}
-     * and {@link #playerPhotoUrl} fields remain populated with the same
-     * resolved value for back-compat during the W3b expand window (#688).
+     * <p>Post-contract of #688 / #694: the legacy {@code photo} and
+     * {@code playerPhotoUrl} duplicate-value fields have been removed;
+     * the {@code player_photo_url} column has been dropped from the DB.
      */
     private String photoUrl;
     private String height;
@@ -58,17 +47,6 @@ public class PlayerDTO {
      * {@link #playerTag} it can't be used for {@code /api/teams/join-by-tag}.
      */
     private String cardSerial;
-    /**
-     * Legacy "premium pose" photo URL, kept for back-compat during the
-     * W3b expand phase (#688). Mapper populates this with the same
-     * resolved value as {@link #photoUrl} so existing consumers keep
-     * working.
-     *
-     * @deprecated use {@link #photoUrl} (canonical). Will be removed in
-     * the contract phase of #688.
-     */
-    @Deprecated(since = "W3b (issue #688)", forRemoval = true)
-    private String playerPhotoUrl;
     private String videoUrl;
     private String divisionName;
     private String waiverStatus;

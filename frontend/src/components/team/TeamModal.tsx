@@ -95,7 +95,7 @@ const TeamModal = ({ team: teamProp, open, onClose, onPlayerClick }: TeamModalPr
                     className="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/50 hover:border-yellow-500/50 transition-all cursor-pointer group flex items-center gap-3"
                   >
                     <img 
-                      src={player.photo || `https://picsum.photos/seed/${player.id}/100/100`} 
+                      src={player.photoUrl || `https://picsum.photos/seed/${player.id}/100/100`}
                       className="w-8 h-8 rounded-full object-cover border border-zinc-700 group-hover:border-yellow-500/50 transition-all"
                       referrerPolicy="no-referrer"
                     />

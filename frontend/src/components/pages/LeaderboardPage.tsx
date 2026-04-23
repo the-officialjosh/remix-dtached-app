@@ -303,7 +303,7 @@ export default function LeaderboardPage({
                     idx === 0 ? 'border-yellow-500/50' : 'border-zinc-700'
                   )}>
                     <img
-                      src={p.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=27272a&color=fafafa&size=72`}
+                      src={p.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=27272a&color=fafafa&size=72`}
                       className="w-full h-full object-cover"
                       alt={p.name}
                       referrerPolicy="no-referrer"

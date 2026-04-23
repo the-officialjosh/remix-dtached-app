@@ -54,7 +54,7 @@ const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfile
         {/* Left: Media/Photo */}
         <div className="w-full md:w-2/5 relative aspect-[3/4] md:aspect-auto">
           <img 
-            src={player.photo || `https://picsum.photos/seed/${player.id}/800/1200`} 
+            src={player.photoUrl || `https://picsum.photos/seed/${player.id}/800/1200`}
             alt={player.name}
             className="w-full h-full object-cover"
             referrerPolicy="no-referrer"

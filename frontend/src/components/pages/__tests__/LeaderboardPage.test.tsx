@@ -33,7 +33,7 @@ describe('LeaderboardPage', () => {
 
   const samplePlayer: Player = {
     id: 1, name: 'John Doe', teamName: 'Lions', position: 'QB', number: 7,
-    photo: '', height: '6\'0', weight: '180', city: 'MTL', provinceState: 'QC',
+    photoUrl: '', height: '6\'0', weight: '180', city: 'MTL', provinceState: 'QC',
     instagram: '', dob: '2000-01-01', gender: 'M',
     totalYards: 500, totalCatches: 20, totalInterceptions: 3, totalTouchdowns: 8,
     totalPassYards: 1200, totalPassAttempts: 100, totalPassCompletions: 60, totalSacks: 2,

@@ -11,14 +11,17 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Jackson serialization contract for {@link PlayerDTO}.
  *
- * <p>W3b (#688) introduces a canonical {@code photoUrl} field on
- * {@link PlayerDTO}. These tests pin the JSON contract that the frontend
- * relies on:
+ * <p>W3b contract (#688 / #694): {@code photoUrl} is the single canonical
+ * avatar slot. The deprecated {@code photo} / {@code playerPhotoUrl}
+ * duplicate-value fields were removed in the contract phase, alongside
+ * the {@code player_photo_url} DB column drop in V77.
+ *
+ * <p>These tests pin the JSON contract that the frontend relies on:
  * <ul>
  *   <li>Canonical {@code photoUrl} is present and correct.</li>
- *   <li>Legacy {@code photo} / {@code playerPhotoUrl} are still emitted
- *       with the same value, so in-flight frontend readers don't break
- *       during the expand window.</li>
+ *   <li>Legacy {@code photo} / {@code playerPhotoUrl} keys are NOT
+ *       emitted — any caller still reading them must be migrated to
+ *       {@code photoUrl}.</li>
  *   <li>Every emitted key is camelCase — no snake_case keys leak into
  *       the response (e.g. {@code membership_status}, {@code photo_url})
  *       via field rename / annotation drift.</li>
@@ -41,9 +44,7 @@ class PlayerDTOSerializationTest {
                 .teamName("Wolves")
                 .number(7)
                 .position("QB")
-                .photo("https://cdn.example.com/jane.png")
                 .photoUrl("https://cdn.example.com/jane.png")
-                .playerPhotoUrl("https://cdn.example.com/jane.png")
                 .jerseyConfirmed(1)
                 .isVerified(1)
                 .totalGames(0)
@@ -60,14 +61,16 @@ class PlayerDTOSerializationTest {
     }
 
     @Test
-    void serializes_legacyPhotoAndPlayerPhotoUrlWithSameValue() throws Exception {
-        // Expand-window back-compat: both deprecated fields must carry the
-        // same value as the canonical one until the contract migration
-        // lands.
+    void doesNotSerialize_deprecatedPhotoOrPlayerPhotoUrlKeys() throws Exception {
+        // W3b contract (#694): the deprecated duplicate-value avatar fields
+        // have been removed from PlayerDTO; the serialized JSON must not
+        // expose them any more.
         Map<String, Object> json = roundTrip(buildDTO());
 
-        assertEquals("https://cdn.example.com/jane.png", json.get("photo"));
-        assertEquals("https://cdn.example.com/jane.png", json.get("playerPhotoUrl"));
+        assertFalse(json.containsKey("photo"),
+                "`photo` was removed in the W3b contract (#694) — use `photoUrl`");
+        assertFalse(json.containsKey("playerPhotoUrl"),
+                "`playerPhotoUrl` was removed in the W3b contract (#694) — use `photoUrl`");
     }
 
     @Test
@@ -84,7 +87,7 @@ class PlayerDTOSerializationTest {
         assertFalse(json.containsKey("photo_url"),
                 "`photo_url` (snake_case) must NOT appear in JSON — use `photoUrl`");
         assertFalse(json.containsKey("player_photo_url"),
-                "`player_photo_url` must NOT appear in JSON — use `playerPhotoUrl` / `photoUrl`");
+                "`player_photo_url` must NOT appear in JSON — use `photoUrl`");
         assertFalse(json.containsKey("membership_status"),
                 "`membership_status` must NOT leak onto PlayerDTO");
         assertFalse(json.containsKey("registration_status"),

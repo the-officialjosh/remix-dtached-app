@@ -89,7 +89,7 @@ export function PersonDetailDrawer({
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3">
                   {(() => {
-                    const src = user.photoUrl || player?.playerPhotoUrl || player?.photoUrl || player?.photo;
+                    const src = user.photoUrl || player?.photoUrl || null;
                     if (src) {
                       return (
                         <img

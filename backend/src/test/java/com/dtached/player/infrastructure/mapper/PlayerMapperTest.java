@@ -119,47 +119,25 @@ class PlayerMapperTest {
         assertNull(dto.getPhotoUrl());
     }
 
-    // ─── W3b (#688): canonical photoUrl fallback chain ───────────────────
-    // Precedence: player.photoUrl  →  player.playerPhotoUrl (legacy)
-    //             →  player.user.photoUrl (linked user)  →  null.
+    // ─── W3b contract (#688 / #694): canonical photoUrl fallback chain ────
+    // Precedence: player.photoUrl  →  player.user.photoUrl (linked user)
+    //             →  null.
     // Verified on both PlayerDTO (used by the main player-detail endpoint)
     // and PlayerSummaryDTO (used by the free-agent browse), because both
     // now run through resolvePhotoUrl() in the mapper.
+    //
+    // The pre-contract expand window also checked a legacy
+    // `player.playerPhotoUrl` branch; that column was dropped in V77 and
+    // the corresponding fallback was removed in #694.
 
     @Test
-    @SuppressWarnings("deprecation")
-    void toDTO_whenPlayerPhotoUrlSet_usesPlayerPhotoUrl() {
+    void toDTO_whenCanonicalPhotoUrlSet_usesCanonicalPhotoUrl() {
         Player p = buildPlayer();
         // photoUrl is already set on buildPlayer() — assert canonical path
 
         PlayerDTO dto = playerMapper.toDTO(p);
 
         assertEquals("https://cdn.example.com/jane.png", dto.getPhotoUrl());
-        // Legacy fields populated with the same resolved value for
-        // back-compat during the expand window.
-        assertEquals("https://cdn.example.com/jane.png", dto.getPhoto());
-        assertEquals("https://cdn.example.com/jane.png", dto.getPlayerPhotoUrl());
-    }
-
-    @Test
-    @SuppressWarnings("deprecation")
-    void toDTO_whenOnlyLegacyPlayerPhotoUrlSet_fallsBackToLegacyColumn() {
-        User user = User.builder().id(7L).email("ref@example.com").build();
-        Player p = Player.builder()
-                .id(1L)
-                .firstName("A")
-                .lastName("B")
-                .position("WR")
-                .photoUrl(null)
-                .playerPhotoUrl("https://cdn.example.com/legacy-pose.png")
-                .user(user)
-                .build();
-
-        PlayerDTO dto = playerMapper.toDTO(p);
-
-        assertEquals("https://cdn.example.com/legacy-pose.png", dto.getPhotoUrl());
-        assertEquals("https://cdn.example.com/legacy-pose.png", dto.getPhoto());
-        assertEquals("https://cdn.example.com/legacy-pose.png", dto.getPlayerPhotoUrl());
     }
 
     @Test
@@ -197,8 +175,7 @@ class PlayerMapperTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
-    void toDTO_whenPlayerPhotoIsBlank_fallsThroughFallbackChain() {
+    void toDTO_whenPlayerPhotoIsBlank_fallsThroughToUserPhoto() {
         // Blank string must not defeat the fallback — the DB can hold "" as
         // a lingering default and we want the user avatar to surface anyway.
         User user = User.builder()
@@ -212,7 +189,6 @@ class PlayerMapperTest {
                 .lastName("B")
                 .position("WR")
                 .photoUrl("   ")
-                .playerPhotoUrl("")
                 .user(user)
                 .build();
 

@@ -1,16 +1,18 @@
 /**
  * Single source of truth for resolving an avatar URL from a user/player.
  *
- * Backend exposes three photo-like fields:
- *   - `User.photoUrl`         — user's avatar (google / upload)
- *   - `Player.photo`          — mapped from Player.photoUrl (regular avatar)
- *   - `Player.playerPhotoUrl` — premium / printed-card pose
+ * Post W3b contract (#694), the backend exposes only two photo slots:
+ *   - `User.photoUrl`    — user's avatar (Google / upload)
+ *   - `Player.photoUrl`  — canonical player avatar, resolved server-side
+ *     via `PlayerMapper.resolvePhotoUrl()` with the fallback chain
+ *     `player.photoUrl → player.user.photoUrl → null`.
  *
- * Consumers previously hand-rolled 3-4 level coalesce chains. Centralising
- * here makes the precedence explicit and prevents future drift.
+ * The legacy `player.playerPhotoUrl` ("premium pose") slot and its
+ * companion `player.photo` DTO alias were removed in the contract phase
+ * alongside the `players.player_photo_url` DB column drop (V77).
  *
  * Precedence:
- *   1. The entity's own photo (user.photoUrl OR player.playerPhotoUrl OR player.photo)
+ *   1. The entity's own photo (user.photoUrl OR player.photoUrl)
  *   2. The linked other-side entity's photo, when present
  *   3. null (caller renders a fallback icon)
  */
@@ -20,17 +22,15 @@ interface UserLike {
 }
 
 interface PlayerLike {
-  photo?: string | null;
   photoUrl?: string | null;
-  playerPhotoUrl?: string | null;
 }
 
 /** Resolve avatar for a user row that may be linked to a player. */
 export function userAvatar(user: UserLike, linkedPlayer?: PlayerLike | null): string | null {
-  return user.photoUrl || linkedPlayer?.playerPhotoUrl || linkedPlayer?.photo || null;
+  return user.photoUrl || linkedPlayer?.photoUrl || null;
 }
 
-/** Resolve avatar for a player row. Prefer the premium pose, else fall back to the regular photo. */
+/** Resolve avatar for a player row. Uses the canonical `photoUrl` slot. */
 export function playerAvatar(player: PlayerLike): string | null {
-  return player.playerPhotoUrl || player.photo || null;
+  return player.photoUrl || null;
 }
