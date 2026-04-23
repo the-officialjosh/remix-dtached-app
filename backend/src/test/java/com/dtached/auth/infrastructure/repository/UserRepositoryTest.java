@@ -405,4 +405,107 @@ class UserRepositoryTest {
                 .extracting(User::getEmail)
                 .containsExactly("newest@test.com", "middle@test.com", "oldest@test.com");
     }
+
+    // ─────────────────────── #648 — touchLastActiveAt ───────────────────────
+
+    /**
+     * #648 — {@link UserRepository#touchLastActiveAt} must scope its
+     * {@code UPDATE} to the row matching the given email and overwrite
+     * {@code last_active_at} with the supplied timestamp.
+     *
+     * <p>The filter that drives this (<code>LastActiveAtFilter</code>)
+     * swallows exceptions so silent mis-scoped updates or no-ops would
+     * never surface at the call site — this slice test is the guard rail.
+     */
+    @Test
+    void touchLastActiveAt_updatesRowForMatchingEmail() {
+        LocalDateTime initial = LocalDateTime.now().minusHours(1).withNano(0);
+        User user = em.persist(User.builder()
+                .email("active-touch@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .createdAt(LocalDateTime.now())
+                .lastActiveAt(initial)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        int updated = repository.touchLastActiveAt(user.getEmail(), now);
+
+        em.flush();
+        em.clear();
+
+        assertThat(updated)
+                .as("touchLastActiveAt must report exactly one row updated for the matching email")
+                .isEqualTo(1);
+
+        User reloaded = repository.findById(user.getId()).orElseThrow();
+        assertThat(reloaded.getLastActiveAt())
+                .as("last_active_at must be overwritten with the supplied timestamp")
+                .isEqualTo(now);
+    }
+
+    /**
+     * #648 — no-op when no user has the given email. The return value is
+     * the authoritative signal for the filter.
+     */
+    @Test
+    void touchLastActiveAt_returnsZeroWhenEmailUnknown() {
+        em.persist(User.builder()
+                .email("real-user@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .createdAt(LocalDateTime.now())
+                .build());
+
+        em.flush();
+        em.clear();
+
+        int updated = repository.touchLastActiveAt(
+                "nobody@test.com", LocalDateTime.now());
+
+        assertThat(updated)
+                .as("touchLastActiveAt must return 0 when no user matches the email")
+                .isZero();
+    }
+
+    /**
+     * #648 — the email filter must be exact. Updating {@code alice@test.com}
+     * must not bump {@code bob@test.com}.
+     */
+    @Test
+    void touchLastActiveAt_doesNotAffectOtherUsers() {
+        LocalDateTime baseline = LocalDateTime.now().minusHours(5).withNano(0);
+        User alice = em.persist(User.builder()
+                .email("alice-scope@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .createdAt(LocalDateTime.now())
+                .lastActiveAt(baseline)
+                .build());
+        User bob = em.persist(User.builder()
+                .email("bob-scope@test.com")
+                .authProvider(AuthProvider.LOCAL)
+                .createdAt(LocalDateTime.now())
+                .lastActiveAt(baseline)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        repository.touchLastActiveAt(alice.getEmail(), now);
+
+        em.flush();
+        em.clear();
+
+        User reloadedAlice = repository.findById(alice.getId()).orElseThrow();
+        User reloadedBob = repository.findById(bob.getId()).orElseThrow();
+
+        assertThat(reloadedAlice.getLastActiveAt())
+                .as("Alice's last_active_at must be updated")
+                .isEqualTo(now);
+        assertThat(reloadedBob.getLastActiveAt())
+                .as("Bob's last_active_at must be untouched — the UPDATE must be scoped by email")
+                .isEqualTo(baseline);
+    }
 }
