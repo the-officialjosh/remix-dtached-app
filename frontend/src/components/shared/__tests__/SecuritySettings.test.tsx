@@ -164,8 +164,8 @@ describe('SecuritySettings', () => {
     await waitFor(() => screen.getByText('Set Up 2FA'));
     fireEvent.click(screen.getByText('Set Up 2FA'));
 
-    await waitFor(() => screen.getByPlaceholderText('6-digit code'));
-    fireEvent.change(screen.getByPlaceholderText('6-digit code'), { target: { value: '123456' } });
+    await waitFor(() => screen.getByPlaceholderText('form.placeholder.code_6_digits_label'));
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.code_6_digits_label'), { target: { value: '123456' } });
     fireEvent.click(screen.getByText('Verify & Enable'));
 
     await waitFor(() => {
@@ -184,8 +184,8 @@ describe('SecuritySettings', () => {
     await waitFor(() => screen.getByText('Set Up 2FA'));
     fireEvent.click(screen.getByText('Set Up 2FA'));
 
-    await waitFor(() => screen.getByPlaceholderText('6-digit code'));
-    fireEvent.change(screen.getByPlaceholderText('6-digit code'), { target: { value: '999999' } });
+    await waitFor(() => screen.getByPlaceholderText('form.placeholder.code_6_digits_label'));
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.code_6_digits_label'), { target: { value: '999999' } });
     fireEvent.click(screen.getByText('Verify & Enable'));
 
     await waitFor(() => {
@@ -326,8 +326,8 @@ describe('SecuritySettings', () => {
     await waitFor(() => screen.getByText('Set Up 2FA'));
     fireEvent.click(screen.getByText('Set Up 2FA'));
 
-    await waitFor(() => screen.getByPlaceholderText('6-digit code'));
-    const input = screen.getByPlaceholderText('6-digit code') as HTMLInputElement;
+    await waitFor(() => screen.getByPlaceholderText('form.placeholder.code_6_digits_label'));
+    const input = screen.getByPlaceholderText('form.placeholder.code_6_digits_label') as HTMLInputElement;
 
     fireEvent.change(input, { target: { value: 'abc123' } });
     expect(input.value).toBe('123');

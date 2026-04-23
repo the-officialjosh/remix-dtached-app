@@ -55,8 +55,8 @@ describe('LoginPage', () => {
   it('should render login form with email and password fields', () => {
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
-    expect(screen.getByPlaceholderText('your@email.com')).toBeTruthy();
-    expect(screen.getByPlaceholderText('••••••')).toBeTruthy();
+    expect(screen.getByPlaceholderText('form.placeholder.email')).toBeTruthy();
+    expect(screen.getByPlaceholderText('form.placeholder.password_dots')).toBeTruthy();
     expect(screen.getByText('auth.sign_in')).toBeTruthy();
   });
 
@@ -106,10 +106,10 @@ describe('LoginPage', () => {
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
-    fireEvent.change(screen.getByPlaceholderText('your@email.com'), {
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.email'), {
       target: { value: '  Test@Test.COM  ' },
     });
-    fireEvent.change(screen.getByPlaceholderText('••••••'), {
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.password_dots'), {
       target: { value: 'password123' },
     });
     fireEvent.click(screen.getByText('auth.sign_in'));
@@ -129,13 +129,13 @@ describe('LoginPage', () => {
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
-    fireEvent.change(screen.getByPlaceholderText('your@email.com'), { target: { value: 'test@test.com' } });
-    fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'password123' } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.email'), { target: { value: 'test@test.com' } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.password_dots'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByText('auth.sign_in'));
 
     await waitFor(() => {
       expect(screen.getByText('auth.2fa_title')).toBeTruthy();
-      expect(screen.getByPlaceholderText('000000')).toBeTruthy();
+      expect(screen.getByPlaceholderText('form.placeholder.code_6_digits')).toBeTruthy();
     });
   });
 
@@ -144,8 +144,8 @@ describe('LoginPage', () => {
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
-    fireEvent.change(screen.getByPlaceholderText('your@email.com'), { target: { value: 'test@test.com' } });
-    fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'password123' } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.email'), { target: { value: 'test@test.com' } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.password_dots'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByText('auth.sign_in'));
 
     await waitFor(() => screen.getByText('auth.2fa_verify'));
@@ -157,8 +157,8 @@ describe('LoginPage', () => {
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
-    fireEvent.change(screen.getByPlaceholderText('your@email.com'), { target: { value: 'test@test.com' } });
-    fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'password123' } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.email'), { target: { value: 'test@test.com' } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.password_dots'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByText('auth.sign_in'));
 
     await waitFor(() => screen.getByText('auth.2fa_back'));
@@ -176,8 +176,8 @@ describe('LoginPage', () => {
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
-    fireEvent.change(screen.getByPlaceholderText('your@email.com'), { target: { value: 'bad@test.com' } });
-    fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'wrong' } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.email'), { target: { value: 'bad@test.com' } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.password_dots'), { target: { value: 'wrong' } });
     fireEvent.click(screen.getByText('auth.sign_in'));
 
     await waitFor(() => {

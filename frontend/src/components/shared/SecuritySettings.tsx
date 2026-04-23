@@ -240,7 +240,7 @@ export default function SecuritySettings() {
                   type="text"
                   value={totpCode}
                   onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="6-digit code"
+                  placeholder={t('form.placeholder.code_6_digits_label')}
                   className="w-40 px-4 py-2 bg-zinc-800 border border-zinc-700 rounded-xl text-white text-center text-lg tracking-[0.3em] font-mono focus:border-yellow-500 focus:outline-none"
                   maxLength={6}
                 />
