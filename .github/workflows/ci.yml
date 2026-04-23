@@ -39,6 +39,18 @@ jobs:
           key: ${{ runner.os }}-maven-${{ hashFiles('backend/pom.xml') }}
           restore-keys: ${{ runner.os }}-maven-
 
+      - name: Guard — no raw Map request bodies in controllers
+        # W1 (#657) DTO hardening gate. If this fails: add a typed DTO
+        # under the module's api/request/ package and annotate the
+        # handler with @Valid @RequestBody <YourRequest>. See TotpController
+        # for the minimal pattern.
+        run: |
+          if grep -rnE '@RequestBody\s+Map<' src/main/java/com/dtached/; then
+            echo "❌ Found @RequestBody Map<...> in a controller. Use a validated DTO under api/request/."
+            exit 1
+          fi
+          echo "✅ No raw Map request bodies"
+
       - name: Build & Test
         run: mvn clean verify -DskipTests=false -B
         env:
