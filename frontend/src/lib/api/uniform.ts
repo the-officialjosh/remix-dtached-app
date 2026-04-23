@@ -93,6 +93,18 @@ export const uniformsApi = {
     request<UniformRequestDto>('POST', `/coach/uniform-requests/${id}/submit`),
   listTemplates: () =>
     request<UniformTemplateDto[]>('GET', '/coach/uniform-requests/templates'),
+  uploadFile: (id: number, file: File, kind: 'LOGO' | 'DESIGN_REFERENCE') => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('kind', kind);
+    return request<{ id: number; downloadUrl: string }>(
+      'POST',
+      `/coach/uniform-requests/${id}/files`,
+      { formData: fd },
+    );
+  },
+  deleteFile: (id: number, fileId: number) =>
+    request<void>('DELETE', `/coach/uniform-requests/${id}/files/${fileId}`),
 
   // Admin
   adminList: (status?: UniformStatus) =>
