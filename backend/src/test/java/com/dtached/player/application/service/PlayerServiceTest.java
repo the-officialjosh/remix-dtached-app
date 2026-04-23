@@ -1,24 +1,20 @@
 package com.dtached.player.application.service;
 
 
-import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
-import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.audit.infrastructure.repository.ReleaseRecordRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
-import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.team.infrastructure.repository.TeamRequestRepository;
-import com.dtached.audit.infrastructure.repository.ReleaseRecordRepository;
-import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
+import com.dtached.auth.application.service.UserService;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.domain.exception.UserNotFoundException;
+import com.dtached.notification.port.NotificationPort;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.api.response.PlayerSummaryDTO;
-import com.dtached.auth.domain.exception.UserNotFoundException;
-import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.player.domain.entity.Player;
-import com.dtached.team.domain.entity.Team;
-import com.dtached.auth.domain.entity.User;
-import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
-import com.dtached.notification.port.NotificationPort;
+import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.team.application.service.TeamService;
+import com.dtached.team.domain.entity.Team;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,10 +26,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import com.dtached.auth.application.service.UserService;
-import com.dtached.team.application.service.TeamService;
-import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PlayerServiceTest {
@@ -44,12 +36,11 @@ class PlayerServiceTest {
     @Mock private NotificationPort notificationPort;
     @Mock private PlayerMapper playerMapper;
     @Mock private UserService userService;
-    @Mock private TeamRepository teamRepository;
-    @Mock private TeamRequestRepository teamRequestRepository;
     @Mock private TeamService teamService;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
     // Collaborators split out in W6 (issue #681).
+    private PlayerCrudService playerCrudService;
     private PlayerVerificationService playerVerificationService;
     private PlayerFreeAgentService playerFreeAgentService;
     private PlayerProfileService playerProfileService;
@@ -57,6 +48,13 @@ class PlayerServiceTest {
 
     @BeforeEach
     void setUpFacade() {
+        playerCrudService = new PlayerCrudService(
+                playerRepository,
+                playerMapper,
+                userService,
+                teamService,
+                playerDivisionAssignmentRepository
+        );
         playerVerificationService = new PlayerVerificationService(playerRepository, userService);
         playerFreeAgentService = new PlayerFreeAgentService(
                 playerRepository,
@@ -68,16 +66,7 @@ class PlayerServiceTest {
         );
         playerProfileService = new PlayerProfileService(playerRepository, playerMapper, userService);
         playerService = new PlayerService(
-                playerRepository,
-                releaseRecordRepository,
-                rosterMovementRepository,
-                notificationPort,
-                playerMapper,
-                userService,
-                teamRepository,
-                teamRequestRepository,
-                teamService,
-                playerDivisionAssignmentRepository,
+                playerCrudService,
                 playerVerificationService,
                 playerFreeAgentService,
                 playerProfileService

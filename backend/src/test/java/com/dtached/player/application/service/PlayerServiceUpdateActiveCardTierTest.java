@@ -13,8 +13,6 @@ import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.shared.domain.enums.Division;
 import com.dtached.team.application.service.TeamService;
 import com.dtached.team.domain.entity.Team;
-import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,12 +36,11 @@ class PlayerServiceUpdateActiveCardTierTest {
     @Mock ReleaseRecordRepository releaseRecordRepository;
     @Mock RosterMovementRepository rosterMovementRepository;
     @Mock NotificationPort notificationPort;
-    @Mock TeamRepository teamRepository;
-    @Mock TeamRequestRepository teamRequestRepository;
     @Mock TeamService teamService;
     @Mock PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
     // Collaborators split out in W6 (issue #681).
+    PlayerCrudService playerCrudService;
     PlayerVerificationService playerVerificationService;
     PlayerFreeAgentService playerFreeAgentService;
     PlayerProfileService playerProfileService;
@@ -54,6 +51,13 @@ class PlayerServiceUpdateActiveCardTierTest {
 
     @BeforeEach
     void setUp() {
+        playerCrudService = new PlayerCrudService(
+                playerRepository,
+                playerMapper,
+                userService,
+                teamService,
+                playerDivisionAssignmentRepository
+        );
         playerVerificationService = new PlayerVerificationService(playerRepository, userService);
         playerFreeAgentService = new PlayerFreeAgentService(
                 playerRepository,
@@ -65,16 +69,7 @@ class PlayerServiceUpdateActiveCardTierTest {
         );
         playerProfileService = new PlayerProfileService(playerRepository, playerMapper, userService);
         service = new PlayerService(
-                playerRepository,
-                releaseRecordRepository,
-                rosterMovementRepository,
-                notificationPort,
-                playerMapper,
-                userService,
-                teamRepository,
-                teamRequestRepository,
-                teamService,
-                playerDivisionAssignmentRepository,
+                playerCrudService,
                 playerVerificationService,
                 playerFreeAgentService,
                 playerProfileService
