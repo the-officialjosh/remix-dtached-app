@@ -23,6 +23,7 @@ import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
 import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.notification.port.NotificationPort;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,6 +71,7 @@ public class DefaultAuthenticationFacade implements AuthenticationFacade {
      * Spring-wired constructor (production). Collaborators are auto-wired
      * from the container so each has its own unit tests.
      */
+    @Autowired
     public DefaultAuthenticationFacade(
             PasswordAuthHandler passwordAuthHandler,
             OAuthAuthHandler oAuthAuthHandler,
