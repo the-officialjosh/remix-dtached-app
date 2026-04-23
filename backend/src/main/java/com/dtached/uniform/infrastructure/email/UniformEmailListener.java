@@ -1,6 +1,6 @@
 package com.dtached.uniform.infrastructure.email;
 
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.uniform.application.service.UniformRequestService;
 import com.dtached.uniform.domain.entity.UniformRequest;
 import com.dtached.uniform.domain.event.UniformRequestSubmitted;
@@ -18,7 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class UniformEmailListener {
 
-    private final EmailService emailService;
+    private final EmailPort emailPort;
     private final UniformRequestService uniformService;
 
     @Value("${dtached.uniform.admin-recipient:info@dtachedsports.com}")
@@ -37,7 +37,7 @@ public class UniformEmailListener {
                 + "Roster size: " + req.getRoster().size() + "\n"
                 + "Design path: " + req.getDesignPath() + "\n\n"
                 + "Review it in the admin console.";
-        emailService.send(adminRecipient, subject, body);
+        emailPort.sendCustomAdminEmail(adminRecipient, "Dtached Admin", subject, body);
     }
 
     @SuppressWarnings("unused")

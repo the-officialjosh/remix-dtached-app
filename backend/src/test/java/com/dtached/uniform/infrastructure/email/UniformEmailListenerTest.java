@@ -1,6 +1,6 @@
 package com.dtached.uniform.infrastructure.email;
 
-import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.uniform.application.service.UniformRequestService;
 import com.dtached.uniform.domain.entity.UniformRequest;
 import com.dtached.uniform.domain.event.UniformRequestSubmitted;
@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UniformEmailListenerTest {
 
-    @Mock private EmailService emailService;
+    @Mock private EmailPort emailPort;
     @Mock private UniformRequestService uniformService;
     @InjectMocks private UniformEmailListener listener;
 
@@ -36,9 +36,10 @@ class UniformEmailListenerTest {
         listener.onSubmitted(UniformRequestSubmitted.of(42L, 1L, 10L));
 
         ArgumentCaptor<String> to = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> recipient = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> subject = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(emailService).send(to.capture(), subject.capture(), body.capture());
+        verify(emailPort).sendCustomAdminEmail(to.capture(), recipient.capture(), subject.capture(), body.capture());
         assertThat(to.getValue()).isEqualTo("info@dtachedsports.com");
         assertThat(subject.getValue()).contains("uniform").contains("Bandits");
         assertThat(body.getValue()).contains("42");
