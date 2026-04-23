@@ -84,7 +84,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
           teamName: player.team?.name || '',
           number: player.number || 0,
           position: player.position || '',
-          photo: player.photoUrl,
+          photoUrl: player.photoUrl,
           height: player.height,
           weight: player.weight,
           city: player.city,

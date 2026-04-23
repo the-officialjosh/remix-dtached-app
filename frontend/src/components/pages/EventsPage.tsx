@@ -63,7 +63,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
     firstName: '', lastName: '', dob: '', gender: '', position: '',
     height: '', weight: '', city: '', provinceState: '',
     jerseySize: '', shortsSize: '', hasTeam: false, teamName: '',
-    category: '', videoUrl: '', photo: '', playerPhoto: '',
+    category: '', videoUrl: '',
     divisionId: '', packageId: '',
   });
 
@@ -146,7 +146,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
       firstName: '', lastName: '', dob: '', gender: '', position: '',
       height: '', weight: '', city: '', provinceState: '',
       jerseySize: '', shortsSize: '', hasTeam: false, teamName: '',
-      category: '', videoUrl: '', photo: '', playerPhoto: '',
+      category: '', videoUrl: '',
       divisionId: '', packageId: '',
     });
   };

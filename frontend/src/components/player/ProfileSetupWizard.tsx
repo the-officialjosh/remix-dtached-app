@@ -62,9 +62,8 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
   const [direction, setDirection] = useState<1 | -1>(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [uploading, setUploading] = useState<'profile' | 'player' | null>(null);
+  const [uploading, setUploading] = useState<'profile' | null>(null);
   const profilePhotoRef = useRef<HTMLInputElement>(null);
-  const playerPhotoRef = useRef<HTMLInputElement>(null);
 
   // ── Form state (pre-fill from auth) ─────────────────────────────────────
   const [form, setForm] = useState({
@@ -80,7 +79,6 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
     city: '',
     province: '',
     photoUrl: user?.photoUrl || '',
-    playerPhotoUrl: '',
     bio: '',
     videoUrl: '',
   });
@@ -93,7 +91,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
       case 1: return !!(form.firstName && form.lastName && form.dob && form.gender);
       case 2: return !!(form.position && form.height && form.weight && form.jerseyNumber);
       case 3: return !!(form.city && form.province);
-      case 4: return !!(form.photoUrl && form.playerPhotoUrl);
+      case 4: return !!form.photoUrl;
       case 5: return !!form.bio; // videoUrl is optional
       default: return false;
     }
@@ -115,13 +113,13 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
   };
 
   // ── Photo upload handler ────────────────────────────────────────────────
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: 'photoUrl' | 'playerPhotoUrl') => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !token) return;
-    setUploading(field === 'photoUrl' ? 'profile' : 'player');
+    setUploading('profile');
     try {
       const url = await uploadImage(file);
-      set(field, url);
+      set('photoUrl', url);
     } catch (err) {
       console.warn('Upload failed:', err);
       setError(t('wizard.upload_failed') || 'Photo upload failed. Please try again.');
@@ -149,7 +147,6 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
         city: form.city,
         province: form.province,
         photoUrl: form.photoUrl || undefined,
-        playerPhotoUrl: form.playerPhotoUrl || undefined,
         bio: form.bio,
         videoUrl: form.videoUrl || undefined,
       };
@@ -386,11 +383,11 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
               </>
             )}
 
-            {/* STEP 4: Photos */}
+            {/* STEP 4: Photo */}
             {step === 4 && (
               <>
                 <p className="text-xs text-zinc-500 mb-2">{t(currentStep.subtitleKey)}</p>
-                {/* Profile Photo */}
+                {/* Profile Photo — single canonical avatar (W3b contract, #694) */}
                 <div>
                   <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.profile_photo')}</p>
                   <button
@@ -415,36 +412,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                       </>
                     )}
                   </button>
-                  <input ref={profilePhotoRef} type="file" accept="image/*" className="hidden" onChange={e => handlePhotoUpload(e, 'photoUrl')} />
-                </div>
-
-                {/* Player Card Photo */}
-                <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.player_photo')}</p>
-                  <button
-                    type="button"
-                    onClick={() => playerPhotoRef.current?.click()}
-                    disabled={uploading === 'player'}
-                    className={cn(
-                      'w-full max-w-[200px] mx-auto rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-2 overflow-hidden',
-                      form.playerPhotoUrl
-                        ? 'border-emerald-500/30'
-                        : 'border-zinc-700 hover:border-yellow-500/30'
-                    )}
-                    style={{ aspectRatio: '2.5 / 3.5' }}
-                  >
-                    {form.playerPhotoUrl ? (
-                      <img src={form.playerPhotoUrl} alt="Player" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                    ) : uploading === 'player' ? (
-                      <div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <Upload className="w-6 h-6 text-zinc-600" />
-                        <span className="text-[10px] text-zinc-600 font-bold">{t('wizard.upload_player_photo')}</span>
-                      </>
-                    )}
-                  </button>
-                  <input ref={playerPhotoRef} type="file" accept="image/*" className="hidden" onChange={e => handlePhotoUpload(e, 'playerPhotoUrl')} />
+                  <input ref={profilePhotoRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
                 </div>
               </>
             )}

@@ -135,7 +135,7 @@ export default function PlayerHomeTab({
 
   // ── Derived state ────────────────────────────────────────────────────────
   const teamName = player.teamName;
-  const hasPhoto = !!(player.photoUrl || player.photo);
+  const hasPhoto = !!player.photoUrl;
   const hasRegistrations = registrations.length > 0;
   const waiverSigned = player.waiverStatus?.toUpperCase() === 'SIGNED';
 

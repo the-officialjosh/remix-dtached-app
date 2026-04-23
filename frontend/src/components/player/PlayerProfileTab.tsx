@@ -76,8 +76,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
     videoUrl: player?.videoUrl || '',
     preferredDivision: player?.preferredDivision || '',
   });
-  const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photo || player?.photoUrl || user?.photoUrl || null);
-  const [playerPhotoPreview, setPlayerPhotoPreview] = useState<string | null>(player?.playerPhotoUrl || null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photoUrl || user?.photoUrl || null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -98,8 +97,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       videoUrl: player?.videoUrl || '',
       preferredDivision: player?.preferredDivision || '',
     });
-    setPhotoPreview(player?.photo || player?.photoUrl || user?.photoUrl || null);
-    setPlayerPhotoPreview(player?.playerPhotoUrl || player?.photo || null);
+    setPhotoPreview(player?.photoUrl || user?.photoUrl || null);
   }, [player, user]);
 
   const update = (field: string, value: string) => {
@@ -119,18 +117,6 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
     }
   };
 
-  const handlePlayerPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      try {
-        const url = await uploadImage(file);
-        setPlayerPhotoPreview(url);
-      } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : t('player.profile.err_upload_player_photo'));
-      }
-    }
-  };
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -146,7 +132,6 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         province: form.province || null,
         jerseyNumber: form.jerseyNumber ? parseInt(form.jerseyNumber) : null,
         photoUrl: photoPreview || null,
-        playerPhotoUrl: playerPhotoPreview || null,
         videoUrl: form.videoUrl || null,
         dob: form.dob || null,
         gender: form.gender || null,
@@ -177,69 +162,36 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Photos */}
+        {/* Photo — canonical avatar (W3b contract, #694) */}
         <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
           <SectionHeader icon={Camera} title={t('player.profile.photos_title')} desc={t('player.profile.photos_desc')} />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Profile Photo */}
-            <div className="space-y-3">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.profile_picture')}</p>
-              <div className="flex items-center gap-4">
-                <div className="relative group">
-                  <div className="w-20 h-20 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden">
-                    {photoPreview ? (
-                      <img src={photoPreview} alt="Profile" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-xl font-black text-yellow-500/40">
-                        {user?.firstName?.[0]}{user?.lastName?.[0]}
-                      </span>
-                    )}
-                  </div>
-                  <input type="file" accept="image/*" onChange={handlePhotoChange} className="absolute inset-0 opacity-0 cursor-pointer" />
-                  <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    <Camera className="w-5 h-5 text-white" />
-                  </div>
+          <div className="space-y-3">
+            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.profile_picture')}</p>
+            <div className="flex items-center gap-4">
+              <div className="relative group">
+                <div className="w-20 h-20 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden">
+                  {photoPreview ? (
+                    <img src={photoPreview} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-xl font-black text-yellow-500/40">
+                      {user?.firstName?.[0]}{user?.lastName?.[0]}
+                    </span>
+                  )}
                 </div>
-                <div>
-                  <p className="text-sm font-bold text-white">{t('player.profile.account_avatar')}</p>
-                  <p className="text-[10px] text-zinc-600 mt-0.5">{t('player.profile.avatar_desc')}</p>
+                <input type="file" accept="image/*" onChange={handlePhotoChange} className="absolute inset-0 opacity-0 cursor-pointer" />
+                <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <Camera className="w-5 h-5 text-white" />
                 </div>
               </div>
-            </div>
-
-            {/* Player Photo */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-widest">{t('player.profile.card_photo')}</p>
-                <span className="px-1.5 py-0.5 bg-yellow-500/10 text-yellow-500 text-[8px] font-black uppercase rounded tracking-widest border border-yellow-500/20">{t('player.profile.card_badge')}</span>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="relative group">
-                  <div className="w-20 h-28 rounded-2xl bg-zinc-800 border-2 border-dashed border-yellow-500/30 flex items-center justify-center overflow-hidden">
-                    {playerPhotoPreview ? (
-                      <img src={playerPhotoPreview} alt="Player" className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="flex flex-col items-center text-zinc-600">
-                        <Camera className="w-5 h-5" />
-                      </div>
-                    )}
-                  </div>
-                  <input type="file" accept="image/*" onChange={handlePlayerPhotoChange} className="absolute inset-0 opacity-0 cursor-pointer" />
-                  <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    <Camera className="w-5 h-5 text-white" />
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">{t('player.profile.action_shot')}</p>
-                  <p className="text-[10px] text-zinc-600 mt-0.5">{t('player.profile.action_shot_desc')}</p>
-                </div>
+              <div>
+                <p className="text-sm font-bold text-white">{t('player.profile.account_avatar')}</p>
+                <p className="text-[10px] text-zinc-600 mt-0.5">{t('player.profile.avatar_desc')}</p>
               </div>
             </div>
           </div>
 
-          {/* Save reminder when photos changed */}
-          {((photoPreview !== (player?.photo || player?.photoUrl || user?.photoUrl || null)) ||
-            (playerPhotoPreview !== (player?.playerPhotoUrl || null))) && (
+          {/* Save reminder when photo changed */}
+          {photoPreview !== (player?.photoUrl || user?.photoUrl || null) && (
             <div className="flex items-center gap-3 p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-xs text-amber-400">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <p>{t('player.profile.photo_uploaded_pre')} <span className="font-black">{t('player.profile.save_profile')}</span> {t('player.profile.photo_uploaded_post')}</p>

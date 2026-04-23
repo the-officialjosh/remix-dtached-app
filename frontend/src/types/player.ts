@@ -6,7 +6,6 @@ export interface Player {
   number: number;
   position: string;
   teamPosition?: string;
-  photo?: string;
   height?: string;
   weight?: string;
   city?: string;
@@ -33,7 +32,6 @@ export interface Player {
   player_tag?: string;
   /** Display-only HMAC serial rendered on the 3D card. Safe to share publicly. */
   cardSerial?: string;
-  playerPhotoUrl?: string;
   videoUrl?: string;
   bio?: string;
   schoolClub?: string;

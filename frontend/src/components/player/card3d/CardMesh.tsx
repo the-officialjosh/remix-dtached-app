@@ -142,7 +142,7 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     [],
   );
 
-  const imageSrc = player.playerPhotoUrl || player.photoUrl || player.photo;
+  const imageSrc = player.photoUrl;
 
   // Team-logo preload — resolves to the decoded image or null (missing URL or
   // decode error). Null path falls back to the yellow "D" placeholder.
@@ -191,15 +191,13 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
       img.crossOrigin = 'anonymous';
       img.onload = () => buildTexture(img);
       img.onerror = (e) => {
-        // Surface which field we pulled from and the URL we tried, so we can
-        // distinguish CORS failures (host didn't send `Access-Control-Allow-Origin`)
-        // from 403/404 (presigned URL expired / wrong path) from an unset
-        // `playerPhotoUrl` in the DTO. See plan for the routing table.
+        // Surface the URL we tried, so we can distinguish CORS failures (host
+        // didn't send `Access-Control-Allow-Origin`) from 403/404 (presigned
+        // URL expired / wrong path) from an unset `photoUrl` in the DTO.
         console.warn(
           '[card3d] photo failed to load (rendering card without it):',
           {
             src: corsUrl,
-            playerPhotoUrl: player.playerPhotoUrl,
             photoUrl: player.photoUrl,
           },
           e,
