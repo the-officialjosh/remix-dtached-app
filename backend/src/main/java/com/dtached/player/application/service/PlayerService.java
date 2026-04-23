@@ -1,22 +1,21 @@
 package com.dtached.player.application.service;
 
-import com.dtached.player.api.response.PlayerDTO;
-import com.dtached.registration.api.request.PlayerRegistrationRequest;
-import com.dtached.player.api.response.PlayerSummaryDTO;
-import com.dtached.team.api.response.TeamDTO;
-import com.dtached.player.api.request.UpdateFootballProfileRequest;
-import com.dtached.player.infrastructure.mapper.PlayerMapper;
-import com.dtached.player.domain.entity.Player;
-import com.dtached.audit.domain.entity.ReleaseRecord;
-import com.dtached.audit.domain.entity.RosterMovement;
-import com.dtached.team.domain.entity.Team;
-import com.dtached.auth.domain.entity.User;
-import com.dtached.shared.domain.enums.DivisionAssignmentStatus;
-import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
-import com.dtached.player.infrastructure.repository.PlayerRepository;
-import com.dtached.notification.port.NotificationPort;
 import com.dtached.audit.infrastructure.repository.ReleaseRecordRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
+import com.dtached.auth.application.service.UserService;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.notification.port.NotificationPort;
+import com.dtached.player.api.request.UpdateFootballProfileRequest;
+import com.dtached.player.api.response.PlayerDTO;
+import com.dtached.player.api.response.PlayerSummaryDTO;
+import com.dtached.player.domain.entity.Player;
+import com.dtached.player.infrastructure.mapper.PlayerMapper;
+import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
+import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.registration.api.request.PlayerRegistrationRequest;
+import com.dtached.shared.domain.enums.DivisionAssignmentStatus;
+import com.dtached.team.api.response.TeamDTO;
+import com.dtached.team.application.service.TeamService;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,13 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-
 import java.util.Set;
 import java.util.stream.Collectors;
-import com.dtached.auth.application.service.UserService;
-import com.dtached.team.application.service.TeamService;
-import com.dtached.team.application.service.TransferService;
-import com.dtached.team.infrastructure.mapper.StaffMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -47,6 +41,7 @@ public class PlayerService {
     private final TeamService teamService;
     private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
     private final PlayerVerificationService playerVerificationService;
+    private final PlayerFreeAgentService playerFreeAgentService;
 
     @Transactional
     public PlayerDTO registerPlayer(String email, PlayerRegistrationRequest request) {
@@ -147,32 +142,9 @@ public class PlayerService {
         return playerMapper.toDTO(player);
     }
 
+    /** @see PlayerFreeAgentService#getFreeAgents(String, boolean) */
     public List<PlayerSummaryDTO> getFreeAgents(String position, boolean includeUnverified) {
-        List<Player> agents;
-        if (includeUnverified) {
-            // Include ALL free agents regardless of verification status
-            if (position != null && !position.isBlank()) {
-                agents = playerRepository.findByStatusAndPosition("FREE_AGENT", position.toUpperCase());
-            } else {
-                agents = playerRepository.findByStatus("FREE_AGENT");
-            }
-        } else {
-            // Only verified + open to offers + visible to coaches (default behavior)
-            if (position != null && !position.isBlank()) {
-                agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisibleAndPosition(
-                        "FREE_AGENT", true, true, true, position.toUpperCase());
-            } else {
-                agents = playerRepository.findByStatusAndIsVerifiedAndOpenToOffersAndFreeAgentVisible(
-                        "FREE_AGENT", true, true, true);
-            }
-        }
-
-        // Filter: only show players who have opted into free agent visibility AND have no team
-        agents = agents.stream()
-                .filter(p -> Boolean.TRUE.equals(p.getFreeAgentVisible()) && p.getTeam() == null)
-                .collect(Collectors.toList());
-
-        return playerMapper.toSummaryDTOList(agents);
+        return playerFreeAgentService.getFreeAgents(position, includeUnverified);
     }
 
     /**
@@ -188,42 +160,21 @@ public class PlayerService {
     /**
      * Toggle free agent visibility on the market.
      * Only allowed if verified and not on a team.
+     *
+     * @see PlayerFreeAgentService#toggleFreeAgentVisibility(String)
      */
-    @Transactional
     public boolean toggleFreeAgentVisibility(String email) {
-        User user = userService.findByEmail(email);
-
-        Player player = playerRepository.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("No player profile found"));
-
-        if (!Boolean.TRUE.equals(player.getIsVerified())) {
-            throw new IllegalStateException("Must be verified to toggle market visibility");
-        }
-
-        if (player.getTeam() != null) {
-            throw new IllegalStateException("Cannot toggle free agent visibility while on a team");
-        }
-
-        boolean newState = !Boolean.TRUE.equals(player.getOpenToOffers());
-        player.setOpenToOffers(newState);
-        playerRepository.save(player);
-        return newState;
+        return playerFreeAgentService.toggleFreeAgentVisibility(email);
     }
 
     /**
      * Set free agent visibility explicitly (true/false).
      * Any authenticated player can toggle their own visibility.
+     *
+     * @see PlayerFreeAgentService#setFreeAgentVisibility(String, boolean)
      */
-    @Transactional
     public boolean setFreeAgentVisibility(String email, boolean visible) {
-        User user = userService.findByEmail(email);
-
-        Player player = playerRepository.findFirstByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("No player profile found"));
-
-        player.setFreeAgentVisible(visible);
-        playerRepository.save(player);
-        return visible;
+        return playerFreeAgentService.setFreeAgentVisibility(email, visible);
     }
 
     /**
@@ -287,70 +238,11 @@ public class PlayerService {
     /**
      * Release a player from the coach's team.
      * Creates an audit record and resets player state.
+     *
+     * @see PlayerFreeAgentService#releasePlayer(String, Long)
      */
-    @Transactional
     public void releasePlayer(String staffEmail, Long playerId) {
-        User staff = userService.findByEmail(staffEmail);
-
-        Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new RuntimeException("Player not found"));
-
-        // Auth check: release() will also throw if team is null, but we check first
-        // so we can give a more specific "not authorized" error vs "not on a team".
-        // Capture team-derived values before release() nulls the team reference.
-        if (player.getTeam() == null) {
-            throw new IllegalStateException("Player is not on any team");
-        }
-
-        // Verify the releasing staff member is on the SAME team
-        boolean isStaffOnTeam = player.getTeam().getStaff().stream()
-                .anyMatch(ts -> ts.getUser().getId().equals(staff.getId()));
-        if (!isStaffOnTeam) {
-            throw new IllegalStateException("You are not authorized to release players from this team");
-        }
-
-        // Capture team-derived values before release() nulls the team reference
-        String teamName = player.getTeam().getName();
-        Long teamId = player.getTeam().getId();
-        Long playerUserId = player.getUser() != null ? player.getUser().getId() : null;
-
-        // Create audit record
-        ReleaseRecord record = ReleaseRecord.builder()
-                .playerId(player.getId())
-                .playerName(player.getFirstName() + " " + player.getLastName())
-                .teamId(teamId)
-                .teamName(teamName)
-                .releasedByUserId(staff.getId())
-                .releasedByName(staff.getFirstName() + " " + staff.getLastName())
-                .reason("COACH_RELEASE")
-                .build();
-        releaseRecordRepository.save(record);
-
-        // Delegate the full state transition to the entity — see Player.release()
-        player.release();
-        playerRepository.save(player);
-
-        // Notify the player
-        if (playerUserId != null) {
-            notificationPort.send(
-                    playerUserId, "TEAM_LEAVE",
-                    "You have been released from " + teamName,
-                    staff.getFirstName() + " " + staff.getLastName() + " released you from " + teamName + ". You are now a free agent.",
-                    null);
-        }
-
-        // Unified audit trail
-        rosterMovementRepository.save(RosterMovement.builder()
-                .playerId(player.getId())
-                .playerName(player.getFirstName() + " " + player.getLastName())
-                .teamId(record.getTeamId())
-                .teamName(teamName)
-                .movementType("RELEASE")
-                .source("COACH_RELEASE")
-                .performedByUserId(staff.getId())
-                .performedByName(staff.getFirstName() + " " + staff.getLastName())
-                .notes("Player released by staff member")
-                .build());
+        playerFreeAgentService.releasePlayer(staffEmail, playerId);
     }
 
     /**

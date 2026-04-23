@@ -98,11 +98,20 @@ class PlayerServiceCharacterizationTest {
     // mocked repositories so the facade continues to exercise the real
     // persistence / lookup calls the characterization tests guard against.
     private PlayerVerificationService playerVerificationService;
+    private PlayerFreeAgentService playerFreeAgentService;
     private PlayerService playerService;
 
     @BeforeEach
     void setUpFacade() {
         playerVerificationService = new PlayerVerificationService(playerRepository, userService);
+        playerFreeAgentService = new PlayerFreeAgentService(
+                playerRepository,
+                releaseRecordRepository,
+                rosterMovementRepository,
+                notificationPort,
+                playerMapper,
+                userService
+        );
         playerService = new PlayerService(
                 playerRepository,
                 releaseRecordRepository,
@@ -114,7 +123,8 @@ class PlayerServiceCharacterizationTest {
                 teamRequestRepository,
                 teamService,
                 playerDivisionAssignmentRepository,
-                playerVerificationService
+                playerVerificationService,
+                playerFreeAgentService
         );
     }
 

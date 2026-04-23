@@ -51,11 +51,20 @@ class PlayerServiceTest {
 
     // Collaborators split out in W6 (issue #681).
     private PlayerVerificationService playerVerificationService;
+    private PlayerFreeAgentService playerFreeAgentService;
     private PlayerService playerService;
 
     @BeforeEach
     void setUpFacade() {
         playerVerificationService = new PlayerVerificationService(playerRepository, userService);
+        playerFreeAgentService = new PlayerFreeAgentService(
+                playerRepository,
+                releaseRecordRepository,
+                rosterMovementRepository,
+                notificationPort,
+                playerMapper,
+                userService
+        );
         playerService = new PlayerService(
                 playerRepository,
                 releaseRecordRepository,
@@ -67,7 +76,8 @@ class PlayerServiceTest {
                 teamRequestRepository,
                 teamService,
                 playerDivisionAssignmentRepository,
-                playerVerificationService
+                playerVerificationService,
+                playerFreeAgentService
         );
     }
 
