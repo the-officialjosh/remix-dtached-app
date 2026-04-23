@@ -19,9 +19,9 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
 import com.dtached.notification.port.NotificationPort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -49,7 +49,27 @@ class PlayerServiceTest {
     @Mock private TeamService teamService;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
-    @InjectMocks private PlayerService playerService;
+    // Collaborators split out in W6 (issue #681).
+    private PlayerVerificationService playerVerificationService;
+    private PlayerService playerService;
+
+    @BeforeEach
+    void setUpFacade() {
+        playerVerificationService = new PlayerVerificationService(playerRepository, userService);
+        playerService = new PlayerService(
+                playerRepository,
+                releaseRecordRepository,
+                rosterMovementRepository,
+                notificationPort,
+                playerMapper,
+                userService,
+                teamRepository,
+                teamRequestRepository,
+                teamService,
+                playerDivisionAssignmentRepository,
+                playerVerificationService
+        );
+    }
 
     @Test
     void getMyPlayer_shouldReturnPlayerForUser() {

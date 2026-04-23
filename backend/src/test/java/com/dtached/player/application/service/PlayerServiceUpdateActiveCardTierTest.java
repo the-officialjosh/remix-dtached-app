@@ -18,7 +18,6 @@ import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -44,13 +43,29 @@ class PlayerServiceUpdateActiveCardTierTest {
     @Mock TeamService teamService;
     @Mock PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
-    @InjectMocks PlayerService service;
+    // Collaborators split out in W6 (issue #681).
+    PlayerVerificationService playerVerificationService;
+    PlayerService service;
 
     User user;
     Player player;
 
     @BeforeEach
     void setUp() {
+        playerVerificationService = new PlayerVerificationService(playerRepository, userService);
+        service = new PlayerService(
+                playerRepository,
+                releaseRecordRepository,
+                rosterMovementRepository,
+                notificationPort,
+                playerMapper,
+                userService,
+                teamRepository,
+                teamRequestRepository,
+                teamService,
+                playerDivisionAssignmentRepository,
+                playerVerificationService
+        );
         user = User.builder().email("p@example.com").emailConfirmed(false).build();
         user.setId(1L);
         player = Player.builder()

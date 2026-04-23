@@ -25,12 +25,12 @@ import com.dtached.team.domain.entity.TeamDivision;
 import com.dtached.team.domain.entity.TeamStaff;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.team.infrastructure.repository.TeamRequestRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -94,7 +94,29 @@ class PlayerServiceCharacterizationTest {
     @Mock private TeamService teamService;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
-    @InjectMocks private PlayerService playerService;
+    // Collaborators split out in W6 (issue #681) — constructed against the same
+    // mocked repositories so the facade continues to exercise the real
+    // persistence / lookup calls the characterization tests guard against.
+    private PlayerVerificationService playerVerificationService;
+    private PlayerService playerService;
+
+    @BeforeEach
+    void setUpFacade() {
+        playerVerificationService = new PlayerVerificationService(playerRepository, userService);
+        playerService = new PlayerService(
+                playerRepository,
+                releaseRecordRepository,
+                rosterMovementRepository,
+                notificationPort,
+                playerMapper,
+                userService,
+                teamRepository,
+                teamRequestRepository,
+                teamService,
+                playerDivisionAssignmentRepository,
+                playerVerificationService
+        );
+    }
 
     // ───────────────────────── registerPlayer() ─────────────────────────
 

@@ -46,6 +46,7 @@ public class PlayerService {
     private final TeamRequestRepository teamRequestRepository;
     private final TeamService teamService;
     private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
+    private final PlayerVerificationService playerVerificationService;
 
     @Transactional
     public PlayerDTO registerPlayer(String email, PlayerRegistrationRequest request) {
@@ -177,24 +178,11 @@ public class PlayerService {
     /**
      * Verify a player's identity. Admin can verify any player by ID.
      * A player can verify themselves (playerId = null → uses own profile).
+     *
+     * @see PlayerVerificationService#verifyPlayer(String, Long)
      */
-    @Transactional
     public void verifyPlayer(String email, Long playerId) {
-        User user = userService.findByEmail(email);
-
-        Player player;
-        if (playerId != null) {
-            // Admin verifying a specific player
-            player = playerRepository.findById(playerId)
-                    .orElseThrow(() -> new RuntimeException("Player not found"));
-        } else {
-            // Self-verification
-            player = playerRepository.findFirstByUserId(user.getId())
-                    .orElseThrow(() -> new RuntimeException("No player profile found"));
-        }
-
-        player.setIsVerified(true);
-        playerRepository.save(player);
+        playerVerificationService.verifyPlayer(email, playerId);
     }
 
     /**
@@ -289,12 +277,11 @@ public class PlayerService {
      * Verify a player by id — idempotently sets isVerified=true.
      * Differs from {@link #verifyPlayer(String, Long)} which also performs
      * a user-email lookup; this variant is the staff endpoint's direct path.
+     *
+     * @see PlayerVerificationService#verifyPlayerById(Long)
      */
-    @Transactional
     public void verifyPlayerById(Long playerId) {
-        Player player = findById(playerId);
-        player.setIsVerified(true);
-        playerRepository.save(player);
+        playerVerificationService.verifyPlayerById(playerId);
     }
 
     /**
