@@ -2,6 +2,7 @@ package com.dtached.coach.application.service;
 
 
 import com.dtached.audit.application.service.AuditService;
+import com.dtached.coach.api.request.SubmitCoachApplicationRequest;
 import com.dtached.coach.domain.entity.CoachApplication;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.UserRole;
@@ -44,7 +45,7 @@ public class CoachApplicationService {
      * Submit a new coach/team-manager application.
      */
     @Transactional
-    public CoachApplication submit(String email, Map<String, String> form) {
+    public CoachApplication submit(String email, SubmitCoachApplicationRequest form) {
         User user = userService.findByEmail(email);
 
         // Check if already applied
@@ -57,14 +58,15 @@ public class CoachApplicationService {
 
         CoachApplication app = CoachApplication.builder()
                 .user(user)
-                .fullName(form.getOrDefault("fullName", user.getFirstName() + " " + user.getLastName()))
-                .email(form.getOrDefault("email", user.getEmail()))
-                .phone(form.get("phone"))
-                .teamName(form.get("teamName"))
-                .leagueOrOrg(form.get("leagueOrOrg"))
-                .city(form.get("city"))
-                .socialOrWebsite(form.get("socialOrWebsite"))
-                .notes(form.get("notes"))
+                .fullName(form.getFullName() != null ? form.getFullName()
+                        : user.getFirstName() + " " + user.getLastName())
+                .email(form.getEmail() != null ? form.getEmail() : user.getEmail())
+                .phone(form.getPhone())
+                .teamName(form.getTeamName())
+                .leagueOrOrg(form.getLeagueOrOrg())
+                .city(form.getCity())
+                .socialOrWebsite(form.getSocialOrWebsite())
+                .notes(form.getNotes())
                 .status("APPLIED")
                 .build();
 
@@ -75,17 +77,17 @@ public class CoachApplicationService {
      * Public submission — no user account required (Contact page forms).
      */
     @Transactional
-    public CoachApplication submitPublic(Map<String, String> form) {
+    public CoachApplication submitPublic(SubmitCoachApplicationRequest form) {
         CoachApplication app = CoachApplication.builder()
                 .user(null)
-                .fullName(form.getOrDefault("fullName", ""))
-                .email(form.getOrDefault("email", ""))
-                .phone(form.get("phone"))
-                .teamName(form.get("teamName"))
-                .leagueOrOrg(form.get("leagueOrOrg"))
-                .city(form.get("city"))
-                .socialOrWebsite(form.get("socialOrWebsite"))
-                .notes(form.get("notes"))
+                .fullName(form.getFullName() != null ? form.getFullName() : "")
+                .email(form.getEmail() != null ? form.getEmail() : "")
+                .phone(form.getPhone())
+                .teamName(form.getTeamName())
+                .leagueOrOrg(form.getLeagueOrOrg())
+                .city(form.getCity())
+                .socialOrWebsite(form.getSocialOrWebsite())
+                .notes(form.getNotes())
                 .status("APPLIED")
                 .build();
 
