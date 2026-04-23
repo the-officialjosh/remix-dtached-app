@@ -144,7 +144,7 @@ export default function AccountTypeSelection() {
             <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl text-left">
               <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-bold text-amber-400">This is permanent</p>
+                <p className="text-sm font-bold text-amber-400">{t('account_type.permanent')}</p>
                 <p className="text-xs text-zinc-400 mt-1">
                   You are about to set your account as a <strong className="text-white">{selected === 'PLAYER' ? 'Player' : 'Coach / Staff'}</strong>. 
                   This cannot be changed later. A {selected === 'PLAYER' ? 'player' : 'coach'} account cannot act as a {selected === 'PLAYER' ? 'coach' : 'player'}.

@@ -251,7 +251,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden p-2 rounded-xl text-zinc-400 hover:text-white transition-colors"
-              aria-label="Toggle menu"
+              aria-label={t('layout.toggle_menu')}
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>

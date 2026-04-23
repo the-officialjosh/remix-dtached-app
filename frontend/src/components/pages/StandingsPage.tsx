@@ -111,13 +111,13 @@ export default function StandingsPage({ teams, onTeamClick }: StandingsPageProps
                 <div className="px-5 py-4 border-b border-zinc-800 flex items-center gap-3">
                   <div className={`h-1 w-8 rounded-full bg-gradient-to-r ${div.color}`} />
                   <span className="text-sm font-black text-white uppercase tracking-widest">{div.name}</span>
-                  <span className={`ml-auto text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${div.badge}`}>Division</span>
+                  <span className={`ml-auto text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${div.badge}`}>{t('standings.division_label')}</span>
                 </div>
 
                 {/* Skeleton table header */}
                 <div className="px-4 py-2 flex items-center gap-3 text-[9px] font-black text-zinc-600 uppercase tracking-widest">
                   <span className="w-5">#</span>
-                  <span className="flex-1">Team</span>
+                  <span className="flex-1">{t('standings.col_team')}</span>
                   <span className="w-6 text-center">W</span>
                   <span className="w-6 text-center">L</span>
                   <span className="w-8 text-center">PTS</span>

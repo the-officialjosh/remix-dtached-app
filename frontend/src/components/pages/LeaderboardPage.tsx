@@ -170,14 +170,14 @@ export default function LeaderboardPage({
           className="max-w-3xl mx-auto"
         >
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-zinc-500 uppercase tracking-widest">Player Leaders</h3>
+            <h3 className="text-sm font-bold text-zinc-500 uppercase tracking-widest">{t('leaderboard.player_leaders')}</h3>
             <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
           </div>
           <div className="bg-zinc-900/30 border border-zinc-800 rounded-2xl overflow-hidden">
             {/* Header */}
             <div className="px-5 py-3 bg-zinc-800/30 border-b border-zinc-800 flex items-center gap-4">
               <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-8">#</span>
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">Player</span>
+              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">{t('leaderboard.col_player')}</span>
               <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-16 text-center">TDs</span>
               <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-16 text-center">YDS</span>
             </div>

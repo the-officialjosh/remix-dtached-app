@@ -189,11 +189,11 @@ export default function InviteRedeemPage() {
                     : <UserPlus className="w-5 h-5 text-blue-400" />}
                 </div>
                 <div>
-                  <p className="text-xs text-zinc-500 uppercase tracking-wider">Joining As</p>
+                  <p className="text-xs text-zinc-500 uppercase tracking-wider">{t('invite.joining_as')}</p>
                   <p className="text-sm font-bold text-white">
                     {inviteInfo.targetAccountType === 'COACH'
-                      ? (inviteInfo.targetRole === 'HEAD_COACH' ? 'Head Coach' : 'Coach')
-                      : 'Player'}
+                      ? (inviteInfo.targetRole === 'HEAD_COACH' ? t('invite.head_coach') : t('invite.coach'))
+                      : t('invite.player')}
                   </p>
                 </div>
               </div>
@@ -205,7 +205,7 @@ export default function InviteRedeemPage() {
                     <MapPin className="w-5 h-5 text-green-400" />
                   </div>
                   <div>
-                    <p className="text-xs text-zinc-500 uppercase tracking-wider">Divisions</p>
+                    <p className="text-xs text-zinc-500 uppercase tracking-wider">{t('invite.divisions')}</p>
                     <div className="flex flex-wrap gap-1.5 mt-1">
                       {inviteInfo.divisions.map((d) => (
                         <span

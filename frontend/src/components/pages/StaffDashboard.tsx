@@ -386,7 +386,7 @@ export default function StaffDashboard() {
                 <tr className="border-b border-zinc-800 text-zinc-500 uppercase tracking-widest">
                   <th className="text-left py-3 px-2 font-bold">{t('common.name')}</th>
                   <th className="text-left py-3 px-2 font-bold">{t('staff.team')}</th>
-                  <th className="text-left py-3 px-2 font-bold">Division</th>
+                  <th className="text-left py-3 px-2 font-bold">{t('staff.col_division')}</th>
                   <th className="text-left py-3 px-2 font-bold">{t('player.position')}</th>
                   <th className="text-left py-3 px-2 font-bold">#</th>
                   <th className="text-left py-3 px-2 font-bold">{t('common.verified')}</th>

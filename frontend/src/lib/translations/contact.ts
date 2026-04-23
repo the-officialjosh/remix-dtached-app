@@ -78,4 +78,7 @@ export const contactTranslations: Record<string, { fr: string; en: string }> = {
   'contact.div_18u_girls': { fr: '18U Filles (Flag)', en: '18U Girls (Flag)' },
   'contact.div_elite_boys': { fr: 'Élite Garçons (7c7)', en: 'Elite Boys (7v7)' },
   'contact.div_elite_girls': { fr: 'Élite Filles (Flag)', en: 'Elite Girls (Flag)' },
+
+  // ─── W10b: Contact achievements ───
+  'contact.champion': { fr: 'Champion', en: 'Champion' },
 };
