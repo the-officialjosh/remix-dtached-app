@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Users2, Download, UserCircle, CheckCircle2, XCircle } from 'lucide-react';
+import { Users2, Download, CheckCircle2, XCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useAuth } from '../../../lib/AuthContext';
@@ -11,102 +11,20 @@ import { TabBar } from '../../shared/TabBar';
 import { PeopleTable, type PeopleColumn } from './PeopleTable';
 import { PeopleFilters, type FilterField } from './PeopleFilters';
 import { PersonDetailDrawer, type PersonTabKey } from './PersonDetailDrawer';
+import { PersonAvatar } from './PersonAvatar';
+import { isOnline, renderPresence } from './presence';
+import { usePresenceTick } from './usePresenceTick';
+import {
+  type PeopleSegment,
+  SEGMENTS,
+  ROLE_FOR_SEGMENT,
+  POSITIONS,
+  PLAYER_STATUSES,
+} from './segments';
+import { readSegmentFromUrl, writeSegmentToUrl } from './urlSegment';
 import type { AdminUser, AdminPlayer, TeamStandings } from '../../../types';
 
-export type PeopleSegment = 'all' | 'players' | 'coaches' | 'staff' | 'admins';
-
-const SEGMENTS: PeopleSegment[] = ['all', 'players', 'coaches', 'staff', 'admins'];
-
-const ROLE_FOR_SEGMENT: Record<Exclude<PeopleSegment, 'all' | 'players'>, string> = {
-  coaches: 'COACH',
-  staff: 'STAFF',
-  admins: 'ADMIN',
-};
-
-const POSITIONS = ['QB', 'WR', 'RB', 'TE', 'DB', 'LB', 'DL', 'OL', 'K', 'ATH'];
-const PLAYER_STATUSES = ['ON_TEAM', 'FREE_AGENT', 'PENDING_TRANSFER', 'PENDING_MATCH', 'INACTIVE'];
-
-const ONLINE_THRESHOLD_MS = 2 * 60 * 1000;
-
-function parseServerTimestamp(value?: string | null): number | null {
-  if (!value) return null;
-  const normalized = value.endsWith('Z') || value.includes('+') || value.includes('-', 10)
-    ? value
-    : value + 'Z';
-  const ts = new Date(normalized).getTime();
-  return Number.isNaN(ts) ? null : ts;
-}
-
-function isOnline(lastActiveAt?: string | null): boolean {
-  const ts = parseServerTimestamp(lastActiveAt);
-  if (ts === null) return false;
-  return Date.now() - ts < ONLINE_THRESHOLD_MS;
-}
-
-function renderPresence(lastActiveAt: string | null | undefined, t: (k: string) => string): React.ReactElement {
-  if (!lastActiveAt) {
-    return (
-      <span className="flex items-center gap-1.5">
-        <span className="w-2 h-2 rounded-full bg-zinc-700" />
-        <span className="text-xs font-bold text-zinc-500">{t('admin.people.never_active')}</span>
-      </span>
-    );
-  }
-  if (isOnline(lastActiveAt)) {
-    return (
-      <span className="flex items-center gap-1.5">
-        <span className="w-2 h-2 rounded-full bg-green-400" />
-        <span className="text-xs font-bold text-green-400">{t('admin.people.online')}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className="w-2 h-2 rounded-full bg-zinc-500" />
-      <span className="text-xs font-semibold text-zinc-400">{timeAgo(lastActiveAt)}</span>
-    </span>
-  );
-}
-
-interface PersonAvatarProps {
-  src?: string | null;
-  name?: string;
-  tone?: 'neutral' | 'player';
-}
-
-function PersonAvatar({ src, name, tone = 'neutral' }: PersonAvatarProps) {
-  const toneClass = tone === 'player'
-    ? 'bg-blue-500/15 text-blue-400'
-    : 'bg-zinc-800 text-zinc-400';
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={name || ''}
-        loading="lazy"
-        onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-        className="w-8 h-8 rounded-xl object-cover bg-zinc-900"
-      />
-    );
-  }
-  return (
-    <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${toneClass}`}>
-      <UserCircle className="w-4 h-4" />
-    </div>
-  );
-}
-
-function readSegmentFromUrl(): PeopleSegment {
-  const params = new URLSearchParams(window.location.search);
-  const segment = params.get('segment') as PeopleSegment | null;
-  return segment && SEGMENTS.includes(segment) ? segment : 'all';
-}
-
-function writeSegmentToUrl(segment: PeopleSegment) {
-  const params = new URLSearchParams(window.location.search);
-  params.set('segment', segment);
-  window.history.replaceState({}, '', `?${params.toString()}`);
-}
+export type { PeopleSegment } from './segments';
 
 interface PeopleHubProps {
   teams: TeamStandings[];
@@ -129,12 +47,8 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   const [userStatusFilter, setUserStatusFilter] = useState('');
   const [presenceFilter, setPresenceFilter] = useState('');
 
-  // Force a re-render every 30s so "2m ago" → "3m ago" ticks along without a refetch.
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setTick(n => n + 1), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
+  // Tick every 30s so "2m ago" → "3m ago" updates without a refetch.
+  usePresenceTick();
 
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<AdminPlayer | null>(null);
