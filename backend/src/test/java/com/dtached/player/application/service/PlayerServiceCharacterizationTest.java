@@ -23,14 +23,12 @@ import com.dtached.team.api.response.TeamDTO;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamDivision;
 import com.dtached.team.domain.entity.TeamStaff;
-import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.team.infrastructure.repository.TeamRequestRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -89,12 +87,44 @@ class PlayerServiceCharacterizationTest {
     @Mock private NotificationPort notificationPort;
     @Mock private PlayerMapper playerMapper;
     @Mock private UserService userService;
-    @Mock private TeamRepository teamRepository;
-    @Mock private TeamRequestRepository teamRequestRepository;
     @Mock private TeamService teamService;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
-    @InjectMocks private PlayerService playerService;
+    // Collaborators split out in W6 (issue #681) — constructed against the same
+    // mocked repositories so the facade continues to exercise the real
+    // persistence / lookup calls the characterization tests guard against.
+    private PlayerCrudService playerCrudService;
+    private PlayerVerificationService playerVerificationService;
+    private PlayerFreeAgentService playerFreeAgentService;
+    private PlayerProfileService playerProfileService;
+    private PlayerService playerService;
+
+    @BeforeEach
+    void setUpFacade() {
+        playerCrudService = new PlayerCrudService(
+                playerRepository,
+                playerMapper,
+                userService,
+                teamService,
+                playerDivisionAssignmentRepository
+        );
+        playerVerificationService = new PlayerVerificationService(playerRepository, userService);
+        playerFreeAgentService = new PlayerFreeAgentService(
+                playerRepository,
+                releaseRecordRepository,
+                rosterMovementRepository,
+                notificationPort,
+                playerMapper,
+                userService
+        );
+        playerProfileService = new PlayerProfileService(playerRepository, playerMapper, userService);
+        playerService = new PlayerService(
+                playerCrudService,
+                playerVerificationService,
+                playerFreeAgentService,
+                playerProfileService
+        );
+    }
 
     // ───────────────────────── registerPlayer() ─────────────────────────
 

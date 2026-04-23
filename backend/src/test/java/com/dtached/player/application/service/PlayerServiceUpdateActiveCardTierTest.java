@@ -13,12 +13,9 @@ import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.shared.domain.enums.Division;
 import com.dtached.team.application.service.TeamService;
 import com.dtached.team.domain.entity.Team;
-import com.dtached.team.infrastructure.repository.TeamRepository;
-import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -39,18 +36,44 @@ class PlayerServiceUpdateActiveCardTierTest {
     @Mock ReleaseRecordRepository releaseRecordRepository;
     @Mock RosterMovementRepository rosterMovementRepository;
     @Mock NotificationPort notificationPort;
-    @Mock TeamRepository teamRepository;
-    @Mock TeamRequestRepository teamRequestRepository;
     @Mock TeamService teamService;
     @Mock PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
-    @InjectMocks PlayerService service;
+    // Collaborators split out in W6 (issue #681).
+    PlayerCrudService playerCrudService;
+    PlayerVerificationService playerVerificationService;
+    PlayerFreeAgentService playerFreeAgentService;
+    PlayerProfileService playerProfileService;
+    PlayerService service;
 
     User user;
     Player player;
 
     @BeforeEach
     void setUp() {
+        playerCrudService = new PlayerCrudService(
+                playerRepository,
+                playerMapper,
+                userService,
+                teamService,
+                playerDivisionAssignmentRepository
+        );
+        playerVerificationService = new PlayerVerificationService(playerRepository, userService);
+        playerFreeAgentService = new PlayerFreeAgentService(
+                playerRepository,
+                releaseRecordRepository,
+                rosterMovementRepository,
+                notificationPort,
+                playerMapper,
+                userService
+        );
+        playerProfileService = new PlayerProfileService(playerRepository, playerMapper, userService);
+        service = new PlayerService(
+                playerCrudService,
+                playerVerificationService,
+                playerFreeAgentService,
+                playerProfileService
+        );
         user = User.builder().email("p@example.com").emailConfirmed(false).build();
         user.setId(1L);
         player = Player.builder()
