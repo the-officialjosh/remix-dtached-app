@@ -3,6 +3,7 @@ import { Users, Check, X } from 'lucide-react';
 import type { EventRegistration } from '../../../types';
 import type { TournamentEvent } from './EventListItem';
 import { cn } from '../../../lib/utils';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 interface RegistrationSectionProps {
   event: TournamentEvent;
@@ -11,6 +12,7 @@ interface RegistrationSectionProps {
 }
 
 export function RegistrationSection({ event, onUpdateRegStatus, onUpdatePlayerRegStatus }: RegistrationSectionProps) {
+  const { t } = useLanguage();
   return (
     <>
       {/* Team Registrations Section */}
@@ -19,11 +21,11 @@ export function RegistrationSection({ event, onUpdateRegStatus, onUpdatePlayerRe
           <div className="p-1.5 bg-purple-500/10 border border-purple-500/20 rounded-lg">
             <Users className="w-3.5 h-3.5 text-purple-400" />
           </div>
-          <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">Team Registrations</h5>
+          <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">{t('admin.events_reg.team_registrations')}</h5>
           <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.registrations?.length ?? 0}</span>
         </div>
         {(!event.registrations || event.registrations.length === 0) ? (
-          <p className="text-zinc-600 text-xs italic">No teams registered yet.</p>
+          <p className="text-zinc-600 text-xs italic">{t('admin.events_reg.no_teams')}</p>
         ) : (
           <div className="space-y-1.5">
             {event.registrations.map((r: EventRegistration) => (
@@ -51,11 +53,11 @@ export function RegistrationSection({ event, onUpdateRegStatus, onUpdatePlayerRe
           <div className="p-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-lg">
             <Users className="w-3.5 h-3.5 text-cyan-400" />
           </div>
-          <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">Player Registrations</h5>
+          <h5 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest">{t('admin.events_reg.player_registrations')}</h5>
           <span className="text-[10px] text-zinc-600 bg-zinc-800/50 px-1.5 py-0.5 rounded">{event.playerRegistrations?.length ?? 0}</span>
         </div>
         {(!event.playerRegistrations || event.playerRegistrations.length === 0) ? (
-          <p className="text-zinc-600 text-xs italic">No players registered yet.</p>
+          <p className="text-zinc-600 text-xs italic">{t('admin.events_reg.no_players')}</p>
         ) : (
           <div className="space-y-1.5">
             {event.playerRegistrations.map((r: EventRegistration) => (

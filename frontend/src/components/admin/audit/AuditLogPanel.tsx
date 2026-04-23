@@ -81,7 +81,7 @@ export default function AuditLogPanel() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <History className="w-5 h-5 text-yellow-500" />
-          <h2 className="text-white text-lg font-bold">Audit Log & Recovery</h2>
+          <h2 className="text-white text-lg font-bold">{t('admin.audit.title')}</h2>
         </div>
       </div>
 
@@ -92,13 +92,13 @@ export default function AuditLogPanel() {
             onClick={() => { setTab('log'); setPage(0); }}
             className={`px-4 py-2 text-sm font-medium transition-colors ${tab === 'log' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
           >
-            Activity Log
+            {t('admin.audit.activity_log')}
           </button>
           <button
             onClick={() => { setTab('trash'); setPage(0); }}
             className={`px-4 py-2 text-sm font-medium transition-colors flex items-center gap-1.5 ${tab === 'trash' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
           >
-            <Trash2 className="w-3.5 h-3.5" /> Trash
+            <Trash2 className="w-3.5 h-3.5" /> {t('admin.audit.trash')}
           </button>
         </div>
 
@@ -109,7 +109,7 @@ export default function AuditLogPanel() {
             onChange={e => { setFilter(e.target.value); setPage(0); }}
             className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-sm text-zinc-300 focus:outline-none focus:border-yellow-500"
           >
-            <option value="">All Types</option>
+            <option value="">{t('admin.audit.all_types')}</option>
             {entityTypes.map(type => (
               <option key={type} value={type}>{type.replace('_', ' ')}</option>
             ))}
@@ -124,7 +124,7 @@ export default function AuditLogPanel() {
         </div>
       ) : !data || data.content.length === 0 ? (
         <div className="text-center py-10 text-zinc-500 text-sm">
-          {tab === 'trash' ? 'No deleted items found.' : 'No audit activity yet.'}
+          {tab === 'trash' ? t('admin.audit.no_deleted') : t('admin.audit.no_activity')}
         </div>
       ) : (
         <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden">
@@ -132,12 +132,12 @@ export default function AuditLogPanel() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-800">
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Action</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Entity</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">ID</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Description</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">When</th>
-                  {tab === 'trash' && <th className="text-left px-4 py-3 text-zinc-500 font-medium">Restore</th>}
+                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">{t('admin.audit.col_action')}</th>
+                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">{t('admin.audit.col_entity')}</th>
+                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">{t('admin.audit.col_id')}</th>
+                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">{t('admin.audit.col_description')}</th>
+                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">{t('admin.audit.col_when')}</th>
+                  {tab === 'trash' && <th className="text-left px-4 py-3 text-zinc-500 font-medium">{t('admin.audit.col_restore')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -167,7 +167,7 @@ export default function AuditLogPanel() {
                           className="flex items-center gap-1 px-2.5 py-1 bg-green-500/10 text-green-400 text-xs font-bold rounded-lg border border-green-500/20 hover:bg-green-500/20 transition-colors disabled:opacity-40"
                         >
                           {restoring === entry.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
-                          Restore
+                          {t('admin.audit.restore')}
                         </button>
                       </td>
                     )}
@@ -180,7 +180,7 @@ export default function AuditLogPanel() {
           {/* Pagination */}
           {data.totalPages > 1 && (
             <div className="flex items-center justify-between px-4 py-3 border-t border-zinc-800">
-              <span className="text-zinc-500 text-xs">{data.totalElements} total entries</span>
+              <span className="text-zinc-500 text-xs">{data.totalElements} {t('admin.audit.total_entries')}</span>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setPage(p => Math.max(0, p - 1))}
@@ -189,7 +189,7 @@ export default function AuditLogPanel() {
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-zinc-400 text-xs">Page {page + 1} / {data.totalPages}</span>
+                <span className="text-zinc-400 text-xs">{t('admin.audit.page_of')} {page + 1} / {data.totalPages}</span>
                 <button
                   onClick={() => setPage(p => Math.min(data.totalPages - 1, p + 1))}
                   disabled={page >= data.totalPages - 1}

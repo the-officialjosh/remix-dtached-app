@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../../lib/LanguageContext';
 
 export { StatCard } from '../../shared/StatCard';
 
@@ -14,6 +15,7 @@ export function InfoRow({ label, value, mono, accent }: { label: string; value: 
 export function ProfileField({ label, value, editing, onChange, multiline }: {
   label: string; value: string; editing: boolean; onChange: (v: string) => void; multiline?: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <div>
       <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">{label}</label>
@@ -33,7 +35,7 @@ export function ProfileField({ label, value, editing, onChange, multiline }: {
           />
         )
       ) : (
-        <p className="text-sm text-white bg-zinc-800/30 px-4 py-3 rounded-xl">{value || <span className="text-zinc-600">Not set</span>}</p>
+        <p className="text-sm text-white bg-zinc-800/30 px-4 py-3 rounded-xl">{value || <span className="text-zinc-600">{t('admin.coach_view.not_set')}</span>}</p>
       )}
     </div>
   );

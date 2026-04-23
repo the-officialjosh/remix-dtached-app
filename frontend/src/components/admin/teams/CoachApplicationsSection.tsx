@@ -5,6 +5,7 @@ import {
   ChevronDown, Archive, RefreshCw,
 } from 'lucide-react';
 import { cn, approvalStatusClasses } from '../../../lib/utils';
+import { useLanguage } from '../../../lib/LanguageContext';
 import type { CoachApplication } from '../../../types';
 
 interface CoachApplicationsSectionProps {
@@ -31,15 +32,16 @@ export default function CoachApplicationsSection({
   approveAndProvision, rejectApplication,
   archiveApplication, reconsiderApplication,
 }: CoachApplicationsSectionProps) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-6">
       {/* Summary Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'Total', value: coachApps.length, color: 'text-white', bg: 'bg-zinc-800/50 border-zinc-700' },
-          { label: 'Pending', value: coachApps.filter(a => a.status === 'APPLIED').length, color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
-          { label: 'Approved', value: coachApps.filter(a => a.status === 'APPROVED').length, color: 'text-green-400', bg: 'bg-green-500/5 border-green-500/20' },
-          { label: 'Rejected', value: coachApps.filter(a => a.status === 'REJECTED').length, color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
+          { label: t('admin.teams_section.total'), value: coachApps.length, color: 'text-white', bg: 'bg-zinc-800/50 border-zinc-700' },
+          { label: t('admin.teams_section.pending'), value: coachApps.filter(a => a.status === 'APPLIED').length, color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
+          { label: t('admin.teams_section.approved'), value: coachApps.filter(a => a.status === 'APPROVED').length, color: 'text-green-400', bg: 'bg-green-500/5 border-green-500/20' },
+          { label: t('admin.teams_section.rejected'), value: coachApps.filter(a => a.status === 'REJECTED').length, color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
         ].map(s => (
           <div key={s.label} className={cn("rounded-xl p-4 text-center border", s.bg)}>
             <p className={cn("text-2xl font-black", s.color)}>{s.value}</p>
@@ -50,9 +52,17 @@ export default function CoachApplicationsSection({
 
       {/* Filter Tabs */}
       <div className="flex gap-1 bg-zinc-900 border border-zinc-800 rounded-full p-1 w-fit">
-        {['ALL', 'APPLIED', 'APPROVED', 'REJECTED', 'ARCHIVED'].map(f => (
-          <button key={f} onClick={() => setAppFilter(f)} className={cn("px-4 py-1.5 text-[9px] font-bold uppercase rounded-full transition-all", appFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{f === 'APPLIED' ? 'Pending' : f[0] + f.slice(1).toLowerCase()}</button>
-        ))}
+        {['ALL', 'APPLIED', 'APPROVED', 'REJECTED', 'ARCHIVED'].map(f => {
+          const filterLabel =
+            f === 'ALL' ? t('admin.teams_section.filter_all')
+            : f === 'APPLIED' ? t('admin.teams_section.filter_pending')
+            : f === 'APPROVED' ? t('admin.teams_section.filter_approved')
+            : f === 'REJECTED' ? t('admin.teams_section.filter_rejected')
+            : t('admin.teams_section.filter_archived');
+          return (
+            <button key={f} onClick={() => setAppFilter(f)} className={cn("px-4 py-1.5 text-[9px] font-bold uppercase rounded-full transition-all", appFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{filterLabel}</button>
+          );
+        })}
       </div>
 
       {filteredApps.length === 0 ? (
@@ -60,9 +70,11 @@ export default function CoachApplicationsSection({
           <div className="w-16 h-16 bg-zinc-800/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Shield className="w-8 h-8 text-zinc-700" />
           </div>
-          <h4 className="text-white font-bold text-sm mb-1">No Applications</h4>
+          <h4 className="text-white font-bold text-sm mb-1">{t('admin.teams_section.no_applications')}</h4>
           <p className="text-zinc-500 text-xs max-w-sm mx-auto">
-            No coach applications{appFilter !== 'ALL' ? ` with status "${appFilter === 'APPLIED' ? 'Pending' : appFilter.toLowerCase()}"` : ''}.
+            {appFilter === 'ALL'
+              ? t('admin.teams_section.no_applications_all')
+              : t('admin.teams_section.no_applications_with_status').replace('{status}', appFilter === 'APPLIED' ? t('admin.teams_section.pending') : appFilter.toLowerCase())}
           </p>
         </div>
       ) : (
@@ -85,9 +97,9 @@ export default function CoachApplicationsSection({
               let section = '';
               for (const line of lines) {
                 if (line.startsWith('[TEAM INTEREST SUBMISSION]')) continue;
-                if (line.startsWith('Program: ')) parsedFields.push({ label: 'Program', value: line.replace('Program: ', '') });
-                else if (line.startsWith('Division: ')) parsedFields.push({ label: 'Division', value: line.replace('Division: ', '') });
-                else if (line.startsWith('Event Interest: ')) parsedFields.push({ label: 'Event', value: line.replace('Event Interest: ', '') });
+                if (line.startsWith('Program: ')) parsedFields.push({ label: t('admin.teams_section.parsed_program'), value: line.replace('Program: ', '') });
+                else if (line.startsWith('Division: ')) parsedFields.push({ label: t('admin.teams_section.parsed_division'), value: line.replace('Division: ', '') });
+                else if (line.startsWith('Event Interest: ')) parsedFields.push({ label: t('admin.teams_section.parsed_event'), value: line.replace('Event Interest: ', '') });
                 else if (line.startsWith('Achievements:')) section = 'achievements';
                 else if (line.startsWith('Strengths & Notable Players:')) section = 'strengths';
                 else if (line.startsWith('Game Film / Highlights:')) section = 'film';
@@ -114,7 +126,7 @@ export default function CoachApplicationsSection({
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-white truncate">
-                        {app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || 'Unknown'}
+                        {app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || t('admin.teams_section.unknown')}
                       </p>
                       <p className="text-[10px] text-zinc-500 truncate">
                         {app.email}{app.teamName && !app.teamName.startsWith('[Contact:') ? ` · ${app.teamName}` : ''}{app.city ? ` · ${app.city}` : ''}
@@ -124,7 +136,7 @@ export default function CoachApplicationsSection({
                   <div className="flex items-center gap-3 shrink-0">
                     {createdDate && <span className="text-[9px] text-zinc-600 hidden md:block">{createdDate}</span>}
                     <span className={cn("px-2 py-0.5 text-[9px] font-black uppercase rounded-full border", statusColors)}>
-                      {app.status === 'APPLIED' ? 'PENDING' : app.status}
+                      {app.status === 'APPLIED' ? t('admin.teams_section.status_pending') : app.status}
                     </span>
                     <motion.div animate={{ rotate: isExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
                       <ChevronDown className="w-4 h-4 text-zinc-500" />
@@ -146,7 +158,7 @@ export default function CoachApplicationsSection({
                     {/* Contact Info */}
                     <div className="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/50 space-y-2 mt-4">
                       <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
-                        <Shield className="w-3 h-3" /> Contact Info
+                        <Shield className="w-3 h-3" /> {t('admin.teams_section.contact_info')}
                       </p>
                       <div className="flex items-center gap-2 text-xs">
                         <Mail className="w-3 h-3 text-zinc-600 shrink-0" />
@@ -195,19 +207,19 @@ export default function CoachApplicationsSection({
 
                     {achievementsBlock && (
                       <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🏆 Achievements</p>
+                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🏆 {t('admin.teams_section.achievements_emoji')}</p>
                         <p className="text-xs text-zinc-400 whitespace-pre-wrap">{achievementsBlock}</p>
                       </div>
                     )}
                     {strengthsBlock && (
                       <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">💪 Strengths & Notable Players</p>
+                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">💪 {t('admin.teams_section.strengths_emoji')}</p>
                         <p className="text-xs text-zinc-400 whitespace-pre-wrap">{strengthsBlock}</p>
                       </div>
                     )}
                     {gameFilmBlock && (
                       <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🎬 Game Film</p>
+                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🎬 {t('admin.teams_section.game_film_emoji')}</p>
                         <p className="text-xs text-cyan-500 whitespace-pre-wrap break-all">{gameFilmBlock}</p>
                       </div>
                     )}
@@ -215,7 +227,7 @@ export default function CoachApplicationsSection({
                     {/* Fallback: raw notes */}
                     {!isTeamInterest && app.notes && (
                       <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Notes</p>
+                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('admin.teams_section.notes')}</p>
                         <p className="text-xs text-zinc-400 whitespace-pre-wrap">{app.notes}</p>
                       </div>
                     )}
@@ -223,7 +235,7 @@ export default function CoachApplicationsSection({
                     {/* Admin rejection notes */}
                     {app.adminNotes && app.status === 'REJECTED' && (
                       <div className="bg-red-500/5 border border-red-500/10 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">Rejection Reason</p>
+                        <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">{t('admin.teams_section.rejection_reason')}</p>
                         <p className="text-xs text-red-400/80">{app.adminNotes}</p>
                       </div>
                     )}
@@ -236,7 +248,7 @@ export default function CoachApplicationsSection({
                           onClick={() => approveAndProvision(app.id)}
                           className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
                         >
-                          <CheckCircle className="w-3.5 h-3.5" /> Approve & Provision Team
+                          <CheckCircle className="w-3.5 h-3.5" /> {t('admin.teams_section.approve_provision_team')}
                         </button>
                       )}
 
@@ -244,16 +256,16 @@ export default function CoachApplicationsSection({
                       {(app.status === 'APPLIED' || app.status === 'APPROVED') && (
                         rejectingId === app.id ? (
                           <div className="flex-1 flex gap-2">
-                            <input placeholder={app.status === 'APPROVED' ? 'Reason for revoking...' : 'Rejection notes...'} value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white" />
-                            <button onClick={() => rejectApplication(app.id)} className="px-3 py-1.5 bg-red-500 text-white text-[10px] font-bold uppercase rounded-lg">Confirm</button>
-                            <button onClick={() => { setRejectingId(null); setRejectNotes(''); }} className="px-3 py-1.5 text-zinc-500 text-[10px] font-bold uppercase">Cancel</button>
+                            <input placeholder={app.status === 'APPROVED' ? t('admin.teams_section.revoke_placeholder') : t('admin.teams_section.reject_placeholder')} value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                            <button onClick={() => rejectApplication(app.id)} className="px-3 py-1.5 bg-red-500 text-white text-[10px] font-bold uppercase rounded-lg">{t('admin.teams_section.confirm')}</button>
+                            <button onClick={() => { setRejectingId(null); setRejectNotes(''); }} className="px-3 py-1.5 text-zinc-500 text-[10px] font-bold uppercase">{t('admin.teams_section.cancel')}</button>
                           </div>
                         ) : (
                           <button
                             onClick={() => setRejectingId(app.id)}
                             className="flex items-center gap-1.5 px-4 py-2 bg-red-500/10 text-red-400 text-xs font-bold uppercase rounded-xl border border-red-500/20 hover:bg-red-500/20 transition-all"
                           >
-                            <XCircle className="w-3.5 h-3.5" /> {app.status === 'APPROVED' ? 'Revoke' : 'Reject'}
+                            <XCircle className="w-3.5 h-3.5" /> {app.status === 'APPROVED' ? t('admin.teams_section.revoke') : t('admin.teams_section.reject')}
                           </button>
                         )
                       )}
@@ -264,7 +276,7 @@ export default function CoachApplicationsSection({
                           onClick={() => reconsiderApplication(app.id)}
                           className="flex items-center gap-1.5 px-4 py-2 bg-blue-500/10 text-blue-400 text-xs font-bold uppercase rounded-xl border border-blue-500/20 hover:bg-blue-500/20 transition-all"
                         >
-                          <RefreshCw className="w-3.5 h-3.5" /> Reconsider
+                          <RefreshCw className="w-3.5 h-3.5" /> {t('admin.teams_section.reconsider')}
                         </button>
                       )}
 
@@ -274,7 +286,7 @@ export default function CoachApplicationsSection({
                           onClick={() => archiveApplication(app.id)}
                           className="flex items-center gap-1.5 px-4 py-2 bg-zinc-700/30 text-zinc-500 text-xs font-bold uppercase rounded-xl border border-zinc-700/30 hover:bg-zinc-700/50 hover:text-zinc-300 transition-all ml-auto"
                         >
-                          <Archive className="w-3.5 h-3.5" /> Archive
+                          <Archive className="w-3.5 h-3.5" /> {t('admin.teams_section.archive')}
                         </button>
                       )}
                     </div>

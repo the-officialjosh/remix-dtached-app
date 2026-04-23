@@ -3,6 +3,7 @@ import {
   CheckCircle, XCircle, ClipboardCheck, Shield, MapPin, Mail,
 } from 'lucide-react';
 import { cn, approvalStatusClasses } from '../../../lib/utils';
+import { useLanguage } from '../../../lib/LanguageContext';
 import type { OnboardRequest } from '../../../types';
 
 interface TeamRequestsSectionProps {
@@ -18,15 +19,16 @@ export default function TeamRequestsSection({
   onboardRequests, filteredOnboard, onboardFilter, setOnboardFilter,
   approveOnboarding, rejectOnboarding,
 }: TeamRequestsSectionProps) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-6">
       {/* Summary Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'Total', value: onboardRequests.length, color: 'text-white', bg: 'bg-zinc-800/50 border-zinc-700' },
-          { label: 'Pending', value: onboardRequests.filter(r => r.status === 'APPLIED').length, color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
-          { label: 'Approved', value: onboardRequests.filter(r => r.status === 'APPROVED').length, color: 'text-green-400', bg: 'bg-green-500/5 border-green-500/20' },
-          { label: 'Rejected', value: onboardRequests.filter(r => r.status === 'REJECTED').length, color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
+          { label: t('admin.teams_section.total'), value: onboardRequests.length, color: 'text-white', bg: 'bg-zinc-800/50 border-zinc-700' },
+          { label: t('admin.teams_section.pending'), value: onboardRequests.filter(r => r.status === 'APPLIED').length, color: 'text-yellow-500', bg: 'bg-yellow-500/5 border-yellow-500/20' },
+          { label: t('admin.teams_section.approved'), value: onboardRequests.filter(r => r.status === 'APPROVED').length, color: 'text-green-400', bg: 'bg-green-500/5 border-green-500/20' },
+          { label: t('admin.teams_section.rejected'), value: onboardRequests.filter(r => r.status === 'REJECTED').length, color: 'text-red-400', bg: 'bg-red-500/5 border-red-500/20' },
         ].map(s => (
           <div key={s.label} className={cn("rounded-xl p-4 text-center border", s.bg)}>
             <p className={cn("text-2xl font-black", s.color)}>{s.value}</p>
@@ -37,9 +39,16 @@ export default function TeamRequestsSection({
 
       {/* Filter Tabs */}
       <div className="flex gap-1 bg-zinc-900 border border-zinc-800 rounded-full p-1 w-fit">
-        {['ALL', 'APPLIED', 'APPROVED', 'REJECTED'].map(f => (
-          <button key={f} onClick={() => setOnboardFilter(f)} className={cn("px-4 py-1.5 text-[9px] font-bold uppercase rounded-full transition-all", onboardFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{f === 'APPLIED' ? 'Pending' : f[0] + f.slice(1).toLowerCase()}</button>
-        ))}
+        {['ALL', 'APPLIED', 'APPROVED', 'REJECTED'].map(f => {
+          const filterLabel =
+            f === 'ALL' ? t('admin.teams_section.filter_all')
+            : f === 'APPLIED' ? t('admin.teams_section.filter_pending')
+            : f === 'APPROVED' ? t('admin.teams_section.filter_approved')
+            : t('admin.teams_section.filter_rejected');
+          return (
+            <button key={f} onClick={() => setOnboardFilter(f)} className={cn("px-4 py-1.5 text-[9px] font-bold uppercase rounded-full transition-all", onboardFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{filterLabel}</button>
+          );
+        })}
       </div>
 
       {filteredOnboard.length === 0 ? (
@@ -47,9 +56,11 @@ export default function TeamRequestsSection({
           <div className="w-16 h-16 bg-zinc-800/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <ClipboardCheck className="w-8 h-8 text-zinc-700" />
           </div>
-          <h4 className="text-white font-bold text-sm mb-1">No Requests</h4>
+          <h4 className="text-white font-bold text-sm mb-1">{t('admin.teams_section.no_requests')}</h4>
           <p className="text-zinc-500 text-xs max-w-sm mx-auto">
-            No team interest submissions{onboardFilter !== 'ALL' ? ` with status "${onboardFilter === 'APPLIED' ? 'Pending' : onboardFilter.toLowerCase()}"` : ''}.
+            {onboardFilter !== 'ALL'
+              ? t('admin.teams_section.no_requests_with_status').replace('{status}', onboardFilter === 'APPLIED' ? t('admin.teams_section.filter_pending') : onboardFilter === 'APPROVED' ? t('admin.teams_section.filter_approved') : t('admin.teams_section.filter_rejected'))
+              : t('admin.teams_section.no_requests_all')}
           </p>
         </div>
       ) : (
@@ -81,7 +92,7 @@ export default function TeamRequestsSection({
                     </div>
                   </div>
                   <span className={cn("px-2.5 py-1 text-[9px] font-black uppercase rounded-full border shrink-0", statusColors)}>
-                    {req.status === 'APPLIED' ? 'PENDING' : req.status}
+                    {req.status === 'APPLIED' ? t('admin.teams_section.status_pending') : req.status}
                   </span>
                 </div>
 
@@ -98,7 +109,7 @@ export default function TeamRequestsSection({
                   {/* Coach Contact Card */}
                   <div className="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/50 space-y-2">
                     <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
-                      <Shield className="w-3 h-3" /> Head Coach
+                      <Shield className="w-3 h-3" /> {t('admin.teams_section.head_coach')}
                     </p>
                     <p className="text-sm text-white font-bold">{req.coachFirstName} {req.coachLastName}</p>
                     <div className="flex items-center gap-2 text-xs">
@@ -116,7 +127,7 @@ export default function TeamRequestsSection({
                   {/* Notes */}
                   {req.notes && (
                     <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                      <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">Notes</p>
+                      <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('admin.teams_section.notes')}</p>
                       <p className="text-xs text-zinc-400">{req.notes}</p>
                     </div>
                   )}
@@ -124,7 +135,7 @@ export default function TeamRequestsSection({
                   {/* Admin rejection notes */}
                   {req.adminNotes && req.status === 'REJECTED' && (
                     <div className="bg-red-500/5 border border-red-500/10 px-3 py-2 rounded-lg">
-                      <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">Rejection Reason</p>
+                      <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">{t('admin.teams_section.rejection_reason')}</p>
                       <p className="text-xs text-red-400/80">{req.adminNotes}</p>
                     </div>
                   )}
@@ -137,13 +148,13 @@ export default function TeamRequestsSection({
                       onClick={() => approveOnboarding(req.id)}
                       className="flex items-center gap-1.5 px-4 py-2.5 bg-green-500/10 text-green-400 text-xs font-bold uppercase rounded-xl border border-green-500/20 hover:bg-green-500/20 transition-all"
                     >
-                      <CheckCircle className="w-3.5 h-3.5" /> Approve & Provision
+                      <CheckCircle className="w-3.5 h-3.5" /> {t('admin.teams_section.approve_provision')}
                     </button>
                     <button
                       onClick={() => rejectOnboarding(req.id)}
                       className="flex items-center gap-1.5 px-4 py-2.5 bg-red-500/10 text-red-400 text-xs font-bold uppercase rounded-xl border border-red-500/20 hover:bg-red-500/20 transition-all"
                     >
-                      <XCircle className="w-3.5 h-3.5" /> Reject
+                      <XCircle className="w-3.5 h-3.5" /> {t('admin.teams_section.reject')}
                     </button>
                   </div>
                 )}
