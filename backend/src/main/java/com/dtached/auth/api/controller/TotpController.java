@@ -1,6 +1,8 @@
 package com.dtached.auth.api.controller;
 
+import com.dtached.auth.api.request.TotpVerifyRequest;
 import com.dtached.auth.application.service.TotpService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -27,13 +29,9 @@ public class TotpController {
     @PostMapping("/verify")
     public ResponseEntity<Map<String, Object>> verify(
             Authentication authentication,
-            @RequestBody Map<String, String> body
+            @Valid @RequestBody TotpVerifyRequest request
     ) {
-        String code = body.get("code");
-        if (code == null || code.length() != 6) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Invalid code format"));
-        }
-        boolean valid = totpService.verifyAndEnable(authentication.getName(), code);
+        boolean valid = totpService.verifyAndEnable(authentication.getName(), request.getCode());
         if (valid) {
             return ResponseEntity.ok(Map.of("success", true, "message", "2FA enabled successfully"));
         }
