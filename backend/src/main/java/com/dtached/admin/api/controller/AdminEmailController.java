@@ -1,13 +1,16 @@
 package com.dtached.admin.api.controller;
 
+import com.dtached.admin.api.request.SendBulkEmailRequest;
+import com.dtached.admin.api.request.SendCustomEmailRequest;
+import com.dtached.admin.api.request.SendIndividualEmailRequest;
 import com.dtached.admin.application.service.AdminEmailService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -25,54 +28,31 @@ public class AdminEmailController {
 
     @PostMapping("/bulk")
     public ResponseEntity<Map<String, Object>> sendBulkEmail(
-            @RequestBody Map<String, String> body,
+            @Valid @RequestBody SendBulkEmailRequest data,
             Authentication auth
     ) {
         Long adminUserId = adminEmailService.resolveAdminId(auth.getName());
-        String type = body.get("type");
-        return ResponseEntity.ok(adminEmailService.sendBulkEmail(type, adminUserId));
+        return ResponseEntity.ok(adminEmailService.sendBulkEmail(data.getType(), adminUserId));
     }
 
     @PostMapping("/custom")
-    @SuppressWarnings("unchecked")
     public ResponseEntity<Map<String, Object>> sendCustomEmail(
-            @RequestBody Map<String, Object> body,
+            @Valid @RequestBody SendCustomEmailRequest data,
             Authentication auth
     ) {
         Long adminUserId = adminEmailService.resolveAdminId(auth.getName());
-        String subject = (String) body.get("subject");
-        String emailBody = (String) body.get("body");
-        String recipientGroup = (String) body.get("recipientGroup");
-        List<Long> userIds = null;
-
-        Object rawIds = body.get("userIds");
-        if (rawIds instanceof List<?> rawList) {
-            userIds = rawList.stream()
-                    .map(id -> {
-                        if (id instanceof Number n) return n.longValue();
-                        return Long.parseLong(id.toString());
-                    })
-                    .toList();
-        }
-
-        return ResponseEntity.ok(
-                adminEmailService.sendCustomEmail(subject, emailBody, recipientGroup, userIds, adminUserId));
+        return ResponseEntity.ok(adminEmailService.sendCustomEmail(
+                data.getSubject(), data.getBody(), data.getRecipientGroup(), data.getUserIds(), adminUserId));
     }
 
     @PostMapping("/individual")
     public ResponseEntity<Map<String, Object>> sendIndividualEmail(
-            @RequestBody Map<String, Object> body,
+            @Valid @RequestBody SendIndividualEmailRequest data,
             Authentication auth
     ) {
         Long adminUserId = adminEmailService.resolveAdminId(auth.getName());
-
-        Object rawUserId = body.get("userId");
-        Long userId = rawUserId instanceof Number n ? n.longValue() : Long.parseLong(rawUserId.toString());
-        String subject = (String) body.get("subject");
-        String emailBody = (String) body.get("body");
-
-        return ResponseEntity.ok(
-                adminEmailService.sendIndividualEmail(userId, subject, emailBody, adminUserId));
+        return ResponseEntity.ok(adminEmailService.sendIndividualEmail(
+                data.getUserId(), data.getSubject(), data.getBody(), adminUserId));
     }
 
     @GetMapping("/history")
