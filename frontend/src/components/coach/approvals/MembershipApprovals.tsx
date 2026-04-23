@@ -44,7 +44,7 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
       const pendingList: PendingMembership[] = [];
 
       players.forEach((p: Record<string, unknown>) => {
-        const status = (p.membership_status || p.membershipStatus || '') as string;
+        const status = (p.membershipStatus || '') as string;
         if (status === 'PENDING_APPROVAL') {
           pendingList.push({
             id: p.id as number,

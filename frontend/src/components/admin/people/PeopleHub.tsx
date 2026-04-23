@@ -6,6 +6,7 @@ import { useAuth } from '../../../lib/AuthContext';
 import { api } from '../../../lib/api';
 import { timeAgo } from '../../../lib/timeAgo';
 import { formatRole } from '../../../lib/utils';
+import { playerAvatar, userAvatar } from '../../../lib/avatar';
 import { TabBar } from '../../shared/TabBar';
 import { PeopleTable, type PeopleColumn } from './PeopleTable';
 import { PeopleFilters, type FilterField } from './PeopleFilters';
@@ -220,10 +221,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     const q = search.trim().toLowerCase();
     return players.filter(p => {
       if (positionFilter && p.position !== positionFilter) return false;
-      if (statusFilter) {
-        const status = p.status ?? p.membershipStatus ?? p.registrationStatus ?? '';
-        if (status !== statusFilter) return false;
-      }
+      if (statusFilter && (p.status ?? '') !== statusFilter) return false;
       if (presenceFilter) {
         const linked = p.linkedUserId ? Number(p.linkedUserId) : NaN;
         const linkedUser = !Number.isNaN(linked) ? users.find(u => u.id === linked) : undefined;
@@ -334,7 +332,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
       header: t('admin.people.col.name'),
       render: u => {
         const linkedPlayer = playersByUserId.get(u.id);
-        const src = u.photoUrl || linkedPlayer?.playerPhotoUrl || linkedPlayer?.photoUrl || linkedPlayer?.photo;
+        const src = userAvatar(u, linkedPlayer);
         const tone = u.role === 'PLAYER' ? 'player' : 'neutral';
         return (
           <div className="flex items-center gap-2.5">
@@ -383,7 +381,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
       key: 'name',
       header: t('admin.people.col.name'),
       render: p => {
-        const src = p.playerPhotoUrl || p.photoUrl || p.photo;
+        const src = playerAvatar(p);
         const name = `${p.firstName || p.name || ''} ${p.lastName || ''}`.trim();
         return (
           <div className="flex items-center gap-2.5">
