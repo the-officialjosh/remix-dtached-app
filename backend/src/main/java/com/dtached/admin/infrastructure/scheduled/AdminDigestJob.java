@@ -25,7 +25,7 @@ import java.util.Map;
 @Slf4j
 public class AdminDigestJob {
 
-    @Value("${app.admin.email:admin@dtached.com}")
+    @Value("${app.admin.email:info@dtachedsports.com}")
     private String adminEmail;
 
     @Value("${app.mail.enabled:false}")
