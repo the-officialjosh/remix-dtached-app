@@ -392,8 +392,8 @@ export default function PlayerDashboard() {
                   className={cn(
                     'w-full flex items-center gap-2.5 px-3 py-2 rounded-r-xl text-xs font-bold transition-all',
                     active
-                      ? 'border-l-2 border-l-yellow-500 bg-zinc-800/70 text-white'
-                      : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border-l-2 border-l-transparent'
+                      ? 'bg-zinc-800/70 text-white'
+                      : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50'
                   )}
                 >
                   <item.icon className={cn('w-4 h-4 shrink-0', active && 'text-yellow-500')} />
@@ -417,8 +417,8 @@ export default function PlayerDashboard() {
                   className={cn(
                     'w-full flex items-center gap-2.5 px-3 py-2 rounded-r-xl text-xs font-bold transition-all',
                     active
-                      ? 'border-l-2 border-l-yellow-500 bg-zinc-800/70 text-white'
-                      : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border-l-2 border-l-transparent'
+                      ? 'bg-zinc-800/70 text-white'
+                      : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50'
                   )}
                 >
                   <item.icon className={cn('w-4 h-4 shrink-0', active && 'text-yellow-500')} />
@@ -443,8 +443,8 @@ export default function PlayerDashboard() {
                   className={cn(
                     'w-full flex items-center gap-2.5 px-3 py-2 rounded-r-xl text-xs font-bold transition-all',
                     active
-                      ? 'border-l-2 border-l-yellow-500 bg-zinc-800/70 text-white'
-                      : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50 border-l-2 border-l-transparent'
+                      ? 'bg-zinc-800/70 text-white'
+                      : 'text-zinc-500 hover:text-white hover:bg-zinc-800/50'
                   )}
                 >
                   <item.icon className={cn('w-4 h-4 shrink-0', active && 'text-yellow-500')} />

@@ -180,8 +180,8 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse, deskto
                         "w-full flex items-center gap-2.5 px-3 py-2 rounded-none text-xs font-bold transition-all",
                         desktopCollapsed && "lg:justify-center lg:px-0 lg:py-2.5",
                         active
-                          ? "border-l-2 border-l-yellow-500 bg-zinc-800/70 text-white"
-                          : "text-zinc-500 hover:text-white hover:bg-zinc-800/50 border-l-2 border-l-transparent"
+                          ? "bg-zinc-800/70 text-white"
+                          : "text-zinc-500 hover:text-white hover:bg-zinc-800/50"
                       )}
                     >
                       <item.icon className={cn("w-4 h-4 shrink-0", active && "text-yellow-500")} />
