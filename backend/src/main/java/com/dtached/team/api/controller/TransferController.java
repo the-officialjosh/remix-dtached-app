@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,6 +23,7 @@ public class TransferController {
 
     /** Player submits transfer request with team tag */
     @PostMapping
+    @PreAuthorize("hasRole('PLAYER')")
     public ResponseEntity<?> requestTransfer(
             @Valid @RequestBody RequestTransferRequest data,
             Authentication auth
