@@ -8,7 +8,10 @@ import com.dtached.admin.api.response.StaffTeamDTO;
 import com.dtached.admin.api.response.StaffGameDTO;
 import com.dtached.admin.api.response.StaffCoachAppDTO;
 import com.dtached.media.api.response.MediaDTO;
+import com.dtached.team.api.request.UpdateLivestreamRequest;
+import com.dtached.team.api.request.UploadMediaRequest;
 import com.dtached.team.application.service.StaffService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,19 +36,19 @@ public class StaffController {
     @PutMapping("/games/{id}/livestream")
     public ResponseEntity<Map<String, String>> updateLivestream(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> data
+            @Valid @RequestBody UpdateLivestreamRequest data
     ) {
-        staffService.updateLivestream(id, data);
+        staffService.updateLivestream(id, data.toMap());
         return ResponseEntity.ok(Map.of("message", "Livestream updated"));
     }
 
     @PostMapping("/media")
     public ResponseEntity<MediaDTO> uploadMedia(
             Authentication auth,
-            @RequestBody Map<String, Object> data
+            @Valid @RequestBody UploadMediaRequest data
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(staffService.uploadMedia(auth.getName(), data));
+                .body(staffService.uploadMedia(auth.getName(), data.toMap()));
     }
 
     // ─── Staff Dashboard Read-Only Endpoints ───
