@@ -25,7 +25,7 @@ import com.dtached.player.domain.entity.Player;
 
 @RestController
 @RequestMapping("/api/staff")
-@PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+@PreAuthorize("@staffPermissionEvaluator.isStaffOrAdmin(authentication)")
 @RequiredArgsConstructor
 public class StaffController {
 
