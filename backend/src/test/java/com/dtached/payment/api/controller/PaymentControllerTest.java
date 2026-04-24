@@ -152,6 +152,29 @@ class PaymentControllerTest {
                 .andExpect(jsonPath("$.fields.teamId").value("teamId is required"));
     }
 
+    // ── Uniform Request Checkout ──
+
+    @Test
+    void checkoutUniformRequest_shouldReturn201() throws Exception {
+        when(orchestrator.start(any(CheckoutIntent.UniformRequestPayment.class)))
+                .thenReturn(session("https://stripe.com/pay"));
+
+        mockMvc.perform(post("/api/payments/checkout/uniform-request/9")
+                        .principal(COACH_AUTH))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.url").value("https://stripe.com/pay"));
+    }
+
+    @Test
+    void checkoutUniformRequest_shouldReturn409OnIllegalState() throws Exception {
+        when(orchestrator.start(any(CheckoutIntent.UniformRequestPayment.class)))
+                .thenThrow(new IllegalStateException("Uniform request is not quoted; status=DRAFT"));
+
+        mockMvc.perform(post("/api/payments/checkout/uniform-request/9")
+                        .principal(COACH_AUTH))
+                .andExpect(status().isConflict());
+    }
+
     // ── Player Event Checkout ──
 
     @Test
