@@ -148,12 +148,9 @@ public class UniformRequestCheckoutStrategy
             return;
         }
         uniformRepo.findById(uniformRequestId).ifPresentOrElse(req -> {
-            // Defense-in-depth (issue #101 code review — Important #6): if the
-            // request is already linked to a different payment row, do not
-            // overwrite it. resolve() now stamps the back-reference at draft
-            // time; settle() re-stamping would only flip payment for an
-            // already-stamped request if something raced past the resolve()
-            // gate — log and bail instead of silently replacing the link.
+            // Don't overwrite if a different payment is already linked — resolve()
+            // stamps the back-reference at draft time, so settle() would only race
+            // past that gate under concurrent sessions.
             Payment existing = req.getPayment();
             if (existing != null && !existing.getId().equals(payment.getId())) {
                 log.warn(
