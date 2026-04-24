@@ -18,6 +18,8 @@ interface PeopleTableProps<Row> {
   loading?: boolean;
   emptyLabel?: string;
   countLabel?: string;
+  /** Optional per-row className (e.g. a left-border accent by role). */
+  getRowAccent?: (row: Row) => string | undefined;
 }
 
 export function PeopleTable<Row>({
@@ -28,6 +30,7 @@ export function PeopleTable<Row>({
   loading = false,
   emptyLabel,
   countLabel,
+  getRowAccent,
 }: PeopleTableProps<Row>) {
   const { t } = useLanguage();
 
@@ -83,7 +86,7 @@ export function PeopleTable<Row>({
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: Math.min(idx * 0.02, 0.2), duration: 0.2 }}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`border-b border-zinc-800/30 hover:bg-zinc-800/20 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
+                  className={`border-b border-zinc-800/30 hover:bg-zinc-800/20 transition-colors ${onRowClick ? 'cursor-pointer' : ''} ${getRowAccent?.(row) ?? ''}`}
                 >
                   {columns.map(col => (
                     <td key={col.key} className={`py-3 px-4 ${alignClass(col.align)}`}>

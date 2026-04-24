@@ -52,6 +52,7 @@ class AuthServiceTest {
     @Mock private EmailPort emailPort;
     @Mock private LoginTrackingService loginTrackingService;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private com.dtached.player.application.service.PlayerCrudService playerCrudService;
 
     @InjectMocks private AuthService authService;
 

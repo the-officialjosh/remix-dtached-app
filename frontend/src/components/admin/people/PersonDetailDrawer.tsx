@@ -46,6 +46,9 @@ export function PersonDetailDrawer({
   const { t } = useLanguage();
   const hasPlayer = !!player;
   const [activeTab, setActiveTab] = useState<PersonTabKey>(initialTab ?? (hasPlayer ? 'player' : 'account'));
+  const avatarSrc = user?.photoUrl || player?.photoUrl || null;
+  const [avatarBroken, setAvatarBroken] = useState(false);
+  useEffect(() => { setAvatarBroken(false); }, [avatarSrc]);
 
   useEffect(() => {
     if (!hasPlayer && activeTab === 'player') setActiveTab('account');
@@ -88,25 +91,19 @@ export function PersonDetailDrawer({
             <div className="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur border-b border-zinc-800/40 px-6 py-4">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3">
-                  {(() => {
-                    const src = user.photoUrl || player?.photoUrl || null;
-                    if (src) {
-                      return (
-                        <img
-                          src={src}
-                          alt={`${user.firstName ?? ''} ${user.lastName ?? ''}`.trim()}
-                          loading="lazy"
-                          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                          className="w-10 h-10 rounded-xl object-cover bg-zinc-900"
-                        />
-                      );
-                    }
-                    return (
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${roleAvatarBg(user.role)}`}>
-                        <UserCircle className="w-5 h-5" />
-                      </div>
-                    );
-                  })()}
+                  {avatarSrc && !avatarBroken ? (
+                    <img
+                      src={avatarSrc}
+                      alt={`${user.firstName ?? ''} ${user.lastName ?? ''}`.trim()}
+                      loading="lazy"
+                      onError={() => setAvatarBroken(true)}
+                      className="w-10 h-10 rounded-xl object-cover bg-zinc-900"
+                    />
+                  ) : (
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${roleAvatarBg(user.role)}`}>
+                      <UserCircle className="w-5 h-5" />
+                    </div>
+                  )}
                   <div>
                     <h4 className="text-base font-bold text-white">{user.firstName} {user.lastName}</h4>
                     <p className="text-xs text-zinc-500 mt-0.5">{user.email}</p>

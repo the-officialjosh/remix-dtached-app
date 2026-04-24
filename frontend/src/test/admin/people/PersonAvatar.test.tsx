@@ -61,13 +61,15 @@ describe('PersonAvatar', () => {
     expect(fallback.className).toContain('text-zinc-400');
   });
 
-  it('hides the <img> via inline style when it fails to load', () => {
+  it('swaps to the UserCircle fallback when the <img> fails to load (#734)', () => {
     const { container } = render(
       <PersonAvatar src="https://example.com/broken.jpg" name="Broken" />,
     );
     const img = container.querySelector('img') as HTMLImageElement;
-    expect(img.style.display).toBe('');
+    expect(img).not.toBeNull();
     fireEvent.error(img);
-    expect(img.style.display).toBe('none');
+    // After onError the img is unmounted and the tinted fallback div renders instead.
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('svg')).not.toBeNull();
   });
 });

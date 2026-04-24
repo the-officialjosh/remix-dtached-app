@@ -7,6 +7,7 @@ import com.dtached.admin.api.response.AdminUserDetailDTO;
 import com.dtached.auth.infrastructure.mapper.UserMapper;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.player.application.service.PlayerCrudService;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
@@ -32,6 +33,7 @@ public class AdminUserService {
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
     private final UserMapper userMapper;
+    private final PlayerCrudService playerCrudService;
 
     @Transactional
     public void deleteUser(Long userId) {
@@ -98,6 +100,9 @@ public class AdminUserService {
         String oldRole = user.getRole() != null ? user.getRole().name() : "NONE";
         user.setRole(newRole);
         userRepository.save(user);
+        if (newRole == UserRole.PLAYER) {
+            playerCrudService.ensurePlayerForUser(user);
+        }
         auditService.logAction("USERS", userId, "ROLE_CHANGE", null, null,
                 "Admin changed role for " + user.getEmail() + ": " + oldRole + " → " + newRole);
         log.info("✅ USER ROLE CHANGED: {} → {}", user.getEmail(), newRole);
