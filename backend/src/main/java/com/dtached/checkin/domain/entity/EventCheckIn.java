@@ -27,7 +27,7 @@ import java.time.LocalDateTime;
  * deliberately does not import {@code Player}, {@code Team}, {@code TournamentEvent},
  * or {@code EventDivision} entities (same precedent as {@link PlayerEventQr} and
  * {@code Payment.eventRegistrationId}). The DB still enforces integrity via
- * {@code REFERENCES} in {@code V98__event_check_in.sql}.
+ * {@code REFERENCES} in {@code V101__event_check_in.sql}.
  *
  * <p>Soft-deleted rows are filtered out globally via {@link SQLRestriction} — the
  * admin dashboard never sees deleted rows without explicitly bypassing the
