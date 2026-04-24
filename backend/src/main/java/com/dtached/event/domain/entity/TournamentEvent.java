@@ -62,4 +62,6 @@ public class TournamentEvent extends SoftDeletableEntity {
     @Column(name = "required_fields")
     private String requiredFields;
 
+    @Column(unique = true, length = 120)
+    private String slug;
 }

@@ -130,6 +130,9 @@ public class Player extends SoftDeletableEntity {
     @Builder.Default
     private Integer maxUnlockedCardTier = 1;
 
+    @Column(name = "scouting_slug", unique = true, length = 120)
+    private String scoutingSlug;
+
     @Transient
     public String getFullName() {
         return firstName + " " + lastName;

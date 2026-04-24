@@ -30,4 +30,7 @@ public class EventDivision extends BaseEntity {
     private Integer maxTeams;
 
     private String format;
+
+    @Column(length = 120)
+    private String slug;
 }
