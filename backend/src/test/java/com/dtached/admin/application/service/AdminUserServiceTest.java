@@ -1,6 +1,10 @@
 package com.dtached.admin.application.service;
 
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.response.AdminUserDTO;
 import com.dtached.admin.api.response.AdminUserDetailDTO;
@@ -22,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
@@ -94,6 +99,28 @@ class AdminUserServiceTest {
             assertThatThrownBy(() -> adminUserService.changeUserRole(999L, UserRole.ADMIN))
                     .isInstanceOf(RuntimeException.class)
                     .hasMessageContaining("User not found");
+        }
+
+        @Test
+        @DisplayName("emits WARN log when deprecated TEAM_MANAGER role is assigned")
+        @SuppressWarnings("deprecation")
+        void shouldWarnWhenTeamManagerRoleAssigned() {
+            when(userRepository.findById(1L)).thenReturn(Optional.of(baseUser));
+
+            Logger serviceLogger = (Logger) LoggerFactory.getLogger(AdminUserService.class);
+            ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            appender.start();
+            serviceLogger.addAppender(appender);
+
+            try {
+                adminUserService.changeUserRole(1L, UserRole.TEAM_MANAGER);
+            } finally {
+                serviceLogger.detachAppender(appender);
+            }
+
+            assertThat(appender.list)
+                    .anyMatch(e -> e.getLevel() == Level.WARN
+                            && e.getFormattedMessage().contains("TEAM_MANAGER"));
         }
     }
 

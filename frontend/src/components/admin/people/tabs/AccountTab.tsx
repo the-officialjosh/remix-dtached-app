@@ -185,7 +185,6 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
               <option value="ADMIN">{t('role.admin')}</option>
               <option value="STAFF">{t('role.staff')}</option>
               <option value="COACH">{t('role.coach')}</option>
-              <option value="TEAM_MANAGER">{t('role.team_manager')}</option>
               <option value="PLAYER">{t('role.player')}</option>
             </select>
           </div>
