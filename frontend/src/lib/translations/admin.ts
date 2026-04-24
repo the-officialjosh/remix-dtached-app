@@ -1103,4 +1103,32 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.reconciliation.col_discrepancy': { fr: 'Divergence', en: 'Discrepancy' },
   'admin.reconciliation.discrepancy.unprocessed_event': { fr: 'Événement non traité', en: 'Unprocessed event' },
   'admin.reconciliation.discrepancy.orphaned_charge': { fr: 'Charge orpheline', en: 'Orphaned charge' },
+
+  // ─── Admin: Refund Modal (#874) ───
+  'admin.refund.button': { fr: 'Rembourser', en: 'Refund' },
+  'admin.refund.confirmTitle': { fr: 'Confirmer le remboursement', en: 'Confirm Refund' },
+  'admin.refund.confirmDescription': { fr: 'Veuillez vérifier les détails du remboursement ci-dessous avant de confirmer.', en: 'Please review the refund details below before confirming.' },
+  'admin.refund.amountLabel': { fr: 'Montant (cents)', en: 'Amount (cents)' },
+  'admin.refund.reasonLabel': { fr: 'Motif', en: 'Reason' },
+  'admin.refund.reason.manual': { fr: 'Remboursement manuel', en: 'Admin Manual' },
+  'admin.refund.reason.duplicate': { fr: 'Double facturation', en: 'Duplicate Charge' },
+  'admin.refund.reason.playerRequested': { fr: 'Demande du joueur', en: 'Player Requested' },
+  'admin.refund.submit': { fr: 'Émettre le remboursement', en: 'Issue Refund' },
+  'admin.refund.submitting': { fr: 'Traitement…', en: 'Processing…' },
+  'admin.refund.success': { fr: 'Remboursement émis avec succès', en: 'Refund issued successfully' },
+  'admin.refund.error': { fr: 'Échec du remboursement — veuillez réessayer', en: 'Refund failed — please try again' },
+  'admin.refund.fullRefund': { fr: 'Remboursement intégral', en: 'Full refund' },
+  'admin.refund.partialRefund': { fr: 'Remboursement partiel', en: 'Partial refund' },
+
+  // ─── Admin: Cancel & Refund Event Modal (#874) ───
+  'admin.events.cancelRefund.button': { fr: 'Annuler et rembourser', en: 'Cancel & Refund All' },
+  'admin.events.cancelRefund.confirmTitle': { fr: 'Annuler l\'événement et rembourser tous les joueurs', en: 'Cancel Event & Refund All Players' },
+  'admin.events.cancelRefund.warning': { fr: 'Cette action annulera l\'événement et remboursera tous les joueurs inscrits qui ont effectué un paiement complété. Cette opération est irréversible.', en: 'This will cancel the event and refund all registered players with a completed payment. This cannot be undone.' },
+  'admin.events.cancelRefund.submit': { fr: 'Confirmer l\'annulation et rembourser', en: 'Confirm Cancel & Refund' },
+  'admin.events.cancelRefund.submitting': { fr: 'Traitement en cours…', en: 'Processing…' },
+  'admin.events.cancelRefund.resultTitle': { fr: 'Résultat de l\'annulation', en: 'Cancellation Result' },
+  'admin.events.cancelRefund.resultLine': { fr: '{refunded} remboursé(s), {skipped} ignoré(s), {errors} erreur(s) sur {total} inscription(s)', en: '{refunded} refunded, {skipped} skipped, {errors} error(s) out of {total} registration(s)' },
+  'admin.events.cancelRefund.done': { fr: 'Fermer', en: 'Done' },
+  'admin.events.cancelRefund.success': { fr: 'Événement annulé et remboursements émis', en: 'Event cancelled and refunds issued' },
+  'admin.events.cancelRefund.error': { fr: 'Échec de l\'annulation — veuillez réessayer', en: 'Cancellation failed — please try again' },
 };

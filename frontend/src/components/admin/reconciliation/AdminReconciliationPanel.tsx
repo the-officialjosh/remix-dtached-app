@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Download, ShieldCheck, Scale } from 'lucide-react';
+import { AlertTriangle, Download, ShieldCheck, Scale, RotateCcw } from 'lucide-react';
 
 import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
+import { useToast } from '../../../hooks/useToast';
 import PaymentStatusBadge from '../../shared/PaymentStatusBadge';
 import DiscrepancyBadge from './DiscrepancyBadge';
+import { RefundConfirmationModal } from '../payments/RefundConfirmationModal';
 
 type ReconciliationRow = {
   paymentId: number;
@@ -64,11 +66,14 @@ function formatAmount(cents: number | null, currency: string | null): string {
 
 export default function AdminReconciliationPanel() {
   const { t } = useLanguage();
+  const { showToast, ToastOverlay } = useToast();
   const [{ from, to }, setRange] = useState(defaultRange);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [data, setData] = useState<ReconciliationResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [refundTarget, setRefundTarget] = useState<{ paymentId: number; amountCents: number } | null>(null);
+  const [fetchTick, setFetchTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,7 +99,7 @@ export default function AdminReconciliationPanel() {
     return () => {
       cancelled = true;
     };
-  }, [from, to, statusFilter, t]);
+  }, [from, to, statusFilter, t, fetchTick]);
 
   const rows = data?.rows ?? [];
   const summary = data?.summary;
@@ -104,8 +109,23 @@ export default function AdminReconciliationPanel() {
     [rows],
   );
 
+  const reload = () => {
+    setFetchTick((n) => n + 1);
+  };
+
   return (
     <div className="space-y-6">
+      {ToastOverlay}
+      {refundTarget && (
+        <RefundConfirmationModal
+          open={true}
+          paymentId={refundTarget.paymentId}
+          amountCents={refundTarget.amountCents}
+          onClose={() => setRefundTarget(null)}
+          onSuccess={() => { setRefundTarget(null); reload(); }}
+          showToast={showToast}
+        />
+      )}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-orange-500/10 border border-orange-500/20 rounded-xl">
@@ -233,6 +253,7 @@ export default function AdminReconciliationPanel() {
                     <th className="px-4 py-3">{t('admin.reconciliation.col_amount')}</th>
                     <th className="px-4 py-3">{t('admin.reconciliation.col_status')}</th>
                     <th className="px-4 py-3">{t('admin.reconciliation.col_discrepancy')}</th>
+                    <th className="px-4 py-3">{t('admin.refund.button')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -247,6 +268,20 @@ export default function AdminReconciliationPanel() {
                       </td>
                       <td className="px-4 py-3"><PaymentStatusBadge status={r.status} /></td>
                       <td className="px-4 py-3"><DiscrepancyBadge type={r.discrepancyType} /></td>
+                      <td className="px-4 py-3">
+                        {r.status === 'COMPLETED' && r.amountCents != null ? (
+                          <button
+                            type="button"
+                            onClick={() => setRefundTarget({ paymentId: r.paymentId, amountCents: r.amountCents! })}
+                            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-orange-400 bg-orange-500/10 border border-orange-500/20 rounded-lg hover:bg-orange-500/20 transition-all"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            {t('admin.refund.button')}
+                          </button>
+                        ) : (
+                          <span className="text-zinc-700">—</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

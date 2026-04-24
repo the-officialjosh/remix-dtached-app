@@ -27,4 +27,16 @@ export const paymentsApi = {
    */
   listForEvent: (eventId: number) =>
     request('GET', `/events/${eventId}/payments`),
+
+  /**
+   * Admin: issue a full or partial refund for a completed payment.
+   * Corresponds to POST /api/payments/admin/{paymentId}/refund.
+   * @param amountCents — if omitted, a full refund is issued.
+   */
+  adminRefund: (paymentId: number, body?: { amountCents?: number }) =>
+    request<{ message: string; refundId: string; amount: string }>(
+      'POST',
+      `/payments/admin/${paymentId}/refund`,
+      { body: body ?? {} },
+    ),
 };

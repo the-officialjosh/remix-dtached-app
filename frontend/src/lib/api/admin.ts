@@ -204,7 +204,15 @@ export const adminApi = {
   bulkSchedule: (body: { eventId: number; defaultDurationMinutes?: number; games: ScheduleSlotInput[] }) =>
     request<BulkScheduleResponse>('POST', '/admin/schedule/bulk', { body: body as unknown as Record<string, unknown> }),
 
-  // Events
+  // Events — cancel + cascade-refund (#874)
+  cancelEventAndRefund: (eventId: number) =>
+    request<{
+      totalRegistrations: number;
+      refundedCount: number;
+      skippedCount: number;
+      errors: string[];
+    }>('POST', `/admin/events/${eventId}/cancel`),
+
   getEvents: () =>
     request('GET', '/events'),
   createEvent: (body: Record<string, unknown>) =>
