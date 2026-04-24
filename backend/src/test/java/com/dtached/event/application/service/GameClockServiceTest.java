@@ -141,6 +141,31 @@ class GameClockServiceTest {
     }
 
     @Test
+    void reset_usesDivisionPeriodDuration_whenConfigured() {
+        com.dtached.event.domain.entity.EventDivision div = new com.dtached.event.domain.entity.EventDivision();
+        div.setPeriodFormat(com.dtached.event.domain.enums.PeriodFormat.FOUR_QUARTERS);
+        div.setPeriodDurationSeconds(480);
+        game.setDivision(div);
+
+        service.updateClock(42L,
+                StaffGameClockRequest.builder().action(ClockAction.RESET).build(), 1L);
+
+        assertThat(game.getClockSeconds()).isEqualTo(480);
+        assertThat(game.getIsClockRunning()).isFalse();
+    }
+
+    @Test
+    void reset_fallsBackToDefault_whenDivisionMissing() {
+        game.setDivision(null);
+
+        service.updateClock(42L,
+                StaffGameClockRequest.builder().action(ClockAction.RESET).build(), 1L);
+
+        assertThat(game.getClockSeconds())
+                .isEqualTo(GameClockService.DEFAULT_PERIOD_DURATION_SECONDS);
+    }
+
+    @Test
     void projection_exposesIsClockRunning() {
         game.setIsClockRunning(true);
 

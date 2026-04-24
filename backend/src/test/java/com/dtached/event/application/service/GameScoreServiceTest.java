@@ -334,6 +334,55 @@ class GameScoreServiceTest {
         verifyNoInteractions(idempotencyRepository);
     }
 
+    @Test
+    void applyScore_periodExceedsFormatMax_returns400() {
+        com.dtached.event.domain.entity.EventDivision div = new com.dtached.event.domain.entity.EventDivision();
+        div.setPeriodFormat(com.dtached.event.domain.enums.PeriodFormat.TWO_HALVES);
+        div.setPeriodDurationSeconds(1200);
+        game.setDivision(div);
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+
+        StaffGameScoreRequest bad = StaffGameScoreRequest.builder()
+                .homeScore(7).awayScore(7).period(3).build();
+
+        assertThatThrownBy(() -> service.applyScore(42L, bad, 1L, null))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasFieldOrPropertyWithValue("statusCode", HttpStatus.BAD_REQUEST);
+        verify(gameRepository, never()).save(any());
+    }
+
+    @Test
+    void applyScore_fourQuarters_allowsPeriod4() {
+        com.dtached.event.domain.entity.EventDivision div = new com.dtached.event.domain.entity.EventDivision();
+        div.setPeriodFormat(com.dtached.event.domain.enums.PeriodFormat.FOUR_QUARTERS);
+        div.setPeriodDurationSeconds(600);
+        game.setDivision(div);
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StaffGameScoreRequest q4 = StaffGameScoreRequest.builder()
+                .homeScore(21).awayScore(14).period(4).build();
+
+        PublicGameResponse resp = service.applyScore(42L, q4, 1L, null);
+        assertThat(resp.getPeriod()).isEqualTo(4);
+        assertThat(resp.getPeriodFormat()).isEqualTo("FOUR_QUARTERS");
+        assertThat(resp.getMaxPeriods()).isEqualTo(4);
+        assertThat(resp.getPeriodDurationSeconds()).isEqualTo(600);
+    }
+
+    @Test
+    void applyScore_noDivision_skipsPeriodValidation() {
+        game.setDivision(null);
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StaffGameScoreRequest req = StaffGameScoreRequest.builder()
+                .homeScore(0).awayScore(0).period(5).build();
+        PublicGameResponse resp = service.applyScore(42L, req, 1L, null);
+        assertThat(resp.getPeriod()).isEqualTo(5);
+        assertThat(resp.getPeriodFormat()).isNull();
+    }
+
     // Mirrors the private canonicalization in GameScoreService so replay tests
     // can seed a matching hash without touching the production code.
     private static String canonicalHash(Long gameId, StaffGameScoreRequest req) {

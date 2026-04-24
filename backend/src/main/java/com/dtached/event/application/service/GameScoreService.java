@@ -94,6 +94,10 @@ public class GameScoreService {
         Integer previousHomeScore = game.getHomeScore();
         Integer previousAwayScore = game.getAwayScore();
 
+        if (req.getPeriod() != null) {
+            validatePeriodForDivision(game, req.getPeriod());
+        }
+
         boolean scoreChanged = !req.getHomeScore().equals(game.getHomeScore())
                 || !req.getAwayScore().equals(game.getAwayScore());
 
@@ -218,6 +222,23 @@ public class GameScoreService {
         return projectPublic(saved);
     }
 
+    /**
+     * Reject periods beyond the division's format max (plan C.5 / #754).
+     * Admin override is the escape hatch — this runs only on the scorer
+     * path where we want hard guards.
+     */
+    private void validatePeriodForDivision(Game game, int period) {
+        if (game.getDivision() == null || game.getDivision().getPeriodFormat() == null) {
+            return;
+        }
+        int max = game.getDivision().getPeriodFormat().getMaxPeriods();
+        if (period > max) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "period " + period + " exceeds max " + max
+                            + " for format " + game.getDivision().getPeriodFormat().name());
+        }
+    }
+
     private Map<String, Object> buildScoreSnapshot(Integer previousHomeScore,
                                                    Integer previousAwayScore,
                                                    Game saved,
@@ -259,6 +280,12 @@ public class GameScoreService {
                 .distance(game.getDistance())
                 .yardLine(game.getYardLine())
                 .period(game.getPeriod())
+                .periodFormat(game.getDivision() != null && game.getDivision().getPeriodFormat() != null
+                        ? game.getDivision().getPeriodFormat().name() : null)
+                .maxPeriods(game.getDivision() != null && game.getDivision().getPeriodFormat() != null
+                        ? game.getDivision().getPeriodFormat().getMaxPeriods() : null)
+                .periodDurationSeconds(game.getDivision() != null
+                        ? game.getDivision().getPeriodDurationSeconds() : null)
                 .clockSeconds(game.getClockSeconds())
                 .isClockRunning(game.getIsClockRunning())
                 .lastScoredAt(game.getLastScoredAt())

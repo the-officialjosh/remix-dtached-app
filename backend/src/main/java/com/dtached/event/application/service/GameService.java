@@ -126,6 +126,12 @@ public class GameService {
                 .distance(game.getDistance())
                 .yardLine(game.getYardLine())
                 .period(game.getPeriod())
+                .periodFormat(game.getDivision() != null && game.getDivision().getPeriodFormat() != null
+                        ? game.getDivision().getPeriodFormat().name() : null)
+                .maxPeriods(game.getDivision() != null && game.getDivision().getPeriodFormat() != null
+                        ? game.getDivision().getPeriodFormat().getMaxPeriods() : null)
+                .periodDurationSeconds(game.getDivision() != null
+                        ? game.getDivision().getPeriodDurationSeconds() : null)
                 .clockSeconds(game.getClockSeconds())
                 .isClockRunning(game.getIsClockRunning())
                 .lastScoredAt(game.getLastScoredAt())

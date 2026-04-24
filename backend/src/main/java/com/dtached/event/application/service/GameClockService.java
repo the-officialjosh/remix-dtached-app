@@ -135,11 +135,16 @@ public class GameClockService {
     }
 
     /**
-     * Hook where plan C.5 (#754) wires per-division period durations. Today
-     * the {@code EventDivision} entity has no duration column, so every
-     * RESET snaps to the 7v7 default.
+     * Per-division period duration (plan C.5 / #754). Falls back to the 7v7
+     * default when the game has no division wired up — early fixtures and
+     * exhibitions are still allowed to exist without a division row.
      */
     int resolvePeriodDurationSeconds(Game game) {
+        if (game.getDivision() != null
+                && game.getDivision().getPeriodDurationSeconds() != null
+                && game.getDivision().getPeriodDurationSeconds() > 0) {
+            return game.getDivision().getPeriodDurationSeconds();
+        }
         return DEFAULT_PERIOD_DURATION_SECONDS;
     }
 
@@ -161,6 +166,12 @@ public class GameClockService {
                 .distance(game.getDistance())
                 .yardLine(game.getYardLine())
                 .period(game.getPeriod())
+                .periodFormat(game.getDivision() != null && game.getDivision().getPeriodFormat() != null
+                        ? game.getDivision().getPeriodFormat().name() : null)
+                .maxPeriods(game.getDivision() != null && game.getDivision().getPeriodFormat() != null
+                        ? game.getDivision().getPeriodFormat().getMaxPeriods() : null)
+                .periodDurationSeconds(game.getDivision() != null
+                        ? game.getDivision().getPeriodDurationSeconds() : null)
                 .clockSeconds(game.getClockSeconds())
                 .isClockRunning(game.getIsClockRunning())
                 .lastScoredAt(game.getLastScoredAt())
