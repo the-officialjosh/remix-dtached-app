@@ -31,6 +31,8 @@ export const coachApi = {
     request('PUT', '/my/team', { body }),
   getPaymentSummary: () =>
     request('GET', '/my/team/payment-summary'),
+  getPaymentDashboard: () =>
+    request('GET', '/my/coach/payments/dashboard'),
   lockRoster: () =>
     request('PUT', '/my/team/roster/lock'),
   unlockRoster: () =>

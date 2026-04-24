@@ -7,7 +7,9 @@ import com.dtached.team.domain.entity.TeamRequest;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.TeamStaffRole;
 import com.dtached.team.application.service.CoachMembershipService;
+import com.dtached.coach.application.service.CoachPaymentDashboardService;
 import com.dtached.coach.application.service.CoachService;
+import com.dtached.payment.api.response.CoachPaymentDashboardResponse;
 import com.dtached.player.application.service.PlayerService;
 import com.dtached.team.application.service.TeamOnboardingService;
 import com.dtached.team.application.service.TeamRequestService;
@@ -39,6 +41,7 @@ public class CoachController {
     private final TeamOnboardingService teamOnboardingService;
     private final CoachMembershipService coachMembershipService;
     private final CoachService coachService;
+    private final CoachPaymentDashboardService coachPaymentDashboardService;
 
     // ---- Team management ----
     // Teams are now provisioned by admin, not self-registered by coaches
@@ -69,6 +72,17 @@ public class CoachController {
     @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, Object>> getMyTeamPaymentSummary(Authentication auth) {
         return ResponseEntity.ok(teamService.getMyTeamPaymentSummary(auth.getName()));
+    }
+
+    /**
+     * Coach payment dashboard aggregate — payments across every team the caller
+     * has staff membership on, plus their PLAYER_CARD_BY_COACH purchases.
+     * Issue #825.
+     */
+    @GetMapping("/api/my/coach/payments/dashboard")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<CoachPaymentDashboardResponse> getMyCoachPaymentDashboard(Authentication auth) {
+        return ResponseEntity.ok(coachPaymentDashboardService.buildForEmail(auth.getName()));
     }
 
     @PutMapping("/api/my/team/roster/lock")
