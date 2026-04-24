@@ -27,10 +27,11 @@ import java.util.Map;
  * Read-only public standings projection built from the DB-backed
  * {@link StandingsEntry} table.
  *
- * <p>Ranking is dense (1,2,2,4) and computed server-side per division by
- * {@code tournamentPoints DESC, pointsDifferential DESC, winPct DESC,
- * teamName ASC}. When no event id is supplied the service falls back to the
- * most recent published event; {@code 404 no_published_event} when none exist.
+ * <p>Ranking uses standard competition ranking (1,2,2,4) and is computed
+ * server-side per division by {@code tournamentPoints DESC,
+ * pointsDifferential DESC, winPct DESC, teamName ASC}. When no event id is
+ * supplied the service falls back to the most recent published event;
+ * {@code 404 no_published_event} when none exist.
  *
  * <p>Issue #748 — Tournament v2 B.5.
  */
@@ -71,6 +72,16 @@ public class PublicStandingsService {
 
     // ─── internals ─────────────────────────────────────────────────
 
+    /**
+     * Resolves the target event for a standings lookup. When {@code eventId}
+     * is {@code null}, falls back to the most recent published event.
+     *
+     * <p>Fallback uses most-recent {@code startDate} among published events
+     * rather than {@code updatedAt} because {@link TournamentEvent} has no
+     * {@code updatedAt} column. A future migration could add one (or use
+     * {@code MAX(standings_entry.updated_at)} per event); accepted as a v1
+     * tradeoff for #748.
+     */
     private TournamentEvent resolveEvent(Long eventId) {
         if (eventId != null) {
             return eventRepository.findById(eventId)
@@ -115,10 +126,9 @@ public class PublicStandingsService {
                 .sorted(rowComparator())
                 .toList();
 
-        // Dense rank (1,2,2,4 for ties on the full tie-break tuple)
+        // Standard competition ranking (1,2,2,4) for ties on (pts, pd, winPct)
         List<StandingsRowDTO> ranked = new ArrayList<>(rows.size());
         StandingsRowDTO prev = null;
-        int nextRank = 1;
         int emitted = 0;
         for (StandingsRowDTO row : rows) {
             emitted++;
@@ -126,7 +136,6 @@ public class PublicStandingsService {
             row.setRank(rank);
             ranked.add(row);
             prev = row;
-            nextRank = emitted + 1;
         }
 
         return DivisionStandingsDTO.builder()
@@ -151,10 +160,13 @@ public class PublicStandingsService {
     private static int nullSafe(Integer v) { return v == null ? 0 : v; }
 
     private static boolean rowsTieForRank(StandingsRowDTO a, StandingsRowDTO b) {
+        // Tie on the competitive tuple (pts, pd, winPct). teamName is only the
+        // final comparator tiebreaker for deterministic ordering — not a
+        // competitive dimension — so rows that agree on the three real metrics
+        // share a rank even if their names differ.
         return nullSafe(a.getTournamentPoints()) == nullSafe(b.getTournamentPoints())
                 && nullSafe(a.getPointsDifferential()) == nullSafe(b.getPointsDifferential())
-                && java.util.Objects.equals(a.getWinPct(), b.getWinPct())
-                && java.util.Objects.equals(a.getTeamName(), b.getTeamName());
+                && java.util.Objects.equals(a.getWinPct(), b.getWinPct());
     }
 
     private record DivisionKey(Long id, String name) {}
