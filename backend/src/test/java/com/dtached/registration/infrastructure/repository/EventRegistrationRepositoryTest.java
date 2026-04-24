@@ -235,6 +235,49 @@ class EventRegistrationRepositoryTest {
         }
     }
 
+    // ========== findIdsBySelectedPackageId + deleteByIdIn (package force-delete) ==========
+
+    /**
+     * Backs {@code EventService.deletePackage} cascade path — admins force-deleting
+     * a package need to find every team registration that picked it, then bulk-delete
+     * by id. This test covers both the id projection and the bulk delete.
+     */
+    @Test
+    void findIdsBySelectedPackageId_returnsOnlyMatchingRegistrations() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        EventPackage target = em.persist(EventPackage.builder()
+                .event(event).name("Premium").price(new BigDecimal("200.00")).build());
+        EventPackage other = em.persist(EventPackage.builder()
+                .event(event).name("Basic").price(new BigDecimal("100.00")).build());
+
+        Team t1 = em.persist(Team.builder().name("Alpha").build());
+        Team t2 = em.persist(Team.builder().name("Bravo").build());
+        Team t3 = em.persist(Team.builder().name("Charlie").build());
+        EventRegistration r1 = em.persist(EventRegistration.builder()
+                .event(event).team(t1).selectedPackage(target).build());
+        EventRegistration r2 = em.persist(EventRegistration.builder()
+                .event(event).team(t2).selectedPackage(target).build());
+        em.persist(EventRegistration.builder()
+                .event(event).team(t3).selectedPackage(other).build());
+
+        em.flush();
+        em.clear();
+
+        List<Long> ids = repository.findIdsBySelectedPackageId(target.getId());
+        assertThat(ids).containsExactlyInAnyOrder(r1.getId(), r2.getId());
+
+        int deleted = repository.deleteByIdIn(ids);
+        em.flush();
+        em.clear();
+
+        assertThat(deleted).isEqualTo(2);
+        assertThat(repository.findAll()).hasSize(1); // only the "other" package reg survives
+    }
+
     @Test
     void findAllByIdWithEventTeamPackage_skipsMissingIds() {
         TournamentEvent event = em.persist(TournamentEvent.builder()

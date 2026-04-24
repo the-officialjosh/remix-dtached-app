@@ -16,7 +16,9 @@ import com.dtached.event.infrastructure.repository.FieldRepository;
 import com.dtached.registration.infrastructure.repository.PlayerEventRegistrationRepository;
 import com.dtached.event.api.request.*;
 import com.dtached.event.api.response.*;
+import com.dtached.audit.application.service.AuditService;
 import com.dtached.event.infrastructure.mapper.EventMapper;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.registration.api.request.PlayerRegistrationRequest;
 import com.dtached.registration.api.request.TeamRegistrationRequest;
 import com.dtached.registration.api.response.EventRegistrationDTO;
@@ -53,6 +55,8 @@ public class EventService {
     private final FieldRepository fieldRepository;
     private final EventPackageRepository packageRepository;
     private final PlayerEventRegistrationRepository playerRegRepository;
+    private final PaymentRepository paymentRepository;
+    private final AuditService auditService;
     private final EventMapper eventMapper;
 
     // ========== EVENTS ==========
@@ -252,14 +256,25 @@ public class EventService {
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public void deletePackage(Long packageId) {
-        long teamRefs = registrationRepository.countBySelectedPackageId(packageId);
-        long playerRefs = playerRegRepository.countByEventPackageId(packageId);
-        long total = teamRefs + playerRefs;
-        if (total > 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Package has " + total + " registration(s); cannot delete.");
+        List<Long> teamRegIds = registrationRepository.findIdsBySelectedPackageId(packageId);
+        if (!teamRegIds.isEmpty()) {
+            // Break payments → event_registrations FK before deleting registrations.
+            // payments.event_registration_id has no ON DELETE action (V23), so
+            // deleting a registration with linked payments would hit an FK
+            // violation. Nulling the link preserves the payment row for
+            // accounting / Stripe reconciliation.
+            paymentRepository.detachFromRegistrations(teamRegIds);
+            // Hard delete registrations. event_registration_players is cleaned
+            // up by DB-level ON DELETE CASCADE (V16).
+            registrationRepository.deleteByIdIn(teamRegIds);
         }
+        int playerRegs = playerRegRepository.deleteByEventPackageId(packageId);
         packageRepository.deleteById(packageId);
+
+        auditService.logAction("EVENT_PACKAGES", packageId, "DELETE", null, null,
+                "Force-deleted package #" + packageId + " cascading "
+                        + teamRegIds.size() + " team registration(s), "
+                        + playerRegs + " player registration(s)");
     }
 
     // Same limitation as deletePackage: only packageId is available at annotation

@@ -27,6 +27,9 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
 
     long countByDivisionId(Long divisionId);
 
+    @Query("SELECT r.id FROM EventRegistration r WHERE r.selectedPackage.id = :packageId")
+    List<Long> findIdsBySelectedPackageId(Long packageId);
+
     /**
      * Single-query checkout hydration — used by
      * {@code com.dtached.event.infrastructure.adapter.DefaultEventQueryPort} to populate a
@@ -61,4 +64,8 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
             + "LEFT JOIN FETCH r.selectedPackage "
             + "WHERE r.id IN :ids")
     List<EventRegistration> findAllByIdWithEventTeamPackage(List<Long> ids);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("DELETE FROM EventRegistration r WHERE r.id IN :ids")
+    int deleteByIdIn(java.util.Collection<Long> ids);
 }

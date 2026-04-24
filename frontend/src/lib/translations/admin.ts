@@ -355,7 +355,7 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.events.banner_hint': { fr: 'Recommandé : 16:9 · 1920×1080', en: 'Recommended: 16:9 · 1920×1080' },
   'admin.events.delete_confirm_arm': { fr: 'Cliquez à nouveau pour confirmer', en: 'Click again to confirm' },
   'admin.events.toast_package_deleted': { fr: 'Forfait supprimé', en: 'Package deleted' },
-  'admin.events.toast_package_in_use': { fr: 'Ce forfait est utilisé par des inscriptions; impossible de supprimer.', en: 'Package is in use by registrations; cannot delete.' },
+  'admin.events.delete_confirm_pkg_cascade': { fr: 'Supprimer ce forfait ? Les inscriptions qui l\'utilisent seront également supprimées.', en: 'Delete this package? Registrations that use it will also be deleted.' },
   'admin.events.toast_package_delete_failed': { fr: 'Échec de la suppression du forfait', en: 'Failed to delete package' },
   'admin.events.toast_division_deleted': { fr: 'Division supprimée', en: 'Division deleted' },
   'admin.events.toast_division_in_use': { fr: 'Cette division est utilisée par des inscriptions; impossible de supprimer.', en: 'Division is in use by registrations; cannot delete.' },
