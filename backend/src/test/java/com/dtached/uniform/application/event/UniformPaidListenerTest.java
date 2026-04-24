@@ -1,6 +1,7 @@
 package com.dtached.uniform.application.event;
 
 import com.dtached.payment.domain.event.PaymentFulfilled;
+import com.dtached.uniform.application.service.UniformStatusMachine;
 import com.dtached.uniform.domain.entity.UniformRequest;
 import com.dtached.uniform.domain.entity.UniformRequestStatusEvent;
 import com.dtached.uniform.domain.enums.UniformRequestStatus;
@@ -10,8 +11,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
@@ -31,6 +33,7 @@ class UniformPaidListenerTest {
 
     @Mock UniformRequestRepository requestRepo;
     @Mock UniformRequestStatusEventRepository eventRepo;
+    @Spy UniformStatusMachine statusMachine = new UniformStatusMachine();
 
     @InjectMocks UniformPaidListener listener;
 
@@ -89,6 +92,19 @@ class UniformPaidListenerTest {
     @Test
     void skipsWhenStatusIsNotQuoted() {
         req.setStatus(UniformRequestStatus.PENDING);
+        when(requestRepo.findByPayment_Id(77L)).thenReturn(Optional.of(req));
+
+        listener.onPaid(event("UNIFORM_REQUEST", 77L));
+
+        verify(requestRepo, never()).save(any());
+        verifyNoInteractions(eventRepo);
+    }
+
+    @Test
+    void skipsWhenStatusMachineRejectsTransitionFromCancelled() {
+        // CANCELLED -> PAID is illegal in the status machine; a replayed PAID
+        // event on a cancelled request must warn-log + return, not throw.
+        req.setStatus(UniformRequestStatus.CANCELLED);
         when(requestRepo.findByPayment_Id(77L)).thenReturn(Optional.of(req));
 
         listener.onPaid(event("UNIFORM_REQUEST", 77L));
