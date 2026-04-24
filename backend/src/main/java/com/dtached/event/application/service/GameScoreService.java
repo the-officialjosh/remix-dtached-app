@@ -94,6 +94,13 @@ public class GameScoreService {
         Integer previousHomeScore = game.getHomeScore();
         Integer previousAwayScore = game.getAwayScore();
 
+        if (req.getPeriod() != null) {
+            validatePeriodForDivision(game, req.getPeriod());
+        }
+        if (req.getPossessionTeamId() != null) {
+            validatePossessionForGame(game, req.getPossessionTeamId());
+        }
+
         boolean scoreChanged = !req.getHomeScore().equals(game.getHomeScore())
                 || !req.getAwayScore().equals(game.getAwayScore());
 
@@ -101,6 +108,7 @@ public class GameScoreService {
         game.setAwayScore(req.getAwayScore());
         if (req.getPeriod() != null) game.setPeriod(req.getPeriod());
         if (req.getClockSeconds() != null) game.setClockSeconds(req.getClockSeconds());
+        if (req.getPossessionTeamId() != null) game.setPossessionTeamId(req.getPossessionTeamId());
 
         LocalDateTime now = LocalDateTime.now();
         game.setLastUpdatedAt(now);
@@ -173,6 +181,7 @@ public class GameScoreService {
         game.setAwayScore(req.getAwayScore());
         if (req.getPeriod() != null) game.setPeriod(req.getPeriod());
         if (req.getClockSeconds() != null) game.setClockSeconds(req.getClockSeconds());
+        if (req.getPossessionTeamId() != null) game.setPossessionTeamId(req.getPossessionTeamId());
 
         LocalDateTime now = LocalDateTime.now();
         game.setLastUpdatedAt(now);
@@ -218,6 +227,39 @@ public class GameScoreService {
         return projectPublic(saved);
     }
 
+    /**
+     * Reject periods beyond the division's format max (plan C.5 / #754).
+     * Admin override is the escape hatch — this runs only on the scorer
+     * path where we want hard guards.
+     */
+    private void validatePeriodForDivision(Game game, int period) {
+        if (game.getDivision() == null || game.getDivision().getPeriodFormat() == null) {
+            return;
+        }
+        int max = game.getDivision().getPeriodFormat().getMaxPeriods();
+        if (period > max) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "period " + period + " exceeds max " + max
+                            + " for format " + game.getDivision().getPeriodFormat().name());
+        }
+    }
+
+    /**
+     * Reject possession toggles that don't match either participating team
+     * (plan C.6 / #762). Scorers shouldn't be able to assign the ball to a
+     * team that isn't on the field.
+     */
+    private void validatePossessionForGame(Game game, long possessionTeamId) {
+        Long home = game.getHomeTeam() != null ? game.getHomeTeam().getId() : null;
+        Long away = game.getAwayTeam() != null ? game.getAwayTeam().getId() : null;
+        if (!Long.valueOf(possessionTeamId).equals(home)
+                && !Long.valueOf(possessionTeamId).equals(away)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "possessionTeamId " + possessionTeamId
+                            + " is not a participant in this game");
+        }
+    }
+
     private Map<String, Object> buildScoreSnapshot(Integer previousHomeScore,
                                                    Integer previousAwayScore,
                                                    Game saved,
@@ -238,6 +280,7 @@ public class GameScoreService {
         }
         snapshot.put("period", String.valueOf(saved.getPeriod()));
         snapshot.put("clockSeconds", String.valueOf(saved.getClockSeconds()));
+        snapshot.put("possessionTeamId", String.valueOf(saved.getPossessionTeamId()));
         return snapshot;
     }
 
@@ -259,7 +302,14 @@ public class GameScoreService {
                 .distance(game.getDistance())
                 .yardLine(game.getYardLine())
                 .period(game.getPeriod())
+                .periodFormat(game.getDivision() != null && game.getDivision().getPeriodFormat() != null
+                        ? game.getDivision().getPeriodFormat().name() : null)
+                .maxPeriods(game.getDivision() != null && game.getDivision().getPeriodFormat() != null
+                        ? game.getDivision().getPeriodFormat().getMaxPeriods() : null)
+                .periodDurationSeconds(game.getDivision() != null
+                        ? game.getDivision().getPeriodDurationSeconds() : null)
                 .clockSeconds(game.getClockSeconds())
+                .isClockRunning(game.getIsClockRunning())
                 .lastScoredAt(game.getLastScoredAt())
                 .lastUpdatedAt(game.getLastUpdatedAt())
                 .build();
@@ -275,6 +325,7 @@ public class GameScoreService {
                 String.valueOf(req.getAwayScore()),
                 String.valueOf(req.getPeriod()),
                 String.valueOf(req.getClockSeconds()),
+                String.valueOf(req.getPossessionTeamId()),
                 String.valueOf(req.getStatus()),
                 String.valueOf(req.getReason()));
         try {

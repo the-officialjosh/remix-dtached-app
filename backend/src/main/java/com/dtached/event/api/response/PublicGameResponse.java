@@ -37,7 +37,18 @@ public class PublicGameResponse {
     String distance;
     String yardLine;
     Integer period;
+    /**
+     * Division-level period format (plan C.5 / #754). {@code TWO_HALVES} or
+     * {@code FOUR_QUARTERS}. Lets the scoreboard render "Halftime" vs "Q3"
+     * without a second division lookup.
+     */
+    String periodFormat;
+    /** Max periods for this game's format — 2 for halves, 4 for quarters. */
+    Integer maxPeriods;
+    /** Configured per-period duration in seconds (RESET target). */
+    Integer periodDurationSeconds;
     Integer clockSeconds;
+    Boolean isClockRunning;
     LocalDateTime lastScoredAt;
     LocalDateTime lastUpdatedAt;
     /**

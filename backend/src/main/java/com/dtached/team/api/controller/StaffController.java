@@ -10,8 +10,10 @@ import com.dtached.admin.api.response.StaffGameDTO;
 import com.dtached.admin.api.response.StaffCoachAppDTO;
 import com.dtached.shared.domain.enums.UserEventScopeType;
 import com.dtached.auth.application.service.UserService;
+import com.dtached.event.api.request.StaffGameClockRequest;
 import com.dtached.event.api.request.StaffGameScoreRequest;
 import com.dtached.event.api.response.PublicGameResponse;
+import com.dtached.event.application.service.GameClockService;
 import com.dtached.event.application.service.GameScoreService;
 import com.dtached.media.api.response.MediaDTO;
 import com.dtached.team.api.request.UpdateLivestreamRequest;
@@ -37,6 +39,7 @@ public class StaffController {
 
     private final StaffService staffService;
     private final GameScoreService gameScoreService;
+    private final GameClockService gameClockService;
     private final UserService userService;
 
     // ─── Existing Endpoints ───
@@ -47,6 +50,7 @@ public class StaffController {
      * {@link GameScoreService} for the replay/conflict contract.
      */
     @PostMapping("/games/{id}/score")
+    @PreAuthorize("@staffPermissionEvaluator.canScoreGame(#id, authentication)")
     public ResponseEntity<PublicGameResponse> applyScore(
             @PathVariable Long id,
             @Valid @RequestBody StaffGameScoreRequest request,
@@ -55,6 +59,23 @@ public class StaffController {
     ) {
         Long userId = userService.findByEmail(authentication.getName()).getId();
         return ResponseEntity.ok(gameScoreService.applyScore(id, request, userId, idempotencyKey));
+    }
+
+    /**
+     * Mutate the live game clock (plan C.4 / #749). Action verbs:
+     * {@code START}, {@code PAUSE}, {@code RESET}, {@code SET}. Server is
+     * authoritative — clients send the verb, not the derived state. See
+     * {@link GameClockService} for per-action semantics.
+     */
+    @PatchMapping("/games/{id}/clock")
+    @PreAuthorize("@staffPermissionEvaluator.canScoreGame(#id, authentication)")
+    public ResponseEntity<PublicGameResponse> updateClock(
+            @PathVariable Long id,
+            @Valid @RequestBody StaffGameClockRequest request,
+            Authentication authentication
+    ) {
+        Long userId = userService.findByEmail(authentication.getName()).getId();
+        return ResponseEntity.ok(gameClockService.updateClock(id, request, userId));
     }
 
     @PutMapping("/games/{id}/livestream")

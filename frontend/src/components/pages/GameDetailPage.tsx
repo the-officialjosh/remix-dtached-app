@@ -1,8 +1,7 @@
 import React from 'react';
 import { Clock, MapPin, Flag } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
-import { api } from '../../lib/api';
-import { useAsyncData } from '../../hooks/useAsyncData';
+import { useGamePolling } from '../../hooks/useGamePolling';
 import { PageErrorState, PageListSkeleton } from '../shared/PageStateBanner';
 import type {
   PublicGameDetail,
@@ -79,10 +78,7 @@ export default function GameDetailPage({ gameId }: GameDetailPageProps) {
   const { t, language } = useLanguage();
   const locale = language === 'fr' ? 'fr-CA' : 'en-CA';
 
-  const { data, loading, error, refetch } = useAsyncData<PublicGameDetail>(
-    () => api.games.getPublic(gameId),
-    [gameId],
-  );
+  const { game: data, loading, error } = useGamePolling(gameId);
 
   if (loading && !data) {
     return (
@@ -93,8 +89,8 @@ export default function GameDetailPage({ gameId }: GameDetailPageProps) {
     );
   }
 
-  if (error) {
-    return <PageErrorState message={error} onRetry={refetch} />;
+  if (error && !data) {
+    return <PageErrorState message={error} onRetry={() => window.location.reload()} />;
   }
 
   if (!data) {
@@ -137,8 +133,14 @@ export function GameDetailHeader({ data, locale }: HeaderProps) {
           {data.type ?? '7v7'}
         </span>
         <span
-          className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${gameStatusClasses(data.status)}`}
+          className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border inline-flex items-center gap-1.5 ${gameStatusClasses(data.status)}`}
         >
+          {(data.status ?? '').toUpperCase() === 'LIVE' && (
+            <span
+              aria-hidden="true"
+              className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"
+            />
+          )}
           {t(gameStatusTranslationKey(data.status))}
         </span>
       </div>

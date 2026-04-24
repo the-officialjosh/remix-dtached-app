@@ -7,6 +7,7 @@ import GameRow from '../game/GameRow';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import { OfflineBanner, PageErrorState, PageListSkeleton } from '../shared/PageStateBanner';
+import LiveScoreStrip from '../shared/LiveScoreStrip';
 import { api } from '../../lib/api';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import type { PublicScheduleGame, PublicScheduleResponse } from '../../lib/api/schedule';
@@ -251,6 +252,12 @@ function FetchedSchedule({ eventId }: { eventId: number }) {
 
   return (
     <div className="space-y-10">
+      <LiveScoreStrip
+        eventId={eventId}
+        onSelectGame={(id) => {
+          window.location.href = `/games/${id}`;
+        }}
+      />
       {data.days.map((day) => (
         <section key={day.date} className="space-y-4">
           <div className="flex items-center gap-3 px-1">

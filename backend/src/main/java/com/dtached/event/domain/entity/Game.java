@@ -73,6 +73,13 @@ public class Game extends SoftDeletableEntity {
     @Column(name = "clock_seconds")
     private Integer clockSeconds;
 
+    @Column(name = "is_clock_running", nullable = false)
+    @Builder.Default
+    private Boolean isClockRunning = false;
+
+    @Column(name = "clock_running_start_at")
+    private LocalDateTime clockRunningStartAt;
+
     @Column(name = "last_scored_at")
     private LocalDateTime lastScoredAt;
 

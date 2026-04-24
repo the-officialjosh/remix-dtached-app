@@ -42,7 +42,11 @@ export interface PublicGame {
   distance?: string | null;
   yardLine?: string | null;
   period?: number | null;
+  periodFormat?: 'TWO_HALVES' | 'FOUR_QUARTERS' | null;
+  maxPeriods?: number | null;
+  periodDurationSeconds?: number | null;
   clockSeconds?: number | null;
+  isClockRunning?: boolean | null;
   lastScoredAt?: string | null;
   lastUpdatedAt?: string | null;
 }
