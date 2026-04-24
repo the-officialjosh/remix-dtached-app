@@ -2,12 +2,14 @@ package com.dtached.media.api.controller;
 
 import com.dtached.media.api.response.MediaDTO;
 import com.dtached.media.application.service.MediaService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -20,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Status-code regression tests for AdminMediaController — pinning the 201/204
  * codes standardised in PR #457. Updated for service-layer delegation (Wave 3A-1).
+ * Extended for visibility publish/unpublish endpoints (issue #794).
  */
 @ExtendWith(MockitoExtension.class)
 class AdminMediaControllerTest {
@@ -97,5 +100,51 @@ class AdminMediaControllerTest {
                 .andExpect(status().is(207))
                 .andExpect(jsonPath("$.successCount").value(1))
                 .andExpect(jsonPath("$.errorCount").value(1));
+    }
+
+    // ── PUT /api/admin/media/{id}/publish → 200 ──
+
+    @Test
+    void publishMedia_shouldReturn200WithDTO() throws Exception {
+        MediaDTO dto = MediaDTO.builder().id(5L).visibility("PUBLIC").build();
+        when(mediaService.publishMedia(5L)).thenReturn(dto);
+
+        mockMvc.perform(put("/api/admin/media/5/publish"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.visibility").value("PUBLIC"));
+
+        verify(mediaService).publishMedia(5L);
+    }
+
+    @Test
+    void publishMedia_notFound_shouldReturn404() throws Exception {
+        when(mediaService.publishMedia(999L)).thenThrow(new IllegalArgumentException("Media not found: 999"));
+
+        mockMvc.perform(put("/api/admin/media/999/publish"))
+                .andExpect(status().isNotFound());
+    }
+
+    // ── PUT /api/admin/media/{id}/unpublish → 200 ──
+
+    @Test
+    void unpublishMedia_shouldReturn200WithDTO() throws Exception {
+        MediaDTO dto = MediaDTO.builder().id(6L).visibility("DRAFT").build();
+        when(mediaService.unpublishMedia(6L)).thenReturn(dto);
+
+        mockMvc.perform(put("/api/admin/media/6/unpublish"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(6))
+                .andExpect(jsonPath("$.visibility").value("DRAFT"));
+
+        verify(mediaService).unpublishMedia(6L);
+    }
+
+    @Test
+    void unpublishMedia_notFound_shouldReturn404() throws Exception {
+        when(mediaService.unpublishMedia(999L)).thenThrow(new IllegalArgumentException("Media not found: 999"));
+
+        mockMvc.perform(put("/api/admin/media/999/unpublish"))
+                .andExpect(status().isNotFound());
     }
 }

@@ -104,6 +104,32 @@ public class AdminMediaController {
     }
 
     /**
+     * Publish a media record (sets visibility=PUBLIC, records publishedAt).
+     * Idempotent — safe to call on already-published media.
+     */
+    @PutMapping("/{mediaId}/publish")
+    public ResponseEntity<MediaDTO> publishMedia(@PathVariable Long mediaId) {
+        try {
+            return ResponseEntity.ok(mediaService.publishMedia(mediaId));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    /**
+     * Unpublish a media record (resets visibility=DRAFT, clears publishedAt).
+     * Idempotent — safe to call on already-draft media.
+     */
+    @PutMapping("/{mediaId}/unpublish")
+    public ResponseEntity<MediaDTO> unpublishMedia(@PathVariable Long mediaId) {
+        try {
+            return ResponseEntity.ok(mediaService.unpublishMedia(mediaId));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    /**
      * Delete a media record and its file from S3.
      */
     @DeleteMapping("/{id}")

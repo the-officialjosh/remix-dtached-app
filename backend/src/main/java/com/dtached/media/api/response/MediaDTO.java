@@ -18,4 +18,8 @@ public class MediaDTO {
     private String album;
     private String tags;
     private String uploadedAt;
+    /** Serialised as the enum name (DRAFT | PUBLIC | UNLISTED). */
+    private String visibility;
+    /** ISO-8601 timestamp; null until the media is published. */
+    private String publishedAt;
 }
