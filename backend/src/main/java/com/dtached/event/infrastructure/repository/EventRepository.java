@@ -7,10 +7,13 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface EventRepository extends JpaRepository<TournamentEvent, Long> {
     List<TournamentEvent> findByStatusOrderByStartDateAsc(String status);
     List<TournamentEvent> findAllByOrderByStartDateDesc();
+
+    Optional<TournamentEvent> findBySlug(String slug);
 
     @Query("SELECT e FROM TournamentEvent e WHERE e.status = 'PUBLISHED' AND e.registrationDeadline BETWEEN :now AND :deadline")
     List<TournamentEvent> findWithUpcomingDeadline(@Param("now") LocalDate now, @Param("deadline") LocalDate deadline);

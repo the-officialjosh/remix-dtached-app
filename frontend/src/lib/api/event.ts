@@ -60,4 +60,10 @@ export const eventsApi = {
     request('GET', `/events/${eventId}/packages/team`),
   registerPlayer: (eventId: number, body: Record<string, unknown>) =>
     request('POST', `/events/${eventId}/register/player`, { body }),
+
+  // Stat leaders (E.8) — public per-event leaderboards
+  getStatLeaders: (eventId: number) =>
+    request('GET', `/public/events/${eventId}/stat-leaders`, { noAuth: true }),
+  getStatLeadersBySlug: (slug: string) =>
+    request('GET', `/public/events/slug/${slug}/stat-leaders`, { noAuth: true }),
 };

@@ -112,4 +112,7 @@ export const eventsTranslations: Record<string, { fr: string; en: string }> = {
   'event.field.max_teams': { fr: 'Equipes Max', en: 'Max Teams' },
   'event.field.description': { fr: 'Description', en: 'Description' },
   'event.field.description_fr': { fr: 'Description (francais)', en: 'Description (French)' },
+
+  // --- Stat leaders module (E.8) ---
+  'events.statLeaders.title': { fr: 'Meneurs Statistiques', en: 'Stat Leaders' },
 };
