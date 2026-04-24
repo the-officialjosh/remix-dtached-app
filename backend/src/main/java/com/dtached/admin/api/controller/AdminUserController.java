@@ -74,10 +74,12 @@ public class AdminUserController {
     @PutMapping("/{userId}/role")
     public ResponseEntity<?> changeUserRole(
             @PathVariable Long userId,
-            @Valid @RequestBody ChangeUserRoleRequest data
+            @Valid @RequestBody ChangeUserRoleRequest data,
+            Authentication auth
     ) {
         var newRole = UserRole.valueOf(data.getRole());
-        adminUserService.changeUserRole(userId, newRole);
+        var admin = adminUserService.resolveCallingAdmin(auth != null ? auth.getName() : null);
+        adminUserService.changeUserRole(userId, newRole, admin != null ? admin.getId() : null);
         return ResponseEntity.ok(Map.of("message", "Role updated to " + newRole));
     }
 

@@ -42,6 +42,30 @@ public class TransactionalEmailService {
         sendTemplated(to, "Welcome to Dtached, " + playerName + "!", "welcome", vars);
     }
 
+    /** Onboarding email for users newly promoted to the STAFF role. */
+    public void sendStaffOnboarding(String to, String firstName) {
+        String subject = STAFF_ONBOARDING_SUBJECT;
+        String name = firstName != null ? firstName : "there";
+        String body = "<div style='font-family:Inter,sans-serif;max-width:520px;margin:auto;padding:32px;"
+                + "background:#111;color:#fff;border-radius:16px'>"
+                + "<h2 style='color:#f59e0b;margin:0 0 12px'>You're now on the Dtached staff team</h2>"
+                + "<p>Hi " + templateRenderer.esc(name) + ",</p>"
+                + "<p>An admin has granted you <strong>STAFF</strong> access on Dtached. You can now:</p>"
+                + "<ul>"
+                + "<li>Verify player identities</li>"
+                + "<li>Review coach applications</li>"
+                + "<li>Manage livestreams and media uploads</li>"
+                + "<li>Monitor platform activity</li>"
+                + "</ul>"
+                + "<p>Head to <a href='" + templateRenderer.getFrontendUrl() + "/staff' "
+                + "style='color:#f59e0b'>your staff dashboard</a> to get started.</p>"
+                + "<p style='color:#666;font-size:12px;margin-top:24px'>— The Dtached Team</p>"
+                + "</div>";
+        postmarkClient.send(to, subject, body);
+    }
+
+    public static final String STAFF_ONBOARDING_SUBJECT = "Staff Access Granted — Dtached";
+
     /** Password reset email (1h link). */
     public void sendPasswordResetEmail(String to, String firstName, String resetToken) {
         Map<String, String> vars = new HashMap<>(Map.of(

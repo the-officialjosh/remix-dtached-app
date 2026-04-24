@@ -68,6 +68,10 @@ public class EmailService {
         transactionalEmailService.sendWelcomeEmail(to, playerName, teamName);
     }
 
+    public void sendStaffOnboarding(String to, String firstName) {
+        transactionalEmailService.sendStaffOnboarding(to, firstName);
+    }
+
     public void sendPasswordResetEmail(String to, String firstName, String resetToken) {
         transactionalEmailService.sendPasswordResetEmail(to, firstName, resetToken);
     }
