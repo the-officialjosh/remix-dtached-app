@@ -1,5 +1,16 @@
 export const adminTranslations: Record<string, { fr: string; en: string }> = {
 
+  // ─── Event Recap editor (issue #808 / G.13) ───
+  'admin.recap.no_draft': { fr: 'Aucun résumé pour cet événement.', en: 'No recap yet for this event.' },
+  'admin.recap.generate_draft': { fr: 'Générer un brouillon', en: 'Generate draft' },
+  'admin.recap.title_label': { fr: 'Titre du résumé', en: 'Recap title' },
+  'admin.recap.body_label': { fr: 'Corps en markdown', en: 'Markdown body' },
+  'admin.recap.edit': { fr: 'Modifier', en: 'Edit' },
+  'admin.recap.preview': { fr: 'Aperçu', en: 'Preview' },
+  'admin.recap.save': { fr: 'Enregistrer', en: 'Save' },
+  'admin.recap.publish': { fr: 'Publier', en: 'Publish' },
+  'admin.recap.unpublish': { fr: 'Dépublier', en: 'Unpublish' },
+
   // ─── Admin Dashboard ───
   'admin.console': { fr: 'Console de Gestion', en: 'Management Console' },
   'admin.overview': { fr: 'Aperçu', en: 'Overview' },
@@ -947,11 +958,25 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.schedule.error_load_events': { fr: 'Échec du chargement des événements', en: 'Failed to load events' },
   'admin.schedule.error_bulk_submit': { fr: 'Échec de la mise à jour en masse', en: 'Bulk schedule failed' },
 
+  // ─── Admin: Media visibility (issue #794) ───
+  'admin.media.status': { fr: 'Statut', en: 'Status' },
+  'admin.media.visibility_draft': { fr: 'Brouillon', en: 'Draft' },
+  'admin.media.visibility_public': { fr: 'Public', en: 'Public' },
+  'admin.media.visibility_unlisted': { fr: 'Non répertorié', en: 'Unlisted' },
+  'admin.media.publish': { fr: 'Publier', en: 'Publish' },
+  'admin.media.unpublish': { fr: 'Dépublier', en: 'Unpublish' },
+  'admin.media.publish_confirm': { fr: 'Publier cette photo? Elle sera visible publiquement.', en: 'Publish this photo? It will become publicly visible.' },
+  'admin.media.publish_success': { fr: 'Photo publiée', en: 'Photo published' },
+  'admin.media.unpublish_success': { fr: 'Photo dépubliée', en: 'Photo unpublished' },
+  'admin.media.publish_failed': { fr: 'Échec de la publication', en: 'Failed to publish' },
+  'admin.media.unpublish_failed': { fr: 'Échec de la dépublication', en: 'Failed to unpublish' },
+
   // ─── Admin: Livestream editor (issue #800) ───
   'admin.livestream.new_title': { fr: 'Nouvelle Diffusion', en: 'New Livestream' },
   'admin.livestream.edit_title': { fr: 'Modifier la Diffusion', en: 'Edit Livestream' },
   'admin.livestream.provider': { fr: 'Fournisseur', en: 'Provider' },
   'admin.livestream.url': { fr: 'URL', en: 'URL' },
+  'admin.livestream.urlPlaceholder': { fr: 'https://…', en: 'https://…' },
   'admin.livestream.title': { fr: 'Titre', en: 'Title' },
   'admin.livestream.starts_at': { fr: 'Début', en: 'Starts At' },
   'admin.livestream.is_live': { fr: 'En direct maintenant', en: 'Live now' },

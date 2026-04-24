@@ -3,10 +3,14 @@ package com.dtached.media.infrastructure.repository;
 import com.dtached.media.domain.entity.Media;
 import com.dtached.media.domain.entity.MediaTag;
 import com.dtached.media.domain.entity.MediaTagEntityType;
+import com.dtached.media.domain.entity.MediaVisibility;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.List;
@@ -67,6 +71,35 @@ class MediaTagRepositoryTest {
                 m.getId(), MediaTagEntityType.PLAYER, 43L)).isFalse();
         assertThat(repository.existsByMedia_IdAndEntityTypeAndEntityId(
                 m.getId(), MediaTagEntityType.TEAM, 42L)).isFalse();
+    }
+
+    @Test
+    void findPublicMediaByEntity_returnsOnlyPublicAndRespectsPagination() {
+        Media draft = em.persist(Media.builder()
+                .url("https://cdn/draft.jpg").visibility(MediaVisibility.DRAFT).build());
+        Media pub1 = em.persist(Media.builder()
+                .url("https://cdn/pub1.jpg").visibility(MediaVisibility.PUBLIC).build());
+        Media pub2 = em.persist(Media.builder()
+                .url("https://cdn/pub2.jpg").visibility(MediaVisibility.PUBLIC).build());
+        Media unlisted = em.persist(Media.builder()
+                .url("https://cdn/unlisted.jpg").visibility(MediaVisibility.UNLISTED).build());
+
+        em.persist(MediaTag.builder().media(draft).entityType(MediaTagEntityType.EVENT).entityId(5L).build());
+        em.persist(MediaTag.builder().media(pub1).entityType(MediaTagEntityType.EVENT).entityId(5L).build());
+        em.persist(MediaTag.builder().media(pub2).entityType(MediaTagEntityType.EVENT).entityId(5L).build());
+        em.persist(MediaTag.builder().media(unlisted).entityType(MediaTagEntityType.EVENT).entityId(5L).build());
+
+        em.flush();
+        em.clear();
+
+        Page<Media> firstPage = repository.findPublicMediaByEntity(
+                MediaTagEntityType.EVENT, 5L, MediaVisibility.PUBLIC,
+                PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "id")));
+
+        assertThat(firstPage.getTotalElements()).isEqualTo(2);
+        assertThat(firstPage.getTotalPages()).isEqualTo(2);
+        assertThat(firstPage.getContent()).extracting(Media::getVisibility)
+                .containsOnly(MediaVisibility.PUBLIC);
     }
 
     @Test

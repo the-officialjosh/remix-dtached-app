@@ -1,7 +1,9 @@
 package com.dtached.media.application.service;
 
+import com.dtached.audit.application.service.AuditService;
 import com.dtached.media.api.response.EventGalleryDTO;
 import com.dtached.media.api.response.MediaDTO;
+import com.dtached.media.domain.entity.MediaVisibility;
 import com.dtached.media.infrastructure.mapper.MediaMapper;
 import com.dtached.media.domain.entity.Media;
 import com.dtached.player.domain.entity.Player;
@@ -21,6 +23,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import com.dtached.team.application.service.StaffService;
 
 @Service
@@ -32,6 +35,7 @@ public class MediaService {
     private final MediaMapper mediaMapper;
     private final StorageService storageService;
     private final EntityManager entityManager;
+    private final AuditService auditService;
 
     public List<MediaDTO> getByPlayerId(Long playerId) {
         return mediaMapper.toDTOList(mediaRepository.findByPlayerId(playerId));
@@ -163,6 +167,62 @@ public class MediaService {
         if (data.containsKey("tags")) builder.tags((String) data.get("tags"));
 
         Media media = mediaRepository.save(builder.build());
+        return mediaMapper.toDTO(media);
+    }
+
+    /**
+     * Publish a media record — sets visibility=PUBLIC and records publishedAt.
+     * Idempotent: calling on an already-PUBLIC record returns the current DTO.
+     *
+     * @return updated MediaDTO
+     * @throws IllegalArgumentException if the media record does not exist
+     */
+    @Transactional
+    public MediaDTO publishMedia(Long mediaId) {
+        Media media = mediaRepository.findById(mediaId)
+                .orElseThrow(() -> new IllegalArgumentException("Media not found: " + mediaId));
+
+        if (media.getVisibility() != MediaVisibility.PUBLIC) {
+            media.setVisibility(MediaVisibility.PUBLIC);
+            media.setPublishedAt(LocalDateTime.now());
+            media = mediaRepository.save(media);
+
+            try {
+                auditService.logAction("MEDIA", mediaId, "PUBLISH", null, null,
+                        "Media #" + mediaId + " published");
+            } catch (Exception e) {
+                log.warn("Audit log failed for PUBLISH media #{}: {}", mediaId, e.getMessage());
+            }
+        }
+
+        return mediaMapper.toDTO(media);
+    }
+
+    /**
+     * Unpublish a media record — resets visibility to DRAFT and clears publishedAt.
+     * Idempotent when already DRAFT.
+     *
+     * @return updated MediaDTO
+     * @throws IllegalArgumentException if the media record does not exist
+     */
+    @Transactional
+    public MediaDTO unpublishMedia(Long mediaId) {
+        Media media = mediaRepository.findById(mediaId)
+                .orElseThrow(() -> new IllegalArgumentException("Media not found: " + mediaId));
+
+        if (media.getVisibility() != MediaVisibility.DRAFT) {
+            media.setVisibility(MediaVisibility.DRAFT);
+            media.setPublishedAt(null);
+            media = mediaRepository.save(media);
+
+            try {
+                auditService.logAction("MEDIA", mediaId, "UNPUBLISH", null, null,
+                        "Media #" + mediaId + " unpublished");
+            } catch (Exception e) {
+                log.warn("Audit log failed for UNPUBLISH media #{}: {}", mediaId, e.getMessage());
+            }
+        }
+
         return mediaMapper.toDTO(media);
     }
 

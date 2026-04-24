@@ -4,6 +4,23 @@ import type { PublicGame } from '../../types';
 import type { CacheOptions } from './cache';
 import type { PublicSponsor } from '../../types/sponsorPlacement';
 
+export interface PublicMediaCard {
+  id: number;
+  url: string;
+  type: string;
+  album: string | null;
+  caption: string | null;
+  publishedAt: string | null;
+}
+
+export interface PublicMediaPage {
+  content: PublicMediaCard[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 export const mediaApi = {
   getGallery: () =>
     request('GET', '/media/gallery', { noAuth: true }),
@@ -64,6 +81,22 @@ export const publicApi = {
     limit?: number;
   }) =>
     request('GET', '/public/rankings/players', { params, noAuth: true }),
+
+  eventMedia: (slug: string, page = 0, size = 20) =>
+    request<PublicMediaPage>('GET', `/public/events/${encodeURIComponent(slug)}/media`, {
+      params: { page, size },
+      noAuth: true,
+    }),
+  teamMedia: (slug: string, page = 0, size = 20) =>
+    request<PublicMediaPage>('GET', `/public/teams/${encodeURIComponent(slug)}/media`, {
+      params: { page, size },
+      noAuth: true,
+    }),
+  playerMedia: (slug: string, page = 0, size = 20) =>
+    request<PublicMediaPage>('GET', `/public/players/${encodeURIComponent(slug)}/media`, {
+      params: { page, size },
+      noAuth: true,
+    }),
 };
 
 export const uploadsApi = {

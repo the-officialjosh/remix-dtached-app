@@ -6,6 +6,7 @@ import com.dtached.event.port.EventQueryPort;
 import com.dtached.media.api.request.UpsertLivestreamRequest;
 import com.dtached.media.api.response.LivestreamResponse;
 import com.dtached.media.domain.entity.Livestream;
+import com.dtached.media.domain.entity.LivestreamStatus;
 import com.dtached.media.infrastructure.repository.LivestreamRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
@@ -41,10 +42,12 @@ public class LivestreamService {
     private final LivestreamRepository livestreamRepository;
     private final EventQueryPort eventQueryPort;
     private final EntityManager entityManager;
+    private final LivestreamUrlValidator urlValidator;
 
     @Transactional
     public LivestreamResponse create(UpsertLivestreamRequest request) {
         validateTarget(request);
+        urlValidator.validate(request.getProvider(), request.getUrl());
         Livestream entity = Livestream.builder()
                 .game(resolveGame(request.getGameId()))
                 .event(resolveEvent(request.getEventId()))
@@ -60,6 +63,7 @@ public class LivestreamService {
     @Transactional
     public LivestreamResponse update(Long id, UpsertLivestreamRequest request) {
         validateTarget(request);
+        urlValidator.validate(request.getProvider(), request.getUrl());
         Livestream existing = livestreamRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Livestream not found: " + id));
         existing.setGame(resolveGame(request.getGameId()));
@@ -72,6 +76,41 @@ public class LivestreamService {
             existing.setIsLive(request.getIsLive());
         }
         return toResponse(livestreamRepository.save(existing));
+    }
+
+    /**
+     * Advance a livestream through its lifecycle {@code SCHEDULED → LIVE → ENDED}.
+     * Cancelling (SCHEDULED → ENDED) is also permitted. Any other transition
+     * — including re-entering a state — is rejected with 400.
+     *
+     * <p>Also keeps the legacy {@code is_live} boolean in sync so existing
+     * callers (public {@code findLiveNow}, frontend badges) keep working until
+     * they are migrated off the flag.</p>
+     */
+    @Transactional
+    public LivestreamResponse transitionStatus(Long id, LivestreamStatus target) {
+        if (target == null) {
+            throw new IllegalArgumentException("status is required");
+        }
+        Livestream existing = livestreamRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Livestream not found: " + id));
+        LivestreamStatus current = existing.getStatus() == null
+                ? LivestreamStatus.SCHEDULED : existing.getStatus();
+        if (!isLegalTransition(current, target)) {
+            throw new IllegalArgumentException(
+                    "Illegal livestream transition: " + current + " → " + target);
+        }
+        existing.setStatus(target);
+        existing.setIsLive(target == LivestreamStatus.LIVE);
+        return toResponse(livestreamRepository.save(existing));
+    }
+
+    private static boolean isLegalTransition(LivestreamStatus from, LivestreamStatus to) {
+        return switch (from) {
+            case SCHEDULED -> to == LivestreamStatus.LIVE || to == LivestreamStatus.ENDED;
+            case LIVE -> to == LivestreamStatus.ENDED;
+            case ENDED -> false;
+        };
     }
 
     @Transactional
@@ -134,6 +173,7 @@ public class LivestreamService {
                 .title(l.getTitle())
                 .startsAt(l.getStartsAt())
                 .isLive(l.getIsLive())
+                .status(l.getStatus())
                 .createdAt(l.getCreatedAt())
                 .updatedAt(l.getUpdatedAt())
                 .build();

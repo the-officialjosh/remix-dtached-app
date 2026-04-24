@@ -67,4 +67,14 @@ public class Media extends BaseEntity {
     @Column(name = "uploaded_at")
     @Builder.Default
     private LocalDateTime uploadedAt = LocalDateTime.now();
+
+    /** Publication state for this media record. Defaults to DRAFT on creation. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private MediaVisibility visibility = MediaVisibility.DRAFT;
+
+    /** Timestamp set when this media transitions to PUBLIC; null while DRAFT or UNLISTED. */
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
 }

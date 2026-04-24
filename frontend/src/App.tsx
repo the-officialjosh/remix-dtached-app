@@ -49,6 +49,10 @@ const PATH_TO_TAB: Record<string, string> = Object.fromEntries(
 // Matches /events/:slug, /teams/:slug, /players/:slug.
 const SLUG_ROUTE_RX = /^\/(events|teams|players)\/([^/]+)$/;
 
+// Event recap page — /events/:slug/recap (G.14 / #810). Matched before
+// SLUG_ROUTE_RX so "recap" isn't swallowed as a slug segment.
+const EVENT_RECAP_RX = /^\/events\/([^/]+)\/recap$/;
+
 // Staff live-scoring portal — /staff/score/:gameId (plan C.1 / #737).
 // Reuses the publicSlug slot to carry the gameId so the single-slug
 // Router contract stays unchanged.
@@ -71,6 +75,10 @@ function getTabFromPath(pathname: string): { tab: string; publicSlug: string | n
   const publicGameMatch = PUBLIC_GAME_DETAIL_RX.exec(pathname);
   if (publicGameMatch) {
     return { tab: 'game-detail', publicSlug: publicGameMatch[1] };
+  }
+  const recapMatch = EVENT_RECAP_RX.exec(pathname);
+  if (recapMatch) {
+    return { tab: 'public-event-recap', publicSlug: decodeURIComponent(recapMatch[1]) };
   }
   const m = SLUG_ROUTE_RX.exec(pathname);
   if (m) {

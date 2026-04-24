@@ -310,6 +310,11 @@ export const adminApi = {
     request<SponsorPlacement>('PUT', `/admin/sponsor-placements/${id}`, { body: { ...body } }),
   deleteSponsorPlacement: (id: number) =>
     request<void>('DELETE', `/admin/sponsor-placements/${id}`),
+
+  publishMedia: (id: number) =>
+    request('PUT', `/admin/media/${id}/publish`),
+  unpublishMedia: (id: number) =>
+    request('PUT', `/admin/media/${id}/unpublish`),
 };
 
 export const auditApi = {

@@ -43,6 +43,11 @@ public class Livestream extends BaseEntity {
     @Builder.Default
     private Boolean isLive = false;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    @Builder.Default
+    private LivestreamStatus status = LivestreamStatus.SCHEDULED;
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;

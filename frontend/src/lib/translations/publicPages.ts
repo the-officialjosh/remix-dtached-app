@@ -2,6 +2,15 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.error.load_failed': { fr: 'Échec du chargement.', en: 'Failed to load.' },
   'public.error.not_found': { fr: 'Introuvable.', en: 'Not found.' },
 
+  'public.livestream.liveNow': { fr: 'En direct', en: 'Live now' },
+  'public.livestream.scheduled': { fr: 'Prévu', en: 'Scheduled' },
+  'public.livestream.ended': { fr: 'Terminé', en: 'Ended' },
+  'public.livestream.invalidUrl': { fr: 'Flux indisponible.', en: 'Stream unavailable.' },
+  'public.livestream.defaultTitle': { fr: 'Diffusion en direct', en: 'Livestream' },
+
+  'public.game.period': { fr: 'Période', en: 'Period' },
+  'public.game.halftime': { fr: 'Mi-temps', en: 'Halftime' },
+
   'public.event.tab.schedule': { fr: 'Horaire', en: 'Schedule' },
   'public.event.tab.standings': { fr: 'Classement', en: 'Standings' },
   'public.event.tab.rankings': { fr: 'Palmarès', en: 'Rankings' },
@@ -58,6 +67,7 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.player.section.stats': { fr: 'Statistiques', en: 'Stats' },
   'public.player.section.awards': { fr: 'Distinctions', en: 'Awards' },
   'public.player.section.highlights': { fr: 'Moments forts', en: 'Highlights' },
+  'public.player.section.gallery': { fr: 'Galerie', en: 'Gallery' },
   'public.player.privacy.hidden': { fr: 'Non divulgué', en: 'Private' },
   'public.player.no_team': { fr: 'Agent libre', en: 'Free agent' },
   'public.player.section.bio': { fr: 'Bio', en: 'Bio' },
@@ -72,4 +82,17 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.player.stats.empty': { fr: 'Aucune statistique publiée.', en: 'No stats published.' },
   'public.player.highlights.empty': { fr: 'Aucun moment fort.', en: 'No highlights yet.' },
   'public.player.openToOffers': { fr: 'Ouvert aux offres', en: 'Open to offers' },
+
+  'public.media.empty': { fr: 'Aucun média publié.', en: 'No media published yet.' },
+  'public.media.error': { fr: 'Échec du chargement des médias.', en: 'Failed to load media.' },
+  'public.media.loadMore': { fr: 'Charger plus', en: 'Load more' },
+  'public.media.item.label': { fr: 'Ouvrir le média', en: 'Open media' },
+  'public.media.lightbox.label': { fr: 'Visionneuse de médias', en: 'Media lightbox' },
+  'public.media.lightbox.close': { fr: 'Fermer', en: 'Close' },
+  'public.media.lightbox.prev': { fr: 'Précédent', en: 'Previous' },
+  'public.media.lightbox.next': { fr: 'Suivant', en: 'Next' },
+
+  'public.recap.published': { fr: 'Publié le', en: 'Published on' },
+  'public.recap.notFound': { fr: 'Aucun résumé publié.', en: 'No recap published yet.' },
+  'public.recap.backToEvent': { fr: "Retour à l'événement", en: 'Back to event' },
 };

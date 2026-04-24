@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
+import PublicMediaGallery from './public/PublicMediaGallery';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
 
@@ -325,6 +326,14 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
             ))}
           </ul>
         )}
+      </section>
+
+      {/* Gallery */}
+      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-5 lg:p-6">
+        <h2 className="font-black uppercase italic tracking-tighter text-xl text-white mb-3">
+          {t('public.player.section.gallery')}
+        </h2>
+        <PublicMediaGallery entityType="player" slug={slug} />
       </section>
     </div>
   );

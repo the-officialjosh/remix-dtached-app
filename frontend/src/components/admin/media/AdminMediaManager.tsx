@@ -9,6 +9,8 @@ import { useToast } from '../../../hooks/useToast';
 import { useListContainerVariants, useListItemVariants } from '../../../lib/motionPresets';
 
 // ─── Types ─────────────────────────────────────────────────────────
+type MediaVisibility = 'DRAFT' | 'PUBLIC' | 'UNLISTED';
+
 interface MediaItem {
   id: number;
   url: string;
@@ -18,6 +20,8 @@ interface MediaItem {
   eventId?: number;
   eventName?: string;
   createdAt?: string;
+  visibility?: MediaVisibility;
+  publishedAt?: string;
 }
 
 interface TournamentEvent {
@@ -235,6 +239,11 @@ export default function AdminMediaManager() {
       showToast(t('admin.media.upload_failed'), 'error');
     }
   };
+
+  // ─── Visibility change (publish / unpublish) ─────────────────────
+  const handleVisibilityChange = useCallback((id: number, updated: MediaItem) => {
+    setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...updated } : p)));
+  }, []);
 
   // ─── Cleanup object URLs on unmount ─────────────────────────────
   useEffect(() => {
@@ -616,6 +625,7 @@ export default function AdminMediaManager() {
                 confirmDeleteId={confirmDeleteId}
                 setConfirmDeleteId={setConfirmDeleteId}
                 onDelete={handleDelete}
+                onVisibilityChange={handleVisibilityChange}
                 t={t}
               />
             </React.Fragment>
@@ -632,12 +642,16 @@ interface PhotoCardProps {
   confirmDeleteId: number | null;
   setConfirmDeleteId: (id: number | null) => void;
   onDelete: (id: number) => void;
+  onVisibilityChange: (id: number, updated: MediaItem) => void;
   t: (key: string) => string;
 }
 
-function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, t }: PhotoCardProps) {
+function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVisibilityChange, t }: PhotoCardProps) {
+  const { showToast, ToastOverlay } = useToast();
   const [captionValue, setCaptionValue] = useState(photo.caption || '');
   const [editingCaption, setEditingCaption] = useState(false);
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [publishBusy, setPublishBusy] = useState(false);
   const cardVariants = useListItemVariants();
   const isConfirming = confirmDeleteId === photo.id;
 
@@ -648,12 +662,49 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, t }: 
     return url.startsWith('/') ? `${baseUrl}${url}` : url;
   };
 
+  const visibilityLabel = () => {
+    if (photo.visibility === 'PUBLIC') return t('admin.media.visibility_public');
+    if (photo.visibility === 'UNLISTED') return t('admin.media.visibility_unlisted');
+    return t('admin.media.visibility_draft');
+  };
+
+  const handlePublish = async () => {
+    setConfirmPublish(false);
+    setPublishBusy(true);
+    try {
+      const updated = await api.admin.publishMedia(photo.id) as MediaItem;
+      onVisibilityChange(photo.id, updated);
+      showToast(t('admin.media.publish_success'), 'success');
+    } catch (err) {
+      console.warn('Failed to publish media:', (err as Error).message);
+      showToast(t('admin.media.publish_failed'), 'error');
+    } finally {
+      setPublishBusy(false);
+    }
+  };
+
+  const handleUnpublish = async () => {
+    setPublishBusy(true);
+    try {
+      const updated = await api.admin.unpublishMedia(photo.id) as MediaItem;
+      onVisibilityChange(photo.id, updated);
+      showToast(t('admin.media.unpublish_success'), 'success');
+    } catch (err) {
+      console.warn('Failed to unpublish media:', (err as Error).message);
+      showToast(t('admin.media.unpublish_failed'), 'error');
+    } finally {
+      setPublishBusy(false);
+    }
+  };
+
   return (
     <motion.div
       variants={cardVariants}
       layout
       className="group relative rounded-xl overflow-hidden bg-zinc-900/50 border border-zinc-800/40 backdrop-blur-sm"
     >
+      {ToastOverlay}
+
       {/* Thumbnail */}
       <div className="aspect-square overflow-hidden">
         <img
@@ -745,6 +796,69 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, t }: 
             ))}
           </div>
         )}
+
+        {/* Visibility status + publish/unpublish */}
+        <div className="flex items-center justify-between mt-2 pt-2 border-t border-zinc-800/20">
+          <span className={cn(
+            'text-[10px] font-semibold',
+            photo.visibility === 'PUBLIC' ? 'text-emerald-400/80' :
+            photo.visibility === 'UNLISTED' ? 'text-zinc-500' :
+            'text-red-400/70'
+          )}>
+            {visibilityLabel()}
+          </span>
+
+          {/* Publish confirmation inline dialog */}
+          <AnimatePresence mode="wait">
+            {confirmPublish ? (
+              <motion.div
+                key="confirm-pub"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="flex items-center gap-1"
+              >
+                <button
+                  onClick={handlePublish}
+                  disabled={publishBusy}
+                  className="px-2 py-0.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                >
+                  {t('admin.media.publish')}
+                </button>
+                <button
+                  onClick={() => setConfirmPublish(false)}
+                  className="p-0.5 text-zinc-600 hover:text-zinc-400 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </motion.div>
+            ) : photo.visibility === 'PUBLIC' ? (
+              <motion.button
+                key="unpublish-btn"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={handleUnpublish}
+                disabled={publishBusy}
+                className="text-[10px] text-zinc-500 hover:text-zinc-300 transition-colors disabled:opacity-40"
+              >
+                {t('admin.media.unpublish')}
+              </motion.button>
+            ) : (
+              <motion.button
+                key="publish-btn"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setConfirmPublish(true)}
+                disabled={publishBusy}
+                className="text-[10px] text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40"
+              >
+                {t('admin.media.publish')}
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </motion.div>
   );

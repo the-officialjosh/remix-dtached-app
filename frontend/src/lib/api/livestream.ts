@@ -1,6 +1,7 @@
 import { request } from './client';
 
 export type LivestreamProvider = 'YOUTUBE' | 'TWITCH' | 'VIMEO' | 'CUSTOM';
+export type LivestreamStatus = 'SCHEDULED' | 'LIVE' | 'ENDED';
 
 export interface Livestream {
   id: number;
@@ -11,6 +12,7 @@ export interface Livestream {
   title: string | null;
   startsAt: string | null;
   isLive: boolean;
+  status: LivestreamStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -41,4 +43,8 @@ export const adminLivestreamsApi = {
     request<Livestream>('PUT', `/admin/livestreams/${id}`, { body: body as unknown as Record<string, unknown> }),
   delete: (id: number) =>
     request('DELETE', `/admin/livestreams/${id}`),
+  transitionStatus: (id: number, status: LivestreamStatus) =>
+    request<Livestream>('PUT', `/admin/livestreams/${id}/status`, {
+      body: { status },
+    }),
 };

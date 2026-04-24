@@ -31,6 +31,7 @@ const RulesPage = React.lazy(() => import('../components/pages/RulesPage'));
 
 // --- Public slug-routed pages (Wave-2 D.1/D.2/D.3) ---
 const PublicEventPage = React.lazy(() => import('../components/pages/PublicEventPage'));
+const PublicEventRecapPage = React.lazy(() => import('../components/pages/PublicEventRecapPage'));
 const PublicTeamPage = React.lazy(() => import('../components/pages/PublicTeamPage'));
 const PublicPlayerPage = React.lazy(() => import('../components/pages/PublicPlayerPage'));
 
@@ -260,6 +261,12 @@ export default function Router({
             {activeTab === 'public-event' && publicSlug && (
               <motion.div key={`public-event-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                 <PublicEventPage slug={publicSlug} />
+              </motion.div>
+            )}
+
+            {activeTab === 'public-event-recap' && publicSlug && (
+              <motion.div key={`public-event-recap-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <PublicEventRecapPage slug={publicSlug} />
               </motion.div>
             )}
 
