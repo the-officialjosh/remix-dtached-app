@@ -38,6 +38,27 @@ public class AdminExportController {
         return csvResponse(adminExportService.exportPaymentsCsv(), "payments-export.csv");
     }
 
+    /**
+     * K.11 (#858) — CSV of team onboarding requests for the admin review
+     * pipeline (APPLIED / APPROVED / REJECTED).
+     */
+    @GetMapping("/team-onboarding-requests")
+    public ResponseEntity<byte[]> exportTeamOnboardingRequests() {
+        return csvResponse(
+                adminExportService.exportTeamOnboardingRequestsCsv(),
+                "team-onboarding-requests-export.csv");
+    }
+
+    /**
+     * K.11 (#858) — CSV snapshot of the admin ops overview counters.
+     */
+    @GetMapping("/ops-overview")
+    public ResponseEntity<byte[]> exportOpsOverview() {
+        return csvResponse(
+                adminExportService.exportOpsOverviewCsv(),
+                "ops-overview-export.csv");
+    }
+
     private ResponseEntity<byte[]> csvResponse(String csv, String filename) {
         byte[] bytes = csv.getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok()

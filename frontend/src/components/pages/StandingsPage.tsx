@@ -5,13 +5,20 @@ import type { TeamStandings } from '../../types';
 import StandingsTable from '../team/StandingsTable';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
+import { OfflineBanner, PageErrorState, PageListSkeleton } from '../shared/PageStateBanner';
 
 interface StandingsPageProps {
   teams: TeamStandings[];
   onTeamClick: (team: TeamStandings) => void;
+  /** L.9 (#853) — parent-driven live-data loading signal. */
+  isLoading?: boolean;
+  /** L.9 (#853) — parent-driven fetch-error message. */
+  error?: string | null;
+  /** L.9 (#853) — retry callback; enables the Retry button on the error state. */
+  onRetry?: () => void;
 }
 
-export default function StandingsPage({ teams, onTeamClick }: StandingsPageProps) {
+export default function StandingsPage({ teams, onTeamClick, isLoading, error, onRetry }: StandingsPageProps) {
   const { t } = useLanguage();
   const flags = useFeatureFlags();
   const hasTeams = flags.standings && teams.length > 0;
@@ -29,7 +36,15 @@ export default function StandingsPage({ teams, onTeamClick }: StandingsPageProps
         <p className="text-zinc-500 font-medium">{t('standings.subtitle')}</p>
       </div>
 
-      {hasTeams ? (
+      <OfflineBanner />
+      {error && <PageErrorState message={error} onRetry={onRetry} />}
+
+      {isLoading && flags.standings && teams.length === 0 ? (
+        <div className="space-y-6">
+          <PageListSkeleton rows={5} />
+          <PageListSkeleton rows={4} />
+        </div>
+      ) : hasTeams ? (
         <div className="space-y-16">
           {['Elite', '16U', '14U'].map((div) => {
             const divTeams = teams.filter(tm => tm.division === div);
@@ -71,7 +86,7 @@ export default function StandingsPage({ teams, onTeamClick }: StandingsPageProps
                 >
                   <div className="absolute inset-0 bg-cyan-500/20 rounded-3xl blur-xl animate-pulse" />
                   <div className="relative w-full h-full bg-gradient-to-br from-cyan-500/20 to-blue-500/10 rounded-3xl border border-cyan-500/20 flex items-center justify-center backdrop-blur-sm">
-                    <Users className="w-12 h-12 text-cyan-400" />
+                    <Users className="w-12 h-12 text-cyan-400" aria-hidden="true" />
                   </div>
                 </motion.div>
 

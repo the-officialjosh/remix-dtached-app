@@ -10,4 +10,5 @@ public interface TeamOnboardingRequestRepository extends JpaRepository<TeamOnboa
     List<TeamOnboardingRequest> findAllByOrderByCreatedAtDesc();
     List<TeamOnboardingRequest> findByStatus(String status);
     List<TeamOnboardingRequest> findByCreatedAtAfter(LocalDateTime since);
+    long countByStatus(String status);
 }
