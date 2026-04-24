@@ -41,10 +41,12 @@ public class LivestreamService {
     private final LivestreamRepository livestreamRepository;
     private final EventQueryPort eventQueryPort;
     private final EntityManager entityManager;
+    private final LivestreamUrlValidator urlValidator;
 
     @Transactional
     public LivestreamResponse create(UpsertLivestreamRequest request) {
         validateTarget(request);
+        urlValidator.validate(request.getProvider(), request.getUrl());
         Livestream entity = Livestream.builder()
                 .game(resolveGame(request.getGameId()))
                 .event(resolveEvent(request.getEventId()))
@@ -60,6 +62,7 @@ public class LivestreamService {
     @Transactional
     public LivestreamResponse update(Long id, UpsertLivestreamRequest request) {
         validateTarget(request);
+        urlValidator.validate(request.getProvider(), request.getUrl());
         Livestream existing = livestreamRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Livestream not found: " + id));
         existing.setGame(resolveGame(request.getGameId()));

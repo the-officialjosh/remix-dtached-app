@@ -29,6 +29,7 @@ class LivestreamServiceTest {
     @Mock private LivestreamRepository livestreamRepository;
     @Mock private EventQueryPort eventQueryPort;
     @Mock private EntityManager entityManager;
+    @Mock private LivestreamUrlValidator urlValidator;
 
     @InjectMocks private LivestreamService service;
 
