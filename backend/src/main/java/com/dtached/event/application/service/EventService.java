@@ -34,8 +34,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -195,6 +197,13 @@ public class EventService {
 
     @Transactional
     public void deleteDivision(Long divisionId) {
+        long teamRefs = registrationRepository.countByDivisionId(divisionId);
+        long playerRefs = playerRegRepository.countByDivisionId(divisionId);
+        long total = teamRefs + playerRefs;
+        if (total > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Division has " + total + " registration(s); cannot delete.");
+        }
         divisionRepository.deleteById(divisionId);
     }
 
@@ -243,6 +252,13 @@ public class EventService {
     @CacheEvict(value = "publishedEvents", allEntries = true)
     @Transactional
     public void deletePackage(Long packageId) {
+        long teamRefs = registrationRepository.countBySelectedPackageId(packageId);
+        long playerRefs = playerRegRepository.countByEventPackageId(packageId);
+        long total = teamRefs + playerRefs;
+        if (total > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Package has " + total + " registration(s); cannot delete.");
+        }
         packageRepository.deleteById(packageId);
     }
 

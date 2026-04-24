@@ -23,6 +23,10 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
 
     long countByEventId(Long eventId);
 
+    long countBySelectedPackageId(Long packageId);
+
+    long countByDivisionId(Long divisionId);
+
     /**
      * Single-query checkout hydration — used by
      * {@code com.dtached.event.infrastructure.adapter.DefaultEventQueryPort} to populate a
