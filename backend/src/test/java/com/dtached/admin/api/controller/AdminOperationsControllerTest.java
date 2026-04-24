@@ -1,5 +1,6 @@
 package com.dtached.admin.api.controller;
 
+import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.admin.application.service.AdminOperationsService;
@@ -163,5 +164,26 @@ class AdminOperationsControllerTest {
         mockMvc.perform(get("/api/admin/roster-movements"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
+    }
+
+    // ── Operations Overview (issue #799) ──
+
+    @Test
+    void getOperationsOverview_shouldReturnEnvelopeWithAllWidgetKeys() throws Exception {
+        when(adminOperationsService.getOperationsOverview())
+                .thenReturn(OperationsOverviewDTO.builder().build());
+
+        mockMvc.perform(get("/api/admin/ops/overview"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrations").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.teams").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.roster").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.payments").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.schedule").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.games").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.checkin").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.media").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.performers").value(org.hamcrest.Matchers.nullValue()));
+        verify(adminOperationsService).getOperationsOverview();
     }
 }

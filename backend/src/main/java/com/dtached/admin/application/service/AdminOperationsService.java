@@ -1,5 +1,6 @@
 package com.dtached.admin.application.service;
 
+import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.platform.domain.entity.PlatformSetting;
@@ -109,5 +110,20 @@ public class AdminOperationsService {
     public List<RosterMovementDTO> getRosterMovements() {
         return rosterMovementRepository.findAllByOrderByCreatedAtDesc()
                 .stream().map(RosterMovementDTO::from).toList();
+    }
+
+    // ─── Operations overview (issue #799) ───
+
+    /**
+     * Aggregates admin operations widgets into a single envelope.
+     *
+     * <p>Widget fields populated by in-flight feature groups (payments,
+     * schedule, games, check-in, media, performers) remain {@code null}
+     * until those groups land. The frontend renders missing fields as
+     * "coming soon" placeholders.
+     */
+    @Transactional(readOnly = true)
+    public OperationsOverviewDTO getOperationsOverview() {
+        return OperationsOverviewDTO.builder().build();
     }
 }
