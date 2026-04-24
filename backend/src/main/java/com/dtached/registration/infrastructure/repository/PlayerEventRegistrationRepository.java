@@ -21,4 +21,6 @@ public interface PlayerEventRegistrationRepository extends JpaRepository<PlayerE
     @Modifying
     @Query("DELETE FROM PlayerEventRegistration p WHERE p.eventPackage.id = :packageId")
     int deleteByEventPackageId(Long packageId);
+
+    boolean existsByPlayer_IdAndEvent_Id(Long playerId, Long eventId);
 }
