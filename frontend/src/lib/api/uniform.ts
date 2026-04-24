@@ -70,6 +70,13 @@ export interface UniformRequestDto {
   submittedAt: string | null;
   quotedAt: string | null;
   roster: UniformRosterItemDto[];
+  files: Array<{
+    id: number;
+    kind: 'LOGO' | 'DESIGN_REFERENCE';
+    originalFilename: string;
+    sizeBytes: number;
+    downloadUrl: string;
+  }>;
 }
 
 export interface UniformTemplateDto {
