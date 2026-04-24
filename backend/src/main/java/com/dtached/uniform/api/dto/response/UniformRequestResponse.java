@@ -1,6 +1,7 @@
 package com.dtached.uniform.api.dto.response;
 
 import com.dtached.uniform.domain.enums.DesignPath;
+import com.dtached.uniform.domain.enums.UniformFileKind;
 import com.dtached.uniform.domain.enums.UniformRequestStatus;
 
 import java.time.LocalDate;
@@ -32,9 +33,17 @@ public record UniformRequestResponse(
         String quoteNotes,
         LocalDateTime submittedAt,
         LocalDateTime createdAt,
-        List<RosterItemResponse> roster
+        List<RosterItemResponse> roster,
+        List<FileResponse> files
 ) {
     public record RosterItemResponse(
             Long id, Long playerId, String playerName,
             Integer jerseyNumber, String jerseySize, String shortsSize) {}
+
+    public record FileResponse(
+            Long id,
+            UniformFileKind kind,
+            String originalFilename,
+            Long sizeBytes,
+            String downloadUrl) {}
 }

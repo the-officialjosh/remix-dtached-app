@@ -80,7 +80,7 @@ class CoachUniformRequestControllerTest {
                 requestId, teamId, "Raiders", UniformRequestStatus.DRAFT,
                 null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, List.of());
+                null, null, null, null, null, List.of(), List.of());
     }
 
     // ─── openDraft ────────────────────────────────────────────────

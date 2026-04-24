@@ -57,7 +57,7 @@ class UniformQuoteControllerTest {
                 7L, 1L, "Raiders", UniformRequestStatus.QUOTED,
                 null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                65000, "CAD", null, null, null, List.of());
+                65000, "CAD", null, null, null, List.of(), List.of());
         when(service.sendQuote(anyLong(), anyInt(), anyString(), anyString(),
                 eq("admin@dtached.com"))).thenReturn(quoted);
         when(mapper.toResponse(any())).thenReturn(dto);
@@ -88,7 +88,7 @@ class UniformQuoteControllerTest {
                 7L, 1L, "Raiders", UniformRequestStatus.QUOTED,
                 null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                65000, "CAD", null, null, null, List.of());
+                65000, "CAD", null, null, null, List.of(), List.of());
         when(service.sendQuote(anyLong(), anyInt(), anyString(), any(),
                 eq("admin@dtached.com"))).thenReturn(quoted);
         when(mapper.toResponse(any())).thenReturn(dto);
