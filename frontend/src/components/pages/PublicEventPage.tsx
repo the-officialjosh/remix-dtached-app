@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
 import PublicMediaGallery from './public/PublicMediaGallery';
+import LiveScoreStrip from '../shared/LiveScoreStrip';
 
 interface PublicGame {
   id: number;
@@ -321,6 +322,15 @@ export default function PublicEventPage({ slug }: { slug: string }) {
           </button>
         ))}
       </nav>
+
+      <div className="mb-4">
+        <LiveScoreStrip
+          eventId={data.id}
+          onSelectGame={(id) => {
+            window.location.href = `/games/${id}`;
+          }}
+        />
+      </div>
 
       <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 lg:p-6">
         {tab === 'schedule' &&

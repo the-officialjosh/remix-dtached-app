@@ -36,6 +36,10 @@ export const eventsTranslations: Record<string, { fr: string; en: string }> = {
   'schedule.game_number': { fr: 'Match #', en: 'Game #' },
   'schedule.notes': { fr: 'Notes', en: 'Notes' },
 
+  // C.8 (#772) — live score strip on schedule / event pages
+  'schedule.live_strip.title': { fr: 'Matchs en Direct', en: 'Live Now' },
+  'schedule.live_strip.empty': { fr: 'Aucun match en cours.', en: 'No games are currently live.' },
+
   // A.9 (#731) — admin reschedule / notes editor on AdminGameSchedulePage
   'admin.games.reschedule.title': { fr: 'Gestion des matchs', en: 'Game Management' },
   'admin.games.reschedule.subtitle': { fr: 'Glissez-déposez pour replanifier. Les notes et étiquettes se modifient en place.', en: 'Drag-and-drop to reschedule. Notes and labels edit in place.' },
