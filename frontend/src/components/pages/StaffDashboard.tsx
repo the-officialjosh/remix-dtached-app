@@ -48,6 +48,7 @@ export default function StaffDashboard() {
   const [coachApps, setCoachApps] = useState<CoachApplication[]>([]);
   const [recentActivity, setRecentActivity] = useState<StaffRecentActivity[]>([]);
   const [eventScopes, setEventScopes] = useState<StaffEventScopeDTO[]>([]);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const { showToast, ToastOverlay } = useToast();
 
@@ -103,24 +104,40 @@ export default function StaffDashboard() {
     { action: t('staff.perm.delete_resources'), allowed: false },
   ];
 
+  // Surface 401/403 with a localized banner so staff know when their session
+  // has expired or their role lost access — previously swallowed into a silent
+  // console.warn which left the dashboard looking eerily empty. Non-auth
+  // failures collapse to a generic "load failed" key. 401 wins over 403 wins
+  // over generic; we don't clobber a stricter message with a looser one.
+  const handleLoadFailure = (err: { status?: number; message?: string }, label: string) => {
+    console.warn(`Failed to load ${label}:`, err?.message);
+    if (err?.status === 401) setErrorKey('staff.error.unauthorized');
+    else if (err?.status === 403) {
+      setErrorKey(prev => prev === 'staff.error.unauthorized' ? prev : 'staff.error.forbidden');
+    } else {
+      setErrorKey(prev => prev ?? 'staff.error.load_failed');
+    }
+  };
+
   useEffect(() => {
     if (!token) return;
-    api.staff.getDashboard().then(setStats).catch((err) => { console.warn('Failed to load staff dashboard:', err.message); });
-    api.staff.getCoachApplications().then(setCoachApps).catch((err) => { console.warn('Failed to load coach applications:', err.message); });
-    api.staff.getRecentActivity().then(setRecentActivity).catch((err) => { console.warn('Failed to load recent activity:', err.message); });
-    api.staff.getMyScopes().then(setEventScopes).catch((err) => { console.warn('Failed to load event scopes:', err.message); });
+    setErrorKey(null);
+    api.staff.getDashboard().then(setStats).catch(err => handleLoadFailure(err, 'staff dashboard'));
+    api.staff.getCoachApplications().then(setCoachApps).catch(err => handleLoadFailure(err, 'coach applications'));
+    api.staff.getRecentActivity().then(setRecentActivity).catch(err => handleLoadFailure(err, 'recent activity'));
+    api.staff.getMyScopes().then(setEventScopes).catch(err => handleLoadFailure(err, 'event scopes'));
   }, [token]);
 
   useEffect(() => {
     if (!token) return;
     if (tab === 'players' && players.length === 0) {
-      api.staff.getPlayers().then(setPlayers).catch((err) => { console.warn('Failed to load players:', err.message); });
+      api.staff.getPlayers().then(setPlayers).catch(err => handleLoadFailure(err, 'players'));
     }
     if (tab === 'teams' && teams.length === 0) {
-      api.staff.getTeams().then(setTeams).catch((err) => { console.warn('Failed to load teams:', err.message); });
+      api.staff.getTeams().then(setTeams).catch(err => handleLoadFailure(err, 'teams'));
     }
     if (tab === 'games' && games.length === 0) {
-      api.staff.getGames().then(setGames).catch((err) => { console.warn('Failed to load games:', err.message); });
+      api.staff.getGames().then(setGames).catch(err => handleLoadFailure(err, 'games'));
     }
   }, [tab, token]);
 
@@ -152,6 +169,15 @@ export default function StaffDashboard() {
           </button>
         </div>
       </div>
+
+      {/* Auth / load-failure banner — localized via staff.error.* keys. */}
+      {errorKey && (
+        <AlertBanner
+          icon={errorKey === 'staff.error.forbidden' ? Lock : AlertTriangle}
+          text={t(errorKey)}
+          accentColor={errorKey === 'staff.error.load_failed' ? 'amber' : 'red'}
+        />
+      )}
 
       {/* Sidebar + Content */}
       <div className="flex gap-6">

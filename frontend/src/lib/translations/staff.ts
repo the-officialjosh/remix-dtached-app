@@ -60,4 +60,9 @@ export const staffTranslations: Record<string, { fr: string; en: string }> = {
   'staff.scope.SCORER': { fr: 'Pointeur', en: 'Scorer' },
   'staff.scope.CHECKIN': { fr: 'Contrôle d\'accès', en: 'Check-in' },
   'staff.scope.MEDIA': { fr: 'Médias', en: 'Media' },
+
+  // ─── Error surfacing (issue #880) ───
+  'staff.error.unauthorized': { fr: 'Votre session a expiré. Veuillez vous reconnecter.', en: 'Your session has expired. Please sign in again.' },
+  'staff.error.forbidden': { fr: 'Accès refusé — ce tableau de bord requiert le rôle STAFF ou ADMIN.', en: 'Access denied — this dashboard requires the STAFF or ADMIN role.' },
+  'staff.error.load_failed': { fr: 'Impossible de charger certaines données du tableau de bord.', en: 'Some dashboard data failed to load.' },
 };
