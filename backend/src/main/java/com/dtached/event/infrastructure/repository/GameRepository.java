@@ -99,6 +99,63 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     List<Game> findNonTerminalByEvent(@Param("eventId") Long eventId);
 
     /**
+     * Aggregates game scheduling counts grouped by event.
+     *
+     * <p>Returns rows of {@code {eventId, eventName, totalGames, scheduledGames}}.
+     * A game counts as scheduled when its {@code startTime} is populated and its
+     * {@code status} is not {@code 'postponed'} or {@code 'cancelled'}.
+     * Soft-deleted games are automatically excluded by the
+     * {@code @SQLRestriction("deleted_at IS NULL")} on {@link Game}.
+     *
+     * <p>The {@code ORDER BY} expression places named-event buckets first (null
+     * event last), then sorts by {@code event.id}.
+     */
+    @Query("""
+            SELECT e.id, e.name,
+                   COUNT(g),
+                   SUM(CASE WHEN g.startTime IS NOT NULL
+                                 AND g.status NOT IN ('postponed','cancelled')
+                            THEN 1 ELSE 0 END)
+            FROM Game g
+            LEFT JOIN g.event e
+            GROUP BY e.id, e.name
+            ORDER BY CASE WHEN e.id IS NULL THEN 1 ELSE 0 END, e.id
+            """)
+    List<Object[]> scheduleCompletionByEvent();
+
+    /**
+     * Aggregates game status counts grouped by event.
+     *
+     * <p>Returns rows of
+     * {@code {eventId, eventName, total, liveCount, finalCount, postponed, cancelled, scheduled}}.
+     * A {@code LEFT JOIN} on {@code g.event} is used so that games not linked
+     * to any event are included in a null-event bucket.
+     * Status string comparison uses {@code UPPER(...)} to normalise the
+     * mixed case produced by two different code paths: the {@code Game} entity
+     * defaults to lowercase {@code "scheduled"} at creation time, while
+     * {@code GameStatusTransitionService} writes uppercase enum names.
+     * Soft-deleted games are automatically excluded by the
+     * {@code @SQLRestriction("deleted_at IS NULL")} on {@link Game}.
+     *
+     * <p>The {@code ORDER BY} expression places named-event buckets first
+     * (null event last), then sorts by {@code event.id}.
+     */
+    @Query("""
+            SELECT e.id, e.name,
+                   COUNT(g),
+                   SUM(CASE WHEN UPPER(g.status) IN ('LIVE','HALFTIME') THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN UPPER(g.status) IN ('FINAL','FORFEIT','NO_CONTEST') THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN UPPER(g.status) = 'POSTPONED' THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN UPPER(g.status) = 'CANCELLED' THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN UPPER(g.status) = 'SCHEDULED' THEN 1 ELSE 0 END)
+            FROM Game g
+            LEFT JOIN g.event e
+            GROUP BY e.id, e.name
+            ORDER BY CASE WHEN e.id IS NULL THEN 1 ELSE 0 END, e.id
+            """)
+    List<Object[]> gameStatusCountsByEvent();
+
+    /**
      * Finds all terminal (FINAL or FORFEIT) games between two specific teams
      * within an event. Used by StandingsService.computeSeeds to resolve the
      * {@code HEAD_TO_HEAD} tiebreaker for a tied pair. Issue #740.

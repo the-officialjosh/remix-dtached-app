@@ -131,6 +131,41 @@ public interface EventQueryPort {
      */
     PackageQuote quotePackage(long packageId, long registrationId);
 
+    // ─── Admin ops — K.6 schedule completion (issue #839) ───────────
+
+    /**
+     * Aggregate game scheduling counts grouped by event.
+     *
+     * <p>Returns rows of {@code {eventId, eventName, totalGames, scheduledGames}}.
+     * A game counts as scheduled when its {@code startTime} is populated and its
+     * {@code status} is not {@code 'postponed'} or {@code 'cancelled'}.
+     * Games not linked to any event appear in a null-event bucket. Soft-deleted
+     * games are excluded automatically.
+     *
+     * <p>Used by {@code AdminOperationsService.computeScheduleCompletion()} to
+     * populate the {@code ScheduleCompletionDTO} in the ops overview endpoint.</p>
+     */
+    List<Object[]> scheduleCompletionByEvent();
+
+    // ─── Admin ops — K.7 game status counts (issue #844) ────────────
+
+    /**
+     * Returns game status counts grouped by event.
+     *
+     * <p>Returns rows of
+     * {@code {eventId, eventName, total, liveCount, finalCount, postponed, cancelled, scheduled}}.
+     * A {@code LEFT JOIN} on the event association ensures null-event games appear
+     * in a null-event bucket. Status comparisons are case-insensitive via
+     * {@code UPPER(...)} to handle the mixed-case values written by different code
+     * paths (entity default is lowercase {@code "scheduled"};
+     * {@code GameStatusTransitionService} writes uppercase enum names).
+     * Soft-deleted games are excluded automatically.
+     *
+     * <p>Used by {@code AdminOperationsService.computeGameStatusCounts()} to
+     * populate the {@code GameStatusCountsDTO} in the ops overview endpoint.</p>
+     */
+    List<Object[]> gameStatusCountsByEvent();
+
     /**
      * Authorization cross-check: does the given user have ACTIVE staff access
      * to the given team? Admins always pass.

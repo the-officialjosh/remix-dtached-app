@@ -195,6 +195,22 @@ class DefaultEventQueryPort implements EventQueryPort {
         return new PackageQuote(currentPkg.getId(), newPkg.getId(), diffCents, description);
     }
 
+    // ─── Admin ops — K.6 schedule completion (issue #839) ───────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object[]> scheduleCompletionByEvent() {
+        return gameRepository.scheduleCompletionByEvent();
+    }
+
+    // ─── Admin ops — K.7 game status counts (issue #844) ────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object[]> gameStatusCountsByEvent() {
+        return gameRepository.gameStatusCountsByEvent();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public boolean isTeamAuthorized(long userId, long teamId) {
