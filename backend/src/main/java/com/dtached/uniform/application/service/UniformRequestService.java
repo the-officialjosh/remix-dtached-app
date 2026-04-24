@@ -83,6 +83,15 @@ public class UniformRequestService {
         return requestRepo.findByStatusOrderByCreatedAtAsc(status);
     }
 
+    /**
+     * Historical (non-DRAFT) uniform requests for a team, newest first. Powers
+     * the coach "my uniform orders" history listing.
+     */
+    @Transactional(readOnly = true)
+    public List<UniformRequest> listHistoryForTeam(Long teamId) {
+        return requestRepo.findHistoryForTeam(teamId);
+    }
+
     @Transactional
     public UniformRequest submit(Long requestId, Long submittingUserId) {
         UniformRequest req = getById(requestId);

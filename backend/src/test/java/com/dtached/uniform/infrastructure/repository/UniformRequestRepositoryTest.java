@@ -11,6 +11,8 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.test.context.TestPropertySource;
 
+import java.time.LocalDateTime;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
@@ -75,5 +77,36 @@ class UniformRequestRepositoryTest {
         assertThat(repository.findCurrentDraftForTeam(team.getId()))
                 .map(UniformRequest::getId)
                 .contains(draft.getId());
+    }
+
+    @Test
+    void findHistoryForTeam_returnsAllNonDraftRequestsNewestFirst() {
+        Team team = em.persist(Team.builder().name("Bandits").build());
+        Team otherTeam = em.persist(Team.builder().name("Raiders").build());
+
+        // DRAFT — excluded
+        em.persist(UniformRequest.builder()
+                .team(team).status(UniformRequestStatus.DRAFT).build());
+        // Other team's request — excluded
+        em.persist(UniformRequest.builder()
+                .team(otherTeam).status(UniformRequestStatus.PENDING)
+                .submittedAt(LocalDateTime.of(2026, 4, 23, 12, 0)).build());
+
+        UniformRequest older = em.persist(UniformRequest.builder()
+                .team(team).status(UniformRequestStatus.DELIVERED)
+                .submittedAt(LocalDateTime.of(2026, 1, 10, 9, 0)).build());
+        UniformRequest newer = em.persist(UniformRequest.builder()
+                .team(team).status(UniformRequestStatus.PENDING)
+                .submittedAt(LocalDateTime.of(2026, 4, 20, 9, 0)).build());
+        UniformRequest cancelled = em.persist(UniformRequest.builder()
+                .team(team).status(UniformRequestStatus.CANCELLED)
+                .submittedAt(LocalDateTime.of(2026, 3, 5, 9, 0)).build());
+
+        em.flush();
+        em.clear();
+
+        assertThat(repository.findHistoryForTeam(team.getId()))
+                .extracting(UniformRequest::getId)
+                .containsExactly(newer.getId(), cancelled.getId(), older.getId());
     }
 }

@@ -41,6 +41,16 @@ public class CoachUniformRequestController {
         return ResponseEntity.ok(mapper.toResponse(draft));
     }
 
+    /**
+     * "My uniform orders" — all non-DRAFT requests for a team, newest first
+     * regardless of current status (pending, quoted, paid, delivered,
+     * cancelled). Coaches land here from the team dashboard.
+     */
+    @GetMapping("/teams/{teamId}/history")
+    public ResponseEntity<List<UniformRequestResponse>> teamHistory(@PathVariable Long teamId) {
+        return ResponseEntity.ok(mapper.toResponseList(service.listHistoryForTeam(teamId)));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<UniformRequestResponse> get(@PathVariable Long id) {
         return ResponseEntity.ok(mapper.toResponse(service.getById(id)));
