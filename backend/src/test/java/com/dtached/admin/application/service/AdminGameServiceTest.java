@@ -1,16 +1,22 @@
 package com.dtached.admin.application.service;
 
 
+import com.dtached.admin.api.request.AdminGamePatchRequest;
 import com.dtached.admin.api.response.AdminGameDetailResponse;
 import com.dtached.admin.api.response.AdminGameStatusHistoryEntry;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.event.api.response.GameDTO;
+import com.dtached.event.application.service.ScheduleConflictService;
+import com.dtached.event.application.service.ScheduleConflictService.ScheduleConflict;
+import com.dtached.event.domain.entity.Field;
 import com.dtached.event.domain.entity.GameStatusHistory;
+import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.mapper.GameMapper;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.team.domain.entity.Team;
+import com.dtached.event.infrastructure.repository.FieldRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.GameStatusHistoryRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
@@ -27,12 +33,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -47,6 +56,8 @@ class AdminGameServiceTest {
     @Mock private AuditService auditService;
     @Mock private GameStatusHistoryRepository gameStatusHistoryRepository;
     @Mock private UserRepository userRepository;
+    @Mock private FieldRepository fieldRepository;
+    @Mock private ScheduleConflictService scheduleConflictService;
 
     @InjectMocks private AdminGameService adminGameService;
 
@@ -277,6 +288,175 @@ class AdminGameServiceTest {
 
             assertThat(resp.getStatusHistory()).isEmpty();
             verify(userRepository, never()).findAllById(any());
+        }
+    }
+
+    // ─── patchGame() — A.9 / #731 partial update ───
+
+    @Nested
+    @DisplayName("patchGame()")
+    class PatchGame {
+
+        private Game seedGame(Long id, Long eventId) {
+            Team home = buildTeam(1L, "Lions");
+            Team away = buildTeam(2L, "Eagles");
+            TournamentEvent event = TournamentEvent.builder().id(eventId).build();
+            Game g = Game.builder()
+                    .homeTeam(home).awayTeam(away)
+                    .type("7v7").status("SCHEDULED")
+                    .event(event)
+                    .startTime(LocalDateTime.of(2026, 6, 27, 10, 0))
+                    .roundLabel("Qualifier 1").gameNumber(3)
+                    .notes("original").build();
+            g.setId(id);
+            return g;
+        }
+
+        @Test
+        @DisplayName("updates only roundLabel and emits GAME_PATCHED audit with previous snapshot")
+        void shouldPatchRoundLabelOnly() {
+            Game game = seedGame(42L, 10L);
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+            when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(gameRepository.findByEventIdAndRoundLabelAndGameNumber(10L, "Semifinal A", 3))
+                    .thenReturn(Optional.empty());
+            when(gameStatusHistoryRepository.findByGameIdOrderByCreatedAtDesc(42L))
+                    .thenReturn(List.of());
+
+            AdminGamePatchRequest req = AdminGamePatchRequest.builder()
+                    .roundLabel("Semifinal A").build();
+
+            AdminGameDetailResponse resp = adminGameService.patchGame(42L, req, 99L);
+
+            assertThat(resp.getRoundLabel()).isEqualTo("Semifinal A");
+            ArgumentCaptor<Map<String, Object>> snap = ArgumentCaptor.forClass(Map.class);
+            verify(auditService).logAction(
+                    eq("GAME"), eq(42L), eq("GAME_PATCHED"), eq(99L), snap.capture(), anyString());
+            assertThat(snap.getValue()).containsEntry("roundLabel", "Qualifier 1");
+            verifyNoInteractions(scheduleConflictService);
+            verifyNoInteractions(fieldRepository);
+        }
+
+        @Test
+        @DisplayName("updates notes; empty string clears the column")
+        void shouldClearNotesWhenEmptyString() {
+            Game game = seedGame(42L, 10L);
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+            when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(gameStatusHistoryRepository.findByGameIdOrderByCreatedAtDesc(42L))
+                    .thenReturn(List.of());
+
+            AdminGamePatchRequest req = AdminGamePatchRequest.builder().notes("").build();
+
+            AdminGameDetailResponse resp = adminGameService.patchGame(42L, req, 99L);
+
+            assertThat(resp.getNotes()).isNull();
+            assertThat(game.getNotes()).isNull();
+        }
+
+        @Test
+        @DisplayName("startTime change with conflict returns 409")
+        void shouldReturn409OnScheduleConflict() {
+            Game game = seedGame(42L, 10L);
+            Field field = Field.builder().name("Field A").build();
+            field.setId(5L);
+            game.setFieldEntity(field);
+
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+            when(scheduleConflictService.findConflictsForCandidate(
+                    eq(10L), eq(5L), any(LocalDateTime.class),
+                    eq(ScheduleConflictService.DEFAULT_GAME_DURATION_MINUTES), eq(42L)))
+                    .thenReturn(List.of(new ScheduleConflict(
+                            -1L, 77L, 5L,
+                            LocalDateTime.of(2026, 6, 27, 11, 0),
+                            LocalDateTime.of(2026, 6, 27, 12, 0))));
+
+            AdminGamePatchRequest req = AdminGamePatchRequest.builder()
+                    .startTime(LocalDateTime.of(2026, 6, 27, 11, 0)).build();
+
+            assertThatThrownBy(() -> adminGameService.patchGame(42L, req, 99L))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .matches(ex -> ((ResponseStatusException) ex).getStatusCode() == HttpStatus.CONFLICT);
+            verify(gameRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("duplicate (roundLabel, gameNumber) triple returns 409")
+        void shouldReturn409OnDuplicateRoundNumber() {
+            Game game = seedGame(42L, 10L);
+            Game other = seedGame(77L, 10L);
+
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+            when(gameRepository.findByEventIdAndRoundLabelAndGameNumber(10L, "Qualifier 1", 7))
+                    .thenReturn(Optional.of(other));
+
+            AdminGamePatchRequest req = AdminGamePatchRequest.builder().gameNumber(7).build();
+
+            assertThatThrownBy(() -> adminGameService.patchGame(42L, req, 99L))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .matches(ex -> ((ResponseStatusException) ex).getStatusCode() == HttpStatus.CONFLICT);
+            verify(gameRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("fieldId change loads Field entity and rejects invalid id with 400")
+        void shouldReturn400WhenFieldMissing() {
+            Game game = seedGame(42L, 10L);
+            Field currentField = Field.builder().name("Field A").build();
+            currentField.setId(5L);
+            game.setFieldEntity(currentField);
+
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+            when(scheduleConflictService.findConflictsForCandidate(
+                    anyLong(), eq(99L), any(LocalDateTime.class), anyInt(), eq(42L)))
+                    .thenReturn(List.of());
+            when(fieldRepository.findById(99L)).thenReturn(Optional.empty());
+
+            AdminGamePatchRequest req = AdminGamePatchRequest.builder().fieldId(99L).build();
+
+            assertThatThrownBy(() -> adminGameService.patchGame(42L, req, 99L))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .matches(ex -> ((ResponseStatusException) ex).getStatusCode() == HttpStatus.BAD_REQUEST);
+        }
+
+        @Test
+        @DisplayName("fieldId change loads Field entity and syncs freeform field name")
+        void shouldLoadFieldEntityAndSyncName() {
+            Game game = seedGame(42L, 10L);
+            Field oldField = Field.builder().name("Field A").build();
+            oldField.setId(5L);
+            game.setFieldEntity(oldField);
+            game.setField("Field A");
+
+            Field newField = Field.builder().name("Field B").build();
+            newField.setId(6L);
+
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+            when(scheduleConflictService.findConflictsForCandidate(
+                    anyLong(), eq(6L), any(LocalDateTime.class), anyInt(), eq(42L)))
+                    .thenReturn(List.of());
+            when(fieldRepository.findById(6L)).thenReturn(Optional.of(newField));
+            when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(gameStatusHistoryRepository.findByGameIdOrderByCreatedAtDesc(42L))
+                    .thenReturn(List.of());
+
+            AdminGamePatchRequest req = AdminGamePatchRequest.builder().fieldId(6L).build();
+            AdminGameDetailResponse resp = adminGameService.patchGame(42L, req, 99L);
+
+            assertThat(resp.getField()).isEqualTo("Field B");
+            assertThat(game.getFieldEntity().getId()).isEqualTo(6L);
+            verify(auditService).logAction(
+                    eq("GAME"), eq(42L), eq("GAME_PATCHED"), eq(99L), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("throws 404 when game missing")
+        void shouldReturn404WhenMissing() {
+            when(gameRepository.findById(999L)).thenReturn(Optional.empty());
+            assertThatThrownBy(() -> adminGameService.patchGame(
+                    999L, AdminGamePatchRequest.builder().build(), 1L))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .matches(ex -> ((ResponseStatusException) ex).getStatusCode() == HttpStatus.NOT_FOUND);
         }
     }
 }

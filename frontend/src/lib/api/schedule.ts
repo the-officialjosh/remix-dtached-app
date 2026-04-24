@@ -30,6 +30,8 @@ export interface PublicScheduleGame {
   awayScore?: number;
   roundLabel?: string;
   gameNumber?: number;
+  /** Admin notes — truncated client-side on the public card (A.9 / #731). */
+  notes?: string;
   homeTeam?: ScheduleTeamRef;
   awayTeam?: ScheduleTeamRef;
   field?: ScheduleFieldRef;

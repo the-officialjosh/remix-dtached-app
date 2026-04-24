@@ -1,5 +1,6 @@
 package com.dtached.admin.api.controller;
 
+import com.dtached.admin.api.request.AdminGamePatchRequest;
 import com.dtached.admin.api.response.AdminGameDetailResponse;
 import com.dtached.admin.api.response.AdminGameStatusHistoryEntry;
 import com.dtached.admin.application.service.AdminGameService;
@@ -10,6 +11,11 @@ import com.dtached.event.api.response.GameDTO;
 import com.dtached.event.api.response.PublicGameResponse;
 import com.dtached.event.application.service.GameScoreService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminGameControllerTest {
 
     private MockMvc mockMvc;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @Mock private AdminGameService adminGameService;
     @Mock private GameScoreService gameScoreService;
@@ -140,6 +146,62 @@ class AdminGameControllerTest {
                 .andExpect(jsonPath("$.statusHistory[0].changedByUserId").value(9))
                 .andExpect(jsonPath("$.statusHistory[0].changedByName").value("Taylor Kim"))
                 .andExpect(jsonPath("$.statusHistory[0].reason").value("time expired"));
+    }
+
+    @Test
+    void patchGame_validRequest_returns200() throws Exception {
+        User admin = new User();
+        admin.setId(42L);
+        admin.setEmail("admin@example.com");
+        when(userService.findByEmail("admin@example.com")).thenReturn(admin);
+
+        AdminGamePatchRequest req = AdminGamePatchRequest.builder()
+                .roundLabel("Semifinal A").gameNumber(2).notes("updated").build();
+        AdminGameDetailResponse response = AdminGameDetailResponse.builder()
+                .id(5L).roundLabel("Semifinal A").gameNumber(2).notes("updated").build();
+
+        when(adminGameService.patchGame(eq(5L), any(AdminGamePatchRequest.class), eq(42L)))
+                .thenReturn(response);
+
+        mockMvc.perform(patch("/api/admin/games/5")
+                        .principal(ADMIN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.roundLabel").value("Semifinal A"))
+                .andExpect(jsonPath("$.gameNumber").value(2));
+    }
+
+    @Test
+    void patchGame_scheduleConflict_returns409() throws Exception {
+        User admin = new User();
+        admin.setId(42L);
+        admin.setEmail("admin@example.com");
+        when(userService.findByEmail("admin@example.com")).thenReturn(admin);
+
+        AdminGamePatchRequest req = AdminGamePatchRequest.builder()
+                .startTime(LocalDateTime.of(2026, 6, 27, 11, 0)).build();
+
+        when(adminGameService.patchGame(eq(5L), any(AdminGamePatchRequest.class), eq(42L)))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Schedule conflict: overlap with game #77"));
+
+        mockMvc.perform(patch("/api/admin/games/5")
+                        .principal(ADMIN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void patchGame_invalidBody_returns400() throws Exception {
+        mockMvc.perform(patch("/api/admin/games/5")
+                        .principal(ADMIN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-json"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(adminGameService);
     }
 
     @Test

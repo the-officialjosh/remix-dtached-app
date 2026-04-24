@@ -41,6 +41,9 @@ const StaffScorePage = React.lazy(() => import('../components/pages/StaffScorePa
 const GameDetailPage = React.lazy(() => import('../components/pages/GameDetailPage'));
 const AdminGameDetailPage = React.lazy(() => import('../components/pages/AdminGameDetailPage'));
 
+// --- Admin game-management page (Wave-3 A.9 / #731) ---
+const AdminGameSchedulePage = React.lazy(() => import('../components/pages/AdminGameSchedulePage'));
+
 // --- Page loading spinner ---
 const PageSpinner = () => (
   <div className="flex items-center justify-center py-32">
@@ -291,6 +294,12 @@ export default function Router({
                 ) : (
                   <GameDetailPage gameId={Number(publicSlug)} />
                 )}
+              </motion.div>
+            )}
+
+            {activeTab === 'admin-game-schedule' && publicSlug && user?.role === 'ADMIN' && (
+              <motion.div key={`admin-game-schedule-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <AdminGameSchedulePage eventId={Number(publicSlug)} />
               </motion.div>
             )}
           </>

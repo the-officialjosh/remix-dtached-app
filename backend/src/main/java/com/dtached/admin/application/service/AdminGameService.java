@@ -1,16 +1,22 @@
 package com.dtached.admin.application.service;
 
 
+import com.dtached.admin.api.request.AdminGamePatchRequest;
 import com.dtached.admin.api.response.AdminGameDetailResponse;
 import com.dtached.admin.api.response.AdminGameStatusHistoryEntry;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.event.api.response.GameDTO;
+import com.dtached.event.application.service.ScheduleConflictService;
+import com.dtached.event.application.service.ScheduleConflictService.ScheduleConflict;
 import com.dtached.event.domain.entity.EventDivision;
+import com.dtached.event.domain.entity.Field;
 import com.dtached.event.domain.entity.GameStatusHistory;
+import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.mapper.GameMapper;
 import com.dtached.event.domain.entity.Game;
+import com.dtached.event.infrastructure.repository.FieldRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.GameStatusHistoryRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
@@ -24,9 +30,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -41,6 +49,8 @@ public class AdminGameService {
     private final AuditService auditService;
     private final GameStatusHistoryRepository gameStatusHistoryRepository;
     private final UserRepository userRepository;
+    private final FieldRepository fieldRepository;
+    private final ScheduleConflictService scheduleConflictService;
 
     @Transactional(readOnly = true)
     public List<GameDTO> getAllGames() {
@@ -97,6 +107,158 @@ public class AdminGameService {
     public AdminGameDetailResponse getGameDetail(Long gameId) {
         Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found"));
+        return toDetailResponse(game);
+    }
+
+    /**
+     * Admin partial update for labels, numbers, notes, and reschedule fields
+     * (A.9 / #731). Any combination of present fields is applied; missing
+     * keys leave the value untouched. Two safety checks run before save:
+     * <ul>
+     *   <li>If {@code startTime} or {@code fieldId} changes, we scan
+     *       non-terminal games on the target field via
+     *       {@link ScheduleConflictService#findConflictsForCandidate} using
+     *       the 60-minute {@code DEFAULT_GAME_DURATION_MINUTES} convention
+     *       and return 409 on overlap.</li>
+     *   <li>If {@code (roundLabel, gameNumber)} change, we probe
+     *       {@link GameRepository#findByEventIdAndRoundLabelAndGameNumber}
+     *       and return 409 on collision. The Flyway partial unique index
+     *       {@code ux_games_event_round_number} is the DB backstop.</li>
+     * </ul>
+     * Writes a best-effort {@code GAME_PATCHED} audit row whose snapshot
+     * captures the previous values of any field that actually changed.
+     */
+    @Transactional
+    public AdminGameDetailResponse patchGame(Long gameId, AdminGamePatchRequest req, Long userId) {
+        if (req == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
+        }
+        Game game = gameRepository.findById(gameId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found"));
+
+        // Snapshot previous values — captured ONLY for fields we actually touch below
+        // so the audit payload stays small and meaningful.
+        Map<String, Object> previous = new LinkedHashMap<>();
+
+        // ── roundLabel: "" clears, null leaves unchanged ──
+        String incomingRoundLabel = req.getRoundLabel();
+        boolean roundLabelChanging = false;
+        String nextRoundLabel = game.getRoundLabel();
+        if (incomingRoundLabel != null) {
+            String normalised = incomingRoundLabel.isEmpty() ? null : incomingRoundLabel.trim();
+            if (!Objects.equals(normalised, game.getRoundLabel())) {
+                roundLabelChanging = true;
+                previous.put("roundLabel", game.getRoundLabel());
+                nextRoundLabel = normalised;
+            }
+        }
+
+        // ── gameNumber: null = leave unchanged (no clear path) ──
+        Integer incomingGameNumber = req.getGameNumber();
+        boolean gameNumberChanging = false;
+        Integer nextGameNumber = game.getGameNumber();
+        if (incomingGameNumber != null && !Objects.equals(incomingGameNumber, game.getGameNumber())) {
+            gameNumberChanging = true;
+            previous.put("gameNumber", game.getGameNumber());
+            nextGameNumber = incomingGameNumber;
+        }
+
+        // ── notes: "" clears, null leaves unchanged ──
+        String incomingNotes = req.getNotes();
+        if (incomingNotes != null) {
+            String normalisedNotes = incomingNotes.isEmpty() ? null : incomingNotes;
+            if (!Objects.equals(normalisedNotes, game.getNotes())) {
+                previous.put("notes", game.getNotes());
+                game.setNotes(normalisedNotes);
+            }
+        }
+
+        // ── startTime / fieldId: both may trigger a conflict check ──
+        LocalDateTime incomingStart = req.getStartTime();
+        Long incomingFieldId = req.getFieldId();
+        boolean startChanging = incomingStart != null
+                && !Objects.equals(incomingStart, game.getStartTime());
+        boolean fieldChanging = incomingFieldId != null
+                && (game.getFieldEntity() == null
+                        || !Objects.equals(incomingFieldId, game.getFieldEntity().getId()));
+
+        if (startChanging || fieldChanging) {
+            LocalDateTime effectiveStart = incomingStart != null ? incomingStart : game.getStartTime();
+            Long effectiveFieldId = incomingFieldId != null
+                    ? incomingFieldId
+                    : (game.getFieldEntity() != null ? game.getFieldEntity().getId() : null);
+            TournamentEvent event = game.getEvent();
+            Long eventId = event != null ? event.getId() : null;
+
+            if (effectiveStart != null && effectiveFieldId != null && eventId != null) {
+                List<ScheduleConflict> conflicts = scheduleConflictService.findConflictsForCandidate(
+                        eventId,
+                        effectiveFieldId,
+                        effectiveStart,
+                        ScheduleConflictService.DEFAULT_GAME_DURATION_MINUTES,
+                        gameId);
+                if (!conflicts.isEmpty()) {
+                    ScheduleConflict first = conflicts.get(0);
+                    throw new ResponseStatusException(
+                            HttpStatus.CONFLICT,
+                            "Schedule conflict: overlap with game #" + first.gameBId()
+                                    + " on field #" + first.fieldId());
+                }
+            }
+
+            if (startChanging) {
+                previous.put("startTime", game.getStartTime());
+                game.setStartTime(incomingStart);
+            }
+            if (fieldChanging) {
+                Field field = fieldRepository.findById(incomingFieldId)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Field #" + incomingFieldId + " does not exist"));
+                previous.put("fieldId",
+                        game.getFieldEntity() != null ? game.getFieldEntity().getId() : null);
+                game.setFieldEntity(field);
+                // Keep the free-text mirror in sync so legacy readers (GameDTO / SchedulePage)
+                // continue to show the correct field name until they migrate to fieldEntity.
+                if (field.getName() != null) {
+                    game.setField(field.getName());
+                }
+            }
+        }
+
+        // ── Uniqueness probe for (event, roundLabel, gameNumber) ──
+        if (roundLabelChanging || gameNumberChanging) {
+            if (roundLabelChanging) {
+                game.setRoundLabel(nextRoundLabel);
+            }
+            if (gameNumberChanging) {
+                game.setGameNumber(nextGameNumber);
+            }
+            TournamentEvent event = game.getEvent();
+            if (event != null && game.getRoundLabel() != null && game.getGameNumber() != null) {
+                Optional<Game> collision = gameRepository
+                        .findByEventIdAndRoundLabelAndGameNumber(
+                                event.getId(), game.getRoundLabel(), game.getGameNumber());
+                if (collision.isPresent() && !Objects.equals(collision.get().getId(), gameId)) {
+                    throw new ResponseStatusException(
+                            HttpStatus.CONFLICT,
+                            "Round label + game number already used in this event");
+                }
+            }
+        }
+
+        Game saved = gameRepository.save(game);
+        auditService.logAction(
+                "GAME",
+                saved.getId(),
+                "GAME_PATCHED",
+                userId,
+                previous.isEmpty() ? null : previous,
+                "Admin patched game via PATCH /api/admin/games/" + gameId);
+        return toDetailResponse(saved);
+    }
+
+    private AdminGameDetailResponse toDetailResponse(Game game) {
         EventDivision division = game.getDivision();
         return AdminGameDetailResponse.builder()
                 .id(game.getId())
@@ -125,7 +287,7 @@ public class AdminGameService {
                 .notes(game.getNotes())
                 .isForfeit(game.getIsForfeit())
                 .forfeitTeamId(game.getForfeitTeamId())
-                .statusHistory(loadAdminStatusHistory(gameId))
+                .statusHistory(loadAdminStatusHistory(game.getId()))
                 .build();
     }
 

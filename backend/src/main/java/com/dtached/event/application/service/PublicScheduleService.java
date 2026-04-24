@@ -111,6 +111,7 @@ public class PublicScheduleService {
                 .awayScore(g.getAwayScore())
                 .roundLabel(g.getRoundLabel())
                 .gameNumber(g.getGameNumber())
+                .notes(g.getNotes())
                 .homeTeam(projectTeam(g.getHomeTeam()))
                 .awayTeam(projectTeam(g.getAwayTeam()))
                 .field(projectField(g.getFieldEntity(), g.getField()))

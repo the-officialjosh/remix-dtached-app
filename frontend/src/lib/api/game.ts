@@ -62,8 +62,32 @@ export const gamesApi = {
     request<PublicGameDetail>('GET', `/public/games/${id}`, { noAuth: true }),
 };
 
+/**
+ * Partial-update payload for PATCH /admin/games/{id} (A.9 / #731).
+ *
+ * All fields optional. Semantics mirror the backend
+ * {@code AdminGamePatchRequest}:
+ *   • {@code roundLabel} / {@code notes}: empty string clears, null/missing leaves unchanged.
+ *   • {@code gameNumber} / {@code startTime} / {@code fieldId}: null/missing leaves unchanged.
+ *     Clearing those is not supported by this endpoint.
+ */
+export interface AdminGamePatchRequest {
+  roundLabel?: string;
+  gameNumber?: number;
+  notes?: string;
+  /** ISO-8601 local datetime (no timezone), e.g. {@code "2026-06-27T11:00:00"}. */
+  startTime?: string;
+  fieldId?: number;
+}
+
 export const adminGamesApi = {
   /** Fetch admin game detail including admin-only notes and full timeline. */
   getDetail: (id: number): Promise<AdminGameDetail> =>
     request<AdminGameDetail>('GET', `/admin/games/${id}`),
+
+  /** Partial update — see {@link AdminGamePatchRequest}. */
+  patch: (id: number, body: AdminGamePatchRequest): Promise<AdminGameDetail> =>
+    request<AdminGameDetail>('PATCH', `/admin/games/${id}`, {
+      body: body as unknown as Record<string, unknown>,
+    }),
 };

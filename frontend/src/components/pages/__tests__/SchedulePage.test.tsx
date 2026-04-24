@@ -74,6 +74,54 @@ describe('SchedulePage (A.4 fetch mode)', () => {
     });
   });
 
+  it('renders roundLabel, gameNumber and truncated notes on the card (A.9 / #731)', async () => {
+    const longNotes = 'a'.repeat(80);
+    const response: PublicScheduleResponse = {
+      eventId: 1,
+      eventName: 'Summer Cup',
+      days: [
+        {
+          date: '2026-06-27',
+          games: [
+            {
+              id: 42,
+              startTime: '2026-06-27T10:00:00',
+              status: 'SCHEDULED',
+              roundLabel: 'Quarterfinal',
+              gameNumber: 3,
+              notes: longNotes,
+              homeTeam: { id: 10, name: 'Alpha' },
+              awayTeam: { id: 11, name: 'Bravo' },
+              field: { id: 100, name: 'Field A' },
+              division: { id: 500, name: 'Elite' },
+            },
+          ],
+        },
+      ],
+    };
+    mockGetSchedule.mockResolvedValue(response);
+
+    render(<SchedulePage eventId={1} />);
+    await waitFor(() => {
+      expect(screen.getAllByText('Quarterfinal').length).toBeGreaterThan(0);
+    });
+    // Game number renders with the translation-key prefix + raw number
+    // (tests stub t() to echo the key).
+    const gameNumberMatches = screen.getAllByText((_content, node) =>
+      !!node?.textContent?.includes('schedule.game_number') &&
+      !!node?.textContent?.includes('3'),
+    );
+    expect(gameNumberMatches.length).toBeGreaterThan(0);
+    // Notes are truncated to <= 50 chars and suffixed with an ellipsis
+    // character on the card.
+    const notesEl = screen
+      .getAllByText((_c, node) => !!node?.textContent?.includes('\u2026'))
+      .find((el) => (el.textContent ?? '').startsWith('schedule.notes'));
+    expect(notesEl).toBeTruthy();
+    const trimmed = (notesEl?.textContent ?? '').replace('schedule.notes', '').trim();
+    expect(trimmed.length).toBeLessThanOrEqual(51); // 50 chars + ellipsis
+  });
+
   it('renders grouped days with teams, field, division, and status', async () => {
     const response: PublicScheduleResponse = {
       eventId: 1,

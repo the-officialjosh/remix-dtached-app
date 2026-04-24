@@ -50,6 +50,12 @@ public class PublicScheduleResponse {
         Integer awayScore;
         String roundLabel;
         Integer gameNumber;
+        /**
+         * Admin notes surfaced on the schedule (A.9 / #731). The UI truncates
+         * to 50 chars on card views; the full string is available on the game
+         * detail page for authenticated admins.
+         */
+        String notes;
         ScheduleTeamRef homeTeam;
         ScheduleTeamRef awayTeam;
         ScheduleFieldRef field;

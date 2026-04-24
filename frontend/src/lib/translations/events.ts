@@ -31,6 +31,29 @@ export const eventsTranslations: Record<string, { fr: string; en: string }> = {
   'schedule.status.scheduled': { fr: 'À Venir', en: 'Scheduled' },
   'schedule.status.halftime': { fr: 'Mi-Temps', en: 'Halftime' },
   'schedule.status.default': { fr: 'Statut', en: 'Status' },
+  // A.9 (#731) — round / game number / notes on schedule cards
+  'schedule.round_label': { fr: 'Ronde', en: 'Round' },
+  'schedule.game_number': { fr: 'Match #', en: 'Game #' },
+  'schedule.notes': { fr: 'Notes', en: 'Notes' },
+
+  // A.9 (#731) — admin reschedule / notes editor on AdminGameSchedulePage
+  'admin.games.reschedule.title': { fr: 'Gestion des matchs', en: 'Game Management' },
+  'admin.games.reschedule.subtitle': { fr: 'Glissez-déposez pour replanifier. Les notes et étiquettes se modifient en place.', en: 'Drag-and-drop to reschedule. Notes and labels edit in place.' },
+  'admin.games.reschedule.loading_event': { fr: 'Chargement des matchs…', en: 'Loading games…' },
+  'admin.games.reschedule.empty': { fr: 'Aucun match programmé pour cet événement.', en: 'No games scheduled for this event.' },
+  'admin.games.reschedule.notes_placeholder': { fr: 'Ajouter des notes…', en: 'Add notes…' },
+  'admin.games.reschedule.save_notes': { fr: 'Enregistrer les notes', en: 'Save notes' },
+  'admin.games.reschedule.open_modal': { fr: 'Replanifier', en: 'Reschedule' },
+  'admin.games.reschedule.modal_title': { fr: 'Replanifier le match', en: 'Reschedule Game' },
+  'admin.games.reschedule.field_label': { fr: 'Terrain', en: 'Field' },
+  'admin.games.reschedule.start_time_label': { fr: 'Heure de début', en: 'Start time' },
+  'admin.games.reschedule.cancel': { fr: 'Annuler', en: 'Cancel' },
+  'admin.games.reschedule.save': { fr: 'Enregistrer', en: 'Save' },
+  'admin.games.reschedule.saved': { fr: 'Match mis à jour.', en: 'Game updated.' },
+  'admin.games.reschedule.save_failed': { fr: 'Échec de la mise à jour.', en: 'Failed to update game.' },
+  'admin.games.reschedule.conflict': { fr: 'Ce créneau est déjà occupé sur ce terrain.', en: 'This timeslot is already booked on this field.' },
+  'admin.games.reschedule.notes_saved': { fr: 'Notes enregistrées.', en: 'Notes saved.' },
+  'admin.games.reschedule.drag_hint': { fr: 'Glissez la carte pour replanifier', en: 'Drag card to reschedule' },
 
   // ─── Game Detail (A.7 / #729) ───
   'game.detail.loading': { fr: 'Chargement du match…', en: 'Loading game…' },

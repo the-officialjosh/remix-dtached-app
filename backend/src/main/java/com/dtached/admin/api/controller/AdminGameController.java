@@ -1,5 +1,6 @@
 package com.dtached.admin.api.controller;
 
+import com.dtached.admin.api.request.AdminGamePatchRequest;
 import com.dtached.admin.api.response.AdminGameDetailResponse;
 import com.dtached.admin.application.service.AdminGameService;
 import com.dtached.auth.application.service.UserService;
@@ -46,6 +47,22 @@ public class AdminGameController {
     @PostMapping("/games")
     public ResponseEntity<GameDTO> createGame(@RequestBody GameDTO data) {
         return ResponseEntity.status(HttpStatus.CREATED).body(adminGameService.createOrUpdateGame(data));
+    }
+
+    /**
+     * Admin partial update for a game (A.9 / #731). Accepts any subset of
+     * {@code {roundLabel, gameNumber, notes, startTime, fieldId}} and
+     * returns 409 on (a) timeslot/field overlap or (b) duplicate
+     * {@code (event, roundLabel, gameNumber)} triple. Every successful
+     * call writes a {@code GAME_PATCHED} audit entry.
+     */
+    @PatchMapping("/games/{id}")
+    public ResponseEntity<AdminGameDetailResponse> patchGame(
+            @PathVariable Long id,
+            @Valid @RequestBody AdminGamePatchRequest request,
+            Authentication authentication) {
+        Long userId = userService.findByEmail(authentication.getName()).getId();
+        return ResponseEntity.ok(adminGameService.patchGame(id, request, userId));
     }
 
     /**

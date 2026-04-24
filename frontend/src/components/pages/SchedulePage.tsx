@@ -85,10 +85,23 @@ function formatDayHeader(iso: string, locale: string): string {
   }
 }
 
+/**
+ * Truncate free-form notes for card display (A.9 / #731). Schedule cards cap
+ * the visible text at 50 chars + ellipsis so a single long note cannot blow
+ * out the mobile layout; the full text remains on the game-detail page.
+ */
+function truncateNotes(notes: string | undefined, max = 50): string | null {
+  if (!notes) return null;
+  const trimmed = notes.trim();
+  if (!trimmed) return null;
+  return trimmed.length > max ? `${trimmed.slice(0, max)}…` : trimmed;
+}
+
 function GameCard({ game }: { game: PublicScheduleGame }) {
   const { t, language } = useLanguage();
   const locale = language === 'fr' ? 'fr-CA' : 'en-CA';
   const showScore = game.status && ['LIVE', 'FINAL', 'HALFTIME', 'COMPLETED'].includes(game.status.toUpperCase());
+  const notesPreview = truncateNotes(game.notes);
 
   return (
     <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 space-y-3">
@@ -98,6 +111,11 @@ function GameCard({ game }: { game: PublicScheduleGame }) {
           <span className="font-mono font-semibold text-zinc-200">{formatTime(game.startTime, locale)}</span>
           {game.roundLabel && (
             <span className="text-[10px] uppercase tracking-widest text-zinc-500">{game.roundLabel}</span>
+          )}
+          {game.gameNumber !== undefined && game.gameNumber !== null && (
+            <span className="text-[10px] uppercase tracking-widest text-zinc-500">
+              {t('schedule.game_number')}{game.gameNumber}
+            </span>
           )}
         </div>
         <span
@@ -142,6 +160,12 @@ function GameCard({ game }: { game: PublicScheduleGame }) {
           <span className="uppercase tracking-widest font-bold text-zinc-500">{game.division.name}</span>
         )}
       </div>
+      {notesPreview && (
+        <p className="text-[11px] text-zinc-400 italic leading-snug" title={game.notes}>
+          <span className="uppercase tracking-widest text-zinc-600 mr-1.5">{t('schedule.notes')}</span>
+          {notesPreview}
+        </p>
+      )}
     </div>
   );
 }
