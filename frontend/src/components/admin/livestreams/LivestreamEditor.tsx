@@ -135,7 +135,7 @@ export function LivestreamEditor({
               type="url"
               value={form.url}
               onChange={(e) => setForm({ ...form, url: e.target.value })}
-              placeholder="https://…"
+              placeholder={t('admin.livestream.urlPlaceholder')}
               className="mt-1 w-full bg-zinc-900/50 border border-zinc-800/40 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-yellow-500/50 placeholder:text-zinc-600"
             />
           </label>

@@ -4,6 +4,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
+import PublicMediaGallery from './public/PublicMediaGallery';
 
 interface PublicRosterEntry {
   scoutingSlug: string | null;
@@ -321,30 +322,9 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
               ))}
             </ul>
           ))}
-        {tab === 'media' &&
-          (data.media.length === 0 ? (
-            <EmptyBox message={t('public.team.media.empty')} />
-          ) : (
-            <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {data.media.map((m) => (
-                <li
-                  key={m.id}
-                  className="bg-zinc-900/40 border border-zinc-800/50 rounded-xl overflow-hidden"
-                >
-                  <img
-                    src={m.url}
-                    alt={m.caption ?? ''}
-                    className="w-full h-32 object-cover"
-                  />
-                  {m.caption && (
-                    <div className="p-2 text-xs text-zinc-400 truncate">
-                      {m.caption}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ))}
+        {tab === 'media' && (
+          <PublicMediaGallery entityType="team" slug={data.slug} />
+        )}
       </section>
     </div>
   );

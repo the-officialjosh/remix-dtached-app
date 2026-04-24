@@ -976,6 +976,7 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.livestream.edit_title': { fr: 'Modifier la Diffusion', en: 'Edit Livestream' },
   'admin.livestream.provider': { fr: 'Fournisseur', en: 'Provider' },
   'admin.livestream.url': { fr: 'URL', en: 'URL' },
+  'admin.livestream.urlPlaceholder': { fr: 'https://…', en: 'https://…' },
   'admin.livestream.title': { fr: 'Titre', en: 'Title' },
   'admin.livestream.starts_at': { fr: 'Début', en: 'Starts At' },
   'admin.livestream.is_live': { fr: 'En direct maintenant', en: 'Live now' },

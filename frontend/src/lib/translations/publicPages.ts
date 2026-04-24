@@ -67,6 +67,7 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.player.section.stats': { fr: 'Statistiques', en: 'Stats' },
   'public.player.section.awards': { fr: 'Distinctions', en: 'Awards' },
   'public.player.section.highlights': { fr: 'Moments forts', en: 'Highlights' },
+  'public.player.section.gallery': { fr: 'Galerie', en: 'Gallery' },
   'public.player.privacy.hidden': { fr: 'Non divulgué', en: 'Private' },
   'public.player.no_team': { fr: 'Agent libre', en: 'Free agent' },
   'public.player.section.bio': { fr: 'Bio', en: 'Bio' },
@@ -81,6 +82,15 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.player.stats.empty': { fr: 'Aucune statistique publiée.', en: 'No stats published.' },
   'public.player.highlights.empty': { fr: 'Aucun moment fort.', en: 'No highlights yet.' },
   'public.player.openToOffers': { fr: 'Ouvert aux offres', en: 'Open to offers' },
+
+  'public.media.empty': { fr: 'Aucun média publié.', en: 'No media published yet.' },
+  'public.media.error': { fr: 'Échec du chargement des médias.', en: 'Failed to load media.' },
+  'public.media.loadMore': { fr: 'Charger plus', en: 'Load more' },
+  'public.media.item.label': { fr: 'Ouvrir le média', en: 'Open media' },
+  'public.media.lightbox.label': { fr: 'Visionneuse de médias', en: 'Media lightbox' },
+  'public.media.lightbox.close': { fr: 'Fermer', en: 'Close' },
+  'public.media.lightbox.prev': { fr: 'Précédent', en: 'Previous' },
+  'public.media.lightbox.next': { fr: 'Suivant', en: 'Next' },
 
   'public.recap.published': { fr: 'Publié le', en: 'Published on' },
   'public.recap.notFound': { fr: 'Aucun résumé publié.', en: 'No recap published yet.' },

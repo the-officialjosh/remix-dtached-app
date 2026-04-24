@@ -4,6 +4,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
+import PublicMediaGallery from './public/PublicMediaGallery';
 
 interface PublicGame {
   id: number;
@@ -656,7 +657,7 @@ export default function PublicEventPage({ slug }: { slug: string }) {
             </ul>
           ))}
         {tab === 'media' && (
-          <EmptyBox message={t('public.event.media.empty')} />
+          <PublicMediaGallery entityType="event" slug={data.slug} />
         )}
       </section>
     </div>
