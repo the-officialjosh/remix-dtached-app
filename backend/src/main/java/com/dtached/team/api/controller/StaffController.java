@@ -7,6 +7,10 @@ import com.dtached.admin.api.response.StaffPlayerDTO;
 import com.dtached.admin.api.response.StaffTeamDTO;
 import com.dtached.admin.api.response.StaffGameDTO;
 import com.dtached.admin.api.response.StaffCoachAppDTO;
+import com.dtached.auth.application.service.UserService;
+import com.dtached.event.api.request.StaffGameScoreRequest;
+import com.dtached.event.api.response.PublicGameResponse;
+import com.dtached.event.application.service.GameScoreService;
 import com.dtached.media.api.response.MediaDTO;
 import com.dtached.team.api.request.UpdateLivestreamRequest;
 import com.dtached.team.api.request.UploadMediaRequest;
@@ -30,8 +34,26 @@ import com.dtached.player.domain.entity.Player;
 public class StaffController {
 
     private final StaffService staffService;
+    private final GameScoreService gameScoreService;
+    private final UserService userService;
 
     // ─── Existing Endpoints ───
+
+    /**
+     * Apply a live score update from the staff portal (plan C.2 / #739).
+     * Pass {@code Idempotency-Key} header to make retries safe; see
+     * {@link GameScoreService} for the replay/conflict contract.
+     */
+    @PostMapping("/games/{id}/score")
+    public ResponseEntity<PublicGameResponse> applyScore(
+            @PathVariable Long id,
+            @Valid @RequestBody StaffGameScoreRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            Authentication authentication
+    ) {
+        Long userId = userService.findByEmail(authentication.getName()).getId();
+        return ResponseEntity.ok(gameScoreService.applyScore(id, request, userId, idempotencyKey));
+    }
 
     @PutMapping("/games/{id}/livestream")
     public ResponseEntity<Map<String, String>> updateLivestream(
