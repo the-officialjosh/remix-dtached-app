@@ -48,7 +48,7 @@ public class TotpValidator implements CredentialValidator<TotpStepUpCredential> 
      * Distributed-brute-force threshold (#357). Five distinct bad codes
      * across any number of IPs within the 5-minute pending-auth window
      * force full re-login. With ±1-step tolerance a 6-digit code has
-     * roughly 3-in-10^6 acceptance odds, so five guesses is still
+     * roughly 3-in-10^6 acceptance probability, so five guesses is still
      * ~1.5-in-10^6 — comfortably below any usability threshold the legit
      * user would notice, but hard for an attacker to work around.
      */
