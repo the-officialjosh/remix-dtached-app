@@ -37,6 +37,13 @@ const PublicPlayerPage = React.lazy(() => import('../components/pages/PublicPlay
 // --- Staff live-scoring portal (Wave-2 C.1 / #737) ---
 const StaffScorePage = React.lazy(() => import('../components/pages/StaffScorePage'));
 
+// --- Game detail pages (Wave-3 A.7 / #729) ---
+const GameDetailPage = React.lazy(() => import('../components/pages/GameDetailPage'));
+const AdminGameDetailPage = React.lazy(() => import('../components/pages/AdminGameDetailPage'));
+
+// --- Admin game-management page (Wave-3 A.9 / #731) ---
+const AdminGameSchedulePage = React.lazy(() => import('../components/pages/AdminGameSchedulePage'));
+
 // --- Page loading spinner ---
 const PageSpinner = () => (
   <div className="flex items-center justify-center py-32">
@@ -271,6 +278,28 @@ export default function Router({
             {activeTab === 'staff-score' && publicSlug && (
               <motion.div key={`staff-score-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                 <StaffScorePage gameId={Number(publicSlug)} />
+              </motion.div>
+            )}
+
+            {activeTab === 'game-detail' && publicSlug && (
+              <motion.div key={`game-detail-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <GameDetailPage gameId={Number(publicSlug)} />
+              </motion.div>
+            )}
+
+            {activeTab === 'admin-game-detail' && publicSlug && (
+              <motion.div key={`admin-game-detail-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                {user?.role === 'ADMIN' ? (
+                  <AdminGameDetailPage gameId={Number(publicSlug)} />
+                ) : (
+                  <GameDetailPage gameId={Number(publicSlug)} />
+                )}
+              </motion.div>
+            )}
+
+            {activeTab === 'admin-game-schedule' && publicSlug && user?.role === 'ADMIN' && (
+              <motion.div key={`admin-game-schedule-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <AdminGameSchedulePage eventId={Number(publicSlug)} />
               </motion.div>
             )}
           </>

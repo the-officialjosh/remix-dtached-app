@@ -21,8 +21,10 @@ import { notificationsApi } from './notification';
 import { adminApi, auditApi, staffApi } from './admin';
 import { mediaApi, publicApi, uploadsApi } from './media';
 import { standingsApi } from './standings';
+import { scheduleApi } from './schedule';
 import { uniformsApi } from './uniform';
 import { livestreamsApi, adminLivestreamsApi } from './livestream';
+import { gamesApi, adminGamesApi } from './game';
 
 export const api = {
   auth: authApi,
@@ -53,6 +55,9 @@ export const api = {
   uniforms: uniformsApi,
   scouting: scoutingApi,
   standings: standingsApi,
+  schedule: scheduleApi,
   livestreams: livestreamsApi,
   adminLivestreams: adminLivestreamsApi,
+  games: gamesApi,
+  adminGames: adminGamesApi,
 };

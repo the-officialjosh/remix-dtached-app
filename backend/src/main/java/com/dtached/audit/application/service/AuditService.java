@@ -135,6 +135,7 @@ public class AuditService {
             case "teams", "team" -> "teams";
             case "tournament_events", "event", "events" -> "tournament_events";
             case "users", "user" -> "users";
+            case "games", "game" -> "games";
             default -> throw new IllegalArgumentException("Invalid table: " + name);
         };
     }

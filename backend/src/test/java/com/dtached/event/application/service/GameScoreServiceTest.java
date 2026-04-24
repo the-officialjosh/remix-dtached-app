@@ -1,12 +1,15 @@
 package com.dtached.event.application.service;
 
+import com.dtached.audit.application.service.AuditService;
 import com.dtached.event.api.request.StaffGameScoreRequest;
 import com.dtached.event.api.response.PublicGameResponse;
 import com.dtached.event.domain.entity.Game;
+import com.dtached.event.domain.entity.GameStatusHistory;
 import com.dtached.event.domain.entity.StaffScoreIdempotency;
 import com.dtached.event.domain.enums.GameStatus;
 import com.dtached.event.domain.event.GameUpdatedEvent;
 import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.event.infrastructure.repository.GameStatusHistoryRepository;
 import com.dtached.event.infrastructure.repository.StaffScoreIdempotencyRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +32,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,6 +49,12 @@ class GameScoreServiceTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private GameStatusHistoryRepository gameStatusHistoryRepository;
+
+    @Mock
+    private AuditService auditService;
 
     @InjectMocks
     private GameScoreService service;
@@ -188,6 +199,139 @@ class GameScoreServiceTest {
         service.applyScore(42L, request, 1L, null);
 
         verify(transitionService, never()).transitionTo(any(), any(), any(), any());
+    }
+
+    @Test
+    void applyScore_happyPath_emitsAuditWithScoreDiff() {
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.applyScore(42L, request, 7L, null);
+
+        ArgumentCaptor<Map<String, Object>> snapshotCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(auditService).logAction(
+                eq("GAME"),
+                eq(42L),
+                eq("SCORE_ENTERED"),
+                eq(7L),
+                snapshotCaptor.capture(),
+                any(String.class));
+
+        Map<String, Object> snapshot = snapshotCaptor.getValue();
+        assertThat(snapshot).containsKeys("homeScore", "awayScore", "status", "period", "clockSeconds");
+        assertThat(snapshot.get("homeScore")).isEqualTo(Map.of("from", "0", "to", "14"));
+        assertThat(snapshot.get("awayScore")).isEqualTo(Map.of("from", "0", "to", "7"));
+    }
+
+    @Test
+    void applyScore_idempotentReplay_doesNotEmitAudit() {
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        StaffScoreIdempotency prior = StaffScoreIdempotency.builder()
+                .userId(5L).key("ref-abc").gameId(42L)
+                .requestHash(canonicalHash(42L, request))
+                .build();
+        when(idempotencyRepository.findById(any())).thenReturn(Optional.of(prior));
+
+        service.applyScore(42L, request, 5L, "ref-abc");
+
+        verifyNoInteractions(auditService);
+    }
+
+    @Test
+    void applyOverride_missingGame_returns404() {
+        when(gameRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.applyOverride(99L, request, 1L, "fix"))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasFieldOrPropertyWithValue("statusCode", HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void applyOverride_appliesScoreAndBypassesTransitionService() {
+        StaffGameScoreRequest override = StaffGameScoreRequest.builder()
+                .homeScore(28).awayScore(21)
+                .status("FINAL")
+                .build();
+        game.setStatus("CANCELLED"); // transition-service would reject CANCELLED → FINAL
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PublicGameResponse resp = service.applyOverride(42L, override, 3L, "scoresheet corrected");
+
+        assertThat(resp.getHomeScore()).isEqualTo(28);
+        assertThat(resp.getAwayScore()).isEqualTo(21);
+        assertThat(resp.getStatus()).isEqualTo("FINAL");
+        // State machine must never be consulted on admin override.
+        verifyNoInteractions(transitionService);
+    }
+
+    @Test
+    void applyOverride_statusChange_appendsHistoryRow() {
+        StaffGameScoreRequest override = StaffGameScoreRequest.builder()
+                .homeScore(10).awayScore(10)
+                .status("FINAL")
+                .build();
+        game.setStatus("LIVE");
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.applyOverride(42L, override, 4L, "official call");
+
+        ArgumentCaptor<GameStatusHistory> historyCaptor =
+                ArgumentCaptor.forClass(GameStatusHistory.class);
+        verify(gameStatusHistoryRepository).save(historyCaptor.capture());
+        GameStatusHistory row = historyCaptor.getValue();
+        assertThat(row.getFromStatus()).isEqualTo("LIVE");
+        assertThat(row.getToStatus()).isEqualTo("FINAL");
+        assertThat(row.getChangedByUserId()).isEqualTo(4L);
+        assertThat(row.getReason()).isEqualTo("official call");
+    }
+
+    @Test
+    void applyOverride_sameStatus_skipsHistoryRow() {
+        StaffGameScoreRequest override = StaffGameScoreRequest.builder()
+                .homeScore(10).awayScore(10)
+                .status("LIVE")
+                .build();
+        game.setStatus("LIVE");
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.applyOverride(42L, override, 4L, null);
+
+        verifyNoInteractions(gameStatusHistoryRepository);
+    }
+
+    @Test
+    void applyOverride_emitsScoreOverrideAudit() {
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.applyOverride(42L, request, 8L, "typo fix");
+
+        ArgumentCaptor<Map<String, Object>> snapshotCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(auditService).logAction(
+                eq("GAME"),
+                eq(42L),
+                eq("SCORE_OVERRIDE"),
+                eq(8L),
+                snapshotCaptor.capture(),
+                any(String.class));
+
+        Map<String, Object> snapshot = snapshotCaptor.getValue();
+        assertThat(snapshot.get("reason")).isEqualTo("typo fix");
+        assertThat(snapshot.get("homeScore")).isEqualTo(Map.of("from", "0", "to", "14"));
+    }
+
+    @Test
+    void applyOverride_skipsIdempotencyTable() {
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.applyOverride(42L, request, 1L, "reason");
+
+        // Admin override must not record or consult idempotency entries.
+        verifyNoInteractions(idempotencyRepository);
     }
 
     // Mirrors the private canonicalization in GameScoreService so replay tests

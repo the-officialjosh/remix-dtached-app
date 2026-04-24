@@ -1,10 +1,15 @@
 package com.dtached.event.application.service;
 
+import com.dtached.auth.domain.entity.User;
+import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.event.api.response.GameDTO;
 import com.dtached.event.api.response.PublicGameResponse;
+import com.dtached.event.api.response.PublicGameStatusHistoryEntry;
+import com.dtached.event.domain.entity.GameStatusHistory;
 import com.dtached.event.infrastructure.mapper.GameMapper;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.event.infrastructure.repository.GameStatusHistoryRepository;
 import com.dtached.team.domain.entity.Team;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,19 +20,25 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
-import com.dtached.team.application.service.StaffService;
 
 @ExtendWith(MockitoExtension.class)
 class GameServiceTest {
 
     @Mock private GameRepository gameRepository;
     @Mock private GameMapper gameMapper;
+    @Mock private GameStatusHistoryRepository gameStatusHistoryRepository;
+    @Mock private UserRepository userRepository;
     @InjectMocks private GameService gameService;
 
     @Test
@@ -167,6 +178,7 @@ class GameServiceTest {
                 .build();
         game.setId(7L);
         when(gameRepository.findById(7L)).thenReturn(Optional.of(game));
+        when(gameStatusHistoryRepository.findByGameIdOrderByCreatedAtDesc(7L)).thenReturn(List.of());
 
         PublicGameResponse resp = gameService.getPublicGame(7L);
 
@@ -182,6 +194,68 @@ class GameServiceTest {
         assertEquals(scored, resp.getLastScoredAt());
         assertEquals(2, resp.getPeriod());
         assertEquals(480, resp.getClockSeconds());
+        assertNotNull(resp.getStatusHistory());
+        assertTrue(resp.getStatusHistory().isEmpty());
+    }
+
+    @Test
+    void getPublicGame_shouldReturnStatusHistoryWithResolvedUserNames() {
+        Team home = Team.builder().name("Sharks").build();
+        home.setId(11L);
+        Team away = Team.builder().name("Wolves").build();
+        away.setId(22L);
+        Game game = Game.builder().homeTeam(home).awayTeam(away).status("FINAL").build();
+        game.setId(7L);
+
+        GameStatusHistory row1 = GameStatusHistory.builder()
+                .game(game).fromStatus("LIVE").toStatus("FINAL")
+                .changedByUserId(50L).reason("final whistle").build();
+        row1.setId(100L);
+        row1.setCreatedAt(LocalDateTime.of(2026, 4, 24, 16, 0));
+        GameStatusHistory row2 = GameStatusHistory.builder()
+                .game(game).fromStatus("SCHEDULED").toStatus("LIVE")
+                .changedByUserId(null).reason(null).build();
+        row2.setId(99L);
+        row2.setCreatedAt(LocalDateTime.of(2026, 4, 24, 15, 0));
+
+        User u = new User();
+        u.setId(50L);
+        u.setFirstName("Alex");
+        u.setLastName("Diallo");
+
+        when(gameRepository.findById(7L)).thenReturn(Optional.of(game));
+        when(gameStatusHistoryRepository.findByGameIdOrderByCreatedAtDesc(7L))
+                .thenReturn(List.of(row1, row2));
+        when(userRepository.findAllById(eq(Set.of(50L)))).thenReturn(List.of(u));
+
+        PublicGameResponse resp = gameService.getPublicGame(7L);
+
+        List<PublicGameStatusHistoryEntry> hist = resp.getStatusHistory();
+        assertEquals(2, hist.size());
+        assertEquals("LIVE", hist.get(0).getFrom());
+        assertEquals("FINAL", hist.get(0).getTo());
+        assertEquals("Alex Diallo", hist.get(0).getChangedByName());
+        assertEquals("final whistle", hist.get(0).getReason());
+        assertEquals("SCHEDULED", hist.get(1).getFrom());
+        assertEquals("LIVE", hist.get(1).getTo());
+        assertNull(hist.get(1).getChangedByName());
+        assertNull(hist.get(1).getReason());
+    }
+
+    @Test
+    void getPublicGame_emptyHistory_skipsUserLookup() {
+        Team home = Team.builder().name("A").build();
+        home.setId(1L);
+        Team away = Team.builder().name("B").build();
+        away.setId(2L);
+        Game game = Game.builder().homeTeam(home).awayTeam(away).build();
+        game.setId(5L);
+        when(gameRepository.findById(5L)).thenReturn(Optional.of(game));
+        when(gameStatusHistoryRepository.findByGameIdOrderByCreatedAtDesc(5L)).thenReturn(List.of());
+
+        gameService.getPublicGame(5L);
+
+        verify(userRepository, never()).findAllById(any(Collection.class));
     }
 
     @Test

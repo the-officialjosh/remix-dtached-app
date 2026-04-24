@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Value;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Wire shape for {@code GET /api/public/games/{id}}. Intentionally narrower
@@ -39,4 +40,11 @@ public class PublicGameResponse {
     Integer clockSeconds;
     LocalDateTime lastScoredAt;
     LocalDateTime lastUpdatedAt;
+    /**
+     * Append-only status transitions for this game, newest first. Populated
+     * by the detail endpoint (A.7 / #729); nullable so that list/streaming
+     * responses that only need the scoreboard slice keep the wire format
+     * unchanged.
+     */
+    List<PublicGameStatusHistoryEntry> statusHistory;
 }

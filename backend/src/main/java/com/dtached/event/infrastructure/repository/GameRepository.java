@@ -8,9 +8,22 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface GameRepository extends JpaRepository<Game, Long> {
+
+    /**
+     * Preemptive uniqueness probe for the admin PATCH flow (A.9 / #731).
+     *
+     * <p>The Flyway partial unique index {@code ux_games_event_round_number}
+     * is the backstop, but surfacing a clean 409 before the INSERT gives
+     * the admin UI a friendlier error. Soft-deleted rows are filtered
+     * automatically by the {@code @SQLRestriction} on {@link Game}.
+     */
+    Optional<Game> findByEventIdAndRoundLabelAndGameNumber(
+            Long eventId, String roundLabel, Integer gameNumber);
+
 
     @EntityGraph(attributePaths = {"homeTeam", "awayTeam", "event", "division", "fieldEntity"})
     List<Game> findByType(String type);
