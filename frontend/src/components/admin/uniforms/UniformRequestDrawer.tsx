@@ -44,10 +44,18 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
+    <>
       {ToastOverlay}
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <aside className="relative w-full max-w-xl bg-zinc-950 border-l border-zinc-800 overflow-y-auto">
+      <div
+        data-testid="drawer-backdrop"
+        className="fixed inset-0 z-40 bg-black/60"
+        onClick={onClose}
+      />
+      <aside
+        role="dialog"
+        aria-label={t('uniform.admin.drawer.title').replace('{id}', String(request.id))}
+        className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xl bg-zinc-950 border-l border-zinc-800 shadow-2xl overflow-y-auto"
+      >
         <header className="p-4 flex items-center justify-between border-b border-zinc-800">
           <h3 className="font-black uppercase italic tracking-tighter">
             {t('uniform.admin.drawer.title').replace('{id}', String(request.id))}
@@ -175,6 +183,6 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
           )}
         </div>
       </aside>
-    </div>
+    </>
   );
 }
