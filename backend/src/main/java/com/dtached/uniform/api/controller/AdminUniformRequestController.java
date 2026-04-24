@@ -4,6 +4,8 @@ import com.dtached.uniform.api.dto.response.UniformRequestResponse;
 import com.dtached.uniform.api.mapper.UniformRequestMapper;
 import com.dtached.uniform.application.service.UniformFactoryPdfService;
 import com.dtached.uniform.application.service.UniformRequestService;
+import com.dtached.uniform.domain.entity.UniformRequest;
+import com.dtached.uniform.domain.entity.UniformRequestRosterItem;
 import com.dtached.uniform.domain.enums.UniformRequestStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -53,4 +55,33 @@ public class AdminUniformRequestController {
                 .body(pdf);
     }
 
+    /**
+     * Roster-only CSV export — name, number, jersey size, shorts size.
+     * Useful when the factory (or Dtached staff) wants a spreadsheet-friendly
+     * copy of the locked roster without the rest of the PDF layout.
+     */
+    @GetMapping(value = "/{id}/roster.csv", produces = "text/csv")
+    public ResponseEntity<String> rosterCsv(@PathVariable Long id) {
+        UniformRequest req = service.getByIdWithRoster(id);
+        StringBuilder sb = new StringBuilder("name,number,jersey_size,shorts_size\n");
+        for (UniformRequestRosterItem r : req.getRoster()) {
+            sb.append(csvEscape(r.getPlayerName())).append(',')
+              .append(r.getJerseyNumber() == null ? "" : r.getJerseyNumber()).append(',')
+              .append(csvEscape(r.getJerseySize())).append(',')
+              .append(csvEscape(r.getShortsSize())).append('\n');
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"uniform-roster-" + id + ".csv\"")
+                .contentType(MediaType.parseMediaType("text/csv"))
+                .body(sb.toString());
+    }
+
+    private static String csvEscape(String s) {
+        if (s == null) return "";
+        if (s.contains(",") || s.contains("\"") || s.contains("\n")) {
+            return "\"" + s.replace("\"", "\"\"") + "\"";
+        }
+        return s;
+    }
 }

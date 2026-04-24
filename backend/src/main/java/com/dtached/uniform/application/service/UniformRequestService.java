@@ -62,6 +62,17 @@ public class UniformRequestService {
                 .orElseThrow(() -> new EntityNotFoundException("UniformRequest not found: " + id));
     }
 
+    /**
+     * Same as {@link #getById(Long)} but eagerly hydrates the roster collection
+     * via {@code JOIN FETCH} so callers that iterate the roster outside the
+     * Hibernate session (e.g. CSV export) avoid triggering lazy loads.
+     */
+    @Transactional(readOnly = true)
+    public UniformRequest getByIdWithRoster(Long id) {
+        return requestRepo.findByIdWithRoster(id)
+                .orElseThrow(() -> new EntityNotFoundException("UniformRequest not found: " + id));
+    }
+
     @Transactional(readOnly = true)
     public List<UniformRequest> listAll() {
         return requestRepo.findAllByOrderByCreatedAtDesc();
