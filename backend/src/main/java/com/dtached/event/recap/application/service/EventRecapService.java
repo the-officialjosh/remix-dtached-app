@@ -2,6 +2,7 @@ package com.dtached.event.recap.application.service;
 
 import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.repository.EventRepository;
+import com.dtached.event.recap.api.request.UpdateRecapRequest;
 import com.dtached.event.recap.domain.entity.EventRecap;
 import com.dtached.event.recap.domain.entity.RecapStatus;
 import com.dtached.event.recap.infrastructure.repository.EventRecapRepository;
@@ -11,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
@@ -53,5 +55,47 @@ public class EventRecapService {
                 .status(RecapStatus.DRAFT)
                 .build();
         return recapRepository.save(recap);
+    }
+
+    @Transactional
+    public EventRecap update(Long recapId, UpdateRecapRequest request) {
+        EventRecap recap = requireById(recapId);
+        if (request.getTitle() != null) recap.setTitle(request.getTitle());
+        if (request.getBodyMarkdown() != null) recap.setBodyMarkdown(request.getBodyMarkdown());
+        return recapRepository.save(recap);
+    }
+
+    /**
+     * Publish an existing recap. Idempotent — republishing keeps the original
+     * {@code publishedAt} timestamp so analytics and feeds are not confused by
+     * edits that flip the state back to PUBLISHED.
+     */
+    @Transactional
+    public EventRecap publish(Long recapId) {
+        EventRecap recap = requireById(recapId);
+        if (recap.getStatus() != RecapStatus.PUBLISHED) {
+            recap.setStatus(RecapStatus.PUBLISHED);
+            recap.setPublishedAt(LocalDateTime.now());
+        }
+        return recapRepository.save(recap);
+    }
+
+    @Transactional
+    public EventRecap unpublish(Long recapId) {
+        EventRecap recap = requireById(recapId);
+        recap.setStatus(RecapStatus.DRAFT);
+        return recapRepository.save(recap);
+    }
+
+    @Transactional
+    public void softDelete(Long recapId) {
+        EventRecap recap = requireById(recapId);
+        recap.setDeletedAt(LocalDateTime.now());
+        recapRepository.save(recap);
+    }
+
+    private EventRecap requireById(Long recapId) {
+        return recapRepository.findById(recapId)
+                .orElseThrow(() -> new EntityNotFoundException("Recap not found: " + recapId));
     }
 }

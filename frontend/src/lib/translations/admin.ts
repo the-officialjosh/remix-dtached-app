@@ -1,5 +1,16 @@
 export const adminTranslations: Record<string, { fr: string; en: string }> = {
 
+  // ─── Event Recap editor (issue #808 / G.13) ───
+  'admin.recap.no_draft': { fr: 'Aucun résumé pour cet événement.', en: 'No recap yet for this event.' },
+  'admin.recap.generate_draft': { fr: 'Générer un brouillon', en: 'Generate draft' },
+  'admin.recap.title_label': { fr: 'Titre du résumé', en: 'Recap title' },
+  'admin.recap.body_label': { fr: 'Corps en markdown', en: 'Markdown body' },
+  'admin.recap.edit': { fr: 'Modifier', en: 'Edit' },
+  'admin.recap.preview': { fr: 'Aperçu', en: 'Preview' },
+  'admin.recap.save': { fr: 'Enregistrer', en: 'Save' },
+  'admin.recap.publish': { fr: 'Publier', en: 'Publish' },
+  'admin.recap.unpublish': { fr: 'Dépublier', en: 'Unpublish' },
+
   // ─── Admin Dashboard ───
   'admin.console': { fr: 'Console de Gestion', en: 'Management Console' },
   'admin.overview': { fr: 'Aperçu', en: 'Overview' },

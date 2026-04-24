@@ -2,6 +2,7 @@ package com.dtached.event.recap.application.service;
 
 import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.repository.EventRepository;
+import com.dtached.event.recap.api.request.UpdateRecapRequest;
 import com.dtached.event.recap.domain.entity.EventRecap;
 import com.dtached.event.recap.domain.entity.RecapStatus;
 import com.dtached.event.recap.infrastructure.repository.EventRecapRepository;
@@ -64,5 +65,59 @@ class EventRecapServiceTest {
         assertThat(result.getStatus()).isEqualTo(RecapStatus.DRAFT);
         assertThat(result.getTitle()).isEqualTo("May Cup Recap");
         assertThat(result.getBodyMarkdown()).isEqualTo("# Generated");
+    }
+
+    @Test
+    void update_partialUpdate_leavesOtherFieldsAlone() {
+        EventRecap existing = EventRecap.builder()
+                .title("Old").bodyMarkdown("# old body").status(RecapStatus.DRAFT).build();
+        existing.setId(10L);
+        when(recapRepository.findById(10L)).thenReturn(Optional.of(existing));
+        when(recapRepository.save(any(EventRecap.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateRecapRequest req = new UpdateRecapRequest();
+        req.setTitle("New Title");
+        EventRecap result = service.update(10L, req);
+        assertThat(result.getTitle()).isEqualTo("New Title");
+        assertThat(result.getBodyMarkdown()).isEqualTo("# old body");
+    }
+
+    @Test
+    void publish_setsStatusAndTimestamp() {
+        EventRecap existing = EventRecap.builder()
+                .title("X").bodyMarkdown("body").status(RecapStatus.DRAFT).build();
+        existing.setId(11L);
+        when(recapRepository.findById(11L)).thenReturn(Optional.of(existing));
+        when(recapRepository.save(any(EventRecap.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        EventRecap result = service.publish(11L);
+        assertThat(result.getStatus()).isEqualTo(RecapStatus.PUBLISHED);
+        assertThat(result.getPublishedAt()).isNotNull();
+    }
+
+    @Test
+    void publish_idempotent_keepsOriginalTimestamp() {
+        var original = java.time.LocalDateTime.now().minusDays(1);
+        EventRecap existing = EventRecap.builder()
+                .title("X").bodyMarkdown("body").status(RecapStatus.PUBLISHED).build();
+        existing.setId(12L);
+        existing.setPublishedAt(original);
+        when(recapRepository.findById(12L)).thenReturn(Optional.of(existing));
+        when(recapRepository.save(any(EventRecap.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        EventRecap result = service.publish(12L);
+        assertThat(result.getPublishedAt()).isEqualTo(original);
+    }
+
+    @Test
+    void unpublish_returnsToDraft() {
+        EventRecap existing = EventRecap.builder()
+                .title("X").bodyMarkdown("body").status(RecapStatus.PUBLISHED).build();
+        existing.setId(13L);
+        when(recapRepository.findById(13L)).thenReturn(Optional.of(existing));
+        when(recapRepository.save(any(EventRecap.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        EventRecap result = service.unpublish(13L);
+        assertThat(result.getStatus()).isEqualTo(RecapStatus.DRAFT);
     }
 }
