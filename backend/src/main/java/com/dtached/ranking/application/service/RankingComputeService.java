@@ -1,7 +1,10 @@
 package com.dtached.ranking.application.service;
 
 import com.dtached.event.domain.entity.StandingsEntry;
+import com.dtached.event.domain.entity.StatDefinition;
+import com.dtached.event.infrastructure.repository.PlayerGameStatRepository;
 import com.dtached.event.infrastructure.repository.StandingsEntryRepository;
+import com.dtached.event.infrastructure.repository.StatDefinitionRepository;
 import com.dtached.ranking.api.request.ComputeRankingRequest;
 import com.dtached.ranking.api.response.RankingExplanation;
 import com.dtached.ranking.domain.entity.RankingEntry;
@@ -20,7 +23,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Writes immutable {@link RankingSnapshot} rows from the live standings /
@@ -40,6 +45,8 @@ public class RankingComputeService {
 
     private final StandingsEntryRepository standingsEntryRepository;
     private final RankingSnapshotRepository rankingSnapshotRepository;
+    private final PlayerGameStatRepository playerGameStatRepository;
+    private final StatDefinitionRepository statDefinitionRepository;
     private final ObjectMapper objectMapper;
 
     /** Weight applied to point-differential when computing a team score. */
@@ -163,6 +170,117 @@ public class RankingComputeService {
             log.warn("Failed to serialize ranking explanation: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Compute and persist a snapshot of player rankings for the given event.
+     *
+     * <p>Score = sum of all recorded stat values for the player over the
+     * event. The explanation exposes the top-3 stat contributions by label
+     * so the public page can render a compact "why" line
+     * ({@code 12 TD · 34 CATCH · 6 INT}). Plan F.3 (issue #755).
+     *
+     * <p>Only {@link RankingScopeType#EVENT} is supported in this commit;
+     * F.4 (issue #759) layers cross-event filters on top.
+     *
+     * @return the newly written snapshot, with its entries pre-loaded
+     */
+    @Transactional
+    public RankingSnapshot computePlayerRankings(ComputeRankingRequest req) {
+        if (req.getScopeType() != RankingScopeType.EVENT) {
+            throw new IllegalArgumentException(
+                    "Player-ranking compute only supports EVENT scope in this release");
+        }
+        Long eventId = parseLong(req.getScopeRef(), "scopeRef");
+        List<Object[]> rows = playerGameStatRepository.sumByEvent(eventId);
+
+        // Stat definition labels — fetched once, reused in every explanation.
+        Map<Long, String> statLabels = new HashMap<>();
+        for (StatDefinition def : statDefinitionRepository.findAll()) {
+            statLabels.put(def.getId(), def.getLabel());
+        }
+
+        // Fold the (playerId, statDefId, sum) tuples into per-player buckets.
+        Map<Long, Map<Long, Long>> perPlayerBreakdown = new HashMap<>();
+        for (Object[] row : rows) {
+            Long playerId = ((Number) row[0]).longValue();
+            Long statDefId = ((Number) row[1]).longValue();
+            long sum = ((Number) row[2]).longValue();
+            perPlayerBreakdown
+                    .computeIfAbsent(playerId, k -> new HashMap<>())
+                    .merge(statDefId, sum, Long::sum);
+        }
+
+        // Reduce breakdown to (playerId → total), sort desc, break ties by id.
+        List<Map.Entry<Long, Map<Long, Long>>> sorted = new ArrayList<>(perPlayerBreakdown.entrySet());
+        sorted.sort(Comparator
+                .<Map.Entry<Long, Map<Long, Long>>>comparingLong(
+                        e -> -e.getValue().values().stream().mapToLong(Long::longValue).sum())
+                .thenComparingLong(Map.Entry::getKey));
+
+        RankingSnapshot snapshot = RankingSnapshot.builder()
+                .scopeType(req.getScopeType())
+                .scopeRef(req.getScopeRef())
+                .season(req.getSeason())
+                .sportFormat(req.getSportFormat())
+                .computedAt(LocalDateTime.now())
+                .entries(new ArrayList<>())
+                .build();
+
+        int rank = 1;
+        for (Map.Entry<Long, Map<Long, Long>> e : sorted) {
+            Long playerId = e.getKey();
+            Map<Long, Long> breakdown = e.getValue();
+            long total = breakdown.values().stream().mapToLong(Long::longValue).sum();
+
+            RankingExplanation explanation = buildPlayerExplanation(breakdown, statLabels);
+
+            RankingEntry entry = RankingEntry.builder()
+                    .snapshot(snapshot)
+                    .subjectType(RankingSubjectType.PLAYER)
+                    .subjectId(playerId)
+                    .rank(rank++)
+                    .score(BigDecimal.valueOf(total).setScale(2, java.math.RoundingMode.HALF_UP))
+                    .explanationJson(serialize(explanation))
+                    .build();
+            snapshot.getEntries().add(entry);
+        }
+
+        return rankingSnapshotRepository.save(snapshot);
+    }
+
+    private RankingExplanation buildPlayerExplanation(
+            Map<Long, Long> breakdown, Map<Long, String> statLabels) {
+        // Highest-contribution stats first — clients render the top 3.
+        List<Map.Entry<Long, Long>> byContribution = new ArrayList<>(breakdown.entrySet());
+        byContribution.sort(Comparator.<Map.Entry<Long, Long>>comparingLong(Map.Entry::getValue)
+                .reversed());
+
+        List<RankingExplanation.Factor> factors = new ArrayList<>();
+        StringBuilder summary = new StringBuilder();
+        int shown = 0;
+        for (Map.Entry<Long, Long> row : byContribution) {
+            String label = statLabels.getOrDefault(row.getKey(), "STAT " + row.getKey());
+            BigDecimal value = BigDecimal.valueOf(row.getValue());
+            factors.add(RankingExplanation.Factor.builder()
+                    .name("STAT_" + row.getKey())
+                    .label(label)
+                    .weight(BigDecimal.ONE)
+                    .value(value)
+                    .contribution(value.setScale(2, java.math.RoundingMode.HALF_UP))
+                    .build());
+            if (shown < 3) {
+                if (shown > 0) summary.append(" · ");
+                summary.append(row.getValue()).append(" ").append(label);
+                shown++;
+            }
+        }
+        if (summary.length() == 0) summary.append("0 stats recorded");
+
+        return RankingExplanation.builder()
+                .summary(summary.toString())
+                .factors(factors)
+                .build();
     }
 
     private static Long parseLong(String raw, String field) {

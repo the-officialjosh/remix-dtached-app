@@ -1,5 +1,8 @@
 package com.dtached.ranking.application.service;
 
+import com.dtached.player.domain.entity.Player;
+import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.ranking.api.response.PlayerRankingEntryDTO;
 import com.dtached.ranking.api.response.RankingExplanation;
 import com.dtached.ranking.api.response.TeamRankingEntryDTO;
 import com.dtached.ranking.domain.entity.RankingEntry;
@@ -42,6 +45,7 @@ public class RankingService {
     private final RankingSnapshotRepository rankingSnapshotRepository;
     private final RankingEntryRepository rankingEntryRepository;
     private final TeamRepository teamRepository;
+    private final PlayerRepository playerRepository;
     private final ObjectMapper objectMapper;
 
     /**
@@ -105,6 +109,66 @@ public class RankingService {
                 .teamLogoUrl(team.getLogoUrl())
                 .city(team.getCity())
                 .provinceState(team.getProvinceState())
+                .explanation(deserializeExplanation(entry.getExplanationJson()))
+                .build();
+    }
+
+    /**
+     * Returns the player rankings for the latest snapshot in scope, optionally
+     * trimmed to {@code limit} entries. Plan F.3 (issue #755).
+     */
+    @Transactional(readOnly = true)
+    public List<PlayerRankingEntryDTO> getPlayerRankings(
+            RankingScopeType scopeType,
+            String scopeRef,
+            Integer season,
+            Integer limit) {
+
+        Optional<RankingSnapshot> latest = findLatestSnapshot(scopeType, scopeRef, season);
+        if (latest.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<RankingEntry> entries = rankingEntryRepository
+                .findBySnapshotIdOrderByRankAsc(latest.get().getId());
+
+        List<RankingEntry> playerEntries = entries.stream()
+                .filter(e -> e.getSubjectType() == RankingSubjectType.PLAYER)
+                .collect(Collectors.toList());
+
+        if (limit != null && limit > 0 && playerEntries.size() > limit) {
+            playerEntries = playerEntries.subList(0, limit);
+        }
+
+        Map<Long, Player> playersById = playerRepository.findAllById(
+                        playerEntries.stream().map(RankingEntry::getSubjectId).toList())
+                .stream().collect(Collectors.toMap(Player::getId, Function.identity()));
+
+        return playerEntries.stream()
+                .map(e -> toPlayerDto(e, playersById.get(e.getSubjectId())))
+                .filter(java.util.Objects::nonNull)
+                .toList();
+    }
+
+    private PlayerRankingEntryDTO toPlayerDto(RankingEntry entry, Player player) {
+        if (player == null) {
+            // Subject id no longer resolves — treat as a deleted player and skip.
+            return null;
+        }
+        Team team = player.getTeam();
+        return PlayerRankingEntryDTO.builder()
+                .entryId(entry.getId())
+                .rank(entry.getRank())
+                .score(entry.getScore())
+                .playerId(player.getId())
+                .firstName(player.getFirstName())
+                .lastName(player.getLastName())
+                .scoutingSlug(player.getScoutingSlug())
+                .position(player.getPosition())
+                .jerseyNumber(player.getNumber())
+                .photoUrl(player.getPhotoUrl())
+                .teamId(team == null ? null : team.getId())
+                .teamName(team == null ? null : team.getName())
+                .teamSlug(team == null ? null : team.getSlug())
                 .explanation(deserializeExplanation(entry.getExplanationJson()))
                 .build();
     }

@@ -1,7 +1,10 @@
 package com.dtached.ranking.application.service;
 
 import com.dtached.event.domain.entity.StandingsEntry;
+import com.dtached.event.domain.entity.StatDefinition;
+import com.dtached.event.infrastructure.repository.PlayerGameStatRepository;
 import com.dtached.event.infrastructure.repository.StandingsEntryRepository;
+import com.dtached.event.infrastructure.repository.StatDefinitionRepository;
 import com.dtached.ranking.api.request.ComputeRankingRequest;
 import com.dtached.ranking.api.response.RankingExplanation;
 import com.dtached.ranking.domain.entity.RankingEntry;
@@ -36,6 +39,8 @@ class RankingComputeServiceTest {
 
     @Mock private StandingsEntryRepository standingsEntryRepository;
     @Mock private RankingSnapshotRepository rankingSnapshotRepository;
+    @Mock private PlayerGameStatRepository playerGameStatRepository;
+    @Mock private StatDefinitionRepository statDefinitionRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -46,7 +51,11 @@ class RankingComputeServiceTest {
         // @InjectMocks injects @Mock fields, but ObjectMapper is real here —
         // explanation serialization is part of the contract under test.
         service = new RankingComputeService(
-                standingsEntryRepository, rankingSnapshotRepository, objectMapper);
+                standingsEntryRepository,
+                rankingSnapshotRepository,
+                playerGameStatRepository,
+                statDefinitionRepository,
+                objectMapper);
     }
 
     @Test
@@ -123,6 +132,63 @@ class RankingComputeServiceTest {
         org.junit.jupiter.api.Assertions.assertThrows(
                 IllegalArgumentException.class,
                 () -> service.computeTeamRankings(req));
+    }
+
+    @Test
+    void computePlayerRankings_sortsByTotalStatsDesc_andPacksBreakdownIntoExplanation() {
+        // Stat definitions — labels show up in the explanation summary.
+        StatDefinition td = StatDefinition.builder().id(10L).code("TD").label("TD").build();
+        StatDefinition catchStat = StatDefinition.builder().id(11L).code("CATCH").label("CATCH").build();
+
+        // sumByEvent returns (playerId, statDefId, sum) tuples.
+        // Player 100: 5 TD + 8 CATCH = 13 total  (rank 1)
+        // Player 101: 9 CATCH = 9 total           (rank 2)
+        // Player 102: 3 TD = 3 total              (rank 3)
+        when(playerGameStatRepository.sumByEvent(42L)).thenReturn(List.of(
+                new Object[]{102L, 10L, 3L},
+                new Object[]{100L, 10L, 5L},
+                new Object[]{100L, 11L, 8L},
+                new Object[]{101L, 11L, 9L}
+        ));
+        when(statDefinitionRepository.findAll()).thenReturn(List.of(td, catchStat));
+        when(rankingSnapshotRepository.save(any(RankingSnapshot.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        ComputeRankingRequest req = new ComputeRankingRequest();
+        req.setScopeType(RankingScopeType.EVENT);
+        req.setScopeRef("42");
+
+        service.computePlayerRankings(req);
+
+        ArgumentCaptor<RankingSnapshot> captor = ArgumentCaptor.forClass(RankingSnapshot.class);
+        org.mockito.Mockito.verify(rankingSnapshotRepository).save(captor.capture());
+        List<RankingEntry> entries = captor.getValue().getEntries();
+
+        assertThat(entries).hasSize(3);
+        // Top by total stats
+        assertThat(entries.get(0).getRank()).isEqualTo(1);
+        assertThat(entries.get(0).getSubjectId()).isEqualTo(100L);
+        assertThat(entries.get(0).getSubjectType()).isEqualTo(RankingSubjectType.PLAYER);
+        assertThat(entries.get(0).getScore()).isEqualByComparingTo(new BigDecimal("13.00"));
+        assertThat(entries.get(1).getSubjectId()).isEqualTo(101L);
+        assertThat(entries.get(1).getScore()).isEqualByComparingTo(new BigDecimal("9.00"));
+        assertThat(entries.get(2).getSubjectId()).isEqualTo(102L);
+
+        // Explanation summary shows the top stats by contribution.
+        RankingExplanation topExplanation = readExplanation(entries.get(0).getExplanationJson());
+        assertThat(topExplanation.getSummary()).contains("8 CATCH").contains("5 TD");
+        assertThat(topExplanation.getFactors()).hasSize(2);
+    }
+
+    @Test
+    void computePlayerRankings_nonEventScope_throws() {
+        ComputeRankingRequest req = new ComputeRankingRequest();
+        req.setScopeType(RankingScopeType.SEASON);
+        req.setScopeRef("2026");
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> service.computePlayerRankings(req));
     }
 
     private RankingExplanation readExplanation(String json) {

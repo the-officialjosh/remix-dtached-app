@@ -38,4 +38,16 @@ public class AdminRankingController {
                 "entryCount", snapshot.getEntries().size()
         ));
     }
+
+    /** Compute a fresh player-rankings snapshot (plan F.3 / issue #755). */
+    @PostMapping("/players/compute")
+    public ResponseEntity<Map<String, Object>> computePlayerRankings(
+            @Valid @RequestBody ComputeRankingRequest request) {
+        RankingSnapshot snapshot = rankingComputeService.computePlayerRankings(request);
+        return ResponseEntity.ok(Map.of(
+                "snapshotId", snapshot.getId(),
+                "computedAt", snapshot.getComputedAt(),
+                "entryCount", snapshot.getEntries().size()
+        ));
+    }
 }

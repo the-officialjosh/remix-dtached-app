@@ -1,5 +1,6 @@
 package com.dtached.ranking.api.controller;
 
+import com.dtached.ranking.api.response.PlayerRankingEntryDTO;
 import com.dtached.ranking.api.response.TeamRankingEntryDTO;
 import com.dtached.ranking.application.service.RankingService;
 import com.dtached.ranking.domain.enums.RankingScopeType;
@@ -33,5 +34,15 @@ public class PublicRankingController {
             @RequestParam(name = "season", required = false) Integer season,
             @RequestParam(name = "limit", required = false) Integer limit) {
         return rankingService.getTeamRankings(scopeType, scopeRef, season, limit);
+    }
+
+    /** Latest player ranking snapshot for the given scope (plan F.3 / #755). */
+    @GetMapping("/players")
+    public List<PlayerRankingEntryDTO> players(
+            @RequestParam(name = "scopeType", defaultValue = "EVENT") RankingScopeType scopeType,
+            @RequestParam("scopeRef") String scopeRef,
+            @RequestParam(name = "season", required = false) Integer season,
+            @RequestParam(name = "limit", required = false) Integer limit) {
+        return rankingService.getPlayerRankings(scopeType, scopeRef, season, limit);
     }
 }

@@ -54,6 +54,14 @@ export const publicApi = {
     limit?: number;
   }) =>
     request('GET', '/public/rankings/teams', { params, noAuth: true }),
+  /** Player rankings for a scope (plan F.3 / issue #755). */
+  playerRankings: (params: {
+    scopeType?: string;
+    scopeRef: string;
+    season?: number;
+    limit?: number;
+  }) =>
+    request('GET', '/public/rankings/players', { params, noAuth: true }),
 };
 
 export const uploadsApi = {
