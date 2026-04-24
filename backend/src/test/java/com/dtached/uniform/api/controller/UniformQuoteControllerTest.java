@@ -57,7 +57,7 @@ class UniformQuoteControllerTest {
                 7L, 1L, "Raiders", UniformRequestStatus.QUOTED,
                 null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                65000, "CAD", null, null, List.of());
+                65000, "CAD", null, null, null, List.of());
         when(service.sendQuote(anyLong(), anyInt(), anyString(), anyString(),
                 eq("admin@dtached.com"))).thenReturn(quoted);
         when(mapper.toResponse(any())).thenReturn(dto);
@@ -81,15 +81,15 @@ class UniformQuoteControllerTest {
     }
 
     @Test
-    void sendQuote_defaultsNullNotesToEmptyString() throws Exception {
+    void sendQuote_passesNullNotesThroughToService() throws Exception {
         UniformRequest quoted = UniformRequest.builder()
                 .id(7L).status(UniformRequestStatus.QUOTED).build();
         UniformRequestResponse dto = new UniformRequestResponse(
                 7L, 1L, "Raiders", UniformRequestStatus.QUOTED,
                 null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                65000, "CAD", null, null, List.of());
-        when(service.sendQuote(anyLong(), anyInt(), anyString(), anyString(),
+                65000, "CAD", null, null, null, List.of());
+        when(service.sendQuote(anyLong(), anyInt(), anyString(), any(),
                 eq("admin@dtached.com"))).thenReturn(quoted);
         when(mapper.toResponse(any())).thenReturn(dto);
 
@@ -99,6 +99,7 @@ class UniformQuoteControllerTest {
                         .content("{\"amountCents\":65000,\"currency\":\"CAD\"}"))
                 .andExpect(status().isOk());
 
-        verify(service).sendQuote(7L, 65000, "CAD", "", "admin@dtached.com");
+        // Null notes = "preserve existing" (Important #3); service receives null verbatim.
+        verify(service).sendQuote(7L, 65000, "CAD", null, "admin@dtached.com");
     }
 }

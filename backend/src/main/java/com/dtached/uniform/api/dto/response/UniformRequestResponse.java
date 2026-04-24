@@ -29,6 +29,7 @@ public record UniformRequestResponse(
         String designNotes,
         Integer quoteAmountCents,
         String quoteCurrency,
+        String quoteNotes,
         LocalDateTime submittedAt,
         LocalDateTime createdAt,
         List<RosterItemResponse> roster

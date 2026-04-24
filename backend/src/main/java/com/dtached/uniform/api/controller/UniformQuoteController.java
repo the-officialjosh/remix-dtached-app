@@ -38,7 +38,9 @@ public class UniformQuoteController {
                 id,
                 body.amountCents(),
                 body.currency(),
-                body.quoteNotes() == null ? "" : body.quoteNotes(),
+                // null = preserve existing notes; empty string = clear them.
+                // See UniformQuoteService.sendQuote (issue #101 code review — Important #3).
+                body.quoteNotes(),
                 auth.getName());
         return ResponseEntity.ok(mapper.toResponse(saved));
     }

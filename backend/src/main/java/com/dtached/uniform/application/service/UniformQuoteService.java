@@ -2,6 +2,8 @@ package com.dtached.uniform.application.service;
 
 import com.dtached.auth.application.service.UserService;
 import com.dtached.auth.domain.entity.User;
+import com.dtached.payment.domain.entity.Payment;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.uniform.domain.entity.UniformRequest;
 import com.dtached.uniform.domain.entity.UniformRequestStatusEvent;
 import com.dtached.uniform.domain.enums.UniformRequestStatus;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -38,6 +41,7 @@ public class UniformQuoteService {
     private final UserService userService;
     private final UniformStatusMachine statusMachine;
     private final ApplicationEventPublisher events;
+    private final PaymentRepository paymentRepo;
 
     /**
      * Admin sends or revises a quote on a uniform request.
@@ -67,9 +71,29 @@ public class UniformQuoteService {
         statusMachine.assertTransition(req.getStatus(), UniformRequestStatus.QUOTED);
 
         UniformRequestStatus previous = req.getStatus();
+
+        // Invalidate any in-flight Stripe checkout linked to this request —
+        // admin is revising the amount, so the coach must re-initiate to pay
+        // the new total (issue #101 code review — Important #2). Kept
+        // defensive: CANCELLED status, no refund (nothing is charged yet).
+        List<Payment> active = paymentRepo.findActiveUniformRequestPayments(req.getId());
+        for (Payment p : active) {
+            if ("PENDING".equals(p.getStatus())) {
+                p.setStatus("CANCELLED");
+                paymentRepo.save(p);
+                log.info("Quote revised on request {} — cancelled pending payment {}",
+                        requestId, p.getId());
+            }
+        }
+
         req.setQuoteAmountCents(amountCents);
         req.setQuoteCurrency(currency);
-        req.setQuoteNotes(quoteNotes);
+        // null = leave existing notes untouched; empty string = explicitly
+        // clear notes (Important #3). Previously coerced at the controller
+        // which destroyed notes on any revise that didn't re-submit them.
+        if (quoteNotes != null) {
+            req.setQuoteNotes(quoteNotes);
+        }
         req.setQuotedAt(LocalDateTime.now());
         req.setQuotedBy(admin);
         req.setStatus(UniformRequestStatus.QUOTED);
