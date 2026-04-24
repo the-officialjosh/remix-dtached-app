@@ -110,7 +110,15 @@ function RosterRow({
   return <div className="px-3 -mx-3">{inner}</div>;
 }
 
-function GameRow({ g, vsLabel }: { g: PublicTeamGame; vsLabel: string }) {
+function GameRow({
+  g,
+  vsLabel,
+  statusLabel,
+}: {
+  g: PublicTeamGame;
+  vsLabel: string;
+  statusLabel: string | null;
+}) {
   return (
     <li className="py-3 flex items-center justify-between text-zinc-200">
       <span className="truncate">
@@ -122,12 +130,20 @@ function GameRow({ g, vsLabel }: { g: PublicTeamGame; vsLabel: string }) {
             {g.ownScore} – {g.opponentScore}
           </span>
         )}
-        <span>{g.status ?? ''}</span>
+        {statusLabel ? <span>{statusLabel}</span> : null}
         <span>{g.kickoffAt ?? ''}</span>
       </span>
     </li>
   );
 }
+
+const KNOWN_STATUS_KEYS = new Set([
+  'scheduled',
+  'live',
+  'halftime',
+  'final',
+  'forfeit',
+]);
 
 export default function PublicTeamPage({ slug }: { slug: string }) {
   const { t } = useLanguage();
@@ -269,7 +285,16 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
           ) : (
             <ul className="divide-y divide-zinc-800">
               {data.upcomingGames.map((g) => (
-                <GameRow key={g.id} g={g} vsLabel={vsLabel} />
+                <GameRow
+                  key={g.id}
+                  g={g}
+                  vsLabel={vsLabel}
+                  statusLabel={
+                    g.status && KNOWN_STATUS_KEYS.has(g.status.toLowerCase())
+                      ? t(`public.team.status.${g.status.toLowerCase()}`)
+                      : null
+                  }
+                />
               ))}
             </ul>
           ))}
@@ -279,7 +304,16 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
           ) : (
             <ul className="divide-y divide-zinc-800">
               {data.pastGames.map((g) => (
-                <GameRow key={g.id} g={g} vsLabel={vsLabel} />
+                <GameRow
+                  key={g.id}
+                  g={g}
+                  vsLabel={vsLabel}
+                  statusLabel={
+                    g.status && KNOWN_STATUS_KEYS.has(g.status.toLowerCase())
+                      ? t(`public.team.status.${g.status.toLowerCase()}`)
+                      : null
+                  }
+                />
               ))}
             </ul>
           ))}

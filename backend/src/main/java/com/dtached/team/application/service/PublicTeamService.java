@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Read-only aggregate loader for {@code GET /api/public/teams/{slug}}.
@@ -25,13 +26,18 @@ import java.util.List;
  *
  * <p>Note: {@link Game#getStatus()} is persisted as a {@link String}, not
  * the {@code GameStatus} enum, so status filtering uses case-insensitive
- * string compares against the {@code SCHEDULED}/{@code LIVE}/{@code FINAL}
- * values.
+ * string compares. {@code upcoming} = SCHEDULED/LIVE/HALFTIME (in-progress),
+ * {@code past} = FINAL/FORFEIT (terminal with outcome, matching
+ * {@code StandingsService}). POSTPONED/CANCELLED/NO_CONTEST are intentionally
+ * dropped from this MVP view.
  */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PublicTeamService {
+
+    private static final Set<String> UPCOMING_STATUSES = Set.of("SCHEDULED", "LIVE", "HALFTIME");
+    private static final Set<String> PAST_STATUSES = Set.of("FINAL", "FORFEIT");
 
     private final TeamRepository teamRepository;
     private final GameRepository gameRepository;
@@ -52,19 +58,16 @@ public class PublicTeamService {
                         .build())
                 .toList();
 
-        List<Game> allGames = gameRepository.findAll().stream()
-                .filter(g -> (g.getHomeTeam() != null && g.getHomeTeam().getId().equals(team.getId()))
-                        || (g.getAwayTeam() != null && g.getAwayTeam().getId().equals(team.getId())))
-                .toList();
+        List<Game> allGames = gameRepository.findByHomeTeamIdOrAwayTeamId(team.getId(), team.getId());
 
         List<PublicTeamGame> upcoming = allGames.stream()
-                .filter(g -> matchesStatus(g, "SCHEDULED") || matchesStatus(g, "LIVE"))
+                .filter(g -> inStatuses(g, UPCOMING_STATUSES))
                 .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(g -> toTeamGame(g, team))
                 .toList();
 
         List<PublicTeamGame> past = allGames.stream()
-                .filter(g -> matchesStatus(g, "FINAL"))
+                .filter(g -> inStatuses(g, PAST_STATUSES))
                 .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(g -> toTeamGame(g, team))
                 .toList();
@@ -95,11 +98,11 @@ public class PublicTeamService {
                 .build();
     }
 
-    private static boolean matchesStatus(Game g, String expected) {
-        return g.getStatus() != null && expected.equalsIgnoreCase(g.getStatus());
+    private static boolean inStatuses(Game g, Set<String> statuses) {
+        return g.getStatus() != null && statuses.stream().anyMatch(s -> s.equalsIgnoreCase(g.getStatus()));
     }
 
-    private PublicTeamGame toTeamGame(Game g, Team team) {
+    private static PublicTeamGame toTeamGame(Game g, Team team) {
         boolean isHome = g.getHomeTeam() != null && g.getHomeTeam().getId().equals(team.getId());
         Team opponent = isHome ? g.getAwayTeam() : g.getHomeTeam();
         return PublicTeamGame.builder()

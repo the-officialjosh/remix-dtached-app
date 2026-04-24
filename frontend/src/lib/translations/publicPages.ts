@@ -29,6 +29,11 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.team.record.pa': { fr: 'PC', en: 'PA' },
   'public.team.record.pd': { fr: 'DIFF', en: 'PD' },
   'public.team.games.vs': { fr: 'contre', en: 'vs' },
+  'public.team.status.scheduled': { fr: 'Programmé', en: 'Scheduled' },
+  'public.team.status.live': { fr: 'En direct', en: 'Live' },
+  'public.team.status.halftime': { fr: 'Mi-temps', en: 'Halftime' },
+  'public.team.status.final': { fr: 'Terminé', en: 'Final' },
+  'public.team.status.forfeit': { fr: 'Forfait', en: 'Forfeit' },
 
   'public.player.section.card': { fr: 'Carte', en: 'Card' },
   'public.player.section.team': { fr: 'Équipe', en: 'Team' },
