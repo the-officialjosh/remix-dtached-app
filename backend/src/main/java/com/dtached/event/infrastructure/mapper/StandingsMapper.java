@@ -28,5 +28,6 @@ public interface StandingsMapper {
     @Mapping(source = "pts", target = "tournamentPoints")
     @Mapping(source = "winPct", target = "winPct")
     @Mapping(source = "seed", target = "seed")
+    @Mapping(source = "manualSeedOverride", target = "manualSeedOverride")
     StandingsRowDTO toRowDTO(StandingsEntry entry);
 }
