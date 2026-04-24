@@ -85,7 +85,8 @@ public class CheckoutOrchestrator {
                 "PLAYER_CARD_BY_COACH", CheckoutIntent.PlayerCardByCoach.class.getSimpleName(),
                 "TEAM_ENTRY",          CheckoutIntent.TeamEntry.class.getSimpleName(),
                 "PLAYER_EVENT_ENTRY",  CheckoutIntent.TeamEntry.class.getSimpleName(),
-                "PACKAGE_UPGRADE",     CheckoutIntent.PackageUpgrade.class.getSimpleName());
+                "PACKAGE_UPGRADE",     CheckoutIntent.PackageUpgrade.class.getSimpleName(),
+                "UNIFORM_REQUEST",     CheckoutIntent.UniformRequestPayment.class.getSimpleName());
     }
 
     /** Proxy convenience: does the underlying Stripe gateway have a real key? */
