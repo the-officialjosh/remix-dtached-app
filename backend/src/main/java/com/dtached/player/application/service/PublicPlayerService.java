@@ -31,7 +31,9 @@ public class PublicPlayerService {
     private final PlayerPrivacyRepository privacyRepository;
 
     public PublicPlayerResponse getBySlug(String scoutingSlug) {
-        Player player = playerRepository.findByScoutingSlug(scoutingSlug)
+        // Use the hydrated variant (LEFT JOIN FETCH p.team) so reading
+        // player.getTeam() below does not trigger a second SELECT.
+        Player player = playerRepository.findByScoutingSlugHydrated(scoutingSlug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "player not found"));
 
         // Privacy row may not exist yet — PublicDtoFilter treats null as "minor / hide everything".

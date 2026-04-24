@@ -2,6 +2,8 @@ package com.dtached.player.infrastructure.repository;
 
 import com.dtached.player.domain.entity.Player;
 import com.dtached.player.domain.entity.PlayerPrivacy;
+import com.dtached.team.domain.entity.Team;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -29,19 +31,25 @@ class PublicPlayerRepositoryTest {
     @Autowired private PlayerPrivacyRepository privacyRepository;
 
     @Test
-    void findByScoutingSlug_returnsPlayer() {
+    void findByScoutingSlugHydrated_returnsPlayerWithTeamHydrated() {
+        Team team = em.persist(Team.builder().name("Bandits").build());
         Player p = em.persist(Player.builder()
-                .firstName("Lex").lastName("Owens").scoutingSlug("lex-owens-1").build());
+                .firstName("Lex").lastName("Owens")
+                .scoutingSlug("lex-owens-1").team(team).build());
         em.flush();
         em.clear();
-        Optional<Player> found = playerRepository.findByScoutingSlug("lex-owens-1");
+
+        Optional<Player> found = playerRepository.findByScoutingSlugHydrated("lex-owens-1");
         assertThat(found).isPresent();
         assertThat(found.get().getId()).isEqualTo(p.getId());
+        assertThat(Hibernate.isInitialized(found.get().getTeam()))
+                .as("team must be eager-fetched by LEFT JOIN FETCH")
+                .isTrue();
     }
 
     @Test
-    void findByScoutingSlug_returnsEmpty() {
-        assertThat(playerRepository.findByScoutingSlug("none")).isEmpty();
+    void findByScoutingSlugHydrated_returnsEmpty() {
+        assertThat(playerRepository.findByScoutingSlugHydrated("none")).isEmpty();
     }
 
     @Test
