@@ -16,15 +16,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Staff-only endpoint for applying score corrections with an immutable
- * audit trail (plan C.11 / #805). The SCORER per-event scope is layered
- * in via {@code @PreAuthorize} alongside the existing staff/admin guard —
- * #814 (C.12) wires SCORER as a first-class grant; until that lands, the
- * class-level check keeps parity with the scoring portal.
+ * Endpoint for applying score corrections with an immutable audit trail
+ * (plan C.11 / #805). Gated by the per-game SCORER check from C.12 so a
+ * coach never passes — only staff with SCORER/ADMIN scope on the event
+ * that owns this game (or a global ADMIN) may correct a score.
  */
 @RestController
 @RequestMapping("/api/events/{eventId}/games/{gameId}")
-@PreAuthorize("@staffPermissionEvaluator.isStaffOrAdmin(authentication)")
 @RequiredArgsConstructor
 public class ScoreCorrectionController {
 
@@ -32,6 +30,7 @@ public class ScoreCorrectionController {
     private final UserService userService;
 
     @PostMapping("/score-correction")
+    @PreAuthorize("@staffPermissionEvaluator.canScoreGame(#gameId, authentication)")
     public ResponseEntity<ScoreCorrectionResponse> applyCorrection(
             @PathVariable Long eventId,
             @PathVariable Long gameId,

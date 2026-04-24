@@ -50,6 +50,7 @@ public class StaffController {
      * {@link GameScoreService} for the replay/conflict contract.
      */
     @PostMapping("/games/{id}/score")
+    @PreAuthorize("@staffPermissionEvaluator.canScoreGame(#id, authentication)")
     public ResponseEntity<PublicGameResponse> applyScore(
             @PathVariable Long id,
             @Valid @RequestBody StaffGameScoreRequest request,
@@ -67,6 +68,7 @@ public class StaffController {
      * {@link GameClockService} for per-action semantics.
      */
     @PatchMapping("/games/{id}/clock")
+    @PreAuthorize("@staffPermissionEvaluator.canScoreGame(#id, authentication)")
     public ResponseEntity<PublicGameResponse> updateClock(
             @PathVariable Long id,
             @Valid @RequestBody StaffGameClockRequest request,

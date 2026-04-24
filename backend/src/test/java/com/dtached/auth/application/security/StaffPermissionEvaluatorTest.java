@@ -4,6 +4,9 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.domain.entity.UserEventScope;
 import com.dtached.auth.infrastructure.repository.UserEventScopeRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
+import com.dtached.event.domain.entity.Game;
+import com.dtached.event.domain.entity.TournamentEvent;
+import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.shared.domain.enums.UserEventScopeType;
 import com.dtached.shared.domain.enums.UserRole;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +33,7 @@ class StaffPermissionEvaluatorTest {
 
     @Mock private UserRepository userRepository;
     @Mock private UserEventScopeRepository userEventScopeRepository;
+    @Mock private GameRepository gameRepository;
     @Mock private Authentication authentication;
 
     @InjectMocks private StaffPermissionEvaluator evaluator;
@@ -135,6 +139,94 @@ class StaffPermissionEvaluatorTest {
         void deniesNulls() {
             assertThat(evaluator.hasEventScope(null, "SCORER", authentication)).isFalse();
             assertThat(evaluator.hasEventScope(10L, null, authentication)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("canScoreGame() — C.12 / #814")
+    class CanScoreGame {
+
+        private Game gameFor(Long eventId) {
+            TournamentEvent event = new TournamentEvent();
+            event.setId(eventId);
+            Game game = new Game();
+            game.setId(42L);
+            game.setEvent(event);
+            return game;
+        }
+
+        @Test
+        @DisplayName("ADMIN role bypasses per-event scope")
+        void adminBypasses() {
+            when(authentication.getName()).thenReturn("admin@test.com");
+            when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(adminUser));
+            assertThat(evaluator.canScoreGame(42L, authentication)).isTrue();
+        }
+
+        @Test
+        @DisplayName("STAFF with SCORER scope on the event passes")
+        void staffWithScorerScope() {
+            when(authentication.getName()).thenReturn("staff@test.com");
+            when(userRepository.findByEmail("staff@test.com")).thenReturn(Optional.of(staffUser));
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(gameFor(7L)));
+            when(userEventScopeRepository.findByUserIdAndEventIdAndScopeAndRevokedAtIsNull(
+                    2L, 7L, UserEventScopeType.SCORER))
+                    .thenReturn(List.of(UserEventScope.builder().build()));
+            assertThat(evaluator.canScoreGame(42L, authentication)).isTrue();
+        }
+
+        @Test
+        @DisplayName("STAFF with event-ADMIN scope passes even without SCORER")
+        void staffWithEventAdminScope() {
+            when(authentication.getName()).thenReturn("staff@test.com");
+            when(userRepository.findByEmail("staff@test.com")).thenReturn(Optional.of(staffUser));
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(gameFor(7L)));
+            when(userEventScopeRepository.findByUserIdAndEventIdAndScopeAndRevokedAtIsNull(
+                    2L, 7L, UserEventScopeType.SCORER))
+                    .thenReturn(List.of());
+            when(userEventScopeRepository.findByUserIdAndEventIdAndScopeAndRevokedAtIsNull(
+                    2L, 7L, UserEventScopeType.ADMIN))
+                    .thenReturn(List.of(UserEventScope.builder().build()));
+            assertThat(evaluator.canScoreGame(42L, authentication)).isTrue();
+        }
+
+        @Test
+        @DisplayName("STAFF without SCORER/ADMIN scope is denied")
+        void staffWithoutScopeDenied() {
+            when(authentication.getName()).thenReturn("staff@test.com");
+            when(userRepository.findByEmail("staff@test.com")).thenReturn(Optional.of(staffUser));
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(gameFor(7L)));
+            when(userEventScopeRepository.findByUserIdAndEventIdAndScopeAndRevokedAtIsNull(
+                    any(), any(), any()))
+                    .thenReturn(List.of());
+            assertThat(evaluator.canScoreGame(42L, authentication)).isFalse();
+        }
+
+        @Test
+        @DisplayName("PLAYER (coach) role is denied even with no lookups needed")
+        void coachDenied() {
+            when(authentication.getName()).thenReturn("player@test.com");
+            when(userRepository.findByEmail("player@test.com")).thenReturn(Optional.of(playerUser));
+            when(gameRepository.findById(42L)).thenReturn(Optional.of(gameFor(7L)));
+            when(userEventScopeRepository.findByUserIdAndEventIdAndScopeAndRevokedAtIsNull(
+                    any(), any(), any()))
+                    .thenReturn(List.of());
+            assertThat(evaluator.canScoreGame(42L, authentication)).isFalse();
+        }
+
+        @Test
+        @DisplayName("missing game → denied")
+        void missingGameDenied() {
+            when(authentication.getName()).thenReturn("staff@test.com");
+            when(userRepository.findByEmail("staff@test.com")).thenReturn(Optional.of(staffUser));
+            when(gameRepository.findById(42L)).thenReturn(Optional.empty());
+            assertThat(evaluator.canScoreGame(42L, authentication)).isFalse();
+        }
+
+        @Test
+        @DisplayName("null gameId → denied")
+        void nullGameDenied() {
+            assertThat(evaluator.canScoreGame(null, authentication)).isFalse();
         }
     }
 }
