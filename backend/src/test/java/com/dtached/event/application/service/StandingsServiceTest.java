@@ -1,10 +1,12 @@
 package com.dtached.event.application.service;
 
 import com.dtached.event.domain.entity.EventDivision;
+import com.dtached.event.domain.entity.EventForfeitDefaults;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.StandingsEntry;
 import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.repository.EventDivisionRepository;
+import com.dtached.event.infrastructure.repository.EventForfeitDefaultsRepository;
 import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.StandingsEntryRepository;
@@ -45,11 +47,12 @@ class StandingsServiceTest {
     private static final Long HOME_ID  = 10L;
     private static final Long AWAY_ID  = 20L;
 
-    @Mock private GameRepository           gameRepository;
-    @Mock private StandingsEntryRepository standingsEntryRepository;
-    @Mock private EventRepository          eventRepository;
-    @Mock private TeamRepository           teamRepository;
-    @Mock private EventDivisionRepository  divisionRepository;
+    @Mock private GameRepository                  gameRepository;
+    @Mock private StandingsEntryRepository        standingsEntryRepository;
+    @Mock private EventRepository                 eventRepository;
+    @Mock private TeamRepository                  teamRepository;
+    @Mock private EventDivisionRepository         divisionRepository;
+    @Mock private EventForfeitDefaultsRepository  forfeitDefaultsRepository;
 
     @InjectMocks
     private StandingsService service;
@@ -177,9 +180,10 @@ class StandingsServiceTest {
 
     @Test
     void forfeit_forfeitTeamGetsLoss_otherTeamGetsWin() {
-        // Home team forfeits
+        // Home team forfeits — with no config, fallback defaults (20-0) apply.
         Game game = buildGame(0, 0, true, HOME_ID);
         when(gameRepository.findFinalAndForfeitByEventId(EVENT_ID)).thenReturn(List.of(game));
+        when(forfeitDefaultsRepository.findByEventId(EVENT_ID)).thenReturn(Optional.empty());
 
         service.recomputeForEvent(EVENT_ID);
 
@@ -196,6 +200,61 @@ class StandingsServiceTest {
         assertThat(awayRow.getW()).isEqualTo(1);
         assertThat(awayRow.getL()).isEqualTo(0);
         assertThat(awayRow.getPts()).isEqualTo(3);
+        // B.4: default 20-0 forfeit scoring applied.
+        assertThat(awayRow.getPf()).isEqualTo(20);
+        assertThat(awayRow.getPa()).isEqualTo(0);
+        assertThat(homeRow.getPf()).isEqualTo(0);
+        assertThat(homeRow.getPa()).isEqualTo(20);
+    }
+
+    // ─── B.4: forfeit config overrides defaults ───────────────────────────────
+
+    @Test
+    void forfeit_usesConfiguredWinnerScore_whenDefaultsPresent() {
+        Game game = buildGame(0, 0, true, AWAY_ID);
+        when(gameRepository.findFinalAndForfeitByEventId(EVENT_ID)).thenReturn(List.of(game));
+
+        EventForfeitDefaults cfg = EventForfeitDefaults.builder()
+                .forfeitWinnerScore(28)
+                .forfeitLoserScore(0)
+                .build();
+        when(forfeitDefaultsRepository.findByEventId(EVENT_ID)).thenReturn(Optional.of(cfg));
+
+        service.recomputeForEvent(EVENT_ID);
+
+        ArgumentCaptor<StandingsEntry> captor = ArgumentCaptor.forClass(StandingsEntry.class);
+        verify(standingsEntryRepository, times(2)).save(captor.capture());
+
+        StandingsEntry homeRow = captor.getAllValues().stream()
+                .filter(r -> r.getTeam().getId().equals(HOME_ID)).findFirst().orElseThrow();
+        StandingsEntry awayRow = captor.getAllValues().stream()
+                .filter(r -> r.getTeam().getId().equals(AWAY_ID)).findFirst().orElseThrow();
+
+        // Away forfeited — home is winner; config says 28-0.
+        assertThat(homeRow.getPf()).isEqualTo(28);
+        assertThat(homeRow.getPa()).isEqualTo(0);
+        assertThat(awayRow.getPf()).isEqualTo(0);
+        assertThat(awayRow.getPa()).isEqualTo(28);
+        assertThat(homeRow.getW()).isEqualTo(1);
+        assertThat(awayRow.getL()).isEqualTo(1);
+    }
+
+    @Test
+    void forfeit_repositoryFailure_fallsBackToDefaults() {
+        Game game = buildGame(0, 0, true, HOME_ID);
+        when(gameRepository.findFinalAndForfeitByEventId(EVENT_ID)).thenReturn(List.of(game));
+        when(forfeitDefaultsRepository.findByEventId(EVENT_ID))
+                .thenThrow(new RuntimeException("db timeout"));
+
+        // Should not propagate — falls back to 20-0 internally.
+        service.recomputeForEvent(EVENT_ID);
+
+        ArgumentCaptor<StandingsEntry> captor = ArgumentCaptor.forClass(StandingsEntry.class);
+        verify(standingsEntryRepository, times(2)).save(captor.capture());
+
+        StandingsEntry awayRow = captor.getAllValues().stream()
+                .filter(r -> r.getTeam().getId().equals(AWAY_ID)).findFirst().orElseThrow();
+        assertThat(awayRow.getPf()).isEqualTo(20);
     }
 
     // ─── non-FINAL statuses excluded ──────────────────────────────────────────

@@ -5,6 +5,7 @@ import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.StandingsEntry;
 import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.repository.EventDivisionRepository;
+import com.dtached.event.infrastructure.repository.EventForfeitDefaultsRepository;
 import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.StandingsEntryRepository;
@@ -39,18 +40,20 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class StandingsService {
 
-    // TODO B.4: make scoring configurable (pts per win/tie, forfeit score policy).
     private static final int PTS_WIN  = 3;
     private static final int PTS_TIE  = 1;
-    // TODO B.4: define forfeit score policy (currently 0-0, non-forfeit team wins).
-    private static final int FORFEIT_WINNER_SCORE = 0;
-    private static final int FORFEIT_LOSER_SCORE  = 0;
 
-    private final GameRepository            gameRepository;
-    private final StandingsEntryRepository  standingsEntryRepository;
-    private final EventRepository           eventRepository;
-    private final TeamRepository            teamRepository;
-    private final EventDivisionRepository   divisionRepository;
+    // Fallback forfeit scoring applied when an event has no row in
+    // event_forfeit_defaults (B.4). 20-0 matches the league's default policy.
+    static final int DEFAULT_FORFEIT_WINNER_SCORE = 20;
+    static final int DEFAULT_FORFEIT_LOSER_SCORE  = 0;
+
+    private final GameRepository                  gameRepository;
+    private final StandingsEntryRepository        standingsEntryRepository;
+    private final EventRepository                 eventRepository;
+    private final TeamRepository                  teamRepository;
+    private final EventDivisionRepository         divisionRepository;
+    private final EventForfeitDefaultsRepository  forfeitDefaultsRepository;
 
     /**
      * Recomputes standings for every team that has a FINAL or FORFEIT game in
@@ -67,6 +70,8 @@ public class StandingsService {
     public void recomputeForEvent(Long eventId) {
         List<Game> games = gameRepository.findFinalAndForfeitByEventId(eventId);
         log.debug("StandingsService.recomputeForEvent({}): {} completed games", eventId, games.size());
+
+        ForfeitScores forfeitScores = resolveForfeitScores(eventId);
 
         // Accumulator keyed by (teamId, divisionId)
         Map<TeamDivisionKey, Accumulator> accumulators = new HashMap<>();
@@ -85,7 +90,8 @@ public class StandingsService {
             Long awayId     = awayTeam.getId();
 
             if (Boolean.TRUE.equals(game.getIsForfeit()) && game.getForfeitTeamId() != null) {
-                recordForfeitResult(accumulators, homeId, awayId, divisionId, game.getForfeitTeamId());
+                recordForfeitResult(accumulators, homeId, awayId, divisionId,
+                        game.getForfeitTeamId(), forfeitScores);
             } else {
                 int homeScore = Objects.requireNonNullElse(game.getHomeScore(), 0);
                 int awayScore = Objects.requireNonNullElse(game.getAwayScore(), 0);
@@ -170,22 +176,47 @@ public class StandingsService {
     }
 
     /**
-     * Forfeit: non-forfeit team wins 0-0 (TODO B.4 configurable scores).
+     * Applies the forfeit scoring policy: the non-forfeiting team gets the
+     * configured winner score as PF and the forfeiting team gets it as PA.
      */
     private void recordForfeitResult(
             Map<TeamDivisionKey, Accumulator> acc,
-            Long homeId, Long awayId, Long divisionId, Long forfeitTeamId) {
+            Long homeId, Long awayId, Long divisionId, Long forfeitTeamId,
+            ForfeitScores scores) {
 
         Accumulator home = acc.computeIfAbsent(new TeamDivisionKey(homeId, divisionId), k -> new Accumulator());
         Accumulator away = acc.computeIfAbsent(new TeamDivisionKey(awayId, divisionId), k -> new Accumulator());
 
         home.gp++; away.gp++;
-        // Scores are 0-0 for forfeits per current policy
-        home.pf += FORFEIT_WINNER_SCORE; home.pa += FORFEIT_LOSER_SCORE;
-        away.pf += FORFEIT_LOSER_SCORE;  away.pa += FORFEIT_WINNER_SCORE;
 
-        if (forfeitTeamId.equals(homeId)) { home.l++; away.w++; }
-        else                              { away.l++; home.w++; }
+        if (forfeitTeamId.equals(homeId)) {
+            // Home forfeited — away team is the winner.
+            home.l++; away.w++;
+            home.pf += scores.loserScore();  home.pa += scores.winnerScore();
+            away.pf += scores.winnerScore(); away.pa += scores.loserScore();
+        } else {
+            // Away forfeited — home team is the winner.
+            away.l++; home.w++;
+            away.pf += scores.loserScore();  away.pa += scores.winnerScore();
+            home.pf += scores.winnerScore(); home.pa += scores.loserScore();
+        }
+    }
+
+    /**
+     * Loads the event's forfeit scoring config; falls back to 20-0 when no
+     * row exists. Best-effort read — a repository failure is logged and the
+     * default is used so standings recompute still completes.
+     */
+    private ForfeitScores resolveForfeitScores(Long eventId) {
+        try {
+            return forfeitDefaultsRepository.findByEventId(eventId)
+                    .map(cfg -> new ForfeitScores(cfg.getForfeitWinnerScore(), cfg.getForfeitLoserScore()))
+                    .orElse(new ForfeitScores(DEFAULT_FORFEIT_WINNER_SCORE, DEFAULT_FORFEIT_LOSER_SCORE));
+        } catch (Exception ex) {
+            log.warn("Failed to load forfeit defaults for event {} — using {}-{} fallback",
+                    eventId, DEFAULT_FORFEIT_WINNER_SCORE, DEFAULT_FORFEIT_LOSER_SCORE, ex);
+            return new ForfeitScores(DEFAULT_FORFEIT_WINNER_SCORE, DEFAULT_FORFEIT_LOSER_SCORE);
+        }
     }
 
     // ---------------------------------------------------------------------------
@@ -193,6 +224,8 @@ public class StandingsService {
     // ---------------------------------------------------------------------------
 
     private record TeamDivisionKey(Long teamId, Long divisionId) {}
+
+    private record ForfeitScores(int winnerScore, int loserScore) {}
 
     private static final class Accumulator {
         int gp, w, l, t, pf, pa;
