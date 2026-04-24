@@ -7,6 +7,8 @@ import com.dtached.uniform.domain.entity.UniformRequestRosterItem;
 import com.dtached.uniform.domain.enums.DesignPath;
 import com.dtached.uniform.domain.enums.UniformRequestStatus;
 import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,6 +58,53 @@ class UniformFactoryPdfServiceTest {
 
         assertThat(pdf).isNotEmpty();
         assertThat(pdf[0]).isEqualTo((byte) 0x25); // "%"
+    }
+
+    @Test
+    void renderFactoryPdf_embedsTeamNameAndRosterRow() throws Exception {
+        Team team = Team.builder().id(1L).name("Test Eagles").build();
+        User submitter = User.builder().id(5L)
+                .firstName("Alice").lastName("Tremblay")
+                .email("alice@example.com").build();
+        List<UniformRequestRosterItem> roster = new ArrayList<>();
+        roster.add(UniformRequestRosterItem.builder()
+                .playerName("Alex Smith").jerseyNumber(7).jerseySize("AM").shortsSize("AM").build());
+        UniformRequest req = UniformRequest.builder()
+                .id(42L)
+                .team(team)
+                .submittedBy(submitter)
+                .status(UniformRequestStatus.PENDING)
+                .submittedAt(LocalDateTime.of(2026, 4, 23, 10, 30))
+                .firstEventDate(LocalDate.of(2026, 6, 1))
+                .neededByDate(LocalDate.of(2026, 5, 25))
+                .shippingStreet("123 Rue Ste-Catherine")
+                .shippingCity("Montreal")
+                .shippingProvince("QC")
+                .shippingPostal("H2X 1K9")
+                .primaryColor("#FF0000")
+                .secondaryColor("#000000")
+                .designPath(DesignPath.STANDARD)
+                .fontChoice("Varsity")
+                .namesOnBack(Boolean.TRUE)
+                .roster(roster)
+                .build();
+        when(requestRepo.findByIdWithRoster(42L)).thenReturn(Optional.of(req));
+
+        byte[] pdf = service.renderFactoryPdf(42L);
+
+        PdfReader reader = new PdfReader(pdf);
+        PdfTextExtractor extractor = new PdfTextExtractor(reader);
+        StringBuilder extracted = new StringBuilder();
+        for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+            extracted.append(extractor.getTextFromPage(page));
+        }
+        reader.close();
+        String text = extracted.toString();
+
+        assertThat(text).contains("Test Eagles");
+        assertThat(text).contains("alice@example.com");
+        assertThat(text).contains("Alex Smith");
+        assertThat(text).contains("7");
     }
 
     @Test

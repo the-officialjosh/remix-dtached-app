@@ -6,6 +6,7 @@ import com.dtached.uniform.domain.entity.UniformRequestRosterItem;
 import com.dtached.uniform.domain.entity.UniformTemplate;
 import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
 import com.lowagie.text.Document;
+import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
@@ -162,8 +163,10 @@ public class UniformFactoryPdfService {
         table.setWidthPercentage(100);
         try {
             table.setWidths(new float[] {4f, 1.2f, 1.4f, 1.4f});
-        } catch (Exception ignored) {
-            // OpenPDF throws DocumentException on bad widths — fixed constants so ignore.
+        } catch (DocumentException e) {
+            // Widths array length matches the column count (4) so this is a
+            // programmer bug, not a runtime recoverable case.
+            throw new IllegalStateException("Failed to set PDF table column widths", e);
         }
         headerCell(table, "Name");
         headerCell(table, "Number");
