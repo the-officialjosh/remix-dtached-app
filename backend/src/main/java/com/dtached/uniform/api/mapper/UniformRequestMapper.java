@@ -12,13 +12,14 @@ import org.mapstruct.Mapping;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = UniformFileMapper.class)
 public interface UniformRequestMapper {
 
     @Mapping(target = "teamId",             source = "team.id")
     @Mapping(target = "teamName",           source = "team.name")
     @Mapping(target = "uniformTemplateId",  source = "uniformTemplate.id")
     @Mapping(target = "roster",             source = "roster")
+    @Mapping(target = "files",              source = "files")
     UniformRequestResponse toResponse(UniformRequest req);
 
     @Mapping(target = "id",         source = "id")
