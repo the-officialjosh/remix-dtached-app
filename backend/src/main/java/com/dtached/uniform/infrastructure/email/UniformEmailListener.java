@@ -1,6 +1,7 @@
 package com.dtached.uniform.infrastructure.email;
 
 import com.dtached.notification.port.EmailPort;
+import com.dtached.uniform.application.service.UniformRequestQuoted;
 import com.dtached.uniform.application.service.UniformRequestService;
 import com.dtached.uniform.domain.entity.UniformRequest;
 import com.dtached.uniform.domain.event.UniformRequestSubmitted;
@@ -43,6 +44,48 @@ public class UniformEmailListener {
     @SuppressWarnings("unused")
     public void onSubmittedFallback(UniformRequestSubmitted event, Throwable ex) {
         log.error("Failed to send uniform-submitted email for request {}: {}",
+                event.uniformRequestId(), ex.getMessage());
+    }
+
+    /**
+     * Notify the submitting coach that an admin sent (or revised) a quote.
+     * Fires after the {@code UniformQuoteService.sendQuote} transaction commits.
+     */
+    @Async("notificationExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Retry(name = "email", fallbackMethod = "onQuotedFallback")
+    public void onQuoted(UniformRequestQuoted event) {
+        UniformRequest req = uniformService.getById(event.uniformRequestId());
+        if (req.getSubmittedBy() == null || req.getSubmittedBy().getEmail() == null) {
+            log.warn("Cannot send quote-ready email — no submitter on request {}",
+                    event.uniformRequestId());
+            return;
+        }
+        String coachEmail = req.getSubmittedBy().getEmail();
+        String firstName = req.getSubmittedBy().getFirstName();
+        if (firstName == null || firstName.isBlank()) firstName = "Coach";
+        String teamName = req.getTeam() != null ? req.getTeam().getName() : "your team";
+
+        int amountCents = req.getQuoteAmountCents() != null ? req.getQuoteAmountCents() : 0;
+        String amountFormatted = String.format("%.2f", amountCents / 100.0);
+        String currency = req.getQuoteCurrency() != null ? req.getQuoteCurrency() : "CAD";
+
+        String subject = "Your uniform quote is ready";
+        StringBuilder body = new StringBuilder();
+        body.append("Hi ").append(firstName).append(",\n\n");
+        body.append("Your quote for ").append(teamName).append(" is ready.\n\n");
+        body.append("Quote total: ").append(amountFormatted).append(" ").append(currency).append("\n");
+        if (req.getQuoteNotes() != null && !req.getQuoteNotes().isBlank()) {
+            body.append("\nNotes:\n").append(req.getQuoteNotes()).append("\n");
+        }
+        body.append("\nSign in to your coach dashboard to review and pay.\n");
+
+        emailPort.sendCustomAdminEmail(coachEmail, firstName, subject, body.toString());
+    }
+
+    @SuppressWarnings("unused")
+    public void onQuotedFallback(UniformRequestQuoted event, Throwable ex) {
+        log.error("Failed to send uniform-quote-ready email for request {}: {}",
                 event.uniformRequestId(), ex.getMessage());
     }
 }
