@@ -22,6 +22,7 @@ import { adminApi, auditApi, staffApi } from './admin';
 import { mediaApi, publicApi, uploadsApi } from './media';
 import { standingsApi } from './standings';
 import { uniformsApi } from './uniform';
+import { livestreamsApi, adminLivestreamsApi } from './livestream';
 
 export const api = {
   auth: authApi,
@@ -52,4 +53,6 @@ export const api = {
   uniforms: uniformsApi,
   scouting: scoutingApi,
   standings: standingsApi,
+  livestreams: livestreamsApi,
+  adminLivestreams: adminLivestreamsApi,
 };
