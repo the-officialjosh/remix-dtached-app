@@ -97,4 +97,18 @@ export const staffTranslations: Record<string, { fr: string; en: string }> = {
   'staff.score.status.CANCELLED': { fr: 'Annulé', en: 'Cancelled' },
   'staff.score.status.FORFEIT': { fr: 'Forfait', en: 'Forfeit' },
   'staff.score.status.NO_CONTEST': { fr: 'Sans décision', en: 'No contest' },
+
+  // ─── Score Correction (C.11 / #805) ───
+  'staff.correction.title': { fr: 'Corriger le dernier score', en: 'Correct Last Score' },
+  'staff.correction.subtitle': { fr: 'Cette action est journalisée. Les corrections ne modifient pas l\'historique des jeux — elles ajoutent une entrée de renversement.', en: 'This action is audit-logged. Corrections do not mutate play history — they append a reversal entry.' },
+  'staff.correction.previous_scores': { fr: 'Scores précédents', en: 'Previous scores' },
+  'staff.correction.new_home_score': { fr: 'Nouveau score Local', en: 'New Home Score' },
+  'staff.correction.new_away_score': { fr: 'Nouveau score Visiteur', en: 'New Away Score' },
+  'staff.correction.reason': { fr: 'Motif (obligatoire)', en: 'Reason (required)' },
+  'staff.correction.reason_placeholder': { fr: 'ex. TD mal compté — était en réalité une conversion à 2 points', en: 'e.g. Miscounted TD — was actually a 2-point conversion' },
+  'staff.correction.confirm': { fr: 'Appliquer la correction', en: 'Apply correction' },
+  'staff.correction.cancel': { fr: 'Annuler', en: 'Cancel' },
+  'staff.correction.applied': { fr: 'Correction appliquée', en: 'Correction applied' },
+  'staff.correction.error_generic': { fr: 'Échec de la correction du score.', en: 'Failed to correct score.' },
+  'staff.correction.error_reason_required': { fr: 'Un motif est requis pour corriger un score.', en: 'A reason is required to correct a score.' },
 };

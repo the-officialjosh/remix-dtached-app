@@ -80,6 +80,47 @@ export interface AdminGamePatchRequest {
   fieldId?: number;
 }
 
+/**
+ * Payload for POST /api/events/{eventId}/games/{gameId}/score-correction
+ * (C.11 / #805). Client generates a fresh {@code idempotencyKey} per
+ * user-initiated correction; retries with the same key are guaranteed
+ * not to double-apply.
+ */
+export interface ScoreCorrectionRequest {
+  playId?: number;
+  newHomeScore: number;
+  newAwayScore: number;
+  reason: string;
+  idempotencyKey: string;
+}
+
+export interface ScoreCorrectionResponse {
+  correctionId: number;
+  gameId: number;
+  playId?: number;
+  previousHomeScore: number;
+  previousAwayScore: number;
+  newHomeScore: number;
+  newAwayScore: number;
+  reason: string;
+  correctedByUserId: number;
+  correctedAt: string;
+  idempotentReplay: boolean;
+}
+
+export const scoreCorrectionsApi = {
+  apply: (
+    eventId: number,
+    gameId: number,
+    body: ScoreCorrectionRequest,
+  ): Promise<ScoreCorrectionResponse> =>
+    request<ScoreCorrectionResponse>(
+      'POST',
+      `/events/${eventId}/games/${gameId}/score-correction`,
+      { body: body as unknown as Record<string, unknown> },
+    ),
+};
+
 export const adminGamesApi = {
   /** Fetch admin game detail including admin-only notes and full timeline. */
   getDetail: (id: number): Promise<AdminGameDetail> =>
