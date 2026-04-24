@@ -1,12 +1,14 @@
 package com.dtached.admin.application.service;
 
 import com.dtached.admin.api.response.OperationsOverviewDTO;
+import com.dtached.admin.api.response.PaymentCompletionDTO;
 import com.dtached.admin.api.response.RegistrationCountsDTO;
 import com.dtached.admin.api.response.RosterCompletionDTO;
 import com.dtached.admin.api.response.TeamOnboardingCountsDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.platform.domain.entity.PlatformSetting;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
@@ -43,6 +45,7 @@ public class AdminOperationsService {
     private final EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
     private final TeamOnboardingRequestRepository teamOnboardingRequestRepository;
     private final TransferService transferService;
+    private final PaymentRepository paymentRepository;
 
     // ─── Request listing ───
 
@@ -138,6 +141,7 @@ public class AdminOperationsService {
                 .registrations(computeRegistrationCounts())
                 .teams(computeTeamOnboardingCounts())
                 .roster(computeRosterCompletion())
+                .payments(computePaymentCompletion())
                 .build();
     }
 
@@ -171,6 +175,96 @@ public class AdminOperationsService {
                 .teamsRosterComplete(locked)
                 .completionRatio(ratio)
                 .build();
+    }
+
+    // ─── K.5 payment completion widget (issue #834) ───
+
+    /**
+     * Aggregates payment status counts and CAD revenue totals into
+     * {@link PaymentCompletionDTO}. Exposes aggregate counts and cents only —
+     * no Stripe session/intent IDs, no player PII, no card data.
+     *
+     * <p>Status buckets:
+     * <ul>
+     *   <li>COMPLETED → paidCount + totalRevenueCents</li>
+     *   <li>PENDING → pendingCount + expectedRevenueCents (added to COMPLETED sum)</li>
+     *   <li>FAILED, DISPUTED → failedCount</li>
+     *   <li>REFUNDED, PARTIALLY_REFUNDED → refundedCount</li>
+     * </ul>
+     */
+    private PaymentCompletionDTO computePaymentCompletion() {
+        var statusRows = paymentRepository.paymentStatusAggregate();
+
+        long totalPayments = 0;
+        long paidCount = 0;
+        long pendingCount = 0;
+        long failedCount = 0;
+        long refundedCount = 0;
+        long totalRevenueCents = 0;
+        long expectedRevenueCents = 0;
+
+        for (Object[] row : statusRows) {
+            String status = (String) row[0];
+            long count = ((Number) row[1]).longValue();
+            long sumCents = ((Number) row[2]).longValue();
+
+            totalPayments += count;
+
+            switch (status) {
+                case "COMPLETED" -> {
+                    paidCount += count;
+                    totalRevenueCents += sumCents;
+                    expectedRevenueCents += sumCents;
+                }
+                case "PENDING" -> {
+                    pendingCount += count;
+                    expectedRevenueCents += sumCents;
+                }
+                case "FAILED", "DISPUTED" -> failedCount += count;
+                case "REFUNDED", "PARTIALLY_REFUNDED" -> refundedCount += count;
+                default -> { /* unknown status — count toward total but no bucket */ }
+            }
+        }
+
+        double completionPercentage = totalPayments == 0 ? 0.0
+                : (double) paidCount / (double) totalPayments;
+
+        var byEvent = buildEventBuckets(paymentRepository.paymentsByEventAggregate());
+
+        return PaymentCompletionDTO.builder()
+                .totalPayments(totalPayments)
+                .paidCount(paidCount)
+                .pendingCount(pendingCount)
+                .failedCount(failedCount)
+                .refundedCount(refundedCount)
+                .completionPercentage(completionPercentage)
+                .totalRevenueCents(totalRevenueCents)
+                .expectedRevenueCents(expectedRevenueCents)
+                .currency("CAD")
+                .byEvent(byEvent)
+                .build();
+    }
+
+    private List<PaymentCompletionDTO.EventBucket> buildEventBuckets(List<Object[]> rows) {
+        var buckets = new ArrayList<PaymentCompletionDTO.EventBucket>();
+        for (Object[] row : rows) {
+            Long eventId = row[0] == null ? null : ((Number) row[0]).longValue();
+            String eventName = (String) row[1];
+            long total = ((Number) row[2]).longValue();
+            long paid = ((Number) row[3]).longValue();
+            long revenueCents = ((Number) row[4]).longValue();
+            double pct = total == 0 ? 0.0 : (double) paid / (double) total;
+
+            buckets.add(PaymentCompletionDTO.EventBucket.builder()
+                    .eventId(eventId)
+                    .eventName(eventName)
+                    .totalPayments(total)
+                    .paidCount(paid)
+                    .totalRevenueCents(revenueCents)
+                    .completionPercentage(pct)
+                    .build());
+        }
+        return buckets;
     }
 
     // ─── K.3 team onboarding counts (issue #821) ───

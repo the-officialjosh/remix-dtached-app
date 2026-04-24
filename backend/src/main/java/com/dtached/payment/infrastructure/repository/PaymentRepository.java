@@ -69,4 +69,49 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Modifying
     @Query("UPDATE Payment p SET p.eventRegistrationId = null WHERE p.eventRegistrationId IN :ids")
     int detachFromRegistrations(@Param("ids") Collection<Long> ids);
+
+    /**
+     * Aggregates payment status counts grouped by status. Returns rows of
+     * {@code {status, count, sumAmountCents}}. Used by
+     * {@code AdminOperationsService} (K.5, issue #834) for the payment
+     * completion widget.
+     *
+     * <p>Soft-deleted payments are excluded automatically via the
+     * {@code @SQLRestriction("deleted_at IS NULL")} on {@link com.dtached.payment.domain.entity.Payment}.
+     */
+    @Query("""
+        SELECT p.status, COUNT(p), COALESCE(SUM(p.amountCents), 0)
+        FROM Payment p
+        GROUP BY p.status
+    """)
+    List<Object[]> paymentStatusAggregate();
+
+    /**
+     * Aggregates per-event payment counts and completed revenue. Rows of
+     * {@code {eventId, eventName, totalCount, paidCount, paidRevenueCents}}.
+     *
+     * <p>Payments with no {@code event_registration_id} (or whose registration
+     * has been detached) group into a null-event bucket
+     * ({@code eventId = null, eventName = null}).
+     *
+     * <p>Uses a native SQL join through {@code event_registrations} →
+     * {@code tournament_events} so H2 (test) and PostgreSQL (production) both
+     * execute the same aggregate without relying on JPQL non-entity join syntax.
+     * Soft-deleted payment rows are filtered by the {@code deleted_at IS NULL}
+     * predicate, matching the entity-level {@code @SQLRestriction}.
+     */
+    @Query(value = """
+        SELECT e.id                                       AS eventId,
+               e.name                                     AS eventName,
+               COUNT(p.id)                                AS totalCount,
+               SUM(CASE WHEN p.status = 'COMPLETED' THEN 1 ELSE 0 END) AS paidCount,
+               COALESCE(SUM(CASE WHEN p.status = 'COMPLETED' THEN p.amount_cents ELSE 0 END), 0) AS paidRevenueCents
+          FROM payments p
+          LEFT JOIN event_registrations r ON r.id = p.event_registration_id
+          LEFT JOIN tournament_events   e ON e.id = r.event_id
+         WHERE p.deleted_at IS NULL
+         GROUP BY e.id, e.name
+         ORDER BY CASE WHEN e.id IS NULL THEN 1 ELSE 0 END, e.id
+    """, nativeQuery = true)
+    List<Object[]> paymentsByEventAggregate();
 }

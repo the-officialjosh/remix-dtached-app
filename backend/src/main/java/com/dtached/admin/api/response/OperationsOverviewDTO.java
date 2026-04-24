@@ -24,8 +24,8 @@ public class OperationsOverviewDTO {
     /** Roster completion widget (K.4, issue #828). */
     private RosterCompletionDTO roster;
 
-    /** Payments & card status (K.5). Populated when I-group lands. */
-    private Object payments;
+    /** Payments &amp; card status (K.5, issue #834). */
+    private PaymentCompletionDTO payments;
 
     /** Schedule completion (K.6). Populated when A-group lands. */
     private Object schedule;

@@ -6,6 +6,7 @@ import com.dtached.platform.domain.entity.PlatformSetting;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamRequest;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
@@ -25,6 +26,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import com.dtached.team.application.service.TransferService;
@@ -45,6 +47,7 @@ class AdminOperationsServiceTest {
     @Mock private com.dtached.registration.infrastructure.repository.EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
     @Mock private TeamOnboardingRequestRepository teamOnboardingRequestRepository;
     @Mock private TransferService transferService;
+    @Mock private PaymentRepository paymentRepository;
 
     @InjectMocks private AdminOperationsService service;
 
@@ -202,8 +205,15 @@ class AdminOperationsServiceTest {
 
     // ─── getOperationsOverview (K.1-K.4) ───
 
+    /** Stubs both new payment repo methods with empty lists (safe default for K.1-K.4 tests). */
+    private void stubPaymentReposEmpty() {
+        when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
+        when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
+    }
+
     @Test
     void getOperationsOverview_includesTeamOnboardingCounts() {
+        stubPaymentReposEmpty();
         when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of());
         when(teamOnboardingRequestRepository.countByStatus("APPLIED")).thenReturn(4L);
         when(teamOnboardingRequestRepository.countByStatus("APPROVED")).thenReturn(12L);
@@ -220,6 +230,7 @@ class AdminOperationsServiceTest {
 
     @Test
     void getOperationsOverview_computesRosterCompletionRatio() {
+        stubPaymentReposEmpty();
         when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of());
         when(teamOnboardingRequestRepository.countByStatus(any())).thenReturn(0L);
         when(eventRegistrationRepository.rosterCompletionAggregate())
@@ -238,6 +249,7 @@ class AdminOperationsServiceTest {
 
     @Test
     void getOperationsOverview_rosterCompletionHandlesZeroSlots() {
+        stubPaymentReposEmpty();
         when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of());
         when(teamOnboardingRequestRepository.countByStatus(any())).thenReturn(0L);
         when(eventRegistrationRepository.rosterCompletionAggregate())
@@ -252,6 +264,7 @@ class AdminOperationsServiceTest {
 
     @Test
     void getOperationsOverview_foldsRegistrationCountsByEvent() {
+        stubPaymentReposEmpty();
         when(teamOnboardingRequestRepository.countByStatus(any())).thenReturn(0L);
         when(eventRegistrationRepository.rosterCompletionAggregate())
                 .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
@@ -278,5 +291,110 @@ class AdminOperationsServiceTest {
         assertThat(fall.getEventName()).isEqualTo("Fall Classic");
         assertThat(fall.getCount()).isEqualTo(1L);
         assertThat(fall.getByDivision().get(0).getDivisionId()).isNull();
+    }
+
+    // ─── getOperationsOverview — K.5 payment completion (issue #834) ───
+
+    /**
+     * Seeds status aggregate rows: COMPLETED:8, PENDING:2, FAILED:1.
+     * Expected: paidCount=8, totalPayments=11, percentage≈0.727.
+     */
+    @Test
+    void getOperationsOverview_computesPaymentCompletionBuckets() {
+        when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of());
+        when(teamOnboardingRequestRepository.countByStatus(any())).thenReturn(0L);
+        when(eventRegistrationRepository.rosterCompletionAggregate())
+                .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
+        when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
+        when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
+
+        // status, count, sumAmountCents
+        when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of(
+                new Object[]{"COMPLETED", 8L, 400000L},   // 8 paid, $4000
+                new Object[]{"PENDING",   2L,  80000L},   // 2 pending, $800
+                new Object[]{"FAILED",    1L,      0L}    // 1 failed, $0
+        ));
+
+        var overview = service.getOperationsOverview();
+        var payments = overview.getPayments();
+
+        assertThat(payments).isNotNull();
+        assertThat(payments.getTotalPayments()).isEqualTo(11L);
+        assertThat(payments.getPaidCount()).isEqualTo(8L);
+        assertThat(payments.getPendingCount()).isEqualTo(2L);
+        assertThat(payments.getFailedCount()).isEqualTo(1L);
+        assertThat(payments.getRefundedCount()).isEqualTo(0L);
+        assertThat(payments.getTotalRevenueCents()).isEqualTo(400000L);
+        assertThat(payments.getExpectedRevenueCents()).isEqualTo(480000L);
+        assertThat(payments.getCurrency()).isEqualTo("CAD");
+        // 8/11 ≈ 0.7272...
+        assertThat(payments.getCompletionPercentage())
+                .as("8 of 11 payments complete → ~0.727")
+                .isCloseTo(8.0 / 11.0, within(0.0001));
+        assertThat(payments.getByEvent()).isEmpty();
+    }
+
+    /** Empty aggregates must yield 0.0 percentage with no NPE. */
+    @Test
+    void getOperationsOverview_paymentCompletionHandlesZeroPayments() {
+        when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of());
+        when(teamOnboardingRequestRepository.countByStatus(any())).thenReturn(0L);
+        when(eventRegistrationRepository.rosterCompletionAggregate())
+                .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
+        when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
+        when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
+        when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
+
+        var overview = service.getOperationsOverview();
+        var payments = overview.getPayments();
+
+        assertThat(payments).isNotNull();
+        assertThat(payments.getTotalPayments()).isEqualTo(0L);
+        assertThat(payments.getCompletionPercentage())
+                .as("zero-payment guard must return 0.0").isEqualTo(0.0);
+        assertThat(payments.getByEvent()).isEmpty();
+    }
+
+    /**
+     * Two event buckets returned by the per-event aggregate; verifies the
+     * service correctly maps each row into an {@code EventBucket}.
+     */
+    @Test
+    void getOperationsOverview_paymentCompletionFoldsByEvent() {
+        when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of());
+        when(teamOnboardingRequestRepository.countByStatus(any())).thenReturn(0L);
+        when(eventRegistrationRepository.rosterCompletionAggregate())
+                .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
+        when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
+        when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
+
+        // eventId, eventName, totalCount, paidCount, paidRevenueCents
+        when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of(
+                new Object[]{1L, "Spring Cup",   5L, 4L, 200000L},
+                new Object[]{2L, "Fall Classic", 3L, 2L, 100000L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var payments = overview.getPayments();
+
+        assertThat(payments.getByEvent()).hasSize(2);
+
+        var springBucket = payments.getByEvent().get(0);
+        assertThat(springBucket.getEventId()).isEqualTo(1L);
+        assertThat(springBucket.getEventName()).isEqualTo("Spring Cup");
+        assertThat(springBucket.getTotalPayments()).isEqualTo(5L);
+        assertThat(springBucket.getPaidCount()).isEqualTo(4L);
+        assertThat(springBucket.getTotalRevenueCents()).isEqualTo(200000L);
+        assertThat(springBucket.getCompletionPercentage())
+                .as("4/5 = 0.8").isCloseTo(0.8, within(0.0001));
+
+        var fallBucket = payments.getByEvent().get(1);
+        assertThat(fallBucket.getEventId()).isEqualTo(2L);
+        assertThat(fallBucket.getEventName()).isEqualTo("Fall Classic");
+        assertThat(fallBucket.getTotalPayments()).isEqualTo(3L);
+        assertThat(fallBucket.getPaidCount()).isEqualTo(2L);
+        assertThat(fallBucket.getTotalRevenueCents()).isEqualTo(100000L);
+        assertThat(fallBucket.getCompletionPercentage())
+                .as("2/3 ≈ 0.667").isCloseTo(2.0 / 3.0, within(0.0001));
     }
 }
