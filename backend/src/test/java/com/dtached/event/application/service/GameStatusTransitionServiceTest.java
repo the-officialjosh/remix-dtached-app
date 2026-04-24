@@ -28,6 +28,9 @@ class GameStatusTransitionServiceTest {
     @Mock
     private GameStatusHistoryRepository gameStatusHistoryRepository;
 
+    @Mock
+    private StandingsService standingsService;
+
     @InjectMocks
     private GameStatusTransitionService service;
 

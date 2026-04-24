@@ -43,8 +43,12 @@ public class GameStatusTransitionService {
         ALLOWED_TRANSITIONS.put(GameStatus.NO_CONTEST, EnumSet.noneOf(GameStatus.class));
     }
 
+    private static final Set<GameStatus> STANDINGS_TRIGGER_STATUSES =
+            Set.of(GameStatus.FINAL, GameStatus.FORFEIT);
+
     private final GameRepository gameRepository;
     private final GameStatusHistoryRepository gameStatusHistoryRepository;
+    private final StandingsService standingsService;
 
     public boolean canTransition(GameStatus from, GameStatus to) {
         Set<GameStatus> allowed = ALLOWED_TRANSITIONS.get(from);
@@ -85,6 +89,18 @@ public class GameStatusTransitionService {
 
         log.info("Game {} transitioned from {} to {} by user {}", saved.getId(),
                 fromStatusName, newStatus.name(), changedByUserId);
+
+        // Trigger standings recompute after terminal result statuses.
+        // Wrapped in try/catch per CLAUDE.md best-effort observability pattern —
+        // standings failures must never roll back the game-finalization transaction.
+        if (STANDINGS_TRIGGER_STATUSES.contains(newStatus) && saved.getEvent() != null) {
+            try {
+                standingsService.recomputeForEvent(saved.getEvent().getId());
+            } catch (Exception ex) {
+                log.warn("Standings recompute failed for event {} after game {} transitioned to {} — standings may be stale",
+                        saved.getEvent().getId(), saved.getId(), newStatus.name(), ex);
+            }
+        }
 
         return saved;
     }
