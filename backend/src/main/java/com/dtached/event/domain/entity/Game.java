@@ -67,4 +67,31 @@ public class Game extends SoftDeletableEntity {
     private Field fieldEntity;
 
     private String round;
+
+    private Integer period;
+
+    @Column(name = "clock_seconds")
+    private Integer clockSeconds;
+
+    @Column(name = "last_scored_at")
+    private LocalDateTime lastScoredAt;
+
+    @Column(name = "last_updated_at")
+    private LocalDateTime lastUpdatedAt;
+
+    @Column(name = "round_label", length = 64)
+    private String roundLabel;
+
+    @Column(name = "game_number")
+    private Integer gameNumber;
+
+    @Column(columnDefinition = "TEXT")
+    private String notes;
+
+    @Column(name = "is_forfeit", nullable = false)
+    @Builder.Default
+    private Boolean isForfeit = false;
+
+    @Column(name = "forfeit_team_id")
+    private Long forfeitTeamId;
 }
