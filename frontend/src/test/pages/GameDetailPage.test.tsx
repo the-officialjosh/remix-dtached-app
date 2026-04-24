@@ -7,8 +7,9 @@ import { render, screen, waitFor } from '@testing-library/react';
  * Covers loading, populated (with timeline), and error states.
  */
 
-const { mockGetPublic } = vi.hoisted(() => ({
+const { mockGetPublic, mockFetch } = vi.hoisted(() => ({
   mockGetPublic: vi.fn(),
+  mockFetch: vi.fn(),
 }));
 
 vi.mock('motion/react', () => ({
@@ -43,13 +44,22 @@ vi.mock('@/lib/api', () => ({
 
 import GameDetailPage from '@/components/pages/GameDetailPage';
 
+function jsonResponse(body: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  });
+}
+
 describe('GameDetailPage', () => {
   beforeEach(() => {
     mockGetPublic.mockReset();
+    mockFetch.mockReset();
+    vi.stubGlobal('fetch', mockFetch);
   });
 
   it('renders loading skeleton initially', () => {
-    mockGetPublic.mockReturnValue(
+    mockFetch.mockReturnValue(
       new Promise(() => {
         /* pending */
       }),
@@ -59,32 +69,34 @@ describe('GameDetailPage', () => {
   });
 
   it('renders header, score, and status timeline when populated', async () => {
-    mockGetPublic.mockResolvedValue({
-      id: 7,
-      homeTeam: 'Sharks',
-      awayTeam: 'Wolves',
-      homeScore: 21,
-      awayScore: 14,
-      status: 'FINAL',
-      field: 'A1',
-      startTime: '2026-04-24T15:00:00',
-      statusHistory: [
-        {
-          id: 2,
-          from: 'LIVE',
-          to: 'FINAL',
-          changedAt: '2026-04-24T16:00:00',
-          changedByName: 'Alex Diallo',
-          reason: 'final whistle',
-        },
-        {
-          id: 1,
-          from: 'SCHEDULED',
-          to: 'LIVE',
-          changedAt: '2026-04-24T15:00:00',
-        },
-      ],
-    });
+    mockFetch.mockResolvedValue(
+      jsonResponse({
+        id: 7,
+        homeTeam: 'Sharks',
+        awayTeam: 'Wolves',
+        homeScore: 21,
+        awayScore: 14,
+        status: 'FINAL',
+        field: 'A1',
+        startTime: '2026-04-24T15:00:00',
+        statusHistory: [
+          {
+            id: 2,
+            from: 'LIVE',
+            to: 'FINAL',
+            changedAt: '2026-04-24T16:00:00',
+            changedByName: 'Alex Diallo',
+            reason: 'final whistle',
+          },
+          {
+            id: 1,
+            from: 'SCHEDULED',
+            to: 'LIVE',
+            changedAt: '2026-04-24T15:00:00',
+          },
+        ],
+      }),
+    );
 
     render(<GameDetailPage gameId={7} />);
 
@@ -98,7 +110,7 @@ describe('GameDetailPage', () => {
   });
 
   it('renders error state when fetch fails', async () => {
-    mockGetPublic.mockRejectedValue(new Error('boom'));
+    mockFetch.mockRejectedValue(new Error('boom'));
 
     render(<GameDetailPage gameId={7} />);
 
