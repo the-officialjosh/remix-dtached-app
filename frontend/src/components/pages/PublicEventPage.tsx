@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
+import ShareButton from '../shared/ShareButton';
 
 interface PublicGame {
   id: number;
@@ -282,9 +283,12 @@ export default function PublicEventPage({ slug }: { slug: string }) {
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
       <header className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 lg:p-8">
-        <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white">
-          {data.name}
-        </h1>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white">
+            {data.name}
+          </h1>
+          <ShareButton title={data.name} />
+        </div>
         {data.location && (
           <p className="text-zinc-400 mt-2">
             {data.location}

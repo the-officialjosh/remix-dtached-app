@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
+import ShareButton from '../shared/ShareButton';
 
 interface PublicPlayerTeam {
   id: number;
@@ -136,9 +137,12 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
           <div className="w-24 h-24 lg:w-32 lg:h-32 rounded-2xl bg-zinc-800" />
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white leading-none">
-            {fullName}
-          </h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white leading-none">
+              {fullName}
+            </h1>
+            <ShareButton title={fullName} />
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             {numberLabel && (
               <span className="text-yellow-500 font-black text-lg">
