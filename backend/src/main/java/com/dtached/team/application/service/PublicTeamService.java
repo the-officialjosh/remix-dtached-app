@@ -1,0 +1,114 @@
+package com.dtached.team.application.service;
+
+import com.dtached.event.domain.entity.Game;
+import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.player.domain.entity.Player;
+import com.dtached.team.api.response.PublicTeamResponse;
+import com.dtached.team.api.response.PublicTeamResponse.PublicRosterEntry;
+import com.dtached.team.api.response.PublicTeamResponse.PublicTeamGame;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.team.infrastructure.repository.TeamRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Read-only aggregate loader for {@code GET /api/public/teams/{slug}}.
+ * Composes roster / season-record / upcoming / past payloads for the
+ * public team page. Roster entries are narrowed to name/pos/#/photo/
+ * scoutingSlug — all PII-adjacent fields stay inside the player module.
+ *
+ * <p>Note: {@link Game#getStatus()} is persisted as a {@link String}, not
+ * the {@code GameStatus} enum, so status filtering uses case-insensitive
+ * string compares against the {@code SCHEDULED}/{@code LIVE}/{@code FINAL}
+ * values.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class PublicTeamService {
+
+    private final TeamRepository teamRepository;
+    private final GameRepository gameRepository;
+
+    public PublicTeamResponse getBySlug(String slug) {
+        Team team = teamRepository.findBySlug(slug)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "team not found"));
+
+        List<PublicRosterEntry> roster = team.getPlayers().stream()
+                .sorted(Comparator.comparing(Player::getLastName, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(p -> PublicRosterEntry.builder()
+                        .scoutingSlug(p.getScoutingSlug())
+                        .firstName(p.getFirstName())
+                        .lastName(p.getLastName())
+                        .position(p.getPosition())
+                        .number(p.getNumber())
+                        .photoUrl(p.getPhotoUrl())
+                        .build())
+                .toList();
+
+        List<Game> allGames = gameRepository.findAll().stream()
+                .filter(g -> (g.getHomeTeam() != null && g.getHomeTeam().getId().equals(team.getId()))
+                        || (g.getAwayTeam() != null && g.getAwayTeam().getId().equals(team.getId())))
+                .toList();
+
+        List<PublicTeamGame> upcoming = allGames.stream()
+                .filter(g -> matchesStatus(g, "SCHEDULED") || matchesStatus(g, "LIVE"))
+                .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(g -> toTeamGame(g, team))
+                .toList();
+
+        List<PublicTeamGame> past = allGames.stream()
+                .filter(g -> matchesStatus(g, "FINAL"))
+                .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(g -> toTeamGame(g, team))
+                .toList();
+
+        return PublicTeamResponse.builder()
+                .id(team.getId())
+                .slug(team.getSlug())
+                .name(team.getName())
+                .city(team.getCity())
+                .provinceState(team.getProvinceState())
+                .logoUrl(team.getLogoUrl())
+                .bannerUrl(team.getBannerUrl())
+                .primaryColor(team.getPrimaryColor())
+                .secondaryColor(team.getSecondaryColor())
+                .bio(team.getBio())
+                .gp(team.getGp())
+                .wins(team.getWins())
+                .losses(team.getLosses())
+                .ties(team.getTies())
+                .pts(team.getPts())
+                .pf(team.getPf())
+                .pa(team.getPa())
+                .pd(team.getPd())
+                .roster(roster)
+                .upcomingGames(upcoming)
+                .pastGames(past)
+                .media(List.of())
+                .build();
+    }
+
+    private static boolean matchesStatus(Game g, String expected) {
+        return g.getStatus() != null && expected.equalsIgnoreCase(g.getStatus());
+    }
+
+    private PublicTeamGame toTeamGame(Game g, Team team) {
+        boolean isHome = g.getHomeTeam() != null && g.getHomeTeam().getId().equals(team.getId());
+        Team opponent = isHome ? g.getAwayTeam() : g.getHomeTeam();
+        return PublicTeamGame.builder()
+                .id(g.getId())
+                .opponentName(opponent == null ? null : opponent.getName())
+                .status(g.getStatus())
+                .kickoffAt(g.getStartTime() == null ? null : g.getStartTime().toString())
+                .ownScore(isHome ? g.getHomeScore() : g.getAwayScore())
+                .opponentScore(isHome ? g.getAwayScore() : g.getHomeScore())
+                .build();
+    }
+}
