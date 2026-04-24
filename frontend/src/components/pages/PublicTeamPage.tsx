@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import type { ApiError } from '../../lib/api/client';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
-import { ErrorBanner } from '../shared/ErrorBanner';
+import { OfflineBanner, PageErrorState } from '../shared/PageStateBanner';
 import ShareButton from '../shared/ShareButton';
 import PublicMediaGallery from './public/PublicMediaGallery';
 import { UnpublishedState } from '../shared/UnpublishedState';
@@ -115,7 +115,7 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('roster');
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
     setLoading(true);
     (api.public.team(slug) as Promise<PublicTeamResponse>)
@@ -146,6 +146,10 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
     };
   }, [slug, t]);
 
+  useEffect(() => {
+    return load();
+  }, [load]);
+
   if (loading) {
     return (
       <div className="py-32 flex justify-center">
@@ -169,8 +173,12 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
   }
   if (error || !data) {
     return (
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <ErrorBanner message={error ?? t('public.error.not_found')} />
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-4">
+        <OfflineBanner />
+        <PageErrorState
+          message={error ?? t('public.error.not_found')}
+          onRetry={() => load()}
+        />
       </div>
     );
   }
@@ -180,6 +188,7 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <OfflineBanner />
       <header className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 lg:p-8 flex flex-col lg:flex-row items-start lg:items-center gap-4 lg:gap-6">
         {data.logoUrl ? (
           <img

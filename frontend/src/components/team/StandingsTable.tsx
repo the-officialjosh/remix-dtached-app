@@ -65,15 +65,24 @@ const StandingsTable = ({ teams, title, onTeamClick }: { teams: TeamStandings[];
         {/* Top gradient accent */}
         <div className={cn("absolute top-0 left-0 right-0 h-px bg-gradient-to-r", style.accent, "opacity-40")} />
 
+        {/*
+          L.3 / #826 — wraps in horizontal scroll on phones with a sticky
+          rank+team identity so the row stays anchored as the user pans
+          the GP/W/L/T/PTS/PF/PA/PD/L5 columns to the right.
+        */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse min-w-[760px]">
             <thead>
               <tr className="bg-zinc-800/30 border-b border-zinc-800">
-                <th className="p-4 text-[10px] font-bold text-zinc-500 uppercase tracking-widest w-14">#</th>
-                {HEADER_COLS.map(col => (
+                <th className="p-4 text-[10px] font-bold text-zinc-500 uppercase tracking-widest w-14 sticky left-0 bg-zinc-900/95 backdrop-blur-sm z-10">#</th>
+                {HEADER_COLS.map((col, colIdx) => (
                   <th
                     key={col.key}
-                    className={cn("p-4 text-[10px] font-bold text-zinc-500 uppercase tracking-widest cursor-pointer hover:text-white transition-colors select-none", col.align)}
+                    className={cn(
+                      "p-4 text-[10px] font-bold text-zinc-500 uppercase tracking-widest cursor-pointer hover:text-white transition-colors select-none",
+                      col.align,
+                      colIdx === 0 && "sticky left-14 bg-zinc-900/95 backdrop-blur-sm z-10",
+                    )}
                     onClick={() => col.sortable && requestSort(col.key)}
                   >
                     {col.label} <SortIcon column={col.key} />
@@ -90,11 +99,12 @@ const StandingsTable = ({ teams, title, onTeamClick }: { teams: TeamStandings[];
                   onClick={() => onTeamClick(team)}
                 >
                   {/* Rank */}
-                  <td className={cn("p-4 font-mono text-sm font-bold",
+                  <td className={cn(
+                    "p-4 font-mono text-sm font-bold sticky left-0 bg-zinc-900/95 backdrop-blur-sm group-hover:bg-zinc-800/95 z-10",
                     idx === 0 ? 'text-yellow-500' : idx === 1 ? 'text-zinc-300' : idx === 2 ? 'text-amber-600' : 'text-zinc-600'
                   )}>{idx + 1}</td>
                   {/* Team */}
-                  <td className="p-4">
+                  <td className="p-4 sticky left-14 bg-zinc-900/95 backdrop-blur-sm group-hover:bg-zinc-800/95 z-10">
                     <div className="flex items-center gap-3">
                       <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center text-xs font-black border transition-all",
                         idx === 0 ? `${style.bg} ${style.border} ${style.text}` : 'bg-zinc-800 border-zinc-700 text-white group-hover:border-zinc-600'

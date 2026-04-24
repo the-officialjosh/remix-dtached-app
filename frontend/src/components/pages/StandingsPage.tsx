@@ -10,7 +10,7 @@ import type {
 import type { TournamentEvent } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
-import { ErrorBanner } from '../shared/ErrorBanner';
+import { OfflineBanner, PageErrorState } from '../shared/PageStateBanner';
 
 interface StandingsPageProps {
   /** Optional event to render. Undefined = backend picks the most recently
@@ -82,6 +82,7 @@ export default function StandingsPage({ eventId, onTeamClick }: StandingsPagePro
 
   return (
     <div className="space-y-8">
+      <OfflineBanner />
       <div>
         <h2 className="text-3xl lg:text-5xl font-black text-white tracking-tighter italic uppercase mb-2">
           {t('standings.title')}
@@ -121,7 +122,9 @@ export default function StandingsPage({ eventId, onTeamClick }: StandingsPagePro
         </div>
       )}
 
-      {!loading && error && <ErrorBanner message={error} />}
+      {!loading && error && (
+        <PageErrorState message={error} onRetry={() => void loadStandings(selectedEventId)} />
+      )}
 
       {!loading && !error && notPublished && <ComingSoon t={t} />}
 
@@ -227,21 +230,28 @@ function DivisionTable({ division, onTeamClick, noDivisionLabel, t }: DivisionTa
       <div className="px-5 py-4 border-b border-zinc-800/70 flex items-center gap-3">
         <span className="text-sm font-black text-white uppercase tracking-widest">{title}</span>
       </div>
+      {/*
+        L.3 / #826 — mobile standings horizontally scroll with the team
+        cell pinned via `sticky left-0` so the row identity stays visible
+        as the user pans through GP/W/L/T/PF/PA/PD/PTS/PCT on a 360 px
+        viewport. The min-w forces overflow on phones; on lg+ the table
+        is wide enough to render without scroll.
+      */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left">
+        <table className="w-full text-left min-w-[640px]">
           <thead>
             <tr className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">
-              <th scope="col" className="px-4 py-3 w-10">#</th>
-              <th scope="col" className="px-2 py-3">{t('standings.col_team')}</th>
-              <th scope="col" className="px-2 py-3 w-12 text-center hidden md:table-cell">{t('standings.col_gp')}</th>
+              <th scope="col" className="px-4 py-3 w-10 sticky left-0 bg-zinc-900/95 backdrop-blur-sm z-10">#</th>
+              <th scope="col" className="px-2 py-3 sticky left-10 bg-zinc-900/95 backdrop-blur-sm z-10">{t('standings.col_team')}</th>
+              <th scope="col" className="px-2 py-3 w-12 text-center">{t('standings.col_gp')}</th>
               <th scope="col" className="px-2 py-3 w-10 text-center">{t('standings.col_w')}</th>
               <th scope="col" className="px-2 py-3 w-10 text-center">{t('standings.col_l')}</th>
               <th scope="col" className="px-2 py-3 w-10 text-center">{t('standings.col_t')}</th>
-              <th scope="col" className="px-2 py-3 w-14 text-center hidden lg:table-cell">{t('standings.col_pf')}</th>
-              <th scope="col" className="px-2 py-3 w-14 text-center hidden lg:table-cell">{t('standings.col_pa')}</th>
-              <th scope="col" className="px-2 py-3 w-14 text-center hidden md:table-cell">{t('standings.col_pd')}</th>
+              <th scope="col" className="px-2 py-3 w-14 text-center">{t('standings.col_pf')}</th>
+              <th scope="col" className="px-2 py-3 w-14 text-center">{t('standings.col_pa')}</th>
+              <th scope="col" className="px-2 py-3 w-14 text-center">{t('standings.col_pd')}</th>
               <th scope="col" className="px-2 py-3 w-14 text-center">{t('standings.col_pts')}</th>
-              <th scope="col" className="px-2 py-3 w-16 text-center hidden md:table-cell">{t('standings.col_pct')}</th>
+              <th scope="col" className="px-2 py-3 w-16 text-center">{t('standings.col_pct')}</th>
             </tr>
           </thead>
           <tbody>
@@ -270,21 +280,21 @@ function StandingsRowItem({ row, onTeamClick }: StandingsRowItemProps) {
 
   return (
     <tr
-      className={`border-t border-zinc-800/40 text-sm text-zinc-200 ${clickable ? 'cursor-pointer hover:bg-zinc-800/30' : ''}`}
+      className={`group border-t border-zinc-800/40 text-sm text-zinc-200 ${clickable ? 'cursor-pointer hover:bg-zinc-800/30' : ''}`}
       onClick={clickable ? () => onTeamClick?.(row.teamId) : undefined}
       data-testid={`standings-row-${row.teamId}`}
     >
-      <td className="px-4 py-3 font-black text-zinc-400 w-10">{row.rank}</td>
-      <td className="px-2 py-3 font-semibold text-white">{row.teamName}</td>
-      <td className="px-2 py-3 text-center hidden md:table-cell">{row.gamesPlayed}</td>
+      <td className="px-4 py-3 font-black text-zinc-400 w-10 sticky left-0 bg-zinc-900/95 backdrop-blur-sm group-hover:bg-zinc-800/95 z-10">{row.rank}</td>
+      <td className="px-2 py-3 font-semibold text-white sticky left-10 bg-zinc-900/95 backdrop-blur-sm group-hover:bg-zinc-800/95 z-10 min-h-[44px]">{row.teamName}</td>
+      <td className="px-2 py-3 text-center">{row.gamesPlayed}</td>
       <td className="px-2 py-3 text-center">{row.wins}</td>
       <td className="px-2 py-3 text-center">{row.losses}</td>
       <td className="px-2 py-3 text-center">{row.ties}</td>
-      <td className="px-2 py-3 text-center hidden lg:table-cell">{row.pointsFor}</td>
-      <td className="px-2 py-3 text-center hidden lg:table-cell">{row.pointsAgainst}</td>
-      <td className="px-2 py-3 text-center hidden md:table-cell">{formatDiff(row.pointsDifferential)}</td>
+      <td className="px-2 py-3 text-center">{row.pointsFor}</td>
+      <td className="px-2 py-3 text-center">{row.pointsAgainst}</td>
+      <td className="px-2 py-3 text-center">{formatDiff(row.pointsDifferential)}</td>
       <td className="px-2 py-3 text-center font-black text-white">{row.tournamentPoints}</td>
-      <td className="px-2 py-3 text-center hidden md:table-cell">{pct}</td>
+      <td className="px-2 py-3 text-center">{pct}</td>
     </tr>
   );
 }

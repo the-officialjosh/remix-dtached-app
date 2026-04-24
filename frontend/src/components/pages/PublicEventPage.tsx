@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import type { ApiError } from '../../lib/api/client';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
-import { ErrorBanner } from '../shared/ErrorBanner';
+import { OfflineBanner, PageErrorState } from '../shared/PageStateBanner';
 import ShareButton from '../shared/ShareButton';
 import PublicMediaGallery from './public/PublicMediaGallery';
 import LiveScoreStrip from '../shared/LiveScoreStrip';
@@ -193,7 +193,7 @@ export default function PublicEventPage({ slug }: { slug: string }) {
     });
   };
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
     setLoading(true);
     (api.public.event(slug) as Promise<PublicEventResponse>)
@@ -223,6 +223,10 @@ export default function PublicEventPage({ slug }: { slug: string }) {
       cancelled = true;
     };
   }, [slug, t]);
+
+  useEffect(() => {
+    return load();
+  }, [load]);
 
   useEffect(() => {
     if (tab !== 'rankings' || !data?.id) return;
@@ -306,14 +310,19 @@ export default function PublicEventPage({ slug }: { slug: string }) {
   }
   if (error || !data) {
     return (
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <ErrorBanner message={error ?? t('public.error.not_found')} />
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-4">
+        <OfflineBanner />
+        <PageErrorState
+          message={error ?? t('public.error.not_found')}
+          onRetry={() => load()}
+        />
       </div>
     );
   }
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <OfflineBanner />
       <header className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 lg:p-8">
         <div className="flex items-start justify-between gap-4">
           <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white">
