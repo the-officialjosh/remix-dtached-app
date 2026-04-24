@@ -23,6 +23,25 @@ export interface StaffScorePayload {
   reason?: string;
 }
 
+export interface ScheduleSlotInput {
+  gameId?: number;
+  fieldId: number;
+  startTime: string;
+  durationMinutes?: number;
+  homeTeamId: number;
+  awayTeamId: number;
+  divisionId?: number;
+  type?: string;
+}
+
+export interface ScheduleConflictDTO {
+  gameAId: number;
+  gameBId: number;
+  fieldId: number;
+  overlapStart: string;
+  overlapEnd: string;
+}
+
 export const adminApi = {
   // Dashboard & Activity
   dashboard: () =>
@@ -157,6 +176,16 @@ export const adminApi = {
     request('PUT', `/admin/games/${gameId}`, { body }),
   deleteGame: (gameId: number) =>
     request('DELETE', `/admin/games/${gameId}`),
+
+  // Schedule (bulk admin create/edit + conflict detection)
+  getScheduleConflicts: (eventId: number) =>
+    request<ScheduleConflictDTO[]>('GET', `/admin/schedule/conflicts?eventId=${eventId}`),
+  bulkSchedule: (body: { eventId: number; defaultDurationMinutes?: number; games: ScheduleSlotInput[] }) =>
+    request<{
+      created: Array<Record<string, unknown>>;
+      updated: Array<Record<string, unknown>>;
+      conflicts: ScheduleConflictDTO[];
+    }>('POST', '/admin/schedule/bulk', { body: body as unknown as Record<string, unknown> }),
 
   // Events
   getEvents: () =>

@@ -17,9 +17,10 @@ import SupportInbox from '../admin/support/SupportInbox';
 import AdminEmailCenter from '../admin/email/AdminEmailCenter';
 import AdminMediaManager from '../admin/media/AdminMediaManager';
 import UniformRequestsHub from '../admin/uniforms/UniformRequestsHub';
+import ScheduleManagement from '../admin/schedule/ScheduleManagement';
 import {
   Shield, ShieldAlert, Users2, Trophy, Clock, Zap, User, ScrollText,
-  ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
+  ClipboardList, DollarSign, Calendar, CalendarDays, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
   Image as ImageIcon, Shirt,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
@@ -108,6 +109,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
         { key: 'teams', label: t('admin.teams'), icon: Trophy, badge: pendingApps },
         { key: 'people', label: t('admin.people.title'), icon: Users2 },
         { key: 'games', label: t('admin.games'), icon: Gamepad2 },
+        { key: 'schedule', label: t('admin.schedule'), icon: CalendarDays },
         { key: 'events', label: t('admin.events'), icon: Calendar },
         { key: 'media', label: t('admin.media'), icon: ImageIcon },
       ],
@@ -364,6 +366,7 @@ export default function AdminPage({
             {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} initialExpandAppId={expandAppId} />}
             {currentTab === 'people' && <PeopleHub teams={teams} onUpdate={onUpdate} />}
             {currentTab === 'games' && <GameManagement teams={teams} games={games} players={players} onUpdate={onUpdate} />}
+            {currentTab === 'schedule' && <ScheduleManagement />}
             {currentTab === 'events' && <EventManagement />}
             {currentTab === 'media' && <AdminMediaManager />}
             {currentTab === 'revenue' && <RevenuePanel />}

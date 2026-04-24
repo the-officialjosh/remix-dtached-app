@@ -43,4 +43,45 @@ public interface GameRepository extends JpaRepository<Game, Long> {
               AND UPPER(g.status) IN ('FINAL', 'FORFEIT')
             """)
     List<Game> findFinalAndForfeitByEventId(@Param("eventId") Long eventId);
+
+    /**
+     * Finds all non-terminal (active) games for a given event on a specific field.
+     *
+     * <p>Used by {@code ScheduleConflictService} to detect overlapping scheduled windows.
+     * Terminal statuses — {@code FINAL}, {@code CANCELLED}, {@code FORFEIT}, {@code NO_CONTEST}
+     * — are excluded because they cannot conflict with new bookings. Soft-deleted games are
+     * filtered automatically by the {@code @SQLRestriction("deleted_at IS NULL")} on
+     * {@link Game}.
+     *
+     * @param eventId the event whose games we search
+     * @param fieldId the field to filter by
+     * @param excludeGameId a game id to exclude (nullable) — used when checking a candidate
+     *                      update against all <em>other</em> games on the field
+     */
+    @Query("""
+            SELECT g FROM Game g
+            WHERE g.event.id = :eventId
+              AND g.fieldEntity.id = :fieldId
+              AND g.startTime IS NOT NULL
+              AND UPPER(g.status) NOT IN ('FINAL','CANCELLED','FORFEIT','NO_CONTEST')
+              AND (:excludeGameId IS NULL OR g.id <> :excludeGameId)
+            """)
+    List<Game> findNonTerminalByEventAndField(@Param("eventId") Long eventId,
+                                               @Param("fieldId") Long fieldId,
+                                               @Param("excludeGameId") Long excludeGameId);
+
+    /**
+     * Finds all non-terminal games across all fields for an event.
+     *
+     * <p>Used by {@code ScheduleConflictService.findConflictsForEvent} for a one-pass
+     * conflict scan grouped in memory by field.
+     */
+    @Query("""
+            SELECT g FROM Game g
+            WHERE g.event.id = :eventId
+              AND g.fieldEntity IS NOT NULL
+              AND g.startTime IS NOT NULL
+              AND UPPER(g.status) NOT IN ('FINAL','CANCELLED','FORFEIT','NO_CONTEST')
+            """)
+    List<Game> findNonTerminalByEvent(@Param("eventId") Long eventId);
 }
