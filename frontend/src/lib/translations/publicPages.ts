@@ -2,6 +2,12 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.error.load_failed': { fr: 'Échec du chargement.', en: 'Failed to load.' },
   'public.error.not_found': { fr: 'Introuvable.', en: 'Not found.' },
 
+  'public.livestream.liveNow': { fr: 'En direct', en: 'Live now' },
+  'public.livestream.scheduled': { fr: 'Prévu', en: 'Scheduled' },
+  'public.livestream.ended': { fr: 'Terminé', en: 'Ended' },
+  'public.livestream.invalidUrl': { fr: 'Flux indisponible.', en: 'Stream unavailable.' },
+  'public.livestream.defaultTitle': { fr: 'Diffusion en direct', en: 'Livestream' },
+
   'public.event.tab.schedule': { fr: 'Horaire', en: 'Schedule' },
   'public.event.tab.standings': { fr: 'Classement', en: 'Standings' },
   'public.event.tab.rankings': { fr: 'Palmarès', en: 'Rankings' },
