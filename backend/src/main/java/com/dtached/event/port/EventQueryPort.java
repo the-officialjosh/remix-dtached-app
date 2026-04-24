@@ -45,6 +45,15 @@ public interface EventQueryPort {
     boolean existsEventById(Long eventId);
 
     /**
+     * Resolve a public slug to an event id, honouring soft-delete.
+     *
+     * <p>Used by public read services (e.g. media galleries) that expose
+     * events by slug but must not import {@code event.infrastructure.repository..}.
+     * Returns empty when no live event exists with that slug.</p>
+     */
+    Optional<Long> findEventIdBySlug(String slug);
+
+    /**
      * Existence check for a {@code Game} without hydrating it.
      *
      * <p>Used when a caller needs to reference a game via FK proxy and must

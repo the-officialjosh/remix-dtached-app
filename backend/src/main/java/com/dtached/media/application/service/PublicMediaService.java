@@ -1,7 +1,6 @@
 package com.dtached.media.application.service;
 
-import com.dtached.event.domain.entity.TournamentEvent;
-import com.dtached.event.infrastructure.repository.EventRepository;
+import com.dtached.event.port.EventQueryPort;
 import com.dtached.media.api.response.PublicMediaCardResponse;
 import com.dtached.media.api.response.PublicMediaPageResponse;
 import com.dtached.media.domain.entity.Media;
@@ -31,15 +30,15 @@ import org.springframework.web.server.ResponseStatusException;
 public class PublicMediaService {
 
     private final MediaTagRepository mediaTagRepository;
-    private final EventRepository eventRepository;
+    private final EventQueryPort eventQueryPort;
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
 
     public PublicMediaPageResponse getEventMedia(String eventSlug, Pageable pageable) {
-        TournamentEvent event = eventRepository.findBySlug(eventSlug)
+        Long eventId = eventQueryPort.findEventIdBySlug(eventSlug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "event not found"));
         return toPage(mediaTagRepository.findPublicMediaByEntity(
-                MediaTagEntityType.EVENT, event.getId(), MediaVisibility.PUBLIC, pageable));
+                MediaTagEntityType.EVENT, eventId, MediaVisibility.PUBLIC, pageable));
     }
 
     public PublicMediaPageResponse getTeamMedia(String teamSlug, Pageable pageable) {
