@@ -6,6 +6,7 @@ import PublicMediaGallery from './public/PublicMediaGallery';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
 import { PlayerCard } from '../shared/PlayerCard';
+import { PlayerStats } from '../shared/PlayerStats';
 
 interface PublicPlayerTeam {
   id: number;
@@ -187,6 +188,9 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
         interactive={false}
       />
 
+      {/* Stats — D.10 / #785: wired directly under the PlayerCard hero */}
+      <PlayerStats stats={data.careerStats} />
+
       {/* Team link */}
       {data.team ? (
         <a
@@ -226,72 +230,46 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Meta grid */}
-        <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-5 lg:p-6">
-          <h2 className="font-black uppercase italic tracking-tighter text-xl text-white mb-3">
-            {t('public.player.section.meta')}
-          </h2>
-          <div>
+      {/* Meta grid */}
+      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-5 lg:p-6">
+        <h2 className="font-black uppercase italic tracking-tighter text-xl text-white mb-3">
+          {t('public.player.section.meta')}
+        </h2>
+        <div>
+          <MetaRow
+            label={t('public.player.meta.dob')}
+            value={data.dob}
+            privacyLabel={privacyLabel}
+          />
+          <MetaRow
+            label={t('public.player.meta.city')}
+            value={data.city}
+            privacyLabel={privacyLabel}
+          />
+          <MetaRow
+            label={t('public.player.meta.province')}
+            value={data.provinceState}
+            privacyLabel={privacyLabel}
+          />
+          <MetaRow
+            label={t('public.player.meta.height')}
+            value={data.height}
+            privacyLabel={privacyLabel}
+          />
+          <MetaRow
+            label={t('public.player.meta.weight')}
+            value={data.weight}
+            privacyLabel={privacyLabel}
+          />
+          {data.schoolClub && (
             <MetaRow
-              label={t('public.player.meta.dob')}
-              value={data.dob}
+              label={t('public.player.meta.school')}
+              value={data.schoolClub}
               privacyLabel={privacyLabel}
             />
-            <MetaRow
-              label={t('public.player.meta.city')}
-              value={data.city}
-              privacyLabel={privacyLabel}
-            />
-            <MetaRow
-              label={t('public.player.meta.province')}
-              value={data.provinceState}
-              privacyLabel={privacyLabel}
-            />
-            <MetaRow
-              label={t('public.player.meta.height')}
-              value={data.height}
-              privacyLabel={privacyLabel}
-            />
-            <MetaRow
-              label={t('public.player.meta.weight')}
-              value={data.weight}
-              privacyLabel={privacyLabel}
-            />
-            {data.schoolClub && (
-              <MetaRow
-                label={t('public.player.meta.school')}
-                value={data.schoolClub}
-                privacyLabel={privacyLabel}
-              />
-            )}
-          </div>
-        </section>
-
-        {/* Stats */}
-        <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-5 lg:p-6">
-          <h2 className="font-black uppercase italic tracking-tighter text-xl text-white mb-3">
-            {t('public.player.section.stats')}
-          </h2>
-          {data.careerStats.length === 0 ? (
-            <EmptyBox message={t('public.player.stats.empty')} />
-          ) : (
-            <ul className="divide-y divide-zinc-800">
-              {data.careerStats.map((s, i) => (
-                <li
-                  key={`${s.label}-${i}`}
-                  className="py-2 flex items-baseline justify-between"
-                >
-                  <span className="text-zinc-400 text-xs uppercase tracking-wider">
-                    {s.label ?? ''}
-                  </span>
-                  <span className="text-white font-bold">{s.value ?? ''}</span>
-                </li>
-              ))}
-            </ul>
           )}
-        </section>
-      </div>
+        </div>
+      </section>
 
       {/* Bio */}
       {data.bio && (

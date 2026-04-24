@@ -54,4 +54,35 @@ public interface PlayerGameStatRepository extends JpaRepository<PlayerGameStat, 
              GROUP BY s.player.id, s.statDefinition.id
             """)
     List<Object[]> sumByEvent(@Param("eventId") Long eventId);
+
+    /**
+     * Aggregated totals across ALL games for a single player: one row per
+     * stat_definition with (statDefinitionId, statLabel, total). Feeds the
+     * public player profile stats section (D.10 / #785).
+     *
+     * <p>Returns at most one row per stat definition — no JOIN FETCH needed
+     * because we project scalar columns only (no entity associations in the
+     * SELECT list).
+     */
+    @Query("""
+            SELECT s.statDefinition.id,
+                   s.statDefinition.label,
+                   SUM(s.value)
+              FROM PlayerGameStat s
+             WHERE s.player.id = :playerId
+             GROUP BY s.statDefinition.id, s.statDefinition.label
+             ORDER BY s.statDefinition.id ASC
+            """)
+    List<Object[]> sumByPlayer(@Param("playerId") Long playerId);
+
+    /**
+     * Count of distinct games in which the player recorded at least one stat.
+     * Used to populate the "games played" entry on the public profile (D.10 / #785).
+     */
+    @Query("""
+            SELECT COUNT(DISTINCT s.game.id)
+              FROM PlayerGameStat s
+             WHERE s.player.id = :playerId
+            """)
+    long countDistinctGamesByPlayerId(@Param("playerId") Long playerId);
 }

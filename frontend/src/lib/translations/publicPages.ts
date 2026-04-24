@@ -89,6 +89,9 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.player.meta.school': { fr: 'École / club', en: 'School / club' },
   'public.player.meta.division': { fr: 'Division', en: 'Division' },
   'public.player.stats.empty': { fr: 'Aucune statistique publiée.', en: 'No stats published.' },
+  'public.player.stats.heading': { fr: 'Statistiques', en: 'Stats' },
+  'public.player.stats.gamesPlayed': { fr: 'Matchs joués', en: 'Games played' },
+  'public.player.stats.gp_label': { fr: 'PJ', en: 'GP' },
   'public.player.highlights.empty': { fr: 'Aucun moment fort.', en: 'No highlights yet.' },
   'public.player.openToOffers': { fr: 'Ouvert aux offres', en: 'Open to offers' },
 

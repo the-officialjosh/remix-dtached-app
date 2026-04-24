@@ -93,6 +93,91 @@ class PlayerGameStatRepositoryTest {
         assertThat(hasPlayer1PassingTdSumOfThree).isTrue();
     }
 
+    // ── D.10 — sumByPlayer + countDistinctGamesByPlayerId ────────────────────
+
+    /**
+     * sumByPlayer returns one aggregated row per stat-definition for the
+     * requested player, ordered by statDefinition.id. A second game's stats
+     * for the same player/stat pair are folded into the same row.
+     *
+     * <p>References D.10 / #785.
+     */
+    @Test
+    void sumByPlayer_aggregatesAcrossAllGamesForOnePlayer() {
+        Fixture f = seed();
+        // second game so we can assert multi-game aggregation
+        Game game2 = em.persist(Game.builder()
+                .homeTeam(f.home).awayTeam(f.away).event(f.event)
+                .type("7v7").status("FINAL").build());
+        em.persist(PlayerGameStat.builder()
+                .game(game2).player(f.player1).statDefinition(f.passingTd).value(3).build());
+        em.flush();
+        em.clear();
+
+        List<Object[]> rows = repository.sumByPlayer(f.player1.getId());
+
+        // player1 has only passingTd stats (seed: value=1, game2: value=3 → sum 4)
+        assertThat(rows).hasSize(1);
+        Object[] row = rows.get(0);
+        assertThat(row[0]).isEqualTo(f.passingTd.getId());
+        assertThat(row[1]).isEqualTo("Passing TD");
+        assertThat(((Number) row[2]).longValue()).isEqualTo(4L);
+    }
+
+    @Test
+    void sumByPlayer_returnsEmptyForPlayerWithNoStats() {
+        Fixture f = seed();
+        em.flush();
+        em.clear();
+
+        // player2 has sack stat from seed — query for an unrelated player
+        Player playerNoStats = em.persist(Player.builder()
+                .firstName("New").lastName("Player").build());
+        em.flush();
+        em.clear();
+
+        List<Object[]> rows = repository.sumByPlayer(playerNoStats.getId());
+        assertThat(rows).isEmpty();
+    }
+
+    /**
+     * countDistinctGamesByPlayerId counts each game once even when the player
+     * recorded multiple stat entries in the same game.
+     *
+     * <p>References D.10 / #785.
+     */
+    @Test
+    void countDistinctGamesByPlayerId_countsEachGameOnce() {
+        Fixture f = seed();
+        // two more stat entries for player1 in the same game (should still be 1 distinct game)
+        em.persist(PlayerGameStat.builder()
+                .game(f.game).player(f.player1).statDefinition(f.passingTd).value(2).build());
+        em.persist(PlayerGameStat.builder()
+                .game(f.game).player(f.player1).statDefinition(f.sack).value(1).build());
+        // second game
+        Game game2 = em.persist(Game.builder()
+                .homeTeam(f.home).awayTeam(f.away).event(f.event)
+                .type("7v7").status("FINAL").build());
+        em.persist(PlayerGameStat.builder()
+                .game(game2).player(f.player1).statDefinition(f.passingTd).value(1).build());
+        em.flush();
+        em.clear();
+
+        long count = repository.countDistinctGamesByPlayerId(f.player1.getId());
+        assertThat(count).isEqualTo(2L);
+    }
+
+    @Test
+    void countDistinctGamesByPlayerId_returnsZeroForPlayerWithNoStats() {
+        seed();
+        Player fresh = em.persist(Player.builder().firstName("X").lastName("Y").build());
+        em.flush();
+        em.clear();
+
+        long count = repository.countDistinctGamesByPlayerId(fresh.getId());
+        assertThat(count).isZero();
+    }
+
     private Fixture seed() {
         Fixture f = new Fixture();
         f.event = em.persist(TournamentEvent.builder()
