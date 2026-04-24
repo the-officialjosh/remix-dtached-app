@@ -181,4 +181,17 @@ export const eventsTranslations: Record<string, { fr: string; en: string }> = {
 
   // --- Stat leaders module (E.8) ---
   'events.statLeaders.title': { fr: 'Meneurs Statistiques', en: 'Stat Leaders' },
+
+  // --- Play-by-play play types (C.10 / #782) ---
+  'events.play_type.TD': { fr: 'Touché', en: 'Touchdown' },
+  'events.play_type.TWO_POINT': { fr: 'Conversion 2 points', en: '2-Point Conversion' },
+  'events.play_type.PAT': { fr: 'Point après essai', en: 'Point After Touchdown' },
+  'events.play_type.SAFETY': { fr: 'Touché de sûreté', en: 'Safety' },
+  'events.play_type.INT': { fr: 'Interception', en: 'Interception' },
+  'events.play_type.SACK': { fr: 'Sac du quart', en: 'Sack' },
+  'events.play_type.FLAG_PULL': { fr: 'Drapeau arraché', en: 'Flag Pull' },
+  'events.play_type.PENALTY': { fr: 'Pénalité', en: 'Penalty' },
+  'events.play_type.TIMEOUT': { fr: 'Temps mort', en: 'Timeout' },
+  'events.play_type.HALFTIME': { fr: 'Mi-temps', en: 'Halftime' },
+  'events.play_type.FINAL': { fr: 'Fin du match', en: 'Final' },
 };

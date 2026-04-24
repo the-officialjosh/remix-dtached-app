@@ -4,6 +4,7 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.GamePlay;
 import com.dtached.event.domain.enums.PlayType;
+import com.dtached.event.application.validation.PlayTypeValidator;
 import com.dtached.event.infrastructure.repository.GamePlayRepository;
 import com.dtached.team.domain.entity.Team;
 import org.junit.jupiter.api.Test;
@@ -11,10 +12,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +26,7 @@ import static org.mockito.Mockito.when;
 class PlayByPlayServiceTest {
 
     @Mock private GamePlayRepository repository;
+    @Spy private PlayTypeValidator playTypeValidator = new PlayTypeValidator();
 
     @InjectMocks private PlayByPlayService service;
 
@@ -33,6 +38,7 @@ class PlayByPlayServiceTest {
         team.setId(10L);
         Game game = new Game();
         game.setId(42L);
+        game.setType("7v7");
         game.setPeriod(2);
         game.setClockSeconds(780);
         when(repository.save(any(GamePlay.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -50,10 +56,24 @@ class PlayByPlayServiceTest {
     }
 
     @Test
+    void recordPlay_rejectsPatIn7v7() {
+        User scorer = new User();
+        Team team = new Team();
+        Game game = new Game();
+        game.setType("7v7");
+
+        assertThatThrownBy(() ->
+                service.recordPlay(game, team, PlayType.PAT, null, 0, 0, scorer))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void recordPlay_defaultsPeriodAndClockWhenGameMissingThem() {
         User scorer = new User();
         Team team = new Team();
         Game game = new Game();
+        game.setType("7v7");
         when(repository.save(any(GamePlay.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.recordPlay(game, team, PlayType.TIMEOUT, null, 0, 0, scorer);

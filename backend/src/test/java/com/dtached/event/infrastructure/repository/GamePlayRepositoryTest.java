@@ -43,7 +43,7 @@ class GamePlayRepositoryTest {
                 .homeScoreAfter(6).awayScoreAfter(0)
                 .createdByUser(user).build());
         GamePlay second = repository.save(GamePlay.builder()
-                .game(game).team(home).playType(PlayType.PAT_1)
+                .game(game).team(home).playType(PlayType.PAT)
                 .period(1).clockSeconds(1175)
                 .homeScoreAfter(7).awayScoreAfter(0)
                 .createdByUser(user).build());

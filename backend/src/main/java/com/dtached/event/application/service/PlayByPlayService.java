@@ -4,6 +4,7 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.GamePlay;
 import com.dtached.event.domain.enums.PlayType;
+import com.dtached.event.application.validation.PlayTypeValidator;
 import com.dtached.event.infrastructure.repository.GamePlayRepository;
 import com.dtached.team.domain.entity.Team;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import java.util.List;
 public class PlayByPlayService {
 
     private final GamePlayRepository repository;
+    private final PlayTypeValidator playTypeValidator;
 
     @Transactional
     public GamePlay recordPlay(Game game,
@@ -37,6 +39,7 @@ public class PlayByPlayService {
                                int homeScoreAfter,
                                int awayScoreAfter,
                                User createdBy) {
+        playTypeValidator.requireValid(playType, game);
         GamePlay play = GamePlay.builder()
                 .game(game)
                 .team(team)
