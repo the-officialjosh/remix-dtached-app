@@ -441,7 +441,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
 
         {/* ── Hero banner ── */}
         <div className="preserve-overlay relative rounded-2xl sm:rounded-3xl overflow-hidden">
-          <div className="relative h-52 sm:h-64 md:h-72">
+          <div className="relative w-full aspect-[16/9] max-h-[440px]">
             {(() => {
               const bannerSrc = selectedEvent.bannerUrl || '/tournoi.png';
               return (
