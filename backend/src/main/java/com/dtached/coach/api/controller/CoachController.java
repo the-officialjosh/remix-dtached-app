@@ -7,6 +7,8 @@ import com.dtached.team.domain.entity.TeamRequest;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.TeamStaffRole;
 import com.dtached.team.application.service.CoachMembershipService;
+import com.dtached.coach.api.response.CoachTeamRegistrationsResponse;
+import com.dtached.coach.application.service.CoachEventRegistrationService;
 import com.dtached.coach.application.service.CoachPaymentDashboardService;
 import com.dtached.coach.application.service.CoachService;
 import com.dtached.payment.api.response.CoachPaymentDashboardResponse;
@@ -42,6 +44,7 @@ public class CoachController {
     private final CoachMembershipService coachMembershipService;
     private final CoachService coachService;
     private final CoachPaymentDashboardService coachPaymentDashboardService;
+    private final CoachEventRegistrationService coachEventRegistrationService;
 
     // ---- Team management ----
     // Teams are now provisioned by admin, not self-registered by coaches
@@ -83,6 +86,22 @@ public class CoachController {
     @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<CoachPaymentDashboardResponse> getMyCoachPaymentDashboard(Authentication auth) {
         return ResponseEntity.ok(coachPaymentDashboardService.buildForEmail(auth.getName()));
+    }
+
+    /**
+     * Team event-registration list with payment status badges + aggregate summary.
+     * Optional {@code paymentStatus} query filter narrows the returned rows; the
+     * summary always reflects the full unfiltered set. Issue #846.
+     */
+    @GetMapping("/api/my/coach/teams/{teamId}/registrations")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<CoachTeamRegistrationsResponse> getTeamRegistrationsWithPayments(
+            Authentication auth,
+            @PathVariable Long teamId,
+            @RequestParam(value = "paymentStatus", required = false) String paymentStatus
+    ) {
+        return ResponseEntity.ok(
+                coachEventRegistrationService.listForTeam(teamId, auth.getName(), paymentStatus));
     }
 
     @PutMapping("/api/my/team/roster/lock")

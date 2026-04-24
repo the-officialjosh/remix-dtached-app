@@ -33,6 +33,10 @@ export const coachApi = {
     request('GET', '/my/team/payment-summary'),
   getPaymentDashboard: () =>
     request('GET', '/my/coach/payments/dashboard'),
+  getTeamRegistrationsWithPayments: (teamId: number, paymentStatus?: string) =>
+    request('GET', `/my/coach/teams/${teamId}/registrations`, {
+      params: paymentStatus ? { paymentStatus } : undefined,
+    }),
   lockRoster: () =>
     request('PUT', '/my/team/roster/lock'),
   unlockRoster: () =>
