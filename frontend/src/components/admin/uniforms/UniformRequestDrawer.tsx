@@ -149,7 +149,7 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
           )}
           {tab === 'files' && (
             <ul className="space-y-2">
-              {request.files.map((f) => (
+              {request.files?.map((f) => (
                 <li key={f.id}>
                   <a
                     href={f.downloadUrl}
@@ -162,7 +162,7 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
                   <span className="text-xs text-zinc-400">({f.kind})</span>
                 </li>
               ))}
-              {request.files.length === 0 && (
+              {(request.files?.length ?? 0) === 0 && (
                 <p className="text-sm text-zinc-400">{t('uniform.admin.drawer.files.empty')}</p>
               )}
             </ul>

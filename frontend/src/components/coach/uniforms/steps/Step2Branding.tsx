@@ -12,7 +12,7 @@ interface Step2Props {
 
 export function Step2Branding({ draft, patch, teamLogoUrl, reload }: Step2Props) {
   const { t } = useLanguage();
-  const existingLogo = draft.files.find((f) => f.kind === 'LOGO');
+  const existingLogo = draft.files?.find((f) => f.kind === 'LOGO');
 
   return (
     <div className="space-y-6">

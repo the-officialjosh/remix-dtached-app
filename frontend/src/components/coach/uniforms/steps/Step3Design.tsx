@@ -29,7 +29,7 @@ export function Step3Design({ draft, patch, reload }: Step3Props) {
   const range = estimateInHandRange(new Date(), path);
   const firstEvent = draft.firstEventDate ? new Date(draft.firstEventDate) : null;
   const eventBeforeInHand = firstEvent && firstEvent < range.start;
-  const designRefs = draft.files.filter((f) => f.kind === 'DESIGN_REFERENCE');
+  const designRefs = draft.files?.filter((f) => f.kind === 'DESIGN_REFERENCE') ?? [];
   const locale = language === 'fr' ? 'fr-CA' : 'en-CA';
   const [startStr, endStr] = formatDateRange(range.start, range.end, locale).split(' \u2013 ');
 

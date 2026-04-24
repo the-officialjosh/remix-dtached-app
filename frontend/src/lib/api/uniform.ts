@@ -71,7 +71,7 @@ export interface UniformRequestDto {
   submittedAt: string | null;
   quotedAt: string | null;
   roster: UniformRosterItemDto[];
-  files: Array<{
+  files?: Array<{
     id: number;
     kind: 'LOGO' | 'DESIGN_REFERENCE';
     originalFilename: string;
