@@ -7,6 +7,7 @@ import com.dtached.media.api.request.UpsertLivestreamRequest;
 import com.dtached.media.api.response.LivestreamResponse;
 import com.dtached.media.domain.entity.Livestream;
 import com.dtached.media.domain.entity.LivestreamProvider;
+import com.dtached.media.domain.entity.LivestreamStatus;
 import com.dtached.media.infrastructure.repository.LivestreamRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
@@ -117,6 +118,75 @@ class LivestreamServiceTest {
     void delete_throwsWhenMissing() {
         when(livestreamRepository.existsById(99L)).thenReturn(false);
         assertThatThrownBy(() -> service.delete(99L))
+                .isInstanceOf(EntityNotFoundException.class);
+    }
+
+    @Test
+    void transition_scheduledToLive_setsStatusAndIsLive() {
+        Livestream existing = Livestream.builder()
+                .status(LivestreamStatus.SCHEDULED).isLive(false).build();
+        existing.setId(1L);
+        when(livestreamRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(livestreamRepository.save(any(Livestream.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LivestreamResponse r = service.transitionStatus(1L, LivestreamStatus.LIVE);
+        assertThat(r.getStatus()).isEqualTo(LivestreamStatus.LIVE);
+        assertThat(r.getIsLive()).isTrue();
+    }
+
+    @Test
+    void transition_liveToEnded_clearsIsLive() {
+        Livestream existing = Livestream.builder()
+                .status(LivestreamStatus.LIVE).isLive(true).build();
+        existing.setId(2L);
+        when(livestreamRepository.findById(2L)).thenReturn(Optional.of(existing));
+        when(livestreamRepository.save(any(Livestream.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LivestreamResponse r = service.transitionStatus(2L, LivestreamStatus.ENDED);
+        assertThat(r.getStatus()).isEqualTo(LivestreamStatus.ENDED);
+        assertThat(r.getIsLive()).isFalse();
+    }
+
+    @Test
+    void transition_scheduledToEnded_allowsCancel() {
+        Livestream existing = Livestream.builder()
+                .status(LivestreamStatus.SCHEDULED).isLive(false).build();
+        existing.setId(3L);
+        when(livestreamRepository.findById(3L)).thenReturn(Optional.of(existing));
+        when(livestreamRepository.save(any(Livestream.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LivestreamResponse r = service.transitionStatus(3L, LivestreamStatus.ENDED);
+        assertThat(r.getStatus()).isEqualTo(LivestreamStatus.ENDED);
+    }
+
+    @Test
+    void transition_endedToAnything_rejected() {
+        Livestream existing = Livestream.builder()
+                .status(LivestreamStatus.ENDED).isLive(false).build();
+        existing.setId(4L);
+        when(livestreamRepository.findById(4L)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.transitionStatus(4L, LivestreamStatus.LIVE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Illegal");
+        verify(livestreamRepository, never()).save(any());
+    }
+
+    @Test
+    void transition_liveToScheduled_rejected() {
+        Livestream existing = Livestream.builder()
+                .status(LivestreamStatus.LIVE).isLive(true).build();
+        existing.setId(5L);
+        when(livestreamRepository.findById(5L)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.transitionStatus(5L, LivestreamStatus.SCHEDULED))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void transition_missingLivestream_throws404() {
+        when(livestreamRepository.findById(404L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.transitionStatus(404L, LivestreamStatus.LIVE))
                 .isInstanceOf(EntityNotFoundException.class);
     }
 }

@@ -1,5 +1,6 @@
 package com.dtached.media.api.controller;
 
+import com.dtached.media.api.request.LivestreamStatusRequest;
 import com.dtached.media.api.request.UpsertLivestreamRequest;
 import com.dtached.media.api.response.LivestreamResponse;
 import com.dtached.media.application.service.LivestreamService;
@@ -30,6 +31,13 @@ public class AdminLivestreamController {
             @PathVariable Long id,
             @Valid @RequestBody UpsertLivestreamRequest request) {
         return ResponseEntity.ok(livestreamService.update(id, request));
+    }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<LivestreamResponse> transitionStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody LivestreamStatusRequest request) {
+        return ResponseEntity.ok(livestreamService.transitionStatus(id, request.getStatus()));
     }
 
     @DeleteMapping("/{id}")

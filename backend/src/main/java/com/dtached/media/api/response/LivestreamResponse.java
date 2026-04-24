@@ -1,6 +1,7 @@
 package com.dtached.media.api.response;
 
 import com.dtached.media.domain.entity.LivestreamProvider;
+import com.dtached.media.domain.entity.LivestreamStatus;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -18,6 +19,7 @@ public class LivestreamResponse {
     private String title;
     private LocalDateTime startsAt;
     private Boolean isLive;
+    private LivestreamStatus status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
