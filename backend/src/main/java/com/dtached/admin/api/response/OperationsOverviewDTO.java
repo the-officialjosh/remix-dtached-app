@@ -27,8 +27,8 @@ public class OperationsOverviewDTO {
     /** Payments &amp; card status (K.5, issue #834). */
     private PaymentCompletionDTO payments;
 
-    /** Schedule completion (K.6). Populated when A-group lands. */
-    private Object schedule;
+    /** Schedule completion (K.6, issue #839). */
+    private ScheduleCompletionDTO schedule;
 
     /** Games live/final (K.7). Populated when A + C land. */
     private Object games;

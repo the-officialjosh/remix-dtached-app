@@ -4,10 +4,12 @@ import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.admin.api.response.PaymentCompletionDTO;
 import com.dtached.admin.api.response.RegistrationCountsDTO;
 import com.dtached.admin.api.response.RosterCompletionDTO;
+import com.dtached.admin.api.response.ScheduleCompletionDTO;
 import com.dtached.admin.api.response.TeamOnboardingCountsDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.platform.domain.entity.PlatformSetting;
+import com.dtached.event.port.EventQueryPort;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
@@ -46,6 +48,7 @@ public class AdminOperationsService {
     private final TeamOnboardingRequestRepository teamOnboardingRequestRepository;
     private final TransferService transferService;
     private final PaymentRepository paymentRepository;
+    private final EventQueryPort eventQueryPort;
 
     // ─── Request listing ───
 
@@ -142,6 +145,7 @@ public class AdminOperationsService {
                 .teams(computeTeamOnboardingCounts())
                 .roster(computeRosterCompletion())
                 .payments(computePaymentCompletion())
+                .schedule(computeScheduleCompletion())
                 .build();
     }
 
@@ -265,6 +269,52 @@ public class AdminOperationsService {
                     .build());
         }
         return buckets;
+    }
+
+    // ─── K.6 schedule completion widget (issue #839) ───
+
+    /**
+     * Aggregates game scheduling counts from {@link GameRepository#scheduleCompletionByEvent()}
+     * into a {@link ScheduleCompletionDTO}.
+     *
+     * <p>A game counts as "scheduled" when its {@code startTime} is non-null and its
+     * {@code status} is not {@code 'postponed'} or {@code 'cancelled'}. The top-level
+     * {@code totalGames} and {@code scheduledGames} are the sums of all per-event buckets.
+     * {@code completionPercentage} is {@code 0.0} when {@code totalGames == 0}.
+     */
+    private ScheduleCompletionDTO computeScheduleCompletion() {
+        var rows = eventQueryPort.scheduleCompletionByEvent();
+        var buckets = new ArrayList<ScheduleCompletionDTO.EventBucket>();
+        long totalGames = 0;
+        long scheduledGames = 0;
+
+        for (Object[] row : rows) {
+            Long eventId = row[0] == null ? null : ((Number) row[0]).longValue();
+            String eventName = (String) row[1];
+            long total = ((Number) row[2]).longValue();
+            long scheduled = ((Number) row[3]).longValue();
+            double pct = total == 0 ? 0.0 : (double) scheduled / (double) total;
+
+            totalGames += total;
+            scheduledGames += scheduled;
+
+            buckets.add(ScheduleCompletionDTO.EventBucket.builder()
+                    .eventId(eventId)
+                    .eventName(eventName)
+                    .totalGames(total)
+                    .scheduledGames(scheduled)
+                    .completionPercentage(pct)
+                    .build());
+        }
+
+        double overallPct = totalGames == 0 ? 0.0 : (double) scheduledGames / (double) totalGames;
+
+        return ScheduleCompletionDTO.builder()
+                .totalGames(totalGames)
+                .scheduledGames(scheduledGames)
+                .completionPercentage(overallPct)
+                .byEvent(buckets)
+                .build();
     }
 
     // ─── K.3 team onboarding counts (issue #821) ───

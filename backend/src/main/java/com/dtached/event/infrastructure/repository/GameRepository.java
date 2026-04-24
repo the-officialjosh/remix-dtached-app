@@ -99,6 +99,31 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     List<Game> findNonTerminalByEvent(@Param("eventId") Long eventId);
 
     /**
+     * Aggregates game scheduling counts grouped by event.
+     *
+     * <p>Returns rows of {@code {eventId, eventName, totalGames, scheduledGames}}.
+     * A game counts as scheduled when its {@code startTime} is populated and its
+     * {@code status} is not {@code 'postponed'} or {@code 'cancelled'}.
+     * Soft-deleted games are automatically excluded by the
+     * {@code @SQLRestriction("deleted_at IS NULL")} on {@link Game}.
+     *
+     * <p>The {@code ORDER BY} expression places named-event buckets first (null
+     * event last), then sorts by {@code event.id}.
+     */
+    @Query("""
+            SELECT e.id, e.name,
+                   COUNT(g),
+                   SUM(CASE WHEN g.startTime IS NOT NULL
+                                 AND g.status NOT IN ('postponed','cancelled')
+                            THEN 1 ELSE 0 END)
+            FROM Game g
+            LEFT JOIN g.event e
+            GROUP BY e.id, e.name
+            ORDER BY CASE WHEN e.id IS NULL THEN 1 ELSE 0 END, e.id
+            """)
+    List<Object[]> scheduleCompletionByEvent();
+
+    /**
      * Finds all terminal (FINAL or FORFEIT) games between two specific teams
      * within an event. Used by StandingsService.computeSeeds to resolve the
      * {@code HEAD_TO_HEAD} tiebreaker for a tied pair. Issue #740.

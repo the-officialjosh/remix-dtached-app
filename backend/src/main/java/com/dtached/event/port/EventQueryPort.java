@@ -131,6 +131,22 @@ public interface EventQueryPort {
      */
     PackageQuote quotePackage(long packageId, long registrationId);
 
+    // ─── Admin ops — K.6 schedule completion (issue #839) ───────────
+
+    /**
+     * Aggregate game scheduling counts grouped by event.
+     *
+     * <p>Returns rows of {@code {eventId, eventName, totalGames, scheduledGames}}.
+     * A game counts as scheduled when its {@code startTime} is populated and its
+     * {@code status} is not {@code 'postponed'} or {@code 'cancelled'}.
+     * Games not linked to any event appear in a null-event bucket. Soft-deleted
+     * games are excluded automatically.
+     *
+     * <p>Used by {@code AdminOperationsService.computeScheduleCompletion()} to
+     * populate the {@code ScheduleCompletionDTO} in the ops overview endpoint.</p>
+     */
+    List<Object[]> scheduleCompletionByEvent();
+
     /**
      * Authorization cross-check: does the given user have ACTIVE staff access
      * to the given team? Admins always pass.

@@ -6,6 +6,7 @@ import com.dtached.platform.domain.entity.PlatformSetting;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamRequest;
+import com.dtached.event.port.EventQueryPort;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
@@ -48,6 +49,7 @@ class AdminOperationsServiceTest {
     @Mock private TeamOnboardingRequestRepository teamOnboardingRequestRepository;
     @Mock private TransferService transferService;
     @Mock private PaymentRepository paymentRepository;
+    @Mock private EventQueryPort eventQueryPort;
 
     @InjectMocks private AdminOperationsService service;
 
@@ -205,10 +207,11 @@ class AdminOperationsServiceTest {
 
     // ─── getOperationsOverview (K.1-K.4) ───
 
-    /** Stubs both new payment repo methods with empty lists (safe default for K.1-K.4 tests). */
+    /** Stubs payment and game repo methods with empty lists (safe default for K.1-K.5 tests). */
     private void stubPaymentReposEmpty() {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
     }
 
     @Test
@@ -307,6 +310,7 @@ class AdminOperationsServiceTest {
                 .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
         when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
 
         // status, count, sumAmountCents
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of(
@@ -344,6 +348,7 @@ class AdminOperationsServiceTest {
         when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
 
         var overview = service.getOperationsOverview();
         var payments = overview.getPayments();
@@ -367,6 +372,7 @@ class AdminOperationsServiceTest {
                 .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
         when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
 
         // eventId, eventName, totalCount, paidCount, paidRevenueCents
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of(
@@ -396,5 +402,128 @@ class AdminOperationsServiceTest {
         assertThat(fallBucket.getTotalRevenueCents()).isEqualTo(100000L);
         assertThat(fallBucket.getCompletionPercentage())
                 .as("2/3 ≈ 0.667").isCloseTo(2.0 / 3.0, within(0.0001));
+    }
+
+    // ─── getOperationsOverview — K.6 schedule completion (issue #839) ───
+
+    /** Stubs repos for a minimal K.6-focused overview call (no NPE on unrelated widgets). */
+    private void stubOtherReposEmpty() {
+        when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
+        when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
+        when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of());
+        when(teamOnboardingRequestRepository.countByStatus(any())).thenReturn(0L);
+        when(eventRegistrationRepository.rosterCompletionAggregate())
+                .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
+        when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
+    }
+
+    /**
+     * One event with 10 total games and 7 scheduled: expect top-level 10/7/0.7
+     * and a single-element byEvent list.
+     */
+    @Test
+    void getOperationsOverview_computesScheduleCompletion() {
+        stubOtherReposEmpty();
+        // eventId, eventName, totalGames, scheduledGames
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{1L, "Spring Cup", 10L, 7L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var schedule = overview.getSchedule();
+
+        assertThat(schedule).isNotNull();
+        assertThat(schedule.getTotalGames()).isEqualTo(10L);
+        assertThat(schedule.getScheduledGames()).isEqualTo(7L);
+        assertThat(schedule.getCompletionPercentage())
+                .as("7/10 = 0.7").isCloseTo(0.7, within(0.0001));
+        assertThat(schedule.getByEvent()).hasSize(1);
+        var bucket = schedule.getByEvent().get(0);
+        assertThat(bucket.getEventId()).isEqualTo(1L);
+        assertThat(bucket.getEventName()).isEqualTo("Spring Cup");
+        assertThat(bucket.getTotalGames()).isEqualTo(10L);
+        assertThat(bucket.getScheduledGames()).isEqualTo(7L);
+        assertThat(bucket.getCompletionPercentage()).isCloseTo(0.7, within(0.0001));
+    }
+
+    /** Empty aggregate (no games anywhere): expect 0/0/0.0 and empty byEvent. */
+    @Test
+    void getOperationsOverview_scheduleCompletionHandlesZeroGames() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+
+        var overview = service.getOperationsOverview();
+        var schedule = overview.getSchedule();
+
+        assertThat(schedule).isNotNull();
+        assertThat(schedule.getTotalGames()).isEqualTo(0L);
+        assertThat(schedule.getScheduledGames()).isEqualTo(0L);
+        assertThat(schedule.getCompletionPercentage())
+                .as("division-by-zero must be guarded to 0.0").isEqualTo(0.0);
+        assertThat(schedule.getByEvent()).isEmpty();
+    }
+
+    /**
+     * Two events with different game totals: top-level sums must be the sum of both
+     * buckets, and both buckets must be present in byEvent.
+     * Event A: total=4, scheduled=4. Event B: total=6, scheduled=3.
+     * Expected top-level: total=10, scheduled=7, pct=0.7.
+     */
+    @Test
+    void getOperationsOverview_scheduleCompletionFoldsAcrossEvents() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{1L, "Summer Bowl", 4L, 4L},
+                new Object[]{2L, "Fall Classic", 6L, 3L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var schedule = overview.getSchedule();
+
+        assertThat(schedule.getTotalGames()).isEqualTo(10L);
+        assertThat(schedule.getScheduledGames()).isEqualTo(7L);
+        assertThat(schedule.getCompletionPercentage())
+                .as("7/10 = 0.7").isCloseTo(0.7, within(0.0001));
+        assertThat(schedule.getByEvent()).hasSize(2);
+
+        var bucketA = schedule.getByEvent().get(0);
+        assertThat(bucketA.getEventId()).isEqualTo(1L);
+        assertThat(bucketA.getTotalGames()).isEqualTo(4L);
+        assertThat(bucketA.getScheduledGames()).isEqualTo(4L);
+        assertThat(bucketA.getCompletionPercentage())
+                .as("4/4 = 1.0").isCloseTo(1.0, within(0.0001));
+
+        var bucketB = schedule.getByEvent().get(1);
+        assertThat(bucketB.getEventId()).isEqualTo(2L);
+        assertThat(bucketB.getTotalGames()).isEqualTo(6L);
+        assertThat(bucketB.getScheduledGames()).isEqualTo(3L);
+        assertThat(bucketB.getCompletionPercentage())
+                .as("3/6 = 0.5").isCloseTo(0.5, within(0.0001));
+    }
+
+    /**
+     * Null eventId/eventName bucket (row[0]==null, row[1]==null) must be unpacked
+     * gracefully — the service should not NPE and should propagate nulls into the DTO.
+     */
+    @Test
+    void getOperationsOverview_scheduleCompletionHandlesNullEventBucket() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{null, null, 3L, 2L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var schedule = overview.getSchedule();
+
+        assertThat(schedule).isNotNull();
+        assertThat(schedule.getByEvent()).hasSize(1);
+
+        var bucket = schedule.getByEvent().get(0);
+        assertThat(bucket.getEventId()).isNull();
+        assertThat(bucket.getEventName()).isNull();
+        assertThat(bucket.getTotalGames()).isEqualTo(3L);
+        assertThat(bucket.getScheduledGames()).isEqualTo(2L);
+        assertThat(bucket.getCompletionPercentage())
+                .as("2/3 ≈ 0.667").isCloseTo(2.0 / 3.0, within(1e-6));
     }
 }
