@@ -46,6 +46,7 @@ public class RankingService {
     private final RankingEntryRepository rankingEntryRepository;
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
+    private final RankingOverrideService rankingOverrideService;
     private final ObjectMapper objectMapper;
 
     /**
@@ -76,15 +77,27 @@ public class RankingService {
                         teamEntries.stream().map(RankingEntry::getSubjectId).toList())
                 .stream().collect(Collectors.toMap(Team::getId, Function.identity()));
 
+        Map<String, Integer> overrides = rankingOverrideService.overrideMap(
+                scopeType, scopeRef, season, RankingSubjectType.TEAM);
+
         List<TeamRankingEntryDTO> dtos = teamEntries.stream()
                 .map(e -> toTeamDto(e, teamsById.get(e.getSubjectId())))
                 .filter(java.util.Objects::nonNull)
+                .map(dto -> applyTeamOverride(dto, overrides))
+                .sorted(java.util.Comparator.comparingInt(TeamRankingEntryDTO::getRank))
                 .toList();
 
         if (limit != null && limit > 0 && dtos.size() > limit) {
             dtos = dtos.subList(0, limit);
         }
         return dtos;
+    }
+
+    private TeamRankingEntryDTO applyTeamOverride(
+            TeamRankingEntryDTO dto, Map<String, Integer> overrides) {
+        Integer override = overrides.get(RankingSubjectType.TEAM + ":" + dto.getTeamId());
+        if (override != null) dto.setRank(override);
+        return dto;
     }
 
     private Optional<RankingSnapshot> findLatestSnapshot(
@@ -148,18 +161,30 @@ public class RankingService {
                         playerEntries.stream().map(RankingEntry::getSubjectId).toList())
                 .stream().collect(Collectors.toMap(Player::getId, Function.identity()));
 
+        Map<String, Integer> overrides = rankingOverrideService.overrideMap(
+                scopeType, scopeRef, season, RankingSubjectType.PLAYER);
+
         List<PlayerRankingEntryDTO> dtos = playerEntries.stream()
                 .map(e -> toPlayerDto(e, playersById.get(e.getSubjectId())))
                 .filter(java.util.Objects::nonNull)
                 .filter(dto -> teamId == null || teamId.equals(dto.getTeamId()))
                 .filter(dto -> position == null || position.isBlank()
                         || position.equalsIgnoreCase(dto.getPosition()))
+                .map(dto -> applyPlayerOverride(dto, overrides))
+                .sorted(java.util.Comparator.comparingInt(PlayerRankingEntryDTO::getRank))
                 .toList();
 
         if (limit != null && limit > 0 && dtos.size() > limit) {
             dtos = dtos.subList(0, limit);
         }
         return dtos;
+    }
+
+    private PlayerRankingEntryDTO applyPlayerOverride(
+            PlayerRankingEntryDTO dto, Map<String, Integer> overrides) {
+        Integer override = overrides.get(RankingSubjectType.PLAYER + ":" + dto.getPlayerId());
+        if (override != null) dto.setRank(override);
+        return dto;
     }
 
     private PlayerRankingEntryDTO toPlayerDto(RankingEntry entry, Player player) {

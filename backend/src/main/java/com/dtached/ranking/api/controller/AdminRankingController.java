@@ -1,14 +1,21 @@
 package com.dtached.ranking.api.controller;
 
+import com.dtached.auth.application.service.UserService;
 import com.dtached.ranking.api.request.ComputeRankingRequest;
+import com.dtached.ranking.api.request.RankingOverrideRequest;
+import com.dtached.ranking.api.response.RankingOverrideDTO;
 import com.dtached.ranking.application.service.RankingComputeService;
+import com.dtached.ranking.application.service.RankingOverrideService;
 import com.dtached.ranking.domain.entity.RankingSnapshot;
+import com.dtached.ranking.domain.enums.RankingScopeType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,6 +33,8 @@ import java.util.Map;
 public class AdminRankingController {
 
     private final RankingComputeService rankingComputeService;
+    private final RankingOverrideService rankingOverrideService;
+    private final UserService userService;
 
     /** Compute a fresh team-rankings snapshot for the given scope. */
     @PostMapping("/teams/compute")
@@ -49,5 +58,34 @@ public class AdminRankingController {
                 "computedAt", snapshot.getComputedAt(),
                 "entryCount", snapshot.getEntries().size()
         ));
+    }
+
+    /** Issue or replace a manual rank override (plan F.6 / issue #767). */
+    @PostMapping("/overrides")
+    public ResponseEntity<RankingOverrideDTO> createOverride(
+            @Valid @RequestBody RankingOverrideRequest request,
+            Authentication authentication) {
+        Long performedBy = userService.findByEmail(authentication.getName()).getId();
+        return ResponseEntity.ok(rankingOverrideService.createOrReplace(request, performedBy));
+    }
+
+    /** List active overrides in scope so admin UI can show + un-do them. */
+    @GetMapping("/overrides")
+    public ResponseEntity<List<RankingOverrideDTO>> listOverrides(
+            @RequestParam(name = "scopeType", defaultValue = "EVENT") RankingScopeType scopeType,
+            @RequestParam("scopeRef") String scopeRef,
+            @RequestParam(name = "season", required = false) Integer season) {
+        return ResponseEntity.ok(
+                rankingOverrideService.listInScope(scopeType, scopeRef, season));
+    }
+
+    /** Revoke a previously issued override. Soft-delete keeps the audit row. */
+    @DeleteMapping("/overrides/{id}")
+    public ResponseEntity<Void> deleteOverride(
+            @PathVariable Long id, Authentication authentication) {
+        Long performedBy = userService.findByEmail(authentication.getName()).getId();
+        boolean removed = rankingOverrideService.softDelete(id, performedBy);
+        return removed ? ResponseEntity.noContent().build()
+                       : ResponseEntity.notFound().build();
     }
 }

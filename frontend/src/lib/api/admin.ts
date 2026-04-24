@@ -253,6 +253,34 @@ export const adminApi = {
   emailHistory: (params?: { page?: number; size?: number }) =>
     request('GET', '/admin/email/history', { params }),
 
+  // Rankings (plan F-group)
+  computeTeamRankings: (body: {
+    scopeType: string;
+    scopeRef: string;
+    season?: number;
+  }) => request('POST', '/admin/rankings/teams/compute', { body }),
+  computePlayerRankings: (body: {
+    scopeType: string;
+    scopeRef: string;
+    season?: number;
+  }) => request('POST', '/admin/rankings/players/compute', { body }),
+  listRankingOverrides: (params: {
+    scopeType?: string;
+    scopeRef: string;
+    season?: number;
+  }) => request('GET', '/admin/rankings/overrides', { params }),
+  createRankingOverride: (body: {
+    scopeType: string;
+    scopeRef: string;
+    season?: number;
+    subjectType: 'TEAM' | 'PLAYER';
+    subjectId: number;
+    overrideRank: number;
+    reason: string;
+  }) => request('POST', '/admin/rankings/overrides', { body }),
+  deleteRankingOverride: (id: number) =>
+    request('DELETE', `/admin/rankings/overrides/${id}`),
+
   // Media
   uploadMedia: (formData: FormData) =>
     request<{ uploaded: number }>('POST', '/admin/media/bulk-upload', { formData }),
