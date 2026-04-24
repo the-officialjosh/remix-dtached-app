@@ -36,6 +36,8 @@ import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
@@ -241,5 +243,47 @@ class EventServiceTest {
         LocalDate deadline = LocalDate.of(2026, 7, 15); // same as start → allowed
 
         assertDoesNotThrow(() -> eventService.validateEventDates(start, end, deadline));
+    }
+
+    @Test
+    void deletePackage_whenRegistrationsExist_throwsConflict() {
+        when(registrationRepository.countBySelectedPackageId(42L)).thenReturn(3L);
+        when(playerRegRepository.countByEventPackageId(42L)).thenReturn(0L);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> eventService.deletePackage(42L));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(packageRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void deletePackage_whenNoReferences_deletes() {
+        when(registrationRepository.countBySelectedPackageId(42L)).thenReturn(0L);
+        when(playerRegRepository.countByEventPackageId(42L)).thenReturn(0L);
+
+        eventService.deletePackage(42L);
+
+        verify(packageRepository).deleteById(42L);
+    }
+
+    @Test
+    void deleteDivision_whenRegistrationsExist_throwsConflict() {
+        when(registrationRepository.countByDivisionId(7L)).thenReturn(0L);
+        when(playerRegRepository.countByDivisionId(7L)).thenReturn(2L);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> eventService.deleteDivision(7L));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(divisionRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void deleteDivision_whenNoReferences_deletes() {
+        when(registrationRepository.countByDivisionId(7L)).thenReturn(0L);
+        when(playerRegRepository.countByDivisionId(7L)).thenReturn(0L);
+
+        eventService.deleteDivision(7L);
+
+        verify(divisionRepository).deleteById(7L);
     }
 }

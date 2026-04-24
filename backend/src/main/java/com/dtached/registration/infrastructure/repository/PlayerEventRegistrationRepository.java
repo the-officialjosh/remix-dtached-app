@@ -11,4 +11,8 @@ public interface PlayerEventRegistrationRepository extends JpaRepository<PlayerE
     List<PlayerEventRegistration> findByUserId(Long userId);
     Optional<PlayerEventRegistration> findByEventIdAndUserId(Long eventId, Long userId);
     long countByEventId(Long eventId);
+
+    long countByEventPackageId(Long packageId);
+
+    long countByDivisionId(Long divisionId);
 }
