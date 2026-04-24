@@ -1,5 +1,7 @@
 package com.dtached.admin.api.controller;
 
+import com.dtached.admin.api.response.AdminGameDetailResponse;
+import com.dtached.admin.api.response.AdminGameStatusHistoryEntry;
 import com.dtached.admin.application.service.AdminGameService;
 import com.dtached.auth.application.service.UserService;
 import com.dtached.auth.domain.entity.User;
@@ -114,6 +116,30 @@ class AdminGameControllerTest {
                 .andExpect(status().isOk());
 
         verify(gameScoreService).applyOverride(eq(5L), any(StaffGameScoreRequest.class), eq(99L), eq(""));
+    }
+
+    @Test
+    void getGameDetail_shouldReturn200WithAdminFields() throws Exception {
+        AdminGameDetailResponse detail = AdminGameDetailResponse.builder()
+                .id(7L).homeTeam("Lions").awayTeam("Eagles")
+                .status("FINAL").homeScore(28).awayScore(21)
+                .notes("audit pending")
+                .isForfeit(false)
+                .statusHistory(java.util.List.of(AdminGameStatusHistoryEntry.builder()
+                        .id(1L).from("LIVE").to("FINAL")
+                        .changedByUserId(9L).changedByName("Taylor Kim")
+                        .reason("time expired")
+                        .build()))
+                .build();
+        when(adminGameService.getGameDetail(7L)).thenReturn(detail);
+
+        mockMvc.perform(get("/api/admin/games/7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.notes").value("audit pending"))
+                .andExpect(jsonPath("$.statusHistory[0].changedByUserId").value(9))
+                .andExpect(jsonPath("$.statusHistory[0].changedByName").value("Taylor Kim"))
+                .andExpect(jsonPath("$.statusHistory[0].reason").value("time expired"));
     }
 
     @Test

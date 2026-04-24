@@ -1,5 +1,6 @@
 package com.dtached.admin.api.controller;
 
+import com.dtached.admin.api.response.AdminGameDetailResponse;
 import com.dtached.admin.application.service.AdminGameService;
 import com.dtached.auth.application.service.UserService;
 import com.dtached.event.api.request.StaffGameScoreRequest;
@@ -29,6 +30,17 @@ public class AdminGameController {
     @GetMapping("/games")
     public ResponseEntity<List<GameDTO>> getAllGames() {
         return ResponseEntity.ok(adminGameService.getAllGames());
+    }
+
+    /**
+     * Admin detail read for the game detail page (A.7 / #729). Returns the
+     * public scoreboard fields plus admin-only metadata (notes, forfeit
+     * flags) and an enriched status timeline that carries the acting
+     * user's id for audit drill-through.
+     */
+    @GetMapping("/games/{id}")
+    public ResponseEntity<AdminGameDetailResponse> getGameDetail(@PathVariable Long id) {
+        return ResponseEntity.ok(adminGameService.getGameDetail(id));
     }
 
     @PostMapping("/games")

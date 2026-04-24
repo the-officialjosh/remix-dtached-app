@@ -54,10 +54,23 @@ const SLUG_ROUTE_RX = /^\/(events|teams|players)\/([^/]+)$/;
 // Router contract stays unchanged.
 const STAFF_SCORE_RX = /^\/staff\/score\/(\d+)$/;
 
+// Game detail — /games/:id (public) and /admin/games/:id (admin).
+// A.7 / #729. Both reuse the publicSlug slot to carry the numeric gameId.
+const ADMIN_GAME_DETAIL_RX = /^\/admin\/games\/(\d+)$/;
+const PUBLIC_GAME_DETAIL_RX = /^\/games\/(\d+)$/;
+
 function getTabFromPath(pathname: string): { tab: string; publicSlug: string | null } {
   const staffMatch = STAFF_SCORE_RX.exec(pathname);
   if (staffMatch) {
     return { tab: 'staff-score', publicSlug: staffMatch[1] };
+  }
+  const adminGameMatch = ADMIN_GAME_DETAIL_RX.exec(pathname);
+  if (adminGameMatch) {
+    return { tab: 'admin-game-detail', publicSlug: adminGameMatch[1] };
+  }
+  const publicGameMatch = PUBLIC_GAME_DETAIL_RX.exec(pathname);
+  if (publicGameMatch) {
+    return { tab: 'game-detail', publicSlug: publicGameMatch[1] };
   }
   const m = SLUG_ROUTE_RX.exec(pathname);
   if (m) {
