@@ -378,7 +378,7 @@ export default function AdminSettings() {
               <div className="bg-zinc-900/60 border border-zinc-800/40 rounded-xl p-4 space-y-2">
                 <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.roles_label')}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {['ADMIN', 'STAFF', 'COACH', 'TEAM_MANAGER', 'PLAYER'].map(r => (
+                  {['ADMIN', 'STAFF', 'COACH', 'PLAYER'].map(r => (
                     <span key={r} className="px-2 py-0.5 bg-zinc-800/60 border border-zinc-700/40 rounded-full text-[9px] text-zinc-400 font-bold">{r}</span>
                   ))}
                 </div>

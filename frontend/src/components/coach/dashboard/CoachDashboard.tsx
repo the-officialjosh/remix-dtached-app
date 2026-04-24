@@ -71,9 +71,8 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
   // Tell onboarding system this is a Coach dashboard
   useEffect(() => {
-    const role = user?.role === 'TEAM_MANAGER' ? 'TEAM_MANAGER' : 'COACH';
-    requestAnimationFrame(() => setUserRole(role));
-  }, [user?.role, setUserRole]);
+    requestAnimationFrame(() => setUserRole('COACH'));
+  }, [setUserRole]);
 
   // Multi-team state
   const [teams, setTeams] = useState<Team[]>([]);

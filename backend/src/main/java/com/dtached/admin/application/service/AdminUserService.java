@@ -98,9 +98,6 @@ public class AdminUserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         String oldRole = user.getRole() != null ? user.getRole().name() : "NONE";
-        if (newRole == UserRole.TEAM_MANAGER) {
-            log.warn("TEAM_MANAGER role assigned to user {}; role is deprecated and folded into COACH (see V85).", user.getEmail());
-        }
         user.setRole(newRole);
         userRepository.save(user);
         if (newRole == UserRole.PLAYER) {

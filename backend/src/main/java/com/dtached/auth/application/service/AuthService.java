@@ -200,10 +200,10 @@ public class AuthService {
         }
 
         if (role == UserRole.ADMIN || role == UserRole.STAFF
-                || role == UserRole.COACH || role == UserRole.TEAM_MANAGER) {
+                || role == UserRole.COACH) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Cannot self-select " + role
-                            + ". Coach and team manager access requires application and admin approval.");
+                            + ". Coach access requires application and admin approval.");
         }
 
         user.setRole(role);
