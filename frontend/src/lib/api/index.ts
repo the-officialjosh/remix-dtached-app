@@ -20,6 +20,7 @@ import { paymentsApi } from './payment';
 import { notificationsApi } from './notification';
 import { adminApi, auditApi, staffApi } from './admin';
 import { mediaApi, publicApi, uploadsApi } from './media';
+import { standingsApi } from './standings';
 import { uniformsApi } from './uniform';
 
 export const api = {
@@ -50,4 +51,5 @@ export const api = {
   audit: auditApi,
   uniforms: uniformsApi,
   scouting: scoutingApi,
+  standings: standingsApi,
 };

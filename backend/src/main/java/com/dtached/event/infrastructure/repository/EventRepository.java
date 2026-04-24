@@ -13,6 +13,13 @@ public interface EventRepository extends JpaRepository<TournamentEvent, Long> {
     List<TournamentEvent> findByStatusOrderByStartDateAsc(String status);
     List<TournamentEvent> findAllByOrderByStartDateDesc();
 
+    /**
+     * Published events ordered by {@code startDate DESC} — used by the public
+     * standings fallback "most recently active published event" when no event
+     * id is supplied. Derived method, no custom JPQL needed.
+     */
+    List<TournamentEvent> findByStatusOrderByStartDateDesc(String status);
+
     Optional<TournamentEvent> findBySlug(String slug);
 
     @Query("SELECT e FROM TournamentEvent e WHERE e.status = 'PUBLISHED' AND e.registrationDeadline BETWEEN :now AND :deadline")

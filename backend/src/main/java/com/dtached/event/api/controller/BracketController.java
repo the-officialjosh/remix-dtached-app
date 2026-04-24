@@ -1,7 +1,9 @@
 package com.dtached.event.api.controller;
 
+import com.dtached.event.api.request.GenerateConsolationBracketRequest;
 import com.dtached.event.api.request.GenerateDoubleElimBracketRequest;
 import com.dtached.event.api.response.BracketResponseDTO;
+import com.dtached.event.application.service.ConsolationBracketGeneratorService;
 import com.dtached.event.application.service.DoubleEliminationBracketGeneratorService;
 import com.dtached.event.domain.entity.Bracket;
 import com.dtached.event.infrastructure.mapper.BracketMapper;
@@ -20,7 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * REST surface for bracket generation.
  *
- * <p>References issue #765 — Tournament v2 B.9.
+ * <p>References issue #765 — Tournament v2 B.9
+ * and issue #769 — Tournament v2 B.10.
  */
 @Slf4j
 @RestController
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class BracketController {
 
     private final DoubleEliminationBracketGeneratorService generatorService;
+    private final ConsolationBracketGeneratorService consolationGeneratorService;
     private final BracketMapper bracketMapper;
 
     @PostMapping("/double-elim")
@@ -37,6 +41,15 @@ public class BracketController {
             @PathVariable Long eventId,
             @Valid @RequestBody GenerateDoubleElimBracketRequest request) {
         Bracket bracket = generatorService.generate(eventId, request.getSeededTeamIds());
+        return ResponseEntity.status(HttpStatus.CREATED).body(bracketMapper.toDTO(bracket));
+    }
+
+    @PostMapping("/consolation")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<BracketResponseDTO> generateConsolation(
+            @PathVariable Long eventId,
+            @Valid @RequestBody GenerateConsolationBracketRequest request) {
+        Bracket bracket = consolationGeneratorService.generate(eventId, request.getPlacementTeamIds());
         return ResponseEntity.status(HttpStatus.CREATED).body(bracketMapper.toDTO(bracket));
     }
 }

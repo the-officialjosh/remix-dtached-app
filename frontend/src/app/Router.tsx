@@ -157,7 +157,12 @@ export default function Router({
 
             {activeTab === 'standings' && (
               <motion.div key="standings" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                <StandingsPage teams={teams} onTeamClick={setSelectedTeam} />
+                <StandingsPage
+                  onTeamClick={(teamId: number) => {
+                    const match = teams.find((t) => t.id === teamId);
+                    if (match) setSelectedTeam(match);
+                  }}
+                />
               </motion.div>
             )}
 

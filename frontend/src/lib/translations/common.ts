@@ -380,6 +380,22 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'standings.col_team': { fr: 'Équipe', en: 'Team' },
   'standings.division_label': { fr: 'Division', en: 'Division' },
 
+  // ─── B.5: Public standings page ───
+  'standings.no_standings_yet': { fr: "Aucun classement pour l'instant.", en: 'No standings yet.' },
+  'standings.select_event': { fr: 'Événement', en: 'Event' },
+  'standings.loading': { fr: 'Chargement du classement…', en: 'Loading standings…' },
+  'standings.error_load': { fr: 'Impossible de charger le classement.', en: 'Could not load standings.' },
+  'standings.no_division': { fr: 'Sans division', en: 'No division' },
+  'standings.col_gp': { fr: 'PJ', en: 'GP' },
+  'standings.col_w': { fr: 'V', en: 'W' },
+  'standings.col_l': { fr: 'D', en: 'L' },
+  'standings.col_t': { fr: 'N', en: 'T' },
+  'standings.col_pf': { fr: 'PP', en: 'PF' },
+  'standings.col_pa': { fr: 'PC', en: 'PA' },
+  'standings.col_pd': { fr: 'DIFF', en: 'PD' },
+  'standings.col_pts': { fr: 'PTS', en: 'PTS' },
+  'standings.col_pct': { fr: '% V', en: 'WIN%' },
+
   // ─── W10b: Leaderboard skeleton ───
   'leaderboard.col_team': { fr: 'Équipe', en: 'Team' },
   'leaderboard.col_player': { fr: 'Joueur', en: 'Player' },

@@ -1,8 +1,10 @@
 package com.dtached.event.api.controller;
 
 import com.dtached.config.GlobalExceptionHandler;
+import com.dtached.event.api.request.GenerateConsolationBracketRequest;
 import com.dtached.event.api.request.GenerateDoubleElimBracketRequest;
 import com.dtached.event.api.response.BracketResponseDTO;
+import com.dtached.event.application.service.ConsolationBracketGeneratorService;
 import com.dtached.event.application.service.DoubleEliminationBracketGeneratorService;
 import com.dtached.event.domain.entity.Bracket;
 import com.dtached.event.domain.enums.BracketType;
@@ -65,20 +67,28 @@ class BracketControllerTest {
         }
 
         @Bean
+        ConsolationBracketGeneratorService consolationGeneratorService() {
+            return mock(ConsolationBracketGeneratorService.class);
+        }
+
+        @Bean
         BracketMapper bracketMapper() {
             return mock(BracketMapper.class);
         }
 
         @Bean
         BracketController bracketController(
-                DoubleEliminationBracketGeneratorService g, BracketMapper m) {
-            return new BracketController(g, m);
+                DoubleEliminationBracketGeneratorService g,
+                ConsolationBracketGeneratorService c,
+                BracketMapper m) {
+            return new BracketController(g, c, m);
         }
     }
 
     // Proxied-by-Spring instance for method-security checks.
     @Autowired private BracketController proxiedController;
     @Autowired private DoubleEliminationBracketGeneratorService service;
+    @Autowired private ConsolationBracketGeneratorService consolationService;
     @Autowired private BracketMapper mapper;
 
     // Non-proxied instance for MockMvc happy-path / validation tests — standalone
@@ -89,12 +99,12 @@ class BracketControllerTest {
 
     @BeforeEach
     void setUp() {
-        rawController = new BracketController(service, mapper);
+        rawController = new BracketController(service, consolationService, mapper);
         mvc = MockMvcBuilders.standaloneSetup(rawController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
         SecurityContextHolder.clearContext();
-        Mockito.reset(service, mapper);
+        Mockito.reset(service, consolationService, mapper);
     }
 
     @AfterEach
@@ -177,6 +187,78 @@ class BracketControllerTest {
                 new GenerateDoubleElimBracketRequest(List.of(1L, 2L, 3L, 4L)));
 
         verify(service).generate(eq(1L), anyList());
+    }
+
+    // ═══════════════════════════ CONSOLATION ═══════════════════════════
+
+    @Test
+    void generateConsolation_returns201WithBracketDTO() throws Exception {
+        Bracket bracket = Bracket.builder().bracketType(BracketType.CONSOLATION).build();
+        bracket.setId(55L);
+        BracketResponseDTO dto = BracketResponseDTO.builder()
+                .id(55L).eventId(1L).bracketType(BracketType.CONSOLATION).nodes(List.of()).build();
+        when(consolationService.generate(eq(1L), anyList())).thenReturn(bracket);
+        when(mapper.toDTO(bracket)).thenReturn(dto);
+
+        mvc.perform(post("/api/v1/events/1/brackets/consolation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"placementTeamIds\":[10,20,30,40]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(55))
+                .andExpect(jsonPath("$.bracketType").value("CONSOLATION"));
+
+        verify(consolationService).generate(eq(1L), anyList());
+    }
+
+    @Test
+    void generateConsolation_returns400WhenServiceRejectsInput() throws Exception {
+        when(consolationService.generate(eq(1L), anyList()))
+                .thenThrow(new IllegalArgumentException(
+                        "placement team count must be one of [2, 4, 8]"));
+
+        mvc.perform(post("/api/v1/events/1/brackets/consolation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"placementTeamIds\":[1,2,3,4,5,6]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void generateConsolation_returns400OnEmptyBody() throws Exception {
+        mvc.perform(post("/api/v1/events/1/brackets/consolation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"placementTeamIds\":[]}"))
+                .andExpect(status().isBadRequest());
+
+        verify(consolationService, never()).generate(any(), any());
+    }
+
+    @Test
+    void generateConsolation_deniedForNonAdmin() {
+        authenticateAs("user@dtached.com", "ROLE_USER");
+
+        GenerateConsolationBracketRequest req =
+                new GenerateConsolationBracketRequest(List.of(1L, 2L, 3L, 4L));
+
+        Assertions.assertThatThrownBy(() -> proxiedController.generateConsolation(1L, req))
+                .isInstanceOfAny(AccessDeniedException.class,
+                                 AuthorizationDeniedException.class);
+
+        verify(consolationService, never()).generate(any(), any());
+    }
+
+    @Test
+    void generateConsolation_allowedForAdmin() {
+        Bracket bracket = Bracket.builder().bracketType(BracketType.CONSOLATION).build();
+        bracket.setId(2L);
+        when(consolationService.generate(eq(1L), anyList())).thenReturn(bracket);
+        when(mapper.toDTO(bracket)).thenReturn(BracketResponseDTO.builder().id(2L).build());
+
+        authenticateAs("admin@dtached.com", "ROLE_ADMIN");
+
+        proxiedController.generateConsolation(1L,
+                new GenerateConsolationBracketRequest(List.of(1L, 2L, 3L, 4L)));
+
+        verify(consolationService).generate(eq(1L), anyList());
     }
 
     // ──────────────────────────── helpers ────────────────────────────
