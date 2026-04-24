@@ -98,6 +98,40 @@ class PublicStandingsControllerTest {
     }
 
     @Test
+    void getStandingsForEvent_aliasReturns200WithBody() throws Exception {
+        StandingsRowDTO row = StandingsRowDTO.builder()
+                .rank(1).teamId(10L).teamName("Alpha")
+                .wins(3).losses(0).ties(0).gamesPlayed(3)
+                .pointsFor(70).pointsAgainst(30).pointsDifferential(40)
+                .tournamentPoints(9).winPct(new BigDecimal("1.0000"))
+                .seed(1).manualSeedOverride(false)
+                .build();
+        PublicStandingsResponseDTO response = PublicStandingsResponseDTO.builder()
+                .eventId(42L).eventName("Spring Classic")
+                .divisions(List.of(
+                        DivisionStandingsDTO.builder()
+                                .divisionId(1L).divisionName("Open")
+                                .entries(List.of(row))
+                                .build()))
+                .build();
+        when(publicStandingsService.getStandings(42L)).thenReturn(response);
+
+        mockMvc.perform(get("/api/public/events/42/standings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventId").value(42))
+                .andExpect(jsonPath("$.divisions[0].entries[0].manualSeedOverride").value(false));
+    }
+
+    @Test
+    void getStandingsForEvent_alias404WhenEventNotFound() throws Exception {
+        when(publicStandingsService.getStandings(999L))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "no_published_event"));
+
+        mockMvc.perform(get("/api/public/events/999/standings"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void getStandings_soft_deleted_entries_not_returned() throws Exception {
         // Soft-delete filtering is enforced at the repository via @SQLRestriction.
         // We verify behaviour-as-contract: the service returns only what the repo

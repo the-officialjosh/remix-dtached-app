@@ -28,4 +28,5 @@ public class StandingsRowDTO {
     private Integer tournamentPoints;
     private BigDecimal winPct;
     private Integer seed;
+    private Boolean manualSeedOverride;
 }
