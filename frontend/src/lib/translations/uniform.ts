@@ -104,4 +104,20 @@ export const uniformTranslations: Record<string, { fr: string; en: string }> = {
   'uniform.admin.drawer.tab.roster': { fr: 'Roster', en: 'Roster' },
   'uniform.admin.drawer.tab.files': { fr: 'Fichiers', en: 'Files' },
   'uniform.admin.drawer.tab.status': { fr: 'Historique', en: 'History' },
+  'uniform.admin.drawer.tab.quote': { fr: 'Devis', en: 'Quote' },
+
+  // --- Admin quote tab ---
+  'uniform.admin.quote.title': { fr: 'Envoyer un devis', en: 'Send a quote' },
+  'uniform.admin.quote.amount': { fr: 'Montant (CAD)', en: 'Amount (CAD)' },
+  'uniform.admin.quote.amount.hint': { fr: 'Montant total en dollars, taxes incluses.', en: 'Total amount in dollars, taxes included.' },
+  'uniform.admin.quote.currency': { fr: 'Devise', en: 'Currency' },
+  'uniform.admin.quote.notes': { fr: 'Notes pour l\u2019entra\u00eeneur', en: 'Notes for the coach' },
+  'uniform.admin.quote.notes.hint': { fr: 'Facultatif. Inclus dans l\u2019email de devis.', en: 'Optional. Included in the quote email.' },
+  'uniform.admin.quote.submit': { fr: 'Envoyer le devis', en: 'Send quote' },
+  'uniform.admin.quote.submitting': { fr: 'Envoi\u2026', en: 'Sending\u2026' },
+  'uniform.admin.quote.success': { fr: 'Devis envoy\u00e9.', en: 'Quote sent.' },
+  'uniform.admin.quote.error': { fr: 'Erreur lors de l\u2019envoi du devis.', en: 'Failed to send the quote.' },
+  'uniform.admin.quote.amount_required': { fr: 'Montant requis (> 0)', en: 'Amount required (> 0)' },
+  'uniform.admin.quote.current_quote': { fr: 'Devis actuel\u00a0: {amount} {currency}', en: 'Current quote: {amount} {currency}' },
+  'uniform.admin.quote.status_blocked': { fr: 'Le devis ne peut \u00eatre envoy\u00e9 qu\u2019aux demandes en attente ou d\u00e9j\u00e0 cot\u00e9es.', en: 'Quotes can only be sent on pending or already-quoted requests.' },
 };

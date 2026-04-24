@@ -118,4 +118,11 @@ export const uniformsApi = {
     request<UniformRequestDto[]>('GET', '/admin/uniform-requests', { params: { status } }),
   adminGet: (id: number) =>
     request<UniformRequestDto>('GET', `/admin/uniform-requests/${id}`),
+  sendQuote: (
+    id: number,
+    body: { amountCents: number; currency: string; quoteNotes?: string },
+  ) =>
+    request<UniformRequestDto>('POST', `/admin/uniform-requests/${id}/quote`, {
+      body: body as unknown as Record<string, unknown>,
+    }),
 };
