@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
+import type { ApiError } from '../../lib/api/client';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
 import PublicMediaGallery from './public/PublicMediaGallery';
 import LiveScoreStrip from '../shared/LiveScoreStrip';
+import { UnpublishedState } from '../shared/UnpublishedState';
+import { NotFoundState } from '../shared/NotFoundState';
 
 interface PublicGame {
   id: number;
@@ -163,10 +166,13 @@ function FactorBreakdown({
   );
 }
 
+type ErrorKind = 'unpublished' | 'not_found' | 'generic';
+
 export default function PublicEventPage({ slug }: { slug: string }) {
   const { t } = useLanguage();
   const [data, setData] = useState<PublicEventResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<ErrorKind | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('schedule');
   const [rankings, setRankings] = useState<TeamRankingEntry[] | null>(null);
@@ -195,10 +201,20 @@ export default function PublicEventPage({ slug }: { slug: string }) {
         if (!cancelled) {
           setData(res);
           setError(null);
+          setErrorKind(null);
         }
       })
-      .catch((e: Error) => {
-        if (!cancelled) setError(e?.message || t('public.error.load_failed'));
+      .catch((e: ApiError) => {
+        if (!cancelled) {
+          if (e?.message === 'not_published') {
+            setErrorKind('unpublished');
+          } else if (e?.status === 404) {
+            setErrorKind('not_found');
+          } else {
+            setErrorKind('generic');
+            setError(e?.message || t('public.error.load_failed'));
+          }
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -274,6 +290,20 @@ export default function PublicEventPage({ slug }: { slug: string }) {
       </div>
     );
   }
+  if (errorKind === 'unpublished') {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <UnpublishedState />
+      </div>
+    );
+  }
+  if (errorKind === 'not_found') {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <NotFoundState />
+      </div>
+    );
+  }
   if (error || !data) {
     return (
       <div className="max-w-6xl mx-auto px-4 py-8">
@@ -304,7 +334,7 @@ export default function PublicEventPage({ slug }: { slug: string }) {
         )}
       </header>
 
-      <nav className="flex gap-2 overflow-x-auto" role="tablist">
+      <nav className="flex gap-2 overflow-x-auto pb-0.5" role="tablist">
         {(['schedule', 'standings', 'rankings', 'teams', 'media'] as Tab[]).map((k) => (
           <button
             key={k}
@@ -312,7 +342,7 @@ export default function PublicEventPage({ slug }: { slug: string }) {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={`px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition ${
+            className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition shrink-0 ${
               tab === k
                 ? 'bg-yellow-500 text-black'
                 : 'bg-zinc-900/40 text-zinc-300 hover:bg-zinc-800/60'
@@ -341,12 +371,12 @@ export default function PublicEventPage({ slug }: { slug: string }) {
               {data.schedule.map((g) => (
                 <li
                   key={g.id}
-                  className="py-3 flex items-center justify-between text-zinc-200"
+                  className="py-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-1 text-zinc-200 min-h-[44px]"
                 >
-                  <span>
+                  <span className="font-medium">
                     {g.homeTeamName ?? '—'} vs {g.awayTeamName ?? '—'}
                   </span>
-                  <span className="text-zinc-400 text-sm">
+                  <span className="text-zinc-400 text-sm shrink-0">
                     {g.status ?? ''} {g.kickoffAt ?? ''}
                   </span>
                 </li>
@@ -357,32 +387,34 @@ export default function PublicEventPage({ slug }: { slug: string }) {
           (data.standings.length === 0 ? (
             <EmptyBox message={t('public.event.standings.empty')} />
           ) : (
-            <table className="w-full text-sm text-zinc-200">
-              <thead className="text-zinc-500 uppercase text-xs">
-                <tr>
-                  <th className="text-left py-2">
-                    {t('public.event.standings.team')}
-                  </th>
-                  <th>GP</th>
-                  <th>W</th>
-                  <th>L</th>
-                  <th>T</th>
-                  <th>PTS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.standings.map((s, i) => (
-                  <tr key={i} className="border-t border-zinc-800">
-                    <td className="py-2 text-left">{s.teamName ?? '—'}</td>
-                    <td className="text-center">{s.gp}</td>
-                    <td className="text-center">{s.wins}</td>
-                    <td className="text-center">{s.losses}</td>
-                    <td className="text-center">{s.ties}</td>
-                    <td className="text-center font-bold">{s.pts}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-zinc-200">
+                <thead className="text-zinc-500 uppercase text-xs">
+                  <tr>
+                    <th className="text-left py-2">
+                      {t('public.event.standings.team')}
+                    </th>
+                    <th className="text-center px-2">GP</th>
+                    <th className="text-center px-2">W</th>
+                    <th className="text-center px-2">L</th>
+                    <th className="text-center px-2">T</th>
+                    <th className="text-center px-2">PTS</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.standings.map((s, i) => (
+                    <tr key={i} className="border-t border-zinc-800">
+                      <td className="py-2 text-left">{s.teamName ?? '—'}</td>
+                      <td className="text-center px-2">{s.gp}</td>
+                      <td className="text-center px-2">{s.wins}</td>
+                      <td className="text-center px-2">{s.losses}</td>
+                      <td className="text-center px-2">{s.ties}</td>
+                      <td className="text-center px-2 font-bold">{s.pts}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ))}
         {tab === 'rankings' && (
           <div className="space-y-4">

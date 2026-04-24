@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
+import type { ApiError } from '../../lib/api/client';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
 import PublicMediaGallery from './public/PublicMediaGallery';
+import { UnpublishedState } from '../shared/UnpublishedState';
+import { NotFoundState } from '../shared/NotFoundState';
+import { RosterDisplay } from '../shared/RosterDisplay';
+import type { RosterEntry } from '../shared/RosterDisplay';
 
 interface PublicRosterEntry {
   scoutingSlug: string | null;
@@ -13,15 +18,18 @@ interface PublicRosterEntry {
   position: string | null;
   number: number | null;
   photoUrl: string | null;
+  verified: boolean;
 }
 
 interface PublicTeamGame {
   id: number;
   opponentName: string | null;
+  opponentSlug: string | null;
   status: string | null;
   kickoffAt: string | null;
   ownScore: number | null;
   opponentScore: number | null;
+  location: string | null;
 }
 
 interface PublicTeamMedia {
@@ -56,60 +64,12 @@ interface PublicTeamResponse {
 }
 
 type Tab = 'roster' | 'record' | 'upcoming' | 'past' | 'media';
+type ErrorKind = 'unpublished' | 'not_found' | 'generic';
 
 function EmptyBox({ message }: { message: string }) {
   return (
     <div className="py-10 text-center text-sm text-zinc-500">{message}</div>
   );
-}
-
-function RosterRow({
-  entry,
-  privacyLabel,
-}: {
-  entry: PublicRosterEntry;
-  privacyLabel: string;
-}) {
-  const name =
-    [entry.firstName, entry.lastName].filter(Boolean).join(' ') || privacyLabel;
-  const numberLabel = entry.number != null ? ` #${entry.number}` : '';
-  const label = `${name}${numberLabel}`;
-
-  const inner = (
-    <div className="flex items-center justify-between gap-3 py-3">
-      <div className="flex items-center gap-3 min-w-0">
-        {entry.photoUrl ? (
-          <img
-            src={entry.photoUrl}
-            alt=""
-            className="w-10 h-10 rounded-full object-cover border border-zinc-800"
-          />
-        ) : (
-          <div className="w-10 h-10 rounded-full bg-zinc-800" />
-        )}
-        <div className="min-w-0">
-          <div className="text-white font-bold truncate">{label}</div>
-          {entry.position && (
-            <div className="text-zinc-500 text-xs uppercase tracking-wider">
-              {entry.position}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
-  if (entry.scoutingSlug) {
-    return (
-      <a
-        href={`/players/${entry.scoutingSlug}`}
-        className="block hover:bg-zinc-800/40 px-3 -mx-3 rounded-lg transition"
-      >
-        {inner}
-      </a>
-    );
-  }
-  return <div className="px-3 -mx-3">{inner}</div>;
 }
 
 function GameRow({
@@ -151,6 +111,7 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
   const { t } = useLanguage();
   const [data, setData] = useState<PublicTeamResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<ErrorKind | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('roster');
 
@@ -162,10 +123,20 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
         if (!cancelled) {
           setData(res);
           setError(null);
+          setErrorKind(null);
         }
       })
-      .catch((e: Error) => {
-        if (!cancelled) setError(e?.message || t('public.error.load_failed'));
+      .catch((e: ApiError) => {
+        if (!cancelled) {
+          if (e?.message === 'not_published') {
+            setErrorKind('unpublished');
+          } else if (e?.status === 404) {
+            setErrorKind('not_found');
+          } else {
+            setErrorKind('generic');
+            setError(e?.message || t('public.error.load_failed'));
+          }
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -182,6 +153,20 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
       </div>
     );
   }
+  if (errorKind === 'unpublished') {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <UnpublishedState />
+      </div>
+    );
+  }
+  if (errorKind === 'not_found') {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <NotFoundState />
+      </div>
+    );
+  }
   if (error || !data) {
     return (
       <div className="max-w-6xl mx-auto px-4 py-8">
@@ -191,7 +176,6 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
   }
 
   const locationLine = [data.city, data.provinceState].filter(Boolean).join(', ');
-  const privacyLabel = t('public.player.privacy.hidden');
   const vsLabel = t('public.team.games.vs');
 
   return (
@@ -222,7 +206,7 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <nav className="flex gap-2 overflow-x-auto" role="tablist">
+      <nav className="flex gap-2 overflow-x-auto pb-0.5" role="tablist">
         {(['roster', 'record', 'upcoming', 'past', 'media'] as Tab[]).map(
           (k) => (
             <button
@@ -231,7 +215,7 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
               role="tab"
               aria-selected={tab === k}
               onClick={() => setTab(k)}
-              className={`px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition ${
+              className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition shrink-0 ${
                 tab === k
                   ? 'bg-yellow-500 text-black'
                   : 'bg-zinc-900/40 text-zinc-300 hover:bg-zinc-800/60'
@@ -244,45 +228,50 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
       </nav>
 
       <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 lg:p-6">
-        {tab === 'roster' &&
-          (data.roster.length === 0 ? (
-            <EmptyBox message={t('public.team.roster.empty')} />
-          ) : (
-            <ul className="divide-y divide-zinc-800">
-              {data.roster.map((r, i) => (
-                <li key={r.scoutingSlug ?? `${r.firstName}-${r.lastName}-${i}`}>
-                  <RosterRow entry={r} privacyLabel={privacyLabel} />
-                </li>
-              ))}
-            </ul>
-          ))}
+        {tab === 'roster' && (
+          <RosterDisplay
+            roster={data.roster.map(
+              (r): RosterEntry => ({
+                scoutingSlug: r.scoutingSlug,
+                firstName: r.firstName,
+                lastName: r.lastName,
+                position: r.position,
+                number: r.number,
+                photoUrl: r.photoUrl,
+                verified: r.verified,
+              }),
+            )}
+          />
+        )}
         {tab === 'record' && (
-          <table className="w-full text-sm text-zinc-200">
-            <thead className="text-zinc-500 uppercase text-xs">
-              <tr>
-                <th className="text-center py-2">{t('public.team.record.gp')}</th>
-                <th className="text-center">{t('public.team.record.wins')}</th>
-                <th className="text-center">{t('public.team.record.losses')}</th>
-                <th className="text-center">{t('public.team.record.ties')}</th>
-                <th className="text-center">{t('public.team.record.pts')}</th>
-                <th className="text-center">{t('public.team.record.pf')}</th>
-                <th className="text-center">{t('public.team.record.pa')}</th>
-                <th className="text-center">{t('public.team.record.pd')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-t border-zinc-800">
-                <td className="text-center py-2">{data.gp}</td>
-                <td className="text-center">{data.wins}</td>
-                <td className="text-center">{data.losses}</td>
-                <td className="text-center">{data.ties}</td>
-                <td className="text-center font-bold">{data.pts}</td>
-                <td className="text-center">{data.pf}</td>
-                <td className="text-center">{data.pa}</td>
-                <td className="text-center">{data.pd}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-zinc-200">
+              <thead className="text-zinc-500 uppercase text-xs">
+                <tr>
+                  <th className="text-center py-2 px-2">{t('public.team.record.gp')}</th>
+                  <th className="text-center px-2">{t('public.team.record.wins')}</th>
+                  <th className="text-center px-2">{t('public.team.record.losses')}</th>
+                  <th className="text-center px-2">{t('public.team.record.ties')}</th>
+                  <th className="text-center px-2">{t('public.team.record.pts')}</th>
+                  <th className="text-center px-2">{t('public.team.record.pf')}</th>
+                  <th className="text-center px-2">{t('public.team.record.pa')}</th>
+                  <th className="text-center px-2">{t('public.team.record.pd')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-zinc-800">
+                  <td className="text-center py-2 px-2">{data.gp}</td>
+                  <td className="text-center px-2">{data.wins}</td>
+                  <td className="text-center px-2">{data.losses}</td>
+                  <td className="text-center px-2">{data.ties}</td>
+                  <td className="text-center px-2 font-bold">{data.pts}</td>
+                  <td className="text-center px-2">{data.pf}</td>
+                  <td className="text-center px-2">{data.pa}</td>
+                  <td className="text-center px-2">{data.pd}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         )}
         {tab === 'upcoming' &&
           (data.upcomingGames.length === 0 ? (

@@ -39,12 +39,24 @@ public class PublicTeamService {
     private static final Set<String> UPCOMING_STATUSES = Set.of("SCHEDULED", "LIVE", "HALFTIME");
     private static final Set<String> PAST_STATUSES = Set.of("FINAL", "FORFEIT");
 
+    /** Maximum number of upcoming fixtures surfaced on the public team page. */
+    private static final int UPCOMING_LIMIT = 5;
+    /** Maximum number of past results surfaced on the public team page. */
+    private static final int PAST_LIMIT = 10;
+
     private final TeamRepository teamRepository;
     private final GameRepository gameRepository;
 
     public PublicTeamResponse getBySlug(String slug) {
         Team team = teamRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "team not found"));
+
+        // D.14 (#850): only APPROVED teams are visible on the public page.
+        // Pending / other pre-approval states surface as "not_published" so the
+        // frontend can render UnpublishedState instead of a generic error.
+        if (!"APPROVED".equals(team.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "not_published");
+        }
 
         List<PublicRosterEntry> roster = team.getPlayers().stream()
                 .sorted(Comparator.comparing(Player::getLastName, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -55,6 +67,7 @@ public class PublicTeamService {
                         .position(p.getPosition())
                         .number(p.getNumber())
                         .photoUrl(p.getPhotoUrl())
+                        .verified(Boolean.TRUE.equals(p.getIsVerified()))
                         .build())
                 .toList();
 
@@ -63,12 +76,14 @@ public class PublicTeamService {
         List<PublicTeamGame> upcoming = allGames.stream()
                 .filter(g -> inStatuses(g, UPCOMING_STATUSES))
                 .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())))
+                .limit(UPCOMING_LIMIT)
                 .map(g -> toTeamGame(g, team))
                 .toList();
 
         List<PublicTeamGame> past = allGames.stream()
                 .filter(g -> inStatuses(g, PAST_STATUSES))
                 .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(PAST_LIMIT)
                 .map(g -> toTeamGame(g, team))
                 .toList();
 
@@ -105,13 +120,16 @@ public class PublicTeamService {
     private static PublicTeamGame toTeamGame(Game g, Team team) {
         boolean isHome = g.getHomeTeam() != null && g.getHomeTeam().getId().equals(team.getId());
         Team opponent = isHome ? g.getAwayTeam() : g.getHomeTeam();
+        String locationName = g.getFieldEntity() != null ? g.getFieldEntity().getName() : g.getField();
         return PublicTeamGame.builder()
                 .id(g.getId())
                 .opponentName(opponent == null ? null : opponent.getName())
+                .opponentSlug(opponent == null ? null : opponent.getSlug())
                 .status(g.getStatus())
                 .kickoffAt(g.getStartTime() == null ? null : g.getStartTime().toString())
                 .ownScore(isHome ? g.getHomeScore() : g.getAwayScore())
                 .opponentScore(isHome ? g.getAwayScore() : g.getHomeScore())
+                .location(locationName)
                 .build();
     }
 }

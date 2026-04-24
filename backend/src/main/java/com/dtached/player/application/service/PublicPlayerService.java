@@ -1,6 +1,8 @@
 package com.dtached.player.application.service;
 
+import com.dtached.event.infrastructure.repository.PlayerGameStatRepository;
 import com.dtached.player.api.response.PublicPlayerResponse;
+import com.dtached.player.api.response.PublicPlayerResponse.PublicPlayerStat;
 import com.dtached.player.api.response.PublicPlayerResponse.PublicPlayerTeam;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.player.domain.entity.PlayerPrivacy;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -29,6 +32,7 @@ public class PublicPlayerService {
 
     private final PlayerRepository playerRepository;
     private final PlayerPrivacyRepository privacyRepository;
+    private final PlayerGameStatRepository statRepository;
 
     public PublicPlayerResponse getBySlug(String scoutingSlug) {
         // Use the hydrated variant (LEFT JOIN FETCH p.team) so reading
@@ -51,6 +55,8 @@ public class PublicPlayerService {
         // province_state is tied to city for disclosure — if city is hidden, hide province too
         String provinceState = maskedCity == null ? null : player.getProvinceState();
 
+        List<PublicPlayerStat> careerStats = buildCareerStats(player.getId());
+
         return PublicPlayerResponse.builder()
                 .id(player.getId())
                 .scoutingSlug(player.getScoutingSlug())
@@ -65,14 +71,44 @@ public class PublicPlayerService {
                 .preferredDivision(player.getPreferredDivision() == null ? null : player.getPreferredDivision().name())
                 .schoolClub(player.getSchoolClub())
                 .openToOffers(player.getOpenToOffers())
+                .verified(Boolean.TRUE.equals(player.getIsVerified()))
                 .dob(PublicDtoFilter.maskedDob(player, privacy))
                 .city(maskedCity)
                 .provinceState(provinceState)
                 .height(PublicDtoFilter.maskedHeight(player, privacy))
                 .weight(PublicDtoFilter.maskedWeight(player, privacy))
                 .team(teamDto)
-                .careerStats(List.of())
+                .careerStats(careerStats)
                 .highlights(List.of())
                 .build();
+    }
+
+    /**
+     * Builds the public career-stats list for a player. Always leads with a
+     * "games played" row (even when 0), then follows with per-stat-definition
+     * totals sorted by definition id.
+     *
+     * <p>Stats are public regardless of age per spec D.10 / §8.
+     */
+    private List<PublicPlayerStat> buildCareerStats(Long playerId) {
+        long gamesPlayed = statRepository.countDistinctGamesByPlayerId(playerId);
+        List<Object[]> rows = statRepository.sumByPlayer(playerId);
+
+        List<PublicPlayerStat> stats = new ArrayList<>();
+        // Games-played always appears first (label resolved by frontend t() key)
+        stats.add(PublicPlayerStat.builder()
+                .label("GP")
+                .value(String.valueOf(gamesPlayed))
+                .build());
+
+        for (Object[] row : rows) {
+            String label = (String) row[1];
+            long total = ((Number) row[2]).longValue();
+            stats.add(PublicPlayerStat.builder()
+                    .label(label)
+                    .value(String.valueOf(total))
+                    .build());
+        }
+        return stats;
     }
 }

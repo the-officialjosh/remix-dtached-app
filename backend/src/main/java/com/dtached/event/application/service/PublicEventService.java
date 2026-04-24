@@ -39,6 +39,13 @@ public class PublicEventService {
         TournamentEvent event = eventRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "event not found"));
 
+        // D.14 (#850): only PUBLISHED events are visible on the public page.
+        // DRAFT / CANCELLED / other states surface as "not_published" so the
+        // frontend can render UnpublishedState instead of a generic error.
+        if (!"PUBLISHED".equals(event.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "not_published");
+        }
+
         List<PublicGame> schedule = gameRepository.findByEventId(event.getId()).stream()
                 .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(this::toPublicGame)
