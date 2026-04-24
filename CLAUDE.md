@@ -82,6 +82,7 @@ Branches: `fix/<num>-desc`, `refactor/<num>-desc`, `feat/<num>-desc`, `chore/<de
   - Frontend: `cd frontend && npx tsc --noEmit && npm test -- --run`
   - Backend: `cd backend && ./mvnw -q test`
   - When a shared type (DTO, enum, response) gains a required field, grep every fixture that constructs it and update them in the same commit — the tsc gate will fail CI otherwise.
+- **Wave-2+ commits (`feat/tournament-v2`).** Run both gates above per commit, not per push — the staging branch rejects half-green commits. The backend gate includes `ForbiddenFeaturesTest` (master plan §10), which walks `backend/src/main` and `frontend/src` and fails on any word-boundary, case-insensitive match of `bet | odds | gambling | sportsbook | casino | wager | ai auto-tag | ai auto-clip | auto-clip`. Legitimate hits must be reworded at the source — no allowlist.
 
 ## Deployment
 
