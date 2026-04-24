@@ -1,7 +1,12 @@
 package com.dtached.admin.api.controller;
 
-import com.dtached.event.api.response.GameDTO;
 import com.dtached.admin.application.service.AdminGameService;
+import com.dtached.auth.application.service.UserService;
+import com.dtached.auth.domain.entity.User;
+import com.dtached.event.api.request.StaffGameScoreRequest;
+import com.dtached.event.api.response.GameDTO;
+import com.dtached.event.api.response.PublicGameResponse;
+import com.dtached.event.application.service.GameScoreService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +15,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -27,7 +33,12 @@ class AdminGameControllerTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Mock private AdminGameService adminGameService;
+    @Mock private GameScoreService gameScoreService;
+    @Mock private UserService userService;
     @InjectMocks private AdminGameController controller;
+
+    private static final UsernamePasswordAuthenticationToken ADMIN_AUTH =
+            new UsernamePasswordAuthenticationToken("admin@example.com", null, List.of());
 
     @BeforeEach
     void setUp() {
@@ -57,4 +68,65 @@ class AdminGameControllerTest {
                 .andExpect(jsonPath("$.id").value(1));
     }
 
+    @Test
+    void overrideScore_shouldReturn200AndDelegateToService() throws Exception {
+        User admin = new User();
+        admin.setId(99L);
+        admin.setEmail("admin@example.com");
+        when(userService.findByEmail("admin@example.com")).thenReturn(admin);
+
+        StaffGameScoreRequest req = StaffGameScoreRequest.builder()
+                .homeScore(21).awayScore(14).status("FINAL").build();
+        PublicGameResponse stub = PublicGameResponse.builder()
+                .id(5L).homeScore(21).awayScore(14).status("FINAL").build();
+        when(gameScoreService.applyOverride(eq(5L), any(StaffGameScoreRequest.class), eq(99L), eq("fixing typo")))
+                .thenReturn(stub);
+
+        mockMvc.perform(post("/api/admin/games/5/score")
+                        .principal(ADMIN_AUTH)
+                        .param("reason", "fixing typo")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.homeScore").value(21))
+                .andExpect(jsonPath("$.status").value("FINAL"));
+
+        verify(gameScoreService).applyOverride(eq(5L), any(StaffGameScoreRequest.class), eq(99L), eq("fixing typo"));
+    }
+
+    @Test
+    void overrideScore_missingReasonParam_defaultsToEmptyString() throws Exception {
+        User admin = new User();
+        admin.setId(99L);
+        admin.setEmail("admin@example.com");
+        when(userService.findByEmail("admin@example.com")).thenReturn(admin);
+
+        StaffGameScoreRequest req = StaffGameScoreRequest.builder()
+                .homeScore(1).awayScore(1).build();
+        when(gameScoreService.applyOverride(eq(5L), any(StaffGameScoreRequest.class), eq(99L), eq("")))
+                .thenReturn(PublicGameResponse.builder().id(5L).build());
+
+        mockMvc.perform(post("/api/admin/games/5/score")
+                        .principal(ADMIN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk());
+
+        verify(gameScoreService).applyOverride(eq(5L), any(StaffGameScoreRequest.class), eq(99L), eq(""));
+    }
+
+    @Test
+    void overrideScore_validationFailure_returns400() throws Exception {
+        // homeScore is @NotNull — missing it should trip bean validation.
+        String badBody = "{\"awayScore\":7}";
+
+        mockMvc.perform(post("/api/admin/games/5/score")
+                        .principal(ADMIN_AUTH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(badBody))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(gameScoreService);
+    }
 }

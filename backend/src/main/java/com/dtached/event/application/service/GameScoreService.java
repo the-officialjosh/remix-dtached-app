@@ -1,12 +1,15 @@
 package com.dtached.event.application.service;
 
+import com.dtached.audit.application.service.AuditService;
 import com.dtached.event.api.request.StaffGameScoreRequest;
 import com.dtached.event.api.response.PublicGameResponse;
 import com.dtached.event.domain.entity.Game;
+import com.dtached.event.domain.entity.GameStatusHistory;
 import com.dtached.event.domain.entity.StaffScoreIdempotency;
 import com.dtached.event.domain.enums.GameStatus;
 import com.dtached.event.domain.event.GameUpdatedEvent;
 import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.event.infrastructure.repository.GameStatusHistoryRepository;
 import com.dtached.event.infrastructure.repository.StaffScoreIdempotencyRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +24,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -40,6 +45,11 @@ import java.util.Optional;
  * <p>Status transitions are delegated to {@link GameStatusTransitionService}
  * so the state machine (A.6) is the single source of truth for what's
  * legal — notably LIVE → FINAL, which also triggers standings recompute.
+ *
+ * <p>Admin override (A.5 / #727) bypasses the state machine entirely via
+ * {@link #applyOverride}, for correcting mis-entered finals or scoring a
+ * CANCELLED game. Every mutation — staff and admin — writes a best-effort
+ * row to {@code audit_log} via {@link AuditService}.
  */
 @Slf4j
 @Service
@@ -52,7 +62,9 @@ public class GameScoreService {
     private final GameRepository gameRepository;
     private final StaffScoreIdempotencyRepository idempotencyRepository;
     private final GameStatusTransitionService transitionService;
+    private final GameStatusHistoryRepository gameStatusHistoryRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditService auditService;
 
     @Transactional
     public PublicGameResponse applyScore(Long gameId,
@@ -78,6 +90,9 @@ public class GameScoreService {
                 return projectPublic(game);
             }
         }
+
+        Integer previousHomeScore = game.getHomeScore();
+        Integer previousAwayScore = game.getAwayScore();
 
         boolean scoreChanged = !req.getHomeScore().equals(game.getHomeScore())
                 || !req.getAwayScore().equals(game.getAwayScore());
@@ -112,7 +127,118 @@ public class GameScoreService {
 
         eventPublisher.publishEvent(new GameUpdatedEvent(saved.getId(), saved.getLastUpdatedAt()));
 
+        // Best-effort audit trail (A.5 / #727). `AuditService.logAction` swallows
+        // DataAccessException internally, so an audit_log failure can never roll
+        // back this transaction — no try/catch needed at the call site.
+        Map<String, Object> snapshot = buildScoreSnapshot(
+                previousHomeScore, previousAwayScore, saved, null);
+        auditService.logAction(
+                "GAME",
+                saved.getId(),
+                "SCORE_ENTERED",
+                userId,
+                snapshot,
+                "Staff score update via /api/staff/games/" + saved.getId() + "/score");
+
         return projectPublic(saved);
+    }
+
+    /**
+     * Admin-only override that bypasses the state-machine guards (A.5 / #727).
+     * Used to correct a finalised-but-wrong score, or to score a game that was
+     * flipped to CANCELLED/FORFEIT by mistake. Does NOT use the idempotency
+     * table — an admin owns the write and must mean it.
+     *
+     * <p>Status changes skip {@link GameStatusTransitionService#transitionTo}
+     * and are applied directly, with a {@link GameStatusHistory} row appended
+     * so the audit trail still captures from/to. Every call writes a
+     * {@code SCORE_OVERRIDE} audit entry via {@link AuditService} (best-effort).
+     */
+    @Transactional
+    public PublicGameResponse applyOverride(Long gameId,
+                                            StaffGameScoreRequest req,
+                                            Long adminUserId,
+                                            String reason) {
+        Game game = gameRepository.findById(gameId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found"));
+
+        Integer previousHomeScore = game.getHomeScore();
+        Integer previousAwayScore = game.getAwayScore();
+        String previousStatus = game.getStatus();
+
+        boolean scoreChanged = !req.getHomeScore().equals(game.getHomeScore())
+                || !req.getAwayScore().equals(game.getAwayScore());
+
+        game.setHomeScore(req.getHomeScore());
+        game.setAwayScore(req.getAwayScore());
+        if (req.getPeriod() != null) game.setPeriod(req.getPeriod());
+        if (req.getClockSeconds() != null) game.setClockSeconds(req.getClockSeconds());
+
+        LocalDateTime now = LocalDateTime.now();
+        game.setLastUpdatedAt(now);
+        if (scoreChanged) {
+            game.setLastScoredAt(now);
+        }
+
+        // Bypass state machine — admin override is the escape hatch for when
+        // the guards say "no" but reality disagrees (e.g. scoring a CANCELLED game).
+        boolean statusChanged = req.getStatus() != null
+                && !req.getStatus().equals(previousStatus);
+        if (statusChanged) {
+            game.setStatus(req.getStatus());
+        }
+
+        Game saved = gameRepository.save(game);
+
+        if (statusChanged) {
+            String normalizedReason = (reason == null || reason.isBlank()) ? null : reason;
+            gameStatusHistoryRepository.save(GameStatusHistory.builder()
+                    .game(saved)
+                    .fromStatus(previousStatus)
+                    .toStatus(req.getStatus())
+                    .changedByUserId(adminUserId)
+                    .reason(normalizedReason)
+                    .build());
+        }
+
+        eventPublisher.publishEvent(new GameUpdatedEvent(saved.getId(), saved.getLastUpdatedAt()));
+
+        // Best-effort audit (swallows persistence errors, see AuditService).
+        Map<String, Object> snapshot = buildScoreSnapshot(
+                previousHomeScore, previousAwayScore, saved, previousStatus);
+        snapshot.put("reason", reason == null ? "" : reason);
+        auditService.logAction(
+                "GAME",
+                saved.getId(),
+                "SCORE_OVERRIDE",
+                adminUserId,
+                snapshot,
+                "Admin override: " + (reason == null || reason.isBlank() ? "no reason" : reason));
+
+        return projectPublic(saved);
+    }
+
+    private Map<String, Object> buildScoreSnapshot(Integer previousHomeScore,
+                                                   Integer previousAwayScore,
+                                                   Game saved,
+                                                   String previousStatus) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("homeScore", Map.of(
+                "from", String.valueOf(previousHomeScore),
+                "to", String.valueOf(saved.getHomeScore())));
+        snapshot.put("awayScore", Map.of(
+                "from", String.valueOf(previousAwayScore),
+                "to", String.valueOf(saved.getAwayScore())));
+        if (previousStatus != null) {
+            snapshot.put("status", Map.of(
+                    "from", String.valueOf(previousStatus),
+                    "to", String.valueOf(saved.getStatus())));
+        } else {
+            snapshot.put("status", String.valueOf(saved.getStatus()));
+        }
+        snapshot.put("period", String.valueOf(saved.getPeriod()));
+        snapshot.put("clockSeconds", String.valueOf(saved.getClockSeconds()));
+        return snapshot;
     }
 
     private PublicGameResponse projectPublic(Game game) {
