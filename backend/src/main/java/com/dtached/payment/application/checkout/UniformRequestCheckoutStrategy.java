@@ -3,6 +3,7 @@ package com.dtached.payment.application.checkout;
 import com.dtached.auth.application.service.UserService;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.payment.domain.entity.Payment;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.uniform.domain.entity.UniformRequest;
 import com.dtached.uniform.domain.enums.UniformRequestStatus;
 import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
@@ -44,6 +45,7 @@ public class UniformRequestCheckoutStrategy
     private final UserService userService;
     private final UniformRequestRepository uniformRepo;
     private final StripeSessionGateway stripe;
+    private final PaymentRepository paymentRepo;
 
     @Override
     public Class<CheckoutIntent.UniformRequestPayment> intentType() {
@@ -65,6 +67,15 @@ public class UniformRequestCheckoutStrategy
                 || !req.getSubmittedBy().getId().equals(actor.getId())) {
             throw new AccessDeniedException(
                     "Only the submitting coach may pay this quote");
+        }
+        // Block a second checkout while another UNIFORM_REQUEST payment is
+        // still PENDING or already COMPLETED for this request — prevents a
+        // double-charge when a coach opens two tabs on the same quote (issue
+        // #101 code review — Critical #1).
+        List<Payment> active = paymentRepo.findActiveUniformRequestPayments(req.getId());
+        if (!active.isEmpty()) {
+            throw new IllegalStateException(
+                    "A payment is already in progress or completed for this request");
         }
         Integer amount = req.getQuoteAmountCents();
         if (amount == null || amount <= 0) {
@@ -100,7 +111,17 @@ public class UniformRequestCheckoutStrategy
                 .description(description)
                 .build();
 
-        return new ResolvedCheckout(params, List.of(draft), amount.longValue(), currency);
+        // Persist the draft immediately and stamp the back-reference on the
+        // uniform request so a concurrent resolve() for the same request hits
+        // the findActiveUniformRequestPayments guard above. Strategies normally
+        // defer persistence to PaymentDraftWriter; this early save is a
+        // deliberate exception for the concurrency gate. PaymentDraftWriter
+        // will later set the Stripe session id on the same row via save().
+        Payment savedDraft = paymentRepo.save(draft);
+        req.setPayment(savedDraft);
+        uniformRepo.save(req);
+
+        return new ResolvedCheckout(params, List.of(savedDraft), amount.longValue(), currency);
     }
 
     /**
@@ -127,6 +148,19 @@ public class UniformRequestCheckoutStrategy
             return;
         }
         uniformRepo.findById(uniformRequestId).ifPresentOrElse(req -> {
+            // Defense-in-depth (issue #101 code review — Important #6): if the
+            // request is already linked to a different payment row, do not
+            // overwrite it. resolve() now stamps the back-reference at draft
+            // time; settle() re-stamping would only flip payment for an
+            // already-stamped request if something raced past the resolve()
+            // gate — log and bail instead of silently replacing the link.
+            Payment existing = req.getPayment();
+            if (existing != null && !existing.getId().equals(payment.getId())) {
+                log.warn(
+                        "UniformRequest {} already linked to payment {}; refusing to overwrite with payment {} (session {})",
+                        uniformRequestId, existing.getId(), payment.getId(), stripeSessionId);
+                return;
+            }
             req.setPayment(payment);
             uniformRepo.save(req);
             log.info("UniformRequest {} linked to payment {} (session {})",
