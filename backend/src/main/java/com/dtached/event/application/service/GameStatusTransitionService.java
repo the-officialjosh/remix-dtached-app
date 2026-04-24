@@ -1,5 +1,6 @@
 package com.dtached.event.application.service;
 
+import com.dtached.event.application.event.GameFinalizedEvent;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.GameStatusHistory;
 import com.dtached.event.domain.enums.GameStatus;
@@ -8,6 +9,7 @@ import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.GameStatusHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +51,7 @@ public class GameStatusTransitionService {
     private final GameRepository gameRepository;
     private final GameStatusHistoryRepository gameStatusHistoryRepository;
     private final StandingsService standingsService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public boolean canTransition(GameStatus from, GameStatus to) {
         Set<GameStatus> allowed = ALLOWED_TRANSITIONS.get(from);
@@ -99,6 +102,19 @@ public class GameStatusTransitionService {
             } catch (Exception ex) {
                 log.warn("Standings recompute failed for event {} after game {} transitioned to {} — standings may be stale",
                         saved.getEvent().getId(), saved.getId(), newStatus.name(), ex);
+            }
+
+            // Publish a domain event so bracket-advancement (B.13) and other
+            // cross-module listeners can react without being wired into this
+            // state machine directly. Listener failures are isolated by the
+            // listener itself; publish is a best-effort observability signal.
+            try {
+                Long eventId = saved.getEvent().getId();
+                eventPublisher.publishEvent(
+                        new GameFinalizedEvent(saved.getId(), eventId, newStatus.name()));
+            } catch (Exception ex) {
+                log.warn("Failed to publish GameFinalizedEvent for game {} ({} → {})",
+                        saved.getId(), fromStatusName, newStatus.name(), ex);
             }
         }
 
