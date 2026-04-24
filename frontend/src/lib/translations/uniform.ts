@@ -105,6 +105,17 @@ export const uniformTranslations: Record<string, { fr: string; en: string }> = {
   'uniform.admin.drawer.tab.files': { fr: 'Fichiers', en: 'Files' },
   'uniform.admin.drawer.tab.status': { fr: 'Historique', en: 'History' },
   'uniform.admin.drawer.tab.quote': { fr: 'Devis', en: 'Quote' },
+  'uniform.admin.drawer.actions.download_pdf': { fr: 'T\u00e9l\u00e9charger PDF usine', en: 'Download factory PDF' },
+  'uniform.admin.drawer.actions.download_csv': { fr: 'T\u00e9l\u00e9charger roster (CSV)', en: 'Download roster (CSV)' },
+  'uniform.admin.drawer.actions.downloading': { fr: 'Pr\u00e9paration\u2026', en: 'Preparing\u2026' },
+
+  // --- Coach profile ---
+  'uniform.profile.heading': { fr: 'Commandes d\u2019uniformes', en: 'Uniform orders' },
+  'uniform.profile.desc': { fr: 'Vos commandes pass\u00e9es et en cours.', en: 'Your past and in-progress orders.' },
+  'uniform.profile.empty': { fr: 'Aucune commande d\u2019uniforme pour l\u2019instant.', en: 'No uniform orders yet.' },
+  'uniform.profile.empty_cta': { fr: 'Commencer une demande', en: 'Start a request' },
+  'uniform.profile.row.quote': { fr: 'Devis', en: 'Quote' },
+  'uniform.profile.row.submitted': { fr: 'Soumise', en: 'Submitted' },
 
   // --- Admin quote tab ---
   'uniform.admin.quote.title': { fr: 'Envoyer un devis', en: 'Send a quote' },

@@ -1,4 +1,4 @@
-import { request } from './client';
+import { request, downloadFile } from './client';
 
 export type UniformStatus =
   | 'DRAFT'
@@ -113,6 +113,8 @@ export const uniformsApi = {
   },
   deleteFile: (id: number, fileId: number) =>
     request<void>('DELETE', `/coach/uniform-requests/${id}/files/${fileId}`),
+  teamHistory: (teamId: number) =>
+    request<UniformRequestDto[]>('GET', `/coach/uniform-requests/teams/${teamId}/history`),
 
   // Admin
   adminList: (status?: UniformStatus) =>
@@ -126,4 +128,8 @@ export const uniformsApi = {
     request<UniformRequestDto>('POST', `/admin/uniform-requests/${id}/quote`, {
       body: body as unknown as Record<string, unknown>,
     }),
+  adminDownloadFactoryPdf: (id: number) =>
+    downloadFile(`/admin/uniform-requests/${id}/factory-pdf`, `uniform-request-${id}.pdf`),
+  adminDownloadRosterCsv: (id: number) =>
+    downloadFile(`/admin/uniform-requests/${id}/roster.csv`, `uniform-roster-${id}.csv`),
 };
