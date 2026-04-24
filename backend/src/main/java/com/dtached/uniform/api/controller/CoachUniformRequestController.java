@@ -38,7 +38,8 @@ public class CoachUniformRequestController {
     }
 
     @PostMapping("/teams/{teamId}/draft")
-    public ResponseEntity<UniformRequestResponse> openDraft(@PathVariable Long teamId) {
+    public ResponseEntity<UniformRequestResponse> openDraft(@PathVariable Long teamId, Authentication auth) {
+        teamAuthHelper.requireHeadCoach(auth.getName(), teamId);
         UniformRequest draft = service.getOrCreateDraft(teamId);
         return ResponseEntity.ok(mapper.toResponse(draft));
     }
@@ -56,19 +57,26 @@ public class CoachUniformRequestController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UniformRequestResponse> get(@PathVariable Long id) {
-        return ResponseEntity.ok(mapper.toResponse(service.getById(id)));
+    public ResponseEntity<UniformRequestResponse> get(@PathVariable Long id, Authentication auth) {
+        UniformRequest req = service.getById(id);
+        teamAuthHelper.requireStaffMember(auth.getName(), req.getTeam().getId());
+        return ResponseEntity.ok(mapper.toResponse(req));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<UniformRequestResponse> update(
             @PathVariable Long id,
-            @Valid @RequestBody SaveUniformDraftRequest body) {
+            @Valid @RequestBody SaveUniformDraftRequest body,
+            Authentication auth) {
+        UniformRequest req = service.getById(id);
+        teamAuthHelper.requireHeadCoach(auth.getName(), req.getTeam().getId());
         return ResponseEntity.ok(mapper.toResponse(service.updateDraft(id, body)));
     }
 
     @PostMapping("/{id}/submit")
     public ResponseEntity<UniformRequestResponse> submit(@PathVariable Long id, Authentication auth) {
+        UniformRequest req = service.getById(id);
+        teamAuthHelper.requireHeadCoach(auth.getName(), req.getTeam().getId());
         User user = userService.findByEmail(auth.getName());
         return ResponseEntity.ok(mapper.toResponse(service.submit(id, user.getId())));
     }
