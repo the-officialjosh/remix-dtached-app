@@ -8,6 +8,8 @@ import com.dtached.payment.application.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
+import com.dtached.uniform.domain.entity.UniformRequest;
+import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Charge;
 import com.stripe.model.Dispute;
@@ -55,6 +57,7 @@ public class PaymentFulfillmentService {
     private final RegistrationFulfillmentGateway fulfillmentGateway;
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
+    private final UniformRequestRepository uniformRequestRepository;
 
     @Value("${stripe.webhook-secret:whsec_placeholder}")
     private String webhookSecret;
@@ -152,6 +155,9 @@ public class PaymentFulfillmentService {
             case "PLAYER_CARD_SELF", "PLAYER_CARD_BY_COACH" ->
                     payment.getPlayer() != null ? payment.getPlayer().getId() : null;
             case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY", "PACKAGE_UPGRADE" -> payment.getEventRegistrationId();
+            case "UNIFORM_REQUEST" -> uniformRequestRepository.findByPayment_Id(payment.getId())
+                    .map(UniformRequest::getId)
+                    .orElse(null);
             default -> null;
         };
     }

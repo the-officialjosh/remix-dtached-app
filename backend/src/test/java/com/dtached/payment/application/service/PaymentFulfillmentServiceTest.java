@@ -12,6 +12,8 @@ import com.dtached.payment.application.checkout.CheckoutOrchestrator;
 import com.dtached.payment.port.RegistrationFulfillment;
 import com.dtached.payment.port.RegistrationFulfillmentGateway;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
+import com.dtached.uniform.domain.entity.UniformRequest;
+import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
 import com.stripe.model.Charge;
 import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.Test;
@@ -47,6 +49,7 @@ class PaymentFulfillmentServiceTest {
     @Mock private RegistrationFulfillmentGateway fulfillmentGateway;
     @Mock private AuditService auditService;
     @Mock private ApplicationEventPublisher events;
+    @Mock private UniformRequestRepository uniformRequestRepository;
     @InjectMocks private PaymentFulfillmentService service;
 
     private static User user(long id) {
@@ -274,6 +277,52 @@ class PaymentFulfillmentServiceTest {
         assertThat(cc.totalAmountCents()).isEqualTo(9000);
         // Primary-row amount (major units) remains for backwards compatibility.
         assertThat(cc.amount()).isEqualByComparingTo(new java.math.BigDecimal("30.00"));
+    }
+
+    @Test
+    void uniformRequestFulfilmentResolvesTargetIdViaRepository() {
+        Payment payment = Payment.builder()
+                .id(300L).user(user(7L))
+                .stripeSessionId("cs_uniform")
+                .amountCents(65000).currency("CAD")
+                .status("COMPLETED").paymentType("UNIFORM_REQUEST").build();
+        Session session = mockSession("cs_uniform");
+
+        UniformRequest req = UniformRequest.builder().id(42L).build();
+        when(orchestrator.settle(session)).thenReturn(List.of(payment));
+        when(uniformRequestRepository.findByPayment_Id(300L)).thenReturn(Optional.of(req));
+
+        invokeHandleCheckoutComplete(service, session);
+
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(events, org.mockito.Mockito.times(2)).publishEvent(captor.capture());
+
+        PaymentFulfilled pf = (PaymentFulfilled) captor.getAllValues().stream()
+                .filter(e -> e instanceof PaymentFulfilled).findFirst().orElseThrow();
+        assertThat(pf.paymentType()).isEqualTo("UNIFORM_REQUEST");
+        // Target id is the UniformRequest row, resolved via payment back-reference.
+        assertThat(pf.targetId()).isEqualTo(42L);
+    }
+
+    @Test
+    void uniformRequestFulfilmentWithoutBackReferenceLeavesTargetIdNull() {
+        Payment payment = Payment.builder()
+                .id(301L).user(user(7L))
+                .stripeSessionId("cs_uniform_nobackref")
+                .amountCents(65000).currency("CAD")
+                .status("COMPLETED").paymentType("UNIFORM_REQUEST").build();
+        Session session = mockSession("cs_uniform_nobackref");
+
+        when(orchestrator.settle(session)).thenReturn(List.of(payment));
+        when(uniformRequestRepository.findByPayment_Id(301L)).thenReturn(Optional.empty());
+
+        invokeHandleCheckoutComplete(service, session);
+
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(events, org.mockito.Mockito.times(2)).publishEvent(captor.capture());
+        PaymentFulfilled pf = (PaymentFulfilled) captor.getAllValues().stream()
+                .filter(e -> e instanceof PaymentFulfilled).findFirst().orElseThrow();
+        assertThat(pf.targetId()).isNull();
     }
 
     @Test
