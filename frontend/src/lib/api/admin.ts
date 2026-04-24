@@ -2,6 +2,11 @@ import { request, downloadFile } from './client';
 import { API_URL } from './config';
 import type { PublicGame } from '../../types';
 import type { Sponsor, SponsorCreateInput, SponsorUpdateInput } from '../../types/sponsor';
+import type {
+  SponsorPlacement,
+  SponsorPlacementCreateInput,
+  SponsorPlacementUpdateInput,
+} from '../../types/sponsorPlacement';
 
 /**
  * Payload accepted by POST /api/staff/games/{id}/score (plan C.2 / #739).
@@ -267,6 +272,16 @@ export const adminApi = {
     request<Sponsor>('PUT', `/admin/sponsors/${id}`, { body: { ...body } }),
   deleteSponsor: (id: number) =>
     request<void>('DELETE', `/admin/sponsors/${id}`),
+
+  // Sponsor placements (J.3 — #820)
+  getSponsorPlacements: (eventId: number) =>
+    request<SponsorPlacement[]>('GET', `/admin/sponsor-placements/events/${eventId}`),
+  createSponsorPlacement: (body: SponsorPlacementCreateInput) =>
+    request<SponsorPlacement>('POST', '/admin/sponsor-placements', { body: { ...body } }),
+  updateSponsorPlacement: (id: number, body: SponsorPlacementUpdateInput) =>
+    request<SponsorPlacement>('PUT', `/admin/sponsor-placements/${id}`, { body: { ...body } }),
+  deleteSponsorPlacement: (id: number) =>
+    request<void>('DELETE', `/admin/sponsor-placements/${id}`),
 };
 
 export const auditApi = {

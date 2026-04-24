@@ -1,6 +1,7 @@
 import { request } from './client';
 import { API_URL } from './config';
 import type { PublicGame } from '../../types';
+import type { PublicSponsor } from '../../types/sponsorPlacement';
 
 export const mediaApi = {
   getGallery: () =>
@@ -38,6 +39,9 @@ export const publicApi = {
    */
   streamGameUrl: (gameId: number): string =>
     `${API_URL}/public/games/${gameId}/stream`,
+  // Sponsor placements for a public event page (J.3 — #820)
+  listEventSponsors: (eventSlug: string) =>
+    request<PublicSponsor[]>('GET', `/public/events/${eventSlug}/sponsors`, { noAuth: true }),
 };
 
 export const uploadsApi = {
