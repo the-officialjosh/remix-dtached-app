@@ -43,6 +43,7 @@ export interface PublicGame {
   yardLine?: string | null;
   period?: number | null;
   clockSeconds?: number | null;
+  isClockRunning?: boolean | null;
   lastScoredAt?: string | null;
   lastUpdatedAt?: string | null;
 }

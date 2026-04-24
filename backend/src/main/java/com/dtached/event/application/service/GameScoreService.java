@@ -260,6 +260,7 @@ public class GameScoreService {
                 .yardLine(game.getYardLine())
                 .period(game.getPeriod())
                 .clockSeconds(game.getClockSeconds())
+                .isClockRunning(game.getIsClockRunning())
                 .lastScoredAt(game.getLastScoredAt())
                 .lastUpdatedAt(game.getLastUpdatedAt())
                 .build();

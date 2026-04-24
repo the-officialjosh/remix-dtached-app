@@ -38,6 +38,7 @@ public class PublicGameResponse {
     String yardLine;
     Integer period;
     Integer clockSeconds;
+    Boolean isClockRunning;
     LocalDateTime lastScoredAt;
     LocalDateTime lastUpdatedAt;
     /**
