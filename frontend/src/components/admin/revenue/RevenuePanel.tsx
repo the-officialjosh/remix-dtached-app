@@ -1,12 +1,14 @@
 import type { Player, TournamentEvent, EventRegistration } from '../../../types';
 import React, { useState, useEffect, useMemo } from 'react';
-import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar, Download, AlertTriangle, CalendarCheck, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar, Download, AlertTriangle, CalendarCheck, CheckCircle2, XCircle, Clock, Scale } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useListContainerVariants, useListItemVariants, useListRowVariants } from '../../../lib/motionPresets';
+import AdminReconciliationPanel from '../reconciliation/AdminReconciliationPanel';
 
 type RevenueTab = 'player_cards' | 'event_payments';
+type RevenueView = 'overview' | 'reconciliation';
 
 interface RevenueSummary {
   totalRevenueCents?: number;
@@ -61,6 +63,7 @@ export default function RevenuePanel() {
   const cardVariants = useListItemVariants();
   const rowVariants = useListRowVariants();
   const [tab, setTab] = useState<RevenueTab>('player_cards');
+  const [view, setView] = useState<RevenueView>('overview');
   const [summary, setSummary] = useState<RevenueSummary | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [unpaidPlayers, setUnpaidPlayers] = useState<Player[]>([]);
@@ -135,6 +138,35 @@ export default function RevenuePanel() {
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setView('overview')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${
+            view === 'overview'
+              ? 'bg-yellow-500 text-black'
+              : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700/60'
+          }`}
+        >
+          <DollarSign className="w-3.5 h-3.5" />
+          {t('revenue.view.overview')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setView('reconciliation')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${
+            view === 'reconciliation'
+              ? 'bg-yellow-500 text-black'
+              : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700/60'
+          }`}
+        >
+          <Scale className="w-3.5 h-3.5" />
+          {t('revenue.view.reconciliation')}
+        </button>
+      </div>
+
+      {view === 'reconciliation' ? <AdminReconciliationPanel /> : (
+        <>
       {/* Premium Page Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -619,6 +651,8 @@ export default function RevenuePanel() {
               </div>
             </motion.div>
           )}
+        </>
+      )}
         </>
       )}
     </div>
