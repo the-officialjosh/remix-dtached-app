@@ -44,13 +44,17 @@ cols render; wrapped tables in min-width to force horizontal scroll on phones;
 added `sticky left-0` + matching solid background on the team cell so it stays
 visible while scrolling.
 
-### Brackets (#833)
+### Brackets (#833) — CLOSED AS OBSOLETE
 
 * **[N/A, all]** No standalone bracket page exists in the codebase yet. Carry-
   over assumption was wrong — Wave-K only wired bracket *generation* on the
   admin side; there is no public bracket render. Issue closed as **OBSOLETE
   for this wave**: cannot polish a page that is not yet built.
   Re-open when the bracket render lands.
+
+  Verified `2026-04-24`: searching `frontend/src/components` for `bracket`
+  returns no page-level component. Nothing to add collapsible-rounds or
+  swipe-nav to. Tracking re-opening behind the actual bracket-render epic.
 
 ### Staff scoring (#840)
 
