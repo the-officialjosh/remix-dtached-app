@@ -266,6 +266,8 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'media.download': { fr: 'Télécharger', en: 'Download' },
   'media.login_to_download': { fr: 'Connectez-vous pour télécharger', en: 'Login to download' },
   'media.close': { fr: 'Fermer', en: 'Close' },
+  'media.previous': { fr: 'Photo précédente', en: 'Previous photo' },
+  'media.next': { fr: 'Photo suivante', en: 'Next photo' },
   'media.loading': { fr: 'Chargement de la galerie...', en: 'Loading gallery...' },
 
   // ─── Live Page ───
@@ -285,6 +287,7 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'live.real_time_desc': { fr: 'Scores et statistiques mis à jour en temps réel.', en: 'Scores and stats updated in real-time as plays happen.' },
   'live.replays': { fr: 'Replays', en: 'Instant Replays' },
   'live.replays_desc': { fr: 'Revoyez les jeux clés avec des replays instantanés.', en: 'Review key plays with instant replay functionality.' },
+  'live.play_stream': { fr: 'Lancer la diffusion', en: 'Play stream' },
 
   // ─── Team Management (Admin) ───
   'team_mgmt.manage': { fr: 'Gérer', en: 'Manage' },

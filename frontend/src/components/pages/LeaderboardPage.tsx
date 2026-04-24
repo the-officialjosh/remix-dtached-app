@@ -269,14 +269,23 @@ export default function LeaderboardPage({
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
               whileHover={{ y: -4, scale: 1.02 }}
-              className={cn("group relative rounded-2xl border overflow-hidden cursor-pointer transition-all duration-300", cat.border)}
+              className={cn("group relative rounded-2xl border overflow-hidden cursor-pointer transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500/60", cat.border)}
               onClick={() => leader && onPlayerClick(leader)}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && leader) {
+                  e.preventDefault();
+                  onPlayerClick(leader);
+                }
+              }}
+              role="button"
+              tabIndex={leader ? 0 : -1}
+              aria-label={leader ? `${cat.label}: ${leader.name}` : cat.label}
             >
               <div className={cn("absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r", cat.accent)} />
               <div className={cn("absolute inset-0", cat.bg)} />
               <div className="relative p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <cat.icon className={cn("w-5 h-5", cat.text)} />
+                  <cat.icon className={cn("w-5 h-5", cat.text)} aria-hidden="true" />
                   {leader && playerStat(leader, cat.key) > 0 && (
                     <span className={cn("text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-zinc-800/60 border border-zinc-700/30", cat.text)}>#1</span>
                   )}
@@ -310,12 +319,21 @@ export default function LeaderboardPage({
                 <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">{section.label}</h3>
               </div>
               {sorted.length > 5 && (
-                <button onClick={() => toggleCategory(section.key)} className={cn("text-xs font-bold hover:underline", section.text)}>
-                  {isExpanded ? 'Show Less' : `See All (${sorted.length})`}
+                <button
+                  type="button"
+                  onClick={() => toggleCategory(section.key)}
+                  aria-expanded={isExpanded}
+                  aria-controls={`leaderboard-section-${section.key}`}
+                  className={cn(
+                    'inline-flex items-center px-3 min-h-11 text-xs font-bold hover:underline focus-visible:ring-2 focus-visible:ring-yellow-500/60 rounded-lg',
+                    section.text,
+                  )}
+                >
+                  {isExpanded ? t('leaderboard.show_less') : `${t('leaderboard.view_all')} (${sorted.length})`}
                 </button>
               )}
             </div>
-            <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl overflow-hidden">
+            <div id={`leaderboard-section-${section.key}`} className="bg-zinc-900/60 border border-zinc-800 rounded-2xl overflow-hidden">
               {visiblePlayers.map((p, idx) => (
                 <motion.div
                   key={p.id}
@@ -323,7 +341,16 @@ export default function LeaderboardPage({
                   animate={{ opacity: 1 }}
                   transition={{ delay: idx * 0.03 }}
                   onClick={() => onPlayerClick(p)}
-                  className="flex items-center gap-4 px-5 py-3.5 border-b border-zinc-800/40 last:border-0 hover:bg-zinc-800/30 cursor-pointer transition-colors group/row"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onPlayerClick(p);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${p.name} — ${section.label}: ${playerStat(p, section.key)}`}
+                  className="flex items-center gap-4 px-5 py-3.5 min-h-11 border-b border-zinc-800/40 last:border-0 hover:bg-zinc-800/30 cursor-pointer transition-colors group/row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500/60"
                 >
                   <span className={cn("text-sm font-black w-7 text-center",
                     idx === 0 ? 'text-yellow-500' : idx === 1 ? 'text-zinc-300' : idx === 2 ? 'text-amber-600' : 'text-zinc-600'

@@ -197,8 +197,12 @@ export default function LivePage({ games, tournamentType, isLoading, error, onRe
                 <div className="text-center space-y-6">
                   <div className="relative">
                     <div className="absolute inset-0 bg-yellow-500 blur-2xl opacity-20 animate-pulse" />
-                    <button className="relative w-20 h-20 bg-yellow-500 rounded-full flex items-center justify-center hover:scale-110 transition-transform group">
-                      <Play className="w-8 h-8 text-zinc-950 fill-current ml-1" />
+                    <button
+                      type="button"
+                      aria-label={`${t('live.play_stream')}: ${game.homeTeam} vs ${game.awayTeam}`}
+                      className="relative w-20 h-20 bg-yellow-500 rounded-full flex items-center justify-center hover:scale-110 transition-transform group focus-visible:ring-4 focus-visible:ring-yellow-500/40"
+                    >
+                      <Play className="w-8 h-8 text-zinc-950 fill-current ml-1" aria-hidden="true" />
                     </button>
                   </div>
                   <div>

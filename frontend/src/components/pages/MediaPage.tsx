@@ -102,6 +102,44 @@ export default function MediaPage() {
     return () => { document.body.style.overflow = ''; };
   }, [lightboxIndex]);
 
+  /* ── L.10 (#873): focus management — trap focus inside the lightbox
+     while it is open, and restore focus to the trigger on close. ── */
+  const lightboxRef = useRef<HTMLDivElement | null>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    lastFocusedRef.current = (document.activeElement as HTMLElement | null) ?? null;
+    // Defer to next tick so motion/react can mount the dialog first.
+    const t = setTimeout(() => {
+      const focusables = lightboxRef.current?.querySelectorAll<HTMLElement>(
+        'button, [href], [tabindex]:not([tabindex="-1"])',
+      );
+      focusables?.[0]?.focus();
+    }, 0);
+    return () => {
+      clearTimeout(t);
+      lastFocusedRef.current?.focus?.();
+    };
+  }, [lightboxIndex]);
+
+  const handleLightboxKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !lightboxRef.current) return;
+    const focusables = lightboxRef.current.querySelectorAll<HTMLElement>(
+      'button, [href], [tabindex]:not([tabindex="-1"])',
+    );
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (e.shiftKey && active === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   /* ── Swipe support for lightbox ── */
   const touchStartX = useRef<number | null>(null);
 
@@ -346,6 +384,11 @@ export default function MediaPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            ref={lightboxRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedAlbum.eventName}
+            onKeyDown={handleLightboxKeyDown}
             className="fixed inset-0 z-[100] flex items-center justify-center"
             onClick={() => setLightboxIndex(null)}
           >
@@ -354,38 +397,43 @@ export default function MediaPage() {
 
             {/* Close button */}
             <button
+              type="button"
               onClick={() => setLightboxIndex(null)}
-              className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors"
+              className="absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               aria-label={t('media.close')}
             >
-              <X className="w-5 h-5 text-white" />
+              <X className="w-5 h-5 text-white" aria-hidden="true" />
             </button>
 
             {/* Prev arrow */}
             {lightboxIndex > 0 && (
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setLightboxIndex(prev => (prev !== null && prev > 0 ? prev - 1 : prev));
                 }}
-                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors"
+                aria-label={t('media.previous')}
+                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               >
-                <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 text-white" aria-hidden="true" />
               </button>
             )}
 
             {/* Next arrow */}
             {lightboxIndex < selectedAlbum.photos.length - 1 && (
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setLightboxIndex(prev =>
                     prev !== null && prev < selectedAlbum.photos.length - 1 ? prev + 1 : prev,
                   );
                 }}
-                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors"
+                aria-label={t('media.next')}
+                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               >
-                <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 text-white" aria-hidden="true" />
               </button>
             )}
 
