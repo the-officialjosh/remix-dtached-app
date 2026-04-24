@@ -16,11 +16,12 @@ import OverviewDashboard from '../admin/dashboard/OverviewDashboard';
 import SupportInbox from '../admin/support/SupportInbox';
 import AdminEmailCenter from '../admin/email/AdminEmailCenter';
 import AdminMediaManager from '../admin/media/AdminMediaManager';
+import UniformRequestsHub from '../admin/uniforms/UniformRequestsHub';
 import {
   Shield, ShieldAlert, Users2, Trophy, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
-  Image as ImageIcon,
+  Image as ImageIcon, Shirt,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -114,6 +115,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
         { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
         { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
         { key: 'email', label: t('admin.email_center'), icon: Mail },
+        { key: 'uniforms', label: t('uniform.admin.hub.heading'), icon: Shirt },
       ],
     },
     {
@@ -364,6 +366,7 @@ export default function AdminPage({
             {currentTab === 'revenue' && <RevenuePanel />}
             {currentTab === 'support' && <SupportInbox />}
             {currentTab === 'email' && <AdminEmailCenter />}
+            {currentTab === 'uniforms' && <UniformRequestsHub />}
             {currentTab === 'settings' && <AdminSettings />}
             {currentTab === 'profile' && <AdminProfileTab />}
             {currentTab === 'audit' && <AuditLogPanel />}

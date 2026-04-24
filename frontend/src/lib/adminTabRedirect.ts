@@ -1,10 +1,10 @@
 export type AdminTab =
   | 'overview' | 'teams' | 'people' | 'games' | 'events' | 'media'
-  | 'revenue' | 'support' | 'email' | 'settings' | 'profile' | 'audit';
+  | 'revenue' | 'support' | 'email' | 'uniforms' | 'settings' | 'profile' | 'audit';
 
 export const VALID_ADMIN_TABS: AdminTab[] = [
   'overview', 'teams', 'people', 'games', 'events', 'media',
-  'revenue', 'support', 'email', 'settings', 'profile', 'audit',
+  'revenue', 'support', 'email', 'uniforms', 'settings', 'profile', 'audit',
 ];
 
 export const LEGACY_TAB_REDIRECTS: Record<string, { tab: AdminTab; segment: string }> = {
