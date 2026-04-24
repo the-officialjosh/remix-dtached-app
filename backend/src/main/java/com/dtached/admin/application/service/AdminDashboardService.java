@@ -4,6 +4,8 @@ import com.dtached.audit.api.response.ActivityFeedItemDTO;
 import com.dtached.admin.api.response.DashboardStatsDTO;
 import com.dtached.coach.infrastructure.repository.CoachApplicationRepository;
 import com.dtached.event.port.EventQueryPort;
+import com.dtached.uniform.domain.enums.UniformRequestStatus;
+import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ public class AdminDashboardService {
     private final PlayerService playerService;
     private final EventQueryPort eventQueryPort;
     private final CoachApplicationRepository coachApplicationRepository;
+    private final UniformRequestRepository uniformRequestRepository;
 
     @Transactional(readOnly = true)
     public DashboardStatsDTO getDashboardStats() {
@@ -37,6 +40,8 @@ public class AdminDashboardService {
                 .pendingCoachApps(coachApplicationRepository.countPendingCoachApplications("APPLIED"))
                 .unverifiedPlayers(playerService.countUnverified())
                 .totalEvents(eventQueryPort.countEvents())
+                .pendingUniformRequests(
+                        uniformRequestRepository.countByStatus(UniformRequestStatus.PENDING))
                 .build();
     }
 

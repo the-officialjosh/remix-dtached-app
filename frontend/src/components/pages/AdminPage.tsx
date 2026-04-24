@@ -61,6 +61,8 @@ interface DashStats {
   freeAgents?: number;
   active_games?: number;
   activeGames?: number;
+  pending_uniform_requests?: number;
+  pendingUniformRequests?: number;
 }
 
 interface ActivityItem {
@@ -91,6 +93,7 @@ interface NavGroup {
 
 function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null): NavGroup[] {
   const pendingApps = dashStats?.pending_coach_apps ?? dashStats?.pendingCoachApps ?? 0;
+  const pendingUniforms = dashStats?.pending_uniform_requests ?? dashStats?.pendingUniformRequests ?? 0;
 
   return [
     {
@@ -115,7 +118,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
         { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
         { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
         { key: 'email', label: t('admin.email_center'), icon: Mail },
-        { key: 'uniforms', label: t('uniform.admin.hub.heading'), icon: Shirt },
+        { key: 'uniforms', label: t('uniform.admin.hub.heading'), icon: Shirt, badge: pendingUniforms },
       ],
     },
     {

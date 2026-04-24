@@ -2,6 +2,7 @@ package com.dtached.uniform.api.controller;
 
 import com.dtached.auth.application.service.UserService;
 import com.dtached.auth.domain.entity.User;
+import com.dtached.team.application.service.TeamAuthorizationHelper;
 import com.dtached.uniform.api.dto.request.SaveUniformDraftRequest;
 import com.dtached.uniform.api.dto.response.UniformRequestResponse;
 import com.dtached.uniform.api.dto.response.UniformTemplateResponse;
@@ -28,6 +29,7 @@ public class CoachUniformRequestController {
     private final UniformRequestMapper mapper;
     private final UniformTemplateRepository templateRepo;
     private final UserService userService;
+    private final TeamAuthorizationHelper teamAuthHelper;
 
     @GetMapping("/templates")
     public ResponseEntity<List<UniformTemplateResponse>> templates() {
@@ -39,6 +41,18 @@ public class CoachUniformRequestController {
     public ResponseEntity<UniformRequestResponse> openDraft(@PathVariable Long teamId) {
         UniformRequest draft = service.getOrCreateDraft(teamId);
         return ResponseEntity.ok(mapper.toResponse(draft));
+    }
+
+    /**
+     * "My uniform orders" — all non-DRAFT requests for a team, newest first
+     * regardless of current status (pending, quoted, paid, delivered,
+     * cancelled). Coaches land here from the team dashboard.
+     */
+    @GetMapping("/teams/{teamId}/history")
+    public ResponseEntity<List<UniformRequestResponse>> teamHistory(
+            @PathVariable Long teamId, Authentication auth) {
+        teamAuthHelper.requireStaffMember(auth.getName(), teamId);
+        return ResponseEntity.ok(mapper.toResponseList(service.listHistoryForTeam(teamId)));
     }
 
     @GetMapping("/{id}")

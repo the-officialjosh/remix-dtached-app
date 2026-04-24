@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { X, FileText, FileSpreadsheet } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
-import type { UniformRequestDto } from '../../../lib/api/uniform';
+import { uniformsApi, type UniformRequestDto } from '../../../lib/api/uniform';
+import { useToast } from '../../../hooks/useToast';
 import { QuoteTab } from './QuoteTab';
 
 type DrawerTab = 'overview' | 'roster' | 'files' | 'quote' | 'status';
@@ -18,14 +19,33 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
   const { t } = useLanguage();
   const [tab, setTab] = useState<DrawerTab>('overview');
   const [request, setRequest] = useState<UniformRequestDto>(initialRequest);
+  const [downloading, setDownloading] = useState<null | 'pdf' | 'csv'>(null);
+  const { showToast, ToastOverlay } = useToast();
 
   function handleQuoted(updated: UniformRequestDto) {
     setRequest(updated);
     onRequestUpdated?.(updated);
   }
 
+  async function handleDownload(kind: 'pdf' | 'csv') {
+    setDownloading(kind);
+    try {
+      if (kind === 'pdf') {
+        await uniformsApi.adminDownloadFactoryPdf(request.id);
+      } else {
+        await uniformsApi.adminDownloadRosterCsv(request.id);
+      }
+    } catch (err) {
+      console.error('Uniform export failed', err);
+      showToast(t('uniform.admin.drawer.actions.download_failed'), 'error');
+    } finally {
+      setDownloading(null);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
+      {ToastOverlay}
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <aside className="relative w-full max-w-xl bg-zinc-950 border-l border-zinc-800 overflow-y-auto">
         <header className="p-4 flex items-center justify-between border-b border-zinc-800">
@@ -51,6 +71,30 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
         <div className="p-4">
           {tab === 'overview' && (
             <dl className="space-y-2 text-sm">
+              <div className="flex flex-wrap gap-2 mb-2">
+                <button
+                  type="button"
+                  onClick={() => handleDownload('pdf')}
+                  disabled={downloading !== null}
+                  className="flex items-center gap-2 px-3 py-2 text-xs font-black uppercase tracking-wide bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-lg text-yellow-500 hover:bg-yellow-500/10 hover:border-yellow-500/40 disabled:opacity-50 disabled:pointer-events-none transition-all"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  {downloading === 'pdf'
+                    ? t('uniform.admin.drawer.actions.downloading')
+                    : t('uniform.admin.drawer.actions.download_pdf')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownload('csv')}
+                  disabled={downloading !== null}
+                  className="flex items-center gap-2 px-3 py-2 text-xs font-black uppercase tracking-wide bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-lg text-yellow-500 hover:bg-yellow-500/10 hover:border-yellow-500/40 disabled:opacity-50 disabled:pointer-events-none transition-all"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  {downloading === 'csv'
+                    ? t('uniform.admin.drawer.actions.downloading')
+                    : t('uniform.admin.drawer.actions.download_csv')}
+                </button>
+              </div>
               <div>
                 <dt className="text-zinc-400">{t('uniform.admin.drawer.overview.status')}</dt>
                 <dd>{request.status}</dd>

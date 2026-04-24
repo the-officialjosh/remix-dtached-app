@@ -40,6 +40,23 @@ public interface UniformRequestRepository extends JpaRepository<UniformRequest, 
     List<UniformRequest> findByStatusOrderByCreatedAtAsc(UniformRequestStatus status);
     List<UniformRequest> findAllByOrderByCreatedAtDesc();
 
+    /** Count uniform requests in a given status — powers the admin-nav pending badge. */
+    long countByStatus(UniformRequestStatus status);
+
+    /**
+     * All non-DRAFT uniform requests for a team, newest first by
+     * {@code submittedAt} (falling back to {@code createdAt} for rows that
+     * never left DRAFT and were later backfilled). Powers the coach "my
+     * uniform orders" history tab.
+     */
+    @Query("""
+        SELECT r FROM UniformRequest r
+        WHERE r.team.id = :teamId
+          AND r.status <> com.dtached.uniform.domain.enums.UniformRequestStatus.DRAFT
+        ORDER BY COALESCE(r.submittedAt, r.createdAt) DESC
+    """)
+    List<UniformRequest> findHistoryForTeam(@Param("teamId") Long teamId);
+
     /**
      * Find a uniform request by the Stripe-linked Payment row id. Used by
      * {@code UniformPaidListener} to route a {@code PaymentFulfilled} event
