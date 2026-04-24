@@ -45,6 +45,7 @@ const baseDraft: UniformRequestDto = {
   designNotes: null,
   quoteAmountCents: null,
   quoteCurrency: null,
+  quoteNotes: null,
   submittedAt: null,
   quotedAt: null,
   roster: [],
