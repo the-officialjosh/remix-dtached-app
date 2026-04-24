@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import type { ApiError } from '../../lib/api/client';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import PublicMediaGallery from './public/PublicMediaGallery';
-import { ErrorBanner } from '../shared/ErrorBanner';
+import { OfflineBanner, PageErrorState } from '../shared/PageStateBanner';
 import ShareButton from '../shared/ShareButton';
 import { NotFoundState } from '../shared/NotFoundState';
 import { PlayerCard } from '../shared/PlayerCard';
@@ -91,7 +91,7 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
   const [errorKind, setErrorKind] = useState<ErrorKind | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
     setLoading(true);
     (api.public.player(slug) as Promise<PublicPlayerResponse>)
@@ -119,6 +119,10 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
       cancelled = true;
     };
   }, [slug, t]);
+
+  useEffect(() => {
+    return load();
+  }, [load]);
 
   // Open Graph meta tag injection — runs whenever player data loads
   useEffect(() => {
@@ -175,8 +179,12 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
   }
   if (error || !data) {
     return (
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <ErrorBanner message={error ?? t('public.error.load_failed')} />
+      <div className="max-w-6xl mx-auto px-4 py-8 space-y-4">
+        <OfflineBanner />
+        <PageErrorState
+          message={error ?? t('public.error.load_failed')}
+          onRetry={() => load()}
+        />
       </div>
     );
   }
@@ -187,6 +195,7 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <OfflineBanner />
       {/* Share action */}
       <div className="flex justify-end">
         <ShareButton title={fullName} />

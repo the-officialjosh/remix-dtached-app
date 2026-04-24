@@ -10,7 +10,7 @@ import type {
 import type { TournamentEvent } from '../../types';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
-import { ErrorBanner } from '../shared/ErrorBanner';
+import { OfflineBanner, PageErrorState } from '../shared/PageStateBanner';
 
 interface StandingsPageProps {
   /** Optional event to render. Undefined = backend picks the most recently
@@ -82,6 +82,7 @@ export default function StandingsPage({ eventId, onTeamClick }: StandingsPagePro
 
   return (
     <div className="space-y-8">
+      <OfflineBanner />
       <div>
         <h2 className="text-3xl lg:text-5xl font-black text-white tracking-tighter italic uppercase mb-2">
           {t('standings.title')}
@@ -121,7 +122,9 @@ export default function StandingsPage({ eventId, onTeamClick }: StandingsPagePro
         </div>
       )}
 
-      {!loading && error && <ErrorBanner message={error} />}
+      {!loading && error && (
+        <PageErrorState message={error} onRetry={() => void loadStandings(selectedEventId)} />
+      )}
 
       {!loading && !error && notPublished && <ComingSoon t={t} />}
 
