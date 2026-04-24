@@ -1,5 +1,6 @@
 package com.dtached.admin.application.service;
 
+import com.dtached.admin.api.response.GameStatusCountsDTO;
 import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.admin.api.response.PaymentCompletionDTO;
 import com.dtached.admin.api.response.RegistrationCountsDTO;
@@ -146,6 +147,7 @@ public class AdminOperationsService {
                 .roster(computeRosterCompletion())
                 .payments(computePaymentCompletion())
                 .schedule(computeScheduleCompletion())
+                .games(computeGameStatusCounts())
                 .build();
     }
 
@@ -313,6 +315,73 @@ public class AdminOperationsService {
                 .totalGames(totalGames)
                 .scheduledGames(scheduledGames)
                 .completionPercentage(overallPct)
+                .byEvent(buckets)
+                .build();
+    }
+
+    // ─── K.7 game status counts widget (issue #844) ───
+
+    /**
+     * Aggregates game status counts from {@link com.dtached.event.infrastructure.repository.GameRepository#gameStatusCountsByEvent()}
+     * into a {@link GameStatusCountsDTO}.
+     *
+     * <p>Status bucketing:
+     * <ul>
+     *   <li>liveCount — LIVE + HALFTIME</li>
+     *   <li>finalCount — FINAL + FORFEIT + NO_CONTEST</li>
+     *   <li>postponedCount — POSTPONED</li>
+     *   <li>cancelledCount — CANCELLED</li>
+     *   <li>scheduledCount — SCHEDULED</li>
+     * </ul>
+     * Top-level totals are the sums of all per-event buckets.
+     */
+    private GameStatusCountsDTO computeGameStatusCounts() {
+        var rows = eventQueryPort.gameStatusCountsByEvent();
+        var buckets = new ArrayList<GameStatusCountsDTO.EventBucket>();
+
+        long totalGames = 0;
+        long liveCount = 0;
+        long finalCount = 0;
+        long postponedCount = 0;
+        long cancelledCount = 0;
+        long scheduledCount = 0;
+
+        for (Object[] row : rows) {
+            Long eventId = row[0] == null ? null : ((Number) row[0]).longValue();
+            String eventName = (String) row[1];
+            long total = ((Number) row[2]).longValue();
+            long live = ((Number) row[3]).longValue();
+            long fin = ((Number) row[4]).longValue();
+            long postponed = ((Number) row[5]).longValue();
+            long cancelled = ((Number) row[6]).longValue();
+            long scheduled = ((Number) row[7]).longValue();
+
+            totalGames += total;
+            liveCount += live;
+            finalCount += fin;
+            postponedCount += postponed;
+            cancelledCount += cancelled;
+            scheduledCount += scheduled;
+
+            buckets.add(GameStatusCountsDTO.EventBucket.builder()
+                    .eventId(eventId)
+                    .eventName(eventName)
+                    .totalGames(total)
+                    .liveCount(live)
+                    .finalCount(fin)
+                    .postponedCount(postponed)
+                    .cancelledCount(cancelled)
+                    .scheduledCount(scheduled)
+                    .build());
+        }
+
+        return GameStatusCountsDTO.builder()
+                .totalGames(totalGames)
+                .liveCount(liveCount)
+                .finalCount(finalCount)
+                .postponedCount(postponedCount)
+                .cancelledCount(cancelledCount)
+                .scheduledCount(scheduledCount)
                 .byEvent(buckets)
                 .build();
     }

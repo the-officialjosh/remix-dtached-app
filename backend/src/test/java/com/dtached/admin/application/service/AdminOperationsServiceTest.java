@@ -212,6 +212,7 @@ class AdminOperationsServiceTest {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.of());
     }
 
     @Test
@@ -406,7 +407,7 @@ class AdminOperationsServiceTest {
 
     // ─── getOperationsOverview — K.6 schedule completion (issue #839) ───
 
-    /** Stubs repos for a minimal K.6-focused overview call (no NPE on unrelated widgets). */
+    /** Stubs repos for a minimal K.6/K.7-focused overview call (no NPE on unrelated widgets). */
     private void stubOtherReposEmpty() {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
@@ -415,6 +416,7 @@ class AdminOperationsServiceTest {
         when(eventRegistrationRepository.rosterCompletionAggregate())
                 .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
         when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
+        when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.of());
     }
 
     /**
@@ -525,5 +527,131 @@ class AdminOperationsServiceTest {
         assertThat(bucket.getScheduledGames()).isEqualTo(2L);
         assertThat(bucket.getCompletionPercentage())
                 .as("2/3 ≈ 0.667").isCloseTo(2.0 / 3.0, within(1e-6));
+    }
+
+    // ─── getOperationsOverview — K.7 game status counts (issue #844) ───
+
+    /**
+     * One event with a full mix of statuses: total=10, live=2 (LIVE+HALFTIME),
+     * final=5 (FINAL+FORFEIT+NO_CONTEST), postponed=1, cancelled=1, scheduled=1.
+     * Asserts top-level totals and the single byEvent bucket.
+     */
+    @Test
+    void getOperationsOverview_computesGameStatusCountsHappyPath() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        // row: eventId, eventName, total, live, final, postponed, cancelled, scheduled
+        when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{1L, "Spring Cup", 10L, 2L, 5L, 1L, 1L, 1L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var games = overview.getGames();
+
+        assertThat(games).isNotNull();
+        assertThat(games.getTotalGames()).isEqualTo(10L);
+        assertThat(games.getLiveCount()).isEqualTo(2L);
+        assertThat(games.getFinalCount()).isEqualTo(5L);
+        assertThat(games.getPostponedCount()).isEqualTo(1L);
+        assertThat(games.getCancelledCount()).isEqualTo(1L);
+        assertThat(games.getScheduledCount()).isEqualTo(1L);
+        assertThat(games.getByEvent()).hasSize(1);
+
+        var bucket = games.getByEvent().get(0);
+        assertThat(bucket.getEventId()).isEqualTo(1L);
+        assertThat(bucket.getEventName()).isEqualTo("Spring Cup");
+        assertThat(bucket.getTotalGames()).isEqualTo(10L);
+        assertThat(bucket.getLiveCount()).isEqualTo(2L);
+        assertThat(bucket.getFinalCount()).isEqualTo(5L);
+        assertThat(bucket.getPostponedCount()).isEqualTo(1L);
+        assertThat(bucket.getCancelledCount()).isEqualTo(1L);
+        assertThat(bucket.getScheduledCount()).isEqualTo(1L);
+    }
+
+    /** Empty aggregate (no games at all): all top-level counters must be 0, byEvent empty. */
+    @Test
+    void getOperationsOverview_gameStatusCountsZero() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.of());
+
+        var overview = service.getOperationsOverview();
+        var games = overview.getGames();
+
+        assertThat(games).isNotNull();
+        assertThat(games.getTotalGames()).isEqualTo(0L);
+        assertThat(games.getLiveCount()).isEqualTo(0L);
+        assertThat(games.getFinalCount()).isEqualTo(0L);
+        assertThat(games.getPostponedCount()).isEqualTo(0L);
+        assertThat(games.getCancelledCount()).isEqualTo(0L);
+        assertThat(games.getScheduledCount()).isEqualTo(0L);
+        assertThat(games.getByEvent()).isEmpty();
+    }
+
+    /**
+     * Two events: top-level counters must be the sums across both buckets.
+     * Event A: total=4, live=1, final=2, postponed=0, cancelled=0, scheduled=1.
+     * Event B: total=6, live=0, final=4, postponed=1, cancelled=1, scheduled=0.
+     * Expected top-level: total=10, live=1, final=6, postponed=1, cancelled=1, scheduled=1.
+     */
+    @Test
+    void getOperationsOverview_gameStatusCountsFoldsAcrossEvents() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{1L, "Summer Bowl",  4L, 1L, 2L, 0L, 0L, 1L},
+                new Object[]{2L, "Fall Classic", 6L, 0L, 4L, 1L, 1L, 0L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var games = overview.getGames();
+
+        assertThat(games.getTotalGames()).isEqualTo(10L);
+        assertThat(games.getLiveCount()).isEqualTo(1L);
+        assertThat(games.getFinalCount()).isEqualTo(6L);
+        assertThat(games.getPostponedCount()).isEqualTo(1L);
+        assertThat(games.getCancelledCount()).isEqualTo(1L);
+        assertThat(games.getScheduledCount()).isEqualTo(1L);
+        assertThat(games.getByEvent()).hasSize(2);
+
+        var bucketA = games.getByEvent().get(0);
+        assertThat(bucketA.getEventId()).isEqualTo(1L);
+        assertThat(bucketA.getTotalGames()).isEqualTo(4L);
+        assertThat(bucketA.getLiveCount()).isEqualTo(1L);
+
+        var bucketB = games.getByEvent().get(1);
+        assertThat(bucketB.getEventId()).isEqualTo(2L);
+        assertThat(bucketB.getTotalGames()).isEqualTo(6L);
+        assertThat(bucketB.getFinalCount()).isEqualTo(4L);
+    }
+
+    /**
+     * Null eventId/eventName bucket must surface with null ids and correct counts.
+     * Verifies the service does not NPE on {@code row[0] == null}.
+     */
+    @Test
+    void getOperationsOverview_gameStatusCountsHandlesNullEventBucket() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{null, null, 3L, 1L, 1L, 0L, 1L, 0L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var games = overview.getGames();
+
+        assertThat(games).isNotNull();
+        assertThat(games.getTotalGames()).isEqualTo(3L);
+        assertThat(games.getLiveCount()).isEqualTo(1L);
+        assertThat(games.getFinalCount()).isEqualTo(1L);
+        assertThat(games.getCancelledCount()).isEqualTo(1L);
+        assertThat(games.getByEvent()).hasSize(1);
+
+        var bucket = games.getByEvent().get(0);
+        assertThat(bucket.getEventId()).isNull();
+        assertThat(bucket.getEventName()).isNull();
+        assertThat(bucket.getTotalGames()).isEqualTo(3L);
+        assertThat(bucket.getLiveCount()).isEqualTo(1L);
+        assertThat(bucket.getCancelledCount()).isEqualTo(1L);
     }
 }

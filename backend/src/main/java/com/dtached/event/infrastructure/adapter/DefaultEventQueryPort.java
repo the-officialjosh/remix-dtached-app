@@ -203,6 +203,14 @@ class DefaultEventQueryPort implements EventQueryPort {
         return gameRepository.scheduleCompletionByEvent();
     }
 
+    // ─── Admin ops — K.7 game status counts (issue #844) ────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object[]> gameStatusCountsByEvent() {
+        return gameRepository.gameStatusCountsByEvent();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public boolean isTeamAuthorized(long userId, long teamId) {

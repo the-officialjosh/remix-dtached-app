@@ -30,8 +30,8 @@ public class OperationsOverviewDTO {
     /** Schedule completion (K.6, issue #839). */
     private ScheduleCompletionDTO schedule;
 
-    /** Games live/final (K.7). Populated when A + C land. */
-    private Object games;
+    /** Games live/final/scheduled by status (K.7, issue #844). */
+    private GameStatusCountsDTO games;
 
     /** Check-in progress (K.8). Populated when H-group lands. */
     private Object checkin;
