@@ -4,11 +4,16 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
 
   'public.event.tab.schedule': { fr: 'Horaire', en: 'Schedule' },
   'public.event.tab.standings': { fr: 'Classement', en: 'Standings' },
+  'public.event.tab.rankings': { fr: 'Palmarès', en: 'Rankings' },
   'public.event.tab.teams': { fr: 'Équipes', en: 'Teams' },
   'public.event.tab.media': { fr: 'Médias', en: 'Media' },
   'public.event.schedule.empty': { fr: 'Aucun match pour le moment.', en: 'No games yet.' },
   'public.event.standings.empty': { fr: 'Classement non disponible.', en: 'Standings not available.' },
   'public.event.standings.team': { fr: 'Équipe', en: 'Team' },
+  'public.event.rankings.empty': { fr: 'Palmarès non disponible.', en: 'Rankings not available.' },
+  'public.event.rankings.rank': { fr: 'Rang', en: 'Rank' },
+  'public.event.rankings.score': { fr: 'Pointage', en: 'Score' },
+  'public.event.rankings.why': { fr: 'Pourquoi', en: 'Why' },
   'public.event.teams.empty': { fr: 'Aucune équipe inscrite.', en: 'No teams registered.' },
   'public.event.media.empty': { fr: 'Aucun média.', en: 'No media.' },
 

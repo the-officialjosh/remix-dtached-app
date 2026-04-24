@@ -43,6 +43,31 @@ interface PublicMedia {
   mediaType: string | null;
 }
 
+interface RankingExplanationFactor {
+  name: string;
+  value: number;
+  weight: number;
+  contribution: number;
+}
+
+interface RankingExplanation {
+  summary: string | null;
+  factors: RankingExplanationFactor[];
+}
+
+interface TeamRankingEntry {
+  entryId: number;
+  rank: number;
+  score: number;
+  teamId: number;
+  teamName: string | null;
+  teamSlug: string | null;
+  teamLogoUrl: string | null;
+  city: string | null;
+  provinceState: string | null;
+  explanation: RankingExplanation | null;
+}
+
 interface PublicEventResponse {
   id: number;
   slug: string;
@@ -64,7 +89,7 @@ interface PublicEventResponse {
   media: PublicMedia[];
 }
 
-type Tab = 'schedule' | 'standings' | 'teams' | 'media';
+type Tab = 'schedule' | 'standings' | 'rankings' | 'teams' | 'media';
 
 function EmptyBox({ message }: { message: string }) {
   return (
@@ -78,6 +103,8 @@ export default function PublicEventPage({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('schedule');
+  const [rankings, setRankings] = useState<TeamRankingEntry[] | null>(null);
+  const [rankingsLoading, setRankingsLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +126,28 @@ export default function PublicEventPage({ slug }: { slug: string }) {
       cancelled = true;
     };
   }, [slug, t]);
+
+  useEffect(() => {
+    if (tab !== 'rankings' || !data?.id || rankings !== null) return;
+    let cancelled = false;
+    setRankingsLoading(true);
+    (api.public.teamRankings({
+      scopeType: 'EVENT',
+      scopeRef: String(data.id),
+    }) as Promise<TeamRankingEntry[]>)
+      .then((res) => {
+        if (!cancelled) setRankings(res);
+      })
+      .catch(() => {
+        if (!cancelled) setRankings([]);
+      })
+      .finally(() => {
+        if (!cancelled) setRankingsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, data?.id, rankings]);
 
   if (loading) {
     return (
@@ -135,7 +184,7 @@ export default function PublicEventPage({ slug }: { slug: string }) {
       </header>
 
       <nav className="flex gap-2 overflow-x-auto" role="tablist">
-        {(['schedule', 'standings', 'teams', 'media'] as Tab[]).map((k) => (
+        {(['schedule', 'standings', 'rankings', 'teams', 'media'] as Tab[]).map((k) => (
           <button
             key={k}
             type="button"
@@ -200,6 +249,56 @@ export default function PublicEventPage({ slug }: { slug: string }) {
                     <td className="text-center">{s.losses}</td>
                     <td className="text-center">{s.ties}</td>
                     <td className="text-center font-bold">{s.pts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        {tab === 'rankings' &&
+          (rankingsLoading ? (
+            <div className="py-10 flex justify-center">
+              <LoadingSpinner />
+            </div>
+          ) : !rankings || rankings.length === 0 ? (
+            <EmptyBox message={t('public.event.rankings.empty')} />
+          ) : (
+            <table className="w-full text-sm text-zinc-200">
+              <thead className="text-zinc-500 uppercase text-xs">
+                <tr>
+                  <th className="text-left py-2">
+                    {t('public.event.rankings.rank')}
+                  </th>
+                  <th className="text-left">
+                    {t('public.event.standings.team')}
+                  </th>
+                  <th>{t('public.event.rankings.score')}</th>
+                  <th className="text-left">
+                    {t('public.event.rankings.why')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rankings.map((r) => (
+                  <tr key={r.entryId} className="border-t border-zinc-800">
+                    <td className="py-2 font-bold">{r.rank}</td>
+                    <td className="py-2">
+                      {r.teamSlug ? (
+                        <a
+                          href={`/teams/${r.teamSlug}`}
+                          className="hover:text-yellow-400"
+                        >
+                          {r.teamName ?? '—'}
+                        </a>
+                      ) : (
+                        (r.teamName ?? '—')
+                      )}
+                    </td>
+                    <td className="text-center font-mono">
+                      {Number(r.score).toFixed(2)}
+                    </td>
+                    <td className="py-2 text-zinc-400 text-xs">
+                      {r.explanation?.summary ?? ''}
+                    </td>
                   </tr>
                 ))}
               </tbody>

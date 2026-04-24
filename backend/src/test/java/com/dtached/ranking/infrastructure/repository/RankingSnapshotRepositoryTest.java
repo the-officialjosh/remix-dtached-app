@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.TestPropertySource;
 
 import java.math.BigDecimal;
@@ -139,6 +140,74 @@ class RankingSnapshotRepositoryTest {
         assertEquals(2, found.get(1).getRank());
         assertEquals(2L, found.get(0).getSubjectId());
         assertEquals(1L, found.get(1).getSubjectId());
+    }
+
+    @Test
+    void findLatestByScope_returnsMostRecentForScopeWithSeasonFilter() {
+        // F.2 (issue #750) — public ranking page reads through this query;
+        // a regression dropping ORDER BY computed_at DESC would silently
+        // surface stale rankings.
+        RankingSnapshot older = RankingSnapshot.builder()
+            .scopeType(RankingScopeType.EVENT)
+            .scopeRef("42")
+            .season(2026)
+            .computedAt(LocalDateTime.now().minusDays(2))
+            .build();
+        RankingSnapshot newer = RankingSnapshot.builder()
+            .scopeType(RankingScopeType.EVENT)
+            .scopeRef("42")
+            .season(2026)
+            .computedAt(LocalDateTime.now().minusHours(1))
+            .build();
+        entityManager.persist(older);
+        entityManager.persist(newer);
+        entityManager.flush();
+        entityManager.clear();
+
+        List<RankingSnapshot> hits = rankingSnapshotRepository.findLatestByScope(
+            RankingScopeType.EVENT, "42", 2026, PageRequest.of(0, 1));
+
+        assertEquals(1, hits.size());
+        assertEquals(newer.getId(), hits.get(0).getId());
+    }
+
+    @Test
+    void findLatestByScope_ignoresSeasonWhenNullPassed() {
+        RankingSnapshot s1 = RankingSnapshot.builder()
+            .scopeType(RankingScopeType.EVENT)
+            .scopeRef("42")
+            .season(2025)
+            .computedAt(LocalDateTime.now().minusDays(1))
+            .build();
+        RankingSnapshot s2 = RankingSnapshot.builder()
+            .scopeType(RankingScopeType.EVENT)
+            .scopeRef("42")
+            .season(2026)
+            .computedAt(LocalDateTime.now())
+            .build();
+        entityManager.persist(s1);
+        entityManager.persist(s2);
+        entityManager.flush();
+
+        List<RankingSnapshot> hits = rankingSnapshotRepository.findLatestByScope(
+            RankingScopeType.EVENT, "42", null, PageRequest.of(0, 1));
+
+        assertEquals(1, hits.size());
+        assertEquals(s2.getId(), hits.get(0).getId());
+    }
+
+    @Test
+    void findLatestByScope_doesNotMatchOtherScopeRef() {
+        entityManager.persistAndFlush(RankingSnapshot.builder()
+            .scopeType(RankingScopeType.EVENT)
+            .scopeRef("42")
+            .computedAt(LocalDateTime.now())
+            .build());
+
+        List<RankingSnapshot> hits = rankingSnapshotRepository.findLatestByScope(
+            RankingScopeType.EVENT, "999", null, PageRequest.of(0, 1));
+
+        assertTrue(hits.isEmpty());
     }
 
     @Test

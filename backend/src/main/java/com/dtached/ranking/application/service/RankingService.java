@@ -1,0 +1,121 @@
+package com.dtached.ranking.application.service;
+
+import com.dtached.ranking.api.response.RankingExplanation;
+import com.dtached.ranking.api.response.TeamRankingEntryDTO;
+import com.dtached.ranking.domain.entity.RankingEntry;
+import com.dtached.ranking.domain.entity.RankingSnapshot;
+import com.dtached.ranking.domain.enums.RankingScopeType;
+import com.dtached.ranking.domain.enums.RankingSubjectType;
+import com.dtached.ranking.infrastructure.repository.RankingEntryRepository;
+import com.dtached.ranking.infrastructure.repository.RankingSnapshotRepository;
+import com.dtached.team.domain.entity.Team;
+import com.dtached.team.infrastructure.repository.TeamRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Read-side service for ranking snapshots. Resolves the latest snapshot for
+ * a scope, hydrates each {@link RankingEntry} with display data from the
+ * subject table (team / player), and returns DTOs ready for the public
+ * ranking pages.
+ *
+ * <p>Plan F.2 (issue #750) for team rankings; F.3 (issue #755) extends with
+ * player rankings using the same pattern.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class RankingService {
+
+    private final RankingSnapshotRepository rankingSnapshotRepository;
+    private final RankingEntryRepository rankingEntryRepository;
+    private final TeamRepository teamRepository;
+    private final ObjectMapper objectMapper;
+
+    /**
+     * Returns the team rankings for the latest snapshot in scope, optionally
+     * trimmed to {@code limit} entries.
+     */
+    @Transactional(readOnly = true)
+    public List<TeamRankingEntryDTO> getTeamRankings(
+            RankingScopeType scopeType,
+            String scopeRef,
+            Integer season,
+            Integer limit) {
+
+        Optional<RankingSnapshot> latest = findLatestSnapshot(scopeType, scopeRef, season);
+        if (latest.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<RankingEntry> entries = rankingEntryRepository
+                .findBySnapshotIdOrderByRankAsc(latest.get().getId());
+
+        // Filter to TEAM subjects (a snapshot is one subject type per call,
+        // but defensively skip mismatches).
+        List<RankingEntry> teamEntries = entries.stream()
+                .filter(e -> e.getSubjectType() == RankingSubjectType.TEAM)
+                .collect(Collectors.toList());
+
+        if (limit != null && limit > 0 && teamEntries.size() > limit) {
+            teamEntries = teamEntries.subList(0, limit);
+        }
+
+        Map<Long, Team> teamsById = teamRepository.findAllById(
+                        teamEntries.stream().map(RankingEntry::getSubjectId).toList())
+                .stream().collect(Collectors.toMap(Team::getId, Function.identity()));
+
+        return teamEntries.stream()
+                .map(e -> toTeamDto(e, teamsById.get(e.getSubjectId())))
+                .filter(java.util.Objects::nonNull)
+                .toList();
+    }
+
+    private Optional<RankingSnapshot> findLatestSnapshot(
+            RankingScopeType scopeType, String scopeRef, Integer season) {
+        List<RankingSnapshot> hits = rankingSnapshotRepository
+                .findLatestByScope(scopeType, scopeRef, season, PageRequest.of(0, 1));
+        return hits.isEmpty() ? Optional.empty() : Optional.of(hits.get(0));
+    }
+
+    private TeamRankingEntryDTO toTeamDto(RankingEntry entry, Team team) {
+        if (team == null) {
+            // Subject id no longer resolves — likely a deleted team. Skip
+            // rather than render a ghost row.
+            return null;
+        }
+        return TeamRankingEntryDTO.builder()
+                .entryId(entry.getId())
+                .rank(entry.getRank())
+                .score(entry.getScore())
+                .teamId(team.getId())
+                .teamName(team.getName())
+                .teamSlug(team.getSlug())
+                .teamLogoUrl(team.getLogoUrl())
+                .city(team.getCity())
+                .provinceState(team.getProvinceState())
+                .explanation(deserializeExplanation(entry.getExplanationJson()))
+                .build();
+    }
+
+    RankingExplanation deserializeExplanation(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return objectMapper.readValue(json, RankingExplanation.class);
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to parse ranking explanation: {}", e.getMessage());
+            return null;
+        }
+    }
+}
