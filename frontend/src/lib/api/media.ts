@@ -1,4 +1,6 @@
 import { request } from './client';
+import { API_URL } from './config';
+import type { PublicGame } from '../../types';
 
 export const mediaApi = {
   getGallery: () =>
@@ -26,6 +28,16 @@ export const publicApi = {
     request('GET', `/public/teams/${encodeURIComponent(slug)}`, { noAuth: true }),
   player: (slug: string) =>
     request('GET', `/public/players/${encodeURIComponent(slug)}`, { noAuth: true }),
+  /** Scoreboard read for a single game (plan C.3 / #745). */
+  game: (gameId: number): Promise<PublicGame> =>
+    request<PublicGame>('GET', `/public/games/${gameId}`, { noAuth: true }),
+  /**
+   * Absolute URL for the game's SSE stream (plan C.14 / #824). Callers pass
+   * this to {@link EventSource} — we don't wrap because EventSource has its
+   * own lifecycle (close/reconnect) the caller needs to manage directly.
+   */
+  streamGameUrl: (gameId: number): string =>
+    `${API_URL}/public/games/${gameId}/stream`,
 };
 
 export const uploadsApi = {

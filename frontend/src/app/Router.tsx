@@ -34,6 +34,9 @@ const PublicEventPage = React.lazy(() => import('../components/pages/PublicEvent
 const PublicTeamPage = React.lazy(() => import('../components/pages/PublicTeamPage'));
 const PublicPlayerPage = React.lazy(() => import('../components/pages/PublicPlayerPage'));
 
+// --- Staff live-scoring portal (Wave-2 C.1 / #737) ---
+const StaffScorePage = React.lazy(() => import('../components/pages/StaffScorePage'));
+
 // --- Page loading spinner ---
 const PageSpinner = () => (
   <div className="flex items-center justify-center py-32">
@@ -257,6 +260,12 @@ export default function Router({
             {activeTab === 'public-player' && publicSlug && (
               <motion.div key={`public-player-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                 <PublicPlayerPage slug={publicSlug} />
+              </motion.div>
+            )}
+
+            {activeTab === 'staff-score' && publicSlug && (
+              <motion.div key={`staff-score-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <StaffScorePage gameId={Number(publicSlug)} />
               </motion.div>
             )}
           </>

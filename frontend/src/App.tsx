@@ -49,7 +49,16 @@ const PATH_TO_TAB: Record<string, string> = Object.fromEntries(
 // Matches /events/:slug, /teams/:slug, /players/:slug.
 const SLUG_ROUTE_RX = /^\/(events|teams|players)\/([^/]+)$/;
 
+// Staff live-scoring portal — /staff/score/:gameId (plan C.1 / #737).
+// Reuses the publicSlug slot to carry the gameId so the single-slug
+// Router contract stays unchanged.
+const STAFF_SCORE_RX = /^\/staff\/score\/(\d+)$/;
+
 function getTabFromPath(pathname: string): { tab: string; publicSlug: string | null } {
+  const staffMatch = STAFF_SCORE_RX.exec(pathname);
+  if (staffMatch) {
+    return { tab: 'staff-score', publicSlug: staffMatch[1] };
+  }
   const m = SLUG_ROUTE_RX.exec(pathname);
   if (m) {
     const entity = m[1];

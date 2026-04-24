@@ -32,6 +32,11 @@ export interface RequestOptions {
    * Pass `{ ttlMs, staleMs? }` to enable. Ignored for non-GET methods.
    */
   cache?: CacheOptions;
+  /**
+   * Extra request headers merged on top of Authorization / Content-Type.
+   * Used for per-call protocol headers like Idempotency-Key (plan C.2).
+   */
+  headers?: Record<string, string>;
   /** @internal Used to prevent infinite retry loops on 401 */
   _retried?: boolean;
   /** @internal Skip cache lookup (used by background SWR revalidation). */
@@ -81,7 +86,7 @@ async function doRefresh(): Promise<string | null> {
 // ─── Core Request ──────────────────────────────────────────────────
 
 export async function request<T = any>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, formData, params, noAuth, cache, _bypassCache } = options;
+  const { body, formData, params, noAuth, cache, headers: extraHeaders, _bypassCache } = options;
 
   // ── Cache read path (GET + opt-in only) ──────────────────────────
   // We derive the cache key from path+params so the key is stable and callers can
@@ -131,6 +136,12 @@ export async function request<T = any>(method: HttpMethod, path: string, options
   } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     fetchBody = JSON.stringify(body);
+  }
+
+  // Caller-supplied headers merge last so they win over defaults but still
+  // keep Authorization (callers never pass Authorization manually).
+  if (extraHeaders) {
+    for (const [k, v] of Object.entries(extraHeaders)) headers[k] = v;
   }
 
   const res = await fetch(url, { method, headers, body: fetchBody });

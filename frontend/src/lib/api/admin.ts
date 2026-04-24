@@ -1,4 +1,27 @@
 import { request, downloadFile } from './client';
+import { API_URL } from './config';
+import type { PublicGame } from '../../types';
+
+/**
+ * Payload accepted by POST /api/staff/games/{id}/score (plan C.2 / #739).
+ * Matches backend StaffGameScoreRequest validation.
+ */
+export interface StaffScorePayload {
+  homeScore: number;
+  awayScore: number;
+  period?: number;
+  clockSeconds?: number;
+  status?:
+    | 'SCHEDULED'
+    | 'LIVE'
+    | 'HALFTIME'
+    | 'FINAL'
+    | 'POSTPONED'
+    | 'CANCELLED'
+    | 'FORFEIT'
+    | 'NO_CONTEST';
+  reason?: string;
+}
 
 export const adminApi = {
   // Dashboard & Activity
@@ -200,6 +223,20 @@ export const staffApi = {
     request('PUT', `/staff/games/${gameId}/livestream`, { body }),
   uploadMedia: (body: { url: string; type: string }) =>
     request('POST', '/staff/media', { body }),
+  /**
+   * Apply a live score update (plan C.2 / #739). Pass a UUID idempotency
+   * key to make retries safe — the backend replays the stored response
+   * for matching (user, key, body-hash) triples and 409s on hash mismatch.
+   */
+  applyScore: (
+    gameId: number,
+    body: StaffScorePayload,
+    idempotencyKey?: string,
+  ): Promise<PublicGame> =>
+    request<PublicGame>('POST', `/staff/games/${gameId}/score`, {
+      body: body as unknown as Record<string, unknown>,
+      headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    }),
   getDashboard: () =>
     request('GET', '/staff/dashboard'),
   getCoachApplications: () =>

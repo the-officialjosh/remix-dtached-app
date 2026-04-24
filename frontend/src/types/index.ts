@@ -13,7 +13,7 @@ export type {
   FreeAgent,
   RosterMovement,
 } from './team';
-export type { Game, Field, Division } from './game';
+export type { Game, Field, Division, PublicGame } from './game';
 export type {
   TournamentEvent,
   EventPackage,
