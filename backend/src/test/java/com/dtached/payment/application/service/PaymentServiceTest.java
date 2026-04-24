@@ -199,6 +199,28 @@ class PaymentServiceTest {
 
     // ─── refundPayment guard ───
 
+    /**
+     * Idempotency: calling refundPayment on a payment already in REFUNDED state
+     * must return a result immediately — no Stripe call, no exception.
+     */
+    @Test
+    void refundPayment_idempotent_whenAlreadyRefunded() throws Exception {
+        Payment payment = Payment.builder()
+                .id(99L)
+                .status("REFUNDED")
+                .stripePaymentIntentId("pi_already_done")
+                .amountCents(4000)
+                .build();
+        when(orchestrator.isStripeConfigured()).thenReturn(true);
+        when(paymentRepository.findById(99L)).thenReturn(Optional.of(payment));
+
+        Map<String, String> result = paymentService.refundPayment(99L, "admin@test.com", null);
+
+        assertEquals("Payment already refunded", result.get("message"));
+        // No Stripe call, no save
+        verify(paymentRepository, never()).save(any());
+    }
+
     @Test
     void refundPayment_shouldThrowWhenStripeNotConfigured() {
         when(orchestrator.isStripeConfigured()).thenReturn(false);

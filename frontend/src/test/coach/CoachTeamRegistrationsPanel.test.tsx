@@ -48,15 +48,21 @@ const sampleRow = (id: number, eventName: string, paymentStatus: string) => ({
   purchasedSlots: 12,
   paidSlots: 8,
   packagePrice: '500.00',
+  payment: null,
 });
 
+/**
+ * Summary now uses RegistrationPaymentStatus semantics:
+ * totalRegistrations | paid | unpaid | refunded
+ * (no pending or failed — those are Stripe-layer, not registration-layer).
+ */
 const samplePayload = {
   registrations: [
-    sampleRow(1, 'Spring Cup', 'COMPLETED'),
-    sampleRow(2, 'Summer Slam', 'PENDING'),
+    sampleRow(1, 'Spring Cup', 'PAID'),
+    sampleRow(2, 'Summer Slam', 'UNPAID'),
     sampleRow(3, 'Fall Classic', 'REFUNDED'),
   ],
-  summary: { total: 3, paid: 1, pending: 1, failed: 0, refunded: 1 },
+  summary: { totalRegistrations: 3, paid: 1, unpaid: 1, refunded: 1 },
 };
 
 describe('CoachTeamRegistrationsPanel', () => {
@@ -64,7 +70,7 @@ describe('CoachTeamRegistrationsPanel', () => {
     vi.clearAllMocks();
   });
 
-  it('renders summary tiles and a row per registration', async () => {
+  it('renders summary and a row per registration', async () => {
     getTeamRegistrationsWithPayments.mockResolvedValueOnce(samplePayload);
 
     render(<CoachTeamRegistrationsPanel teamId={100} />);
@@ -75,12 +81,38 @@ describe('CoachTeamRegistrationsPanel', () => {
 
     expect(screen.getAllByText('Summer Slam').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Fall Classic').length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText('payment-status-completed').length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText('payment-status-pending').length).toBeGreaterThan(0);
+  });
+
+  it('renders payment status badges per row', async () => {
+    getTeamRegistrationsWithPayments.mockResolvedValueOnce(samplePayload);
+
+    render(<CoachTeamRegistrationsPanel teamId={100} />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Spring Cup').length).toBeGreaterThan(0);
+    });
+
+    // PaymentStatusBadge renders with aria-label="payment-status-{status}"
+    expect(screen.getAllByLabelText('payment-status-paid').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('payment-status-unpaid').length).toBeGreaterThan(0);
     expect(screen.getAllByLabelText('payment-status-refunded').length).toBeGreaterThan(0);
   });
 
-  it('sends paymentStatus=COMPLETED when the Paid filter is clicked', async () => {
+  it('renders the summary component with correct counts', async () => {
+    getTeamRegistrationsWithPayments.mockResolvedValueOnce(samplePayload);
+
+    render(<CoachTeamRegistrationsPanel teamId={100} />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Spring Cup').length).toBeGreaterThan(0);
+    });
+
+    // Summary tile values: totalRegistrations=3, paid=1, unpaid=1, refunded=1
+    expect(screen.getByText('3')).toBeTruthy();
+    expect(screen.getAllByText('1').length).toBeGreaterThan(0);
+  });
+
+  it('sends paymentStatus=UNPAID when the Unpaid filter is clicked', async () => {
     getTeamRegistrationsWithPayments.mockResolvedValueOnce(samplePayload);
 
     render(<CoachTeamRegistrationsPanel teamId={100} />);
@@ -90,18 +122,43 @@ describe('CoachTeamRegistrationsPanel', () => {
     });
 
     getTeamRegistrationsWithPayments.mockResolvedValueOnce({
-      registrations: [sampleRow(1, 'Spring Cup', 'COMPLETED')],
+      registrations: [sampleRow(2, 'Summer Slam', 'UNPAID')],
       summary: samplePayload.summary,
     });
 
-    const paidPill = screen.getAllByRole('button').find((btn) =>
-      btn.textContent?.trim().toLowerCase() === 'paid',
+    const unpaidBtn = screen.getAllByRole('button').find((btn) =>
+      btn.textContent?.trim().toLowerCase() === 'unpaid',
     );
-    expect(paidPill).toBeTruthy();
-    fireEvent.click(paidPill!);
+    expect(unpaidBtn).toBeTruthy();
+    fireEvent.click(unpaidBtn!);
 
     await waitFor(() => {
-      expect(getTeamRegistrationsWithPayments).toHaveBeenCalledWith(100, 'COMPLETED');
+      expect(getTeamRegistrationsWithPayments).toHaveBeenCalledWith(100, 'UNPAID');
+    });
+  });
+
+  it('sends paymentStatus=PAID when the Paid filter is clicked', async () => {
+    getTeamRegistrationsWithPayments.mockResolvedValueOnce(samplePayload);
+
+    render(<CoachTeamRegistrationsPanel teamId={100} />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Spring Cup').length).toBeGreaterThan(0);
+    });
+
+    getTeamRegistrationsWithPayments.mockResolvedValueOnce({
+      registrations: [sampleRow(1, 'Spring Cup', 'PAID')],
+      summary: samplePayload.summary,
+    });
+
+    const paidBtn = screen.getAllByRole('button').find((btn) =>
+      btn.textContent?.trim().toLowerCase() === 'paid',
+    );
+    expect(paidBtn).toBeTruthy();
+    fireEvent.click(paidBtn!);
+
+    await waitFor(() => {
+      expect(getTeamRegistrationsWithPayments).toHaveBeenCalledWith(100, 'PAID');
     });
   });
 
@@ -119,7 +176,7 @@ describe('CoachTeamRegistrationsPanel', () => {
   it('renders the empty state when there are no registrations', async () => {
     getTeamRegistrationsWithPayments.mockResolvedValueOnce({
       registrations: [],
-      summary: { total: 0, paid: 0, pending: 0, failed: 0, refunded: 0 },
+      summary: { totalRegistrations: 0, paid: 0, unpaid: 0, refunded: 0 },
     });
 
     render(<CoachTeamRegistrationsPanel teamId={100} />);

@@ -14,6 +14,7 @@ import { DivisionSection, type DivisionFormState } from './DivisionSection';
 import { FieldSection, type FieldFormState } from './FieldSection';
 import { RegistrationSection } from './RegistrationSection';
 import { TabBar, type TabItem } from '../../shared/TabBar';
+import { EventCancelAndRefundModal } from './EventCancelAndRefundModal';
 
 type EventTabKey = 'overview' | 'divisions' | 'fields' | 'packages' | 'registrations';
 
@@ -60,6 +61,7 @@ export default function EventManagement() {
   const editBannerRef = useRef<HTMLInputElement>(null);
   const { showToast, ToastOverlay } = useToast();
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [cancelRefundEventId, setCancelRefundEventId] = useState<number | null>(null);
   const [confirmPkgId, triggerConfirmPkg, setConfirmPkgId] = useAutoReset<number | null>(null, 4000);
   const [confirmDivId, triggerConfirmDiv, setConfirmDivId] = useAutoReset<number | null>(null, 4000);
   const [confirmFieldId, triggerConfirmField, setConfirmFieldId] = useAutoReset<number | null>(null, 4000);
@@ -337,6 +339,21 @@ export default function EventManagement() {
 
       {ToastOverlay}
 
+      {cancelRefundEventId != null && (() => {
+        const ev = events.find(e => e.id === cancelRefundEventId);
+        return ev ? (
+          <EventCancelAndRefundModal
+            open={true}
+            eventId={ev.id}
+            eventName={ev.name || ''}
+            registrationCount={(ev.registrations?.length ?? 0) + (ev.playerRegistrations?.length ?? 0)}
+            onClose={() => setCancelRefundEventId(null)}
+            onSuccess={() => { fetchEvents(); setCancelRefundEventId(null); }}
+            showToast={showToast}
+          />
+        ) : null;
+      })()}
+
       {/* Create Form */}
       {showCreate && (
         <motion.div
@@ -611,6 +628,12 @@ export default function EventManagement() {
                       className="px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-all flex items-center gap-1">
                       <Copy className="w-3 h-3" /> {t('admin.events.duplicate')}
                     </button>
+                    {event.status !== 'CANCELLED' && (
+                      <button onClick={() => setCancelRefundEventId(event.id)} disabled={saving}
+                        className="px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-all flex items-center gap-1">
+                        <Trash2 className="w-3 h-3" /> {t('admin.events.cancelRefund.button')}
+                      </button>
+                    )}
                     {confirmDeleteId === event.id ? (
                       <div className="ml-auto flex items-center gap-2 bg-red-500/5 border border-red-500/20 rounded-xl px-3 py-1.5">
                         <span className="text-[10px] text-red-400">{t('admin.events.delete_confirm')}</span>

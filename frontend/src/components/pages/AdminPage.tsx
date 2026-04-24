@@ -19,11 +19,12 @@ import AdminMediaManager from '../admin/media/AdminMediaManager';
 import UniformRequestsHub from '../admin/uniforms/UniformRequestsHub';
 import ScheduleManagement from '../admin/schedule/ScheduleManagement';
 import SponsorsHub from '../admin/sponsors/SponsorsHub';
+import AdminReconciliationPanel from '../admin/reconciliation/AdminReconciliationPanel';
 import {
   Shield, ShieldAlert, Users2, Trophy, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, CalendarDays, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
-  Image as ImageIcon, Shirt, Handshake,
+  Image as ImageIcon, Shirt, Handshake, Scale,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -119,6 +120,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       label: t('admin.nav_operations') || 'Operations',
       items: [
         { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
+        { key: 'reconciliation', label: t('admin.reconciliation.title'), icon: Scale },
         { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
         { key: 'email', label: t('admin.email_center'), icon: Mail },
         { key: 'uniforms', label: t('uniform.admin.hub.heading'), icon: Shirt, badge: pendingUniforms },
@@ -372,6 +374,7 @@ export default function AdminPage({
             {currentTab === 'events' && <EventManagement />}
             {currentTab === 'media' && <AdminMediaManager />}
             {currentTab === 'revenue' && <RevenuePanel />}
+            {currentTab === 'reconciliation' && <AdminReconciliationPanel />}
             {currentTab === 'support' && <SupportInbox />}
             {currentTab === 'email' && <AdminEmailCenter />}
             {currentTab === 'uniforms' && <UniformRequestsHub />}

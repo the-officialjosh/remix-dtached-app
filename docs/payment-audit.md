@@ -8,6 +8,25 @@
 > **Scope:** audit only — no schema changes, no behavior changes. Gaps and
 > inconsistencies surfaced here are tracked as separate issues in Group I.
 
+## 0. Overview
+
+Dtached's payment system is built on Stripe Checkout. Every payment flow begins
+with a POST to one of the `/api/payments/checkout/*` endpoints, which constructs
+a sealed `CheckoutIntent` and hands it to `CheckoutOrchestrator` (RFC C2,
+[`CheckoutOrchestrator.java`](../backend/src/main/java/com/dtached/payment/application/checkout/CheckoutOrchestrator.java)).
+The orchestrator delegates auth + pricing validation to a strategy bean, calls
+`StripeSessionGateway` to create a Stripe session, and persists a `PENDING`
+`Payment` row (one per line item). When Stripe fires `checkout.session.completed`,
+`PaymentFulfillmentService.handleWebhook` calls `orchestrator.settle()`, which
+flips rows to `COMPLETED` via `Payment.markPaid()`, dispatches per-row settlement
+side-effects (player verification, registration status updates) through the
+`RegistrationFulfillmentGateway` port (RFC C1), and publishes AFTER_COMMIT
+domain events for receipt emails and audit (RFC B1). There is one active
+`PricingTier` row in production (`PLAYER_CARD` at $9.99 CAD); all other payment
+amounts come from per-event package pricing. Refunds are admin-only actions via
+`POST /api/payments/admin/{id}/refund` backed by the Stripe Refunds API. There is
+no automated refund or event-cancellation pipeline today — that is a known gap.
+
 ## 1. Schema
 
 ### `payments`
@@ -264,20 +283,53 @@ namespace. Currency-symbol rendering is code-hardcoded (`$`, no i18n yet).
 
 ## 8. Flyway migration inventory
 
-| Version | What                                                  |
-| ------- | ----------------------------------------------------- |
-| V8      | Initial `payments` + `pricing_tiers` tables, 3 seeds  |
-| V45     | Flat team pricing — `event_packages.scope`, `event_registrations.{package_id, payment_status}` |
-| V47     | `idx_payments_status`; partial UNIQUE on `stripe_session_id` |
-| V51     | Removed `FREE` and `TEAM_ENTRY` pricing tiers (seeds) |
-| V61     | `payments.new_package_id` column (PACKAGE_UPGRADE)    |
-| V67     | `idx_payments_user_id`, `idx_payments_team_id`        |
-| V70     | `payments.refunded_at`, `payments.refund_reason`      |
+Files live under `backend/src/main/resources/db/migration/`.
+
+| Version | File                                          | What                                                                                                         |
+| ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| V8      | `V8__payments_and_pricing.sql`                | Initial `payments` + `pricing_tiers` tables, 3 seed tiers (`FREE`, `PLAYER_CARD` @ 999¢, `TEAM_ENTRY`)      |
+| V45     | `V45__flat_team_pricing.sql`                  | Flat team pricing — `event_packages.scope`, `event_registrations.{package_id, payment_status}`; backfill     |
+| V47     | `V47__add_missing_indexes.sql`                | `idx_payments_status`; **partial UNIQUE** `idx_payments_stripe_session` on `stripe_session_id WHERE NOT NULL` |
+| V51     | `V51__remove_legacy_pricing_tiers.sql`        | Removed `FREE` and `TEAM_ENTRY` seeds; NULLs their FK on existing payment rows                              |
+| V61     | `V61__payments_new_package_id.sql`            | `payments.new_package_id BIGINT` column (PACKAGE_UPGRADE webhook durability)                                 |
+| V63     | `V63__split_player_card_payment_types.sql`    | Data-only: reclassified legacy `PLAYER_CARD` rows to `PLAYER_CARD_SELF` / `PLAYER_CARD_BY_COACH` using `player.user_id` heuristic |
+| V64     | `V64__soft_delete_game_payment_notification.sql` | Added `deleted_at TIMESTAMP` to `games`, `payments`, `notifications` (extends `SoftDeletableEntity` contract) |
+| V67     | `V67__performance_indexes.sql`                | `idx_payments_user_id`, `idx_payments_team_id`; pg_trgm GIN indexes on `users` for search                  |
+| V70     | `V70__payment_refund_columns.sql`             | `payments.refunded_at TIMESTAMP`, `payments.refund_reason VARCHAR(255)` — see §10 gap note                  |
 
 No schema changes anticipated for Group I except possibly a reconciliation
 helper column (V94+ — V93 is reserved for the sponsors session).
 
-## 9. Existing test coverage
+## 9. Payment flow entry points
+
+### Player Card self-purchase
+
+**Controller:** `POST /api/payments/checkout/player-card` (`ROLE_PLAYER`)
+[`PaymentController.java:63`](../backend/src/main/java/com/dtached/payment/api/controller/PaymentController.java)
+
+**Trace:**
+1. `PaymentController.checkoutPlayerCard(auth)` builds `CheckoutIntent.PlayerCardSelf(email)` and calls `orchestrator.start(intent)`.
+2. `CheckoutOrchestrator.start` looks up `PlayerCardSelfCheckoutStrategy` by intent class.
+3. Strategy `resolve()`: looks up `User` by email, finds the linked `Player` row, asserts `player.isVerified == false`, loads the `PLAYER_CARD` tier from `PricingTierRepository` via `PricingResolver`.
+4. Builds `SessionCreateParams` with one line item (`PLAYER_CARD` price), encodes the intent as metadata (`IntentEnvelope`).
+5. `StripeSessionGateway.create(params)` calls `Session.create()` → returns Stripe session.
+6. `PaymentDraftWriter.persist(drafts, sessionId)` saves the `Payment` row with `status=PENDING`, `paymentType=PLAYER_CARD_SELF`.
+7. Controller returns `{sessionId, url}` — frontend redirects to Stripe-hosted checkout.
+8. **Webhook:** `checkout.session.completed` → `orchestrator.settle(session)` → `PlayerCardSelfCheckoutStrategy.settle()` sets `player.isVerified=true`, `player.status=FREE_AGENT`, ratchets `maxUnlockedCardTier` to 4.
+
+### Team tournament entry (coach-pays)
+
+**Controller:** `POST /api/payments/checkout/team-entry` (`ROLE_COACH`)
+[`PaymentController.java:88`](../backend/src/main/java/com/dtached/payment/api/controller/PaymentController.java)
+
+**Trace:**
+1. Controller builds `CheckoutIntent.TeamEntry(email, teamId, eventRegistrationId)`.
+2. `TeamEntryCheckoutStrategy.resolve()`: calls `EventQueryPort.loadCheckoutContext(regId, userId)` to fetch registration + event + package snapshot in one query; verifies `teamId` match, authorization, not already paid, registration open, package selected, positive price.
+3. Builds `SessionCreateParams` from the package snapshot (`priceCents`, `eventName`, `teamName`).
+4. Draft `Payment` row: `paymentType=TEAM_ENTRY`, `eventRegistrationId`, `team`, `amountCents = pkg.priceCents`.
+5. **Webhook:** `checkout.session.completed` → `TeamEntryCheckoutStrategy.settle()` → `fulfillmentGateway.apply(RegistrationFulfillment.TeamEntryPaid(regId, paidSlots))`.
+
+## 10. Existing test coverage
 
 Payment tests (path: `backend/src/test/java/com/dtached/payment/**`):
 
@@ -308,28 +360,55 @@ Payment tests (path: `backend/src/test/java/com/dtached/payment/**`):
 Frontend tests for `RevenuePanel` do **not** currently exist — tracked in
 Group I as a follow-up (see I.10).
 
-## 10. Gaps surfaced by this audit (tracked elsewhere)
+## 11. Gaps surfaced by this audit (tracked elsewhere)
 
-1. **No `UNIQUE` on `stripe_payment_intent_id`.** Current idempotency is
+1. **`refund_id` and `refund_amount_cents` do NOT exist.**
+   Issue #783 mentioned these four V70 columns: `refund_id`, `refunded_at`,
+   `refund_amount_cents`, `refund_reason`. The actual V70 migration
+   (`V70__payment_refund_columns.sql`) only added **`refunded_at`** and
+   **`refund_reason`**. There is no `refund_id` (the Stripe Refund object ID
+   is only returned in the admin refund response map, not persisted) and no
+   `refund_amount_cents` column. If partial-refund accounting needs to
+   reconstruct the Stripe refund amount from the DB, it currently cannot.
+   This is a genuine gap: `PARTIALLY_REFUNDED` rows have no persisted record
+   of the actual refunded sub-amount.
+
+2. **No `UNIQUE` on `stripe_payment_intent_id`.** Current idempotency is
    session-keyed, which is fine for the single-session-per-intent happy path
    but means direct-PI webhook events can't rely on DB-level uniqueness.
    Acceptable; documented here.
-2. **No coach-facing payment read endpoint.** Tracked by I.4 (#825) and I.6 (#846).
-3. **No admin reconciliation view** comparing Stripe ↔ Payment ↔ Registration.
+
+3. **No coach-facing payment read endpoint.** Tracked by I.4 (#825) and I.6 (#846).
+
+4. **No admin reconciliation view** comparing Stripe ↔ Payment ↔ Registration.
    Tracked by I.7 (#856).
-4. **No eligibility wiring.** `EligibilityService.canPlay()` does not
+
+5. **No eligibility wiring.** `EligibilityService.canPlay()` does not
    currently consult `Payment.status`. Tracked by I.8 (#865), depends on
    H.10.
-5. **Refund flow doesn't handle cancelled events.** Today refunds are manual
+
+6. **Refund flow doesn't handle cancelled events.** Today refunds are manual
    per-payment admin actions. Bulk cancellation of an event's registrations
    is not scripted. Tracked by I.9 (#874).
-6. **Translation gap.** `PaymentStatus` enum values (`PENDING` / `COMPLETED`
+
+7. **Translation gap.** `PaymentStatus` enum values (`PENDING` / `COMPLETED`
    / `PARTIALLY_REFUNDED` / `REFUNDED` / `DISPUTED`) are not currently keyed
    in `translations/*.ts`. Player-facing strings render the raw enum. Part
    of I.4 / I.6 scope.
-7. **No frontend RevenuePanel test coverage.** Follow-up in I.10.
 
-## 11. Invariants to preserve
+8. **No frontend RevenuePanel test coverage.**
+   No `RevenuePanel.test.tsx` file exists in the repository. The frontend test
+   directories (`frontend/src/test/`, `frontend/src/lib/__tests__/`) contain
+   no coverage for `RevenuePanel.tsx`. This is a confirmed gap — follow-up in I.10.
+
+9. **`StripeWebhookControllerTest` does not exist.** There is no dedicated
+   class named `StripeWebhookControllerTest`. The webhook endpoint is
+   exercised indirectly via `PaymentControllerTest` (which stubs
+   `PaymentFulfillmentService.handleWebhook`) and by
+   `PaymentFulfillmentServiceTest` (which tests the service layer). End-to-end
+   signature-verification behaviour is not currently tested.
+
+## 12. Invariants to preserve
 
 When implementing any Group I work, do **not** break these:
 

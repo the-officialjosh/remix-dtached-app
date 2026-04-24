@@ -58,6 +58,17 @@ public class PaymentService {
         }
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new RuntimeException("Payment not found"));
+        // Idempotency: if already fully refunded, return the existing state without
+        // issuing a duplicate Stripe call. Partial-refund re-calls are not idempotent
+        // because the amount to refund may differ.
+        if ("REFUNDED".equals(payment.getStatus())) {
+            log.info("Payment {} is already REFUNDED — skipping duplicate refund call by {}", paymentId, adminEmail);
+            return Map.of(
+                    "message", "Payment already refunded",
+                    "refundId", "",
+                    "amount", String.valueOf(payment.getAmountCents())
+            );
+        }
         if (!"COMPLETED".equals(payment.getStatus())) {
             throw new IllegalStateException("Only completed payments can be refunded");
         }

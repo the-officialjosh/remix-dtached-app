@@ -114,4 +114,52 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
          ORDER BY CASE WHEN e.id IS NULL THEN 1 ELSE 0 END, e.id
     """, nativeQuery = true)
     List<Object[]> paymentsByEventAggregate();
+
+    /**
+     * Loads all non-soft-deleted payments whose {@code event_registration_id}
+     * references a registration belonging to the given event, with the
+     * {@code player} and {@code team} associations JOIN-FETCHed to avoid N+1.
+     *
+     * <p>The LEFT JOIN FETCH clauses are necessary because both {@code player}
+     * and {@code team} are nullable on {@code Payment} — using INNER JOIN FETCH
+     * would silently drop PLAYER_CARD_BY_COACH rows that have no team, and
+     * TEAM_ENTRY rows that have no player.</p>
+     *
+     * <p>The subquery correlates via the unmanaged FK column
+     * {@code p.eventRegistrationId} (a plain {@code Long} on the entity, not a
+     * {@code @ManyToOne}) against the managed {@code EventRegistration.event.id}
+     * association — this keeps the payment module free of a compile-time
+     * {@code EventRegistration} import while still doing the join server-side.</p>
+     *
+     * <p>Soft-deleted payments are excluded automatically by
+     * {@code @SQLRestriction("deleted_at IS NULL")} on the entity.</p>
+     *
+     * <p>Used by {@code CoachPaymentQueryService.listForEvent} (issue #825).</p>
+     */
+    @Query("""
+        SELECT DISTINCT p FROM Payment p
+        LEFT JOIN FETCH p.player
+        LEFT JOIN FETCH p.team
+        WHERE p.eventRegistrationId IN (
+            SELECT r.id FROM EventRegistration r WHERE r.event.id = :eventId
+        )
+    """)
+    List<Payment> findByEventIdViaRegistrations(@Param("eventId") Long eventId);
+
+    /**
+     * Returns the distinct event IDs of all events that have at least one
+     * registration whose payment was initiated by a team the given user manages
+     * (i.e., that user has a {@code TeamStaff} record on that team).
+     *
+     * <p>Used by {@code CoachPaymentQueryService.listForCoachDashboard} to
+     * scope the event-payment query to events the coach actually manages, rather
+     * than fetching all payments by team and cross-referencing client-side.</p>
+     */
+    @Query("""
+        SELECT DISTINCT r.event.id FROM EventRegistration r
+        WHERE r.team.id IN (
+            SELECT s.team.id FROM TeamStaff s WHERE s.user.id = :userId
+        )
+    """)
+    List<Long> findDistinctEventIdsManagedByUser(@Param("userId") Long userId);
 }
