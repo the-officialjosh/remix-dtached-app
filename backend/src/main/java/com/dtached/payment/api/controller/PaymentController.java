@@ -72,7 +72,7 @@ public class PaymentController {
      * Create checkout session for Player Card — paid by coach/manager.
      */
     @PostMapping("/checkout/player-card-by-coach")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> checkoutPlayerCardByCoach(
             Authentication auth,
             @Valid @RequestBody PlayerCardCoachCheckoutRequest request
@@ -86,7 +86,7 @@ public class PaymentController {
      * Create checkout session for Team Tournament Entry.
      */
     @PostMapping("/checkout/team-entry")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> checkoutTeamEntry(
             Authentication auth,
             @Valid @RequestBody TeamEntryCheckoutRequest request
@@ -107,7 +107,7 @@ public class PaymentController {
      * Upgrade a registration to a higher-priced package (pay the difference).
      */
     @PostMapping("/checkout/upgrade-package")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> checkoutPackageUpgrade(
             Authentication auth,
             @Valid @RequestBody PackageUpgradeCheckoutRequest request
@@ -130,7 +130,7 @@ public class PaymentController {
      * checks live in {@code UniformRequestCheckoutStrategy#resolve}.</p>
      */
     @PostMapping("/checkout/uniform-request/{id}")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> checkoutUniformRequest(
             @PathVariable Long id,
             Authentication auth
@@ -158,7 +158,7 @@ public class PaymentController {
      * Coach paying multiple items at once.
      */
     @PostMapping("/checkout/coach-bulk")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> checkoutCoachBulk(
             Authentication auth,
             @Valid @RequestBody BulkCheckoutRequest request

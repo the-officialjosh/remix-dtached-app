@@ -44,20 +44,20 @@ public class CoachController {
     // Teams are now provisioned by admin, not self-registered by coaches
 
     @GetMapping("/api/my/team")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<TeamDTO> getMyTeam(Authentication auth) {
         return ResponseEntity.ok(teamService.getMyTeam(auth.getName()));
     }
 
     /** Multi-team aware: get a specific team by ID (must be staff on it). */
     @GetMapping("/api/my/team/{teamId}")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<TeamDTO> getTeamById(Authentication auth, @PathVariable Long teamId) {
         return ResponseEntity.ok(teamService.getTeamById(auth.getName(), teamId));
     }
 
     @PutMapping("/api/my/team")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<TeamDTO> updateMyTeam(
             Authentication auth,
             @Valid @RequestBody UpdateTeamRequest request
@@ -66,20 +66,20 @@ public class CoachController {
     }
 
     @GetMapping("/api/my/team/payment-summary")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, Object>> getMyTeamPaymentSummary(Authentication auth) {
         return ResponseEntity.ok(teamService.getMyTeamPaymentSummary(auth.getName()));
     }
 
     @PutMapping("/api/my/team/roster/lock")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> lockRoster(Authentication auth) {
         teamService.lockRoster(auth.getName());
         return ResponseEntity.ok(Map.of("message", "Roster locked"));
     }
 
     @PostMapping("/api/players/confirm-jersey")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> confirmJersey(
             Authentication auth,
             @Valid @RequestBody ConfirmJerseyRequest request
@@ -91,7 +91,7 @@ public class CoachController {
     // ---- Free agents ----
 
     @GetMapping("/api/free-agents")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<List<PlayerSummaryDTO>> getFreeAgents(
             @RequestParam(required = false) String position
     ) {
@@ -101,7 +101,7 @@ public class CoachController {
     // ---- Team requests ----
 
     @PostMapping("/api/team-requests/{playerId}")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> sendRequest(
             Authentication auth,
             @PathVariable Long playerId
@@ -139,7 +139,7 @@ public class CoachController {
     // ---- Player release ----
 
     @DeleteMapping("/api/my/team/players/{playerId}")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Void> releasePlayer(
             Authentication auth,
             @PathVariable Long playerId
@@ -151,7 +151,7 @@ public class CoachController {
     // ---- Roster unlock ----
 
     @PutMapping("/api/my/team/roster/unlock")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> unlockRoster(Authentication auth) {
         teamService.unlockRoster(auth.getName());
         return ResponseEntity.ok(Map.of("message", "Roster unlocked"));
@@ -160,13 +160,13 @@ public class CoachController {
     // ---- Coach pending join requests (from invite codes) ----
 
     @GetMapping("/api/my/team/requests")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<?> getCoachPendingRequests(Authentication auth) {
         return ResponseEntity.ok(teamRequestService.getCoachPendingRequests(auth.getName()));
     }
 
     @PutMapping("/api/my/team/requests/{id}/approve")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> coachApproveRequest(
             Authentication auth,
             @PathVariable Long id
@@ -176,7 +176,7 @@ public class CoachController {
     }
 
     @PutMapping("/api/my/team/requests/{id}/reject")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> coachRejectRequest(
             Authentication auth,
             @PathVariable Long id
@@ -188,7 +188,7 @@ public class CoachController {
     // ---- Player football profile editing (permission-split) ----
 
     @PutMapping("/api/my/team/players/{playerId}/football-profile")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> editPlayerFootballProfile(
             Authentication auth,
             @PathVariable Long playerId,
@@ -201,7 +201,7 @@ public class CoachController {
     // ---- Invite Code Regeneration ----
 
     @PostMapping("/api/divisions/{divisionId}/regenerate-codes")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<?> regenerateDivisionCodes(@PathVariable Long divisionId, Authentication auth) {
         coachMembershipService.regenerateDivisionInviteCodes(divisionId, auth.getName());
         return ResponseEntity.ok(Map.of("message", "Division invite codes regenerated"));
@@ -210,7 +210,7 @@ public class CoachController {
     // ---- Staff Management (HEAD_COACH only) ----
 
     @GetMapping("/api/my/team/staff")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<?> getMyTeamStaff(Authentication auth) {
         TeamDTO team = teamService.getMyTeam(auth.getName());
         return ResponseEntity.ok(teamOnboardingService.getTeamStaff(team.getId()));
@@ -256,7 +256,7 @@ public class CoachController {
 
     // ---- My Teams (multi-team support) ----
 
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     @GetMapping("/api/my/teams")
     public ResponseEntity<List<CoachTeamDTO>> getMyTeams(Authentication auth) {
         return ResponseEntity.ok(coachService.getMyTeamsData(auth.getName()));

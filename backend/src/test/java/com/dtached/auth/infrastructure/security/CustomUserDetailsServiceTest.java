@@ -81,15 +81,17 @@ class CustomUserDetailsServiceTest {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_STAFF")));
     }
 
+    // TEAM_MANAGER folded into COACH by V85 (#838); endpoint guards now use COACH only.
     @Test
-    void loadUserByUsername_shouldReturnTeamManagerRole() {
-        User user = buildUser("tm@test.com", UserRole.TEAM_MANAGER, true);
+    @SuppressWarnings("deprecation")
+    void loadUserByUsername_shouldReturnCoachRoleForLegacyTeamManager() {
+        User user = buildUser("tm@test.com", UserRole.COACH, true);
         when(userRepository.findByEmail("tm@test.com")).thenReturn(Optional.of(user));
 
         UserDetails details = service.loadUserByUsername("tm@test.com");
 
         assertTrue(details.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_TEAM_MANAGER")));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_COACH")));
     }
 
     // ─── Null role (user hasn't selected yet) ───

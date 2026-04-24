@@ -139,16 +139,16 @@ public class SecurityConfig {
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/audit/**").hasRole("ADMIN");
 
-                // Coach / Team Manager endpoints
-                auth.requestMatchers(HttpMethod.GET, "/api/my/team").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.GET, "/api/my/team/**").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.PUT, "/api/my/team").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.PUT, "/api/my/team/**").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.DELETE, "/api/my/team/staff/**").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.POST, "/api/team-requests/**").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.POST, "/api/players/confirm-jersey").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.POST, "/api/teams/*/divisions").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.DELETE, "/api/teams/*/divisions/*").hasAnyRole("COACH", "TEAM_MANAGER");
+                // Coach endpoints (TEAM_MANAGER folded into COACH by V85 / #838)
+                auth.requestMatchers(HttpMethod.GET, "/api/my/team").hasRole("COACH")
+                    .requestMatchers(HttpMethod.GET, "/api/my/team/**").hasRole("COACH")
+                    .requestMatchers(HttpMethod.PUT, "/api/my/team").hasRole("COACH")
+                    .requestMatchers(HttpMethod.PUT, "/api/my/team/**").hasRole("COACH")
+                    .requestMatchers(HttpMethod.DELETE, "/api/my/team/staff/**").hasRole("COACH")
+                    .requestMatchers(HttpMethod.POST, "/api/team-requests/**").hasRole("COACH")
+                    .requestMatchers(HttpMethod.POST, "/api/players/confirm-jersey").hasRole("COACH")
+                    .requestMatchers(HttpMethod.POST, "/api/teams/*/divisions").hasRole("COACH")
+                    .requestMatchers(HttpMethod.DELETE, "/api/teams/*/divisions/*").hasRole("COACH");
 
                 // Multi-team (any authenticated user)
                 auth.requestMatchers(HttpMethod.GET, "/api/my/teams").authenticated();
@@ -160,8 +160,8 @@ public class SecurityConfig {
                 auth.requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF");
 
                 // Invite endpoints
-                auth.requestMatchers(HttpMethod.POST, "/api/teams/*/invite").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.GET, "/api/teams/*/invites").hasAnyRole("COACH", "TEAM_MANAGER")
+                auth.requestMatchers(HttpMethod.POST, "/api/teams/*/invite").hasRole("COACH")
+                    .requestMatchers(HttpMethod.GET, "/api/teams/*/invites").hasRole("COACH")
                     .requestMatchers(HttpMethod.GET, "/api/invites/info/*").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/invites/*/redeem").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/invites/*/accept").authenticated()
@@ -170,10 +170,10 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/invites/*/decline").authenticated();
 
                 // Team needs
-                auth.requestMatchers(HttpMethod.PUT, "/api/teams/*/invites/*/revoke").hasAnyRole("COACH", "TEAM_MANAGER")
+                auth.requestMatchers(HttpMethod.PUT, "/api/teams/*/invites/*/revoke").hasRole("COACH")
                     .requestMatchers(HttpMethod.GET, "/api/teams/*/needs").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/teams/*/needs").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.DELETE, "/api/team-needs/**").hasAnyRole("COACH", "TEAM_MANAGER", "ADMIN");
+                    .requestMatchers(HttpMethod.POST, "/api/teams/*/needs").hasRole("COACH")
+                    .requestMatchers(HttpMethod.DELETE, "/api/team-needs/**").hasAnyRole("COACH", "ADMIN");
 
                 // Player verify
                 auth.requestMatchers(HttpMethod.POST, "/api/players/verify").authenticated()
@@ -181,10 +181,10 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.PUT, "/api/players/me/free-agent-visibility").authenticated();
 
                 // Matching — interest endpoints
-                auth.requestMatchers(HttpMethod.POST, "/api/interests/team/*/player/*").hasAnyRole("COACH", "TEAM_MANAGER")
+                auth.requestMatchers(HttpMethod.POST, "/api/interests/team/*/player/*").hasRole("COACH")
                     .requestMatchers(HttpMethod.POST, "/api/interests/player/team/*").hasRole("PLAYER")
                     .requestMatchers(HttpMethod.GET, "/api/interests/my").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/interests/team/*").hasAnyRole("COACH", "TEAM_MANAGER");
+                    .requestMatchers(HttpMethod.GET, "/api/interests/team/*").hasRole("COACH");
 
                 // Uploads & File serving
                 auth.requestMatchers(HttpMethod.POST, "/api/uploads/**").authenticated()
@@ -210,7 +210,7 @@ public class SecurityConfig {
                 // Events — public + admin/coach
                 auth.requestMatchers(HttpMethod.GET, "/api/events/published").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/events/my-registrations").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/events/team/*/registrations").hasAnyRole("ADMIN", "COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.GET, "/api/events/team/*/registrations").hasAnyRole("ADMIN", "COACH")
                     .requestMatchers(HttpMethod.GET, "/api/events/*/packages").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/events/*").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/events").hasRole("ADMIN")
@@ -221,8 +221,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.DELETE, "/api/events/divisions/*").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.POST, "/api/events/*/packages").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.DELETE, "/api/events/packages/*").hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.POST, "/api/events/*/register").hasAnyRole("COACH", "TEAM_MANAGER")
-                    .requestMatchers(HttpMethod.PUT, "/api/events/*/register").hasAnyRole("COACH", "TEAM_MANAGER")
+                    .requestMatchers(HttpMethod.POST, "/api/events/*/register").hasRole("COACH")
+                    .requestMatchers(HttpMethod.PUT, "/api/events/*/register").hasRole("COACH")
                     .requestMatchers(HttpMethod.POST, "/api/events/*/register/player").authenticated()
                     .requestMatchers(HttpMethod.PUT, "/api/events/registrations/*/status").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.PUT, "/api/events/player-registrations/*/status").hasRole("ADMIN")

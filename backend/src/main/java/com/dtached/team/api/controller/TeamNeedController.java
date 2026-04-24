@@ -39,7 +39,7 @@ public class TeamNeedController {
      * Coach: add a position need for their team.
      */
     @PostMapping("/api/teams/{teamId}/needs")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<TeamNeed> addNeed(
             @PathVariable Long teamId,
             @Valid @RequestBody AddTeamNeedRequest data
@@ -53,7 +53,7 @@ public class TeamNeedController {
      * Remove a need (coach or admin).
      */
     @DeleteMapping("/api/team-needs/{id}")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
     public ResponseEntity<Void> removeNeed(@PathVariable Long id) {
         teamNeedService.removeNeed(id);
         return ResponseEntity.noContent().build();
