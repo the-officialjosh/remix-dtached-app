@@ -55,6 +55,7 @@ public class PublicTeamService {
                         .position(p.getPosition())
                         .number(p.getNumber())
                         .photoUrl(p.getPhotoUrl())
+                        .verified(Boolean.TRUE.equals(p.getIsVerified()))
                         .build())
                 .toList();
 

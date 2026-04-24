@@ -95,4 +95,20 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.recap.published': { fr: 'Publié le', en: 'Published on' },
   'public.recap.notFound': { fr: 'Aucun résumé publié.', en: 'No recap published yet.' },
   'public.recap.backToEvent': { fr: "Retour à l'événement", en: 'Back to event' },
+
+  // --- Roster Display (D.7 / #771) ---
+  'public.roster.sort.position': { fr: 'Position', en: 'Position' },
+  'public.roster.sort.name': { fr: 'Nom', en: 'Name' },
+  'public.roster.sort.number': { fr: 'Numéro', en: 'Number' },
+  'public.roster.filter.all_positions': { fr: 'Toutes les positions', en: 'All positions' },
+  'public.roster.col.name': { fr: 'Nom', en: 'Name' },
+  'public.roster.col.position': { fr: 'Position', en: 'Position' },
+  'public.roster.col.number': { fr: 'No.', en: 'No.' },
+  'public.roster.col.photo': { fr: 'Photo', en: 'Photo' },
+  'public.roster.col.verified': { fr: 'Vérifié', en: 'Verified' },
+  'public.roster.verified_badge': { fr: 'Identité vérifiée', en: 'Verified identity' },
+  'public.roster.empty_no_players': { fr: 'Aucun joueur pour le moment.', en: 'No players yet.' },
+  'public.roster.empty_no_match': { fr: 'Aucun joueur ne correspond au filtre.', en: 'No players match filter.' },
+  'public.roster.sort_label': { fr: 'Trier par', en: 'Sort by' },
+  'public.roster.filter_label': { fr: 'Position', en: 'Position' },
 };

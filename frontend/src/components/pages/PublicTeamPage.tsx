@@ -5,6 +5,8 @@ import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
 import PublicMediaGallery from './public/PublicMediaGallery';
+import { RosterDisplay } from '../shared/RosterDisplay';
+import type { RosterEntry } from '../shared/RosterDisplay';
 
 interface PublicRosterEntry {
   scoutingSlug: string | null;
@@ -13,6 +15,7 @@ interface PublicRosterEntry {
   position: string | null;
   number: number | null;
   photoUrl: string | null;
+  verified: boolean;
 }
 
 interface PublicTeamGame {
@@ -63,54 +66,6 @@ function EmptyBox({ message }: { message: string }) {
   );
 }
 
-function RosterRow({
-  entry,
-  privacyLabel,
-}: {
-  entry: PublicRosterEntry;
-  privacyLabel: string;
-}) {
-  const name =
-    [entry.firstName, entry.lastName].filter(Boolean).join(' ') || privacyLabel;
-  const numberLabel = entry.number != null ? ` #${entry.number}` : '';
-  const label = `${name}${numberLabel}`;
-
-  const inner = (
-    <div className="flex items-center justify-between gap-3 py-3">
-      <div className="flex items-center gap-3 min-w-0">
-        {entry.photoUrl ? (
-          <img
-            src={entry.photoUrl}
-            alt=""
-            className="w-10 h-10 rounded-full object-cover border border-zinc-800"
-          />
-        ) : (
-          <div className="w-10 h-10 rounded-full bg-zinc-800" />
-        )}
-        <div className="min-w-0">
-          <div className="text-white font-bold truncate">{label}</div>
-          {entry.position && (
-            <div className="text-zinc-500 text-xs uppercase tracking-wider">
-              {entry.position}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
-  if (entry.scoutingSlug) {
-    return (
-      <a
-        href={`/players/${entry.scoutingSlug}`}
-        className="block hover:bg-zinc-800/40 px-3 -mx-3 rounded-lg transition"
-      >
-        {inner}
-      </a>
-    );
-  }
-  return <div className="px-3 -mx-3">{inner}</div>;
-}
 
 function GameRow({
   g,
@@ -191,7 +146,6 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
   }
 
   const locationLine = [data.city, data.provinceState].filter(Boolean).join(', ');
-  const privacyLabel = t('public.player.privacy.hidden');
   const vsLabel = t('public.team.games.vs');
 
   return (
@@ -244,18 +198,21 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
       </nav>
 
       <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 lg:p-6">
-        {tab === 'roster' &&
-          (data.roster.length === 0 ? (
-            <EmptyBox message={t('public.team.roster.empty')} />
-          ) : (
-            <ul className="divide-y divide-zinc-800">
-              {data.roster.map((r, i) => (
-                <li key={r.scoutingSlug ?? `${r.firstName}-${r.lastName}-${i}`}>
-                  <RosterRow entry={r} privacyLabel={privacyLabel} />
-                </li>
-              ))}
-            </ul>
-          ))}
+        {tab === 'roster' && (
+          <RosterDisplay
+            roster={data.roster.map(
+              (r): RosterEntry => ({
+                scoutingSlug: r.scoutingSlug,
+                firstName: r.firstName,
+                lastName: r.lastName,
+                position: r.position,
+                number: r.number,
+                photoUrl: r.photoUrl,
+                verified: r.verified,
+              }),
+            )}
+          />
+        )}
         {tab === 'record' && (
           <table className="w-full text-sm text-zinc-200">
             <thead className="text-zinc-500 uppercase text-xs">

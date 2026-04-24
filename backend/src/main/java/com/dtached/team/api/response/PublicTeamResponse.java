@@ -48,6 +48,8 @@ public class PublicTeamResponse {
         private String position;
         private Integer number;
         private String photoUrl;
+        /** {@code true} when the player's identity has been verified by admins. */
+        private Boolean verified;
     }
 
     @Data
