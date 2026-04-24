@@ -30,3 +30,4 @@ export type { Notification } from './notification';
 export type { Media, MediaItem, MediaAlbum } from './media';
 export type { EmailPreview, BulkEmailResult, EmailHistoryEntry } from './email';
 export type { SupportTicket } from './support';
+export type { Sponsor, SponsorCreateInput, SponsorUpdateInput } from './sponsor';

@@ -1,6 +1,7 @@
 import { request, downloadFile } from './client';
 import { API_URL } from './config';
 import type { PublicGame } from '../../types';
+import type { Sponsor, SponsorCreateInput, SponsorUpdateInput } from '../../types/sponsor';
 
 /**
  * Payload accepted by POST /api/staff/games/{id}/score (plan C.2 / #739).
@@ -254,6 +255,18 @@ export const adminApi = {
     request('GET', '/admin/media', { params }),
   deleteMedia: (id: number) =>
     request('DELETE', `/admin/media/${id}`),
+
+  // Sponsors (J.2 — #801)
+  getSponsors: () =>
+    request<Sponsor[]>('GET', '/admin/sponsors'),
+  getSponsor: (id: number) =>
+    request<Sponsor>('GET', `/admin/sponsors/${id}`),
+  createSponsor: (body: SponsorCreateInput) =>
+    request<Sponsor>('POST', '/admin/sponsors', { body: { ...body } }),
+  updateSponsor: (id: number, body: SponsorUpdateInput) =>
+    request<Sponsor>('PUT', `/admin/sponsors/${id}`, { body: { ...body } }),
+  deleteSponsor: (id: number) =>
+    request<void>('DELETE', `/admin/sponsors/${id}`),
 };
 
 export const auditApi = {
