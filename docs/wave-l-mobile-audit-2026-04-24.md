@@ -71,13 +71,18 @@ visible while scrolling.
 input/select padding to `py-3`, and ensured the submit button keeps its
 `py-3` footprint (already 44 px+).
 
-### Check-in (#847)
+### Check-in (#847) — CLOSED AS OBSOLETE
 
 * **[N/A, all]** No check-in / scanner page exists in `frontend/src/components/`
   yet — only the result-reason translation file at
   `lib/translations/checkin.ts`. Issue is **OBSOLETE** until the H-group
   shipped a UI surface; cannot polish a non-existent component. Recommend
   re-opening when `CheckInPage.tsx` lands.
+
+  Verified `2026-04-24`: searching `frontend/src/components` for
+  `check-?in|CheckIn|scanner` returns zero page components. The camera
+  preview + manual fallback search will be designed alongside the
+  CheckInPage component, not retro-fitted to a stub.
 
 ### Public pages — loading / offline / error states (#868)
 
