@@ -7,6 +7,8 @@ import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.registration.application.eligibility.rules.ApprovalRule;
 import com.dtached.registration.application.eligibility.rules.CardTierRule;
 import com.dtached.registration.application.eligibility.rules.DuplicateRegistrationRule;
+import com.dtached.registration.application.eligibility.rules.PaymentStatusRule;
+import com.dtached.registration.domain.entity.PlayerEventRegistration;
 import com.dtached.registration.infrastructure.repository.PlayerEventRegistrationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,11 +34,12 @@ class EligibilityServiceTest {
     @BeforeEach
     void setUp() {
         // Rules are registered in the natural order — ApprovalRule, CardTierRule,
-        // DuplicateRegistrationRule — matching Spring's injection order.
+        // DuplicateRegistrationRule, PaymentStatusRule — matching Spring's injection order.
         List<EligibilityRule> rules = List.of(
                 new ApprovalRule(),
                 new CardTierRule(),
-                new DuplicateRegistrationRule(registrationRepository));
+                new DuplicateRegistrationRule(registrationRepository),
+                new PaymentStatusRule(registrationRepository));
         service = new EligibilityService(playerRepository, eventRepository, rules);
     }
 
@@ -59,6 +62,7 @@ class EligibilityServiceTest {
         when(playerRepository.findById(1L)).thenReturn(Optional.of(player(1L, 2)));
         when(eventRepository.findById(10L)).thenReturn(Optional.of(event(10L, "PUBLISHED", 2)));
         when(registrationRepository.existsByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(false);
+        when(registrationRepository.findByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(Optional.empty());
 
         EligibilityResult result = service.check(1L, 10L);
         assertThat(result.approved()).isTrue();
@@ -70,6 +74,7 @@ class EligibilityServiceTest {
         when(playerRepository.findById(1L)).thenReturn(Optional.of(player(1L, 3)));
         when(eventRepository.findById(10L)).thenReturn(Optional.of(event(10L, "DRAFT", 1)));
         when(registrationRepository.existsByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(false);
+        when(registrationRepository.findByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(Optional.empty());
 
         EligibilityResult result = service.check(1L, 10L);
         assertThat(result.approved()).isFalse();
@@ -81,6 +86,7 @@ class EligibilityServiceTest {
         when(playerRepository.findById(1L)).thenReturn(Optional.of(player(1L, 1)));
         when(eventRepository.findById(10L)).thenReturn(Optional.of(event(10L, "PUBLISHED", 3)));
         when(registrationRepository.existsByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(false);
+        when(registrationRepository.findByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(Optional.empty());
 
         EligibilityResult result = service.check(1L, 10L);
         assertThat(result.approved()).isFalse();
@@ -92,6 +98,7 @@ class EligibilityServiceTest {
         when(playerRepository.findById(1L)).thenReturn(Optional.of(player(1L, 2)));
         when(eventRepository.findById(10L)).thenReturn(Optional.of(event(10L, "PUBLISHED", 1)));
         when(registrationRepository.existsByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(true);
+        when(registrationRepository.findByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(Optional.empty());
 
         EligibilityResult result = service.check(1L, 10L);
         assertThat(result.approved()).isFalse();
@@ -99,10 +106,27 @@ class EligibilityServiceTest {
     }
 
     @Test
+    void check_deniesWhenPaymentOutstanding() {
+        PlayerEventRegistration pendingReg = PlayerEventRegistration.builder()
+                .paymentStatus("PENDING")
+                .build();
+
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player(1L, 2)));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event(10L, "PUBLISHED", 1)));
+        when(registrationRepository.existsByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(false);
+        when(registrationRepository.findByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(Optional.of(pendingReg));
+
+        EligibilityResult result = service.check(1L, 10L);
+        assertThat(result.approved()).isFalse();
+        assertThat(result.reasons()).contains(EligibilityReason.PAYMENT_OUTSTANDING);
+    }
+
+    @Test
     void check_collectsMultipleReasons() {
         when(playerRepository.findById(1L)).thenReturn(Optional.of(player(1L, 1)));
         when(eventRepository.findById(10L)).thenReturn(Optional.of(event(10L, "DRAFT", 3)));
         when(registrationRepository.existsByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(true);
+        when(registrationRepository.findByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(Optional.empty());
 
         EligibilityResult result = service.check(1L, 10L);
         assertThat(result.approved()).isFalse();
