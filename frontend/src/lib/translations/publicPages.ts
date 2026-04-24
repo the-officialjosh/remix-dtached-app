@@ -108,6 +108,14 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.recap.notFound': { fr: 'Aucun résumé publié.', en: 'No recap published yet.' },
   'public.recap.backToEvent': { fr: "Retour à l'événement", en: 'Back to event' },
 
+  // --- D.14 (#850): Unpublished + not-found states ---
+  'public.unpublished.title': { fr: 'Page non publiée', en: 'Page not published' },
+  'public.unpublished.body': { fr: "Cette page n'a pas encore été publiée. Revenez plus tard.", en: "This page hasn't been published yet. Check back soon." },
+  'public.unpublished.backHome': { fr: "Retour à l'accueil", en: 'Back to home' },
+  'public.notFound.title': { fr: 'Page introuvable', en: 'Page not found' },
+  'public.notFound.body': { fr: 'La ressource demandée est introuvable ou a été supprimée.', en: 'The requested resource could not be found or has been removed.' },
+  'public.notFound.backHome': { fr: "Retour à l'accueil", en: 'Back to home' },
+
   // --- PlayerCard (D.9 / #780) ---
   'public.playerCard.verified': { fr: 'Identité vérifiée', en: 'Verified identity' },
   'public.playerCard.unaffiliated': { fr: 'Agent libre', en: 'Free agent' },

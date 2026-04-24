@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
+import type { ApiError } from '../../lib/api/client';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
 import PublicMediaGallery from './public/PublicMediaGallery';
 import LiveScoreStrip from '../shared/LiveScoreStrip';
+import { UnpublishedState } from '../shared/UnpublishedState';
+import { NotFoundState } from '../shared/NotFoundState';
 
 interface PublicGame {
   id: number;
@@ -163,10 +166,13 @@ function FactorBreakdown({
   );
 }
 
+type ErrorKind = 'unpublished' | 'not_found' | 'generic';
+
 export default function PublicEventPage({ slug }: { slug: string }) {
   const { t } = useLanguage();
   const [data, setData] = useState<PublicEventResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<ErrorKind | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('schedule');
   const [rankings, setRankings] = useState<TeamRankingEntry[] | null>(null);
@@ -195,10 +201,20 @@ export default function PublicEventPage({ slug }: { slug: string }) {
         if (!cancelled) {
           setData(res);
           setError(null);
+          setErrorKind(null);
         }
       })
-      .catch((e: Error) => {
-        if (!cancelled) setError(e?.message || t('public.error.load_failed'));
+      .catch((e: ApiError) => {
+        if (!cancelled) {
+          if (e?.message === 'not_published') {
+            setErrorKind('unpublished');
+          } else if (e?.status === 404) {
+            setErrorKind('not_found');
+          } else {
+            setErrorKind('generic');
+            setError(e?.message || t('public.error.load_failed'));
+          }
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -271,6 +287,20 @@ export default function PublicEventPage({ slug }: { slug: string }) {
     return (
       <div className="py-32 flex justify-center">
         <LoadingSpinner size="xl" />
+      </div>
+    );
+  }
+  if (errorKind === 'unpublished') {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <UnpublishedState />
+      </div>
+    );
+  }
+  if (errorKind === 'not_found') {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <NotFoundState />
       </div>
     );
   }

@@ -51,6 +51,13 @@ public class PublicTeamService {
         Team team = teamRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "team not found"));
 
+        // D.14 (#850): only APPROVED teams are visible on the public page.
+        // Pending / other pre-approval states surface as "not_published" so the
+        // frontend can render UnpublishedState instead of a generic error.
+        if (!"APPROVED".equals(team.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "not_published");
+        }
+
         List<PublicRosterEntry> roster = team.getPlayers().stream()
                 .sorted(Comparator.comparing(Player::getLastName, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(p -> PublicRosterEntry.builder()

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
+import type { ApiError } from '../../lib/api/client';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import PublicMediaGallery from './public/PublicMediaGallery';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
+import { NotFoundState } from '../shared/NotFoundState';
 import { PlayerCard } from '../shared/PlayerCard';
 import { PlayerStats } from '../shared/PlayerStats';
 
@@ -80,10 +82,13 @@ function MetaRow({
   );
 }
 
+type ErrorKind = 'not_found' | 'generic';
+
 export default function PublicPlayerPage({ slug }: { slug: string }) {
   const { t } = useLanguage();
   const [data, setData] = useState<PublicPlayerResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<ErrorKind | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -94,10 +99,18 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
         if (!cancelled) {
           setData(res);
           setError(null);
+          setErrorKind(null);
         }
       })
-      .catch((e: Error) => {
-        if (!cancelled) setError(e?.message || t('public.error.load_failed'));
+      .catch((e: ApiError) => {
+        if (!cancelled) {
+          if (e?.status === 404) {
+            setErrorKind('not_found');
+          } else {
+            setErrorKind('generic');
+            setError(e?.message || t('public.error.load_failed'));
+          }
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -153,10 +166,17 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
       </div>
     );
   }
+  if (errorKind === 'not_found') {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <NotFoundState />
+      </div>
+    );
+  }
   if (error || !data) {
     return (
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <ErrorBanner message={error ?? t('public.error.not_found')} />
+        <ErrorBanner message={error ?? t('public.error.load_failed')} />
       </div>
     );
   }
