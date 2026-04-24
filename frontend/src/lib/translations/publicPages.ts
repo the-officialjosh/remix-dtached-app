@@ -81,4 +81,8 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.player.stats.empty': { fr: 'Aucune statistique publiée.', en: 'No stats published.' },
   'public.player.highlights.empty': { fr: 'Aucun moment fort.', en: 'No highlights yet.' },
   'public.player.openToOffers': { fr: 'Ouvert aux offres', en: 'Open to offers' },
+
+  'public.recap.published': { fr: 'Publié le', en: 'Published on' },
+  'public.recap.notFound': { fr: 'Aucun résumé publié.', en: 'No recap published yet.' },
+  'public.recap.backToEvent': { fr: "Retour à l'événement", en: 'Back to event' },
 };
