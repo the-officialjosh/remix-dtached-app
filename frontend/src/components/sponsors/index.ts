@@ -1,7 +1,9 @@
 // J.4 — Sponsor slot barrel export. See INTEGRATION.md for D-group wiring.
 export { SponsorSlotRenderer } from './SponsorSlotRenderer';
 export { SponsorLogo } from './SponsorLogo';
+export { SponsorFade } from './SponsorFade';
 export { useSponsorsForEvent } from './useSponsorsForEvent';
+export { useRotatingWindow } from './useRotatingWindow';
 
 export { HeroSlot } from './slots/HeroSlot';
 export { ScheduleBannerSlot } from './slots/ScheduleBannerSlot';

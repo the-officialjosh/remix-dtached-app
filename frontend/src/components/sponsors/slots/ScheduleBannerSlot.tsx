@@ -8,7 +8,8 @@ export interface SponsorSlotProps {
 
 /**
  * SCHEDULE_BANNER — narrow strip shown above/below the schedule view.
- * Shows "Presented by" + first two logos inline, with "+N more" if more exist.
+ * Cap at 2 inline logos; any remainder is summarised as "+N more" plain inline text
+ * (no pill/chip UI per CLAUDE.md). Logos render desaturated so the strip recedes.
  */
 export function ScheduleBannerSlot({ sponsors }: SponsorSlotProps) {
   const { t } = useLanguage();
@@ -19,16 +20,16 @@ export function ScheduleBannerSlot({ sponsors }: SponsorSlotProps) {
   const moreText = t('sponsors.more').replace('{count}', String(extra));
 
   return (
-    <div className="w-full bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-lg px-4 py-3 lg:py-4">
+    <div className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-lg px-4 py-3 lg:py-4">
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-        <span className="font-black uppercase italic tracking-tighter text-xs text-zinc-400">
+        <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
           {t('sponsors.presented_by')}
         </span>
         {visible.map((sponsor) => (
           <SponsorLogo
             key={sponsor.placementId}
             sponsor={sponsor}
-            imgClassName="max-h-8 max-w-[120px] w-auto h-auto object-contain"
+            imgClassName="max-h-8 max-w-[120px] w-auto h-auto object-contain opacity-80 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300"
           />
         ))}
         {extra > 0 && (

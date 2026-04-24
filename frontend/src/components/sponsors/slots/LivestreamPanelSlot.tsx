@@ -1,44 +1,55 @@
 import { useLanguage } from '../../../lib/LanguageContext';
 import { SponsorLogo } from '../SponsorLogo';
+import { SponsorFade } from '../SponsorFade';
+import { useRotatingWindow } from '../useRotatingWindow';
 import type { PublicSponsor } from '../../../types/sponsorPlacement';
 
 export interface SponsorSlotProps {
   sponsors: PublicSponsor[];
 }
 
+/** Single visible sponsor at a time — the panel is narrow by design. */
+const LIVESTREAM_WINDOW = 1;
+/** Slower rotation than HERO — sidebar sponsors linger to avoid distraction from the stream. */
+const LIVESTREAM_ROTATE_MS = 12000;
+
 /**
  * LIVESTREAM_PANEL — vertical sidebar tile meant to sit beside the livestream
- * video player. Stacks logo + website link centered.
+ * video player. Shows one sponsor at a time; rotates every 12s if multiple are
+ * placed. Desaturated-by-default treatment so it doesn't compete with the
+ * live feed. Margin is `my-0` — this slot sits in a pre-sized sidebar.
  */
 export function LivestreamPanelSlot({ sponsors }: SponsorSlotProps) {
   const { t } = useLanguage();
+  const visible = useRotatingWindow(sponsors, LIVESTREAM_WINDOW, LIVESTREAM_ROTATE_MS);
+
   if (sponsors.length === 0) return null;
+  const current = visible[0];
+  if (!current) return null;
 
   return (
-    <div className="w-full bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-xl p-4 flex flex-col gap-3">
-      <span className="font-black uppercase italic tracking-tighter text-xs text-zinc-400 text-center">
+    <div className="w-full my-0 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-xl p-4 flex flex-col gap-3">
+      <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500 text-center">
         {t('sponsors.sponsored_by')}
       </span>
-      <div className="flex flex-col items-center gap-3">
-        {sponsors.map((sponsor) => (
-          <div key={sponsor.placementId} className="flex flex-col items-center gap-1">
-            <SponsorLogo
-              sponsor={sponsor}
-              imgClassName="max-h-16 max-w-[180px] w-auto h-auto object-contain"
-            />
-            {sponsor.websiteUrl && (
-              <a
-                href={sponsor.websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-zinc-400 hover:text-zinc-200 underline-offset-2 hover:underline"
-              >
-                {t('sponsors.visit_website')}
-              </a>
-            )}
-          </div>
-        ))}
-      </div>
+      <SponsorFade windowKey={current.placementId} className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-1">
+          <SponsorLogo
+            sponsor={current}
+            imgClassName="max-h-16 max-w-[180px] w-auto h-auto object-contain opacity-80 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300"
+          />
+          {current.websiteUrl && (
+            <a
+              href={current.websiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-zinc-400 hover:text-zinc-200 underline-offset-2 hover:underline"
+            >
+              {t('sponsors.visit_website')}
+            </a>
+          )}
+        </div>
+      </SponsorFade>
     </div>
   );
 }
