@@ -6,6 +6,8 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.UserRole;
 import com.dtached.coach.infrastructure.repository.CoachApplicationRepository;
 import com.dtached.event.port.EventQueryPort;
+import com.dtached.uniform.domain.enums.UniformRequestStatus;
+import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,7 @@ class AdminDashboardServiceTest {
     @Mock private PlayerService playerService;
     @Mock private EventQueryPort eventQueryPort;
     @Mock private CoachApplicationRepository coachApplicationRepository;
+    @Mock private UniformRequestRepository uniformRequestRepository;
 
     @InjectMocks private AdminDashboardService adminDashboardService;
 
@@ -53,6 +56,7 @@ class AdminDashboardServiceTest {
             when(coachApplicationRepository.countPendingCoachApplications("APPLIED")).thenReturn(5L);
             when(playerService.countUnverified()).thenReturn(10L);
             when(eventQueryPort.countEvents()).thenReturn(4L);
+            when(uniformRequestRepository.countByStatus(UniformRequestStatus.PENDING)).thenReturn(7L);
 
             DashboardStatsDTO stats = adminDashboardService.getDashboardStats();
 
@@ -65,6 +69,7 @@ class AdminDashboardServiceTest {
             assertThat(stats.getPendingCoachApps()).isEqualTo(5L);
             assertThat(stats.getUnverifiedPlayers()).isEqualTo(10L);
             assertThat(stats.getTotalEvents()).isEqualTo(4L);
+            assertThat(stats.getPendingUniformRequests()).isEqualTo(7L);
         }
 
         @Test
@@ -79,6 +84,7 @@ class AdminDashboardServiceTest {
             when(coachApplicationRepository.countPendingCoachApplications("APPLIED")).thenReturn(0L);
             when(playerService.countUnverified()).thenReturn(0L);
             when(eventQueryPort.countEvents()).thenReturn(0L);
+            when(uniformRequestRepository.countByStatus(UniformRequestStatus.PENDING)).thenReturn(0L);
 
             DashboardStatsDTO stats = adminDashboardService.getDashboardStats();
 

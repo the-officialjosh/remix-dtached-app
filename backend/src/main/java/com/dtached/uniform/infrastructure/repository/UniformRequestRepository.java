@@ -40,6 +40,9 @@ public interface UniformRequestRepository extends JpaRepository<UniformRequest, 
     List<UniformRequest> findByStatusOrderByCreatedAtAsc(UniformRequestStatus status);
     List<UniformRequest> findAllByOrderByCreatedAtDesc();
 
+    /** Count uniform requests in a given status — powers the admin-nav pending badge. */
+    long countByStatus(UniformRequestStatus status);
+
     /**
      * Find a uniform request by the Stripe-linked Payment row id. Used by
      * {@code UniformPaidListener} to route a {@code PaymentFulfilled} event

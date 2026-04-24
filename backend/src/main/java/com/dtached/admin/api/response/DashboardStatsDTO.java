@@ -22,4 +22,5 @@ public class DashboardStatsDTO extends BaseDashboardDTO {
     private long activeGames;
     private long pendingCoachApps;
     private long totalEvents;
+    private long pendingUniformRequests;
 }
