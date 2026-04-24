@@ -260,13 +260,8 @@ export default function EventManagement() {
       await api.events.deletePackage(pkgId);
       showToast(t('admin.events.toast_package_deleted'));
       fetchEventDetail(eventId);
-    } catch (err) {
-      const msg = (err as Error).message || '';
-      if (msg.includes('registration') || msg.includes('409') || msg.includes('Conflict')) {
-        showToast(t('admin.events.toast_package_in_use'), 'error');
-      } else {
-        showToast(t('admin.events.toast_package_delete_failed'), 'error');
-      }
+    } catch {
+      showToast(t('admin.events.toast_package_delete_failed'), 'error');
     }
   };
 
@@ -794,8 +789,8 @@ export default function EventManagement() {
                                     </button>
                                     <button
                                       onClick={() => deletePackage(p.id, event.id)}
-                                      aria-label={confirmPkgId === p.id ? t('admin.events.delete_confirm_arm') : t('admin.events.delete')}
-                                      title={confirmPkgId === p.id ? t('admin.events.delete_confirm_arm') : undefined}
+                                      aria-label={confirmPkgId === p.id ? t('admin.events.delete_confirm_pkg_cascade') : t('admin.events.delete')}
+                                      title={confirmPkgId === p.id ? t('admin.events.delete_confirm_pkg_cascade') : undefined}
                                       className={cn(
                                         'h-10 flex items-center justify-center rounded-lg transition-colors',
                                         confirmPkgId === p.id
