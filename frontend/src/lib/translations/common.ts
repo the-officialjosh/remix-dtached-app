@@ -443,4 +443,12 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
     fr: 'Impossible de charger les données. Vérifiez votre connexion et réessayez.',
     en: 'Could not load data. Check your connection and retry.',
   },
+
+  // ─── J.4: Sponsor slots ───
+  'sponsors.presented_by': { fr: 'Présenté par', en: 'Presented by' },
+  'sponsors.partners': { fr: 'Partenaires', en: 'Partners' },
+  'sponsors.our_partners': { fr: 'Nos partenaires', en: 'Our Partners' },
+  'sponsors.sponsored_by': { fr: 'Commandité par', en: 'Sponsored by' },
+  'sponsors.visit_website': { fr: 'Visiter le site web', en: 'Visit website' },
+  'sponsors.more': { fr: '+{count} autres', en: '+{count} more' },
 };
