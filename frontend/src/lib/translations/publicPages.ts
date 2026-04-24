@@ -20,6 +20,12 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.event.rankings.filter.team': { fr: 'Filtrer par équipe', en: 'Filter by team' },
   'public.event.rankings.filter.team.any': { fr: 'Toutes les équipes', en: 'All teams' },
   'public.event.rankings.filter.position': { fr: 'Position', en: 'Position' },
+  'public.event.rankings.expand': { fr: 'Afficher le détail', en: 'Show breakdown' },
+  'public.event.rankings.collapse': { fr: 'Masquer le détail', en: 'Hide breakdown' },
+  'public.event.rankings.factor': { fr: 'Facteur', en: 'Factor' },
+  'public.event.rankings.weight': { fr: 'Poids', en: 'Weight' },
+  'public.event.rankings.value': { fr: 'Valeur', en: 'Value' },
+  'public.event.rankings.contribution': { fr: 'Contribution', en: 'Contribution' },
   'public.event.teams.empty': { fr: 'Aucune équipe inscrite.', en: 'No teams registered.' },
   'public.event.media.empty': { fr: 'Aucun média.', en: 'No media.' },
 

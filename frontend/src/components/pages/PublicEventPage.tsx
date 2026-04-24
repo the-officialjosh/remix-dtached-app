@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
@@ -45,6 +45,7 @@ interface PublicMedia {
 
 interface RankingExplanationFactor {
   name: string;
+  label: string | null;
   value: number;
   weight: number;
   contribution: number;
@@ -114,6 +115,51 @@ function EmptyBox({ message }: { message: string }) {
   );
 }
 
+function FactorBreakdown({
+  factors,
+  labels,
+}: {
+  factors: RankingExplanationFactor[];
+  labels: {
+    factor: string;
+    weight: string;
+    value: string;
+    contribution: string;
+  };
+}) {
+  if (!factors || factors.length === 0) return null;
+  return (
+    <div className="rounded-lg bg-zinc-950/60 border border-zinc-800/60 p-3">
+      <table className="w-full text-xs text-zinc-300">
+        <thead className="text-zinc-500 uppercase">
+          <tr>
+            <th className="text-left py-1 pr-2">{labels.factor}</th>
+            <th className="text-right px-2">{labels.weight}</th>
+            <th className="text-right px-2">{labels.value}</th>
+            <th className="text-right pl-2">{labels.contribution}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {factors.map((f, i) => (
+            <tr key={`${f.name}-${i}`} className="border-t border-zinc-800/60">
+              <td className="py-1 pr-2">{f.label || f.name}</td>
+              <td className="text-right px-2 font-mono text-zinc-400">
+                {Number(f.weight).toFixed(2)}
+              </td>
+              <td className="text-right px-2 font-mono text-zinc-400">
+                {Number(f.value).toFixed(2)}
+              </td>
+              <td className="text-right pl-2 font-mono text-yellow-400">
+                {Number(f.contribution).toFixed(2)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function PublicEventPage({ slug }: { slug: string }) {
   const { t } = useLanguage();
   const [data, setData] = useState<PublicEventResponse | null>(null);
@@ -127,6 +173,16 @@ export default function PublicEventPage({ slug }: { slug: string }) {
   const [rankingsKind, setRankingsKind] = useState<'teams' | 'players'>('teams');
   const [playerFilterTeamId, setPlayerFilterTeamId] = useState<number | null>(null);
   const [playerFilterPosition, setPlayerFilterPosition] = useState<string>('');
+  const [expandedEntries, setExpandedEntries] = useState<Set<number>>(new Set());
+
+  const toggleExpanded = (entryId: number) => {
+    setExpandedEntries((prev) => {
+      const next = new Set(prev);
+      if (next.has(entryId)) next.delete(entryId);
+      else next.add(entryId);
+      return next;
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -356,29 +412,70 @@ export default function PublicEventPage({ slug }: { slug: string }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {rankings.map((r) => (
-                      <tr key={r.entryId} className="border-t border-zinc-800">
-                        <td className="py-2 font-bold">{r.rank}</td>
-                        <td className="py-2">
-                          {r.teamSlug ? (
-                            <a
-                              href={`/teams/${r.teamSlug}`}
-                              className="hover:text-yellow-400"
-                            >
-                              {r.teamName ?? '—'}
-                            </a>
-                          ) : (
-                            (r.teamName ?? '—')
+                    {rankings.map((r) => {
+                      const hasFactors =
+                        (r.explanation?.factors?.length ?? 0) > 0;
+                      const isOpen = expandedEntries.has(r.entryId);
+                      return (
+                        <Fragment key={r.entryId}>
+                          <tr className="border-t border-zinc-800">
+                            <td className="py-2 font-bold">{r.rank}</td>
+                            <td className="py-2">
+                              {r.teamSlug ? (
+                                <a
+                                  href={`/teams/${r.teamSlug}`}
+                                  className="hover:text-yellow-400"
+                                >
+                                  {r.teamName ?? '—'}
+                                </a>
+                              ) : (
+                                (r.teamName ?? '—')
+                              )}
+                            </td>
+                            <td className="text-center font-mono">
+                              {Number(r.score).toFixed(2)}
+                            </td>
+                            <td className="py-2 text-zinc-400 text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <span>{r.explanation?.summary ?? ''}</span>
+                                {hasFactors && (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleExpanded(r.entryId)}
+                                    aria-expanded={isOpen}
+                                    aria-label={
+                                      isOpen
+                                        ? t('public.event.rankings.collapse')
+                                        : t('public.event.rankings.expand')
+                                    }
+                                    className="text-zinc-500 hover:text-yellow-400 px-1"
+                                  >
+                                    {isOpen ? '▾' : '▸'}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                          {isOpen && hasFactors && (
+                            <tr className="bg-zinc-950/30">
+                              <td colSpan={4} className="py-2 px-2">
+                                <FactorBreakdown
+                                  factors={r.explanation!.factors}
+                                  labels={{
+                                    factor: t('public.event.rankings.factor'),
+                                    weight: t('public.event.rankings.weight'),
+                                    value: t('public.event.rankings.value'),
+                                    contribution: t(
+                                      'public.event.rankings.contribution',
+                                    ),
+                                  }}
+                                />
+                              </td>
+                            </tr>
                           )}
-                        </td>
-                        <td className="text-center font-mono">
-                          {Number(r.score).toFixed(2)}
-                        </td>
-                        <td className="py-2 text-zinc-400 text-xs">
-                          {r.explanation?.summary ?? ''}
-                        </td>
-                      </tr>
-                    ))}
+                        </Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               ))}
@@ -447,45 +544,84 @@ export default function PublicEventPage({ slug }: { slug: string }) {
                         .filter(Boolean)
                         .join(' ')
                         .trim();
+                      const hasFactors =
+                        (p.explanation?.factors?.length ?? 0) > 0;
+                      const isOpen = expandedEntries.has(p.entryId);
                       return (
-                        <tr key={p.entryId} className="border-t border-zinc-800">
-                          <td className="py-2 font-bold">{p.rank}</td>
-                          <td className="py-2">
-                            {p.scoutingSlug ? (
-                              <a
-                                href={`/players/${p.scoutingSlug}`}
-                                className="hover:text-yellow-400"
-                              >
-                                {fullName || '—'}
-                              </a>
-                            ) : (
-                              fullName || '—'
-                            )}
-                            {p.position && (
-                              <span className="ml-2 text-zinc-500 text-xs">
-                                {p.position}
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2 text-zinc-400">
-                            {p.teamSlug ? (
-                              <a
-                                href={`/teams/${p.teamSlug}`}
-                                className="hover:text-yellow-400"
-                              >
-                                {p.teamName ?? '—'}
-                              </a>
-                            ) : (
-                              (p.teamName ?? '—')
-                            )}
-                          </td>
-                          <td className="text-center font-mono">
-                            {Number(p.score).toFixed(0)}
-                          </td>
-                          <td className="py-2 text-zinc-400 text-xs">
-                            {p.explanation?.summary ?? ''}
-                          </td>
-                        </tr>
+                        <Fragment key={p.entryId}>
+                          <tr className="border-t border-zinc-800">
+                            <td className="py-2 font-bold">{p.rank}</td>
+                            <td className="py-2">
+                              {p.scoutingSlug ? (
+                                <a
+                                  href={`/players/${p.scoutingSlug}`}
+                                  className="hover:text-yellow-400"
+                                >
+                                  {fullName || '—'}
+                                </a>
+                              ) : (
+                                fullName || '—'
+                              )}
+                              {p.position && (
+                                <span className="ml-2 text-zinc-500 text-xs">
+                                  {p.position}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2 text-zinc-400">
+                              {p.teamSlug ? (
+                                <a
+                                  href={`/teams/${p.teamSlug}`}
+                                  className="hover:text-yellow-400"
+                                >
+                                  {p.teamName ?? '—'}
+                                </a>
+                              ) : (
+                                (p.teamName ?? '—')
+                              )}
+                            </td>
+                            <td className="text-center font-mono">
+                              {Number(p.score).toFixed(0)}
+                            </td>
+                            <td className="py-2 text-zinc-400 text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <span>{p.explanation?.summary ?? ''}</span>
+                                {hasFactors && (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleExpanded(p.entryId)}
+                                    aria-expanded={isOpen}
+                                    aria-label={
+                                      isOpen
+                                        ? t('public.event.rankings.collapse')
+                                        : t('public.event.rankings.expand')
+                                    }
+                                    className="text-zinc-500 hover:text-yellow-400 px-1"
+                                  >
+                                    {isOpen ? '▾' : '▸'}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                          {isOpen && hasFactors && (
+                            <tr className="bg-zinc-950/30">
+                              <td colSpan={5} className="py-2 px-2">
+                                <FactorBreakdown
+                                  factors={p.explanation!.factors}
+                                  labels={{
+                                    factor: t('public.event.rankings.factor'),
+                                    weight: t('public.event.rankings.weight'),
+                                    value: t('public.event.rankings.value'),
+                                    contribution: t(
+                                      'public.event.rankings.contribution',
+                                    ),
+                                  }}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       );
                     })}
                   </tbody>
