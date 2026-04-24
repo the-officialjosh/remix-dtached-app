@@ -2,6 +2,7 @@ package com.dtached.admin.application.service;
 
 import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.admin.api.response.RegistrationCountsDTO;
+import com.dtached.admin.api.response.RosterCompletionDTO;
 import com.dtached.admin.api.response.TeamOnboardingCountsDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
@@ -9,6 +10,7 @@ import com.dtached.platform.domain.entity.PlatformSetting;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
+import com.dtached.registration.infrastructure.repository.EventRegistrationPlayerRepository;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import com.dtached.team.infrastructure.repository.TeamOnboardingRequestRepository;
 import com.dtached.team.infrastructure.repository.TeamRequestRepository;
@@ -38,6 +40,7 @@ public class AdminOperationsService {
     private final PlatformSettingRepository platformSettingRepository;
     private final RosterMovementRepository rosterMovementRepository;
     private final EventRegistrationRepository eventRegistrationRepository;
+    private final EventRegistrationPlayerRepository eventRegistrationPlayerRepository;
     private final TeamOnboardingRequestRepository teamOnboardingRequestRepository;
     private final TransferService transferService;
 
@@ -134,6 +137,39 @@ public class AdminOperationsService {
         return OperationsOverviewDTO.builder()
                 .registrations(computeRegistrationCounts())
                 .teams(computeTeamOnboardingCounts())
+                .roster(computeRosterCompletion())
+                .build();
+    }
+
+    // ─── K.4 roster completion widget (issue #828) ───
+
+    /**
+     * Folds aggregate registration + player counts into
+     * {@link RosterCompletionDTO}. {@code slotsFilled} is a live count of
+     * active {@code EventRegistrationPlayer} rows (soft-deletes honored
+     * by the repository). {@code teamsRosterComplete} counts
+     * registrations with {@code rosterLocked = true}.
+     */
+    private RosterCompletionDTO computeRosterCompletion() {
+        var rows = eventRegistrationRepository.rosterCompletionAggregate();
+        long totalRegs = 0;
+        long slotsPurchased = 0;
+        long locked = 0;
+        if (!rows.isEmpty() && rows.get(0) != null) {
+            Object[] row = rows.get(0);
+            totalRegs = row[0] == null ? 0 : ((Number) row[0]).longValue();
+            slotsPurchased = row[1] == null ? 0 : ((Number) row[1]).longValue();
+            locked = row[2] == null ? 0 : ((Number) row[2]).longValue();
+        }
+        long slotsFilled = eventRegistrationPlayerRepository.count();
+        double ratio = slotsPurchased == 0 ? 0.0
+                : Math.min(1.0, (double) slotsFilled / (double) slotsPurchased);
+        return RosterCompletionDTO.builder()
+                .totalRegistrations(totalRegs)
+                .totalSlotsPurchased(slotsPurchased)
+                .totalSlotsFilled(slotsFilled)
+                .teamsRosterComplete(locked)
+                .completionRatio(ratio)
                 .build();
     }
 

@@ -344,6 +344,53 @@ class EventRegistrationRepositoryTest {
         assertThat(((Number) nullDivRow[4]).longValue()).isEqualTo(1L);
     }
 
+    // ========== rosterCompletionAggregate (#828 K.4) ==========
+
+    /**
+     * Validates the single-row roster-completion aggregate that feeds
+     * the admin ops overview (K.4, issue #828). Columns:
+     * totalRegistrations, totalSlotsPurchased, teamsRosterComplete.
+     */
+    @Test
+    void rosterCompletionAggregate_sumsPurchasedSlotsAndLockedCount() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        Team t1 = em.persist(Team.builder().name("Alpha").build());
+        Team t2 = em.persist(Team.builder().name("Bravo").build());
+        Team t3 = em.persist(Team.builder().name("Charlie").build());
+
+        em.persist(EventRegistration.builder()
+                .event(event).team(t1).purchasedSlots(12).rosterLocked(true).build());
+        em.persist(EventRegistration.builder()
+                .event(event).team(t2).purchasedSlots(10).rosterLocked(false).build());
+        em.persist(EventRegistration.builder()
+                .event(event).team(t3).purchasedSlots(8).rosterLocked(true).build());
+
+        em.flush();
+        em.clear();
+
+        List<Object[]> rows = repository.rosterCompletionAggregate();
+
+        assertThat(rows).hasSize(1);
+        Object[] row = rows.get(0);
+        assertThat(((Number) row[0]).longValue()).as("totalRegistrations").isEqualTo(3L);
+        assertThat(((Number) row[1]).longValue()).as("totalSlotsPurchased").isEqualTo(30L);
+        assertThat(((Number) row[2]).longValue()).as("teamsRosterComplete").isEqualTo(2L);
+    }
+
+    @Test
+    void rosterCompletionAggregate_returnsZerosOnEmptyTable() {
+        List<Object[]> rows = repository.rosterCompletionAggregate();
+        assertThat(rows).hasSize(1);
+        Object[] row = rows.get(0);
+        assertThat(((Number) row[0]).longValue()).isEqualTo(0L);
+        assertThat(((Number) row[1]).longValue()).isEqualTo(0L);
+        assertThat(((Number) row[2]).longValue()).isEqualTo(0L);
+    }
+
     @Test
     void findAllByIdWithEventTeamPackage_skipsMissingIds() {
         TournamentEvent event = em.persist(TournamentEvent.builder()

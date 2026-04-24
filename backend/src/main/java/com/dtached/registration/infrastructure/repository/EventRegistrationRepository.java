@@ -85,4 +85,22 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
             + " GROUP BY e.id, e.name, d.id, d.name "
             + " ORDER BY e.id, d.id")
     List<Object[]> countByEventAndDivision();
+
+    /**
+     * Roster-completion aggregate for the admin ops overview (K.4, issue
+     * #828). Returns a single row:
+     * {@code [totalRegistrations, totalSlotsPurchased, teamsRosterComplete]}.
+     * {@code totalSlotsPurchased} sums {@code purchasedSlots} across all
+     * registrations; {@code teamsRosterComplete} counts those with
+     * {@code roster_locked = true}.
+     *
+     * <p>The player-filled count is computed separately from
+     * {@code EventRegistrationPlayer} so soft-deleted rows are respected
+     * via the repository's @SQLRestriction.
+     */
+    @Query("SELECT COUNT(r), "
+            + "       COALESCE(SUM(r.purchasedSlots), 0), "
+            + "       COALESCE(SUM(CASE WHEN r.rosterLocked = true THEN 1L ELSE 0L END), 0L) "
+            + "  FROM EventRegistration r")
+    List<Object[]> rosterCompletionAggregate();
 }
