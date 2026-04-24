@@ -2,6 +2,7 @@ package com.dtached.admin.application.service;
 
 import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.admin.api.response.RegistrationCountsDTO;
+import com.dtached.admin.api.response.TeamOnboardingCountsDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.platform.domain.entity.PlatformSetting;
@@ -9,6 +10,7 @@ import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
+import com.dtached.team.infrastructure.repository.TeamOnboardingRequestRepository;
 import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,7 @@ public class AdminOperationsService {
     private final PlatformSettingRepository platformSettingRepository;
     private final RosterMovementRepository rosterMovementRepository;
     private final EventRegistrationRepository eventRegistrationRepository;
+    private final TeamOnboardingRequestRepository teamOnboardingRequestRepository;
     private final TransferService transferService;
 
     // ─── Request listing ───
@@ -130,6 +133,26 @@ public class AdminOperationsService {
     public OperationsOverviewDTO getOperationsOverview() {
         return OperationsOverviewDTO.builder()
                 .registrations(computeRegistrationCounts())
+                .teams(computeTeamOnboardingCounts())
+                .build();
+    }
+
+    // ─── K.3 team onboarding counts (issue #821) ───
+
+    /**
+     * Counts {@code TeamOnboardingRequest} rows grouped by status bucket.
+     * Values mirror those written by {@code TeamOnboardingService}:
+     * APPLIED / APPROVED / REJECTED.
+     */
+    private TeamOnboardingCountsDTO computeTeamOnboardingCounts() {
+        long applied = teamOnboardingRequestRepository.countByStatus("APPLIED");
+        long approved = teamOnboardingRequestRepository.countByStatus("APPROVED");
+        long rejected = teamOnboardingRequestRepository.countByStatus("REJECTED");
+        return TeamOnboardingCountsDTO.builder()
+                .applied(applied)
+                .approved(approved)
+                .rejected(rejected)
+                .total(applied + approved + rejected)
                 .build();
     }
 

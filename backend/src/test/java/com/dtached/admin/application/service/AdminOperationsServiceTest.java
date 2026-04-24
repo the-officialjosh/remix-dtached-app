@@ -9,6 +9,8 @@ import com.dtached.team.domain.entity.TeamRequest;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
+import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
+import com.dtached.team.infrastructure.repository.TeamOnboardingRequestRepository;
 import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +41,8 @@ class AdminOperationsServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private PlatformSettingRepository platformSettingRepository;
     @Mock private RosterMovementRepository rosterMovementRepository;
+    @Mock private EventRegistrationRepository eventRegistrationRepository;
+    @Mock private TeamOnboardingRequestRepository teamOnboardingRequestRepository;
     @Mock private TransferService transferService;
 
     @InjectMocks private AdminOperationsService service;
@@ -193,5 +197,50 @@ class AdminOperationsServiceTest {
         List<RosterMovementDTO> result = service.getRosterMovements();
 
         assertThat(result).isEmpty();
+    }
+
+    // ─── getOperationsOverview (K.1-K.4) ───
+
+    @Test
+    void getOperationsOverview_includesTeamOnboardingCounts() {
+        when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of());
+        when(teamOnboardingRequestRepository.countByStatus("APPLIED")).thenReturn(4L);
+        when(teamOnboardingRequestRepository.countByStatus("APPROVED")).thenReturn(12L);
+        when(teamOnboardingRequestRepository.countByStatus("REJECTED")).thenReturn(2L);
+
+        var overview = service.getOperationsOverview();
+
+        assertThat(overview.getTeams()).isNotNull();
+        assertThat(overview.getTeams().getApplied()).isEqualTo(4L);
+        assertThat(overview.getTeams().getApproved()).isEqualTo(12L);
+        assertThat(overview.getTeams().getRejected()).isEqualTo(2L);
+        assertThat(overview.getTeams().getTotal()).isEqualTo(18L);
+    }
+
+    @Test
+    void getOperationsOverview_foldsRegistrationCountsByEvent() {
+        when(teamOnboardingRequestRepository.countByStatus(any())).thenReturn(0L);
+        // Two events: eventA has Elite(2) and 16U(1); eventB has null-division(1).
+        when(eventRegistrationRepository.countByEventAndDivision()).thenReturn(List.of(
+                new Object[]{1L, "Spring Cup", 10L, "Elite", 2L},
+                new Object[]{1L, "Spring Cup", 11L, "16U", 1L},
+                new Object[]{2L, "Fall Classic", null, null, 1L}
+        ));
+
+        var overview = service.getOperationsOverview();
+
+        assertThat(overview.getRegistrations()).isNotNull();
+        assertThat(overview.getRegistrations().getTotal()).isEqualTo(4L);
+        assertThat(overview.getRegistrations().getByEvent()).hasSize(2);
+
+        var spring = overview.getRegistrations().getByEvent().get(0);
+        assertThat(spring.getEventName()).isEqualTo("Spring Cup");
+        assertThat(spring.getCount()).isEqualTo(3L);
+        assertThat(spring.getByDivision()).hasSize(2);
+
+        var fall = overview.getRegistrations().getByEvent().get(1);
+        assertThat(fall.getEventName()).isEqualTo("Fall Classic");
+        assertThat(fall.getCount()).isEqualTo(1L);
+        assertThat(fall.getByDivision().get(0).getDivisionId()).isNull();
     }
 }
