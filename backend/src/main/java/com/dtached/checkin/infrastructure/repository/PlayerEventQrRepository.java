@@ -10,4 +10,7 @@ import java.util.Optional;
 public interface PlayerEventQrRepository extends JpaRepository<PlayerEventQr, Long> {
 
     Optional<PlayerEventQr> findByPlayerEventRegistrationId(Long registrationId);
+
+    /** Find a QR row only if it has not been revoked — used by the verify path. */
+    Optional<PlayerEventQr> findByIdAndRevokedAtIsNull(Long id);
 }

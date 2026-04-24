@@ -4,6 +4,8 @@ import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.registration.application.eligibility.config.EligibilityRuleType;
+import com.dtached.registration.application.eligibility.config.EventEligibilityConfigService;
 import com.dtached.registration.application.eligibility.rules.ApprovalRule;
 import com.dtached.registration.application.eligibility.rules.CardTierRule;
 import com.dtached.registration.application.eligibility.rules.DuplicateRegistrationRule;
@@ -20,6 +22,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,6 +33,7 @@ class EligibilityServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private EventRepository eventRepository;
     @Mock private PlayerEventRegistrationRepository registrationRepository;
+    @Mock private EventEligibilityConfigService configService;
 
     private EligibilityService service;
 
@@ -39,8 +45,12 @@ class EligibilityServiceTest {
                 new ApprovalRule(),
                 new CardTierRule(),
                 new DuplicateRegistrationRule(registrationRepository),
-                new PaymentStatusRule(registrationRepository));
+                new PaymentStatusRule(registrationRepository, configService));
         service = new EligibilityService(playerRepository, eventRepository, rules);
+        // Default: REQUIRE_PAYMENT is on (production default) so existing
+        // tests keep exercising the payment-outstanding branch.
+        lenient().when(configService.isEnabled(anyLong(), eq(EligibilityRuleType.REQUIRE_PAYMENT)))
+                .thenReturn(true);
     }
 
     private Player player(long id, int tier) {
@@ -119,6 +129,26 @@ class EligibilityServiceTest {
         EligibilityResult result = service.check(1L, 10L);
         assertThat(result.approved()).isFalse();
         assertThat(result.reasons()).contains(EligibilityReason.PAYMENT_OUTSTANDING);
+    }
+
+    @Test
+    void check_skipsPaymentRuleWhenOverrideDisablesIt() {
+        // REQUIRE_PAYMENT off for this event — PaymentStatusRule short-circuits,
+        // so an outstanding payment no longer blocks the player.
+        PlayerEventRegistration pendingReg = PlayerEventRegistration.builder()
+                .paymentStatus("PENDING")
+                .build();
+
+        when(configService.isEnabled(10L, EligibilityRuleType.REQUIRE_PAYMENT)).thenReturn(false);
+        when(playerRepository.findById(1L)).thenReturn(Optional.of(player(1L, 2)));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event(10L, "PUBLISHED", 1)));
+        lenient().when(registrationRepository.findByPlayer_IdAndEvent_Id(1L, 10L))
+                .thenReturn(Optional.of(pendingReg));
+        when(registrationRepository.existsByPlayer_IdAndEvent_Id(1L, 10L)).thenReturn(false);
+
+        EligibilityResult result = service.check(1L, 10L);
+        assertThat(result.approved()).isTrue();
+        assertThat(result.reasons()).isEmpty();
     }
 
     @Test

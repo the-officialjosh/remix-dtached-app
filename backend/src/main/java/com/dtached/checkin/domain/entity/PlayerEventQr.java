@@ -40,4 +40,13 @@ public class PlayerEventQr extends BaseEntity {
 
     @Column(name = "redeemed_at")
     private LocalDateTime redeemedAt;
+
+    @Column(name = "revoked_at")
+    private LocalDateTime revokedAt;
+
+    @Column(name = "revoked_by")
+    private Long revokedByUserId;
+
+    @Column(name = "revoked_reason", length = 128)
+    private String revokedReason;
 }
