@@ -128,7 +128,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/free-agents").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/free-agents/**").permitAll()
                     // Livestreams — public reads (issue #800)
-                    .requestMatchers(HttpMethod.GET, "/api/livestreams/**").permitAll();
+                    .requestMatchers(HttpMethod.GET, "/api/livestreams/**").permitAll()
+                    // Checkin verify — public pre-flight for QR scan (issue #779)
+                    .requestMatchers(HttpMethod.GET, "/api/checkin/verify").permitAll();
 
                 // Contact form / coach applications — public POST
                 auth.requestMatchers(HttpMethod.POST, "/api/contact/**").permitAll()
