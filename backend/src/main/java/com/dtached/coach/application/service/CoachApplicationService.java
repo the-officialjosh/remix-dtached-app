@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import com.dtached.auth.application.service.UserService;
 import com.dtached.notification.port.NotificationPort;
+import com.dtached.player.application.service.PlayerCrudService;
 import com.dtached.team.domain.event.TeamProvisioned;
 
 @Service
@@ -40,6 +41,7 @@ public class CoachApplicationService {
     private final TeamProvisioningFacade teamProvisioningFacade;
     private final NotificationPort notificationPort;
     private final CoachApplicationMapper coachApplicationMapper;
+    private final PlayerCrudService playerCrudService;
 
     /**
      * Submit a new coach/team-manager application.
@@ -216,6 +218,7 @@ public class CoachApplicationService {
             User user = app.getUser();
             user.setRole(UserRole.PLAYER);
             userRepo.save(user);
+            playerCrudService.ensurePlayerForUser(user);
         }
 
         app.reject(adminNotes);

@@ -183,4 +183,27 @@ public class PlayerCrudService {
         return playerRepository.findById(playerId)
                 .orElseThrow(() -> new RuntimeException("Player not found"));
     }
+
+    /**
+     * Idempotently provision a minimal Player row for {@code user}. No-op if a
+     * Player already exists for the user. Called whenever a user's role is set
+     * or changed to {@code PLAYER} so the admin People drawer, profile wizard,
+     * and stats views all have a row to load from the first click — previously
+     * the row was only created lazily inside {@link ProfileService} on first
+     * profile update, and users who selected PLAYER then abandoned onboarding
+     * rendered as orphans with no Player tab (#733).
+     */
+    @Transactional
+    public Player ensurePlayerForUser(User user) {
+        return playerRepository.findFirstByUserId(user.getId()).orElseGet(() ->
+                playerRepository.save(Player.builder()
+                        .user(user)
+                        .firstName(user.getFirstName())
+                        .lastName(user.getLastName())
+                        .status("FREE_AGENT")
+                        .isVerified(false)
+                        .playerTag(com.dtached.shared.util.TagGenerator.generate())
+                        .build())
+        );
+    }
 }

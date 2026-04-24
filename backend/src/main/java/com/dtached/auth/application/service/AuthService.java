@@ -19,6 +19,7 @@ import com.dtached.auth.infrastructure.jwt.DtachedJwtEncoder;
 import com.dtached.auth.infrastructure.repository.RefreshTokenRepository;
 import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.notification.port.EmailPort;
+import com.dtached.player.application.service.PlayerCrudService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,6 +57,7 @@ public class AuthService {
     private final EmailPort emailPort;
     private final LoginTrackingService loginTrackingService;
     private final ApplicationEventPublisher eventPublisher;
+    private final PlayerCrudService playerCrudService;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -206,6 +208,10 @@ public class AuthService {
 
         user.setRole(role);
         userRepository.save(user);
+
+        if (role == UserRole.PLAYER) {
+            playerCrudService.ensurePlayerForUser(user);
+        }
 
         String token = jwtEncoder.issueAccessToken(user);
 
