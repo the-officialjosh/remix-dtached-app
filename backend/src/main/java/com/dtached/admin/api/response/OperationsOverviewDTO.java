@@ -7,9 +7,9 @@ import lombok.Data;
  * Envelope for the admin operations overview dashboard (issue #799).
  *
  * <p>Each field corresponds to a separate analytics widget on the admin
- * ops page. Fields populated by in-flight work (payments, schedule, games,
- * check-in, media, performers) remain {@code null} until their owning
- * feature group lands — frontend renders them as "coming soon" placeholders.
+ * ops page. Fields populated by in-flight work (performers) remain
+ * {@code null} until their owning feature group lands — frontend renders
+ * them as "coming soon" placeholders.
  */
 @Data
 @Builder
@@ -33,8 +33,8 @@ public class OperationsOverviewDTO {
     /** Games live/final/scheduled by status (K.7, issue #844). */
     private GameStatusCountsDTO games;
 
-    /** Check-in progress (K.8). Populated when H-group lands. */
-    private Object checkin;
+    /** Check-in progress (K.8, issue #852). */
+    private CheckInProgressDTO checkin;
 
     /** Media upload/publish counts (K.9, issue #858). */
     private MediaActivityDTO media;

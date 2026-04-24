@@ -6,6 +6,7 @@ import com.dtached.platform.domain.entity.PlatformSetting;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamRequest;
+import com.dtached.checkin.infrastructure.repository.EventCheckInRepository;
 import com.dtached.event.port.EventQueryPort;
 import com.dtached.media.infrastructure.repository.MediaRepository;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
@@ -52,6 +53,7 @@ class AdminOperationsServiceTest {
     @Mock private PaymentRepository paymentRepository;
     @Mock private EventQueryPort eventQueryPort;
     @Mock private MediaRepository mediaRepository;
+    @Mock private EventCheckInRepository eventCheckInRepository;
 
     @InjectMocks private AdminOperationsService service;
 
@@ -209,13 +211,14 @@ class AdminOperationsServiceTest {
 
     // ─── getOperationsOverview (K.1-K.4) ───
 
-    /** Stubs payment, game, and media repo methods with empty lists (safe default for K.1-K.5 tests). */
+    /** Stubs payment, game, media, and check-in repo methods with empty lists (safe default for K.1-K.5 tests). */
     private void stubPaymentReposEmpty() {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
         when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.of());
         when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.of());
     }
 
     @Test
@@ -316,6 +319,7 @@ class AdminOperationsServiceTest {
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
         when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.of());
 
         // status, count, sumAmountCents
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of(
@@ -355,6 +359,7 @@ class AdminOperationsServiceTest {
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
         when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.of());
 
         var overview = service.getOperationsOverview();
         var payments = overview.getPayments();
@@ -380,6 +385,7 @@ class AdminOperationsServiceTest {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
         when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.of());
 
         // eventId, eventName, totalCount, paidCount, paidRevenueCents
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of(
@@ -413,7 +419,7 @@ class AdminOperationsServiceTest {
 
     // ─── getOperationsOverview — K.6 schedule completion (issue #839) ───
 
-    /** Stubs repos for a minimal K.6/K.7/K.9-focused overview call (no NPE on unrelated widgets). */
+    /** Stubs repos for a minimal K.6/K.7/K.8/K.9-focused overview call (no NPE on unrelated widgets). */
     private void stubOtherReposEmpty() {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
@@ -424,6 +430,7 @@ class AdminOperationsServiceTest {
         when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
         when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.of());
         when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.of());
     }
 
     /**
@@ -784,5 +791,131 @@ class AdminOperationsServiceTest {
         assertThat(bucket.getPublishedCount()).isEqualTo(1L);
         assertThat(bucket.getDraftCount()).isEqualTo(2L);
         assertThat(bucket.getUnlistedCount()).isEqualTo(1L);
+    }
+
+    // ─── getOperationsOverview — K.8 check-in progress (issue #852) ───
+
+    /**
+     * One event, 10 check-in rows: 7 CHECKED_IN, 3 outstanding (any non-CHECKED_IN).
+     * Asserts top-level totals, completion percentage, and the single byEvent bucket.
+     */
+    @Test
+    void getOperationsOverview_computesCheckInProgressHappyPath() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        // row: eventId, eventName, expectedCount (total rows), checkedInCount
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{1L, "Spring Cup", 10L, 7L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var checkin = overview.getCheckin();
+
+        assertThat(checkin).isNotNull();
+        assertThat(checkin.getExpectedCount()).isEqualTo(10L);
+        assertThat(checkin.getCheckedInCount()).isEqualTo(7L);
+        assertThat(checkin.getOutstandingCount()).isEqualTo(3L);
+        assertThat(checkin.getCompletionPercentage())
+                .as("7/10 = 0.7").isCloseTo(0.7, within(0.0001));
+        assertThat(checkin.getByEvent()).hasSize(1);
+
+        var bucket = checkin.getByEvent().get(0);
+        assertThat(bucket.getEventId()).isEqualTo(1L);
+        assertThat(bucket.getEventName()).isEqualTo("Spring Cup");
+        assertThat(bucket.getExpectedCount()).isEqualTo(10L);
+        assertThat(bucket.getCheckedInCount()).isEqualTo(7L);
+        assertThat(bucket.getOutstandingCount()).isEqualTo(3L);
+        assertThat(bucket.getCompletionPercentage()).isCloseTo(0.7, within(0.0001));
+    }
+
+    /** Empty aggregate (no check-in rows): all top-level counters must be 0, byEvent empty. */
+    @Test
+    void getOperationsOverview_checkInProgressZero() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.of());
+
+        var overview = service.getOperationsOverview();
+        var checkin = overview.getCheckin();
+
+        assertThat(checkin).isNotNull();
+        assertThat(checkin.getExpectedCount()).isEqualTo(0L);
+        assertThat(checkin.getCheckedInCount()).isEqualTo(0L);
+        assertThat(checkin.getOutstandingCount()).isEqualTo(0L);
+        assertThat(checkin.getCompletionPercentage())
+                .as("zero-row guard must return 0.0").isEqualTo(0.0);
+        assertThat(checkin.getByEvent()).isEmpty();
+    }
+
+    /**
+     * Two events: top-level counters must be the sums across both buckets.
+     * Event A: expected=4, checkedIn=4 → 100% completion.
+     * Event B: expected=6, checkedIn=2 → ~33% completion.
+     * Top-level: expected=10, checkedIn=6, outstanding=4, percentage=0.6.
+     */
+    @Test
+    void getOperationsOverview_checkInProgressFoldsAcrossEvents() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{1L, "Summer Bowl",  4L, 4L},
+                new Object[]{2L, "Fall Classic", 6L, 2L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var checkin = overview.getCheckin();
+
+        assertThat(checkin.getExpectedCount()).isEqualTo(10L);
+        assertThat(checkin.getCheckedInCount()).isEqualTo(6L);
+        assertThat(checkin.getOutstandingCount()).isEqualTo(4L);
+        assertThat(checkin.getCompletionPercentage())
+                .as("6/10 = 0.6").isCloseTo(0.6, within(0.0001));
+        assertThat(checkin.getByEvent()).hasSize(2);
+
+        var bucketA = checkin.getByEvent().get(0);
+        assertThat(bucketA.getEventId()).isEqualTo(1L);
+        assertThat(bucketA.getExpectedCount()).isEqualTo(4L);
+        assertThat(bucketA.getCheckedInCount()).isEqualTo(4L);
+        assertThat(bucketA.getOutstandingCount()).isEqualTo(0L);
+        assertThat(bucketA.getCompletionPercentage()).isCloseTo(1.0, within(0.0001));
+
+        var bucketB = checkin.getByEvent().get(1);
+        assertThat(bucketB.getEventId()).isEqualTo(2L);
+        assertThat(bucketB.getExpectedCount()).isEqualTo(6L);
+        assertThat(bucketB.getCheckedInCount()).isEqualTo(2L);
+        assertThat(bucketB.getOutstandingCount()).isEqualTo(4L);
+        assertThat(bucketB.getCompletionPercentage())
+                .as("2/6 ≈ 0.333").isCloseTo(2.0 / 6.0, within(0.0001));
+    }
+
+    /**
+     * Null eventId/eventName bucket must surface with null ids and correct counts.
+     * Verifies the service does not NPE on {@code row[0] == null}. In production the
+     * {@code event_id NOT NULL} constraint makes this row structurally unreachable,
+     * but the service handles it defensively for symmetry with sibling K-group widgets.
+     */
+    @Test
+    void getOperationsOverview_checkInProgressHandlesNullEventBucket() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(eventCheckInRepository.checkInProgressByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{null, null, 5L, 3L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var checkin = overview.getCheckin();
+
+        assertThat(checkin).isNotNull();
+        assertThat(checkin.getExpectedCount()).isEqualTo(5L);
+        assertThat(checkin.getCheckedInCount()).isEqualTo(3L);
+        assertThat(checkin.getOutstandingCount()).isEqualTo(2L);
+        assertThat(checkin.getByEvent()).hasSize(1);
+
+        var bucket = checkin.getByEvent().get(0);
+        assertThat(bucket.getEventId()).isNull();
+        assertThat(bucket.getEventName()).isNull();
+        assertThat(bucket.getExpectedCount()).isEqualTo(5L);
+        assertThat(bucket.getCheckedInCount()).isEqualTo(3L);
+        assertThat(bucket.getOutstandingCount()).isEqualTo(2L);
     }
 }

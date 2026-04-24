@@ -45,4 +45,41 @@ public interface EventCheckInRepository extends JpaRepository<EventCheckIn, Long
         CheckInStatus getStatus();
         Long getCount();
     }
+
+    /**
+     * Per-event aggregate of {@code event_check_in} rows for the admin operations
+     * overview (K.8, issue #852). Returns rows of
+     * {@code [eventId, eventName, expectedCount, checkedInCount]}.
+     *
+     * <p>{@code expectedCount} is the row count for the event — see
+     * {@code CheckInProgressDTO} class Javadoc for why "expected" is interpreted
+     * as "rows the operator has touched" rather than "registered roster". A
+     * native query joins {@code event_check_in} → {@code tournament_events} so
+     * the projection includes the human-readable {@code eventName} without
+     * forcing the checkin module to import {@code TournamentEvent} (the entity
+     * stores {@code event_id} as a plain {@code Long} on purpose — see
+     * {@link EventCheckIn} class Javadoc).
+     *
+     * <p>{@code event_id} is {@code NOT NULL} in the schema, so a {@code LEFT JOIN}
+     * is structurally equivalent to an {@code INNER JOIN} here; the {@code LEFT JOIN}
+     * + null-last ordering is retained for symmetry with the other K-group
+     * widgets (K.5/K.7/K.9), each of which can produce a real null-event bucket.
+     *
+     * <p>Soft-deleted check-in rows are filtered with
+     * {@code WHERE deleted_at IS NULL}, matching the entity-level
+     * {@link org.hibernate.annotations.SQLRestriction} — native SQL bypasses
+     * Hibernate's filter so the predicate is restated explicitly.
+     */
+    @Query(value = """
+        SELECT e.id                                          AS eventId,
+               e.name                                        AS eventName,
+               COUNT(c.id)                                   AS expectedCount,
+               SUM(CASE WHEN c.status = 'CHECKED_IN' THEN 1 ELSE 0 END) AS checkedInCount
+          FROM event_check_in c
+          LEFT JOIN tournament_events e ON e.id = c.event_id
+         WHERE c.deleted_at IS NULL
+         GROUP BY e.id, e.name
+         ORDER BY CASE WHEN e.id IS NULL THEN 1 ELSE 0 END, e.id
+    """, nativeQuery = true)
+    List<Object[]> checkInProgressByEvent();
 }

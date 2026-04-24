@@ -1,5 +1,6 @@
 package com.dtached.admin.application.service;
 
+import com.dtached.admin.api.response.CheckInProgressDTO;
 import com.dtached.admin.api.response.GameStatusCountsDTO;
 import com.dtached.admin.api.response.MediaActivityDTO;
 import com.dtached.admin.api.response.OperationsOverviewDTO;
@@ -11,6 +12,7 @@ import com.dtached.admin.api.response.TeamOnboardingCountsDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.platform.domain.entity.PlatformSetting;
+import com.dtached.checkin.infrastructure.repository.EventCheckInRepository;
 import com.dtached.event.port.EventQueryPort;
 import com.dtached.media.infrastructure.repository.MediaRepository;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
@@ -53,6 +55,7 @@ public class AdminOperationsService {
     private final PaymentRepository paymentRepository;
     private final EventQueryPort eventQueryPort;
     private final MediaRepository mediaRepository;
+    private final EventCheckInRepository eventCheckInRepository;
 
     // ─── Request listing ───
 
@@ -151,6 +154,7 @@ public class AdminOperationsService {
                 .payments(computePaymentCompletion())
                 .schedule(computeScheduleCompletion())
                 .games(computeGameStatusCounts())
+                .checkin(computeCheckInProgress())
                 .media(computeMediaActivity())
                 .build();
     }
@@ -386,6 +390,67 @@ public class AdminOperationsService {
                 .postponedCount(postponedCount)
                 .cancelledCount(cancelledCount)
                 .scheduledCount(scheduledCount)
+                .byEvent(buckets)
+                .build();
+    }
+
+    // ─── K.8 check-in progress widget (issue #852) ───
+
+    /**
+     * Aggregates per-event {@code event_check_in} rows from
+     * {@link EventCheckInRepository#checkInProgressByEvent()} into a
+     * {@link CheckInProgressDTO}.
+     *
+     * <p>The repository returns rows of
+     * {@code [eventId, eventName, expectedCount, checkedInCount]}. Outstanding
+     * is derived as {@code expectedCount - checkedInCount} (PENDING + FLAGGED +
+     * DENIED). Per the {@link CheckInProgressDTO} class Javadoc, "expected" is
+     * interpreted as "rows the operator has touched" — {@code event_check_in}
+     * rows are created lazily on first scan/decision rather than seeded from
+     * the registered roster, so the table does not yet enumerate the universe
+     * of expected players.
+     *
+     * <p>Top-level totals are the sums of all per-event buckets;
+     * {@code completionPercentage} is guarded to {@code 0.0} when the table
+     * is empty.
+     */
+    private CheckInProgressDTO computeCheckInProgress() {
+        var rows = eventCheckInRepository.checkInProgressByEvent();
+        var buckets = new ArrayList<CheckInProgressDTO.EventBucket>();
+
+        long expectedTotal = 0;
+        long checkedInTotal = 0;
+
+        for (Object[] row : rows) {
+            Long eventId = row[0] == null ? null : ((Number) row[0]).longValue();
+            String eventName = (String) row[1];
+            long expected = ((Number) row[2]).longValue();
+            long checkedIn = ((Number) row[3]).longValue();
+            long outstanding = expected - checkedIn;
+            double pct = expected == 0 ? 0.0 : (double) checkedIn / (double) expected;
+
+            expectedTotal += expected;
+            checkedInTotal += checkedIn;
+
+            buckets.add(CheckInProgressDTO.EventBucket.builder()
+                    .eventId(eventId)
+                    .eventName(eventName)
+                    .expectedCount(expected)
+                    .checkedInCount(checkedIn)
+                    .outstandingCount(outstanding)
+                    .completionPercentage(pct)
+                    .build());
+        }
+
+        long outstandingTotal = expectedTotal - checkedInTotal;
+        double overallPct = expectedTotal == 0 ? 0.0
+                : (double) checkedInTotal / (double) expectedTotal;
+
+        return CheckInProgressDTO.builder()
+                .expectedCount(expectedTotal)
+                .checkedInCount(checkedInTotal)
+                .outstandingCount(outstandingTotal)
+                .completionPercentage(overallPct)
                 .byEvent(buckets)
                 .build();
     }
