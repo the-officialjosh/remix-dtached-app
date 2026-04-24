@@ -151,7 +151,7 @@ export function RosterDisplay({
                 key={opt.value}
                 type="button"
                 onClick={() => setSortBy(opt.value)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
                   sortBy === opt.value
                     ? 'bg-yellow-500 text-black'
                     : 'bg-zinc-800/60 text-zinc-300 hover:bg-zinc-700/60'
@@ -176,7 +176,7 @@ export function RosterDisplay({
               id="roster-position-filter"
               value={filterPosition}
               onChange={(e) => setFilterPosition(e.target.value)}
-              className="bg-zinc-800/60 border border-zinc-700/50 text-zinc-200 text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-yellow-500/50"
+              className="bg-zinc-800/60 border border-zinc-700/50 text-zinc-200 text-xs rounded-lg px-2 py-1.5 min-h-[36px] focus:outline-none focus:ring-1 focus:ring-yellow-500/50"
             >
               <option value="">{t('public.roster.filter.all_positions')}</option>
               {positions.map((pos) => (

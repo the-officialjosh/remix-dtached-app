@@ -136,7 +136,7 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <nav className="flex gap-2 overflow-x-auto" role="tablist">
+      <nav className="flex gap-2 overflow-x-auto pb-0.5" role="tablist">
         {(['roster', 'record', 'upcoming', 'past', 'media'] as Tab[]).map(
           (k) => (
             <button
@@ -145,7 +145,7 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
               role="tab"
               aria-selected={tab === k}
               onClick={() => setTab(k)}
-              className={`px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition ${
+              className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition shrink-0 ${
                 tab === k
                   ? 'bg-yellow-500 text-black'
                   : 'bg-zinc-900/40 text-zinc-300 hover:bg-zinc-800/60'
@@ -174,32 +174,34 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
           />
         )}
         {tab === 'record' && (
-          <table className="w-full text-sm text-zinc-200">
-            <thead className="text-zinc-500 uppercase text-xs">
-              <tr>
-                <th className="text-center py-2">{t('public.team.record.gp')}</th>
-                <th className="text-center">{t('public.team.record.wins')}</th>
-                <th className="text-center">{t('public.team.record.losses')}</th>
-                <th className="text-center">{t('public.team.record.ties')}</th>
-                <th className="text-center">{t('public.team.record.pts')}</th>
-                <th className="text-center">{t('public.team.record.pf')}</th>
-                <th className="text-center">{t('public.team.record.pa')}</th>
-                <th className="text-center">{t('public.team.record.pd')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-t border-zinc-800">
-                <td className="text-center py-2">{data.gp}</td>
-                <td className="text-center">{data.wins}</td>
-                <td className="text-center">{data.losses}</td>
-                <td className="text-center">{data.ties}</td>
-                <td className="text-center font-bold">{data.pts}</td>
-                <td className="text-center">{data.pf}</td>
-                <td className="text-center">{data.pa}</td>
-                <td className="text-center">{data.pd}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-zinc-200">
+              <thead className="text-zinc-500 uppercase text-xs">
+                <tr>
+                  <th className="text-center py-2 px-2">{t('public.team.record.gp')}</th>
+                  <th className="text-center px-2">{t('public.team.record.wins')}</th>
+                  <th className="text-center px-2">{t('public.team.record.losses')}</th>
+                  <th className="text-center px-2">{t('public.team.record.ties')}</th>
+                  <th className="text-center px-2">{t('public.team.record.pts')}</th>
+                  <th className="text-center px-2">{t('public.team.record.pf')}</th>
+                  <th className="text-center px-2">{t('public.team.record.pa')}</th>
+                  <th className="text-center px-2">{t('public.team.record.pd')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-zinc-800">
+                  <td className="text-center py-2 px-2">{data.gp}</td>
+                  <td className="text-center px-2">{data.wins}</td>
+                  <td className="text-center px-2">{data.losses}</td>
+                  <td className="text-center px-2">{data.ties}</td>
+                  <td className="text-center px-2 font-bold">{data.pts}</td>
+                  <td className="text-center px-2">{data.pf}</td>
+                  <td className="text-center px-2">{data.pa}</td>
+                  <td className="text-center px-2">{data.pd}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         )}
         {tab === 'upcoming' &&
           (data.upcomingGames.length === 0 ? (

@@ -162,6 +162,8 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
   }
 
   const privacyLabel = t('public.player.privacy.hidden');
+  const fullName =
+    [data.firstName, data.lastName].filter(Boolean).join(' ') || 'Player';
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">

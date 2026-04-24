@@ -83,7 +83,7 @@ export default function StandingsPage({ eventId, onTeamClick }: StandingsPagePro
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">
+        <h2 className="text-3xl lg:text-5xl font-black text-white tracking-tighter italic uppercase mb-2">
           {t('standings.title')}
         </h2>
         <p className="text-zinc-500 font-medium">{t('standings.subtitle')}</p>
@@ -146,7 +146,7 @@ function ComingSoon({ t }: { t: (k: string) => string }) {
       className="relative overflow-hidden rounded-[2rem] border border-zinc-800 bg-zinc-900/40 backdrop-blur-sm"
     >
       <div className="absolute inset-0 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black" />
-      <div className="relative px-8 py-16 md:px-16 md:py-24 text-center space-y-6">
+      <div className="relative px-6 py-10 md:px-16 md:py-20 text-center space-y-6">
         <div className="relative w-20 h-20 mx-auto">
           <div className="absolute inset-0 bg-cyan-500/20 rounded-3xl blur-xl animate-pulse" />
           <div className="relative w-full h-full bg-gradient-to-br from-cyan-500/20 to-blue-500/10 rounded-3xl border border-cyan-500/20 flex items-center justify-center">

@@ -207,3 +207,39 @@ describe('PlayerCard — compact variant', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 });
+
+// ── D.13 mobile regression ─────────────────────────────────────────────────────
+
+describe('PlayerCard — D.13 mobile-first layout', () => {
+  // Full variant: photo/avatar must use w-40 h-40 base (mobile) scaling up
+  // to w-48 h-48 at lg. If this class disappears the card shrinks too small
+  // on 360 px viewports and loses its hero presence.
+  it('full variant photo img carries mobile-first size classes', () => {
+    render(
+      <PlayerCard
+        playerPublicDTO={makePlayer({ photoUrl: 'https://cdn.example.com/p.jpg' })}
+        variant="full"
+      />,
+    );
+    const img = screen.getByRole('img');
+    expect(img.className).toContain('w-40');
+    expect(img.className).toContain('h-40');
+    expect(img.className).toContain('lg:w-48');
+    expect(img.className).toContain('lg:h-48');
+  });
+
+  // Full variant initials avatar must use the same sizing so the layout
+  // is stable when photoUrl is null (the common case for new players).
+  it('full variant initials avatar carries mobile-first size classes', () => {
+    render(
+      <PlayerCard
+        playerPublicDTO={makePlayer({ photoUrl: null })}
+        variant="full"
+      />,
+    );
+    // The initials div is aria-hidden; grab by text content "JT"
+    const avatar = screen.getByText('JT');
+    expect(avatar.className).toContain('w-40');
+    expect(avatar.className).toContain('h-40');
+  });
+});
