@@ -26,6 +26,8 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     @EntityGraph(attributePaths = {"homeTeam", "awayTeam", "event", "division", "fieldEntity"})
     List<Game> findByHomeTeamIdOrAwayTeamId(Long homeTeamId, Long awayTeamId);
 
+    List<Game> findByEventId(Long eventId);
+
     /**
      * Loads all FINAL and FORFEIT games for an event, with teams and division
      * eagerly fetched.  Used by {@code StandingsService.recomputeForEvent()}.

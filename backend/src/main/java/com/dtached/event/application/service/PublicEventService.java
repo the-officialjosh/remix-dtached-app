@@ -11,7 +11,6 @@ import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.StandingsEntryRepository;
 import com.dtached.team.domain.entity.Team;
-import com.dtached.team.infrastructure.repository.TeamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,14 +34,12 @@ public class PublicEventService {
     private final EventRepository eventRepository;
     private final GameRepository gameRepository;
     private final StandingsEntryRepository standingsRepository;
-    private final TeamRepository teamRepository;
 
     public PublicEventResponse getBySlug(String slug) {
         TournamentEvent event = eventRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "event not found"));
 
-        List<PublicGame> schedule = gameRepository.findAll().stream()
-                .filter(g -> g.getEvent() != null && g.getEvent().getId().equals(event.getId()))
+        List<PublicGame> schedule = gameRepository.findByEventId(event.getId()).stream()
                 .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(this::toPublicGame)
                 .toList();
@@ -52,11 +49,8 @@ public class PublicEventService {
                 .map(this::toPublicStanding)
                 .toList();
 
-        // TODO(follow-up): replace with a real join via event_registrations once the
-        // registration -> team -> event graph is queryable from this module.
-        List<PublicTeamSummary> teams = teamRepository.findAll().stream()
-                .map(this::toPublicTeamSummary)
-                .toList();
+        // TODO(#742 follow-up): populate teams list via event_registrations in a later ticket. Returning empty for D.1 avoids exposing unrelated teams.
+        List<PublicTeamSummary> teams = List.of();
 
         return PublicEventResponse.builder()
                 .id(event.getId())
@@ -113,16 +107,6 @@ public class PublicEventService {
                 .pf(s.getPf())
                 .pa(s.getPa())
                 .pd(s.getPd())
-                .build();
-    }
-
-    private PublicTeamSummary toPublicTeamSummary(Team t) {
-        return PublicTeamSummary.builder()
-                .id(t.getId())
-                .slug(t.getSlug())
-                .name(t.getName())
-                .logoUrl(t.getLogoUrl())
-                .city(t.getCity())
                 .build();
     }
 }
