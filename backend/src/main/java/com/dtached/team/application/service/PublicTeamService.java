@@ -39,6 +39,11 @@ public class PublicTeamService {
     private static final Set<String> UPCOMING_STATUSES = Set.of("SCHEDULED", "LIVE", "HALFTIME");
     private static final Set<String> PAST_STATUSES = Set.of("FINAL", "FORFEIT");
 
+    /** Maximum number of upcoming fixtures surfaced on the public team page. */
+    private static final int UPCOMING_LIMIT = 5;
+    /** Maximum number of past results surfaced on the public team page. */
+    private static final int PAST_LIMIT = 10;
+
     private final TeamRepository teamRepository;
     private final GameRepository gameRepository;
 
@@ -64,12 +69,14 @@ public class PublicTeamService {
         List<PublicTeamGame> upcoming = allGames.stream()
                 .filter(g -> inStatuses(g, UPCOMING_STATUSES))
                 .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())))
+                .limit(UPCOMING_LIMIT)
                 .map(g -> toTeamGame(g, team))
                 .toList();
 
         List<PublicTeamGame> past = allGames.stream()
                 .filter(g -> inStatuses(g, PAST_STATUSES))
                 .sorted(Comparator.comparing(Game::getStartTime, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(PAST_LIMIT)
                 .map(g -> toTeamGame(g, team))
                 .toList();
 
@@ -106,13 +113,16 @@ public class PublicTeamService {
     private static PublicTeamGame toTeamGame(Game g, Team team) {
         boolean isHome = g.getHomeTeam() != null && g.getHomeTeam().getId().equals(team.getId());
         Team opponent = isHome ? g.getAwayTeam() : g.getHomeTeam();
+        String locationName = g.getFieldEntity() != null ? g.getFieldEntity().getName() : g.getField();
         return PublicTeamGame.builder()
                 .id(g.getId())
                 .opponentName(opponent == null ? null : opponent.getName())
+                .opponentSlug(opponent == null ? null : opponent.getSlug())
                 .status(g.getStatus())
                 .kickoffAt(g.getStartTime() == null ? null : g.getStartTime().toString())
                 .ownScore(isHome ? g.getHomeScore() : g.getAwayScore())
                 .opponentScore(isHome ? g.getAwayScore() : g.getHomeScore())
+                .location(locationName)
                 .build();
     }
 }

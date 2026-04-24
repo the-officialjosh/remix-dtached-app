@@ -57,10 +57,14 @@ public class PublicTeamResponse {
     public static class PublicTeamGame {
         private Long id;
         private String opponentName;
+        /** URL slug for the opponent team — used to build the /teams/{slug} link. */
+        private String opponentSlug;
         private String status;
         private String kickoffAt;
         private Integer ownScore;
         private Integer opponentScore;
+        /** Field or venue name for the fixture, e.g. "Field 1" or "Parc Jean-Drapeau". */
+        private String location;
     }
 
     @Data

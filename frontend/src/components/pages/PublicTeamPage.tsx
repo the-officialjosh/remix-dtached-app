@@ -21,10 +21,12 @@ interface PublicRosterEntry {
 interface PublicTeamGame {
   id: number;
   opponentName: string | null;
+  opponentSlug: string | null;
   status: string | null;
   kickoffAt: string | null;
   ownScore: number | null;
   opponentScore: number | null;
+  location: string | null;
 }
 
 interface PublicTeamMedia {
@@ -60,47 +62,6 @@ interface PublicTeamResponse {
 
 type Tab = 'roster' | 'record' | 'upcoming' | 'past' | 'media';
 
-function EmptyBox({ message }: { message: string }) {
-  return (
-    <div className="py-10 text-center text-sm text-zinc-500">{message}</div>
-  );
-}
-
-
-function GameRow({
-  g,
-  vsLabel,
-  statusLabel,
-}: {
-  g: PublicTeamGame;
-  vsLabel: string;
-  statusLabel: string | null;
-}) {
-  return (
-    <li className="py-3 flex items-center justify-between text-zinc-200">
-      <span className="truncate">
-        {vsLabel} {g.opponentName ?? '—'}
-      </span>
-      <span className="text-zinc-400 text-sm flex items-center gap-3">
-        {g.ownScore != null && g.opponentScore != null && (
-          <span className="font-bold text-white">
-            {g.ownScore} – {g.opponentScore}
-          </span>
-        )}
-        {statusLabel ? <span>{statusLabel}</span> : null}
-        <span>{g.kickoffAt ?? ''}</span>
-      </span>
-    </li>
-  );
-}
-
-const KNOWN_STATUS_KEYS = new Set([
-  'scheduled',
-  'live',
-  'halftime',
-  'final',
-  'forfeit',
-]);
 
 export default function PublicTeamPage({ slug }: { slug: string }) {
   const { t } = useLanguage();
@@ -146,7 +107,6 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
   }
 
   const locationLine = [data.city, data.provinceState].filter(Boolean).join(', ');
-  const vsLabel = t('public.team.games.vs');
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
