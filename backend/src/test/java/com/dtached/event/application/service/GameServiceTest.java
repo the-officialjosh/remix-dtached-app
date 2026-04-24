@@ -1,15 +1,20 @@
 package com.dtached.event.application.service;
 
 import com.dtached.event.api.response.GameDTO;
+import com.dtached.event.api.response.PublicGameResponse;
 import com.dtached.event.infrastructure.mapper.GameMapper;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.team.domain.entity.Team;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -132,6 +137,51 @@ class GameServiceTest {
 
         assertThrows(RuntimeException.class,
                 () -> gameService.updateLivestream(999L, Map.of()));
+    }
+
+    // ─── getPublicGame() — C.3 / #745 public scoreboard projection ───
+
+    @Test
+    void getPublicGame_shouldReturn404WhenMissing() {
+        when(gameRepository.findById(999L)).thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> gameService.getPublicGame(999L));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+    }
+
+    @Test
+    void getPublicGame_shouldProjectScoreAndTimestamps() {
+        Team home = Team.builder().name("Sharks").build();
+        home.setId(11L);
+        Team away = Team.builder().name("Wolves").build();
+        away.setId(22L);
+        LocalDateTime updated = LocalDateTime.of(2026, 4, 24, 15, 30);
+        LocalDateTime scored = LocalDateTime.of(2026, 4, 24, 15, 25);
+        Game game = Game.builder()
+                .homeTeam(home).awayTeam(away)
+                .type("7v7").status("LIVE")
+                .homeScore(21).awayScore(14)
+                .period(2).clockSeconds(480)
+                .lastScoredAt(scored).lastUpdatedAt(updated)
+                .build();
+        game.setId(7L);
+        when(gameRepository.findById(7L)).thenReturn(Optional.of(game));
+
+        PublicGameResponse resp = gameService.getPublicGame(7L);
+
+        assertEquals(7L, resp.getId());
+        assertEquals("Sharks", resp.getHomeTeam());
+        assertEquals("Wolves", resp.getAwayTeam());
+        assertEquals(11L, resp.getHomeTeamId());
+        assertEquals(22L, resp.getAwayTeamId());
+        assertEquals(21, resp.getHomeScore());
+        assertEquals(14, resp.getAwayScore());
+        assertEquals("LIVE", resp.getStatus());
+        assertEquals(updated, resp.getLastUpdatedAt());
+        assertEquals(scored, resp.getLastScoredAt());
+        assertEquals(2, resp.getPeriod());
+        assertEquals(480, resp.getClockSeconds());
     }
 
     @Test

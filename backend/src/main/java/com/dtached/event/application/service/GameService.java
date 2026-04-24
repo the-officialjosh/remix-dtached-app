@@ -1,12 +1,15 @@
 package com.dtached.event.application.service;
 
 import com.dtached.event.api.response.GameDTO;
+import com.dtached.event.api.response.PublicGameResponse;
 import com.dtached.event.infrastructure.mapper.GameMapper;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -83,5 +86,39 @@ public class GameService {
         }
 
         gameRepository.save(game);
+    }
+
+    /**
+     * Public scoreboard projection of a single game. Throws 404 when the row
+     * is missing (or soft-deleted via {@code @SQLRestriction}). The returned
+     * {@link PublicGameResponse} omits PlayerPrivacy-covered fields entirely
+     * — it carries no player identifiers — so no {@code PublicDtoFilter}
+     * masking call is required at this level.
+     */
+    @Transactional(readOnly = true)
+    public PublicGameResponse getPublicGame(Long id) {
+        Game game = gameRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found"));
+        return PublicGameResponse.builder()
+                .id(game.getId())
+                .homeTeam(game.getHomeTeam() != null ? game.getHomeTeam().getName() : null)
+                .awayTeam(game.getAwayTeam() != null ? game.getAwayTeam().getName() : null)
+                .homeTeamId(game.getHomeTeam() != null ? game.getHomeTeam().getId() : null)
+                .awayTeamId(game.getAwayTeam() != null ? game.getAwayTeam().getId() : null)
+                .field(game.getField())
+                .type(game.getType())
+                .startTime(game.getStartTime())
+                .status(game.getStatus())
+                .homeScore(game.getHomeScore())
+                .awayScore(game.getAwayScore())
+                .possessionTeamId(game.getPossessionTeamId())
+                .currentDown(game.getCurrentDown())
+                .distance(game.getDistance())
+                .yardLine(game.getYardLine())
+                .period(game.getPeriod())
+                .clockSeconds(game.getClockSeconds())
+                .lastScoredAt(game.getLastScoredAt())
+                .lastUpdatedAt(game.getLastUpdatedAt())
+                .build();
     }
 }

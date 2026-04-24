@@ -122,6 +122,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/players/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/games").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/media").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/media/gallery").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/free-agents").permitAll()

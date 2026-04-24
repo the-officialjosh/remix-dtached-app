@@ -1,0 +1,42 @@
+package com.dtached.event.api.response;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.Builder;
+import lombok.Value;
+
+import java.time.LocalDateTime;
+
+/**
+ * Wire shape for {@code GET /api/public/games/{id}}. Intentionally narrower
+ * than {@link GameDTO}: only fields that scoreboard/leaderboard clients need,
+ * nothing that touches a player row. Vetted against
+ * {@link com.dtached.shared.api.dto.publicapi.PublicDtoFilter#NEVER_PUBLIC_FIELDS}.
+ *
+ * <p>{@code lastUpdatedAt} is the freshness signal that drives both the SSE
+ * subscription (C.14) and polling fallbacks — clients compare it against
+ * their last-seen timestamp to decide whether to re-render.
+ */
+@Value
+@Builder
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class PublicGameResponse {
+    Long id;
+    String homeTeam;
+    String awayTeam;
+    Long homeTeamId;
+    Long awayTeamId;
+    String field;
+    String type;
+    LocalDateTime startTime;
+    String status;
+    Integer homeScore;
+    Integer awayScore;
+    Long possessionTeamId;
+    Integer currentDown;
+    String distance;
+    String yardLine;
+    Integer period;
+    Integer clockSeconds;
+    LocalDateTime lastScoredAt;
+    LocalDateTime lastUpdatedAt;
+}
