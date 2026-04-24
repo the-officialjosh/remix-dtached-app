@@ -1,10 +1,11 @@
 import type { Team } from '../../../types';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { User, Save, CheckCircle, AlertTriangle, Eye, EyeOff, Lock, Camera, Shield, LinkIcon } from 'lucide-react';
+import { User, Save, CheckCircle, AlertTriangle, Eye, EyeOff, Lock, Camera, Shield, LinkIcon, Shirt } from 'lucide-react';
 import { useAuth } from '../../../lib/AuthContext';
 import { uploadImage } from '../../../lib/api';
 import { api } from '../../../lib/api';
+import { uniformsApi, type UniformRequestDto } from '../../../lib/api/uniform';
 import { formatRole, cn } from '../../../lib/utils';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { ErrorBanner } from '../../shared/ErrorBanner';
@@ -106,7 +107,7 @@ const ActionButton = ({ onClick, disabled, children, type = 'button' }: {
 /* ═══════════════════════════════════════════════════════════
  *  Main Component
  * ═══════════════════════════════════════════════════════════ */
-export default function CoachProfileTab({ team: _team }: { team: Team | null }) {
+export default function CoachProfileTab({ team }: { team: Team | null }) {
   const { user, token, refreshUser, changePassword, linkGoogleAccount } = useAuth();
   const { t } = useLanguage();
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -126,6 +127,10 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
   const [pwSaving, setPwSaving] = useState(false);
   const [pwSaved, setPwSaved] = useState(false);
   const [pwError, setPwError] = useState('');
+
+  /* ── Uniform orders state ── */
+  const [uniformOrders, setUniformOrders] = useState<UniformRequestDto[] | null>(null);
+  const [uniformLoading, setUniformLoading] = useState(false);
 
   /* ── OAuth linking state ── */
   const [oauthLinking, setOauthLinking] = useState(false);
@@ -150,6 +155,31 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
     setForm({ firstName: user?.firstName || '', lastName: user?.lastName || '' });
     setPhotoPreview(user?.photoUrl || null);
   }, [user]);
+
+  useEffect(() => {
+    const teamId = team?.id;
+    if (!teamId) {
+      setUniformOrders(null);
+      return;
+    }
+    let cancelled = false;
+    setUniformLoading(true);
+    uniformsApi
+      .teamHistory(teamId)
+      .then((orders) => {
+        if (!cancelled) setUniformOrders(orders);
+      })
+      .catch((err) => {
+        if (!cancelled) setUniformOrders([]);
+        console.warn('Failed to load uniform orders:', err instanceof Error ? err.message : err);
+      })
+      .finally(() => {
+        if (!cancelled) setUniformLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [team?.id]);
 
   if (!user) return null;
 
@@ -321,6 +351,61 @@ export default function CoachProfileTab({ team: _team }: { team: Team | null }) 
           </motion.div>
         )}
       </Section>
+
+      {/* ════════════════════════ UNIFORM ORDERS ════════════════════════ */}
+      {team?.id && (
+        <Section delay={0.12} className="p-5 sm:p-6 space-y-5">
+          <SectionHeader icon={Shirt} title={t('uniform.profile.heading')} desc={t('uniform.profile.desc')} />
+          {uniformLoading && (
+            <div className="flex items-center justify-center py-6">
+              <div className="w-5 h-5 border-2 border-yellow-500/30 border-t-yellow-500 rounded-full animate-spin" />
+            </div>
+          )}
+          {!uniformLoading && uniformOrders && uniformOrders.length === 0 && (
+            <div className="rounded-xl bg-zinc-800/20 border border-zinc-800/40 px-4 py-5 text-center">
+              <p className="text-xs text-zinc-400">{t('uniform.profile.empty')}</p>
+              <p className="text-[11px] text-yellow-500/80 mt-1 font-bold">{t('uniform.profile.empty_cta')}</p>
+            </div>
+          )}
+          {!uniformLoading && uniformOrders && uniformOrders.length > 0 && (
+            <ul className="space-y-2">
+              {uniformOrders.map((o) => {
+                const amount =
+                  o.quoteAmountCents !== null && o.quoteCurrency
+                    ? `${(o.quoteAmountCents / 100).toFixed(2)} ${o.quoteCurrency}`
+                    : null;
+                const submitted = o.submittedAt
+                  ? new Date(o.submittedAt).toLocaleDateString()
+                  : '\u2013';
+                return (
+                  <li
+                    key={o.id}
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-3 bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-xl"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="px-2 py-0.5 rounded-md bg-zinc-800/60 text-[10px] font-black uppercase tracking-wider text-yellow-500 whitespace-nowrap">
+                        {t(`uniform.status.${o.status.toLowerCase()}.title`)}
+                      </span>
+                      <div className="min-w-0 text-xs">
+                        <div className="text-zinc-300 truncate">
+                          <span className="text-zinc-500">{t('uniform.profile.row.submitted')}: </span>
+                          {submitted}
+                        </div>
+                      </div>
+                    </div>
+                    {amount && (
+                      <div className="text-xs text-zinc-300 sm:text-right whitespace-nowrap">
+                        <span className="text-zinc-500">{t('uniform.profile.row.quote')}: </span>
+                        <span className="font-black">{amount}</span>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Section>
+      )}
 
       {/* ════════════════════════ PASSWORD ════════════════════════ */}
       <Section delay={0.16} className="p-5 sm:p-6 space-y-5">
