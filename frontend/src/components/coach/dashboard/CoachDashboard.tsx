@@ -1,6 +1,6 @@
 import type { Team, Notification } from '../../../types';
 import React, { useState, useEffect, useCallback } from 'react';
-import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, User, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, User, Shirt, type LucideIcon } from 'lucide-react';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 import { formatRole } from '../../../lib/utils';
@@ -22,8 +22,9 @@ import CoachProfileTab from '../tabs/CoachProfileTab';
 import SettingsTab from '../tabs/SettingsTab';
 import MembershipApprovals from '../approvals/MembershipApprovals';
 import DivisionManager from '../divisions/DivisionManager';
+import { UniformsTab } from '../uniforms/UniformsTab';
 
-export type CoachTab = 'overview' | 'team' | 'roster' | 'requests' | 'freeagents' | 'events' | 'payments' | 'profile' | 'settings' | 'memberships' | 'divisions';
+export type CoachTab = 'overview' | 'team' | 'roster' | 'requests' | 'freeagents' | 'events' | 'payments' | 'uniforms' | 'profile' | 'settings' | 'memberships' | 'divisions';
 
 const TABS: { key: CoachTab; label: string; icon: LucideIcon }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -33,11 +34,12 @@ const TABS: { key: CoachTab; label: string; icon: LucideIcon }[] = [
   { key: 'freeagents', label: 'Free Agents', icon: Search },
   { key: 'events', label: 'Events', icon: CalendarCheck },
   { key: 'payments', label: 'Payments', icon: CreditCard },
+  { key: 'uniforms', label: 'Uniforms', icon: Shirt },
   { key: 'profile', label: 'Profile', icon: User },
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
-const VALID_COACH_TABS: CoachTab[] = ['overview', 'team', 'roster', 'requests', 'freeagents', 'events', 'payments', 'profile', 'settings', 'memberships', 'divisions'];
+const VALID_COACH_TABS: CoachTab[] = ['overview', 'team', 'roster', 'requests', 'freeagents', 'events', 'payments', 'uniforms', 'profile', 'settings', 'memberships', 'divisions'];
 
 function getCoachTabFromUrl(): CoachTab {
   const params = new URLSearchParams(window.location.search);
@@ -223,6 +225,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
               items: [
                 { key: 'events' as CoachTab, label: t('coach.events'), icon: CalendarCheck },
                 { key: 'payments' as CoachTab, label: t('coach.payments'), icon: CreditCard },
+                { key: 'uniforms' as CoachTab, label: t('uniform.tab.label'), icon: Shirt },
               ],
             }, {
               label: t('coach.account'),
@@ -275,6 +278,13 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           {tab === 'freeagents' && <FreeAgentsTab team={team} />}
           {tab === 'events' && <EventsTab team={team} />}
           {tab === 'payments' && <PaymentsTab team={team} />}
+          {tab === 'uniforms' && selectedTeamId && (
+            <UniformsTab
+              teamId={selectedTeamId}
+              teamLogoUrl={team?.logoUrl ?? team?.logo ?? null}
+              isHeadCoach={isHeadCoach}
+            />
+          )}
           {tab === 'profile' && <CoachProfileTab team={team} />}
           {tab === 'settings' && <SettingsTab team={team} />}
         </div>
