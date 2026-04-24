@@ -203,6 +203,16 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
 
   const rowCount = isPlayerSegment ? filteredPlayers.length : filteredUsers.length;
 
+  // Role-based left-border accent — blue for players, yellow for coaches. Helps
+  // scan the mixed-role All segment at a glance without the pill/chip strips
+  // the user has rejected. See #735.
+  const userRowAccent = (u: AdminUser): string | undefined => {
+    if (u.role === 'PLAYER') return 'border-l-[3px] border-l-blue-500';
+    if (u.role === 'COACH') return 'border-l-[3px] border-l-yellow-500';
+    return undefined;
+  };
+  const playerRowAccent = (): string => 'border-l-[3px] border-l-blue-500';
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -263,6 +273,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
           onRowClick={handlePlayerRowClick}
           loading={loading}
           countLabel={`${filteredPlayers.length} ${t('admin.people.count_suffix')}`}
+          getRowAccent={playerRowAccent}
         />
       ) : (
         <PeopleTable
@@ -272,6 +283,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
           onRowClick={handleUserRowClick}
           loading={loading}
           countLabel={`${filteredUsers.length} ${t('admin.people.count_suffix')}`}
+          getRowAccent={userRowAccent}
         />
       )}
 
