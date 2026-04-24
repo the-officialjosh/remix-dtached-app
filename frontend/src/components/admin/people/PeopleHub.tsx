@@ -139,7 +139,11 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
 
   const handleUserRowClick = (u: AdminUser) => {
     setSelectedUser(u);
-    const linked = playersByUserId.get(u.id);
+    // Only attach a Player tab when the clicked user is themselves a player.
+    // Player.user on the backend is the *owner* of the row — for kids that's
+    // the guardian. Looking up by user id alone incorrectly surfaces a child's
+    // profile under a coach/parent user. See #719.
+    const linked = u.role === 'PLAYER' ? playersByUserId.get(u.id) : undefined;
     setSelectedPlayer(linked ?? null);
     setInitialDrawerTab(linked ? 'player' : 'account');
   };
