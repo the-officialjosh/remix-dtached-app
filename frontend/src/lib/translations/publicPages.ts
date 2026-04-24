@@ -8,6 +8,9 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.livestream.invalidUrl': { fr: 'Flux indisponible.', en: 'Stream unavailable.' },
   'public.livestream.defaultTitle': { fr: 'Diffusion en direct', en: 'Livestream' },
 
+  'public.game.period': { fr: 'Période', en: 'Period' },
+  'public.game.halftime': { fr: 'Mi-temps', en: 'Halftime' },
+
   'public.event.tab.schedule': { fr: 'Horaire', en: 'Schedule' },
   'public.event.tab.standings': { fr: 'Classement', en: 'Standings' },
   'public.event.tab.rankings': { fr: 'Palmarès', en: 'Rankings' },
