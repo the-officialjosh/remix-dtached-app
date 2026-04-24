@@ -2,16 +2,21 @@ package com.dtached.event.application.service;
 
 import com.dtached.event.domain.entity.EventDivision;
 import com.dtached.event.domain.entity.EventForfeitDefaults;
+import com.dtached.event.domain.entity.EventTiebreakerConfig;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.StandingsEntry;
 import com.dtached.event.domain.entity.TournamentEvent;
+import com.dtached.event.domain.enums.TiebreakerType;
 import com.dtached.event.infrastructure.repository.EventDivisionRepository;
 import com.dtached.event.infrastructure.repository.EventForfeitDefaultsRepository;
 import com.dtached.event.infrastructure.repository.EventRepository;
+import com.dtached.event.infrastructure.repository.EventTiebreakerConfigRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.StandingsEntryRepository;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.infrastructure.repository.TeamRepository;
+
+import jakarta.persistence.EntityNotFoundException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +31,7 @@ import org.mockito.quality.Strictness;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,6 +59,7 @@ class StandingsServiceTest {
     @Mock private TeamRepository                  teamRepository;
     @Mock private EventDivisionRepository         divisionRepository;
     @Mock private EventForfeitDefaultsRepository  forfeitDefaultsRepository;
+    @Mock private EventTiebreakerConfigRepository tiebreakerConfigRepository;
 
     @InjectMocks
     private StandingsService service;
@@ -269,7 +276,242 @@ class StandingsServiceTest {
         verify(standingsEntryRepository, never()).save(any());
     }
 
+    // ─── B.3 #740: computeSeeds + tiebreakers ────────────────────────────────
+
+    @Test
+    void computeSeeds_pointsOnly_highestPtsGetsSeedOne() {
+        Team t1 = team(100L);
+        Team t2 = team(200L);
+        Team t3 = team(300L);
+        StandingsEntry a = entry(1L, t1, 9, 50, 30);   // 9 pts
+        StandingsEntry b = entry(2L, t2, 6, 40, 35);   // 6 pts
+        StandingsEntry c = entry(3L, t3, 3, 30, 55);   // 3 pts
+
+        when(standingsEntryRepository.findByEventId(EVENT_ID))
+                .thenReturn(List.of(b, c, a)); // intentionally shuffled
+        when(tiebreakerConfigRepository.findByEventId(EVENT_ID)).thenReturn(Optional.empty());
+
+        service.computeSeeds(EVENT_ID);
+
+        assertThat(a.getSeed()).isEqualTo(1);
+        assertThat(b.getSeed()).isEqualTo(2);
+        assertThat(c.getSeed()).isEqualTo(3);
+    }
+
+    @Test
+    void computeSeeds_tiedOnPoints_pointDifferentialBreaksTie() {
+        // Two teams tied at 6pts; PD decides — skip H2H (no games between them).
+        Team t1 = team(100L);
+        Team t2 = team(200L);
+        StandingsEntry a = entry(1L, t1, 6, 30, 30); // pd=0
+        StandingsEntry b = entry(2L, t2, 6, 40, 30); // pd=10
+
+        when(standingsEntryRepository.findByEventId(EVENT_ID))
+                .thenReturn(List.of(a, b));
+        when(tiebreakerConfigRepository.findByEventId(EVENT_ID)).thenReturn(Optional.empty());
+        when(gameRepository.findHeadToHeadByEventAndTeams(eq(EVENT_ID), anyLong(), anyLong()))
+                .thenReturn(List.of());
+
+        service.computeSeeds(EVENT_ID);
+
+        assertThat(b.getSeed()).isEqualTo(1);
+        assertThat(a.getSeed()).isEqualTo(2);
+    }
+
+    @Test
+    void computeSeeds_tiedOnPointsAndPd_pointsForBreaksTie() {
+        Team t1 = team(100L);
+        Team t2 = team(200L);
+        StandingsEntry a = entry(1L, t1, 6, 30, 30); // pf=30, pd=0
+        StandingsEntry b = entry(2L, t2, 6, 40, 40); // pf=40, pd=0
+
+        when(standingsEntryRepository.findByEventId(EVENT_ID))
+                .thenReturn(List.of(a, b));
+        when(tiebreakerConfigRepository.findByEventId(EVENT_ID)).thenReturn(Optional.empty());
+        when(gameRepository.findHeadToHeadByEventAndTeams(eq(EVENT_ID), anyLong(), anyLong()))
+                .thenReturn(List.of());
+
+        service.computeSeeds(EVENT_ID);
+
+        assertThat(b.getSeed()).isEqualTo(1);
+        assertThat(a.getSeed()).isEqualTo(2);
+    }
+
+    @Test
+    void computeSeeds_headToHead_winnerBeatsRivalInSameDivision() {
+        Team t1 = team(100L);
+        Team t2 = team(200L);
+        StandingsEntry a = entry(1L, t1, 6, 40, 30); // better record
+        StandingsEntry b = entry(2L, t2, 6, 40, 30); // same stats
+
+        // b beat a head-to-head
+        Game h2h = new Game();
+        h2h.setId(77L);
+        h2h.setEvent(event);
+        h2h.setHomeTeam(t2);
+        h2h.setAwayTeam(t1);
+        h2h.setHomeScore(21);
+        h2h.setAwayScore(14);
+        h2h.setStatus("FINAL");
+        h2h.setIsForfeit(false);
+
+        when(standingsEntryRepository.findByEventId(EVENT_ID))
+                .thenReturn(List.of(a, b));
+        when(tiebreakerConfigRepository.findByEventId(EVENT_ID)).thenReturn(Optional.empty());
+        when(gameRepository.findHeadToHeadByEventAndTeams(eq(EVENT_ID), anyLong(), anyLong()))
+                .thenReturn(List.of(h2h));
+
+        service.computeSeeds(EVENT_ID);
+
+        assertThat(b.getSeed()).isEqualTo(1);
+        assertThat(a.getSeed()).isEqualTo(2);
+    }
+
+    @Test
+    void computeSeeds_coinFlipIsDeterministic_sameHashOrderingEveryRun() {
+        Team t1 = team(100L);
+        Team t2 = team(200L);
+        // Totally identical records — only COIN_FLIP can separate them.
+        StandingsEntry a = entry(1L, t1, 6, 30, 30);
+        StandingsEntry b = entry(2L, t2, 6, 30, 30);
+
+        when(standingsEntryRepository.findByEventId(EVENT_ID))
+                .thenReturn(List.of(a, b));
+        when(tiebreakerConfigRepository.findByEventId(EVENT_ID)).thenReturn(Optional.empty());
+        when(gameRepository.findHeadToHeadByEventAndTeams(eq(EVENT_ID), anyLong(), anyLong()))
+                .thenReturn(List.of());
+
+        service.computeSeeds(EVENT_ID);
+        Integer firstSeedA = a.getSeed();
+        Integer firstSeedB = b.getSeed();
+
+        // Reset and re-run — order must match.
+        a.setSeed(null);
+        b.setSeed(null);
+        service.computeSeeds(EVENT_ID);
+        assertThat(a.getSeed()).isEqualTo(firstSeedA);
+        assertThat(b.getSeed()).isEqualTo(firstSeedB);
+        // And the two seeds are distinct 1 and 2.
+        assertThat(Set.of(firstSeedA, firstSeedB)).containsExactlyInAnyOrder(1, 2);
+    }
+
+    @Test
+    void computeSeeds_manualOverride_keepsPinnedSeedAndSkipsInAutoNumbering() {
+        Team t1 = team(100L);
+        Team t2 = team(200L);
+        Team t3 = team(300L);
+
+        StandingsEntry pinned = entry(1L, t1, 3, 10, 50);  // worst record
+        pinned.setSeed(1);
+        pinned.setManualSeedOverride(true);
+
+        StandingsEntry a = entry(2L, t2, 9, 50, 10);       // best record
+        StandingsEntry b = entry(3L, t3, 6, 30, 20);
+
+        when(standingsEntryRepository.findByEventId(EVENT_ID))
+                .thenReturn(List.of(a, b, pinned));
+        when(tiebreakerConfigRepository.findByEventId(EVENT_ID)).thenReturn(Optional.empty());
+
+        service.computeSeeds(EVENT_ID);
+
+        assertThat(pinned.getSeed()).isEqualTo(1); // unchanged
+        // Auto assigns starting at 1, skipping 1 (taken), so 2 then 3.
+        assertThat(a.getSeed()).isEqualTo(2);
+        assertThat(b.getSeed()).isEqualTo(3);
+    }
+
+    @Test
+    void computeSeeds_respectsConfiguredLadder_pointsForBeforePd() {
+        Team t1 = team(100L);
+        Team t2 = team(200L);
+        // Tied on pts. Under default order, PD wins (a=0, b=10 → b first).
+        // Configure POINTS_FOR only: a has pf=60, b has pf=40 → a first.
+        StandingsEntry a = entry(1L, t1, 6, 60, 60); // pf=60, pd=0
+        StandingsEntry b = entry(2L, t2, 6, 40, 30); // pf=40, pd=10
+
+        when(standingsEntryRepository.findByEventId(EVENT_ID))
+                .thenReturn(List.of(a, b));
+
+        EventTiebreakerConfig cfg = new EventTiebreakerConfig();
+        cfg.setTiebreakerOrderList(List.of(TiebreakerType.POINTS_FOR, TiebreakerType.COIN_FLIP));
+        when(tiebreakerConfigRepository.findByEventId(EVENT_ID)).thenReturn(Optional.of(cfg));
+
+        service.computeSeeds(EVENT_ID);
+
+        assertThat(a.getSeed()).isEqualTo(1);
+        assertThat(b.getSeed()).isEqualTo(2);
+    }
+
+    @Test
+    void computeSeeds_configRepoFailure_fallsBackToDefaultLadder() {
+        Team t1 = team(100L);
+        Team t2 = team(200L);
+        StandingsEntry a = entry(1L, t1, 6, 30, 30);
+        StandingsEntry b = entry(2L, t2, 6, 40, 30); // wins on pd
+
+        when(standingsEntryRepository.findByEventId(EVENT_ID)).thenReturn(List.of(a, b));
+        when(tiebreakerConfigRepository.findByEventId(EVENT_ID))
+                .thenThrow(new RuntimeException("db down"));
+        when(gameRepository.findHeadToHeadByEventAndTeams(eq(EVENT_ID), anyLong(), anyLong()))
+                .thenReturn(List.of());
+
+        service.computeSeeds(EVENT_ID);
+
+        assertThat(b.getSeed()).isEqualTo(1);
+        assertThat(a.getSeed()).isEqualTo(2);
+    }
+
+    @Test
+    void computeSeeds_empty_noCrash() {
+        when(standingsEntryRepository.findByEventId(EVENT_ID)).thenReturn(List.of());
+
+        service.computeSeeds(EVENT_ID);
+
+        verify(standingsEntryRepository, never()).save(any());
+    }
+
+    // ─── B.3 #740: overrideSeed ──────────────────────────────────────────────
+
+    @Test
+    void overrideSeed_setsSeedAndMarksManual() {
+        StandingsEntry row = entry(42L, team(500L), 3, 10, 10);
+        when(standingsEntryRepository.findById(42L)).thenReturn(Optional.of(row));
+
+        StandingsEntry result = service.overrideSeed(42L, 1, "admin-call");
+
+        assertThat(result.getSeed()).isEqualTo(1);
+        assertThat(result.getManualSeedOverride()).isTrue();
+        verify(standingsEntryRepository).save(row);
+    }
+
+    @Test
+    void overrideSeed_missingEntry_throws() {
+        when(standingsEntryRepository.findById(404L)).thenReturn(Optional.empty());
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                EntityNotFoundException.class,
+                () -> service.overrideSeed(404L, 1, "oops"));
+    }
+
     // ─── helpers ─────────────────────────────────────────────────────────────
+
+    private static Team team(Long id) {
+        Team t = new Team();
+        t.setId(id);
+        return t;
+    }
+
+    private static StandingsEntry entry(Long id, Team team, int pts, int pf, int pa) {
+        StandingsEntry e = new StandingsEntry();
+        e.setId(id);
+        e.setTeam(team);
+        e.setPts(pts);
+        e.setPf(pf);
+        e.setPa(pa);
+        e.setPd(pf - pa);
+        e.setManualSeedOverride(false);
+        return e;
+    }
 
     private Game buildGame(int homeScore, int awayScore, boolean isForfeit, Long forfeitTeamId) {
         Game g = new Game();

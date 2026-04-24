@@ -97,4 +97,24 @@ public interface GameRepository extends JpaRepository<Game, Long> {
               AND UPPER(g.status) NOT IN ('FINAL','CANCELLED','FORFEIT','NO_CONTEST')
             """)
     List<Game> findNonTerminalByEvent(@Param("eventId") Long eventId);
+
+    /**
+     * Finds all terminal (FINAL or FORFEIT) games between two specific teams
+     * within an event. Used by StandingsService.computeSeeds to resolve the
+     * {@code HEAD_TO_HEAD} tiebreaker for a tied pair. Issue #740.
+     */
+    @Query("""
+            SELECT g FROM Game g
+            LEFT JOIN FETCH g.homeTeam
+            LEFT JOIN FETCH g.awayTeam
+            WHERE g.event.id = :eventId
+              AND UPPER(g.status) IN ('FINAL','FORFEIT')
+              AND (
+                   (g.homeTeam.id = :teamA AND g.awayTeam.id = :teamB)
+                OR (g.homeTeam.id = :teamB AND g.awayTeam.id = :teamA)
+              )
+            """)
+    List<Game> findHeadToHeadByEventAndTeams(@Param("eventId") Long eventId,
+                                              @Param("teamA") Long teamA,
+                                              @Param("teamB") Long teamB);
 }
