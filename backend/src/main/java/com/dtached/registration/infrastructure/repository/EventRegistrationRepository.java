@@ -68,4 +68,21 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     @org.springframework.data.jpa.repository.Modifying
     @Query("DELETE FROM EventRegistration r WHERE r.id IN :ids")
     int deleteByIdIn(java.util.Collection<Long> ids);
+
+    /**
+     * Registration count grouped by event + division, for the admin ops
+     * overview (K.2, issue #815). Divisions may be null (un-assigned
+     * registrations) — the projection emits a row with nulls for those.
+     *
+     * <p>Result columns: {@code eventId, eventName, divisionId, divisionName, count}.
+     */
+    @Query("SELECT e.id, e.name, "
+            + "       d.id, d.name, "
+            + "       COUNT(r) "
+            + "  FROM EventRegistration r "
+            + "  JOIN r.event e "
+            + "  LEFT JOIN r.division d "
+            + " GROUP BY e.id, e.name, d.id, d.name "
+            + " ORDER BY e.id, d.id")
+    List<Object[]> countByEventAndDivision();
 }

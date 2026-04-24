@@ -186,4 +186,20 @@ class AdminOperationsControllerTest {
                 .andExpect(jsonPath("$.performers").value(org.hamcrest.Matchers.nullValue()));
         verify(adminOperationsService).getOperationsOverview();
     }
+
+    @Test
+    void getOperationsOverview_surfacesRegistrationCountsWhenPresent() throws Exception {
+        when(adminOperationsService.getOperationsOverview())
+                .thenReturn(OperationsOverviewDTO.builder()
+                        .registrations(com.dtached.admin.api.response.RegistrationCountsDTO.builder()
+                                .total(3L)
+                                .byEvent(List.of())
+                                .build())
+                        .build());
+
+        mockMvc.perform(get("/api/admin/ops/overview"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrations.total").value(3))
+                .andExpect(jsonPath("$.registrations.byEvent").isArray());
+    }
 }

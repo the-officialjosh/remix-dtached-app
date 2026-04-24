@@ -1,18 +1,21 @@
 package com.dtached.admin.application.service;
 
 import com.dtached.admin.api.response.OperationsOverviewDTO;
+import com.dtached.admin.api.response.RegistrationCountsDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.platform.domain.entity.PlatformSetting;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.audit.infrastructure.repository.RosterMovementRepository;
+import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import com.dtached.team.infrastructure.repository.TeamRequestRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +35,7 @@ public class AdminOperationsService {
     private final PlayerRepository playerRepository;
     private final PlatformSettingRepository platformSettingRepository;
     private final RosterMovementRepository rosterMovementRepository;
+    private final EventRegistrationRepository eventRegistrationRepository;
     private final TransferService transferService;
 
     // ─── Request listing ───
@@ -124,6 +128,49 @@ public class AdminOperationsService {
      */
     @Transactional(readOnly = true)
     public OperationsOverviewDTO getOperationsOverview() {
-        return OperationsOverviewDTO.builder().build();
+        return OperationsOverviewDTO.builder()
+                .registrations(computeRegistrationCounts())
+                .build();
+    }
+
+    // ─── K.2 registration counts (issue #815) ───
+
+    /**
+     * Folds the grouped {@code event × division} count rows from the
+     * repository into the nested {@link RegistrationCountsDTO} shape the
+     * frontend consumes.
+     */
+    private RegistrationCountsDTO computeRegistrationCounts() {
+        var rows = eventRegistrationRepository.countByEventAndDivision();
+        var byEventId = new LinkedHashMap<Long, RegistrationCountsDTO.EventBucket>();
+        long total = 0;
+
+        for (Object[] row : rows) {
+            Long eventId = (Long) row[0];
+            String eventName = (String) row[1];
+            Long divisionId = (Long) row[2];
+            String divisionName = (String) row[3];
+            long count = ((Number) row[4]).longValue();
+            total += count;
+
+            var bucket = byEventId.computeIfAbsent(eventId, k ->
+                    RegistrationCountsDTO.EventBucket.builder()
+                            .eventId(eventId)
+                            .eventName(eventName)
+                            .count(0)
+                            .byDivision(new ArrayList<>())
+                            .build());
+            bucket.setCount(bucket.getCount() + count);
+            bucket.getByDivision().add(RegistrationCountsDTO.DivisionBucket.builder()
+                    .divisionId(divisionId)
+                    .divisionName(divisionName)
+                    .count(count)
+                    .build());
+        }
+
+        return RegistrationCountsDTO.builder()
+                .total(total)
+                .byEvent(new ArrayList<>(byEventId.values()))
+                .build();
     }
 }
