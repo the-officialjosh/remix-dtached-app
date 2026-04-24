@@ -285,7 +285,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
               isHeadCoach={isHeadCoach}
             />
           )}
-          {tab === 'profile' && <CoachProfileTab team={team} />}
+          {tab === 'profile' && <CoachProfileTab team={team} onNavigate={setTab} />}
           {tab === 'settings' && <SettingsTab team={team} />}
         </div>
       </div>

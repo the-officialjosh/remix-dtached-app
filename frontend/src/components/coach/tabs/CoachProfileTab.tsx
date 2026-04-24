@@ -5,7 +5,7 @@ import { User, Save, CheckCircle, AlertTriangle, Eye, EyeOff, Lock, Camera, Shie
 import { useAuth } from '../../../lib/AuthContext';
 import { uploadImage } from '../../../lib/api';
 import { api } from '../../../lib/api';
-import { uniformsApi, type UniformRequestDto } from '../../../lib/api/uniform';
+import { uniformsApi, type UniformRequestDto, type UniformStatus } from '../../../lib/api/uniform';
 import { formatRole, cn } from '../../../lib/utils';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { ErrorBanner } from '../../shared/ErrorBanner';
@@ -104,10 +104,25 @@ const ActionButton = ({ onClick, disabled, children, type = 'button' }: {
   </button>
 );
 
+/* ── Uniform status label (exhaustive) ── */
+function statusLabel(status: UniformStatus, t: (k: string) => string): string {
+  switch (status) {
+    case 'DRAFT':          return t('uniform.status.draft.title');
+    case 'PENDING':        return t('uniform.status.pending.title');
+    case 'QUOTED':         return t('uniform.status.quoted.title');
+    case 'PAID':           return t('uniform.status.paid.title');
+    case 'IN_PRODUCTION':  return t('uniform.status.in_production.title');
+    case 'SHIPPED':        return t('uniform.status.shipped.title');
+    case 'DELIVERED':      return t('uniform.status.delivered.title');
+    case 'CANCELLED':      return t('uniform.status.cancelled.title');
+    case 'QUOTE_DECLINED': return t('uniform.status.quote_declined.title');
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════
  *  Main Component
  * ═══════════════════════════════════════════════════════════ */
-export default function CoachProfileTab({ team }: { team: Team | null }) {
+export default function CoachProfileTab({ team, onNavigate }: { team: Team | null; onNavigate?: (tab: 'uniforms') => void }) {
   const { user, token, refreshUser, changePassword, linkGoogleAccount } = useAuth();
   const { t } = useLanguage();
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -131,6 +146,7 @@ export default function CoachProfileTab({ team }: { team: Team | null }) {
   /* ── Uniform orders state ── */
   const [uniformOrders, setUniformOrders] = useState<UniformRequestDto[] | null>(null);
   const [uniformLoading, setUniformLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState(false);
 
   /* ── OAuth linking state ── */
   const [oauthLinking, setOauthLinking] = useState(false);
@@ -160,18 +176,22 @@ export default function CoachProfileTab({ team }: { team: Team | null }) {
     const teamId = team?.id;
     if (!teamId) {
       setUniformOrders(null);
+      setOrdersError(false);
       return;
     }
     let cancelled = false;
     setUniformLoading(true);
+    setOrdersError(false);
     uniformsApi
       .teamHistory(teamId)
       .then((orders) => {
         if (!cancelled) setUniformOrders(orders);
       })
       .catch((err) => {
-        if (!cancelled) setUniformOrders([]);
+        if (cancelled) return;
         console.warn('Failed to load uniform orders:', err instanceof Error ? err.message : err);
+        setOrdersError(true);
+        setUniformOrders(null);
       })
       .finally(() => {
         if (!cancelled) setUniformLoading(false);
@@ -361,13 +381,25 @@ export default function CoachProfileTab({ team }: { team: Team | null }) {
               <div className="w-5 h-5 border-2 border-yellow-500/30 border-t-yellow-500 rounded-full animate-spin" />
             </div>
           )}
-          {!uniformLoading && uniformOrders && uniformOrders.length === 0 && (
-            <div className="rounded-xl bg-zinc-800/20 border border-zinc-800/40 px-4 py-5 text-center">
+          {!uniformLoading && ordersError && (
+            <ErrorBanner message={t('uniform.profile.load_error')} />
+          )}
+          {!uniformLoading && !ordersError && uniformOrders && uniformOrders.length === 0 && (
+            <div className="rounded-xl bg-zinc-800/20 border border-zinc-800/40 px-4 py-5 text-center space-y-3">
               <p className="text-xs text-zinc-400">{t('uniform.profile.empty')}</p>
-              <p className="text-[11px] text-yellow-500/80 mt-1 font-bold">{t('uniform.profile.empty_cta')}</p>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('uniforms')}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-yellow-500 text-black text-[11px] font-black uppercase tracking-wide rounded-xl hover:bg-yellow-400 active:scale-[0.98] transition-all"
+                >
+                  <Shirt className="w-3.5 h-3.5" />
+                  {t('uniform.profile.empty_cta')}
+                </button>
+              )}
             </div>
           )}
-          {!uniformLoading && uniformOrders && uniformOrders.length > 0 && (
+          {!uniformLoading && !ordersError && uniformOrders && uniformOrders.length > 0 && (
             <ul className="space-y-2">
               {uniformOrders.map((o) => {
                 const amount =
@@ -383,8 +415,8 @@ export default function CoachProfileTab({ team }: { team: Team | null }) {
                     className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-3 bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-xl"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="px-2 py-0.5 rounded-md bg-zinc-800/60 text-[10px] font-black uppercase tracking-wider text-yellow-500 whitespace-nowrap">
-                        {t(`uniform.status.${o.status.toLowerCase()}.title`)}
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-yellow-500 whitespace-nowrap">
+                        {statusLabel(o.status, t)}
                       </span>
                       <div className="min-w-0 text-xs">
                         <div className="text-zinc-300 truncate">
