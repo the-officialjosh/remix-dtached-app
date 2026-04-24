@@ -17,6 +17,9 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.event.rankings.player': { fr: 'Joueur', en: 'Player' },
   'public.event.rankings.kind.teams': { fr: 'Équipes', en: 'Teams' },
   'public.event.rankings.kind.players': { fr: 'Joueurs', en: 'Players' },
+  'public.event.rankings.filter.team': { fr: 'Filtrer par équipe', en: 'Filter by team' },
+  'public.event.rankings.filter.team.any': { fr: 'Toutes les équipes', en: 'All teams' },
+  'public.event.rankings.filter.position': { fr: 'Position', en: 'Position' },
   'public.event.teams.empty': { fr: 'Aucune équipe inscrite.', en: 'No teams registered.' },
   'public.event.media.empty': { fr: 'Aucun média.', en: 'No media.' },
 

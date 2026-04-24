@@ -125,6 +125,8 @@ export default function PublicEventPage({ slug }: { slug: string }) {
   const [playerRankings, setPlayerRankings] = useState<PlayerRankingEntry[] | null>(null);
   const [playerRankingsLoading, setPlayerRankingsLoading] = useState(false);
   const [rankingsKind, setRankingsKind] = useState<'teams' | 'players'>('teams');
+  const [playerFilterTeamId, setPlayerFilterTeamId] = useState<number | null>(null);
+  const [playerFilterPosition, setPlayerFilterPosition] = useState<string>('');
 
   useEffect(() => {
     let cancelled = false;
@@ -175,6 +177,8 @@ export default function PublicEventPage({ slug }: { slug: string }) {
       (api.public.playerRankings({
         scopeType: 'EVENT',
         scopeRef: String(data.id),
+        ...(playerFilterTeamId ? { teamId: playerFilterTeamId } : {}),
+        ...(playerFilterPosition ? { position: playerFilterPosition } : {}),
       }) as Promise<PlayerRankingEntry[]>)
         .then((res) => {
           if (!cancelled) setPlayerRankings(res);
@@ -189,7 +193,20 @@ export default function PublicEventPage({ slug }: { slug: string }) {
         cancelled = true;
       };
     }
-  }, [tab, data?.id, rankings, playerRankings, rankingsKind]);
+  }, [
+    tab,
+    data?.id,
+    rankings,
+    playerRankings,
+    rankingsKind,
+    playerFilterTeamId,
+    playerFilterPosition,
+  ]);
+
+  // Re-fetch players when filters change (clear cache first).
+  useEffect(() => {
+    setPlayerRankings(null);
+  }, [playerFilterTeamId, playerFilterPosition]);
 
   if (loading) {
     return (
@@ -365,6 +382,38 @@ export default function PublicEventPage({ slug }: { slug: string }) {
                   </tbody>
                 </table>
               ))}
+
+            {rankingsKind === 'players' && (
+              <div className="flex flex-wrap gap-2 items-center">
+                <select
+                  aria-label={t('public.event.rankings.filter.team')}
+                  value={playerFilterTeamId ?? ''}
+                  onChange={(e) =>
+                    setPlayerFilterTeamId(
+                      e.target.value ? Number(e.target.value) : null,
+                    )
+                  }
+                  className="bg-zinc-900/60 border border-zinc-800 rounded px-2 py-1 text-sm text-zinc-200"
+                >
+                  <option value="">
+                    {t('public.event.rankings.filter.team.any')}
+                  </option>
+                  {data.teams.map((tm) => (
+                    <option key={tm.id} value={tm.id}>
+                      {tm.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  aria-label={t('public.event.rankings.filter.position')}
+                  placeholder={t('public.event.rankings.filter.position')}
+                  value={playerFilterPosition}
+                  onChange={(e) => setPlayerFilterPosition(e.target.value)}
+                  className="bg-zinc-900/60 border border-zinc-800 rounded px-2 py-1 text-sm text-zinc-200 w-28"
+                />
+              </div>
+            )}
 
             {rankingsKind === 'players' &&
               (playerRankingsLoading ? (

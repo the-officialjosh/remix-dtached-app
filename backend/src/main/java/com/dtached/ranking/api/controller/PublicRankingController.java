@@ -42,7 +42,10 @@ public class PublicRankingController {
             @RequestParam(name = "scopeType", defaultValue = "EVENT") RankingScopeType scopeType,
             @RequestParam("scopeRef") String scopeRef,
             @RequestParam(name = "season", required = false) Integer season,
+            @RequestParam(name = "teamId", required = false) Long teamId,
+            @RequestParam(name = "position", required = false) String position,
             @RequestParam(name = "limit", required = false) Integer limit) {
-        return rankingService.getPlayerRankings(scopeType, scopeRef, season, limit);
+        return rankingService.getPlayerRankings(
+                scopeType, scopeRef, season, teamId, position, limit);
     }
 }

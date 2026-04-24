@@ -72,18 +72,19 @@ public class RankingService {
                 .filter(e -> e.getSubjectType() == RankingSubjectType.TEAM)
                 .collect(Collectors.toList());
 
-        if (limit != null && limit > 0 && teamEntries.size() > limit) {
-            teamEntries = teamEntries.subList(0, limit);
-        }
-
         Map<Long, Team> teamsById = teamRepository.findAllById(
                         teamEntries.stream().map(RankingEntry::getSubjectId).toList())
                 .stream().collect(Collectors.toMap(Team::getId, Function.identity()));
 
-        return teamEntries.stream()
+        List<TeamRankingEntryDTO> dtos = teamEntries.stream()
                 .map(e -> toTeamDto(e, teamsById.get(e.getSubjectId())))
                 .filter(java.util.Objects::nonNull)
                 .toList();
+
+        if (limit != null && limit > 0 && dtos.size() > limit) {
+            dtos = dtos.subList(0, limit);
+        }
+        return dtos;
     }
 
     private Optional<RankingSnapshot> findLatestSnapshot(
@@ -116,12 +117,20 @@ public class RankingService {
     /**
      * Returns the player rankings for the latest snapshot in scope, optionally
      * trimmed to {@code limit} entries. Plan F.3 (issue #755).
+     *
+     * <p>F.4 (#759) adds post-filters: {@code teamId} and {@code position} —
+     * applied after resolving the subject so the filter decisions ride on the
+     * already-hydrated player row. The filters are intentionally not baked
+     * into the snapshot; re-rank on filter change would be misleading, the
+     * stored rank reflects the whole scope.
      */
     @Transactional(readOnly = true)
     public List<PlayerRankingEntryDTO> getPlayerRankings(
             RankingScopeType scopeType,
             String scopeRef,
             Integer season,
+            Long teamId,
+            String position,
             Integer limit) {
 
         Optional<RankingSnapshot> latest = findLatestSnapshot(scopeType, scopeRef, season);
@@ -135,18 +144,22 @@ public class RankingService {
                 .filter(e -> e.getSubjectType() == RankingSubjectType.PLAYER)
                 .collect(Collectors.toList());
 
-        if (limit != null && limit > 0 && playerEntries.size() > limit) {
-            playerEntries = playerEntries.subList(0, limit);
-        }
-
         Map<Long, Player> playersById = playerRepository.findAllById(
                         playerEntries.stream().map(RankingEntry::getSubjectId).toList())
                 .stream().collect(Collectors.toMap(Player::getId, Function.identity()));
 
-        return playerEntries.stream()
+        List<PlayerRankingEntryDTO> dtos = playerEntries.stream()
                 .map(e -> toPlayerDto(e, playersById.get(e.getSubjectId())))
                 .filter(java.util.Objects::nonNull)
+                .filter(dto -> teamId == null || teamId.equals(dto.getTeamId()))
+                .filter(dto -> position == null || position.isBlank()
+                        || position.equalsIgnoreCase(dto.getPosition()))
                 .toList();
+
+        if (limit != null && limit > 0 && dtos.size() > limit) {
+            dtos = dtos.subList(0, limit);
+        }
+        return dtos;
     }
 
     private PlayerRankingEntryDTO toPlayerDto(RankingEntry entry, Player player) {
