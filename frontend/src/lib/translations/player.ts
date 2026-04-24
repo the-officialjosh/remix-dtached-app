@@ -302,4 +302,14 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
 
   // ─── W10b: Dashboard header ───
   'player.dashboard.copy_tag_title': { fr: 'Copier l\'étiquette du joueur', en: 'Copy Player Tag' },
+
+  // ─── F.7: Public scouting share (issue #773) ───
+  'public.scouting.title': { fr: 'Profil de Recrutement', en: 'Scouting Profile' },
+  'public.scouting.graduation_year': { fr: 'Année de graduation', en: 'Graduation Year' },
+  'public.scouting.team_history': { fr: "Parcours d'équipe", en: 'Team History' },
+  'public.scouting.awards': { fr: 'Distinctions', en: 'Awards' },
+  'public.scouting.school_club': { fr: 'École / Club', en: 'School / Club' },
+  'public.scouting.highlight_video': { fr: 'Vidéo Highlight', en: 'Highlight Video' },
+  'public.error.load_failed_scouting': { fr: 'Échec du chargement.', en: 'Failed to load.' },
+  'public.error.not_found_scouting': { fr: 'Introuvable.', en: 'Not found.' },
 };

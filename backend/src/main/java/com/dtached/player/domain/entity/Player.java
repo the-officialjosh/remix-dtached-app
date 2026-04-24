@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.Division;
 import com.dtached.team.domain.entity.Team;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "players")
@@ -132,6 +134,17 @@ public class Player extends SoftDeletableEntity {
 
     @Column(name = "scouting_slug", unique = true, length = 120)
     private String scoutingSlug;
+
+    @Column(name = "graduation_year")
+    private Integer graduationYear;
+
+    @Column(name = "team_history")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String teamHistory;
+
+    @Column(name = "awards")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String awards;
 
     @Transient
     public String getFullName() {

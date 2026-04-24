@@ -56,7 +56,11 @@ public class ProfileService {
                     .hasPlayerProfile(true)
                     .bio(player.getBio())
                     .videoUrl(player.getVideoUrl())
-                    .preferredDivision(player.getPreferredDivision());
+                    .preferredDivision(player.getPreferredDivision())
+                    .graduationYear(player.getGraduationYear())
+                    .teamHistory(player.getTeamHistory())
+                    .awards(player.getAwards())
+                    .scoutingSlug(player.getScoutingSlug());
         });
 
         return builder.build();
@@ -114,6 +118,9 @@ public class ProfileService {
             if (request.getBio() != null) player.setBio(request.getBio());
             if (request.getVideoUrl() != null) player.setVideoUrl(request.getVideoUrl());
             if (request.getPreferredDivision() != null) player.setPreferredDivision(request.getPreferredDivision());
+            if (request.getGraduationYear() != null) player.setGraduationYear(request.getGraduationYear());
+            if (request.getTeamHistory() != null) player.setTeamHistory(request.getTeamHistory());
+            if (request.getAwards() != null) player.setAwards(request.getAwards());
             playerRepository.save(player);
         }
 

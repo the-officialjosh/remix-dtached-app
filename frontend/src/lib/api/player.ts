@@ -38,6 +38,11 @@ export const playersApi = {
     request('PATCH', '/players/me/active-card-tier', { body }),
 };
 
+export const scoutingApi = {
+  getBySlug: (slug: string) =>
+    request('GET', `/public/scouting/${encodeURIComponent(slug)}`, { noAuth: true }),
+};
+
 export const meApi = {
   setAccountType: (body: { accountType: string }) =>
     request('POST', '/me/account-type', { body }),

@@ -35,6 +35,14 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     Optional<Player> findByPlayerTag(String playerTag);
     Optional<Player> findByUser(com.dtached.auth.domain.entity.User user);
 
+    // F.7 public scouting share endpoint
+    @Query("""
+            SELECT p FROM Player p
+            LEFT JOIN FETCH p.team
+            WHERE p.scoutingSlug = :slug
+            """)
+    Optional<Player> findByScoutingSlugHydrated(@org.springframework.data.repository.query.Param("slug") String slug);
+
     // Efficient count queries for dashboard stats
     long countByIsVerifiedFalse();
     long countByStatus(String status);
