@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
+import type { StaffEventScopeDTO } from '../../lib/api/admin';
 import { timeAgo } from '../../lib/timeAgo';
 import { formatRole, roleColor } from '../../lib/utils';
 import type { Game, Player, Team, CoachApplication } from '../../types';
@@ -46,6 +47,7 @@ export default function StaffDashboard() {
   const [games, setGames] = useState<Game[]>([]);
   const [coachApps, setCoachApps] = useState<CoachApplication[]>([]);
   const [recentActivity, setRecentActivity] = useState<StaffRecentActivity[]>([]);
+  const [eventScopes, setEventScopes] = useState<StaffEventScopeDTO[]>([]);
   const [search, setSearch] = useState('');
   const { showToast, ToastOverlay } = useToast();
 
@@ -106,6 +108,7 @@ export default function StaffDashboard() {
     api.staff.getDashboard().then(setStats).catch((err) => { console.warn('Failed to load staff dashboard:', err.message); });
     api.staff.getCoachApplications().then(setCoachApps).catch((err) => { console.warn('Failed to load coach applications:', err.message); });
     api.staff.getRecentActivity().then(setRecentActivity).catch((err) => { console.warn('Failed to load recent activity:', err.message); });
+    api.staff.getMyScopes().then(setEventScopes).catch((err) => { console.warn('Failed to load event scopes:', err.message); });
   }, [token]);
 
   useEffect(() => {
@@ -339,6 +342,36 @@ export default function StaffDashboard() {
                 </div>
               )}
               <p className="text-[9px] text-zinc-600 mt-3">{t('staff.approval_admin')}</p>
+            </div>
+          </motion.div>
+
+          {/* Per-event scopes — V84 grants, rendered even when empty so staff
+              know the mechanism exists. ADMIN role bypasses the DB check
+              server-side, so admins see "empty" here unless explicitly granted. */}
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.20 }}>
+            <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <Shield className="w-4 h-4 text-cyan-400" />
+                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.my_event_scopes')}</h4>
+              </div>
+              {eventScopes.length === 0 ? (
+                <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_event_scopes')}</p>
+              ) : (
+                <div className="space-y-2">
+                  {eventScopes.map((evt) => (
+                    <div key={evt.eventId} className="flex items-center justify-between py-2 px-3 rounded-lg bg-zinc-800/30 gap-3">
+                      <p className="text-xs text-white font-bold truncate">{evt.eventName}</p>
+                      <div className="flex flex-wrap gap-1.5 justify-end">
+                        {evt.scopes.map((s) => (
+                          <span key={s} className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                            {t(`staff.scope.${s}`)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.div>
 

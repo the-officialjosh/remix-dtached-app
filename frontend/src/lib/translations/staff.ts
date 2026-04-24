@@ -52,4 +52,12 @@ export const staffTranslations: Record<string, { fr: string; en: string }> = {
   'staff.perm.delete_resources': { fr: 'Supprimer toute ressource', en: 'Delete any resource' },
   'staff.perm.allowed': { fr: 'Autorisé', en: 'Allowed' },
   'staff.perm.denied': { fr: 'Refusé', en: 'Denied' },
+
+  // ─── Per-event scope panel (issue #884) ───
+  'staff.my_event_scopes': { fr: 'Mes permissions par événement', en: 'My event permissions' },
+  'staff.no_event_scopes': { fr: 'Aucune autorisation spécifique à un événement.', en: 'No event-specific grants yet.' },
+  'staff.scope.ADMIN': { fr: 'Administrateur', en: 'Admin' },
+  'staff.scope.SCORER': { fr: 'Pointeur', en: 'Scorer' },
+  'staff.scope.CHECKIN': { fr: 'Contrôle d\'accès', en: 'Check-in' },
+  'staff.scope.MEDIA': { fr: 'Médias', en: 'Media' },
 };

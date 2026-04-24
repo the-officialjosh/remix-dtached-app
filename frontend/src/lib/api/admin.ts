@@ -214,4 +214,16 @@ export const staffApi = {
     request('GET', '/staff/games'),
   verifyPlayer: (playerId: number) =>
     request('PUT', `/staff/players/${playerId}/verify`),
+  getEventScopes: (eventId: number) =>
+    request<UserEventScopeType[]>('GET', `/staff/events/${eventId}/scopes`),
+  getMyScopes: () =>
+    request<StaffEventScopeDTO[]>('GET', '/staff/my-scopes'),
 };
+
+export type UserEventScopeType = 'ADMIN' | 'SCORER' | 'CHECKIN' | 'MEDIA';
+
+export interface StaffEventScopeDTO {
+  eventId: number;
+  eventName: string;
+  scopes: UserEventScopeType[];
+}

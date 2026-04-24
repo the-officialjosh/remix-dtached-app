@@ -3,10 +3,12 @@ package com.dtached.team.api.controller;
 
 import com.dtached.audit.api.response.ActivityFeedItemDTO;
 import com.dtached.admin.api.response.StaffDashboardDTO;
+import com.dtached.admin.api.response.StaffEventScopeDTO;
 import com.dtached.admin.api.response.StaffPlayerDTO;
 import com.dtached.admin.api.response.StaffTeamDTO;
 import com.dtached.admin.api.response.StaffGameDTO;
 import com.dtached.admin.api.response.StaffCoachAppDTO;
+import com.dtached.shared.domain.enums.UserEventScopeType;
 import com.dtached.auth.application.service.UserService;
 import com.dtached.event.api.request.StaffGameScoreRequest;
 import com.dtached.event.api.response.PublicGameResponse;
@@ -118,5 +120,28 @@ public class StaffController {
     @GetMapping("/recent-activity")
     public ResponseEntity<List<ActivityFeedItemDTO>> getRecentActivity() {
         return ResponseEntity.ok(staffService.getRecentActivity());
+    }
+
+    // ─── Per-event scope introspection (V84 / issue #884) ───
+
+    /**
+     * Active {@link UserEventScopeType} grants the caller holds on a single
+     * event. Lets the staff dashboard conditionally render scoring/check-in/
+     * media controls without a second API call per card.
+     */
+    @GetMapping("/events/{eventId}/scopes")
+    public ResponseEntity<List<UserEventScopeType>> getMyEventScopes(
+            @PathVariable Long eventId,
+            Authentication authentication) {
+        return ResponseEntity.ok(staffService.getMyEventScopes(authentication.getName(), eventId));
+    }
+
+    /**
+     * All active scope grants for the caller, grouped by event. Feeds the
+     * dashboard "My event permissions" panel.
+     */
+    @GetMapping("/my-scopes")
+    public ResponseEntity<List<StaffEventScopeDTO>> getAllMyEventScopes(Authentication authentication) {
+        return ResponseEntity.ok(staffService.getAllMyEventScopes(authentication.getName()));
     }
 }

@@ -16,4 +16,10 @@ public interface UserEventScopeRepository extends JpaRepository<UserEventScope, 
 
     List<UserEventScope> findByUserIdAndEventIdAndScopeAndRevokedAtIsNull(
             Long userId, Long eventId, UserEventScopeType scope);
+
+    /** All active scopes (any type) granted to {@code userId} on {@code eventId}. */
+    List<UserEventScope> findByUserIdAndEventIdAndRevokedAtIsNull(Long userId, Long eventId);
+
+    /** All active scopes granted to {@code userId} across every event. */
+    List<UserEventScope> findByUserIdAndRevokedAtIsNull(Long userId);
 }
