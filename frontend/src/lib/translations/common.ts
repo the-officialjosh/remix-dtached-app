@@ -460,4 +460,9 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'sponsors.region.media_gallery': { fr: 'Commanditaire de la galerie', en: 'Media gallery sponsor' },
   'sponsors.region.footer': { fr: 'Commanditaires du site', en: 'Site partners' },
   'sponsors.region.team_page': { fr: "Commanditaire de l'équipe", en: 'Team sponsor' },
+
+  'share.cta': { fr: 'Partager', en: 'Share' },
+  'share.copied': { fr: 'Copié', en: 'Copied' },
+  'share.aria': { fr: 'Partager cette page', en: 'Share this page' },
+  'share.error.copy': { fr: 'Échec de la copie', en: 'Copy failed' },
 };

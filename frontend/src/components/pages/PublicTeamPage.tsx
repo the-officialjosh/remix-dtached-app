@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
+import ShareButton from '../shared/ShareButton';
 
 interface PublicRosterEntry {
   scoutingSlug: string | null;
@@ -204,10 +205,13 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
         ) : (
           <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-xl bg-zinc-800" />
         )}
-        <div className="min-w-0">
-          <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white">
-            {data.name}
-          </h1>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white">
+              {data.name}
+            </h1>
+            <ShareButton title={data.name} />
+          </div>
           {locationLine && (
             <p className="text-zinc-400 mt-2">{locationLine}</p>
           )}
