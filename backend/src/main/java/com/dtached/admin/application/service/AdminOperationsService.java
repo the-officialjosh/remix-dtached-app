@@ -1,6 +1,7 @@
 package com.dtached.admin.application.service;
 
 import com.dtached.admin.api.response.GameStatusCountsDTO;
+import com.dtached.admin.api.response.MediaActivityDTO;
 import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.admin.api.response.PaymentCompletionDTO;
 import com.dtached.admin.api.response.RegistrationCountsDTO;
@@ -11,6 +12,7 @@ import com.dtached.audit.api.response.RosterMovementDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.platform.domain.entity.PlatformSetting;
 import com.dtached.event.port.EventQueryPort;
+import com.dtached.media.infrastructure.repository.MediaRepository;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
@@ -50,6 +52,7 @@ public class AdminOperationsService {
     private final TransferService transferService;
     private final PaymentRepository paymentRepository;
     private final EventQueryPort eventQueryPort;
+    private final MediaRepository mediaRepository;
 
     // ─── Request listing ───
 
@@ -148,6 +151,7 @@ public class AdminOperationsService {
                 .payments(computePaymentCompletion())
                 .schedule(computeScheduleCompletion())
                 .games(computeGameStatusCounts())
+                .media(computeMediaActivity())
                 .build();
     }
 
@@ -382,6 +386,68 @@ public class AdminOperationsService {
                 .postponedCount(postponedCount)
                 .cancelledCount(cancelledCount)
                 .scheduledCount(scheduledCount)
+                .byEvent(buckets)
+                .build();
+    }
+
+    // ─── K.9 media activity widget (issue #858) ───
+
+    /**
+     * Aggregates media visibility counts from {@link MediaRepository#mediaActivityByEvent()}
+     * into a {@link MediaActivityDTO}.
+     *
+     * <p>Terminology mapping from the original spec to this domain:
+     * <ul>
+     *   <li>{@code uploadedCount} == {@code totalAssets}: every {@code Media} row is
+     *       already uploaded (no pre-upload / in-flight state in the model).</li>
+     *   <li>{@code publishedCount}: rows with {@code visibility = PUBLIC}.</li>
+     *   <li>{@code draftCount}: rows with {@code visibility = DRAFT}.</li>
+     *   <li>{@code unlistedCount}: rows with {@code visibility = UNLISTED}.</li>
+     *   <li>"processing" omitted — no such domain concept.</li>
+     * </ul>
+     *
+     * <p>Top-level totals are the sums of all per-event buckets.
+     * Media not linked to any event (player/team-scoped) surfaces as a null-event
+     * bucket sorted last.
+     */
+    private MediaActivityDTO computeMediaActivity() {
+        var rows = mediaRepository.mediaActivityByEvent();
+        var buckets = new ArrayList<MediaActivityDTO.EventBucket>();
+
+        long totalAssets = 0;
+        long publishedCount = 0;
+        long draftCount = 0;
+        long unlistedCount = 0;
+
+        for (Object[] row : rows) {
+            Long eventId = row[0] == null ? null : ((Number) row[0]).longValue();
+            String eventName = (String) row[1];
+            long total = ((Number) row[2]).longValue();
+            long published = ((Number) row[3]).longValue();
+            long draft = ((Number) row[4]).longValue();
+            long unlisted = ((Number) row[5]).longValue();
+
+            totalAssets += total;
+            publishedCount += published;
+            draftCount += draft;
+            unlistedCount += unlisted;
+
+            buckets.add(MediaActivityDTO.EventBucket.builder()
+                    .eventId(eventId)
+                    .eventName(eventName)
+                    .totalAssets(total)
+                    .publishedCount(published)
+                    .draftCount(draft)
+                    .unlistedCount(unlisted)
+                    .build());
+        }
+
+        return MediaActivityDTO.builder()
+                .totalAssets(totalAssets)
+                .uploadedCount(totalAssets)
+                .publishedCount(publishedCount)
+                .draftCount(draftCount)
+                .unlistedCount(unlistedCount)
                 .byEvent(buckets)
                 .build();
     }

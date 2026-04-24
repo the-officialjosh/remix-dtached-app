@@ -36,8 +36,8 @@ public class OperationsOverviewDTO {
     /** Check-in progress (K.8). Populated when H-group lands. */
     private Object checkin;
 
-    /** Media upload/publish counts (K.9). Populated when G-group lands. */
-    private Object media;
+    /** Media upload/publish counts (K.9, issue #858). */
+    private MediaActivityDTO media;
 
     /** Top performers (K.10). Populated when E-group lands. */
     private Object performers;

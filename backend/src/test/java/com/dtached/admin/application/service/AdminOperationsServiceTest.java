@@ -7,6 +7,7 @@ import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamRequest;
 import com.dtached.event.port.EventQueryPort;
+import com.dtached.media.infrastructure.repository.MediaRepository;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.platform.infrastructure.repository.PlatformSettingRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
@@ -50,6 +51,7 @@ class AdminOperationsServiceTest {
     @Mock private TransferService transferService;
     @Mock private PaymentRepository paymentRepository;
     @Mock private EventQueryPort eventQueryPort;
+    @Mock private MediaRepository mediaRepository;
 
     @InjectMocks private AdminOperationsService service;
 
@@ -207,12 +209,13 @@ class AdminOperationsServiceTest {
 
     // ─── getOperationsOverview (K.1-K.4) ───
 
-    /** Stubs payment and game repo methods with empty lists (safe default for K.1-K.5 tests). */
+    /** Stubs payment, game, and media repo methods with empty lists (safe default for K.1-K.5 tests). */
     private void stubPaymentReposEmpty() {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
         when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.of());
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
     }
 
     @Test
@@ -312,6 +315,7 @@ class AdminOperationsServiceTest {
         when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
 
         // status, count, sumAmountCents
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of(
@@ -350,6 +354,7 @@ class AdminOperationsServiceTest {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
 
         var overview = service.getOperationsOverview();
         var payments = overview.getPayments();
@@ -374,6 +379,7 @@ class AdminOperationsServiceTest {
         when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
 
         // eventId, eventName, totalCount, paidCount, paidRevenueCents
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of(
@@ -407,7 +413,7 @@ class AdminOperationsServiceTest {
 
     // ─── getOperationsOverview — K.6 schedule completion (issue #839) ───
 
-    /** Stubs repos for a minimal K.6/K.7-focused overview call (no NPE on unrelated widgets). */
+    /** Stubs repos for a minimal K.6/K.7/K.9-focused overview call (no NPE on unrelated widgets). */
     private void stubOtherReposEmpty() {
         when(paymentRepository.paymentStatusAggregate()).thenReturn(List.of());
         when(paymentRepository.paymentsByEventAggregate()).thenReturn(List.of());
@@ -417,6 +423,7 @@ class AdminOperationsServiceTest {
                 .thenReturn(List.<Object[]>of(new Object[]{0L, 0L, 0L}));
         when(eventRegistrationPlayerRepository.count()).thenReturn(0L);
         when(eventQueryPort.gameStatusCountsByEvent()).thenReturn(List.of());
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
     }
 
     /**
@@ -653,5 +660,129 @@ class AdminOperationsServiceTest {
         assertThat(bucket.getTotalGames()).isEqualTo(3L);
         assertThat(bucket.getLiveCount()).isEqualTo(1L);
         assertThat(bucket.getCancelledCount()).isEqualTo(1L);
+    }
+
+    // ─── getOperationsOverview — K.9 media activity (issue #858) ───
+
+    /**
+     * One event, 10 media assets: 6 PUBLIC, 3 DRAFT, 1 UNLISTED.
+     * Asserts top-level totals and the single byEvent bucket.
+     * uploadedCount must equal totalAssets (domain invariant).
+     */
+    @Test
+    void getOperationsOverview_computesMediaActivityHappyPath() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        // row: eventId, eventName, total, publishedCount, draftCount, unlistedCount
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{1L, "Spring Cup", 10L, 6L, 3L, 1L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var media = overview.getMedia();
+
+        assertThat(media).isNotNull();
+        assertThat(media.getTotalAssets()).isEqualTo(10L);
+        assertThat(media.getUploadedCount()).isEqualTo(10L);
+        assertThat(media.getPublishedCount()).isEqualTo(6L);
+        assertThat(media.getDraftCount()).isEqualTo(3L);
+        assertThat(media.getUnlistedCount()).isEqualTo(1L);
+        assertThat(media.getByEvent()).hasSize(1);
+
+        var bucket = media.getByEvent().get(0);
+        assertThat(bucket.getEventId()).isEqualTo(1L);
+        assertThat(bucket.getEventName()).isEqualTo("Spring Cup");
+        assertThat(bucket.getTotalAssets()).isEqualTo(10L);
+        assertThat(bucket.getPublishedCount()).isEqualTo(6L);
+        assertThat(bucket.getDraftCount()).isEqualTo(3L);
+        assertThat(bucket.getUnlistedCount()).isEqualTo(1L);
+    }
+
+    /** Empty aggregate (no media anywhere): all top-level counters must be 0, byEvent empty. */
+    @Test
+    void getOperationsOverview_mediaActivityZero() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.of());
+
+        var overview = service.getOperationsOverview();
+        var media = overview.getMedia();
+
+        assertThat(media).isNotNull();
+        assertThat(media.getTotalAssets()).isEqualTo(0L);
+        assertThat(media.getUploadedCount()).isEqualTo(0L);
+        assertThat(media.getPublishedCount()).isEqualTo(0L);
+        assertThat(media.getDraftCount()).isEqualTo(0L);
+        assertThat(media.getUnlistedCount()).isEqualTo(0L);
+        assertThat(media.getByEvent()).isEmpty();
+    }
+
+    /**
+     * Two events: top-level counters must be the sums across both buckets.
+     * Event A: total=5, published=3, draft=2, unlisted=0.
+     * Event B: total=7, published=1, draft=4, unlisted=2.
+     * Expected top-level: total=12, published=4, draft=6, unlisted=2.
+     */
+    @Test
+    void getOperationsOverview_mediaActivityFoldsAcrossEvents() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{1L, "Summer Bowl",  5L, 3L, 2L, 0L},
+                new Object[]{2L, "Fall Classic", 7L, 1L, 4L, 2L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var media = overview.getMedia();
+
+        assertThat(media.getTotalAssets()).isEqualTo(12L);
+        assertThat(media.getUploadedCount()).isEqualTo(12L);
+        assertThat(media.getPublishedCount()).isEqualTo(4L);
+        assertThat(media.getDraftCount()).isEqualTo(6L);
+        assertThat(media.getUnlistedCount()).isEqualTo(2L);
+        assertThat(media.getByEvent()).hasSize(2);
+
+        var bucketA = media.getByEvent().get(0);
+        assertThat(bucketA.getEventId()).isEqualTo(1L);
+        assertThat(bucketA.getTotalAssets()).isEqualTo(5L);
+        assertThat(bucketA.getPublishedCount()).isEqualTo(3L);
+
+        var bucketB = media.getByEvent().get(1);
+        assertThat(bucketB.getEventId()).isEqualTo(2L);
+        assertThat(bucketB.getTotalAssets()).isEqualTo(7L);
+        assertThat(bucketB.getDraftCount()).isEqualTo(4L);
+    }
+
+    /**
+     * Null eventId/eventName bucket (media not linked to any event) must surface
+     * with null ids and correct counts. Verifies the service does not NPE on
+     * {@code row[0] == null}.
+     */
+    @Test
+    void getOperationsOverview_mediaActivityHandlesNullEventBucket() {
+        stubOtherReposEmpty();
+        when(eventQueryPort.scheduleCompletionByEvent()).thenReturn(List.of());
+        when(mediaRepository.mediaActivityByEvent()).thenReturn(List.<Object[]>of(
+                new Object[]{null, null, 4L, 1L, 2L, 1L}
+        ));
+
+        var overview = service.getOperationsOverview();
+        var media = overview.getMedia();
+
+        assertThat(media).isNotNull();
+        assertThat(media.getTotalAssets()).isEqualTo(4L);
+        assertThat(media.getUploadedCount()).isEqualTo(4L);
+        assertThat(media.getPublishedCount()).isEqualTo(1L);
+        assertThat(media.getDraftCount()).isEqualTo(2L);
+        assertThat(media.getUnlistedCount()).isEqualTo(1L);
+        assertThat(media.getByEvent()).hasSize(1);
+
+        var bucket = media.getByEvent().get(0);
+        assertThat(bucket.getEventId()).isNull();
+        assertThat(bucket.getEventName()).isNull();
+        assertThat(bucket.getTotalAssets()).isEqualTo(4L);
+        assertThat(bucket.getPublishedCount()).isEqualTo(1L);
+        assertThat(bucket.getDraftCount()).isEqualTo(2L);
+        assertThat(bucket.getUnlistedCount()).isEqualTo(1L);
     }
 }
