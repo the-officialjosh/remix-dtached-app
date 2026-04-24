@@ -60,6 +60,23 @@ const samplePlayers: AdminPlayer[] = [
     linkedUserId: '2',
     isVerified: true,
   },
+  // Coach Rick's child is registered under his account — the Player row's
+  // user_id points at Rick (the guardian). Regression guard for #719.
+  {
+    id: 101,
+    name: 'Ricky Jr',
+    firstName: 'Ricky',
+    lastName: 'Jr',
+    teamName: 'Aces',
+    number: 11,
+    position: 'WR',
+    totalYards: 0,
+    totalCatches: 0,
+    totalInterceptions: 0,
+    totalTouchdowns: 0,
+    linkedUserId: '3',
+    isVerified: true,
+  },
 ];
 
 beforeEach(() => {
@@ -134,5 +151,19 @@ describe('PeopleHub', () => {
     const tabButtons = Array.from(dialog.querySelectorAll('button')).map(b => b.textContent?.trim());
     expect(tabButtons).toContain('Account');
     expect(tabButtons).toContain('Player');
+  });
+
+  it('hides Player tab when clicking a COACH whose child is linked under their account (#719)', async () => {
+    await act(async () => {
+      render(<PeopleHub teams={[]} onUpdate={() => {}} />);
+    });
+    await waitFor(() => expect(getUsers).toHaveBeenCalled());
+    await act(async () => {
+      fireEvent.click(await screen.findByText('Rick Coach'));
+    });
+    const dialog = await screen.findByRole('dialog');
+    const tabButtons = Array.from(dialog.querySelectorAll('button')).map(b => b.textContent?.trim());
+    expect(tabButtons).toContain('Account');
+    expect(tabButtons).not.toContain('Player');
   });
 });
