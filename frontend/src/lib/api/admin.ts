@@ -159,6 +159,15 @@ export const adminApi = {
   getAllPayments: () =>
     request('GET', '/payments/admin/all'),
 
+  // Reconciliation (issue #856)
+  getReconciliation: (params: { from: string; to: string; status?: string }) =>
+    request('GET', '/admin/reconciliation', { params }),
+  exportReconciliation: (params: { from: string; to: string; status?: string }) => {
+    const qs = new URLSearchParams({ from: params.from, to: params.to });
+    if (params.status) qs.set('status', params.status);
+    return downloadFile(`/admin/reconciliation/export?${qs.toString()}`, 'reconciliation-export.csv');
+  },
+
   // Pricing Tiers
   updatePricingTier: (tierId: number, body: { priceCents: number }) =>
     request('PUT', `/admin/pricing-tiers/${tierId}`, { body }),

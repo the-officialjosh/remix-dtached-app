@@ -27,6 +27,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByUserIdAndStatus(Long userId, String status);
     List<Payment> findByCreatedAtAfter(LocalDateTime since);
     List<Payment> findByStatusAndCreatedAtBefore(String status, LocalDateTime before);
+    List<Payment> findByCreatedAtBetween(LocalDateTime from, LocalDateTime to);
     Optional<Payment> findByStripePaymentIntentId(String stripePaymentIntentId);
 
     /**
