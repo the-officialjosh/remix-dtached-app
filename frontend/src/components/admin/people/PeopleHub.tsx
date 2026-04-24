@@ -8,6 +8,7 @@ import { TabBar } from '../../shared/TabBar';
 import { PeopleTable } from './PeopleTable';
 import { PeopleFilters } from './PeopleFilters';
 import { PersonDetailDrawer, type PersonTabKey } from './PersonDetailDrawer';
+import StaffPromotePanel from './StaffPromotePanel';
 import { usePresenceTick } from './usePresenceTick';
 import { type PeopleSegment, SEGMENTS, ROLE_FOR_SEGMENT } from './segments';
 import { readSegmentFromUrl, writeSegmentToUrl } from './urlSegment';
@@ -255,6 +256,9 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
         variant="pills"
         layoutId="people-segment-tab"
       />
+
+      {/* Staff promotion panel — only surfaced on the staff segment. */}
+      {segment === 'staff' && <StaffPromotePanel users={users} onPromoted={refreshAll} />}
 
       {/* Filters */}
       <PeopleFilters

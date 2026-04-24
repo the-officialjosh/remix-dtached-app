@@ -705,6 +705,17 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.people.never_active': { fr: 'Jamais connecté', en: 'Never signed in' },
   'admin.people.filter_all_presence': { fr: 'Tous', en: 'All' },
 
+  // ─── Staff promotion panel (issue #870) ───
+  'admin.people.promote_staff_title': { fr: 'Promouvoir un utilisateur au Personnel', en: 'Promote a user to Staff' },
+  'admin.people.promote_staff_subtitle': { fr: 'Accorde le rôle STAFF (accès opérationnel en lecture seule + scores en direct + médias).', en: 'Grants the STAFF role (operational read access + live scoring + media).' },
+  'admin.people.promote_staff_search': { fr: 'Rechercher par email ou nom…', en: 'Search by email or name...' },
+  'admin.people.promote_staff_empty': { fr: 'Aucun utilisateur correspondant.', en: 'No matching users.' },
+  'admin.people.promote_staff_cta': { fr: 'Promouvoir', en: 'Promote' },
+  'admin.people.promote_staff_confirm': { fr: 'Promouvoir {name} au rôle STAFF ?', en: 'Promote {name} to the STAFF role?' },
+  'admin.people.promote_staff_success': { fr: 'Utilisateur promu au Personnel — un email lui a été envoyé.', en: 'User promoted to Staff — onboarding email sent.' },
+  'admin.people.promote_staff_failed': { fr: 'Échec de la promotion.', en: 'Promotion failed.' },
+  'admin.people.promote_staff_hint': { fr: 'Les utilisateurs déjà STAFF ou ADMIN sont masqués.', en: 'Users already STAFF or ADMIN are hidden.' },
+
   // ─── W10b: Admin Coach/Team Views ───
   'admin.coach_view.team_staff': { fr: 'Personnel de l\'Équipe', en: 'Team Staff' },
   'admin.coach_view.team_overview': { fr: 'Vue d\'Ensemble de l\'Équipe', en: 'Team Overview' },
