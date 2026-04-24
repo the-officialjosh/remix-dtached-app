@@ -65,6 +65,7 @@ public class PublicPlayerService {
                 .preferredDivision(player.getPreferredDivision() == null ? null : player.getPreferredDivision().name())
                 .schoolClub(player.getSchoolClub())
                 .openToOffers(player.getOpenToOffers())
+                .verified(Boolean.TRUE.equals(player.getIsVerified()))
                 .dob(PublicDtoFilter.maskedDob(player, privacy))
                 .city(maskedCity)
                 .provinceState(provinceState)

@@ -32,6 +32,7 @@ public class PublicPlayerResponse {
     private String preferredDivision;
     private String schoolClub;
     private Boolean openToOffers;
+    private Boolean verified;
 
     // Privacy-gated fields — null when hidden by PlayerPrivacy defaults
     private String dob;

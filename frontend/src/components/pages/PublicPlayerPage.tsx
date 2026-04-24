@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../shared/LoadingSpinner';
 import PublicMediaGallery from './public/PublicMediaGallery';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import ShareButton from '../shared/ShareButton';
+import { PlayerCard } from '../shared/PlayerCard';
 
 interface PublicPlayerTeam {
   id: number;
@@ -38,6 +39,7 @@ interface PublicPlayerResponse {
   preferredDivision: string | null;
   schoolClub: string | null;
   openToOffers: boolean | null;
+  verified: boolean | null;
   dob: string | null;
   city: string | null;
   provinceState: string | null;
@@ -104,6 +106,45 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
     };
   }, [slug, t]);
 
+  // Open Graph meta tag injection — runs whenever player data loads
+  useEffect(() => {
+    if (!data) return;
+
+    const fullName =
+      [data.firstName, data.lastName].filter(Boolean).join(' ') || 'Player';
+    const description = data.position
+      ? data.team?.name
+        ? `${data.position} for ${data.team.name}`
+        : data.position
+      : 'Dtached player profile';
+
+    document.title = `${fullName} — Dtached`;
+
+    function setMeta(property: string, content: string) {
+      let el = document.querySelector<HTMLMetaElement>(
+        `meta[property="${property}"]`,
+      );
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute('property', property);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    }
+
+    setMeta('og:title', fullName);
+    setMeta('og:description', description);
+    setMeta('og:url', window.location.href);
+    if (data.photoUrl) {
+      setMeta('og:image', data.photoUrl);
+    }
+
+    return () => {
+      document.title =
+        "Dtached — 7v7 Boys & Flag Girls | Canada's #1 Amateur Football Tournament";
+    };
+  }, [data]);
+
   if (loading) {
     return (
       <div className="py-32 flex justify-center">
@@ -120,59 +161,31 @@ export default function PublicPlayerPage({ slug }: { slug: string }) {
   }
 
   const privacyLabel = t('public.player.privacy.hidden');
-  const fullName =
-    [data.firstName, data.lastName].filter(Boolean).join(' ') || privacyLabel;
-  const numberLabel = data.number != null ? `#${data.number}` : null;
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-      {/* Hero / player card */}
-      <header className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 lg:p-8 flex flex-col lg:flex-row items-start lg:items-center gap-4 lg:gap-6">
-        {data.photoUrl ? (
-          <img
-            src={data.photoUrl}
-            alt=""
-            className="w-24 h-24 lg:w-32 lg:h-32 rounded-2xl object-cover border border-zinc-800"
-          />
-        ) : (
-          <div className="w-24 h-24 lg:w-32 lg:h-32 rounded-2xl bg-zinc-800" />
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white leading-none">
-              {fullName}
-            </h1>
-            <ShareButton title={fullName} />
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-            {numberLabel && (
-              <span className="text-yellow-500 font-black text-lg">
-                {numberLabel}
-              </span>
-            )}
-            {data.position && (
-              <span className="text-zinc-300 font-bold uppercase tracking-wider">
-                {data.position}
-              </span>
-            )}
-            {data.teamPosition && data.teamPosition !== data.position && (
-              <span className="text-zinc-500 uppercase tracking-wider text-xs">
-                {data.teamPosition}
-              </span>
-            )}
-            {data.preferredDivision && (
-              <span className="text-zinc-400 text-xs uppercase tracking-wider">
-                {t('public.player.meta.division')}: {data.preferredDivision}
-              </span>
-            )}
-            {data.openToOffers ? (
-              <span className="text-green-400 text-xs uppercase tracking-wider font-bold">
-                {t('public.player.openToOffers')}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </header>
+      {/* Share action */}
+      <div className="flex justify-end">
+        <ShareButton title={fullName} />
+      </div>
+
+      {/* Hero — PlayerCard (full variant, D.9 / #780) */}
+      <PlayerCard
+        playerPublicDTO={{
+          id: data.id,
+          scoutingSlug: data.scoutingSlug,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          position: data.position,
+          teamPosition: data.teamPosition,
+          number: data.number,
+          photoUrl: data.photoUrl,
+          verified: data.verified,
+          team: data.team,
+        }}
+        variant="full"
+        interactive={false}
+      />
 
       {/* Team link */}
       {data.team ? (

@@ -105,6 +105,12 @@ export const publicPagesTranslations: Record<string, { fr: string; en: string }>
   'public.recap.notFound': { fr: 'Aucun résumé publié.', en: 'No recap published yet.' },
   'public.recap.backToEvent': { fr: "Retour à l'événement", en: 'Back to event' },
 
+  // --- PlayerCard (D.9 / #780) ---
+  'public.playerCard.verified': { fr: 'Identité vérifiée', en: 'Verified identity' },
+  'public.playerCard.unaffiliated': { fr: 'Agent libre', en: 'Free agent' },
+  'public.playerCard.fallbackAlt': { fr: 'Photo du joueur', en: 'Player photo' },
+  'public.playerCard.photoAlt': { fr: 'Photo de {name}', en: 'Photo of {name}' },
+
   // --- Roster Display (D.7 / #771) ---
   'public.roster.sort.position': { fr: 'Position', en: 'Position' },
   'public.roster.sort.name': { fr: 'Nom', en: 'Name' },
