@@ -2,19 +2,27 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
 import type { UniformRequestDto } from '../../../lib/api/uniform';
+import { QuoteTab } from './QuoteTab';
 
-type DrawerTab = 'overview' | 'roster' | 'files' | 'status';
+type DrawerTab = 'overview' | 'roster' | 'files' | 'quote' | 'status';
 
 interface Props {
   request: UniformRequestDto;
   onClose: () => void;
+  onRequestUpdated?: (updated: UniformRequestDto) => void;
 }
 
-const TABS: DrawerTab[] = ['overview', 'roster', 'files', 'status'];
+const TABS: DrawerTab[] = ['overview', 'roster', 'files', 'quote', 'status'];
 
-export function UniformRequestDrawer({ request, onClose }: Props) {
+export function UniformRequestDrawer({ request: initialRequest, onClose, onRequestUpdated }: Props) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<DrawerTab>('overview');
+  const [request, setRequest] = useState<UniformRequestDto>(initialRequest);
+
+  function handleQuoted(updated: UniformRequestDto) {
+    setRequest(updated);
+    onRequestUpdated?.(updated);
+  }
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
@@ -114,6 +122,9 @@ export function UniformRequestDrawer({ request, onClose }: Props) {
                 <p className="text-sm text-zinc-400">{t('uniform.admin.drawer.files.empty')}</p>
               )}
             </ul>
+          )}
+          {tab === 'quote' && (
+            <QuoteTab request={request} onQuoted={handleQuoted} />
           )}
           {tab === 'status' && (
             <p className="text-sm text-zinc-400">{t('uniform.admin.drawer.status.placeholder')}</p>

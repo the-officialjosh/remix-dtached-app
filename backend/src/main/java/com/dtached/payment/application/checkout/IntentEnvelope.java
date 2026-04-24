@@ -59,6 +59,10 @@ public final class IntentEnvelope {
             }
             case CheckoutIntent.BulkCoach ignored ->
                 md.put(KEY_PAYMENT_TYPE, "COACH_BULK");
+            case CheckoutIntent.UniformRequestPayment u -> {
+                md.put(KEY_PAYMENT_TYPE, "UNIFORM_REQUEST");
+                md.put("uniform_request_id", Long.toString(u.uniformRequestId()));
+            }
         }
         return md;
     }
@@ -96,6 +100,7 @@ public final class IntentEnvelope {
             case "TEAM_ENTRY", "PLAYER_EVENT_ENTRY"  -> Optional.of("TeamEntry");
             case "PACKAGE_UPGRADE"                   -> Optional.of("PackageUpgrade");
             case "COACH_BULK"                        -> Optional.of("BulkCoach");
+            case "UNIFORM_REQUEST"                   -> Optional.of("UniformRequestPayment");
             default -> Optional.empty();
         };
     }

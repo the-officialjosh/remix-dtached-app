@@ -122,6 +122,25 @@ public class PaymentController {
     }
 
     /**
+     * Coach paying an admin-quoted uniform request (issue #101, Plan 3).
+     *
+     * <p>Dynamic pricing: amount comes from
+     * {@code UniformRequest.quoteAmountCents}, not a pricing tier. The request
+     * must be in {@code QUOTED} status and owned by the calling coach; both
+     * checks live in {@code UniformRequestCheckoutStrategy#resolve}.</p>
+     */
+    @PostMapping("/checkout/uniform-request/{id}")
+    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    public ResponseEntity<Map<String, String>> checkoutUniformRequest(
+            @PathVariable Long id,
+            Authentication auth
+    ) throws StripeException {
+        CheckoutSession session = orchestrator.start(
+                new CheckoutIntent.UniformRequestPayment(auth.getName(), id));
+        return ResponseEntity.status(HttpStatus.CREATED).body(session.toClientMap());
+    }
+
+    /**
      * Player paying own event entry — deprecated; event fees are team-level.
      */
     @PostMapping("/checkout/player-event")

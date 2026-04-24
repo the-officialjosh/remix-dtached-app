@@ -67,6 +67,7 @@ export interface UniformRequestDto {
   designNotes: string | null;
   quoteAmountCents: number | null;
   quoteCurrency: string | null;
+  quoteNotes: string | null;
   submittedAt: string | null;
   quotedAt: string | null;
   roster: UniformRosterItemDto[];
@@ -118,4 +119,11 @@ export const uniformsApi = {
     request<UniformRequestDto[]>('GET', '/admin/uniform-requests', { params: { status } }),
   adminGet: (id: number) =>
     request<UniformRequestDto>('GET', `/admin/uniform-requests/${id}`),
+  sendQuote: (
+    id: number,
+    body: { amountCents: number; currency: string; quoteNotes?: string },
+  ) =>
+    request<UniformRequestDto>('POST', `/admin/uniform-requests/${id}/quote`, {
+      body: body as unknown as Record<string, unknown>,
+    }),
 };

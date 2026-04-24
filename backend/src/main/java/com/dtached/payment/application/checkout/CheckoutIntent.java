@@ -25,7 +25,8 @@ public sealed interface CheckoutIntent
                 CheckoutIntent.PlayerCardSelf,
                 CheckoutIntent.PlayerCardByCoach,
                 CheckoutIntent.PackageUpgrade,
-                CheckoutIntent.BulkCoach {
+                CheckoutIntent.BulkCoach,
+                CheckoutIntent.UniformRequestPayment {
 
     /** Email of the user initiating checkout. Resolved to a {@code User} inside the strategy. */
     String actorEmail();
@@ -94,6 +95,20 @@ public sealed interface CheckoutIntent
             this.actorEmail = actorEmail;
             this.playerCardPlayerIds = playerCardPlayerIds == null ? List.of() : List.copyOf(playerCardPlayerIds);
             this.eventRegistrationIds = eventRegistrationIds == null ? List.of() : List.copyOf(eventRegistrationIds);
+        }
+    }
+
+    /**
+     * Coach paying the quoted amount on a uniform request (issue #101). The
+     * amount is dynamic (read from {@code UniformRequest.quoteAmountCents} at
+     * resolve time) rather than a fixed pricing tier.
+     */
+    record UniformRequestPayment(
+            String actorEmail,
+            long uniformRequestId
+    ) implements CheckoutIntent {
+        public UniformRequestPayment {
+            validateActor(actorEmail);
         }
     }
 
