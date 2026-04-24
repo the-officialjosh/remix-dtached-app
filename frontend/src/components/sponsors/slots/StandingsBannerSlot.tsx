@@ -20,7 +20,10 @@ export function StandingsBannerSlot({ sponsors }: SponsorSlotProps) {
   const moreText = t('sponsors.more').replace('{count}', String(extra));
 
   return (
-    <div className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-lg px-4 py-2.5 lg:py-3">
+    <section
+      aria-label={t('sponsors.region.standings_banner')}
+      className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-lg px-4 py-2.5 lg:py-3"
+    >
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
         <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
           {t('sponsors.presented_by')}
@@ -36,6 +39,6 @@ export function StandingsBannerSlot({ sponsors }: SponsorSlotProps) {
           <span className="text-xs text-zinc-500">{moreText}</span>
         )}
       </div>
-    </div>
+    </section>
   );
 }

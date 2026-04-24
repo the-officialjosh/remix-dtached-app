@@ -451,4 +451,13 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'sponsors.sponsored_by': { fr: 'Commandité par', en: 'Sponsored by' },
   'sponsors.visit_website': { fr: 'Visiter le site web', en: 'Visit website' },
   'sponsors.more': { fr: '+{count} autres', en: '+{count} more' },
+  // ─── J.10: per-slot ARIA region labels ───
+  'sponsors.region.hero': { fr: 'Commanditaires de présentation', en: 'Presenting sponsors' },
+  'sponsors.region.schedule_banner': { fr: 'Commanditaires du calendrier', en: 'Schedule sponsors' },
+  'sponsors.region.standings_banner': { fr: 'Commanditaires du classement', en: 'Standings sponsors' },
+  'sponsors.region.livestream_panel': { fr: 'Commanditaire de la diffusion', en: 'Livestream sponsor' },
+  'sponsors.region.recap_section': { fr: 'Commanditaires du résumé', en: 'Recap sponsors' },
+  'sponsors.region.media_gallery': { fr: 'Commanditaire de la galerie', en: 'Media gallery sponsor' },
+  'sponsors.region.footer': { fr: 'Commanditaires du site', en: 'Site partners' },
+  'sponsors.region.team_page': { fr: "Commanditaire de l'équipe", en: 'Team sponsor' },
 };

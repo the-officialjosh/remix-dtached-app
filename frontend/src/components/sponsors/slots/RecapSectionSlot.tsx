@@ -17,7 +17,10 @@ export function RecapSectionSlot({ sponsors }: SponsorSlotProps) {
   const visible = sponsors.slice(0, 3);
 
   return (
-    <div className="w-full my-6 lg:my-8">
+    <section
+      aria-label={t('sponsors.region.recap_section')}
+      className="w-full my-6 lg:my-8"
+    >
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-b border-zinc-800/50 py-4">
         <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
           {t('sponsors.partners')}
@@ -30,6 +33,6 @@ export function RecapSectionSlot({ sponsors }: SponsorSlotProps) {
           />
         ))}
       </div>
-    </div>
+    </section>
   );
 }

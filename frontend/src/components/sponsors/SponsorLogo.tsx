@@ -55,7 +55,7 @@ export function SponsorLogo({
         rel="noopener noreferrer"
         aria-label={`${sponsor.name} — ${label}`}
         title={label}
-        className={`inline-flex items-center justify-center transition-opacity hover:opacity-80 ${className}`}
+        className={`inline-flex items-center justify-center transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 rounded ${className}`}
       >
         {content}
       </a>

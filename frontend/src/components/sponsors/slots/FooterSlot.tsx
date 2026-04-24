@@ -21,7 +21,10 @@ export function FooterSlot({ sponsors }: SponsorSlotProps) {
   const visible = sponsors.slice(0, FOOTER_CAP);
 
   return (
-    <div className="w-full mt-10 lg:mt-16 py-6">
+    <section
+      aria-label={t('sponsors.region.footer')}
+      className="w-full mt-10 lg:mt-16 py-6"
+    >
       <div className="flex flex-col items-center gap-4">
         <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
           {t('sponsors.our_partners')}
@@ -36,6 +39,6 @@ export function FooterSlot({ sponsors }: SponsorSlotProps) {
           ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

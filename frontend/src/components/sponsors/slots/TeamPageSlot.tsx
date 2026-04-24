@@ -17,7 +17,10 @@ export function TeamPageSlot({ sponsors }: SponsorSlotProps) {
   const sponsor = sponsors[0];
 
   return (
-    <div className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-lg p-4 flex flex-col items-center gap-2 text-center">
+    <section
+      aria-label={t('sponsors.region.team_page')}
+      className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-lg p-4 flex flex-col items-center gap-2 text-center"
+    >
       <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
         {t('sponsors.sponsored_by')}
       </span>
@@ -31,11 +34,12 @@ export function TeamPageSlot({ sponsors }: SponsorSlotProps) {
           href={`/api/public/sponsors/placements/${sponsor.placementId}/click`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs text-zinc-400 hover:text-zinc-200 underline-offset-2 hover:underline"
+          aria-label={`${sponsor.name} — ${t('sponsors.visit_website')}`}
+          className="text-xs text-zinc-400 hover:text-zinc-200 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 rounded"
         >
           {t('sponsors.visit_website')}
         </a>
       )}
-    </div>
+    </section>
   );
 }

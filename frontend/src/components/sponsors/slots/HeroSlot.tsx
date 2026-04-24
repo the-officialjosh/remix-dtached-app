@@ -30,7 +30,10 @@ export function HeroSlot({ sponsors }: SponsorSlotProps) {
   const fadeKey = visible.map((s) => s.placementId).join('|');
 
   return (
-    <div className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-xl px-4 py-4 lg:py-5">
+    <section
+      aria-label={t('sponsors.region.hero')}
+      className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-xl px-4 py-4 lg:py-5"
+    >
       <div className="flex flex-col items-center gap-3 lg:flex-row lg:justify-center lg:gap-8">
         <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
           {t('sponsors.presented_by')}
@@ -48,6 +51,6 @@ export function HeroSlot({ sponsors }: SponsorSlotProps) {
           ))}
         </SponsorFade>
       </div>
-    </div>
+    </section>
   );
 }

@@ -28,7 +28,10 @@ export function LivestreamPanelSlot({ sponsors }: SponsorSlotProps) {
   if (!current) return null;
 
   return (
-    <div className="w-full my-0 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-xl p-4 flex flex-col gap-3">
+    <section
+      aria-label={t('sponsors.region.livestream_panel')}
+      className="w-full my-0 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-xl p-4 flex flex-col gap-3"
+    >
       <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500 text-center">
         {t('sponsors.sponsored_by')}
       </span>
@@ -43,13 +46,14 @@ export function LivestreamPanelSlot({ sponsors }: SponsorSlotProps) {
               href={`/api/public/sponsors/placements/${current.placementId}/click`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-zinc-400 hover:text-zinc-200 underline-offset-2 hover:underline"
+              aria-label={`${current.name} — ${t('sponsors.visit_website')}`}
+              className="text-xs text-zinc-400 hover:text-zinc-200 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 rounded"
             >
               {t('sponsors.visit_website')}
             </a>
           )}
         </div>
       </SponsorFade>
-    </div>
+    </section>
   );
 }
