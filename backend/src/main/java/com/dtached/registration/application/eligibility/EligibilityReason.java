@@ -22,5 +22,12 @@ public enum EligibilityReason {
     PLAYER_NOT_FOUND,
 
     /** Event record could not be found. */
-    EVENT_NOT_FOUND
+    EVENT_NOT_FOUND,
+
+    /**
+     * Player has an existing registration for this event whose
+     * {@code payment_status} is not {@code COMPLETED} — they must finish
+     * paying before starting a new registration attempt.
+     */
+    PAYMENT_OUTSTANDING
 }
