@@ -28,7 +28,7 @@ export function TeamPageSlot({ sponsors }: SponsorSlotProps) {
       <span className="text-sm font-medium text-zinc-200">{sponsor.name}</span>
       {sponsor.websiteUrl && (
         <a
-          href={sponsor.websiteUrl}
+          href={`/api/public/sponsors/placements/${sponsor.placementId}/click`}
           target="_blank"
           rel="noopener noreferrer"
           className="text-xs text-zinc-400 hover:text-zinc-200 underline-offset-2 hover:underline"

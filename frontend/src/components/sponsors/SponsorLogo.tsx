@@ -17,8 +17,11 @@ interface SponsorLogoProps {
  * image is missing or fails to load. Wraps in an external <a> when a
  * `websiteUrl` is present, always with `target="_blank" rel="noopener noreferrer"`.
  *
- * J.7 will later intercept the click for tracking via a backend endpoint —
- * until then we link straight to the advertiser's site.
+ * J.7: the anchor points at the backend click-tracking endpoint rather than
+ * the sponsor's website. The backend increments a (rate-limited) counter,
+ * sanitizes the stored URL, and 302-redirects to the real target — keeping
+ * URL validation server-side so a malicious `websiteUrl` cannot ever become
+ * a live navigation.
  */
 export function SponsorLogo({
   sponsor,
@@ -47,7 +50,7 @@ export function SponsorLogo({
   if (sponsor.websiteUrl) {
     return (
       <a
-        href={sponsor.websiteUrl}
+        href={`/api/public/sponsors/placements/${sponsor.placementId}/click`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`${sponsor.name} — ${label}`}

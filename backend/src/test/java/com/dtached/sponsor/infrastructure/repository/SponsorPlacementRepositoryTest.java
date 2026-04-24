@@ -259,4 +259,37 @@ class SponsorPlacementRepositoryTest {
 
         assertThat(results).isEmpty();
     }
+
+    // ─── incrementClickCount (J.7) ───
+
+    @Test
+    void incrementClickCount_incrementsCounterAtomically() {
+        TournamentEvent event = persistEvent("Spring Cup");
+        Sponsor sponsor = persistSponsor("Acme Co");
+        SponsorPlacement placement = em.persist(SponsorPlacement.builder()
+                .event(event)
+                .sponsor(sponsor)
+                .slot(SponsorSlot.HERO)
+                .clickCount(0L)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        int firstUpdated = repository.incrementClickCount(placement.getId());
+        em.flush();
+        em.clear();
+
+        assertThat(firstUpdated).isEqualTo(1);
+        SponsorPlacement afterFirst = repository.findById(placement.getId()).orElseThrow();
+        assertThat(afterFirst.getClickCount()).isEqualTo(1L);
+
+        int secondUpdated = repository.incrementClickCount(placement.getId());
+        em.flush();
+        em.clear();
+
+        assertThat(secondUpdated).isEqualTo(1);
+        SponsorPlacement afterSecond = repository.findById(placement.getId()).orElseThrow();
+        assertThat(afterSecond.getClickCount()).isEqualTo(2L);
+    }
 }

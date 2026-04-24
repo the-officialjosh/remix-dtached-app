@@ -78,7 +78,8 @@ Paste the snippet into the matching D-group page/section. One line each.
 - **J.5** — density rules, rotation, banner-fatigue polish.
 - **J.6** — server-side active-date filtering (J.4 just renders whatever the
   public endpoint returns).
-- **J.7** — click tracking on logos (J.4 links straight to `websiteUrl` with
-  `target="_blank" rel="noopener noreferrer"`).
+- **J.7** — landed. Logo anchors now point at
+  `GET /api/public/sponsors/placements/{id}/click`; the backend sanitizes the
+  stored `website_url`, rate-limits counting per IP, and 302-redirects.
 - **J.9** — component tests for the slot variants.
 - **J.10** — a11y polish + `prefers-reduced-motion` handling.

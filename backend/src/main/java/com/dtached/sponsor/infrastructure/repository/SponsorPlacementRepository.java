@@ -2,6 +2,7 @@ package com.dtached.sponsor.infrastructure.repository;
 
 import com.dtached.sponsor.domain.entity.SponsorPlacement;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -39,4 +40,14 @@ public interface SponsorPlacementRepository extends JpaRepository<SponsorPlaceme
            "AND (sp.activeTo IS NULL OR sp.activeTo >= :now)")
     List<SponsorPlacement> findActiveByEventIdWithSponsor(@Param("eventId") Long eventId,
                                                           @Param("now") LocalDateTime now);
+
+    /**
+     * Atomic single-statement increment of {@code click_count}. Used by J.7
+     * click tracking — select-then-save would race under concurrent clicks
+     * and lose increments. Caller must be inside a transaction (the service
+     * method is {@code @Transactional}).
+     */
+    @Modifying
+    @Query("UPDATE SponsorPlacement sp SET sp.clickCount = sp.clickCount + 1 WHERE sp.id = :id")
+    int incrementClickCount(@Param("id") Long id);
 }
