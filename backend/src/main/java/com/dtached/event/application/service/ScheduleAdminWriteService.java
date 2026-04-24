@@ -3,6 +3,8 @@ package com.dtached.event.application.service;
 import com.dtached.admin.api.request.BulkScheduleRequest;
 import com.dtached.admin.api.request.ScheduleSlotInput;
 import com.dtached.admin.api.response.BulkScheduleResponse;
+import com.dtached.admin.api.response.BulkScheduleResponse.Action;
+import com.dtached.admin.api.response.BulkScheduleResponse.SlotResult;
 import com.dtached.admin.api.response.ScheduleConflictDTO;
 import com.dtached.admin.infrastructure.mapper.ScheduleConflictMapper;
 import com.dtached.event.application.service.ScheduleConflictService.ScheduleConflict;
@@ -73,8 +75,11 @@ public class ScheduleAdminWriteService {
 
         List<Game> created = new ArrayList<>();
         List<Game> updated = new ArrayList<>();
+        List<ScheduleSlotInput> slots = request.getGames();
+        List<SlotResult> results = new ArrayList<>(slots.size());
 
-        for (ScheduleSlotInput slot : request.getGames()) {
+        for (int idx = 0; idx < slots.size(); idx++) {
+            ScheduleSlotInput slot = slots.get(idx);
             LocalDateTime start = parseStartTime(slot.getStartTime());
             Field field = fieldRepository.findById(slot.getFieldId())
                     .orElseThrow(() -> new IllegalArgumentException("Field not found: " + slot.getFieldId()));
@@ -111,6 +116,11 @@ public class ScheduleAdminWriteService {
 
             Game saved = gameRepository.save(game);
             if (isNew) created.add(saved); else updated.add(saved);
+            results.add(SlotResult.builder()
+                    .slotIndex(idx)
+                    .gameId(saved.getId())
+                    .action(isNew ? Action.CREATED : Action.UPDATED)
+                    .build());
             log.debug("Bulk schedule {} game id={} field={} start={}",
                     isNew ? "created" : "updated",
                     saved.getId(),
@@ -134,6 +144,7 @@ public class ScheduleAdminWriteService {
         return BulkScheduleResponse.builder()
                 .created(gameMapper.toDTOList(created))
                 .updated(gameMapper.toDTOList(updated))
+                .results(results)
                 .conflicts(scheduleConflictMapper.toDTOList(relevant))
                 .build();
     }

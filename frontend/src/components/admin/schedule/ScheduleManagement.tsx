@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Plus, Trash2, AlertTriangle, ClipboardList } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { api } from '../../../lib/api';
-import type { ScheduleConflictDTO, ScheduleSlotInput } from '../../../lib/api/admin';
+import type { ScheduleConflictDTO, ScheduleSlotInput, ScheduleSlotResult } from '../../../lib/api/admin';
 import { LoadingSpinner } from '../../shared/LoadingSpinner';
 import { ErrorBanner } from '../../shared/ErrorBanner';
 
@@ -46,8 +46,7 @@ export default function ScheduleManagement() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<ScheduleConflictDTO[]>([]);
-  const [createdIds, setCreatedIds] = useState<number[]>([]);
-  const [updatedIds, setUpdatedIds] = useState<number[]>([]);
+  const [slotResults, setSlotResults] = useState<ScheduleSlotResult[]>([]);
 
   // Load events for the selector
   useEffect(() => {
@@ -68,7 +67,7 @@ export default function ScheduleManagement() {
         setEvents(normalized);
       } catch (err) {
         if (!cancelled) {
-          setEventsError((err as Error).message || 'Failed to load events');
+          setEventsError((err as Error).message || t('admin.schedule.error_load_events'));
         }
       } finally {
         if (!cancelled) setLoadingEvents(false);
@@ -122,10 +121,9 @@ export default function ScheduleManagement() {
       };
       const response = await api.admin.bulkSchedule(payload);
       setConflicts(response.conflicts ?? []);
-      setCreatedIds((response.created ?? []).map((g) => Number(g.id)).filter(Number.isFinite));
-      setUpdatedIds((response.updated ?? []).map((g) => Number(g.id)).filter(Number.isFinite));
+      setSlotResults(response.results ?? []);
     } catch (err) {
-      setSubmitError((err as Error).message || 'Bulk schedule failed');
+      setSubmitError((err as Error).message || t('admin.schedule.error_bulk_submit'));
     } finally {
       setSubmitting(false);
     }
@@ -161,8 +159,7 @@ export default function ScheduleManagement() {
               const v = e.target.value;
               setSelectedEventId(v === '' ? null : Number(v));
               setConflicts([]);
-              setCreatedIds([]);
-              setUpdatedIds([]);
+              setSlotResults([]);
             }}
             className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white"
           >
@@ -188,12 +185,12 @@ export default function ScheduleManagement() {
             </h3>
 
             {rows.map((row) => {
-              // Rows don't have ids yet; after submit, the N-th created row gets
-              // createdIds[N]; N-th updated row takes updatedIds index in same order
-              // as rows that had gameId set. For conflict highlighting we check
-              // whether any of this row's id matches a conflicted id.
+              // After submit, the backend returns a `results[]` list ordered
+              // identically to the request's `games[]`, so `results[rowIdx]`
+              // is the canonical gameId for this row regardless of whether
+              // it was a create or an update.
               const rowIdx = rows.findIndex((r) => r.key === row.key);
-              const assignedId = createdIds[rowIdx] ?? updatedIds[rowIdx];
+              const assignedId = slotResults[rowIdx]?.gameId;
               const isConflicted = typeof assignedId === 'number' && conflictedIdSet.has(assignedId);
               return (
                 <div

@@ -61,6 +61,9 @@ describe('ScheduleManagement', () => {
     bulkScheduleMock.mockResolvedValue({
       created: [{ id: 42 }],
       updated: [],
+      results: [
+        { slotIndex: 0, gameId: 42, action: 'CREATED' },
+      ],
       conflicts: [
         { gameAId: 42, gameBId: 99, fieldId: 1, overlapStart: '2026-05-01T10:30', overlapEnd: '2026-05-01T11:00' },
       ],

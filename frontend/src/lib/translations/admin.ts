@@ -944,4 +944,6 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.schedule.home_placeholder': { fr: 'ID équipe domicile', en: 'Home team ID' },
   'admin.schedule.away_placeholder': { fr: 'ID équipe visiteur', en: 'Away team ID' },
   'admin.schedule.field_placeholder': { fr: 'ID terrain', en: 'Field ID' },
+  'admin.schedule.error_load_events': { fr: 'Échec du chargement des événements', en: 'Failed to load events' },
+  'admin.schedule.error_bulk_submit': { fr: 'Échec de la mise à jour en masse', en: 'Bulk schedule failed' },
 };

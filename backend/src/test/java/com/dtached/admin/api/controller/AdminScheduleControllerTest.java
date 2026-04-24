@@ -79,6 +79,14 @@ class AdminScheduleControllerTest {
         BulkScheduleResponse resp = BulkScheduleResponse.builder()
                 .created(List.of(created))
                 .updated(List.of(updated))
+                .results(List.of(
+                        BulkScheduleResponse.SlotResult.builder()
+                                .slotIndex(0).gameId(51L)
+                                .action(BulkScheduleResponse.Action.CREATED).build(),
+                        BulkScheduleResponse.SlotResult.builder()
+                                .slotIndex(1).gameId(50L)
+                                .action(BulkScheduleResponse.Action.UPDATED).build()
+                ))
                 .conflicts(List.of())
                 .build();
         when(adminScheduleService.bulkSchedule(any(BulkScheduleRequest.class))).thenReturn(resp);
@@ -89,6 +97,12 @@ class AdminScheduleControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.created[0].id").value(51))
                 .andExpect(jsonPath("$.updated[0].id").value(50))
+                .andExpect(jsonPath("$.results[0].slotIndex").value(0))
+                .andExpect(jsonPath("$.results[0].gameId").value(51))
+                .andExpect(jsonPath("$.results[0].action").value("CREATED"))
+                .andExpect(jsonPath("$.results[1].slotIndex").value(1))
+                .andExpect(jsonPath("$.results[1].gameId").value(50))
+                .andExpect(jsonPath("$.results[1].action").value("UPDATED"))
                 .andExpect(jsonPath("$.conflicts").isArray());
     }
 

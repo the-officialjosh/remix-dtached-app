@@ -42,6 +42,21 @@ export interface ScheduleConflictDTO {
   overlapEnd: string;
 }
 
+export interface ScheduleSlotResult {
+  slotIndex: number;
+  gameId: number;
+  action: 'CREATED' | 'UPDATED';
+}
+
+export interface BulkScheduleResponse {
+  /** @deprecated use {@link results} which preserves per-slot ordering */
+  created?: Array<Record<string, unknown>>;
+  /** @deprecated use {@link results} which preserves per-slot ordering */
+  updated?: Array<Record<string, unknown>>;
+  results: ScheduleSlotResult[];
+  conflicts: ScheduleConflictDTO[];
+}
+
 export const adminApi = {
   // Dashboard & Activity
   dashboard: () =>
@@ -181,11 +196,7 @@ export const adminApi = {
   getScheduleConflicts: (eventId: number) =>
     request<ScheduleConflictDTO[]>('GET', `/admin/schedule/conflicts?eventId=${eventId}`),
   bulkSchedule: (body: { eventId: number; defaultDurationMinutes?: number; games: ScheduleSlotInput[] }) =>
-    request<{
-      created: Array<Record<string, unknown>>;
-      updated: Array<Record<string, unknown>>;
-      conflicts: ScheduleConflictDTO[];
-    }>('POST', '/admin/schedule/bulk', { body: body as unknown as Record<string, unknown> }),
+    request<BulkScheduleResponse>('POST', '/admin/schedule/bulk', { body: body as unknown as Record<string, unknown> }),
 
   // Events
   getEvents: () =>
