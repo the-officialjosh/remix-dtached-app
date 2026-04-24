@@ -28,11 +28,12 @@ import java.util.List;
  * re-declare {@code @Transactional}, audit logging wrapped in try/catch so
  * audit failures never roll back the caller's mutation.
  *
- * <p>Active-date window filtering is intentionally NOT performed here — J.6
- * (#866) adds it in a subsequent commit. The admin list must surface every
- * placement (including expired and not-yet-active) so admins can edit them;
- * the public endpoint here returns every non-tombstoned placement too, and
- * the gate will slot into {@link #listPublicByEventSlug} later.
+ * <p>The admin list surfaces every placement (including expired and
+ * not-yet-active) so admins can edit them. The public
+ * {@link #listPublicByEventSlug} endpoint filters at the SQL layer to
+ * placements whose active window contains "now" and whose sponsor is
+ * active — see
+ * {@link SponsorPlacementRepository#findActiveByEventIdWithSponsor}.
  */
 @Service
 @RequiredArgsConstructor
@@ -112,15 +113,17 @@ public class SponsorPlacementService {
 
     /**
      * Public listing of placements for an event, resolved by slug. Returns
-     * the minimal {@link PublicSponsorResponse} shape. No date-window filter
-     * in J.3 — J.6 (#866) layers that in.
+     * the minimal {@link PublicSponsorResponse} shape. Filters to placements
+     * whose active window contains "now" and whose sponsor is marked active —
+     * see {@link SponsorPlacementRepository#findActiveByEventIdWithSponsor}.
      */
     public List<PublicSponsorResponse> listPublicByEventSlug(String eventSlug) {
         TournamentEvent event = eventRepository.findBySlug(eventSlug)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Event not found for slug: " + eventSlug));
         List<SponsorPlacement> placements =
-                placementRepository.findByEventIdWithSponsor(event.getId());
+                placementRepository.findActiveByEventIdWithSponsor(
+                        event.getId(), LocalDateTime.now());
         return placementMapper.toPublicResponseList(placements);
     }
 

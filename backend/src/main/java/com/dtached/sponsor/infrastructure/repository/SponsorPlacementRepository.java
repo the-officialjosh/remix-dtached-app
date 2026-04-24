@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -14,12 +15,28 @@ public interface SponsorPlacementRepository extends JpaRepository<SponsorPlaceme
     /**
      * All placements for a given event with the sponsor eagerly loaded, so
      * admin listings can render sponsor name/logo without N+1 follow-up
-     * queries. Active-date window filtering is intentionally deferred to
-     * J.6 — the admin listing wants to see every placement including the
-     * not-yet-active and expired ones.
+     * queries. No active-date filtering — the admin listing wants to see
+     * every placement including the not-yet-active and expired ones.
      */
     @Query("SELECT sp FROM SponsorPlacement sp " +
            "JOIN FETCH sp.sponsor s " +
            "WHERE sp.event.id = :eventId")
     List<SponsorPlacement> findByEventIdWithSponsor(@Param("eventId") Long eventId);
+
+    /**
+     * Public-facing variant: only placements whose active window contains
+     * {@code now} AND whose sponsor is marked active. Null bounds on
+     * {@code activeFrom} / {@code activeTo} mean "unbounded on that side".
+     * A disabled sponsor should never render publicly even if its placement
+     * window is live, so {@code sponsor.isActive} is filtered here too —
+     * keeping the gate SQL-side rather than in the service stream.
+     */
+    @Query("SELECT sp FROM SponsorPlacement sp " +
+           "JOIN FETCH sp.sponsor s " +
+           "WHERE sp.event.id = :eventId " +
+           "AND s.isActive = true " +
+           "AND (sp.activeFrom IS NULL OR sp.activeFrom <= :now) " +
+           "AND (sp.activeTo IS NULL OR sp.activeTo >= :now)")
+    List<SponsorPlacement> findActiveByEventIdWithSponsor(@Param("eventId") Long eventId,
+                                                          @Param("now") LocalDateTime now);
 }

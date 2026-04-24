@@ -272,12 +272,32 @@ class SponsorPlacementServiceTest {
             PublicSponsorResponse pub = new PublicSponsorResponse(5L, "Acme", null, null, SponsorSlot.HERO);
 
             when(eventRepository.findBySlug("spring-cup")).thenReturn(Optional.of(e));
-            when(placementRepository.findByEventIdWithSponsor(100L)).thenReturn(List.of(p));
+            when(placementRepository.findActiveByEventIdWithSponsor(eq(100L), any(LocalDateTime.class)))
+                    .thenReturn(List.of(p));
             when(placementMapper.toPublicResponseList(List.of(p))).thenReturn(List.of(pub));
 
             List<PublicSponsorResponse> result = service.listPublicByEventSlug("spring-cup");
 
             assertThat(result).containsExactly(pub);
+        }
+
+        @Test
+        @DisplayName("passes current timestamp to the repository for date-window filtering")
+        void passesNowToRepository() {
+            TournamentEvent e = event(100L, "spring-cup");
+            when(eventRepository.findBySlug("spring-cup")).thenReturn(Optional.of(e));
+            when(placementRepository.findActiveByEventIdWithSponsor(eq(100L), any(LocalDateTime.class)))
+                    .thenReturn(List.of());
+            when(placementMapper.toPublicResponseList(List.of())).thenReturn(List.of());
+
+            LocalDateTime before = LocalDateTime.now();
+            service.listPublicByEventSlug("spring-cup");
+            LocalDateTime after = LocalDateTime.now();
+
+            ArgumentCaptor<LocalDateTime> nowCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
+            verify(placementRepository).findActiveByEventIdWithSponsor(eq(100L), nowCaptor.capture());
+            LocalDateTime captured = nowCaptor.getValue();
+            assertThat(captured).isBetween(before, after);
         }
 
         @Test

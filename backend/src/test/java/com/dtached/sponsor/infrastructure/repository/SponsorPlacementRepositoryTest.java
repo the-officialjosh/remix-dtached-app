@@ -45,6 +45,10 @@ class SponsorPlacementRepositoryTest {
         return em.persist(Sponsor.builder().name(name).isActive(true).build());
     }
 
+    private Sponsor persistSponsor(String name, boolean active) {
+        return em.persist(Sponsor.builder().name(name).isActive(active).build());
+    }
+
     @Test
     void findByEventIdWithSponsor_eagerlyLoadsSponsor() {
         TournamentEvent event = persistEvent("Spring Cup");
@@ -118,5 +122,141 @@ class SponsorPlacementRepositoryTest {
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).getSlot()).isEqualTo(SponsorSlot.HERO);
+    }
+
+    // ─── findActiveByEventIdWithSponsor (J.6) ───
+
+    @Test
+    void findActiveByEventIdWithSponsor_includesNowInRange() {
+        TournamentEvent event = persistEvent("Spring Cup");
+        Sponsor sponsor = persistSponsor("Acme Co");
+        LocalDateTime now = LocalDateTime.now();
+        em.persist(SponsorPlacement.builder()
+                .event(event)
+                .sponsor(sponsor)
+                .slot(SponsorSlot.HERO)
+                .activeFrom(now.minusDays(1))
+                .activeTo(now.plusDays(1))
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<SponsorPlacement> results =
+                repository.findActiveByEventIdWithSponsor(event.getId(), now);
+
+        assertThat(results).hasSize(1);
+        assertThat(Hibernate.isInitialized(results.get(0).getSponsor()))
+                .as("sponsor must be eager-fetched via JOIN FETCH")
+                .isTrue();
+    }
+
+    @Test
+    void findActiveByEventIdWithSponsor_excludesScheduledFuturePlacement() {
+        TournamentEvent event = persistEvent("Spring Cup");
+        Sponsor sponsor = persistSponsor("Acme Co");
+        LocalDateTime now = LocalDateTime.now();
+        em.persist(SponsorPlacement.builder()
+                .event(event)
+                .sponsor(sponsor)
+                .slot(SponsorSlot.HERO)
+                .activeFrom(now.plusDays(1))
+                .activeTo(now.plusDays(5))
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<SponsorPlacement> results =
+                repository.findActiveByEventIdWithSponsor(event.getId(), now);
+
+        assertThat(results).isEmpty();
+    }
+
+    @Test
+    void findActiveByEventIdWithSponsor_excludesExpiredPlacement() {
+        TournamentEvent event = persistEvent("Spring Cup");
+        Sponsor sponsor = persistSponsor("Acme Co");
+        LocalDateTime now = LocalDateTime.now();
+        em.persist(SponsorPlacement.builder()
+                .event(event)
+                .sponsor(sponsor)
+                .slot(SponsorSlot.HERO)
+                .activeFrom(now.minusDays(5))
+                .activeTo(now.minusDays(1))
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<SponsorPlacement> results =
+                repository.findActiveByEventIdWithSponsor(event.getId(), now);
+
+        assertThat(results).isEmpty();
+    }
+
+    @Test
+    void findActiveByEventIdWithSponsor_includesNullBounds() {
+        TournamentEvent event = persistEvent("Spring Cup");
+        Sponsor sponsor = persistSponsor("Acme Co");
+        em.persist(SponsorPlacement.builder()
+                .event(event)
+                .sponsor(sponsor)
+                .slot(SponsorSlot.HERO)
+                .activeFrom(null)
+                .activeTo(null)
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<SponsorPlacement> results = repository.findActiveByEventIdWithSponsor(
+                event.getId(), LocalDateTime.now());
+
+        assertThat(results).hasSize(1);
+    }
+
+    @Test
+    void findActiveByEventIdWithSponsor_includesOneSidedBound() {
+        TournamentEvent event = persistEvent("Spring Cup");
+        Sponsor sponsor = persistSponsor("Acme Co");
+        LocalDateTime now = LocalDateTime.now();
+        em.persist(SponsorPlacement.builder()
+                .event(event)
+                .sponsor(sponsor)
+                .slot(SponsorSlot.HERO)
+                .activeFrom(null)
+                .activeTo(now.plusDays(1))
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<SponsorPlacement> results =
+                repository.findActiveByEventIdWithSponsor(event.getId(), now);
+
+        assertThat(results).hasSize(1);
+    }
+
+    @Test
+    void findActiveByEventIdWithSponsor_excludesInactiveSponsor() {
+        TournamentEvent event = persistEvent("Spring Cup");
+        Sponsor disabled = persistSponsor("Disabled Co", false);
+        LocalDateTime now = LocalDateTime.now();
+        em.persist(SponsorPlacement.builder()
+                .event(event)
+                .sponsor(disabled)
+                .slot(SponsorSlot.HERO)
+                .activeFrom(now.minusDays(1))
+                .activeTo(now.plusDays(1))
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<SponsorPlacement> results =
+                repository.findActiveByEventIdWithSponsor(event.getId(), now);
+
+        assertThat(results).isEmpty();
     }
 }
