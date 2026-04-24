@@ -78,6 +78,10 @@ Branches: `fix/<num>-desc`, `refactor/<num>-desc`, `feat/<num>-desc`, `chore/<de
 
 - Frontend: Vitest in `frontend/src/test/` (components) + `frontend/src/lib/__tests__/` (lib units).
 - Backend: JUnit 5 + Mockito in `backend/src/test/java/` (420+ tests).
+- **Vet tests before every CI push.** Run the full relevant suites locally before `git push`:
+  - Frontend: `cd frontend && npx tsc --noEmit && npm test -- --run`
+  - Backend: `cd backend && ./mvnw -q test`
+  - When a shared type (DTO, enum, response) gains a required field, grep every fixture that constructs it and update them in the same commit — the tsc gate will fail CI otherwise.
 
 ## Deployment
 
