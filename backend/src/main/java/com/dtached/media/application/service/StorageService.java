@@ -152,6 +152,54 @@ public class StorageService {
     }
 
     /**
+     * Upload a design asset (uniform request logos, design references) to
+     * the bucket. Accepts the broader {@link #ALLOWED_DESIGN_TYPES} set
+     * (images + PDF / SVG / AI / PSD) and enforces the 50 MB
+     * {@link #MAX_DESIGN_SIZE} cap. Magic-byte validation is skipped for
+     * the non-image subtypes because browsers set the content type from
+     * the file's native metadata for these formats; the size + MIME gate
+     * above is the enforcement point.
+     *
+     * @return the S3 object key
+     */
+    public String uploadDesignFile(MultipartFile file, String folder) throws IOException {
+        if (!enabled) {
+            throw new IllegalStateException("Storage bucket is not configured");
+        }
+
+        String contentType = file.getContentType();
+        if (contentType == null || !ALLOWED_DESIGN_TYPES.contains(contentType)) {
+            throw new IllegalArgumentException(
+                    "File type not allowed. Accepted: JPEG/PNG/WEBP/GIF/SVG/PDF/AI/PSD.");
+        }
+        if (file.getSize() > MAX_DESIGN_SIZE) {
+            throw new IllegalArgumentException("File too large. Maximum 50MB allowed.");
+        }
+
+        String ext = switch (contentType) {
+            case "image/jpeg"                     -> ".jpg";
+            case "image/png"                      -> ".png";
+            case "image/webp"                     -> ".webp";
+            case "image/gif"                      -> ".gif";
+            case "image/svg+xml"                  -> ".svg";
+            case "application/pdf"                -> ".pdf";
+            case "application/postscript"         -> ".ai";
+            case "application/vnd.adobe.photoshop" -> ".psd";
+            default                               -> ".bin";
+        };
+        String key = folder + "/" + UUID.randomUUID() + ext;
+
+        PutObjectRequest putRequest = PutObjectRequest.builder()
+                .bucket(bucketName)
+                .key(key)
+                .contentType(contentType)
+                .build();
+
+        s3.putObject(putRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+        return key;
+    }
+
+    /**
      * Generate a presigned URL for reading a file from the bucket.
      * Valid for 7 days. Free egress — served directly from bucket.
      */
