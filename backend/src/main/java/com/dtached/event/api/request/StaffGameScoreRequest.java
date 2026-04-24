@@ -40,6 +40,12 @@ public class StaffGameScoreRequest {
     @Max(value = 7200, message = "clockSeconds out of range")
     private Integer clockSeconds;
 
+    /**
+     * Optional possession toggle (plan C.6 / #762). Must match the game's
+     * home or away team id — service layer rejects anything else with 400.
+     */
+    private Long possessionTeamId;
+
     @Pattern(regexp = "SCHEDULED|LIVE|HALFTIME|FINAL|POSTPONED|CANCELLED|FORFEIT|NO_CONTEST",
             message = "status must be a valid GameStatus")
     private String status;

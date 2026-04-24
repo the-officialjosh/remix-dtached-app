@@ -371,6 +371,44 @@ class GameScoreServiceTest {
     }
 
     @Test
+    void applyScore_possessionMatchingHomeTeam_applies() {
+        com.dtached.team.domain.entity.Team home = new com.dtached.team.domain.entity.Team();
+        home.setId(100L);
+        com.dtached.team.domain.entity.Team away = new com.dtached.team.domain.entity.Team();
+        away.setId(200L);
+        game.setHomeTeam(home);
+        game.setAwayTeam(away);
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StaffGameScoreRequest req = StaffGameScoreRequest.builder()
+                .homeScore(7).awayScore(0).possessionTeamId(100L).build();
+
+        PublicGameResponse resp = service.applyScore(42L, req, 1L, null);
+        assertThat(resp.getPossessionTeamId()).isEqualTo(100L);
+        assertThat(game.getPossessionTeamId()).isEqualTo(100L);
+    }
+
+    @Test
+    void applyScore_possessionNotOnField_returns400() {
+        com.dtached.team.domain.entity.Team home = new com.dtached.team.domain.entity.Team();
+        home.setId(100L);
+        com.dtached.team.domain.entity.Team away = new com.dtached.team.domain.entity.Team();
+        away.setId(200L);
+        game.setHomeTeam(home);
+        game.setAwayTeam(away);
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+
+        StaffGameScoreRequest bad = StaffGameScoreRequest.builder()
+                .homeScore(0).awayScore(0).possessionTeamId(999L).build();
+
+        assertThatThrownBy(() -> service.applyScore(42L, bad, 1L, null))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasFieldOrPropertyWithValue("statusCode", HttpStatus.BAD_REQUEST);
+        verify(gameRepository, never()).save(any());
+    }
+
+    @Test
     void applyScore_noDivision_skipsPeriodValidation() {
         game.setDivision(null);
         when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
@@ -392,6 +430,7 @@ class GameScoreServiceTest {
                 String.valueOf(req.getAwayScore()),
                 String.valueOf(req.getPeriod()),
                 String.valueOf(req.getClockSeconds()),
+                String.valueOf(req.getPossessionTeamId()),
                 String.valueOf(req.getStatus()),
                 String.valueOf(req.getReason()));
         try {
