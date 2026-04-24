@@ -52,6 +52,17 @@ export function QuoteReviewScreen({ request }: Props) {
         </span>
       </div>
 
+      {request.quoteNotes && (
+        <div className="space-y-1">
+          <p className="text-xs uppercase text-zinc-500">
+            {t('uniform.coach.quote.notes_title')}
+          </p>
+          <p className="text-sm text-zinc-300 whitespace-pre-wrap">
+            {request.quoteNotes}
+          </p>
+        </div>
+      )}
+
       {error && (
         <p role="alert" className="rounded border border-red-800/60 bg-red-900/20 px-3 py-2 text-sm text-red-300">
           {error}

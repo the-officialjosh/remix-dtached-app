@@ -67,6 +67,7 @@ export interface UniformRequestDto {
   designNotes: string | null;
   quoteAmountCents: number | null;
   quoteCurrency: string | null;
+  quoteNotes: string | null;
   submittedAt: string | null;
   quotedAt: string | null;
   roster: UniformRosterItemDto[];

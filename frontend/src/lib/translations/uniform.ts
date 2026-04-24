@@ -108,7 +108,7 @@ export const uniformTranslations: Record<string, { fr: string; en: string }> = {
 
   // --- Admin quote tab ---
   'uniform.admin.quote.title': { fr: 'Envoyer un devis', en: 'Send a quote' },
-  'uniform.admin.quote.amount': { fr: 'Montant (CAD)', en: 'Amount (CAD)' },
+  'uniform.admin.quote.amount': { fr: 'Montant', en: 'Amount' },
   'uniform.admin.quote.amount.hint': { fr: 'Montant total en dollars, taxes incluses.', en: 'Total amount in dollars, taxes included.' },
   'uniform.admin.quote.currency': { fr: 'Devise', en: 'Currency' },
   'uniform.admin.quote.notes': { fr: 'Notes pour l\u2019entra\u00eeneur', en: 'Notes for the coach' },

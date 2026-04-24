@@ -50,6 +50,7 @@ const baseRequest: UniformRequestDto = {
   designNotes: null,
   quoteAmountCents: null,
   quoteCurrency: null,
+  quoteNotes: null,
   submittedAt: null,
   quotedAt: null,
   roster: [],
@@ -114,5 +115,23 @@ describe('QuoteTab', () => {
       />,
     );
     expect((screen.getByLabelText(/Amount/i) as HTMLInputElement).value).toBe('650.00');
+  });
+
+  it('prefills existing quote notes so a revise does not blank them', () => {
+    render(
+      <QuoteTab
+        request={{
+          ...baseRequest,
+          status: 'QUOTED',
+          quoteAmountCents: 65000,
+          quoteCurrency: 'CAD',
+          quoteNotes: 'First batch — 3 weeks',
+        }}
+        onQuoted={vi.fn()}
+      />,
+    );
+    expect((screen.getByLabelText(/Notes/i) as HTMLTextAreaElement).value).toBe(
+      'First batch — 3 weeks',
+    );
   });
 });

@@ -21,7 +21,9 @@ export function QuoteTab({ request, onQuoted }: Props) {
 
   const [amountDollars, setAmountDollars] = useState<string>(initialAmountDollars);
   const [currency, setCurrency] = useState<string>(request.quoteCurrency ?? 'CAD');
-  const [notes, setNotes] = useState<string>('');
+  // Prefill existing notes so a revise that only edits the amount doesn't
+  // silently blank them out.
+  const [notes, setNotes] = useState<string>(request.quoteNotes ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 

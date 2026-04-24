@@ -44,6 +44,7 @@ const quotedRequest: UniformRequestDto = {
   designNotes: null,
   quoteAmountCents: 65000,
   quoteCurrency: 'CAD',
+  quoteNotes: null,
   submittedAt: null,
   quotedAt: null,
   roster: [],
@@ -87,6 +88,21 @@ describe('QuoteReviewScreen', () => {
     await waitFor(() =>
       expect(window.location.assign).toHaveBeenCalledWith('https://stripe.example/checkout'),
     );
+  });
+
+  it('renders admin quote notes when present', () => {
+    render(
+      <QuoteReviewScreen
+        request={{ ...quotedRequest, quoteNotes: 'Includes shipping to HQ' }}
+      />,
+    );
+    expect(screen.getByText(/Team notes/i)).toBeInTheDocument();
+    expect(screen.getByText('Includes shipping to HQ')).toBeInTheDocument();
+  });
+
+  it('omits the notes block when quoteNotes is null', () => {
+    render(<QuoteReviewScreen request={quotedRequest} />);
+    expect(screen.queryByText(/Team notes/i)).not.toBeInTheDocument();
   });
 
   it('shows an error when checkout fails', async () => {
