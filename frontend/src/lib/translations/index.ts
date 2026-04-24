@@ -10,6 +10,7 @@ import { regTranslations } from './reg';
 import { staffTranslations } from './staff';
 import { commonTranslations } from './common';
 import { uniformTranslations } from './uniform';
+import { publicPagesTranslations } from './publicPages';
 
 export const translations: Record<string, { fr: string; en: string }> = {
   ...adminTranslations,
@@ -24,4 +25,5 @@ export const translations: Record<string, { fr: string; en: string }> = {
   ...staffTranslations,
   ...commonTranslations,
   ...uniformTranslations,
+  ...publicPagesTranslations,
 };

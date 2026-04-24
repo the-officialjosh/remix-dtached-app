@@ -1,0 +1,31 @@
+export const publicPagesTranslations: Record<string, { fr: string; en: string }> = {
+  'public.error.load_failed': { fr: 'Échec du chargement.', en: 'Failed to load.' },
+  'public.error.not_found': { fr: 'Introuvable.', en: 'Not found.' },
+
+  'public.event.tab.schedule': { fr: 'Horaire', en: 'Schedule' },
+  'public.event.tab.standings': { fr: 'Classement', en: 'Standings' },
+  'public.event.tab.teams': { fr: 'Équipes', en: 'Teams' },
+  'public.event.tab.media': { fr: 'Médias', en: 'Media' },
+  'public.event.schedule.empty': { fr: 'Aucun match pour le moment.', en: 'No games yet.' },
+  'public.event.standings.empty': { fr: 'Classement non disponible.', en: 'Standings not available.' },
+  'public.event.standings.team': { fr: 'Équipe', en: 'Team' },
+  'public.event.teams.empty': { fr: 'Aucune équipe inscrite.', en: 'No teams registered.' },
+  'public.event.media.empty': { fr: 'Aucun média.', en: 'No media.' },
+
+  'public.team.tab.roster': { fr: 'Effectif', en: 'Roster' },
+  'public.team.tab.record': { fr: 'Bilan', en: 'Record' },
+  'public.team.tab.upcoming': { fr: 'À venir', en: 'Upcoming' },
+  'public.team.tab.past': { fr: 'Passés', en: 'Past' },
+  'public.team.tab.media': { fr: 'Médias', en: 'Media' },
+  'public.team.roster.empty': { fr: 'Effectif non publié.', en: 'Roster not published.' },
+  'public.team.games.empty': { fr: 'Aucun match.', en: 'No games.' },
+
+  'public.player.section.card': { fr: 'Carte', en: 'Card' },
+  'public.player.section.team': { fr: 'Équipe', en: 'Team' },
+  'public.player.section.position': { fr: 'Position', en: 'Position' },
+  'public.player.section.stats': { fr: 'Statistiques', en: 'Stats' },
+  'public.player.section.awards': { fr: 'Distinctions', en: 'Awards' },
+  'public.player.section.highlights': { fr: 'Moments forts', en: 'Highlights' },
+  'public.player.privacy.hidden': { fr: 'Non divulgué', en: 'Private' },
+  'public.player.no_team': { fr: 'Agent libre', en: 'Free agent' },
+};

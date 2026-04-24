@@ -45,15 +45,29 @@ const PATH_TO_TAB: Record<string, string> = Object.fromEntries(
   Object.entries(TAB_TO_PATH).map(([tab, path]) => [path, tab])
 );
 
-function getTabFromPath(pathname: string): string {
-  return PATH_TO_TAB[pathname] || 'home';
+// Dynamic-slug routes — one tab key per entity, slug stashed on state.
+// Matches /events/:slug, /teams/:slug, /players/:slug.
+const SLUG_ROUTE_RX = /^\/(events|teams|players)\/([^/]+)$/;
+
+function getTabFromPath(pathname: string): { tab: string; publicSlug: string | null } {
+  const m = SLUG_ROUTE_RX.exec(pathname);
+  if (m) {
+    const entity = m[1];
+    const slug = decodeURIComponent(m[2]);
+    if (entity === 'events') return { tab: 'public-event', publicSlug: slug };
+    if (entity === 'teams') return { tab: 'public-team', publicSlug: slug };
+    return { tab: 'public-player', publicSlug: slug };
+  }
+  return { tab: PATH_TO_TAB[pathname] || 'home', publicSlug: null };
 }
 
 function AppContent() {
   const { isAuthenticated, user } = useAuth();
   useFeatureFlags();
   const { showToast, ToastOverlay } = useToast();
-  const [activeTab, setActiveTabRaw] = useState<string>(() => getTabFromPath(window.location.pathname));
+  const initial = getTabFromPath(window.location.pathname);
+  const [activeTab, setActiveTabRaw] = useState<string>(() => initial.tab);
+  const [publicSlug, setPublicSlug] = useState<string | null>(() => initial.publicSlug);
 
   const [tournamentType, setTournamentType] = useState<'7v7' | 'Flag'>('7v7');
   const [players, setPlayers] = useState<Player[]>([]);
@@ -70,9 +84,13 @@ function AppContent() {
   // Wrap setActiveTab to also update the URL
   const setActiveTab = useCallback((tab: string) => {
     setActiveTabRaw(tab);
+    // Named-tab navigation always clears the dynamic slug — public pages set
+    // activeTab to 'public-event' / 'public-team' / 'public-player' directly
+    // via popstate / initial parse, not via this setter.
+    setPublicSlug(null);
     const path = TAB_TO_PATH[tab] || '/';
     if (window.location.pathname !== path) {
-      window.history.pushState({ tab }, '', path);
+      window.history.pushState({ tab, publicSlug: null }, '', path);
     }
     window.scrollTo(0, 0);
   }, []);
@@ -80,13 +98,16 @@ function AppContent() {
   // Listen for browser back/forward
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
-      const tab = e.state?.tab || getTabFromPath(window.location.pathname);
-      setActiveTabRaw(tab);
+      const next = e.state?.tab
+        ? { tab: e.state.tab as string, publicSlug: (e.state.publicSlug as string | null) ?? null }
+        : getTabFromPath(window.location.pathname);
+      setActiveTabRaw(next.tab);
+      setPublicSlug(next.publicSlug);
       window.scrollTo(0, 0);
     };
     window.addEventListener('popstate', onPopState);
     // Replace the initial history entry with state so back works
-    window.history.replaceState({ tab: activeTab }, '', window.location.pathname + window.location.search);
+    window.history.replaceState({ tab: activeTab, publicSlug }, '', window.location.pathname + window.location.search);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
@@ -158,6 +179,7 @@ function AppContent() {
         <Router
           activeTab={activeTab}
           setActiveTab={setActiveTab}
+          publicSlug={publicSlug}
           players={players}
           teams={teams}
           games={games}

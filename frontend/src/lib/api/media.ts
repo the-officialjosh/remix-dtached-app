@@ -20,6 +20,12 @@ export const publicApi = {
     request('GET', '/media', { noAuth: true }),
   featureFlags: () =>
     request('GET', '/settings/features', { noAuth: true }),
+  event: (slug: string) =>
+    request('GET', `/public/events/${encodeURIComponent(slug)}`, { noAuth: true }),
+  team: (slug: string) =>
+    request('GET', `/public/teams/${encodeURIComponent(slug)}`, { noAuth: true }),
+  player: (slug: string) =>
+    request('GET', `/public/players/${encodeURIComponent(slug)}`, { noAuth: true }),
 };
 
 export const uploadsApi = {

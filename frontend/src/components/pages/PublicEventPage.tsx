@@ -1,0 +1,236 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../lib/api';
+import { useLanguage } from '../../lib/LanguageContext';
+import { LoadingSpinner } from '../shared/LoadingSpinner';
+import { ErrorBanner } from '../shared/ErrorBanner';
+
+interface PublicGame {
+  id: number;
+  homeTeamName: string | null;
+  awayTeamName: string | null;
+  homeScore: number | null;
+  awayScore: number | null;
+  status: string | null;
+  kickoffAt: string | null;
+  fieldName: string | null;
+}
+
+interface PublicStanding {
+  teamName: string | null;
+  teamSlug: string | null;
+  gp: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  pts: number;
+  pf: number;
+  pa: number;
+  pd: number;
+}
+
+interface PublicTeamSummary {
+  id: number;
+  slug: string;
+  name: string;
+  logoUrl: string | null;
+  city: string | null;
+}
+
+interface PublicMedia {
+  id: number;
+  url: string;
+  caption: string | null;
+  mediaType: string | null;
+}
+
+interface PublicEventResponse {
+  id: number;
+  slug: string;
+  name: string;
+  nameFr: string | null;
+  description: string | null;
+  location: string | null;
+  city: string | null;
+  provinceState: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  format: string | null;
+  status: string | null;
+  eventType: string | null;
+  bannerUrl: string | null;
+  schedule: PublicGame[];
+  standings: PublicStanding[];
+  teams: PublicTeamSummary[];
+  media: PublicMedia[];
+}
+
+type Tab = 'schedule' | 'standings' | 'teams' | 'media';
+
+function EmptyBox({ message }: { message: string }) {
+  return (
+    <div className="py-10 text-center text-sm text-zinc-500">{message}</div>
+  );
+}
+
+export default function PublicEventPage({ slug }: { slug: string }) {
+  const { t } = useLanguage();
+  const [data, setData] = useState<PublicEventResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<Tab>('schedule');
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    (api.public.event(slug) as Promise<PublicEventResponse>)
+      .then((res) => {
+        if (!cancelled) {
+          setData(res);
+          setError(null);
+        }
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e?.message || t('public.error.load_failed'));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, t]);
+
+  if (loading) {
+    return (
+      <div className="py-32 flex justify-center">
+        <LoadingSpinner size="xl" />
+      </div>
+    );
+  }
+  if (error || !data) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <ErrorBanner message={error ?? t('public.error.not_found')} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <header className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 lg:p-8">
+        <h1 className="font-black uppercase italic tracking-tighter text-3xl lg:text-5xl text-white">
+          {data.name}
+        </h1>
+        {data.location && (
+          <p className="text-zinc-400 mt-2">
+            {data.location}
+            {data.city ? `, ${data.city}` : ''}
+          </p>
+        )}
+        {(data.startDate || data.endDate) && (
+          <p className="text-zinc-500 text-sm mt-1">
+            {data.startDate} — {data.endDate}
+          </p>
+        )}
+      </header>
+
+      <nav className="flex gap-2 overflow-x-auto" role="tablist">
+        {(['schedule', 'standings', 'teams', 'media'] as Tab[]).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition ${
+              tab === k
+                ? 'bg-yellow-500 text-black'
+                : 'bg-zinc-900/40 text-zinc-300 hover:bg-zinc-800/60'
+            }`}
+          >
+            {t(`public.event.tab.${k}`)}
+          </button>
+        ))}
+      </nav>
+
+      <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4 lg:p-6">
+        {tab === 'schedule' &&
+          (data.schedule.length === 0 ? (
+            <EmptyBox message={t('public.event.schedule.empty')} />
+          ) : (
+            <ul className="divide-y divide-zinc-800">
+              {data.schedule.map((g) => (
+                <li
+                  key={g.id}
+                  className="py-3 flex items-center justify-between text-zinc-200"
+                >
+                  <span>
+                    {g.homeTeamName ?? '—'} vs {g.awayTeamName ?? '—'}
+                  </span>
+                  <span className="text-zinc-400 text-sm">
+                    {g.status ?? ''} {g.kickoffAt ?? ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        {tab === 'standings' &&
+          (data.standings.length === 0 ? (
+            <EmptyBox message={t('public.event.standings.empty')} />
+          ) : (
+            <table className="w-full text-sm text-zinc-200">
+              <thead className="text-zinc-500 uppercase text-xs">
+                <tr>
+                  <th className="text-left py-2">
+                    {t('public.event.standings.team')}
+                  </th>
+                  <th>GP</th>
+                  <th>W</th>
+                  <th>L</th>
+                  <th>T</th>
+                  <th>PTS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.standings.map((s, i) => (
+                  <tr key={i} className="border-t border-zinc-800">
+                    <td className="py-2 text-left">{s.teamName ?? '—'}</td>
+                    <td className="text-center">{s.gp}</td>
+                    <td className="text-center">{s.wins}</td>
+                    <td className="text-center">{s.losses}</td>
+                    <td className="text-center">{s.ties}</td>
+                    <td className="text-center font-bold">{s.pts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        {tab === 'teams' &&
+          (data.teams.length === 0 ? (
+            <EmptyBox message={t('public.event.teams.empty')} />
+          ) : (
+            <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {data.teams.map((team) => (
+                <li key={team.id}>
+                  <a
+                    href={`/teams/${team.slug}`}
+                    className="block bg-zinc-900/40 border border-zinc-800/50 rounded-xl p-3 hover:border-yellow-500/50 transition"
+                  >
+                    <div className="font-bold text-white truncate">
+                      {team.name}
+                    </div>
+                    {team.city && (
+                      <div className="text-zinc-500 text-xs">{team.city}</div>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ))}
+        {tab === 'media' && (
+          <EmptyBox message={t('public.event.media.empty')} />
+        )}
+      </section>
+    </div>
+  );
+}

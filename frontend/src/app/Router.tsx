@@ -29,6 +29,11 @@ const TermsPage = React.lazy(() => import('../components/pages/TermsPage'));
 const HelpPage = React.lazy(() => import('../components/pages/HelpPage'));
 const RulesPage = React.lazy(() => import('../components/pages/RulesPage'));
 
+// --- Public slug-routed pages (Wave-2 D.1/D.2/D.3) ---
+const PublicEventPage = React.lazy(() => import('../components/pages/PublicEventPage'));
+const PublicTeamPage = React.lazy(() => import('../components/pages/PublicTeamPage'));
+const PublicPlayerPage = React.lazy(() => import('../components/pages/PublicPlayerPage'));
+
 // --- Page loading spinner ---
 const PageSpinner = () => (
   <div className="flex items-center justify-center py-32">
@@ -39,6 +44,7 @@ const PageSpinner = () => (
 interface RouterProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  publicSlug: string | null;
   players: Player[];
   teams: TeamStandings[];
   games: Game[];
@@ -63,6 +69,7 @@ interface RouterProps {
 export default function Router({
   activeTab,
   setActiveTab,
+  publicSlug,
   players,
   teams,
   games,
@@ -232,6 +239,24 @@ export default function Router({
             {activeTab === 'rules' && (
               <motion.div key="rules" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                 <RulesPage />
+              </motion.div>
+            )}
+
+            {activeTab === 'public-event' && publicSlug && (
+              <motion.div key={`public-event-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <PublicEventPage slug={publicSlug} />
+              </motion.div>
+            )}
+
+            {activeTab === 'public-team' && publicSlug && (
+              <motion.div key={`public-team-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <PublicTeamPage slug={publicSlug} />
+              </motion.div>
+            )}
+
+            {activeTab === 'public-player' && publicSlug && (
+              <motion.div key={`public-player-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <PublicPlayerPage slug={publicSlug} />
               </motion.div>
             )}
           </>
