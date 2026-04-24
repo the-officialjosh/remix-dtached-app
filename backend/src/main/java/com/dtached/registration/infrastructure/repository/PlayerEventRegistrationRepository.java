@@ -2,6 +2,8 @@ package com.dtached.registration.infrastructure.repository;
 
 import com.dtached.registration.domain.entity.PlayerEventRegistration;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,4 +17,8 @@ public interface PlayerEventRegistrationRepository extends JpaRepository<PlayerE
     long countByEventPackageId(Long packageId);
 
     long countByDivisionId(Long divisionId);
+
+    @Modifying
+    @Query("DELETE FROM PlayerEventRegistration p WHERE p.eventPackage.id = :packageId")
+    int deleteByEventPackageId(Long packageId);
 }

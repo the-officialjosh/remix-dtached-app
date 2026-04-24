@@ -4,10 +4,12 @@ import com.dtached.payment.domain.entity.Payment;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -55,4 +57,15 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
           AND p.status IN ('PENDING', 'COMPLETED')
     """)
     List<Payment> findActiveUniformRequestPayments(@Param("uniformRequestId") Long uniformRequestId);
+
+    /**
+     * Null out {@code event_registration_id} on all payments whose registration
+     * id is in {@code ids}. Used when an admin force-deletes an event package
+     * (cascade-deleting its registrations) so the payment rows survive for
+     * accounting / Stripe reconciliation while the stale FK is cleared first,
+     * avoiding a DB FK-violation.
+     */
+    @Modifying
+    @Query("UPDATE Payment p SET p.eventRegistrationId = null WHERE p.eventRegistrationId IN :ids")
+    int detachFromRegistrations(@Param("ids") Collection<Long> ids);
 }

@@ -1,7 +1,9 @@
 package com.dtached.event.application.service;
 
+import com.dtached.audit.application.service.AuditService;
 import com.dtached.event.infrastructure.repository.EventDivisionRepository;
 import com.dtached.event.infrastructure.repository.EventPackageRepository;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.registration.infrastructure.repository.EventRegistrationPlayerRepository;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import com.dtached.event.infrastructure.repository.EventRepository;
@@ -65,6 +67,8 @@ class EventServiceCacheEvictionTest {
         @Bean FieldRepository fieldRepository()                   { return mock(FieldRepository.class); }
         @Bean EventPackageRepository packageRepository()          { return mock(EventPackageRepository.class); }
         @Bean PlayerEventRegistrationRepository playerRegRepository() { return mock(PlayerEventRegistrationRepository.class); }
+        @Bean PaymentRepository paymentRepository()               { return mock(PaymentRepository.class); }
+        @Bean AuditService auditService()                         { return mock(AuditService.class); }
         @Bean EventMapper eventMapper()                           { return mock(EventMapper.class); }
     }
 

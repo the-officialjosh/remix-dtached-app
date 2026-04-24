@@ -1,7 +1,9 @@
 package com.dtached.event.application.service;
 
+import com.dtached.audit.application.service.AuditService;
 import com.dtached.event.infrastructure.repository.EventDivisionRepository;
 import com.dtached.event.infrastructure.repository.EventPackageRepository;
+import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.registration.infrastructure.repository.EventRegistrationPlayerRepository;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import com.dtached.event.infrastructure.repository.EventRepository;
@@ -32,6 +34,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -57,6 +61,8 @@ class EventServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @Mock private EventRegistrationPlayerRepository eventRegPlayerRepository;
+    @Mock private PaymentRepository paymentRepository;
+    @Mock private AuditService auditService;
     @Mock private EventMapper eventMapper;
 
     @InjectMocks private EventService eventService;
@@ -246,24 +252,36 @@ class EventServiceTest {
     }
 
     @Test
-    void deletePackage_whenRegistrationsExist_throwsConflict() {
-        when(registrationRepository.countBySelectedPackageId(42L)).thenReturn(3L);
-        when(playerRegRepository.countByEventPackageId(42L)).thenReturn(0L);
+    void deletePackage_whenRegistrationsExist_cascadesAndDeletesPackage() {
+        List<Long> teamRegIds = List.of(11L, 12L, 13L);
+        when(registrationRepository.findIdsBySelectedPackageId(42L)).thenReturn(teamRegIds);
+        when(playerRegRepository.deleteByEventPackageId(42L)).thenReturn(2);
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                () -> eventService.deletePackage(42L));
-        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
-        verify(packageRepository, never()).deleteById(any());
+        eventService.deletePackage(42L);
+
+        // Payments detached BEFORE the registrations are wiped, so the FK is safe.
+        verify(paymentRepository).detachFromRegistrations(teamRegIds);
+        verify(registrationRepository).deleteByIdIn(teamRegIds);
+        verify(playerRegRepository).deleteByEventPackageId(42L);
+        verify(packageRepository).deleteById(42L);
+        verify(auditService).logAction(eq("EVENT_PACKAGES"), eq(42L), eq("DELETE"),
+                any(), any(), contains("3 team registration(s), 2 player registration(s)"));
     }
 
     @Test
     void deletePackage_whenNoReferences_deletes() {
-        when(registrationRepository.countBySelectedPackageId(42L)).thenReturn(0L);
-        when(playerRegRepository.countByEventPackageId(42L)).thenReturn(0L);
+        when(registrationRepository.findIdsBySelectedPackageId(42L)).thenReturn(List.of());
+        when(playerRegRepository.deleteByEventPackageId(42L)).thenReturn(0);
 
         eventService.deletePackage(42L);
 
+        // No registrations → skip payment detach + registration delete entirely,
+        // but still delete the package and audit the action.
+        verify(paymentRepository, never()).detachFromRegistrations(any());
+        verify(registrationRepository, never()).deleteByIdIn(any());
         verify(packageRepository).deleteById(42L);
+        verify(auditService).logAction(eq("EVENT_PACKAGES"), eq(42L), eq("DELETE"),
+                any(), any(), contains("0 team registration(s), 0 player registration(s)"));
     }
 
     @Test
