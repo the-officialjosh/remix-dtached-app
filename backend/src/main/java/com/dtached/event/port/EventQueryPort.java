@@ -45,6 +45,14 @@ public interface EventQueryPort {
     boolean existsEventById(Long eventId);
 
     /**
+     * Existence check for a {@code Game} without hydrating it.
+     *
+     * <p>Used when a caller needs to reference a game via FK proxy and must
+     * fail fast on a bad id rather than surfacing a DB constraint later.</p>
+     */
+    boolean existsGameById(Long gameId);
+
+    /**
      * Fetch a narrow {@link EventSummary} read model.
      *
      * @return the summary, or empty if no event with that id exists (or

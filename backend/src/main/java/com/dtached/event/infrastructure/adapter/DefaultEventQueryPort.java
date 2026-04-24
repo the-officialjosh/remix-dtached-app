@@ -68,6 +68,15 @@ class DefaultEventQueryPort implements EventQueryPort {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean existsGameById(Long gameId) {
+        if (gameId == null) {
+            return false;
+        }
+        return gameRepository.existsById(gameId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<EventSummary> findEventSummaryById(Long eventId) {
         if (eventId == null) {
             return Optional.empty();

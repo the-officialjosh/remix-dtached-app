@@ -126,7 +126,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/media").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/media/gallery").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/free-agents").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/free-agents/**").permitAll();
+                    .requestMatchers(HttpMethod.GET, "/api/free-agents/**").permitAll()
+                    // Livestreams — public reads (issue #800)
+                    .requestMatchers(HttpMethod.GET, "/api/livestreams/**").permitAll();
 
                 // Contact form / coach applications — public POST
                 auth.requestMatchers(HttpMethod.POST, "/api/contact/**").permitAll()

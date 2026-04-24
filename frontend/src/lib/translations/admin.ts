@@ -946,4 +946,16 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.schedule.field_placeholder': { fr: 'ID terrain', en: 'Field ID' },
   'admin.schedule.error_load_events': { fr: 'Échec du chargement des événements', en: 'Failed to load events' },
   'admin.schedule.error_bulk_submit': { fr: 'Échec de la mise à jour en masse', en: 'Bulk schedule failed' },
+
+  // ─── Admin: Livestream editor (issue #800) ───
+  'admin.livestream.new_title': { fr: 'Nouvelle Diffusion', en: 'New Livestream' },
+  'admin.livestream.edit_title': { fr: 'Modifier la Diffusion', en: 'Edit Livestream' },
+  'admin.livestream.provider': { fr: 'Fournisseur', en: 'Provider' },
+  'admin.livestream.url': { fr: 'URL', en: 'URL' },
+  'admin.livestream.title': { fr: 'Titre', en: 'Title' },
+  'admin.livestream.starts_at': { fr: 'Début', en: 'Starts At' },
+  'admin.livestream.is_live': { fr: 'En direct maintenant', en: 'Live now' },
+  'admin.livestream.save': { fr: 'Enregistrer', en: 'Save' },
+  'admin.livestream.cancel': { fr: 'Annuler', en: 'Cancel' },
+  'admin.livestream.delete': { fr: 'Supprimer', en: 'Delete' },
 };
