@@ -120,4 +120,12 @@ export const uniformTranslations: Record<string, { fr: string; en: string }> = {
   'uniform.admin.quote.amount_required': { fr: 'Montant requis (> 0)', en: 'Amount required (> 0)' },
   'uniform.admin.quote.current_quote': { fr: 'Devis actuel\u00a0: {amount} {currency}', en: 'Current quote: {amount} {currency}' },
   'uniform.admin.quote.status_blocked': { fr: 'Le devis ne peut \u00eatre envoy\u00e9 qu\u2019aux demandes en attente ou d\u00e9j\u00e0 cot\u00e9es.', en: 'Quotes can only be sent on pending or already-quoted requests.' },
+
+  // --- Coach quote review ---
+  'uniform.coach.quote.heading': { fr: 'Votre devis est pr\u00eat', en: 'Your quote is ready' },
+  'uniform.coach.quote.amount': { fr: 'Total', en: 'Total' },
+  'uniform.coach.quote.pay': { fr: 'Payer le devis', en: 'Pay the quote' },
+  'uniform.coach.quote.redirecting': { fr: 'Redirection vers le paiement\u2026', en: 'Redirecting to checkout\u2026' },
+  'uniform.coach.quote.error': { fr: 'Impossible d\u2019ouvrir le paiement. R\u00e9essayez plus tard.', en: 'Could not open checkout. Please try again.' },
+  'uniform.coach.quote.notes_title': { fr: 'Notes de l\u2019\u00e9quipe', en: 'Team notes' },
 };

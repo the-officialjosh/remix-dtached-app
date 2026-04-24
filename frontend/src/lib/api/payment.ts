@@ -15,4 +15,9 @@ export const paymentsApi = {
     request('POST', '/payments/checkout/coach-bulk', { body }),
   checkoutUpgradePackage: (body: Record<string, unknown>) =>
     request('POST', '/payments/checkout/upgrade-package', { body }),
+  checkoutUniformRequest: (uniformRequestId: number) =>
+    request<{ sessionId: string; url: string }>(
+      'POST',
+      `/payments/checkout/uniform-request/${uniformRequestId}`,
+    ),
 };
