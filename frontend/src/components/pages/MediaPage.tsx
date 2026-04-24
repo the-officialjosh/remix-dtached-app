@@ -7,6 +7,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import { useAuth } from '../../lib/AuthContext';
 import { api } from '../../lib/api';
+import { OfflineBanner, PageErrorState } from '../shared/PageStateBanner';
 
 /* ──────────────────────────── Types ──────────────────────────── */
 
@@ -42,24 +43,35 @@ export default function MediaPage() {
   const [selectedAlbum, setSelectedAlbum] = useState<MediaAlbum | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  // L.9 (#853) — manual retry counter re-runs the fetch effect.
+  const [retryNonce, setRetryNonce] = useState(0);
 
   /* ── Fetch gallery data ── */
   useEffect(() => {
     if (!flags.mediaGallery) return;
     let cancelled = false;
     setLoading(true);
+    setFetchError(null);
     api.media.getGallery()
       .then((data: MediaAlbum[]) => {
-        if (!cancelled) setAlbums(data);
+        if (!cancelled) {
+          setAlbums(data);
+          setFetchError(null);
+        }
       })
       .catch(() => {
-        if (!cancelled) setAlbums([]);
+        if (!cancelled) {
+          setAlbums([]);
+          // Message resolved via PageErrorState fallback translation.
+          setFetchError('');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [flags.mediaGallery]);
+  }, [flags.mediaGallery, retryNonce]);
 
   /* ── Lightbox keyboard nav ── */
   const lightboxPhotos = selectedAlbum?.photos ?? [];
@@ -145,6 +157,14 @@ export default function MediaPage() {
           </motion.p>
         </div>
       </motion.div>
+
+      <OfflineBanner />
+      {fetchError !== null && !loading && (
+        <PageErrorState
+          message={fetchError || undefined}
+          onRetry={() => setRetryNonce(n => n + 1)}
+        />
+      )}
 
       {/* ── LOADING ── */}
       {loading && (

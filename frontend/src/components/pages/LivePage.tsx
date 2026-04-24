@@ -5,13 +5,20 @@ import type { Game } from '../../types';
 import FieldMap from '../game/FieldMap';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
+import { OfflineBanner, PageErrorState, PageListSkeleton } from '../shared/PageStateBanner';
 
 interface LivePageProps {
   games: Game[];
   tournamentType: '7v7' | 'Flag';
+  /** L.9 (#853) — parent-driven live-data loading signal. */
+  isLoading?: boolean;
+  /** L.9 (#853) — parent-driven fetch-error message. */
+  error?: string | null;
+  /** L.9 (#853) — retry callback; enables the Retry button on the error state. */
+  onRetry?: () => void;
 }
 
-export default function LivePage({ games, tournamentType }: LivePageProps) {
+export default function LivePage({ games, tournamentType, isLoading, error, onRetry }: LivePageProps) {
   const { t } = useLanguage();
   const flags = useFeatureFlags();
 
@@ -22,6 +29,9 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
         <div>
           <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">{t('live.title')}</h2>
         </div>
+
+        <OfflineBanner />
+        {error && <PageErrorState message={error} onRetry={onRetry} />}
 
         <div className="space-y-8">
           {/* Hero */}
@@ -172,6 +182,13 @@ export default function LivePage({ games, tournamentType }: LivePageProps) {
   // Live content (when flag is ON)
   return (
     <div className="space-y-12">
+      <OfflineBanner />
+      {error && <PageErrorState message={error} onRetry={onRetry} />}
+
+      {isLoading && games.length === 0 && (
+        <PageListSkeleton rows={4} />
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {games.filter(g => g.status === 'live').map((game) => (
           <div key={game.id} className="space-y-4">

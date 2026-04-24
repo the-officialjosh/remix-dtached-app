@@ -388,4 +388,14 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'layout.theme': { fr: 'Thème', en: 'Theme' },
   'layout.theme_light': { fr: 'Clair', en: 'Light' },
   'layout.theme_dark': { fr: 'Sombre', en: 'Dark' },
+
+  // ─── L.9 (#853) Page state banners (offline / error / loading) ───
+  'page_state.offline': {
+    fr: 'Vous êtes hors ligne — le contenu affiché peut être obsolète.',
+    en: "You're offline — content may be out of date.",
+  },
+  'page_state.fetch_failed': {
+    fr: 'Impossible de charger les données. Vérifiez votre connexion et réessayez.',
+    en: 'Could not load data. Check your connection and retry.',
+  },
 };

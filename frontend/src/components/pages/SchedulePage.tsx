@@ -6,13 +6,20 @@ import FieldMap from '../game/FieldMap';
 import GameRow from '../game/GameRow';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
+import { OfflineBanner, PageErrorState, PageListSkeleton } from '../shared/PageStateBanner';
 
 interface SchedulePageProps {
   games: Game[];
   tournamentType: '7v7' | 'Flag';
+  /** L.9 (#853) — parent-driven live-data loading signal. */
+  isLoading?: boolean;
+  /** L.9 (#853) — parent-driven fetch-error message. */
+  error?: string | null;
+  /** L.9 (#853) — retry callback; enables the Retry button on the error state. */
+  onRetry?: () => void;
 }
 
-export default function SchedulePage({ games, tournamentType }: SchedulePageProps) {
+export default function SchedulePage({ games, tournamentType, isLoading, error, onRetry }: SchedulePageProps) {
   const { t } = useLanguage();
   const flags = useFeatureFlags();
   const hasGames = flags.schedule && games.length > 0;
@@ -35,7 +42,14 @@ export default function SchedulePage({ games, tournamentType }: SchedulePageProp
         <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">{t('schedule.title')}</h2>
       </div>
 
-      {hasGames ? (
+      <OfflineBanner />
+      {error && <PageErrorState message={error} onRetry={onRetry} />}
+
+      {isLoading && flags.schedule && games.length === 0 ? (
+        <div className="space-y-6">
+          <PageListSkeleton rows={6} />
+        </div>
+      ) : hasGames ? (
         <div className="space-y-10">
           {/* Field Map */}
           <div className="space-y-4">

@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import type { Player, TeamStandings } from '../../types';
+import { OfflineBanner, PageErrorState, PageListSkeleton } from '../shared/PageStateBanner';
 
 /** Safely access a dynamic stat key on a Player */
 function playerStat(p: Player, key: string): number {
@@ -17,14 +18,37 @@ interface LeaderboardPageProps {
   toggleCategory: (key: string) => void;
   onPlayerClick: (player: Player) => void;
   onTeamClick: (team: TeamStandings) => void;
+  /** L.9 (#853) — parent-driven live-data loading signal. */
+  isLoading?: boolean;
+  /** L.9 (#853) — parent-driven fetch-error message. */
+  error?: string | null;
+  /** L.9 (#853) — retry callback; enables the Retry button on the error state. */
+  onRetry?: () => void;
 }
 
 
 export default function LeaderboardPage({
-  players, teams, expandedCategories, toggleCategory, onPlayerClick, onTeamClick
+  players, teams, expandedCategories, toggleCategory, onPlayerClick, onTeamClick,
+  isLoading, error, onRetry,
 }: LeaderboardPageProps) {
   const { t } = useLanguage();
   const hasData = players.length > 0;
+
+  // L.9 (#853): inline loading skeleton when fetch is in flight.
+  if (isLoading && !hasData) {
+    return (
+      <div className="space-y-10">
+        <div>
+          <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">{t('leaderboard.title')}</h2>
+          <p className="text-zinc-500 font-medium">{t('leaderboard.subtitle')}</p>
+        </div>
+        <OfflineBanner />
+        {error && <PageErrorState message={error} onRetry={onRetry} />}
+        <PageListSkeleton rows={6} />
+        <PageListSkeleton rows={6} />
+      </div>
+    );
+  }
 
   if (!hasData) {
     const STAT_CATEGORIES = [
@@ -38,6 +62,8 @@ export default function LeaderboardPage({
 
     return (
       <div className="space-y-10">
+        <OfflineBanner />
+        {error && <PageErrorState message={error} onRetry={onRetry} />}
         {/* Hero */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -227,6 +253,9 @@ export default function LeaderboardPage({
         <h2 className="text-5xl font-black text-white tracking-tighter italic uppercase mb-2">{t('leaderboard.title')}</h2>
         <p className="text-zinc-500 font-medium">{t('leaderboard.subtitle')}</p>
       </div>
+
+      <OfflineBanner />
+      {error && <PageErrorState message={error} onRetry={onRetry} />}
 
       {/* Stat Category Leader Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
