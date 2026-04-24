@@ -31,7 +31,12 @@ import java.util.List;
  * the caller to be a global ADMIN / STAFF, or hold an active
  * {@link UserEventScopeType#SCORER} grant on the game's event.
  *
- * <p>References issue #746 — Tournament v2 E.2.
+ * <p>Every mutation triggers
+ * {@link TeamStatAggregationService#recalculate(Long)} inside the same
+ * transaction so the persisted team rollup (E.3 / #752) is always consistent
+ * with the live player_game_stat rows.
+ *
+ * <p>References issues #746 (E.2), #752 (E.3).
  */
 @Slf4j
 @Service
@@ -45,6 +50,7 @@ public class PlayerStatService {
     private final UserRepository userRepository;
     private final UserEventScopeRepository scopeRepository;
     private final PlayerGameStatMapper mapper;
+    private final TeamStatAggregationService teamStatAggregationService;
 
     @Transactional(readOnly = true)
     public List<PlayerGameStatDTO> listByGame(Long gameId) {
@@ -75,6 +81,8 @@ public class PlayerStatService {
                 .notes(request.getNotes())
                 .build());
 
+        teamStatAggregationService.recalculate(gameId);
+
         return mapper.toDTO(statRepository.findByGameIdHydrated(gameId).stream()
                 .filter(s -> s.getId().equals(saved.getId()))
                 .findFirst()
@@ -87,8 +95,12 @@ public class PlayerStatService {
                 .orElseThrow(() -> new EntityNotFoundException("PlayerGameStat " + statId + " not found"));
         User caller = requireUser(callerEmail);
         requireScorerOrStaff(caller, stat.getGame());
+        Long gameId = stat.getGame() == null ? null : stat.getGame().getId();
         stat.setDeletedAt(LocalDateTime.now());
         statRepository.save(stat);
+        if (gameId != null) {
+            teamStatAggregationService.recalculate(gameId);
+        }
     }
 
     private User requireUser(String email) {
