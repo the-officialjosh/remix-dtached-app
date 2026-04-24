@@ -3,9 +3,24 @@ import { CalendarDays, AlertCircle } from 'lucide-react';
 
 import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
-import PaymentStatusBadge from '../shared/PaymentStatusBadge';
+import PaymentStatusBadge from '../payments/PaymentStatusBadge';
+import RegistrationPaymentSummary from '../payments/RegistrationPaymentSummary';
 
-type TeamRegistrationRow = {
+/**
+ * Per-registration payment detail returned by the backend (issue #846).
+ * Null when no Payment row is linked yet (registration not yet paid).
+ */
+type RegistrationPaymentDetail = {
+  id: number;
+  /** Registration-layer status: UNPAID | PAID | REFUNDED */
+  status: string;
+  amountCents: number | null;
+  paidAt: string | null;
+  refundedAt: string | null;
+  refundReason: string | null;
+} | null;
+
+type RegistrationRow = {
   id: number;
   eventId: number;
   eventName: string | null;
@@ -22,29 +37,28 @@ type TeamRegistrationRow = {
   purchasedSlots: number | null;
   paidSlots: number | null;
   packagePrice: number | string | null;
+  payment: RegistrationPaymentDetail;
 };
 
 type RegistrationsSummary = {
-  total: number;
+  totalRegistrations: number;
   paid: number;
-  pending: number;
-  failed: number;
+  unpaid: number;
   refunded: number;
 };
 
 type RegistrationsResponse = {
-  registrations: TeamRegistrationRow[];
+  registrations: RegistrationRow[];
   summary: RegistrationsSummary;
 };
 
-type PaymentFilter = 'all' | 'PAID' | 'PENDING' | 'FAILED' | 'REFUNDED';
+/**
+ * Filter values match RegistrationPaymentStatus enum: UNPAID | PAID | REFUNDED.
+ * These are registration-layer states, NOT Stripe-layer statuses.
+ */
+type PaymentFilter = 'all' | 'PAID' | 'UNPAID' | 'REFUNDED';
 
-const FILTER_TO_SERVER: Record<Exclude<PaymentFilter, 'all'>, string> = {
-  PAID: 'COMPLETED',
-  PENDING: 'PENDING',
-  FAILED: 'FAILED',
-  REFUNDED: 'REFUNDED',
-};
+const FILTER_OPTIONS: PaymentFilter[] = ['all', 'PAID', 'UNPAID', 'REFUNDED'];
 
 function formatDate(iso: string | null | undefined) {
   if (!iso) return '—';
@@ -66,9 +80,9 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
     let cancelled = false;
     setLoading(true);
     setError('');
-    const serverStatus = filter === 'all' ? undefined : FILTER_TO_SERVER[filter];
+    const paymentStatus = filter === 'all' ? undefined : filter;
     api.coach
-      .getTeamRegistrationsWithPayments(teamId, serverStatus)
+      .getTeamRegistrationsWithPayments(teamId, paymentStatus)
       .then((payload) => {
         if (cancelled) return;
         setData(payload as RegistrationsResponse);
@@ -119,16 +133,22 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
         </p>
       </header>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <SummaryTile label={t('coach.registrations.summary.total')} value={summary?.total ?? 0} accent="text-white" />
-        <SummaryTile label={t('coach.registrations.summary.paid')} value={summary?.paid ?? 0} accent="text-green-400" />
-        <SummaryTile label={t('coach.registrations.summary.pending')} value={summary?.pending ?? 0} accent="text-orange-400" />
-        <SummaryTile label={t('coach.registrations.summary.failed')} value={summary?.failed ?? 0} accent="text-red-400" />
-        <SummaryTile label={t('coach.registrations.summary.refunded')} value={summary?.refunded ?? 0} accent="text-zinc-300" />
-      </div>
+      {summary && (
+        <RegistrationPaymentSummary
+          totalRegistrations={summary.totalRegistrations}
+          paid={summary.paid}
+          unpaid={summary.unpaid}
+          refunded={summary.refunded}
+        />
+      )}
 
-      <div className="flex flex-wrap gap-2">
-        {(['all', 'PAID', 'PENDING', 'FAILED', 'REFUNDED'] as PaymentFilter[]).map((key) => (
+      {/* Payment status filter — button group, not pills (UX preference) */}
+      <div
+        role="group"
+        aria-label={t('registrations.filters.paymentStatus.label')}
+        className="flex flex-wrap gap-2"
+      >
+        {FILTER_OPTIONS.map((key) => (
           <button
             key={key}
             type="button"
@@ -140,8 +160,8 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
             }`}
           >
             {key === 'all'
-              ? t('coach.registrations.filter.all')
-              : t(`coach.registrations.filter.${key.toLowerCase()}`)}
+              ? t('registrations.filters.paymentStatus.all')
+              : t(`registrations.filters.paymentStatus.${key.toLowerCase()}`)}
           </button>
         ))}
       </div>
@@ -153,6 +173,7 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
         </div>
       ) : (
         <>
+          {/* Desktop table */}
           <div className="hidden lg:block bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
             <table className="w-full text-left">
               <thead>
@@ -171,16 +192,22 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
                     <td className="px-4 py-3 text-xs text-zinc-300">{r.divisionName || '—'}</td>
                     <td className="px-4 py-3 text-xs text-zinc-300">{r.packageName || '—'}</td>
                     <td className="px-4 py-3 text-xs text-zinc-400">{formatDate(r.registeredAt)}</td>
-                    <td className="px-4 py-3"><PaymentStatusBadge status={r.paymentStatus} /></td>
+                    <td className="px-4 py-3">
+                      <PaymentStatusBadge status={r.paymentStatus} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
+          {/* Mobile cards */}
           <div className="lg:hidden space-y-3">
             {rows.map((r) => (
-              <article key={r.id} className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2">
+              <article
+                key={r.id}
+                className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-white">{r.eventName || '—'}</p>
@@ -188,6 +215,7 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
                       {[r.divisionName, r.packageName].filter(Boolean).join(' · ') || '—'}
                     </p>
                   </div>
+                  {/* Badge positioned top-right — does not overlap player name */}
                   <PaymentStatusBadge status={r.paymentStatus} />
                 </div>
                 <div className="flex items-center justify-between text-xs">
@@ -198,15 +226,6 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-function SummaryTile({ label, value, accent }: { label: string; value: number; accent: string }) {
-  return (
-    <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4">
-      <p className={`text-xl font-black ${accent}`}>{value}</p>
-      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{label}</p>
     </div>
   );
 }

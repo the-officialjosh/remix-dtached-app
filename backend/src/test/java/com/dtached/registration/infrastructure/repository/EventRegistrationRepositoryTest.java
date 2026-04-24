@@ -1,6 +1,8 @@
 package com.dtached.registration.infrastructure.repository;
 
+import com.dtached.auth.domain.entity.User;
 import com.dtached.event.domain.entity.EventPackage;
+import com.dtached.payment.domain.entity.Payment;
 import com.dtached.registration.domain.entity.EventRegistration;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.event.domain.entity.TournamentEvent;
@@ -411,5 +413,87 @@ class EventRegistrationRepositoryTest {
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).getId()).isEqualTo(reg.getId());
+    }
+
+    // ========== findByTeamIdWithPayment (#846) ==========
+
+    /**
+     * Validates the coach registration list query (issue #846). The query
+     * must LEFT JOIN FETCH the payment association so the coach dashboard can
+     * render per-row payment status badges without triggering N+1 SELECT
+     * statements.
+     *
+     * <p>Two registrations: one with a linked Payment, one without.  After
+     * {@code em.clear()} the session cache is gone, so any lazy-load of
+     * {@code payment} would fire an extra SELECT — asserting
+     * {@link Hibernate#isInitialized} proves the JOIN FETCH actually ran.
+     */
+    @Test
+    void findByTeamIdWithPayment_hydratesPaymentAssociation() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        Team team = em.persist(Team.builder().name("Bandits").build());
+
+        // Registration WITH a linked payment — user required by Payment.user FK.
+        User user = em.persist(User.builder()
+                .email("payer@test.com")
+                .passwordHash("x")
+                .build());
+        Payment payment = em.persist(Payment.builder()
+                .user(user)
+                .amountCents(50000)
+                .currency("CAD")
+                .status("COMPLETED")
+                .paymentType("TEAM_ENTRY")
+                .build());
+        EventRegistration regWithPayment = em.persist(EventRegistration.builder()
+                .event(event)
+                .team(team)
+                .payment(payment)
+                .paymentStatus("PAID")
+                .build());
+
+        // Registration WITHOUT a linked payment.
+        EventRegistration regNoPayment = em.persist(EventRegistration.builder()
+                .event(event)
+                .team(team)
+                .paymentStatus("UNPAID")
+                .build());
+
+        em.flush();
+        em.clear(); // evict L1 cache so lazy loads would fire if JOIN FETCH is missing
+
+        List<EventRegistration> found = repository.findByTeamIdWithPayment(team.getId());
+
+        assertThat(found).hasSize(2);
+
+        EventRegistration withPayment = found.stream()
+                .filter(r -> r.getId().equals(regWithPayment.getId()))
+                .findFirst().orElseThrow();
+        EventRegistration noPayment = found.stream()
+                .filter(r -> r.getId().equals(regNoPayment.getId()))
+                .findFirst().orElseThrow();
+
+        // The payment proxy must be initialised — not merely resolvable (lazy would be too).
+        assertThat(Hibernate.isInitialized(withPayment.getPayment()))
+                .as("payment must be eagerly fetched by LEFT JOIN FETCH — "
+                        + "N+1 check: asserting isInitialized, not field access")
+                .isTrue();
+        assertThat(withPayment.getPayment()).isNotNull();
+        assertThat(withPayment.getPayment().getAmountCents()).isEqualTo(50000);
+
+        // Null payment: proxy should be null (LEFT JOIN returned no row).
+        assertThat(Hibernate.isInitialized(noPayment.getPayment()))
+                .as("null payment is also 'initialized' — Hibernate.isInitialized(null) == true")
+                .isTrue();
+        assertThat(noPayment.getPayment()).isNull();
+    }
+
+    @Test
+    void findByTeamIdWithPayment_returnsEmptyForUnknownTeam() {
+        assertThat(repository.findByTeamIdWithPayment(Long.MAX_VALUE)).isEmpty();
     }
 }

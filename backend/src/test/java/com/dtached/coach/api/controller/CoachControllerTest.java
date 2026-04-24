@@ -1,5 +1,9 @@
 package com.dtached.coach.api.controller;
 
+import com.dtached.coach.api.response.CoachTeamRegistrationsResponse;
+import com.dtached.coach.application.service.CoachEventRegistrationService;
+import com.dtached.coach.application.service.CoachPaymentDashboardService;
+import com.dtached.coach.application.service.CoachService;
 import com.dtached.player.api.response.PlayerSummaryDTO;
 import com.dtached.team.api.response.TeamDTO;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
@@ -25,7 +29,6 @@ import com.dtached.team.application.service.CoachMembershipService;
 import com.dtached.team.application.service.TeamOnboardingService;
 import com.dtached.team.application.service.TeamRequestService;
 import com.dtached.team.application.service.TeamService;
-import com.dtached.team.domain.entity.Team;
 import com.dtached.player.application.service.PlayerService;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,6 +43,9 @@ class CoachControllerTest {
     @Mock private TeamRequestService teamRequestService;
     @Mock private TeamOnboardingService teamOnboardingService;
     @Mock private CoachMembershipService coachMembershipService;
+    @Mock private CoachService coachService;
+    @Mock private CoachPaymentDashboardService coachPaymentDashboardService;
+    @Mock private CoachEventRegistrationService coachEventRegistrationService;
     @Mock private UserRepository userRepository;
     @Mock private TeamStaffRepository teamStaffRepository;
     @InjectMocks private CoachController controller;
@@ -143,5 +149,45 @@ class CoachControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Team archived. Contact admin to restore."));
         verify(teamService).archiveTeam("coach@test.com");
+    }
+
+    // ─── #846 — getTeamRegistrationsWithPayments ──────────────────────────────
+
+    @Test
+    void getTeamRegistrationsWithPayments_returnsPaymentSummaryAndRows() throws Exception {
+        CoachTeamRegistrationsResponse.Summary summary =
+                new CoachTeamRegistrationsResponse.Summary(3, 1, 2, 0);
+        CoachTeamRegistrationsResponse response =
+                new CoachTeamRegistrationsResponse(List.of(), summary);
+
+        when(coachEventRegistrationService.listForTeam(7L, "coach@test.com", null))
+                .thenReturn(response);
+
+        mockMvc.perform(get("/api/my/coach/teams/7/registrations").principal(AUTH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.totalRegistrations").value(3))
+                .andExpect(jsonPath("$.summary.paid").value(1))
+                .andExpect(jsonPath("$.summary.unpaid").value(2))
+                .andExpect(jsonPath("$.summary.refunded").value(0));
+
+        verify(coachEventRegistrationService).listForTeam(7L, "coach@test.com", null);
+    }
+
+    @Test
+    void getTeamRegistrationsWithPayments_passesPaymentStatusFilter() throws Exception {
+        CoachTeamRegistrationsResponse.Summary summary =
+                new CoachTeamRegistrationsResponse.Summary(3, 1, 2, 0);
+        CoachTeamRegistrationsResponse response =
+                new CoachTeamRegistrationsResponse(List.of(), summary);
+
+        when(coachEventRegistrationService.listForTeam(7L, "coach@test.com", "UNPAID"))
+                .thenReturn(response);
+
+        mockMvc.perform(get("/api/my/coach/teams/7/registrations")
+                        .param("paymentStatus", "UNPAID")
+                        .principal(AUTH))
+                .andExpect(status().isOk());
+
+        verify(coachEventRegistrationService).listForTeam(7L, "coach@test.com", "UNPAID");
     }
 }

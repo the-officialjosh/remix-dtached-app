@@ -70,6 +70,26 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     int deleteByIdIn(java.util.Collection<Long> ids);
 
     /**
+     * Coach-facing list query: loads all registrations for a team with their
+     * linked Payment eagerly fetched to avoid N+1 queries when the coach
+     * registration list renders payment status badges.
+     *
+     * <p>The Payment association on EventRegistration is {@code @ManyToOne LAZY};
+     * without this query every row would trigger an extra SELECT to load the
+     * payment. The {@code LEFT JOIN FETCH} handles unlinked registrations (no
+     * payment row yet) by returning {@code null} for {@code r.payment}.
+     *
+     * <p>Issue #846.
+     */
+    @Query("SELECT r FROM EventRegistration r "
+            + "LEFT JOIN FETCH r.payment "
+            + "JOIN FETCH r.event "
+            + "JOIN FETCH r.team "
+            + "LEFT JOIN FETCH r.selectedPackage "
+            + "WHERE r.team.id = :teamId")
+    List<EventRegistration> findByTeamIdWithPayment(Long teamId);
+
+    /**
      * Registration count grouped by event + division, for the admin ops
      * overview (K.2, issue #815). Divisions may be null (un-assigned
      * registrations) — the projection emits a row with nulls for those.

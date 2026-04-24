@@ -10,6 +10,9 @@ export type PaymentStatus =
   | 'REFUNDED'
   | 'PARTIALLY_REFUNDED'
   | 'DISPUTED'
+  // Registration-layer statuses (RegistrationPaymentStatus enum — issue #846)
+  | 'PAID'
+  | 'UNPAID'
   | (string & {});
 
 type BadgeConfig = {
@@ -22,6 +25,7 @@ const ICON_SIZE = 'w-3 h-3';
 
 function configs(): Record<string, BadgeConfig> {
   return {
+    // Stripe-layer statuses
     COMPLETED:          { icon: <CheckCircle2 className={ICON_SIZE} />, colorClass: 'text-green-400 bg-green-500/10',   labelKey: 'payments.status.completed' },
     SUCCEEDED:          { icon: <CheckCircle2 className={ICON_SIZE} />, colorClass: 'text-green-400 bg-green-500/10',   labelKey: 'payments.status.succeeded' },
     PENDING:            { icon: <Clock        className={ICON_SIZE} />, colorClass: 'text-orange-400 bg-orange-500/10', labelKey: 'payments.status.pending' },
@@ -29,6 +33,9 @@ function configs(): Record<string, BadgeConfig> {
     DISPUTED:           { icon: <AlertTriangle className={ICON_SIZE}/>, colorClass: 'text-red-400 bg-red-500/10',       labelKey: 'payments.status.disputed' },
     REFUNDED:           { icon: <RotateCcw    className={ICON_SIZE} />, colorClass: 'text-zinc-400 bg-zinc-500/10',    labelKey: 'payments.status.refunded' },
     PARTIALLY_REFUNDED: { icon: <RotateCcw    className={ICON_SIZE} />, colorClass: 'text-zinc-400 bg-zinc-500/10',    labelKey: 'payments.status.partially_refunded' },
+    // Registration-layer statuses (RegistrationPaymentStatus enum — issue #846)
+    PAID:               { icon: <CheckCircle2 className={ICON_SIZE} />, colorClass: 'text-green-400 bg-green-500/10',   labelKey: 'payments.status.paid' },
+    UNPAID:             { icon: <Clock        className={ICON_SIZE} />, colorClass: 'text-orange-400 bg-orange-500/10', labelKey: 'payments.status.unpaid' },
   };
 }
 

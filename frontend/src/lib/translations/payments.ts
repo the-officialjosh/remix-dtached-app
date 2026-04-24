@@ -18,6 +18,11 @@ export const paymentsTranslations: Record<string, { fr: string; en: string }> = 
   'payments.status.partially_refunded':{ fr: 'Partiellement Remboursé', en: 'Partially Refunded' },
   'payments.status.disputed':          { fr: 'Contesté',                en: 'Disputed' },
   'payments.status.unknown':           { fr: 'Inconnu',                 en: 'Unknown' },
+  // Registration-layer statuses (RegistrationPaymentStatus enum: UNPAID | PAID | REFUNDED)
+  // Used in the coach event-registration list (issue #846).
+  // TODO: French needs a native-speaker review.
+  'payments.status.paid':              { fr: 'Payé',                    en: 'Paid' },
+  'payments.status.unpaid':            { fr: 'Non Payé',                en: 'Unpaid' },
   // Note: payment.status.* keys (singular) also exist in coach.ts for backward compatibility.
 
   // ─── Dashboard headings ───────────────────────────────────────────────────
