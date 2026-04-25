@@ -74,7 +74,22 @@ public class GameService {
             game.setStreamUrl((String) data.get("streamUrl"));
         }
         if (data.containsKey("status")) {
-            game.setStatus((String) data.get("status"));
+            // Normalize to canonical GameStatus.name() — V118 CHECK constraint
+            // rejects anything outside the enum vocabulary. Lifecycle guards
+            // are handled separately by GameStatusTransitionService; this path
+            // is the legacy partial-patch contract preserved for #530.
+            String raw = (String) data.get("status");
+            if (raw != null && !raw.isBlank()) {
+                String upper = raw.trim().toUpperCase();
+                try {
+                    com.dtached.event.domain.enums.GameStatus parsed =
+                            com.dtached.event.domain.enums.GameStatus.valueOf(upper);
+                    game.setStatus(parsed.name());
+                } catch (IllegalArgumentException ex) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Invalid game status: " + raw);
+                }
+            }
         }
         if (data.containsKey("homeScore")) {
             game.setHomeScore((Integer) data.get("homeScore"));

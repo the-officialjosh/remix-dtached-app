@@ -33,9 +33,17 @@ public class Game extends SoftDeletableEntity {
     @Column(name = "start_time")
     private LocalDateTime startTime;
 
+    /**
+     * Stored as the {@link com.dtached.event.domain.enums.GameStatus} enum
+     * name (uppercase). The column type stays {@code VARCHAR} for backward
+     * compatibility with existing reads, but writes must go through
+     * {@link com.dtached.event.application.service.GameStatusTransitionService}
+     * which only emits canonical {@code GameStatus.name()} values. A CHECK
+     * constraint added in V118 enforces the enum vocabulary at the DB layer.
+     */
     @Column(nullable = false)
     @Builder.Default
-    private String status = "scheduled";
+    private String status = "SCHEDULED";
 
     @Column(name = "home_score", nullable = false) @Builder.Default private Integer homeScore = 0;
     @Column(name = "away_score", nullable = false) @Builder.Default private Integer awayScore = 0;
