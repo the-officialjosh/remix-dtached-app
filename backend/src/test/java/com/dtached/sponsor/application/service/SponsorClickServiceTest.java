@@ -3,9 +3,12 @@ package com.dtached.sponsor.application.service;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.sponsor.application.ClickRateLimiter;
 import com.dtached.sponsor.domain.entity.Sponsor;
+import com.dtached.sponsor.domain.entity.SponsorClickEvent;
 import com.dtached.sponsor.domain.entity.SponsorPlacement;
 import com.dtached.sponsor.domain.enums.SponsorSlot;
+import com.dtached.sponsor.infrastructure.repository.SponsorClickEventRepository;
 import com.dtached.sponsor.infrastructure.repository.SponsorPlacementRepository;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,6 +34,7 @@ import static org.mockito.Mockito.when;
 class SponsorClickServiceTest {
 
     @Mock private SponsorPlacementRepository placementRepository;
+    @Mock private SponsorClickEventRepository clickEventRepository;
     @Mock private ClickRateLimiter rateLimiter;
     @Mock private AuditService auditService;
 
@@ -145,5 +149,79 @@ class SponsorClickServiceTest {
 
         assertThat(result).isPresent();
         verify(placementRepository).incrementClickCount(5L);
+    }
+
+    // ─── sponsor_click_event row insert (J.7 / #857) ───
+
+    @Test
+    @DisplayName("counted click also persists a sponsor_click_event row with hashed IP+UA")
+    void persistsClickEventRow() {
+        SponsorPlacement p = placement(5L, sponsor("https://acme.example/x", true));
+        when(placementRepository.findById(5L)).thenReturn(Optional.of(p));
+        when(rateLimiter.shouldCount("1.2.3.4", 5L)).thenReturn(true);
+
+        Optional<URI> result = service.recordClickAndResolve(5L, "1.2.3.4", "Mozilla/5.0");
+
+        assertThat(result).isPresent();
+        ArgumentCaptor<SponsorClickEvent> captor = ArgumentCaptor.forClass(SponsorClickEvent.class);
+        verify(clickEventRepository).save(captor.capture());
+        SponsorClickEvent saved = captor.getValue();
+        assertThat(saved.getSponsorPlacementId()).isEqualTo(5L);
+        assertThat(saved.getNormalizedUrl()).isEqualTo("https://acme.example/x");
+        // SHA-256 hex digest = 64 chars and never echoes the raw input
+        assertThat(saved.getIpHash()).hasSize(64).doesNotContain("1.2.3.4");
+        assertThat(saved.getUserAgentHash()).hasSize(64).doesNotContain("Mozilla");
+    }
+
+    @Test
+    @DisplayName("missing User-Agent header → null userAgentHash, row still saved")
+    void missingUserAgentTolerated() {
+        SponsorPlacement p = placement(5L, sponsor("https://acme.example/x", true));
+        when(placementRepository.findById(5L)).thenReturn(Optional.of(p));
+        when(rateLimiter.shouldCount("1.2.3.4", 5L)).thenReturn(true);
+
+        service.recordClickAndResolve(5L, "1.2.3.4", null);
+
+        ArgumentCaptor<SponsorClickEvent> captor = ArgumentCaptor.forClass(SponsorClickEvent.class);
+        verify(clickEventRepository).save(captor.capture());
+        assertThat(captor.getValue().getUserAgentHash()).isNull();
+    }
+
+    @Test
+    @DisplayName("rate-limited click does NOT persist a sponsor_click_event row")
+    void rateLimitedSkipsEventInsert() {
+        SponsorPlacement p = placement(5L, sponsor("https://acme.example/x", true));
+        when(placementRepository.findById(5L)).thenReturn(Optional.of(p));
+        when(rateLimiter.shouldCount("1.2.3.4", 5L)).thenReturn(false);
+
+        service.recordClickAndResolve(5L, "1.2.3.4", "Mozilla/5.0");
+
+        verify(clickEventRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("click_event insert failure does NOT break the redirect or counter")
+    void clickEventInsertFailureSwallowed() {
+        SponsorPlacement p = placement(5L, sponsor("https://acme.example/x", true));
+        when(placementRepository.findById(5L)).thenReturn(Optional.of(p));
+        when(rateLimiter.shouldCount("1.2.3.4", 5L)).thenReturn(true);
+        doThrow(new RuntimeException("click_event table missing"))
+                .when(clickEventRepository).save(any());
+
+        Optional<URI> result = service.recordClickAndResolve(5L, "1.2.3.4", "Mozilla/5.0");
+
+        assertThat(result).isPresent();
+        verify(placementRepository).incrementClickCount(5L);
+    }
+
+    @Test
+    @DisplayName("sha256 helper returns 64-char hex digest and is null-safe")
+    void sha256HelperContract() {
+        assertThat(SponsorClickService.sha256(null)).isNull();
+        assertThat(SponsorClickService.sha256("   ")).isNull();
+        String digest = SponsorClickService.sha256("hello");
+        assertThat(digest).hasSize(64).matches("[0-9a-f]{64}");
+        // deterministic
+        assertThat(SponsorClickService.sha256("hello")).isEqualTo(digest);
     }
 }

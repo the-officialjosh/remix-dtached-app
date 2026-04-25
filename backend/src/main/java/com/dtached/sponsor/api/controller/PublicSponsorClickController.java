@@ -41,7 +41,7 @@ public class PublicSponsorClickController {
     public ResponseEntity<Void> click(@PathVariable Long placementId,
                                       HttpServletRequest request) {
         Optional<URI> target = clickService.recordClickAndResolve(
-                placementId, resolveClientIp(request));
+                placementId, resolveClientIp(request), request.getHeader("User-Agent"));
         return target
                 .<ResponseEntity<Void>>map(uri -> ResponseEntity.status(302).location(uri).build())
                 .orElseGet(() -> ResponseEntity.notFound().build());

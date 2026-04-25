@@ -1,10 +1,13 @@
 package com.dtached.sponsor.application.service;
 
 import com.dtached.audit.application.service.AuditService;
+import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.sponsor.application.ClickRateLimiter;
 import com.dtached.sponsor.application.SponsorUrlSanitizer;
 import com.dtached.sponsor.domain.entity.Sponsor;
+import com.dtached.sponsor.domain.entity.SponsorClickEvent;
 import com.dtached.sponsor.domain.entity.SponsorPlacement;
+import com.dtached.sponsor.infrastructure.repository.SponsorClickEventRepository;
 import com.dtached.sponsor.infrastructure.repository.SponsorPlacementRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Optional;
 
 /**
@@ -36,6 +42,7 @@ public class SponsorClickService {
     private static final String AUDIT_TYPE = "SPONSOR_CLICK";
 
     private final SponsorPlacementRepository placementRepository;
+    private final SponsorClickEventRepository clickEventRepository;
     private final ClickRateLimiter rateLimiter;
     private final AuditService auditService;
 
@@ -47,6 +54,16 @@ public class SponsorClickService {
      * incremented — the caller still gets their redirect either way.
      */
     public Optional<URI> recordClickAndResolve(Long placementId, String clientIp) {
+        return recordClickAndResolve(placementId, clientIp, null);
+    }
+
+    /**
+     * Same as {@link #recordClickAndResolve(Long, String)} but also records the
+     * (hashed) {@code User-Agent} on the per-click history row. The header is
+     * optional — null/blank values store a null hash rather than rejecting the
+     * insert.
+     */
+    public Optional<URI> recordClickAndResolve(Long placementId, String clientIp, String userAgent) {
         Optional<SponsorPlacement> placementOpt = placementRepository.findById(placementId);
         if (placementOpt.isEmpty()) {
             return Optional.empty();
@@ -64,12 +81,63 @@ public class SponsorClickService {
 
         if (rateLimiter.shouldCount(clientIp, placementId)) {
             placementRepository.incrementClickCount(placementId);
+            recordClickEventSafely(placement, sanitized.get(), clientIp, userAgent);
             logSafely(placementId, "CLICK",
                     "Sponsor click counted: placement=" + placementId
                             + ", ipPrefix=" + truncateIp(clientIp));
         }
 
         return sanitized;
+    }
+
+    /**
+     * Persist the per-click history row (J.7 / #857). Best-effort observability
+     * — a failure here must not block the redirect or roll back the counter
+     * increment, so the insert is wrapped in try/catch and only warns on error.
+     */
+    private void recordClickEventSafely(SponsorPlacement placement,
+                                        URI normalizedUrl,
+                                        String clientIp,
+                                        String userAgent) {
+        try {
+            TournamentEvent event = placement.getEvent();
+            SponsorClickEvent row = SponsorClickEvent.builder()
+                    .sponsorPlacementId(placement.getId())
+                    .eventId(event != null ? event.getId() : null)
+                    .normalizedUrl(normalizedUrl.toString())
+                    .ipHash(sha256(clientIp))
+                    .userAgentHash(sha256(userAgent))
+                    .build();
+            clickEventRepository.save(row);
+        } catch (Exception e) {
+            log.warn("Failed to persist sponsor_click_event row (placement={}): {}",
+                    placement.getId(), e.getMessage());
+        }
+    }
+
+    /**
+     * SHA-256 hex digest used to bucket IPs and User-Agents for analytics
+     * without storing raw PII. Returns {@code null} for null/blank input so
+     * the corresponding column stays null rather than recording a hash of an
+     * empty string.
+     */
+    static String sha256(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            // SHA-256 is mandated by the JDK; if it's missing, log and fall through.
+            log.warn("SHA-256 unavailable, storing null hash: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**
