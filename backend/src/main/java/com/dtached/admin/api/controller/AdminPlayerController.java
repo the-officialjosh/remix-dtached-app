@@ -3,6 +3,7 @@ package com.dtached.admin.api.controller;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
 import com.dtached.admin.api.request.OverrideWaiverStatusRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
+import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.admin.application.service.AdminPlayerService;
@@ -60,6 +61,21 @@ public class AdminPlayerController {
     public ResponseEntity<Void> deletePlayer(@PathVariable Long playerId) {
         adminPlayerService.deletePlayer(playerId);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Admin write surface for the scouting profile (issue #773 / F.7).
+     *
+     * <p>Every field on the request body is optional — admins can patch a
+     * single field (e.g. just {@code graduationYear}) without resending the
+     * rest of the profile.
+     */
+    @PutMapping("/players/{id}/scouting-profile")
+    public ResponseEntity<PlayerDTO> updateScoutingProfile(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateScoutingProfileRequest data,
+            Authentication auth) {
+        return ResponseEntity.ok(adminPlayerService.updateScoutingProfile(id, data, auth.getName()));
     }
 
     @PutMapping("/pricing-tiers/{id}")
