@@ -15,7 +15,7 @@ export { setTokenProvider, setRefreshHandler, invalidateCache, clearCache } from
 import { authApi, twoFactorApi, passkeysApi, docusignApi } from './auth';
 import { profileApi, playersApi, meApi, membershipApi, matchingApi, transfersApi, contactApi, scoutingApi } from './player';
 import { teamsApi, divisionsApi, coachApi, coachApplicationsApi, invitesApi } from './team';
-import { eventsApi } from './event';
+import { eventsApi, gameStatsApi, awardsApi } from './event';
 import { paymentsApi } from './payment';
 import { notificationsApi } from './notification';
 import { adminApi, auditApi, staffApi } from './admin';
@@ -37,6 +37,8 @@ export const api = {
   coach: coachApi,
   coachApplications: coachApplicationsApi,
   events: eventsApi,
+  gameStats: gameStatsApi,
+  awards: awardsApi,
   payments: paymentsApi,
   notifications: notificationsApi,
   uploads: uploadsApi,
