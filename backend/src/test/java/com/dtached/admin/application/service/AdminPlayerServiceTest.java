@@ -42,6 +42,7 @@ class AdminPlayerServiceTest {
     @Mock private PricingTierRepository pricingTierRepository;
     @Mock private PlayerMapper playerMapper;
     @Mock private AuditService auditService;
+    @Mock private com.dtached.player.application.service.ProfileReviewService profileReviewService;
 
     @InjectMocks private AdminPlayerService adminPlayerService;
 

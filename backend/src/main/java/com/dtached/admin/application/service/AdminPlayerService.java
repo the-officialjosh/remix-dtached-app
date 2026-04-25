@@ -10,6 +10,7 @@ import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.payment.domain.entity.PricingTier;
 import com.dtached.team.domain.entity.Team;
+import com.dtached.player.application.service.ProfileReviewService;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.payment.infrastructure.repository.PricingTierRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
@@ -32,6 +33,7 @@ public class AdminPlayerService {
     private final PricingTierRepository pricingTierRepository;
     private final PlayerMapper playerMapper;
     private final AuditService auditService;
+    private final ProfileReviewService profileReviewService;
 
     @Transactional
     public PlayerDTO createPlayer(AdminPlayerUpsertRequest data) {
@@ -200,6 +202,11 @@ public class AdminPlayerService {
         auditService.logAction("PLAYERS", playerId, "SCOUTING_PROFILE_UPDATE", null, null,
                 "Admin " + adminEmail + " updated scouting profile for "
                         + saved.getFirstName() + " " + saved.getLastName());
+
+        // F.10 (#790) — any scouting-profile mutation pulls the profile back
+        // from the public surface and queues it for admin re-review.
+        profileReviewService.submitForReview(saved.getId());
+
         return playerMapper.toDTO(saved);
     }
 

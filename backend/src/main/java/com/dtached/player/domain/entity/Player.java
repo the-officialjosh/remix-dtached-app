@@ -146,6 +146,16 @@ public class Player extends SoftDeletableEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private String awards;
 
+    /**
+     * Public visibility flag for the scouting profile (issue #790, F.10).
+     *
+     * <p>New or edited profiles default to {@code false} and only flip to
+     * {@code true} when an admin approves the profile via the review queue.
+     */
+    @Column(name = "is_public", nullable = false)
+    @Builder.Default
+    private Boolean isPublic = false;
+
     @Transient
     public String getFullName() {
         return firstName + " " + lastName;
