@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Handshake, Pencil, Plus, Trash2, ExternalLink, MapPin } from 'lucide-react';
+import { Handshake, Pencil, Plus, Trash2, ExternalLink, MapPin, Sliders } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { LoadingSpinner } from '../../shared/LoadingSpinner';
 import { ErrorBanner } from '../../shared/ErrorBanner';
@@ -9,8 +9,9 @@ import { api } from '../../../lib/api';
 import type { Sponsor } from '../../../types/sponsor';
 import SponsorFormModal from './SponsorFormModal';
 import SponsorPlacementsPanel from './SponsorPlacementsPanel';
+import SponsorSlotConfigPanel from './SponsorSlotConfigPanel';
 
-type TabKey = 'sponsors' | 'placements';
+type TabKey = 'sponsors' | 'placements' | 'slot-config';
 
 type ModalState =
   | { mode: 'closed' }
@@ -74,6 +75,7 @@ export default function SponsorsHub() {
   const tabs: TabItem[] = [
     { key: 'sponsors', label: t('admin.sponsors.tab.sponsors'), icon: Handshake },
     { key: 'placements', label: t('admin.sponsors.tab.placements'), icon: MapPin },
+    { key: 'slot-config', label: t('admin.sponsors.tab.slot_config'), icon: Sliders },
   ];
 
   return (
@@ -197,8 +199,10 @@ export default function SponsorsHub() {
             </div>
           )}
         </>
-      ) : (
+      ) : activeTab === 'placements' ? (
         <SponsorPlacementsPanel sponsors={sponsors} />
+      ) : (
+        <SponsorSlotConfigPanel />
       )}
 
       <SponsorFormModal

@@ -15,8 +15,10 @@ import com.dtached.sponsor.infrastructure.repository.SponsorRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -48,6 +50,7 @@ public class SponsorPlacementService {
     private final EventRepository eventRepository;
     private final SponsorPlacementMapper placementMapper;
     private final AuditService auditService;
+    private final SponsorSlotConfigService slotConfigService;
 
     // ─── admin ───
 
@@ -74,6 +77,20 @@ public class SponsorPlacementService {
         // admins can stage campaigns ahead of re-activation. The public
         // endpoint will eventually filter via is_active at the sponsor level
         // (deferred to a later pass if needed).
+
+        // J.5 (#842) max-per-slot enforcement: the cap lives in
+        // sponsor_slot_config and is configurable by admins. Reject the
+        // create when the live (event, slot) count is at the cap. Soft-
+        // deleted placements are excluded by the entity-level @SQLRestriction
+        // so the count reflects the renderable set.
+        long current = placementRepository.countByEventIdAndSlot(req.eventId(), req.slot());
+        int max = slotConfigService.getMaxPlacements(req.slot());
+        if (current >= max) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Slot " + req.slot() + " already has " + current
+                            + " placement(s) on event " + req.eventId()
+                            + "; configured max is " + max + ".");
+        }
 
         SponsorPlacement entity = SponsorPlacement.builder()
                 .sponsor(sponsor)

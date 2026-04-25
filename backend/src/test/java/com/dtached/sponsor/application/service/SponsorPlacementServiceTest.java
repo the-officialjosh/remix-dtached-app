@@ -18,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.web.server.ResponseStatusException;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -48,6 +49,7 @@ class SponsorPlacementServiceTest {
     @Mock private EventRepository eventRepository;
     @Mock private SponsorPlacementMapper placementMapper;
     @Mock private AuditService auditService;
+    @Mock private SponsorSlotConfigService slotConfigService;
 
     @InjectMocks private SponsorPlacementService service;
 
@@ -115,6 +117,8 @@ class SponsorPlacementServiceTest {
 
             when(sponsorRepository.findById(1L)).thenReturn(Optional.of(s));
             when(eventRepository.findById(100L)).thenReturn(Optional.of(e));
+            when(slotConfigService.getMaxPlacements(SponsorSlot.HERO)).thenReturn(3);
+            when(placementRepository.countByEventIdAndSlot(100L, SponsorSlot.HERO)).thenReturn(0L);
             when(placementRepository.save(any(SponsorPlacement.class)))
                     .thenAnswer(inv -> {
                         SponsorPlacement p = inv.getArgument(0);
@@ -167,6 +171,27 @@ class SponsorPlacementServiceTest {
         }
 
         @Test
+        @DisplayName("rejects with 400 when (event, slot) is at the configured cap")
+        void rejectsAtSlotCap() {
+            SponsorPlacementCreateRequest req = new SponsorPlacementCreateRequest(
+                    1L, 100L, SponsorSlot.HERO, null, null);
+            Sponsor s = sponsor(1L, "Acme");
+            TournamentEvent e = event(100L, "e1");
+
+            when(sponsorRepository.findById(1L)).thenReturn(Optional.of(s));
+            when(eventRepository.findById(100L)).thenReturn(Optional.of(e));
+            when(slotConfigService.getMaxPlacements(SponsorSlot.HERO)).thenReturn(1);
+            when(placementRepository.countByEventIdAndSlot(100L, SponsorSlot.HERO)).thenReturn(1L);
+
+            assertThatThrownBy(() -> service.create(req))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .hasMessageContaining("max")
+                    .hasMessageContaining("HERO");
+
+            verify(placementRepository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("swallows audit-log failures — placement is still returned")
         void swallowsAuditFailure() {
             SponsorPlacementCreateRequest req = new SponsorPlacementCreateRequest(
@@ -176,6 +201,8 @@ class SponsorPlacementServiceTest {
 
             when(sponsorRepository.findById(1L)).thenReturn(Optional.of(s));
             when(eventRepository.findById(100L)).thenReturn(Optional.of(e));
+            when(slotConfigService.getMaxPlacements(SponsorSlot.FOOTER)).thenReturn(5);
+            when(placementRepository.countByEventIdAndSlot(100L, SponsorSlot.FOOTER)).thenReturn(0L);
             when(placementRepository.save(any(SponsorPlacement.class)))
                     .thenAnswer(inv -> {
                         SponsorPlacement p = inv.getArgument(0);
