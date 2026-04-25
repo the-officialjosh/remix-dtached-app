@@ -78,6 +78,35 @@ public class PublicScheduleResponse {
         Long id;
         String name;
         String location;
+        /**
+         * A.8 follow-up (#918) — surface field number, current condition,
+         * and weather snapshot on schedule cards. All fields are optional;
+         * legacy free-form field rows omit them.
+         */
+        Integer fieldNumber;
+        /** Persisted enum name: EXCELLENT | GOOD | FAIR | POOR. */
+        String condition;
+        Integer weatherTempCelsius;
+        Integer weatherHumidityPct;
+        /** ISO-8601 timestamp of the latest condition/weather write. */
+        LocalDateTime lastConditionUpdateAt;
+        ScheduleVenueRef venue;
+    }
+
+    /**
+     * A.8 follow-up (#918) — venue summary projected from {@code Field.venue}.
+     * Used by both the schedule card (capacity-light) and the game-detail
+     * "Venue & Field" section (full amenities map).
+     */
+    @Value
+    @Builder
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class ScheduleVenueRef {
+        Long id;
+        String name;
+        String location;
+        Integer capacity;
+        java.util.Map<String, Boolean> amenities;
     }
 
     @Value

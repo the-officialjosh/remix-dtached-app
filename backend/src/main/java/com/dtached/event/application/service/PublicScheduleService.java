@@ -6,10 +6,13 @@ import com.dtached.event.api.response.PublicScheduleResponse.ScheduleDay;
 import com.dtached.event.api.response.PublicScheduleResponse.ScheduleDivisionRef;
 import com.dtached.event.api.response.PublicScheduleResponse.ScheduleFieldRef;
 import com.dtached.event.api.response.PublicScheduleResponse.ScheduleTeamRef;
+import com.dtached.event.api.response.PublicScheduleResponse.ScheduleVenueRef;
 import com.dtached.event.domain.entity.EventDivision;
 import com.dtached.event.domain.entity.Field;
+import com.dtached.event.domain.entity.FieldCondition;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.TournamentEvent;
+import com.dtached.event.domain.entity.Venue;
 import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.team.domain.entity.Team;
@@ -130,10 +133,17 @@ public class PublicScheduleService {
 
     private ScheduleFieldRef projectField(Field field, String freeformFieldName) {
         if (field != null) {
+            FieldCondition condition = field.getFieldCondition();
             return ScheduleFieldRef.builder()
                     .id(field.getId())
                     .name(field.getName())
                     .location(field.getLocation())
+                    .fieldNumber(field.getFieldNumber())
+                    .condition(condition != null ? condition.name() : null)
+                    .weatherTempCelsius(field.getWeatherTempCelsius())
+                    .weatherHumidityPct(field.getWeatherHumidityPct())
+                    .lastConditionUpdateAt(field.getLastConditionUpdateAt())
+                    .venue(projectVenue(field.getVenue()))
                     .build();
         }
         if (freeformFieldName != null && !freeformFieldName.isBlank()) {
@@ -142,6 +152,22 @@ public class PublicScheduleService {
                     .build();
         }
         return null;
+    }
+
+    /**
+     * A.8 follow-up (#918) — project the {@link Venue} parent of a field
+     * onto the wire summary. Returns {@code null} when the field is legacy
+     * event-scoped (no venue link).
+     */
+    private ScheduleVenueRef projectVenue(Venue venue) {
+        if (venue == null) return null;
+        return ScheduleVenueRef.builder()
+                .id(venue.getId())
+                .name(venue.getName())
+                .location(venue.getLocation())
+                .capacity(venue.getCapacity())
+                .amenities(venue.getAmenities())
+                .build();
     }
 
     private ScheduleDivisionRef projectDivision(EventDivision division) {
