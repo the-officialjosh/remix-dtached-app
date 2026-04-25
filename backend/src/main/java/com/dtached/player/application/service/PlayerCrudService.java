@@ -15,7 +15,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -91,7 +93,7 @@ public class PlayerCrudService {
     public PlayerDTO getMyPlayer(String email) {
         User user = userService.findByEmail(email);
 
-        Player player = playerRepository.findFirstByUserId(user.getId())
+        Player player = resolveMyPlayer(user)
                 .orElseThrow(() -> new RuntimeException("No player profile found. Register as a player first."));
 
         PlayerDTO dto = playerMapper.toDTO(player);
@@ -113,7 +115,7 @@ public class PlayerCrudService {
      */
     public TeamDTO getMyTeam(String email) {
         User user = userService.findByEmail(email);
-        Player player = playerRepository.findFirstByUserId(user.getId())
+        Player player = resolveMyPlayer(user)
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
         if (player.getTeam() == null) return null;
 
@@ -151,6 +153,33 @@ public class PlayerCrudService {
         User user = userService.findByEmail(email);
         return playerRepository.findFirstByUserId(user.getId())
                 .orElseThrow(() -> new RuntimeException("No player profile found"));
+    }
+
+    /**
+     * Pick the canonical Player row for a user when the table holds multiple
+     * (e.g. an onboarding stub plus per-team rows, or a leftover REJECTED row).
+     *
+     * <p>Priority: ACTIVE on a team → APPROVED_PENDING_PAYMENT on a team →
+     * PENDING_APPROVAL on a team → first row by PK (genuine free agent / stub).
+     *
+     * <p>Shared by {@link #getMyPlayer} and {@link #getMyTeam} so the two
+     * endpoints can never disagree on which row represents the player.
+     */
+    Optional<Player> resolveMyPlayer(User user) {
+        List<Player> rows = playerRepository.findByUserId(user.getId());
+        if (rows.isEmpty()) return Optional.empty();
+        return rows.stream()
+                .filter(p -> p.getTeam() != null)
+                .min(Comparator.comparingInt(p -> membershipRank(p.getMembershipStatus())))
+                .filter(p -> membershipRank(p.getMembershipStatus()) < Integer.MAX_VALUE)
+                .or(() -> rows.stream().min(Comparator.comparing(Player::getId)));
+    }
+
+    private static int membershipRank(String status) {
+        if ("ACTIVE".equals(status)) return 0;
+        if ("APPROVED_PENDING_PAYMENT".equals(status)) return 1;
+        if ("PENDING_APPROVAL".equals(status)) return 2;
+        return Integer.MAX_VALUE;
     }
 
     /** Total player count — used by dashboard aggregations. */

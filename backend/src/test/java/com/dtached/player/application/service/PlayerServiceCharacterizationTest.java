@@ -208,7 +208,7 @@ class PlayerServiceCharacterizationTest {
                 .player(player).division(division).status(DivisionAssignmentStatus.ACTIVE).build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(player));
         when(playerMapper.toDTO(player)).thenReturn(dto);
         when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                 10L, DivisionAssignmentStatus.ACTIVE))
@@ -228,7 +228,7 @@ class PlayerServiceCharacterizationTest {
         PlayerDTO dto = PlayerDTO.builder().id(10L).build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(player));
         when(playerMapper.toDTO(player)).thenReturn(dto);
         when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                 10L, DivisionAssignmentStatus.ACTIVE))
@@ -248,7 +248,7 @@ class PlayerServiceCharacterizationTest {
         Player player = Player.builder().id(10L).user(user).team(null).build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(player));
 
         assertNull(playerService.getMyTeam("p@test.com"));
         verifyNoInteractions(teamService);
@@ -272,7 +272,7 @@ class PlayerServiceCharacterizationTest {
                 .roster(new ArrayList<>(List.of(teammateU16, teammateU18))).build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(me));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(me));
         when(teamService.getTeamWithRoster(team)).thenReturn(rosterDto);
         when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                 10L, DivisionAssignmentStatus.ACTIVE))
@@ -298,7 +298,7 @@ class PlayerServiceCharacterizationTest {
                 .roster(new ArrayList<>(List.of(a, b))).build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(me));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(me));
         when(teamService.getTeamWithRoster(team)).thenReturn(rosterDto);
         when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                 10L, DivisionAssignmentStatus.ACTIVE))
@@ -1020,19 +1020,18 @@ class PlayerServiceCharacterizationTest {
     }
 
     @Test
-    @DisplayName("getMyPlayer calls PlayerRepository#findFirstByUserId (not findByUserId)")
-    void getMyPlayer_usesFindFirstByUserId() {
+    @DisplayName("getMyPlayer loads all rows via findByUserId so resolveMyPlayer can pick the canonical row")
+    void getMyPlayer_usesFindByUserId() {
         User user = User.builder().id(1L).email("p@test.com").build();
         Player player = Player.builder().id(10L).user(user).build();
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(player));
         when(playerMapper.toDTO(player)).thenReturn(PlayerDTO.builder().build());
         when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(anyLong(), any()))
                 .thenReturn(List.of());
 
         playerService.getMyPlayer("p@test.com");
 
-        verify(playerRepository).findFirstByUserId(1L);
-        verify(playerRepository, never()).findByUserId(anyLong());
+        verify(playerRepository).findByUserId(1L);
     }
 }

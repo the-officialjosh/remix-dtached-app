@@ -130,7 +130,7 @@ class PlayerCrudServiceTest {
                 .player(player).division(division).status(DivisionAssignmentStatus.ACTIVE).build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(player));
         when(playerMapper.toDTO(player)).thenReturn(dto);
         when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(10L, DivisionAssignmentStatus.ACTIVE))
                 .thenReturn(List.of(active));
@@ -140,20 +140,58 @@ class PlayerCrudServiceTest {
     }
 
     @Test
-    @DisplayName("getMyPlayer — findFirstByUserId (not findByUserId)")
-    void getMyPlayer_usesFindFirstByUserId() {
+    @DisplayName("resolveMyPlayer — prefers ACTIVE row over team-less stub")
+    void resolveMyPlayer_preferActiveOverStub() {
         User user = User.builder().id(1L).email("p@test.com").build();
-        Player player = Player.builder().id(10L).user(user).build();
+        Team team = Team.builder().id(2L).name("Sharks").build();
+        Player stub = Player.builder().id(10L).user(user).team(null).build();
+        Player active = Player.builder().id(11L).user(user).team(team)
+                .membershipStatus("ACTIVE").build();
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
-        when(playerMapper.toDTO(player)).thenReturn(PlayerDTO.builder().build());
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(stub, active));
+        when(playerMapper.toDTO(active)).thenReturn(PlayerDTO.builder().id(11L).build());
+        when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(11L, DivisionAssignmentStatus.ACTIVE))
+                .thenReturn(List.of());
+
+        PlayerDTO result = playerCrudService.getMyPlayer("p@test.com");
+
+        assertEquals(11L, result.getId());
+    }
+
+    @Test
+    @DisplayName("resolveMyPlayer — falls back to first row when no team-bearing match")
+    void resolveMyPlayer_fallsBackToFirstRow() {
+        User user = User.builder().id(1L).email("p@test.com").build();
+        Player stub = Player.builder().id(10L).user(user).team(null).build();
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(stub));
+        when(playerMapper.toDTO(stub)).thenReturn(PlayerDTO.builder().id(10L).build());
         when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(anyLong(), any()))
                 .thenReturn(List.of());
 
-        playerCrudService.getMyPlayer("p@test.com");
+        PlayerDTO result = playerCrudService.getMyPlayer("p@test.com");
 
-        verify(playerRepository).findFirstByUserId(1L);
-        verify(playerRepository, never()).findByUserId(anyLong());
+        assertEquals(10L, result.getId());
+    }
+
+    @Test
+    @DisplayName("resolveMyPlayer — picks PENDING_APPROVAL over REJECTED")
+    void resolveMyPlayer_picksPendingOverRejected() {
+        User user = User.builder().id(1L).email("p@test.com").build();
+        Team team = Team.builder().id(2L).name("Sharks").build();
+        Player rejected = Player.builder().id(10L).user(user).team(team)
+                .membershipStatus("REJECTED").build();
+        Player pending = Player.builder().id(11L).user(user).team(team)
+                .membershipStatus("PENDING_APPROVAL").build();
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(rejected, pending));
+        when(playerMapper.toDTO(pending)).thenReturn(PlayerDTO.builder().id(11L).build());
+        when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(11L, DivisionAssignmentStatus.ACTIVE))
+                .thenReturn(List.of());
+
+        PlayerDTO result = playerCrudService.getMyPlayer("p@test.com");
+
+        assertEquals(11L, result.getId());
     }
 
     @Test
@@ -162,7 +200,7 @@ class PlayerCrudServiceTest {
         User user = User.builder().id(1L).email("p@test.com").build();
         Player player = Player.builder().id(10L).user(user).team(null).build();
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(player));
 
         assertNull(playerCrudService.getMyTeam("p@test.com"));
         verifyNoInteractions(teamService);
@@ -184,7 +222,7 @@ class PlayerCrudServiceTest {
                 .roster(new ArrayList<>(List.of(u16, u18))).build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(me));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(me));
         when(teamService.getTeamWithRoster(team)).thenReturn(rosterDto);
         when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(10L, DivisionAssignmentStatus.ACTIVE))
                 .thenReturn(List.of(myAssign));
