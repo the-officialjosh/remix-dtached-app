@@ -50,7 +50,6 @@ public class Venue extends SoftDeletableEntity {
 
     private Integer capacity;
 
-    @Column(columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Boolean> amenities;
 
