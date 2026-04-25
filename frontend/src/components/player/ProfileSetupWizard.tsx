@@ -85,6 +85,22 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
 
   const set = (field: string, value: string) => setForm(f => ({ ...f, [field]: value }));
 
+  // ── Minor-safety notice (#766) ──────────────────────────────────────────
+  // Compute age from the ISO 'YYYY-MM-DD' value emitted by <input type="date">.
+  // Returns null when DOB is missing or unparseable; otherwise an integer.
+  const computeAge = (iso: string): number | null => {
+    if (!iso) return null;
+    const birth = new Date(iso);
+    if (Number.isNaN(birth.getTime())) return null;
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+    return age;
+  };
+  const playerAge = computeAge(form.dob);
+  const isMinor = playerAge !== null && playerAge < 18;
+
   // ── Validation per step ─────────────────────────────────────────────────
   const isStepValid = (s: Step): boolean => {
     switch (s) {
@@ -271,6 +287,15 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                     onChange={e => set('dob', e.target.value)}
                   />
                 </div>
+                {isMinor && playerAge !== null && (
+                  <div
+                    role="note"
+                    className="flex gap-2 items-start bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-3 text-xs text-yellow-200/90"
+                  >
+                    <Shield className="w-4 h-4 mt-0.5 shrink-0 text-yellow-400" />
+                    <span>{t('wizard.minor_privacy_notice').replace('{age}', String(playerAge))}</span>
+                  </div>
+                )}
                 <fieldset>
                   <legend className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.gender')}</legend>
                   <div className="grid grid-cols-2 gap-3">

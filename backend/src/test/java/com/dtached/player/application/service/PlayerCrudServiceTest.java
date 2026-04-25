@@ -48,6 +48,7 @@ class PlayerCrudServiceTest {
     @Mock private UserService userService;
     @Mock private TeamService teamService;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
+    @Mock private MinorPrivacyService minorPrivacyService;
 
     @InjectMocks private PlayerCrudService playerCrudService;
 
@@ -78,6 +79,26 @@ class PlayerCrudServiceTest {
         assertEquals("FREE_AGENT", persisted.getStatus());
         assertNotNull(persisted.getPlayerTag());
         assertFalse(persisted.getPlayerTag().isBlank());
+    }
+
+    @Test
+    @DisplayName("registerPlayer — invokes MinorPrivacyService.enforceMinorDefaults after save (D.6 #766)")
+    void registerPlayer_invokesMinorPrivacyHook() {
+        User user = User.builder().id(1L).email("p@test.com").build();
+        PlayerRegistrationRequest req = PlayerRegistrationRequest.builder()
+                .firstName("Kid").lastName("Player")
+                .dob("2015-01-01").gender("M").position("WR")
+                .preferredDivision(Division.U14)
+                .build();
+        Player saved = Player.builder().id(10L).dob("2015-01-01").build();
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
+        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
+        when(playerRepository.save(any(Player.class))).thenReturn(saved);
+        when(playerMapper.toDTO(saved)).thenReturn(PlayerDTO.builder().id(10L).build());
+
+        playerCrudService.registerPlayer("p@test.com", req);
+
+        verify(minorPrivacyService).enforceMinorDefaults(saved);
     }
 
     @Test

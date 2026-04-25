@@ -23,6 +23,10 @@ export const onboardingTranslations: Record<string, { fr: string; en: string }> 
   'wizard.first_name': { fr: 'Prénom', en: 'First Name' },
   'wizard.last_name': { fr: 'Nom', en: 'Last Name' },
   'wizard.dob': { fr: 'Date de Naissance', en: 'Date of Birth' },
+  'wizard.minor_privacy_notice': {
+    fr: "Vous avez {age} ans. Pour votre protection, votre date de naissance, votre ville et vos mensurations seront masquées sur les profils publics.",
+    en: 'Your age is {age}. For your protection, your DOB, city, and physical measurements will be hidden on public profiles.',
+  },
   'wizard.gender': { fr: 'Sexe', en: 'Gender' },
   'wizard.position': { fr: 'Position', en: 'Position' },
   'wizard.height': { fr: 'Taille', en: 'Height' },
