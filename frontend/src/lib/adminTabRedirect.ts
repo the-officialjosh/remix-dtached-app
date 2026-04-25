@@ -1,11 +1,13 @@
 export type AdminTab =
   | 'overview' | 'teams' | 'people' | 'games' | 'schedule' | 'events' | 'media'
   | 'revenue' | 'reconciliation' | 'support' | 'email' | 'uniforms' | 'sponsors'
+  | 'venues' | 'fields'
   | 'settings' | 'profile' | 'audit';
 
 export const VALID_ADMIN_TABS: AdminTab[] = [
   'overview', 'teams', 'people', 'games', 'schedule', 'events', 'media',
   'revenue', 'reconciliation', 'support', 'email', 'uniforms', 'sponsors',
+  'venues', 'fields',
   'settings', 'profile', 'audit',
 ];
 
