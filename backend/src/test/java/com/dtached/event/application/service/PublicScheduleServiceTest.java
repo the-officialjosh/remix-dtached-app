@@ -3,8 +3,11 @@ package com.dtached.event.application.service;
 import com.dtached.event.api.response.PublicScheduleResponse;
 import com.dtached.event.domain.entity.EventDivision;
 import com.dtached.event.domain.entity.Field;
+import com.dtached.event.domain.entity.FieldCondition;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.TournamentEvent;
+import com.dtached.event.domain.entity.Venue;
+import java.util.Map;
 import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.team.domain.entity.Team;
@@ -217,6 +220,68 @@ class PublicScheduleServiceTest {
         assertThat(field).isNotNull();
         assertThat(field.getId()).isNull();
         assertThat(field.getName()).isEqualTo("Side Pitch");
+    }
+
+    @Test
+    void getSchedule_projectsVenueAndFieldDetails_whenLinked() {
+        // A.8 follow-up (#918) — schedule cards now expose field number,
+        // condition, weather snapshot, and parent venue (name / amenities).
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+
+        Venue venue = Venue.builder()
+                .name("North Complex")
+                .location("123 Sportsplex Ave")
+                .capacity(2500)
+                .amenities(Map.of("parking", true, "lights", true))
+                .build();
+        venue.setId(900L);
+
+        Field richField = Field.builder()
+                .name("North A")
+                .fieldNumber(1)
+                .fieldCondition(FieldCondition.GOOD)
+                .weatherTempCelsius(24)
+                .weatherHumidityPct(65)
+                .lastConditionUpdateAt(LocalDateTime.of(2026, 6, 27, 8, 30))
+                .venue(venue)
+                .build();
+        richField.setId(200L);
+
+        Game g = game(1L, alpha, bravo, richField, elite,
+                LocalDateTime.of(2026, 6, 27, 9, 0), "SCHEDULED");
+        when(gameRepository.findByEventId(1L)).thenReturn(List.of(g));
+
+        PublicScheduleResponse.ScheduleFieldRef ref =
+                service.getSchedule(1L).getDays().get(0).getGames().get(0).getField();
+        assertThat(ref).isNotNull();
+        assertThat(ref.getId()).isEqualTo(200L);
+        assertThat(ref.getName()).isEqualTo("North A");
+        assertThat(ref.getFieldNumber()).isEqualTo(1);
+        assertThat(ref.getCondition()).isEqualTo("GOOD");
+        assertThat(ref.getWeatherTempCelsius()).isEqualTo(24);
+        assertThat(ref.getWeatherHumidityPct()).isEqualTo(65);
+        assertThat(ref.getLastConditionUpdateAt())
+                .isEqualTo(LocalDateTime.of(2026, 6, 27, 8, 30));
+        assertThat(ref.getVenue()).isNotNull();
+        assertThat(ref.getVenue().getId()).isEqualTo(900L);
+        assertThat(ref.getVenue().getName()).isEqualTo("North Complex");
+        assertThat(ref.getVenue().getCapacity()).isEqualTo(2500);
+        assertThat(ref.getVenue().getAmenities()).containsEntry("parking", true);
+    }
+
+    @Test
+    void getSchedule_omitsVenueWhenFieldHasNoVenueLink() {
+        // Legacy event-scoped fields don't link to a venue — venue stays null.
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+        Game g = game(1L, alpha, bravo, fieldA, elite,
+                LocalDateTime.of(2026, 6, 27, 9, 0), "SCHEDULED");
+        when(gameRepository.findByEventId(1L)).thenReturn(List.of(g));
+
+        PublicScheduleResponse.ScheduleFieldRef ref =
+                service.getSchedule(1L).getDays().get(0).getGames().get(0).getField();
+        assertThat(ref.getVenue()).isNull();
+        assertThat(ref.getCondition()).isNull();
+        assertThat(ref.getWeatherTempCelsius()).isNull();
     }
 
     @Test

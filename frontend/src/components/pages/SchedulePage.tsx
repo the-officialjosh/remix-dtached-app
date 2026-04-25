@@ -8,6 +8,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import { OfflineBanner, PageErrorState, PageListSkeleton } from '../shared/PageStateBanner';
 import LiveScoreStrip from '../shared/LiveScoreStrip';
+import FieldConditionBadge from '../shared/FieldConditionBadge';
 import { api } from '../../lib/api';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import type { PublicScheduleGame, PublicScheduleResponse } from '../../lib/api/schedule';
@@ -153,12 +154,18 @@ function GameCard({ game }: { game: PublicScheduleGame }) {
       </div>
 
       <div className="flex items-center justify-between gap-3 text-[11px] text-zinc-500">
-        <div className="flex items-center gap-1.5">
-          <MapPin className="w-3 h-3" aria-hidden="true" />
-          <span>{game.field?.name ?? t('schedule.tbd_field')}</span>
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+            {/* Mobile-first: never truncate the field name (#918). */}
+            <span className="break-words">{game.field?.name ?? t('schedule.tbd_field')}</span>
+          </div>
+          {game.field?.condition && (
+            <FieldConditionBadge condition={game.field.condition} />
+          )}
         </div>
         {game.division?.name && (
-          <span className="uppercase tracking-widest font-bold text-zinc-500">{game.division.name}</span>
+          <span className="uppercase tracking-widest font-bold text-zinc-500 shrink-0">{game.division.name}</span>
         )}
       </div>
       {notesPreview && (
@@ -194,7 +201,14 @@ function ScheduleTable({ games }: { games: PublicScheduleGame[] }) {
             return (
               <tr key={g.id} className="border-b border-zinc-800/40 last:border-0 text-zinc-200">
                 <td className="px-4 py-3 font-mono text-zinc-100">{formatTime(g.startTime, locale)}</td>
-                <td className="px-4 py-3 text-zinc-300">{g.field?.name ?? t('schedule.tbd_field')}</td>
+                <td className="px-4 py-3 text-zinc-300">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span>{g.field?.name ?? t('schedule.tbd_field')}</span>
+                    {g.field?.condition && (
+                      <FieldConditionBadge condition={g.field.condition} />
+                    )}
+                  </div>
+                </td>
                 <td className="px-4 py-3 text-zinc-400">{g.division?.name ?? '—'}</td>
                 <td className="px-4 py-3 font-semibold">{g.homeTeam?.name ?? '—'}</td>
                 <td className="px-4 py-3 font-semibold">{g.awayTeam?.name ?? '—'}</td>

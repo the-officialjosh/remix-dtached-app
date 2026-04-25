@@ -5,7 +5,12 @@ import com.dtached.auth.infrastructure.repository.UserRepository;
 import com.dtached.event.api.response.GameDTO;
 import com.dtached.event.api.response.PublicGameResponse;
 import com.dtached.event.api.response.PublicGameStatusHistoryEntry;
+import com.dtached.event.api.response.PublicScheduleResponse.ScheduleFieldRef;
+import com.dtached.event.api.response.PublicScheduleResponse.ScheduleVenueRef;
+import com.dtached.event.domain.entity.Field;
+import com.dtached.event.domain.entity.FieldCondition;
 import com.dtached.event.domain.entity.GameStatusHistory;
+import com.dtached.event.domain.entity.Venue;
 import com.dtached.event.infrastructure.mapper.GameMapper;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.infrastructure.repository.GameRepository;
@@ -131,6 +136,7 @@ public class GameService {
                 .homeTeamId(game.getHomeTeam() != null ? game.getHomeTeam().getId() : null)
                 .awayTeamId(game.getAwayTeam() != null ? game.getAwayTeam().getId() : null)
                 .field(game.getField())
+                .fieldDetail(projectFieldDetail(game.getFieldEntity()))
                 .type(game.getType())
                 .startTime(game.getStartTime())
                 .status(game.getStatus())
@@ -188,6 +194,39 @@ public class GameService {
                         .reason(row.getReason())
                         .build())
                 .toList();
+    }
+
+    /**
+     * A.8 follow-up (#918) — project the structured {@link Field}+{@link Venue}
+     * summary onto the public game-detail wire. Returns {@code null} for games
+     * that only carry the legacy free-form {@code field} string. Mirrors the
+     * schedule-response field projector so the two surfaces stay in sync.
+     */
+    private ScheduleFieldRef projectFieldDetail(Field field) {
+        if (field == null) return null;
+        FieldCondition condition = field.getFieldCondition();
+        return ScheduleFieldRef.builder()
+                .id(field.getId())
+                .name(field.getName())
+                .location(field.getLocation())
+                .fieldNumber(field.getFieldNumber())
+                .condition(condition != null ? condition.name() : null)
+                .weatherTempCelsius(field.getWeatherTempCelsius())
+                .weatherHumidityPct(field.getWeatherHumidityPct())
+                .lastConditionUpdateAt(field.getLastConditionUpdateAt())
+                .venue(projectVenue(field.getVenue()))
+                .build();
+    }
+
+    private ScheduleVenueRef projectVenue(Venue venue) {
+        if (venue == null) return null;
+        return ScheduleVenueRef.builder()
+                .id(venue.getId())
+                .name(venue.getName())
+                .location(venue.getLocation())
+                .capacity(venue.getCapacity())
+                .amenities(venue.getAmenities())
+                .build();
     }
 
     private static String formatUserName(User user) {

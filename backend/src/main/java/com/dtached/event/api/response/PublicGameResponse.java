@@ -26,7 +26,14 @@ public class PublicGameResponse {
     String awayTeam;
     Long homeTeamId;
     Long awayTeamId;
+    /** Free-form / legacy field name on {@code game.field}. */
     String field;
+    /**
+     * A.8 follow-up (#918) — structured venue/field summary projected from
+     * {@code Field.venue}. Null when the game still uses the legacy free-form
+     * {@link #field} string or when the field is not linked to a venue.
+     */
+    com.dtached.event.api.response.PublicScheduleResponse.ScheduleFieldRef fieldDetail;
     String type;
     LocalDateTime startTime;
     String status;

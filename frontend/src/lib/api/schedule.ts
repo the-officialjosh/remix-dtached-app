@@ -11,10 +11,32 @@ export interface ScheduleTeamRef {
   logo?: string;
 }
 
+/**
+ * A.8 follow-up (#918) — schedule + game-detail wires now expose field
+ * condition / weather / venue summary projected from the Field.venue chain.
+ * All new fields are optional so legacy free-form field rows still parse.
+ */
+export type ScheduleFieldCondition = 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR';
+
+export interface ScheduleVenueRef {
+  id: number;
+  name: string;
+  location?: string;
+  capacity?: number;
+  amenities?: Record<string, boolean>;
+}
+
 export interface ScheduleFieldRef {
   id?: number;
   name: string;
   location?: string;
+  fieldNumber?: number;
+  condition?: ScheduleFieldCondition;
+  weatherTempCelsius?: number;
+  weatherHumidityPct?: number;
+  /** ISO-8601 server timestamp for the last condition/weather write. */
+  lastConditionUpdateAt?: string;
+  venue?: ScheduleVenueRef;
 }
 
 export interface ScheduleDivisionRef {

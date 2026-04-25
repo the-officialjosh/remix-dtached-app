@@ -186,6 +186,24 @@ export const eventsTranslations: Record<string, { fr: string; en: string }> = {
   // --- Stat leaders module (E.8) ---
   'events.statLeaders.title': { fr: 'Meneurs Statistiques', en: 'Stat Leaders' },
 
+  // --- Field condition + Venue panel (A.8 follow-up / #918) ---
+  'events.field.condition.label': { fr: 'État du terrain', en: 'Field condition' },
+  'events.field.condition.excellent': { fr: 'Excellent', en: 'Excellent' },
+  'events.field.condition.good': { fr: 'Bon', en: 'Good' },
+  'events.field.condition.fair': { fr: 'Acceptable', en: 'Fair' },
+  'events.field.condition.poor': { fr: 'Mauvais', en: 'Poor' },
+  'events.venue.heading': { fr: 'Lieu et terrain', en: 'Venue & Field' },
+  'events.venue.capacity': { fr: 'Capacité', en: 'Capacity' },
+  'events.venue.amenities': { fr: 'Équipements', en: 'Amenities' },
+  'events.venue.weather': { fr: 'Météo actuelle', en: 'Current weather' },
+  'events.venue.weather.lastUpdated': { fr: 'Mis à jour', en: 'Last updated' },
+  'events.venue.weather.summary': { fr: '{{temp}}°C, {{humidity}}% humidité', en: '{{temp}}°C, {{humidity}}% humidity' },
+  'events.venue.field': { fr: 'Terrain', en: 'Field' },
+  'events.amenities.parking': { fr: 'Stationnement', en: 'Parking' },
+  'events.amenities.shade': { fr: 'Ombre', en: 'Shade' },
+  'events.amenities.restrooms': { fr: 'Toilettes', en: 'Restrooms' },
+  'events.amenities.lights': { fr: 'Éclairage', en: 'Lights' },
+
   // --- Play-by-play play types (C.10 / #782) ---
   'events.play_type.TD': { fr: 'Touché', en: 'Touchdown' },
   'events.play_type.TWO_POINT': { fr: 'Conversion 2 points', en: '2-Point Conversion' },
