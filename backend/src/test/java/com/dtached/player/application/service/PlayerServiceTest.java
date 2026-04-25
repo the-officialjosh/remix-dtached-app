@@ -82,7 +82,7 @@ class PlayerServiceTest {
         dto.setName("Test Player");
 
         when(userService.findByEmail("player@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.of(player));
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(player));
         when(playerMapper.toDTO(player)).thenReturn(dto);
 
         PlayerDTO result = playerService.getMyPlayer("player@test.com");
@@ -94,7 +94,7 @@ class PlayerServiceTest {
     void getMyPlayer_shouldThrowIfNoProfile() {
         User user = User.builder().id(1L).email("noprofile@test.com").build();
         when(userService.findByEmail("noprofile@test.com")).thenReturn(user);
-        when(playerRepository.findFirstByUserId(1L)).thenReturn(Optional.empty());
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of());
 
         assertThrows(RuntimeException.class, () -> playerService.getMyPlayer("noprofile@test.com"));
     }
