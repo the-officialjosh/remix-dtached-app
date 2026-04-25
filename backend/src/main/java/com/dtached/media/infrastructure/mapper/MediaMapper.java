@@ -14,6 +14,9 @@ public interface MediaMapper {
     @Mapping(source = "event.id", target = "eventId")
     @Mapping(source = "event.name", target = "eventName")
     @Mapping(source = "uploadedAt", target = "uploadedAt", dateFormat = "yyyy-MM-dd'T'HH:mm:ss")
+    @Mapping(source = "publishedAt", target = "publishedAt", dateFormat = "yyyy-MM-dd'T'HH:mm:ss")
+    @Mapping(expression = "java(media.getVisibility() != null ? media.getVisibility().name() : null)",
+             target = "visibility")
     MediaDTO toDTO(Media media);
 
     List<MediaDTO> toDTOList(List<Media> mediaList);

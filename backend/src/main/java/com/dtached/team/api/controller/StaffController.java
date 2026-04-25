@@ -3,10 +3,18 @@ package com.dtached.team.api.controller;
 
 import com.dtached.audit.api.response.ActivityFeedItemDTO;
 import com.dtached.admin.api.response.StaffDashboardDTO;
+import com.dtached.admin.api.response.StaffEventScopeDTO;
 import com.dtached.admin.api.response.StaffPlayerDTO;
 import com.dtached.admin.api.response.StaffTeamDTO;
 import com.dtached.admin.api.response.StaffGameDTO;
 import com.dtached.admin.api.response.StaffCoachAppDTO;
+import com.dtached.shared.domain.enums.UserEventScopeType;
+import com.dtached.auth.application.service.UserService;
+import com.dtached.event.api.request.StaffGameClockRequest;
+import com.dtached.event.api.request.StaffGameScoreRequest;
+import com.dtached.event.api.response.PublicGameResponse;
+import com.dtached.event.application.service.GameClockService;
+import com.dtached.event.application.service.GameScoreService;
 import com.dtached.media.api.response.MediaDTO;
 import com.dtached.team.api.request.UpdateLivestreamRequest;
 import com.dtached.team.api.request.UploadMediaRequest;
@@ -25,13 +33,50 @@ import com.dtached.player.domain.entity.Player;
 
 @RestController
 @RequestMapping("/api/staff")
-@PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+@PreAuthorize("@staffPermissionEvaluator.isStaffOrAdmin(authentication)")
 @RequiredArgsConstructor
 public class StaffController {
 
     private final StaffService staffService;
+    private final GameScoreService gameScoreService;
+    private final GameClockService gameClockService;
+    private final UserService userService;
 
     // ─── Existing Endpoints ───
+
+    /**
+     * Apply a live score update from the staff portal (plan C.2 / #739).
+     * Pass {@code Idempotency-Key} header to make retries safe; see
+     * {@link GameScoreService} for the replay/conflict contract.
+     */
+    @PostMapping("/games/{id}/score")
+    @PreAuthorize("@staffPermissionEvaluator.canScoreGame(#id, authentication)")
+    public ResponseEntity<PublicGameResponse> applyScore(
+            @PathVariable Long id,
+            @Valid @RequestBody StaffGameScoreRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            Authentication authentication
+    ) {
+        Long userId = userService.findByEmail(authentication.getName()).getId();
+        return ResponseEntity.ok(gameScoreService.applyScore(id, request, userId, idempotencyKey));
+    }
+
+    /**
+     * Mutate the live game clock (plan C.4 / #749). Action verbs:
+     * {@code START}, {@code PAUSE}, {@code RESET}, {@code SET}. Server is
+     * authoritative — clients send the verb, not the derived state. See
+     * {@link GameClockService} for per-action semantics.
+     */
+    @PatchMapping("/games/{id}/clock")
+    @PreAuthorize("@staffPermissionEvaluator.canScoreGame(#id, authentication)")
+    public ResponseEntity<PublicGameResponse> updateClock(
+            @PathVariable Long id,
+            @Valid @RequestBody StaffGameClockRequest request,
+            Authentication authentication
+    ) {
+        Long userId = userService.findByEmail(authentication.getName()).getId();
+        return ResponseEntity.ok(gameClockService.updateClock(id, request, userId));
+    }
 
     @PutMapping("/games/{id}/livestream")
     public ResponseEntity<Map<String, String>> updateLivestream(
@@ -96,5 +141,28 @@ public class StaffController {
     @GetMapping("/recent-activity")
     public ResponseEntity<List<ActivityFeedItemDTO>> getRecentActivity() {
         return ResponseEntity.ok(staffService.getRecentActivity());
+    }
+
+    // ─── Per-event scope introspection (V84 / issue #884) ───
+
+    /**
+     * Active {@link UserEventScopeType} grants the caller holds on a single
+     * event. Lets the staff dashboard conditionally render scoring/check-in/
+     * media controls without a second API call per card.
+     */
+    @GetMapping("/events/{eventId}/scopes")
+    public ResponseEntity<List<UserEventScopeType>> getMyEventScopes(
+            @PathVariable Long eventId,
+            Authentication authentication) {
+        return ResponseEntity.ok(staffService.getMyEventScopes(authentication.getName(), eventId));
+    }
+
+    /**
+     * All active scope grants for the caller, grouped by event. Feeds the
+     * dashboard "My event permissions" panel.
+     */
+    @GetMapping("/my-scopes")
+    public ResponseEntity<List<StaffEventScopeDTO>> getAllMyEventScopes(Authentication authentication) {
+        return ResponseEntity.ok(staffService.getAllMyEventScopes(authentication.getName()));
     }
 }

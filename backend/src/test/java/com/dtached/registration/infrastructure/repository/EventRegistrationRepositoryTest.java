@@ -1,6 +1,8 @@
 package com.dtached.registration.infrastructure.repository;
 
+import com.dtached.auth.domain.entity.User;
 import com.dtached.event.domain.entity.EventPackage;
+import com.dtached.payment.domain.entity.Payment;
 import com.dtached.registration.domain.entity.EventRegistration;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.event.domain.entity.TournamentEvent;
@@ -278,6 +280,119 @@ class EventRegistrationRepositoryTest {
         assertThat(repository.findAll()).hasSize(1); // only the "other" package reg survives
     }
 
+    // ========== countByEventAndDivision (#815 K.2) ==========
+
+    /**
+     * Validates the grouped projection that feeds the admin ops overview's
+     * registration-counts widget (K.2, issue #815). The aggregate rolls up
+     * on (event, division) so the service can fold by event id.
+     */
+    @Test
+    void countByEventAndDivision_groupsRowsByEventAndDivision() {
+        TournamentEvent eventA = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        TournamentEvent eventB = em.persist(TournamentEvent.builder()
+                .name("Fall Classic")
+                .startDate(LocalDate.now().plusDays(30))
+                .endDate(LocalDate.now().plusDays(31))
+                .build());
+        com.dtached.event.domain.entity.EventDivision elite =
+                em.persist(com.dtached.event.domain.entity.EventDivision.builder()
+                        .event(eventA).name("Elite").build());
+        com.dtached.event.domain.entity.EventDivision u16 =
+                em.persist(com.dtached.event.domain.entity.EventDivision.builder()
+                        .event(eventA).name("16U").build());
+
+        Team t1 = em.persist(Team.builder().name("Alpha").build());
+        Team t2 = em.persist(Team.builder().name("Bravo").build());
+        Team t3 = em.persist(Team.builder().name("Charlie").build());
+        Team t4 = em.persist(Team.builder().name("Delta").build());
+
+        // eventA / elite  -> 2
+        em.persist(EventRegistration.builder().event(eventA).team(t1).division(elite).build());
+        em.persist(EventRegistration.builder().event(eventA).team(t2).division(elite).build());
+        // eventA / 16U    -> 1
+        em.persist(EventRegistration.builder().event(eventA).team(t3).division(u16).build());
+        // eventB / null   -> 1 (un-assigned division)
+        em.persist(EventRegistration.builder().event(eventB).team(t4).build());
+
+        em.flush();
+        em.clear();
+
+        List<Object[]> rows = repository.countByEventAndDivision();
+
+        // 3 event/division groups: (A,elite), (A,16U), (B,null)
+        assertThat(rows).hasSize(3);
+
+        // assertion tolerant to ordering — match on (eventId, divisionId, count)
+        long sum = rows.stream().mapToLong(r -> ((Number) r[4]).longValue()).sum();
+        assertThat(sum).isEqualTo(4);
+
+        // eventA / elite bucket
+        Object[] eliteRow = rows.stream()
+                .filter(r -> eventA.getId().equals(r[0]) && elite.getId().equals(r[2]))
+                .findFirst().orElseThrow();
+        assertThat(eliteRow[1]).isEqualTo("Spring Cup");
+        assertThat(eliteRow[3]).isEqualTo("Elite");
+        assertThat(((Number) eliteRow[4]).longValue()).isEqualTo(2L);
+
+        // eventB bucket with null division
+        Object[] nullDivRow = rows.stream()
+                .filter(r -> eventB.getId().equals(r[0]) && r[2] == null)
+                .findFirst().orElseThrow();
+        assertThat(((Number) nullDivRow[4]).longValue()).isEqualTo(1L);
+    }
+
+    // ========== rosterCompletionAggregate (#828 K.4) ==========
+
+    /**
+     * Validates the single-row roster-completion aggregate that feeds
+     * the admin ops overview (K.4, issue #828). Columns:
+     * totalRegistrations, totalSlotsPurchased, teamsRosterComplete.
+     */
+    @Test
+    void rosterCompletionAggregate_sumsPurchasedSlotsAndLockedCount() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        Team t1 = em.persist(Team.builder().name("Alpha").build());
+        Team t2 = em.persist(Team.builder().name("Bravo").build());
+        Team t3 = em.persist(Team.builder().name("Charlie").build());
+
+        em.persist(EventRegistration.builder()
+                .event(event).team(t1).purchasedSlots(12).rosterLocked(true).build());
+        em.persist(EventRegistration.builder()
+                .event(event).team(t2).purchasedSlots(10).rosterLocked(false).build());
+        em.persist(EventRegistration.builder()
+                .event(event).team(t3).purchasedSlots(8).rosterLocked(true).build());
+
+        em.flush();
+        em.clear();
+
+        List<Object[]> rows = repository.rosterCompletionAggregate();
+
+        assertThat(rows).hasSize(1);
+        Object[] row = rows.get(0);
+        assertThat(((Number) row[0]).longValue()).as("totalRegistrations").isEqualTo(3L);
+        assertThat(((Number) row[1]).longValue()).as("totalSlotsPurchased").isEqualTo(30L);
+        assertThat(((Number) row[2]).longValue()).as("teamsRosterComplete").isEqualTo(2L);
+    }
+
+    @Test
+    void rosterCompletionAggregate_returnsZerosOnEmptyTable() {
+        List<Object[]> rows = repository.rosterCompletionAggregate();
+        assertThat(rows).hasSize(1);
+        Object[] row = rows.get(0);
+        assertThat(((Number) row[0]).longValue()).isEqualTo(0L);
+        assertThat(((Number) row[1]).longValue()).isEqualTo(0L);
+        assertThat(((Number) row[2]).longValue()).isEqualTo(0L);
+    }
+
     @Test
     void findAllByIdWithEventTeamPackage_skipsMissingIds() {
         TournamentEvent event = em.persist(TournamentEvent.builder()
@@ -298,5 +413,87 @@ class EventRegistrationRepositoryTest {
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).getId()).isEqualTo(reg.getId());
+    }
+
+    // ========== findByTeamIdWithPayment (#846) ==========
+
+    /**
+     * Validates the coach registration list query (issue #846). The query
+     * must LEFT JOIN FETCH the payment association so the coach dashboard can
+     * render per-row payment status badges without triggering N+1 SELECT
+     * statements.
+     *
+     * <p>Two registrations: one with a linked Payment, one without.  After
+     * {@code em.clear()} the session cache is gone, so any lazy-load of
+     * {@code payment} would fire an extra SELECT — asserting
+     * {@link Hibernate#isInitialized} proves the JOIN FETCH actually ran.
+     */
+    @Test
+    void findByTeamIdWithPayment_hydratesPaymentAssociation() {
+        TournamentEvent event = em.persist(TournamentEvent.builder()
+                .name("Spring Cup")
+                .startDate(LocalDate.now().plusDays(7))
+                .endDate(LocalDate.now().plusDays(8))
+                .build());
+        Team team = em.persist(Team.builder().name("Bandits").build());
+
+        // Registration WITH a linked payment — user required by Payment.user FK.
+        User user = em.persist(User.builder()
+                .email("payer@test.com")
+                .passwordHash("x")
+                .build());
+        Payment payment = em.persist(Payment.builder()
+                .user(user)
+                .amountCents(50000)
+                .currency("CAD")
+                .status("COMPLETED")
+                .paymentType("TEAM_ENTRY")
+                .build());
+        EventRegistration regWithPayment = em.persist(EventRegistration.builder()
+                .event(event)
+                .team(team)
+                .payment(payment)
+                .paymentStatus("PAID")
+                .build());
+
+        // Registration WITHOUT a linked payment.
+        EventRegistration regNoPayment = em.persist(EventRegistration.builder()
+                .event(event)
+                .team(team)
+                .paymentStatus("UNPAID")
+                .build());
+
+        em.flush();
+        em.clear(); // evict L1 cache so lazy loads would fire if JOIN FETCH is missing
+
+        List<EventRegistration> found = repository.findByTeamIdWithPayment(team.getId());
+
+        assertThat(found).hasSize(2);
+
+        EventRegistration withPayment = found.stream()
+                .filter(r -> r.getId().equals(regWithPayment.getId()))
+                .findFirst().orElseThrow();
+        EventRegistration noPayment = found.stream()
+                .filter(r -> r.getId().equals(regNoPayment.getId()))
+                .findFirst().orElseThrow();
+
+        // The payment proxy must be initialised — not merely resolvable (lazy would be too).
+        assertThat(Hibernate.isInitialized(withPayment.getPayment()))
+                .as("payment must be eagerly fetched by LEFT JOIN FETCH — "
+                        + "N+1 check: asserting isInitialized, not field access")
+                .isTrue();
+        assertThat(withPayment.getPayment()).isNotNull();
+        assertThat(withPayment.getPayment().getAmountCents()).isEqualTo(50000);
+
+        // Null payment: proxy should be null (LEFT JOIN returned no row).
+        assertThat(Hibernate.isInitialized(noPayment.getPayment()))
+                .as("null payment is also 'initialized' — Hibernate.isInitialized(null) == true")
+                .isTrue();
+        assertThat(noPayment.getPayment()).isNull();
+    }
+
+    @Test
+    void findByTeamIdWithPayment_returnsEmptyForUnknownTeam() {
+        assertThat(repository.findByTeamIdWithPayment(Long.MAX_VALUE)).isEmpty();
     }
 }

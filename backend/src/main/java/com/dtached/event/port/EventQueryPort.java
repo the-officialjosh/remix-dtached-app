@@ -45,6 +45,23 @@ public interface EventQueryPort {
     boolean existsEventById(Long eventId);
 
     /**
+     * Resolve a public slug to an event id, honouring soft-delete.
+     *
+     * <p>Used by public read services (e.g. media galleries) that expose
+     * events by slug but must not import {@code event.infrastructure.repository..}.
+     * Returns empty when no live event exists with that slug.</p>
+     */
+    Optional<Long> findEventIdBySlug(String slug);
+
+    /**
+     * Existence check for a {@code Game} without hydrating it.
+     *
+     * <p>Used when a caller needs to reference a game via FK proxy and must
+     * fail fast on a bad id rather than surfacing a DB constraint later.</p>
+     */
+    boolean existsGameById(Long gameId);
+
+    /**
      * Fetch a narrow {@link EventSummary} read model.
      *
      * @return the summary, or empty if no event with that id exists (or
@@ -113,6 +130,41 @@ public interface EventQueryPort {
      * Compute the price delta for upgrading a registration to a new package.
      */
     PackageQuote quotePackage(long packageId, long registrationId);
+
+    // ─── Admin ops — K.6 schedule completion (issue #839) ───────────
+
+    /**
+     * Aggregate game scheduling counts grouped by event.
+     *
+     * <p>Returns rows of {@code {eventId, eventName, totalGames, scheduledGames}}.
+     * A game counts as scheduled when its {@code startTime} is populated and its
+     * {@code status} is not {@code 'postponed'} or {@code 'cancelled'}.
+     * Games not linked to any event appear in a null-event bucket. Soft-deleted
+     * games are excluded automatically.
+     *
+     * <p>Used by {@code AdminOperationsService.computeScheduleCompletion()} to
+     * populate the {@code ScheduleCompletionDTO} in the ops overview endpoint.</p>
+     */
+    List<Object[]> scheduleCompletionByEvent();
+
+    // ─── Admin ops — K.7 game status counts (issue #844) ────────────
+
+    /**
+     * Returns game status counts grouped by event.
+     *
+     * <p>Returns rows of
+     * {@code {eventId, eventName, total, liveCount, finalCount, postponed, cancelled, scheduled}}.
+     * A {@code LEFT JOIN} on the event association ensures null-event games appear
+     * in a null-event bucket. Status comparisons are case-insensitive via
+     * {@code UPPER(...)} to handle the mixed-case values written by different code
+     * paths (entity default is lowercase {@code "scheduled"};
+     * {@code GameStatusTransitionService} writes uppercase enum names).
+     * Soft-deleted games are excluded automatically.
+     *
+     * <p>Used by {@code AdminOperationsService.computeGameStatusCounts()} to
+     * populate the {@code GameStatusCountsDTO} in the ops overview endpoint.</p>
+     */
+    List<Object[]> gameStatusCountsByEvent();
 
     /**
      * Authorization cross-check: does the given user have ACTIVE staff access

@@ -68,4 +68,59 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     @org.springframework.data.jpa.repository.Modifying
     @Query("DELETE FROM EventRegistration r WHERE r.id IN :ids")
     int deleteByIdIn(java.util.Collection<Long> ids);
+
+    /**
+     * Coach-facing list query: loads all registrations for a team with their
+     * linked Payment eagerly fetched to avoid N+1 queries when the coach
+     * registration list renders payment status badges.
+     *
+     * <p>The Payment association on EventRegistration is {@code @ManyToOne LAZY};
+     * without this query every row would trigger an extra SELECT to load the
+     * payment. The {@code LEFT JOIN FETCH} handles unlinked registrations (no
+     * payment row yet) by returning {@code null} for {@code r.payment}.
+     *
+     * <p>Issue #846.
+     */
+    @Query("SELECT r FROM EventRegistration r "
+            + "LEFT JOIN FETCH r.payment "
+            + "JOIN FETCH r.event "
+            + "JOIN FETCH r.team "
+            + "LEFT JOIN FETCH r.selectedPackage "
+            + "WHERE r.team.id = :teamId")
+    List<EventRegistration> findByTeamIdWithPayment(Long teamId);
+
+    /**
+     * Registration count grouped by event + division, for the admin ops
+     * overview (K.2, issue #815). Divisions may be null (un-assigned
+     * registrations) — the projection emits a row with nulls for those.
+     *
+     * <p>Result columns: {@code eventId, eventName, divisionId, divisionName, count}.
+     */
+    @Query("SELECT e.id, e.name, "
+            + "       d.id, d.name, "
+            + "       COUNT(r) "
+            + "  FROM EventRegistration r "
+            + "  JOIN r.event e "
+            + "  LEFT JOIN r.division d "
+            + " GROUP BY e.id, e.name, d.id, d.name "
+            + " ORDER BY e.id, d.id")
+    List<Object[]> countByEventAndDivision();
+
+    /**
+     * Roster-completion aggregate for the admin ops overview (K.4, issue
+     * #828). Returns a single row:
+     * {@code [totalRegistrations, totalSlotsPurchased, teamsRosterComplete]}.
+     * {@code totalSlotsPurchased} sums {@code purchasedSlots} across all
+     * registrations; {@code teamsRosterComplete} counts those with
+     * {@code roster_locked = true}.
+     *
+     * <p>The player-filled count is computed separately from
+     * {@code EventRegistrationPlayer} so soft-deleted rows are respected
+     * via the repository's @SQLRestriction.
+     */
+    @Query("SELECT COUNT(r), "
+            + "       COALESCE(SUM(r.purchasedSlots), 0), "
+            + "       COALESCE(SUM(CASE WHEN r.rosterLocked = true THEN 1L ELSE 0L END), 0L) "
+            + "  FROM EventRegistration r")
+    List<Object[]> rosterCompletionAggregate();
 }

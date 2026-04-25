@@ -101,7 +101,7 @@ public class InviteController {
      * Body: { email, targetAccountType?, divisionId? }
      */
     @PostMapping("/api/teams/{teamId}/invite")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, Object>> sendDirectInvite(
             Authentication auth,
             @PathVariable Long teamId,
@@ -126,7 +126,7 @@ public class InviteController {
      * Coach views all invites for their team.
      */
     @GetMapping("/api/teams/{teamId}/invites")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<List<TeamInviteDTO>> getTeamInvites(
             Authentication auth,
             @PathVariable Long teamId
@@ -138,7 +138,7 @@ public class InviteController {
      * Coach revokes a pending invite.
      */
     @PutMapping("/api/teams/{teamId}/invites/{inviteId}/revoke")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<Map<String, String>> revokeInvite(
             Authentication auth,
             @PathVariable Long teamId,

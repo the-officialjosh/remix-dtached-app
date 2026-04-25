@@ -1,6 +1,8 @@
 package com.dtached.player.api.request;
 
 import com.dtached.shared.domain.enums.Division;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.*;
 
 @Data
@@ -26,4 +28,10 @@ public class UpdateProfileRequest {
     private Boolean notifyMatchUpdates;
     private Boolean notifyEventEligibility;
     private Boolean notifyRosterLocks;
+
+    // F.7 scouting profile
+    @Min(1900) @Max(2100)
+    private Integer graduationYear;
+    private String teamHistory;
+    private String awards;
 }

@@ -300,7 +300,6 @@ export function getStepsForRole(role: string): TourStep[] {
     case 'PLAYER_TEAM':
       return PLAYER_TEAM_STEPS;
     case 'COACH': return COACH_STEPS;
-    case 'TEAM_MANAGER': return COACH_STEPS;
     case 'STAFF': return STAFF_STEPS;
     case 'ADMIN': return ADMIN_STEPS;
     default: return PLAYER_FREE_AGENT_STEPS;

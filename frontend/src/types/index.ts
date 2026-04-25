@@ -13,7 +13,7 @@ export type {
   FreeAgent,
   RosterMovement,
 } from './team';
-export type { Game, Field, Division } from './game';
+export type { Game, Field, Division, PublicGame } from './game';
 export type {
   TournamentEvent,
   EventPackage,
@@ -30,3 +30,12 @@ export type { Notification } from './notification';
 export type { Media, MediaItem, MediaAlbum } from './media';
 export type { EmailPreview, BulkEmailResult, EmailHistoryEntry } from './email';
 export type { SupportTicket } from './support';
+export type { Sponsor, SponsorCreateInput, SponsorUpdateInput } from './sponsor';
+export type {
+  SponsorSlot,
+  SponsorPlacement,
+  SponsorPlacementCreateInput,
+  SponsorPlacementUpdateInput,
+  PublicSponsor,
+} from './sponsorPlacement';
+export { SPONSOR_SLOTS } from './sponsorPlacement';

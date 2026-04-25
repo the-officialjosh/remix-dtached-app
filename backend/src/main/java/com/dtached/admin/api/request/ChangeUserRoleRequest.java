@@ -24,8 +24,8 @@ public class ChangeUserRoleRequest {
 
     @NotBlank(message = "role is required")
     @Pattern(
-            regexp = "ADMIN|STAFF|COACH|TEAM_MANAGER|PLAYER",
-            message = "role must be one of: ADMIN, STAFF, COACH, TEAM_MANAGER, PLAYER"
+            regexp = "ADMIN|STAFF|COACH|PLAYER",
+            message = "role must be one of: ADMIN, STAFF, COACH, PLAYER"
     )
     private String role;
 }

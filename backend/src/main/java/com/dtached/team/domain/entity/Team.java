@@ -65,6 +65,9 @@ public class Team extends SoftDeletableEntity {
     @Column(name = "secondary_color")
     private String secondaryColor;
 
+    @Column(unique = true, length = 120)
+    private String slug;
+
     // Relationships
     @OneToMany(mappedBy = "team", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @Builder.Default

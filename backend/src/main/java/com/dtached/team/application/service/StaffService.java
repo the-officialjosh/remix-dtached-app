@@ -4,9 +4,13 @@ import com.dtached.audit.api.response.ActivityFeedItemDTO;
 import com.dtached.media.api.response.MediaDTO;
 import com.dtached.admin.api.response.StaffCoachAppDTO;
 import com.dtached.admin.api.response.StaffDashboardDTO;
+import com.dtached.admin.api.response.StaffEventScopeDTO;
 import com.dtached.admin.api.response.StaffGameDTO;
 import com.dtached.admin.api.response.StaffPlayerDTO;
 import com.dtached.admin.api.response.StaffTeamDTO;
+import com.dtached.auth.domain.entity.UserEventScope;
+import com.dtached.auth.infrastructure.repository.UserEventScopeRepository;
+import com.dtached.shared.domain.enums.UserEventScopeType;
 import com.dtached.team.infrastructure.mapper.StaffMapper;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
@@ -14,7 +18,11 @@ import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.auth.domain.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import com.dtached.auth.application.service.UserService;
@@ -51,6 +59,7 @@ public class StaffService {
     private final CoachApplicationService coachApplicationService;
     private final UserService userService;
     private final StaffMapper staffMapper;
+    private final UserEventScopeRepository userEventScopeRepository;
 
     /**
      * Update livestream URL and live scores for a game.
@@ -118,5 +127,53 @@ public class StaffService {
     /** Latest 10 user registrations mapped to the unified activity-feed DTO. */
     public List<ActivityFeedItemDTO> getRecentActivity() {
         return staffMapper.toRecentUserActivityDTOList(userService.findRecentRegistrations());
+    }
+
+    /**
+     * Active {@link UserEventScopeType} grants the authenticated staff user
+     * holds on a single event. ADMIN users implicitly have every scope —
+     * callers should short-circuit on role before invoking this.
+     */
+    @Transactional(readOnly = true)
+    public List<UserEventScopeType> getMyEventScopes(String email, Long eventId) {
+        User user = userService.findByEmail(email);
+        return userEventScopeRepository
+                .findByUserIdAndEventIdAndRevokedAtIsNull(user.getId(), eventId)
+                .stream()
+                .map(UserEventScope::getScope)
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * All active scope grants the authenticated staff user holds, grouped by
+     * event. Used by the staff dashboard to render a "My event permissions"
+     * panel without a second round-trip per event.
+     */
+    @Transactional(readOnly = true)
+    public List<StaffEventScopeDTO> getAllMyEventScopes(String email) {
+        User user = userService.findByEmail(email);
+        List<UserEventScope> grants = userEventScopeRepository
+                .findByUserIdAndRevokedAtIsNull(user.getId());
+
+        Map<Long, StaffEventScopeDTO> byEvent = new LinkedHashMap<>();
+        for (UserEventScope grant : grants) {
+            TournamentEvent event = grant.getEvent();
+            if (event == null) continue;
+            StaffEventScopeDTO dto = byEvent.computeIfAbsent(event.getId(), id ->
+                    StaffEventScopeDTO.builder()
+                            .eventId(id)
+                            .eventName(event.getName())
+                            .scopes(new ArrayList<>())
+                            .build());
+            if (!dto.getScopes().contains(grant.getScope())) {
+                dto.getScopes().add(grant.getScope());
+            }
+        }
+        return new ArrayList<>(byEvent.values())
+                .stream()
+                .sorted(Comparator.comparing(StaffEventScopeDTO::getEventName,
+                        Comparator.nullsLast(String::compareToIgnoreCase)))
+                .toList();
     }
 }

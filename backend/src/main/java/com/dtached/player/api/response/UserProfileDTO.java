@@ -36,4 +36,10 @@ public class UserProfileDTO {
     private Boolean notifyMatchUpdates;
     private Boolean notifyEventEligibility;
     private Boolean notifyRosterLocks;
+
+    // F.7 scouting profile
+    private Integer graduationYear;
+    private String teamHistory;
+    private String awards;
+    private String scoutingSlug;
 }

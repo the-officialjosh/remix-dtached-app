@@ -7,6 +7,7 @@ import com.dtached.team.domain.entity.Team;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.team.infrastructure.repository.TeamOnboardingRequestRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,8 @@ public class AdminExportService {
     private final TeamRepository teamRepository;
     private final EventRegistrationRepository eventRegistrationRepository;
     private final PaymentRepository paymentRepository;
+    private final TeamOnboardingRequestRepository teamOnboardingRequestRepository;
+    private final AdminOperationsService adminOperationsService;
     private final CsvExportService csvExportService;
 
     @Transactional(readOnly = true)
@@ -50,5 +53,18 @@ public class AdminExportService {
     public String exportPaymentsCsv() {
         List<Payment> payments = paymentRepository.findAll();
         return csvExportService.exportPayments(payments);
+    }
+
+    // ─── K.11 (#858) — additional analytics exports ───
+
+    @Transactional(readOnly = true)
+    public String exportTeamOnboardingRequestsCsv() {
+        var requests = teamOnboardingRequestRepository.findAllByOrderByCreatedAtDesc();
+        return csvExportService.exportTeamOnboardingRequests(requests);
+    }
+
+    @Transactional(readOnly = true)
+    public String exportOpsOverviewCsv() {
+        return csvExportService.exportOpsOverview(adminOperationsService.getOperationsOverview());
     }
 }

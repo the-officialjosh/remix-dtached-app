@@ -13,14 +13,19 @@
 export { setTokenProvider, setRefreshHandler, invalidateCache, clearCache } from './client';
 
 import { authApi, twoFactorApi, passkeysApi, docusignApi } from './auth';
-import { profileApi, playersApi, meApi, membershipApi, matchingApi, transfersApi, contactApi } from './player';
+import { profileApi, playersApi, meApi, membershipApi, matchingApi, transfersApi, contactApi, scoutingApi } from './player';
 import { teamsApi, divisionsApi, coachApi, coachApplicationsApi, invitesApi } from './team';
-import { eventsApi } from './event';
+import { eventsApi, gameStatsApi, awardsApi } from './event';
 import { paymentsApi } from './payment';
 import { notificationsApi } from './notification';
 import { adminApi, auditApi, staffApi } from './admin';
 import { mediaApi, publicApi, uploadsApi } from './media';
+import { standingsApi } from './standings';
+import { scheduleApi } from './schedule';
 import { uniformsApi } from './uniform';
+import { livestreamsApi, adminLivestreamsApi } from './livestream';
+import { gamesApi, adminGamesApi } from './game';
+import { adminVenuesApi, adminFieldsApi } from './venues';
 
 export const api = {
   auth: authApi,
@@ -33,6 +38,8 @@ export const api = {
   coach: coachApi,
   coachApplications: coachApplicationsApi,
   events: eventsApi,
+  gameStats: gameStatsApi,
+  awards: awardsApi,
   payments: paymentsApi,
   notifications: notificationsApi,
   uploads: uploadsApi,
@@ -49,4 +56,13 @@ export const api = {
   passkeys: passkeysApi,
   audit: auditApi,
   uniforms: uniformsApi,
+  scouting: scoutingApi,
+  standings: standingsApi,
+  schedule: scheduleApi,
+  livestreams: livestreamsApi,
+  adminLivestreams: adminLivestreamsApi,
+  games: gamesApi,
+  adminGames: adminGamesApi,
+  adminVenues: adminVenuesApi,
+  adminFields: adminFieldsApi,
 };

@@ -7,6 +7,8 @@ import com.dtached.admin.api.response.AdminUserDetailDTO;
 import com.dtached.auth.infrastructure.mapper.UserMapper;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.notification.port.EmailLogPort;
+import com.dtached.notification.port.EmailPort;
 import com.dtached.player.application.service.PlayerCrudService;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 import com.dtached.admin.api.request.UpdateAdminUserRequest;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.player.domain.entity.Player;
@@ -34,6 +37,10 @@ public class AdminUserService {
     private final AuditService auditService;
     private final UserMapper userMapper;
     private final PlayerCrudService playerCrudService;
+    private final EmailPort emailPort;
+    private final EmailLogPort emailLogPort;
+
+    private static final String STAFF_ONBOARDING_SUBJECT = "Staff Access Granted — Dtached";
 
     @Transactional
     public void deleteUser(Long userId) {
@@ -93,19 +100,66 @@ public class AdminUserService {
                 .build();
     }
 
+    @SuppressWarnings("deprecation") // intentional: detect legacy assignments before M.6 enum removal
     @Transactional
-    public void changeUserRole(Long userId, UserRole newRole) {
+    public void changeUserRole(Long userId, UserRole newRole, Long adminUserId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         String oldRole = user.getRole() != null ? user.getRole().name() : "NONE";
+        // M.1 / #822 — UserRole.TEAM_MANAGER was folded into COACH by V85.
+        // The role dropdown no longer exposes it, but we still log a deprecation
+        // warning here so any direct API call (e.g. legacy script) is auditable
+        // before the enum value is removed in M.6.
+        if (newRole == UserRole.TEAM_MANAGER) {
+            log.warn("DEPRECATED ROLE ASSIGNMENT: TEAM_MANAGER assigned to {} (id={}) by admin={}; "
+                    + "TEAM_MANAGER was folded into COACH by V85 (#838) and will be removed in M.6",
+                    user.getEmail(), userId, adminUserId);
+        }
         user.setRole(newRole);
         userRepository.save(user);
         if (newRole == UserRole.PLAYER) {
             playerCrudService.ensurePlayerForUser(user);
         }
+        if (newRole == UserRole.STAFF && !UserRole.STAFF.name().equals(oldRole)) {
+            sendStaffOnboarding(user, adminUserId);
+        }
         auditService.logAction("USERS", userId, "ROLE_CHANGE", null, null,
                 "Admin changed role for " + user.getEmail() + ": " + oldRole + " → " + newRole);
         log.info("✅ USER ROLE CHANGED: {} → {}", user.getEmail(), newRole);
+    }
+
+    private void sendStaffOnboarding(User user, Long adminUserId) {
+        String batchId = UUID.randomUUID().toString();
+        String status = "SENT";
+        String errorMessage = null;
+        try {
+            emailPort.sendStaffOnboarding(user.getEmail(), user.getFirstName());
+        } catch (Exception e) {
+            status = "FAILED";
+            errorMessage = e.getMessage();
+            log.warn("staff onboarding email failed for {}: {}", user.getEmail(), e.getMessage());
+        }
+        try {
+            emailLogPort.logEmail(
+                    batchId,
+                    "staff-onboarding",
+                    user.getEmail(),
+                    fullName(user),
+                    user.getId(),
+                    STAFF_ONBOARDING_SUBJECT,
+                    status,
+                    errorMessage,
+                    adminUserId);
+        } catch (Exception e) {
+            log.warn("staff onboarding audit-log persistence failed for {}: {}",
+                    user.getEmail(), e.getMessage());
+        }
+    }
+
+    private static String fullName(User user) {
+        String first = user.getFirstName() != null ? user.getFirstName() : "";
+        String last = user.getLastName() != null ? user.getLastName() : "";
+        return (first + " " + last).trim();
     }
 
     @Transactional

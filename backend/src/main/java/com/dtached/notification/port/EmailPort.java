@@ -48,6 +48,9 @@ public interface EmailPort {
     /** Welcome email after email is confirmed. */
     void sendWelcomeEmail(String to, String playerName, String teamName);
 
+    /** Onboarding email for users newly promoted to the STAFF role. */
+    void sendStaffOnboarding(String to, String firstName);
+
     /** Team provisioning credentials for an existing coach (no temp password). */
     void sendTeamAddedToExistingCoach(String coachEmail, String teamName, String teamTag);
 

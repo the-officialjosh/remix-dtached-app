@@ -29,6 +29,22 @@ const TermsPage = React.lazy(() => import('../components/pages/TermsPage'));
 const HelpPage = React.lazy(() => import('../components/pages/HelpPage'));
 const RulesPage = React.lazy(() => import('../components/pages/RulesPage'));
 
+// --- Public slug-routed pages (Wave-2 D.1/D.2/D.3) ---
+const PublicEventPage = React.lazy(() => import('../components/pages/PublicEventPage'));
+const PublicEventRecapPage = React.lazy(() => import('../components/pages/PublicEventRecapPage'));
+const PublicTeamPage = React.lazy(() => import('../components/pages/PublicTeamPage'));
+const PublicPlayerPage = React.lazy(() => import('../components/pages/PublicPlayerPage'));
+
+// --- Staff live-scoring portal (Wave-2 C.1 / #737) ---
+const StaffScorePage = React.lazy(() => import('../components/pages/StaffScorePage'));
+
+// --- Game detail pages (Wave-3 A.7 / #729) ---
+const GameDetailPage = React.lazy(() => import('../components/pages/GameDetailPage'));
+const AdminGameDetailPage = React.lazy(() => import('../components/pages/AdminGameDetailPage'));
+
+// --- Admin game-management page (Wave-3 A.9 / #731) ---
+const AdminGameSchedulePage = React.lazy(() => import('../components/pages/AdminGameSchedulePage'));
+
 // --- Page loading spinner ---
 const PageSpinner = () => (
   <div className="flex items-center justify-center py-32">
@@ -39,6 +55,7 @@ const PageSpinner = () => (
 interface RouterProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  publicSlug: string | null;
   players: Player[];
   teams: TeamStandings[];
   games: Game[];
@@ -63,6 +80,7 @@ interface RouterProps {
 export default function Router({
   activeTab,
   setActiveTab,
+  publicSlug,
   players,
   teams,
   games,
@@ -147,7 +165,12 @@ export default function Router({
 
             {activeTab === 'standings' && (
               <motion.div key="standings" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                <StandingsPage teams={teams} onTeamClick={setSelectedTeam} />
+                <StandingsPage
+                  onTeamClick={(teamId: number) => {
+                    const match = teams.find((t) => t.id === teamId);
+                    if (match) setSelectedTeam(match);
+                  }}
+                />
               </motion.div>
             )}
 
@@ -232,6 +255,58 @@ export default function Router({
             {activeTab === 'rules' && (
               <motion.div key="rules" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                 <RulesPage />
+              </motion.div>
+            )}
+
+            {activeTab === 'public-event' && publicSlug && (
+              <motion.div key={`public-event-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <PublicEventPage slug={publicSlug} />
+              </motion.div>
+            )}
+
+            {activeTab === 'public-event-recap' && publicSlug && (
+              <motion.div key={`public-event-recap-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <PublicEventRecapPage slug={publicSlug} />
+              </motion.div>
+            )}
+
+            {activeTab === 'public-team' && publicSlug && (
+              <motion.div key={`public-team-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <PublicTeamPage slug={publicSlug} />
+              </motion.div>
+            )}
+
+            {activeTab === 'public-player' && publicSlug && (
+              <motion.div key={`public-player-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <PublicPlayerPage slug={publicSlug} />
+              </motion.div>
+            )}
+
+            {activeTab === 'staff-score' && publicSlug && (
+              <motion.div key={`staff-score-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <StaffScorePage gameId={Number(publicSlug)} />
+              </motion.div>
+            )}
+
+            {activeTab === 'game-detail' && publicSlug && (
+              <motion.div key={`game-detail-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <GameDetailPage gameId={Number(publicSlug)} />
+              </motion.div>
+            )}
+
+            {activeTab === 'admin-game-detail' && publicSlug && (
+              <motion.div key={`admin-game-detail-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                {user?.role === 'ADMIN' ? (
+                  <AdminGameDetailPage gameId={Number(publicSlug)} />
+                ) : (
+                  <GameDetailPage gameId={Number(publicSlug)} />
+                )}
+              </motion.div>
+            )}
+
+            {activeTab === 'admin-game-schedule' && publicSlug && user?.role === 'ADMIN' && (
+              <motion.div key={`admin-game-schedule-${publicSlug}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                <AdminGameSchedulePage eventId={Number(publicSlug)} />
               </motion.div>
             )}
           </>

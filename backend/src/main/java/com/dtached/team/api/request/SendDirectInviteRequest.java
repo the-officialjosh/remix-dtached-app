@@ -25,8 +25,8 @@ public class SendDirectInviteRequest {
     private String email;
 
     @Pattern(
-            regexp = "PLAYER|COACH|TEAM_MANAGER|STAFF",
-            message = "targetAccountType must be one of: PLAYER, COACH, TEAM_MANAGER, STAFF"
+            regexp = "PLAYER|COACH|STAFF",
+            message = "targetAccountType must be one of: PLAYER, COACH, STAFF"
     )
     private String targetAccountType;
 

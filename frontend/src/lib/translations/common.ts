@@ -210,6 +210,32 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'revenue.date': { fr: 'Date', en: 'Date' },
   'revenue.no_payments': { fr: 'Aucun paiement enregistré pour le moment.', en: 'No payments recorded yet.' },
   'revenue.no_payments_desc': { fr: 'Les paiements apparaîtront ici une fois que les transactions seront traitées.', en: 'Payments will appear here once transactions are processed.' },
+  'revenue.view.overview': { fr: 'Aperçu', en: 'Overview' },
+  'revenue.view.reconciliation': { fr: 'Rapprochement', en: 'Reconciliation' },
+
+  // ─── Admin Reconciliation (issue #856) ───
+  'admin.reconciliation.title': { fr: 'Rapprochement des paiements', en: 'Payment Reconciliation' },
+  'admin.reconciliation.subtitle': { fr: 'Détecte les paiements incohérents — écarts entre Stripe et la base.', en: 'Surface payments that fail invariants — Stripe vs DB mismatches.' },
+  'admin.reconciliation.export_csv': { fr: 'Exporter CSV', en: 'Export CSV' },
+  'admin.reconciliation.from': { fr: 'Du', en: 'From' },
+  'admin.reconciliation.to': { fr: 'Au', en: 'To' },
+  'admin.reconciliation.status': { fr: 'Statut', en: 'Status' },
+  'admin.reconciliation.status_all': { fr: 'Tous', en: 'All' },
+  'admin.reconciliation.load_error': { fr: 'Échec du chargement du rapprochement.', en: 'Failed to load reconciliation data.' },
+  'admin.reconciliation.all_clear': { fr: 'Aucune divergence détectée dans la fenêtre sélectionnée.', en: 'No discrepancies detected in the selected window.' },
+  'admin.reconciliation.summary.total': { fr: 'Total', en: 'Total' },
+  'admin.reconciliation.summary.with_ref': { fr: 'Avec réf. Stripe', en: 'With Stripe Ref' },
+  'admin.reconciliation.summary.without_ref': { fr: 'Sans réf. Stripe', en: 'Without Stripe Ref' },
+  'admin.reconciliation.summary.discrepancies': { fr: 'Divergences', en: 'Discrepancies' },
+  'admin.reconciliation.col_payment': { fr: 'Paiement', en: 'Payment' },
+  'admin.reconciliation.col_type': { fr: 'Type', en: 'Type' },
+  'admin.reconciliation.col_event': { fr: 'Événement', en: 'Event' },
+  'admin.reconciliation.col_team': { fr: 'Équipe', en: 'Team' },
+  'admin.reconciliation.col_amount': { fr: 'Montant', en: 'Amount' },
+  'admin.reconciliation.col_status': { fr: 'Statut', en: 'Status' },
+  'admin.reconciliation.col_discrepancy': { fr: 'Divergence', en: 'Discrepancy' },
+  'admin.reconciliation.discrepancy.unprocessed_event': { fr: 'Webhook non traité', en: 'Webhook Unprocessed' },
+  'admin.reconciliation.discrepancy.orphaned_charge': { fr: 'Paiement orphelin', en: 'Orphaned Charge' },
 
   // ─── Form Fields ───
   'form.gender': { fr: 'Sexe', en: 'Gender' },
@@ -266,6 +292,8 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'media.download': { fr: 'Télécharger', en: 'Download' },
   'media.login_to_download': { fr: 'Connectez-vous pour télécharger', en: 'Login to download' },
   'media.close': { fr: 'Fermer', en: 'Close' },
+  'media.previous': { fr: 'Photo précédente', en: 'Previous photo' },
+  'media.next': { fr: 'Photo suivante', en: 'Next photo' },
   'media.loading': { fr: 'Chargement de la galerie...', en: 'Loading gallery...' },
 
   // ─── Live Page ───
@@ -285,6 +313,7 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'live.real_time_desc': { fr: 'Scores et statistiques mis à jour en temps réel.', en: 'Scores and stats updated in real-time as plays happen.' },
   'live.replays': { fr: 'Replays', en: 'Instant Replays' },
   'live.replays_desc': { fr: 'Revoyez les jeux clés avec des replays instantanés.', en: 'Review key plays with instant replay functionality.' },
+  'live.play_stream': { fr: 'Lancer la diffusion', en: 'Play stream' },
 
   // ─── Team Management (Admin) ───
   'team_mgmt.manage': { fr: 'Gérer', en: 'Manage' },
@@ -351,6 +380,22 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'standings.col_team': { fr: 'Équipe', en: 'Team' },
   'standings.division_label': { fr: 'Division', en: 'Division' },
 
+  // ─── B.5: Public standings page ───
+  'standings.no_standings_yet': { fr: "Aucun classement pour l'instant.", en: 'No standings yet.' },
+  'standings.select_event': { fr: 'Événement', en: 'Event' },
+  'standings.loading': { fr: 'Chargement du classement…', en: 'Loading standings…' },
+  'standings.error_load': { fr: 'Impossible de charger le classement.', en: 'Could not load standings.' },
+  'standings.no_division': { fr: 'Sans division', en: 'No division' },
+  'standings.col_gp': { fr: 'PJ', en: 'GP' },
+  'standings.col_w': { fr: 'V', en: 'W' },
+  'standings.col_l': { fr: 'D', en: 'L' },
+  'standings.col_t': { fr: 'N', en: 'T' },
+  'standings.col_pf': { fr: 'PP', en: 'PF' },
+  'standings.col_pa': { fr: 'PC', en: 'PA' },
+  'standings.col_pd': { fr: 'DIFF', en: 'PD' },
+  'standings.col_pts': { fr: 'PTS', en: 'PTS' },
+  'standings.col_pct': { fr: '% V', en: 'WIN%' },
+
   // ─── W10b: Leaderboard skeleton ───
   'leaderboard.col_team': { fr: 'Équipe', en: 'Team' },
   'leaderboard.col_player': { fr: 'Joueur', en: 'Player' },
@@ -388,4 +433,36 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'layout.theme': { fr: 'Thème', en: 'Theme' },
   'layout.theme_light': { fr: 'Clair', en: 'Light' },
   'layout.theme_dark': { fr: 'Sombre', en: 'Dark' },
+
+  // ─── L.9 (#853) Page state banners (offline / error / loading) ───
+  'page_state.offline': {
+    fr: 'Vous êtes hors ligne — le contenu affiché peut être obsolète.',
+    en: "You're offline — content may be out of date.",
+  },
+  'page_state.fetch_failed': {
+    fr: 'Impossible de charger les données. Vérifiez votre connexion et réessayez.',
+    en: 'Could not load data. Check your connection and retry.',
+  },
+
+  // ─── J.4: Sponsor slots ───
+  'sponsors.presented_by': { fr: 'Présenté par', en: 'Presented by' },
+  'sponsors.partners': { fr: 'Partenaires', en: 'Partners' },
+  'sponsors.our_partners': { fr: 'Nos partenaires', en: 'Our Partners' },
+  'sponsors.sponsored_by': { fr: 'Commandité par', en: 'Sponsored by' },
+  'sponsors.visit_website': { fr: 'Visiter le site web', en: 'Visit website' },
+  'sponsors.more': { fr: '+{count} autres', en: '+{count} more' },
+  // ─── J.10: per-slot ARIA region labels ───
+  'sponsors.region.hero': { fr: 'Commanditaires de présentation', en: 'Presenting sponsors' },
+  'sponsors.region.schedule_banner': { fr: 'Commanditaires du calendrier', en: 'Schedule sponsors' },
+  'sponsors.region.standings_banner': { fr: 'Commanditaires du classement', en: 'Standings sponsors' },
+  'sponsors.region.livestream_panel': { fr: 'Commanditaire de la diffusion', en: 'Livestream sponsor' },
+  'sponsors.region.recap_section': { fr: 'Commanditaires du résumé', en: 'Recap sponsors' },
+  'sponsors.region.media_gallery': { fr: 'Commanditaire de la galerie', en: 'Media gallery sponsor' },
+  'sponsors.region.footer': { fr: 'Commanditaires du site', en: 'Site partners' },
+  'sponsors.region.team_page': { fr: "Commanditaire de l'équipe", en: 'Team sponsor' },
+
+  'share.cta': { fr: 'Partager', en: 'Share' },
+  'share.copied': { fr: 'Copié', en: 'Copied' },
+  'share.aria': { fr: 'Partager cette page', en: 'Share this page' },
+  'share.error.copy': { fr: 'Échec de la copie', en: 'Copy failed' },
 };

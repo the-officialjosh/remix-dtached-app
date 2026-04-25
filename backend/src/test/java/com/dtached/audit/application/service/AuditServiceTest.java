@@ -271,6 +271,8 @@ class AuditServiceTest {
         assertDoesNotThrow(() -> auditService.softDelete("teams", 1L, 1L, Map.of()));
         assertDoesNotThrow(() -> auditService.softDelete("tournament_events", 1L, 1L, Map.of()));
         assertDoesNotThrow(() -> auditService.softDelete("users", 1L, 1L, Map.of()));
+        // A.5 / #727 — games can be referenced by name for score-override audit trail.
+        assertDoesNotThrow(() -> auditService.softDelete("games", 1L, 1L, Map.of()));
     }
 
     @Test
@@ -282,6 +284,7 @@ class AuditServiceTest {
         assertDoesNotThrow(() -> auditService.softDelete("team", 1L, 1L, Map.of()));
         assertDoesNotThrow(() -> auditService.softDelete("event", 1L, 1L, Map.of()));
         assertDoesNotThrow(() -> auditService.softDelete("user", 1L, 1L, Map.of()));
+        assertDoesNotThrow(() -> auditService.softDelete("game", 1L, 1L, Map.of()));
     }
 
     @Test
@@ -291,6 +294,6 @@ class AuditServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> auditService.softDelete("' OR 1=1 --", 1L, 1L, Map.of()));
         assertThrows(IllegalArgumentException.class,
-                () -> auditService.softDelete("games", 1L, 1L, Map.of()));
+                () -> auditService.softDelete("audit_log", 1L, 1L, Map.of()));
     }
 }

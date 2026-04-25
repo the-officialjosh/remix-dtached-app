@@ -27,6 +27,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByUserIdAndStatus(Long userId, String status);
     List<Payment> findByCreatedAtAfter(LocalDateTime since);
     List<Payment> findByStatusAndCreatedAtBefore(String status, LocalDateTime before);
+    List<Payment> findByCreatedAtBetween(LocalDateTime from, LocalDateTime to);
     Optional<Payment> findByStripePaymentIntentId(String stripePaymentIntentId);
 
     /**
@@ -68,4 +69,97 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Modifying
     @Query("UPDATE Payment p SET p.eventRegistrationId = null WHERE p.eventRegistrationId IN :ids")
     int detachFromRegistrations(@Param("ids") Collection<Long> ids);
+
+    /**
+     * Aggregates payment status counts grouped by status. Returns rows of
+     * {@code {status, count, sumAmountCents}}. Used by
+     * {@code AdminOperationsService} (K.5, issue #834) for the payment
+     * completion widget.
+     *
+     * <p>Soft-deleted payments are excluded automatically via the
+     * {@code @SQLRestriction("deleted_at IS NULL")} on {@link com.dtached.payment.domain.entity.Payment}.
+     */
+    @Query("""
+        SELECT p.status, COUNT(p), COALESCE(SUM(p.amountCents), 0)
+        FROM Payment p
+        GROUP BY p.status
+    """)
+    List<Object[]> paymentStatusAggregate();
+
+    /**
+     * Aggregates per-event payment counts and completed revenue. Rows of
+     * {@code {eventId, eventName, totalCount, paidCount, paidRevenueCents}}.
+     *
+     * <p>Payments with no {@code event_registration_id} (or whose registration
+     * has been detached) group into a null-event bucket
+     * ({@code eventId = null, eventName = null}).
+     *
+     * <p>Uses a native SQL join through {@code event_registrations} →
+     * {@code tournament_events} so H2 (test) and PostgreSQL (production) both
+     * execute the same aggregate without relying on JPQL non-entity join syntax.
+     * Soft-deleted payment rows are filtered by the {@code deleted_at IS NULL}
+     * predicate, matching the entity-level {@code @SQLRestriction}.
+     */
+    @Query(value = """
+        SELECT e.id                                       AS eventId,
+               e.name                                     AS eventName,
+               COUNT(p.id)                                AS totalCount,
+               SUM(CASE WHEN p.status = 'COMPLETED' THEN 1 ELSE 0 END) AS paidCount,
+               COALESCE(SUM(CASE WHEN p.status = 'COMPLETED' THEN p.amount_cents ELSE 0 END), 0) AS paidRevenueCents
+          FROM payments p
+          LEFT JOIN event_registrations r ON r.id = p.event_registration_id
+          LEFT JOIN tournament_events   e ON e.id = r.event_id
+         WHERE p.deleted_at IS NULL
+         GROUP BY e.id, e.name
+         ORDER BY CASE WHEN e.id IS NULL THEN 1 ELSE 0 END, e.id
+    """, nativeQuery = true)
+    List<Object[]> paymentsByEventAggregate();
+
+    /**
+     * Loads all non-soft-deleted payments whose {@code event_registration_id}
+     * references a registration belonging to the given event, with the
+     * {@code player} and {@code team} associations JOIN-FETCHed to avoid N+1.
+     *
+     * <p>The LEFT JOIN FETCH clauses are necessary because both {@code player}
+     * and {@code team} are nullable on {@code Payment} — using INNER JOIN FETCH
+     * would silently drop PLAYER_CARD_BY_COACH rows that have no team, and
+     * TEAM_ENTRY rows that have no player.</p>
+     *
+     * <p>The subquery correlates via the unmanaged FK column
+     * {@code p.eventRegistrationId} (a plain {@code Long} on the entity, not a
+     * {@code @ManyToOne}) against the managed {@code EventRegistration.event.id}
+     * association — this keeps the payment module free of a compile-time
+     * {@code EventRegistration} import while still doing the join server-side.</p>
+     *
+     * <p>Soft-deleted payments are excluded automatically by
+     * {@code @SQLRestriction("deleted_at IS NULL")} on the entity.</p>
+     *
+     * <p>Used by {@code CoachPaymentQueryService.listForEvent} (issue #825).</p>
+     */
+    @Query("""
+        SELECT DISTINCT p FROM Payment p
+        LEFT JOIN FETCH p.player
+        LEFT JOIN FETCH p.team
+        WHERE p.eventRegistrationId IN (
+            SELECT r.id FROM EventRegistration r WHERE r.event.id = :eventId
+        )
+    """)
+    List<Payment> findByEventIdViaRegistrations(@Param("eventId") Long eventId);
+
+    /**
+     * Returns the distinct event IDs of all events that have at least one
+     * registration whose payment was initiated by a team the given user manages
+     * (i.e., that user has a {@code TeamStaff} record on that team).
+     *
+     * <p>Used by {@code CoachPaymentQueryService.listForCoachDashboard} to
+     * scope the event-payment query to events the coach actually manages, rather
+     * than fetching all payments by team and cross-referencing client-side.</p>
+     */
+    @Query("""
+        SELECT DISTINCT r.event.id FROM EventRegistration r
+        WHERE r.team.id IN (
+            SELECT s.team.id FROM TeamStaff s WHERE s.user.id = :userId
+        )
+    """)
+    List<Long> findDistinctEventIdsManagedByUser(@Param("userId") Long userId);
 }

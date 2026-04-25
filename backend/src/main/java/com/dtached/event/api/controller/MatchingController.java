@@ -21,7 +21,7 @@ public class MatchingController {
 
     /** Coach expresses interest in a free agent */
     @PostMapping("/team/{teamId}/player/{playerId}")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<?> teamLikesPlayer(
             @PathVariable Long teamId,
             @PathVariable Long playerId,
@@ -56,7 +56,7 @@ public class MatchingController {
 
     /** Get interests for a team (coach view) */
     @GetMapping("/team/{teamId}")
-    @PreAuthorize("hasAnyRole('COACH', 'TEAM_MANAGER')")
+    @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<List<PlayerInterest>> getTeamInterests(@PathVariable Long teamId, Authentication auth) {
         return ResponseEntity.ok(matchingService.getTeamInterests(auth.getName(), teamId));
     }

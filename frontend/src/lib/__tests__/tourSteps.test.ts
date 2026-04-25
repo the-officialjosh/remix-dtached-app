@@ -27,10 +27,6 @@ describe('tourSteps', () => {
       expect(getStepsForRole('COACH')).toBe(COACH_STEPS);
     });
 
-    it('returns COACH_STEPS for TEAM_MANAGER role', () => {
-      expect(getStepsForRole('TEAM_MANAGER')).toBe(COACH_STEPS);
-    });
-
     it('returns STAFF_STEPS for STAFF role', () => {
       expect(getStepsForRole('STAFF')).toBe(STAFF_STEPS);
     });

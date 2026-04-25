@@ -22,6 +22,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
@@ -48,6 +49,8 @@ class AdminUserServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuditService auditService;
     @Mock private com.dtached.auth.infrastructure.mapper.UserMapper userMapper;
+    @Mock private com.dtached.notification.port.EmailPort emailPort;
+    @Mock private com.dtached.notification.port.EmailLogPort emailLogPort;
 
     @InjectMocks private AdminUserService adminUserService;
 
@@ -78,12 +81,66 @@ class AdminUserServiceTest {
         void shouldChangeRole() {
             when(userRepository.findById(1L)).thenReturn(Optional.of(baseUser));
 
-            adminUserService.changeUserRole(1L, UserRole.COACH);
+            adminUserService.changeUserRole(1L, UserRole.COACH, 99L);
 
             ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
             verify(userRepository).save(captor.capture());
             assertThat(captor.getValue().getRole()).isEqualTo(UserRole.COACH);
             verify(auditService).logAction(eq("USERS"), eq(1L), eq("ROLE_CHANGE"), any(), any(), anyString());
+            verifyNoInteractions(emailPort);
+        }
+
+        @Test
+        @DisplayName("sends staff onboarding email and logs it when promoting to STAFF")
+        void shouldSendOnboardingEmailWhenPromotingToStaff() {
+            when(userRepository.findById(1L)).thenReturn(Optional.of(baseUser));
+
+            adminUserService.changeUserRole(1L, UserRole.STAFF, 99L);
+
+            verify(emailPort).sendStaffOnboarding("user@test.com", "Jane");
+            verify(emailLogPort).logEmail(
+                    anyString(),
+                    eq("staff-onboarding"),
+                    eq("user@test.com"),
+                    eq("Jane Doe"),
+                    eq(1L),
+                    eq("Staff Access Granted — Dtached"),
+                    eq("SENT"),
+                    eq(null),
+                    eq(99L));
+        }
+
+        @Test
+        @DisplayName("does not re-send onboarding when role stays STAFF")
+        void shouldNotResendWhenAlreadyStaff() {
+            baseUser.setRole(UserRole.STAFF);
+            when(userRepository.findById(1L)).thenReturn(Optional.of(baseUser));
+
+            adminUserService.changeUserRole(1L, UserRole.STAFF, 99L);
+
+            verifyNoInteractions(emailPort);
+            verifyNoInteractions(emailLogPort);
+        }
+
+        @Test
+        @DisplayName("logs FAILED and swallows exception when email port throws")
+        void shouldLogFailureWhenEmailThrows() {
+            when(userRepository.findById(1L)).thenReturn(Optional.of(baseUser));
+            doThrow(new RuntimeException("postmark down"))
+                    .when(emailPort).sendStaffOnboarding(anyString(), anyString());
+
+            adminUserService.changeUserRole(1L, UserRole.STAFF, 99L);
+
+            verify(emailLogPort).logEmail(
+                    anyString(),
+                    eq("staff-onboarding"),
+                    eq("user@test.com"),
+                    anyString(),
+                    eq(1L),
+                    anyString(),
+                    eq("FAILED"),
+                    eq("postmark down"),
+                    eq(99L));
         }
 
         @Test
@@ -91,9 +148,37 @@ class AdminUserServiceTest {
         void shouldThrowWhenNotFound() {
             when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> adminUserService.changeUserRole(999L, UserRole.ADMIN))
+            assertThatThrownBy(() -> adminUserService.changeUserRole(999L, UserRole.ADMIN, 99L))
                     .isInstanceOf(RuntimeException.class)
                     .hasMessageContaining("User not found");
+        }
+
+        @Test
+        @DisplayName("M.1 #822 — emits SLF4J warn when legacy TEAM_MANAGER role is assigned")
+        @SuppressWarnings("deprecation")
+        void shouldWarnOnDeprecatedTeamManagerAssignment() {
+            ch.qos.logback.classic.Logger logger =
+                    (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(AdminUserService.class);
+            ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender =
+                    new ch.qos.logback.core.read.ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+            try {
+                when(userRepository.findById(1L)).thenReturn(Optional.of(baseUser));
+
+                adminUserService.changeUserRole(1L, UserRole.TEAM_MANAGER, 99L);
+
+                assertThat(appender.list)
+                        .anySatisfy(evt -> {
+                            assertThat(evt.getLevel()).isEqualTo(ch.qos.logback.classic.Level.WARN);
+                            assertThat(evt.getFormattedMessage())
+                                    .contains("DEPRECATED ROLE ASSIGNMENT")
+                                    .contains("TEAM_MANAGER")
+                                    .contains("user@test.com");
+                        });
+            } finally {
+                logger.detachAppender(appender);
+            }
         }
     }
 

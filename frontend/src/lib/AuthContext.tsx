@@ -543,7 +543,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated: !!user,
         isAdmin: user?.role === 'ADMIN',
         isStaff: user?.role === 'STAFF',
-        isCoach: user?.role === 'COACH' || user?.role === 'TEAM_MANAGER',
+        isCoach: user?.role === 'COACH',
         isImpersonating,
         login,
         register,

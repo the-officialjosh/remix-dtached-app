@@ -17,11 +17,16 @@ import SupportInbox from '../admin/support/SupportInbox';
 import AdminEmailCenter from '../admin/email/AdminEmailCenter';
 import AdminMediaManager from '../admin/media/AdminMediaManager';
 import UniformRequestsHub from '../admin/uniforms/UniformRequestsHub';
+import ScheduleManagement from '../admin/schedule/ScheduleManagement';
+import SponsorsHub from '../admin/sponsors/SponsorsHub';
+import AdminVenueListPage from '../admin/venues/AdminVenueListPage';
+import AdminFieldListPage from '../admin/fields/AdminFieldListPage';
+import AdminReconciliationPanel from '../admin/reconciliation/AdminReconciliationPanel';
 import {
   Shield, ShieldAlert, Users2, Trophy, Clock, Zap, User, ScrollText,
-  ClipboardList, DollarSign, Calendar, Gamepad2, AlertTriangle, Settings,
+  ClipboardList, DollarSign, Calendar, CalendarDays, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
-  Image as ImageIcon, Shirt,
+  Image as ImageIcon, Shirt, Handshake, Scale, MapPin, Layers,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -108,17 +113,22 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
         { key: 'teams', label: t('admin.teams'), icon: Trophy, badge: pendingApps },
         { key: 'people', label: t('admin.people.title'), icon: Users2 },
         { key: 'games', label: t('admin.games'), icon: Gamepad2 },
+        { key: 'schedule', label: t('admin.schedule'), icon: CalendarDays },
         { key: 'events', label: t('admin.events'), icon: Calendar },
         { key: 'media', label: t('admin.media'), icon: ImageIcon },
+        { key: 'venues', label: t('admin.venues_nav'), icon: MapPin },
+        { key: 'fields', label: t('admin.fields_nav'), icon: Layers },
       ],
     },
     {
       label: t('admin.nav_operations') || 'Operations',
       items: [
         { key: 'revenue', label: t('admin.revenue'), icon: DollarSign },
+        { key: 'reconciliation', label: t('admin.reconciliation.title'), icon: Scale },
         { key: 'support', label: t('admin.support_inbox'), icon: Inbox },
         { key: 'email', label: t('admin.email_center'), icon: Mail },
         { key: 'uniforms', label: t('uniform.admin.hub.heading'), icon: Shirt, badge: pendingUniforms },
+        { key: 'sponsors', label: t('admin.sponsors'), icon: Handshake },
       ],
     },
     {
@@ -364,12 +374,17 @@ export default function AdminPage({
             {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} initialExpandAppId={expandAppId} />}
             {currentTab === 'people' && <PeopleHub teams={teams} onUpdate={onUpdate} />}
             {currentTab === 'games' && <GameManagement teams={teams} games={games} players={players} onUpdate={onUpdate} />}
+            {currentTab === 'schedule' && <ScheduleManagement />}
             {currentTab === 'events' && <EventManagement />}
             {currentTab === 'media' && <AdminMediaManager />}
             {currentTab === 'revenue' && <RevenuePanel />}
+            {currentTab === 'reconciliation' && <AdminReconciliationPanel />}
             {currentTab === 'support' && <SupportInbox />}
             {currentTab === 'email' && <AdminEmailCenter />}
             {currentTab === 'uniforms' && <UniformRequestsHub />}
+            {currentTab === 'sponsors' && <SponsorsHub />}
+            {currentTab === 'venues' && <AdminVenueListPage />}
+            {currentTab === 'fields' && <AdminFieldListPage />}
             {currentTab === 'settings' && <AdminSettings />}
             {currentTab === 'profile' && <AdminProfileTab />}
             {currentTab === 'audit' && <AuditLogPanel />}

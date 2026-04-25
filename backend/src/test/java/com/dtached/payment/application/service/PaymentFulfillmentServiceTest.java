@@ -164,6 +164,13 @@ class PaymentFulfillmentServiceTest {
         return charge;
     }
 
+    private Charge mockPartiallyRefundedCharge(String paymentIntentId) {
+        Charge charge = mock(Charge.class);
+        when(charge.getPaymentIntent()).thenReturn(paymentIntentId);
+        when(charge.getRefunded()).thenReturn(Boolean.FALSE);
+        return charge;
+    }
+
     @Test
     void handleChargeRefunded_propagatesRefundedIntent_forTeamEntryPayment() {
         Payment payment = Payment.builder()
@@ -208,6 +215,105 @@ class PaymentFulfillmentServiceTest {
         // payment type — fulfillmentGateway must never be called.
         verify(fulfillmentGateway, never()).apply(any());
         assertThat(payment.getStatus()).isEqualTo("REFUNDED");
+    }
+
+    // ─── I.10 refund webhook idempotency / state edge cases ──────────────
+    //
+    // Stripe may replay the same charge.refunded event (retry on 5xx,
+    // duplicate dispatch). The handler must be safe for repeated delivery
+    // and must never downgrade a fully-REFUNDED row to PARTIALLY_REFUNDED
+    // when a later partial-refund event arrives out of order.
+
+    @Test
+    void handleChargeRefunded_isIdempotent_whenPaymentAlreadyRefunded() {
+        java.time.LocalDateTime originalRefundedAt = java.time.LocalDateTime.now().minusHours(1);
+        Payment payment = Payment.builder()
+                .id(400L).user(user(9L)).eventRegistrationId(500L)
+                .stripePaymentIntentId("pi_replay")
+                .amountCents(10000).currency("CAD")
+                .status("REFUNDED").refundedAt(originalRefundedAt)
+                .refundReason("original reason")
+                .paymentType("TEAM_ENTRY").build();
+
+        when(paymentRepository.findByStripePaymentIntentId("pi_replay"))
+                .thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any())).thenReturn(payment);
+
+        Charge charge = mockFullyRefundedCharge("pi_replay");
+        invokeHandleChargeRefunded(service, charge);
+
+        // Already REFUNDED — payment.refund() must NOT be called again
+        // (would throw IllegalStateException). refundedAt and refundReason
+        // are preserved from the first refund.
+        assertThat(payment.getStatus()).isEqualTo("REFUNDED");
+        assertThat(payment.getRefundedAt()).isEqualTo(originalRefundedAt);
+        assertThat(payment.getRefundReason()).isEqualTo("original reason");
+    }
+
+    @Test
+    void handleChargeRefunded_partial_setsPartiallyRefundedStatus() {
+        Payment payment = Payment.builder()
+                .id(401L).user(user(9L))
+                .stripePaymentIntentId("pi_partial")
+                .amountCents(10000).currency("CAD")
+                .status("COMPLETED").paymentType("PLAYER_CARD_SELF").build();
+
+        when(paymentRepository.findByStripePaymentIntentId("pi_partial"))
+                .thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any())).thenReturn(payment);
+
+        Charge charge = mockPartiallyRefundedCharge("pi_partial");
+        invokeHandleChargeRefunded(service, charge);
+
+        assertThat(payment.getStatus()).isEqualTo("PARTIALLY_REFUNDED");
+        // Partial refunds do not propagate registration fulfillment —
+        // only full refunds trigger the Refunded intent.
+        verify(fulfillmentGateway, never()).apply(any());
+    }
+
+    @Test
+    void handleChargeRefunded_partial_doesNotDowngradeFullyRefundedRow() {
+        // Out-of-order webhook delivery: a partial-refund event arrives
+        // after the row was already fully refunded. It must not overwrite
+        // REFUNDED with PARTIALLY_REFUNDED.
+        Payment payment = Payment.builder()
+                .id(402L).user(user(9L))
+                .stripePaymentIntentId("pi_outoforder")
+                .amountCents(10000).currency("CAD")
+                .status("REFUNDED").paymentType("PLAYER_CARD_SELF").build();
+
+        when(paymentRepository.findByStripePaymentIntentId("pi_outoforder"))
+                .thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any())).thenReturn(payment);
+
+        Charge charge = mockPartiallyRefundedCharge("pi_outoforder");
+        invokeHandleChargeRefunded(service, charge);
+
+        assertThat(payment.getStatus()).isEqualTo("REFUNDED");
+    }
+
+    @Test
+    void handleChargeRefunded_nullPaymentIntentId_isNoop() {
+        Charge charge = mock(Charge.class);
+        when(charge.getPaymentIntent()).thenReturn(null);
+
+        invokeHandleChargeRefunded(service, charge);
+
+        verify(paymentRepository, never()).findByStripePaymentIntentId(any());
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    void handleChargeRefunded_unknownPaymentIntent_isNoop() {
+        when(paymentRepository.findByStripePaymentIntentId("pi_missing"))
+                .thenReturn(Optional.empty());
+
+        Charge charge = mock(Charge.class);
+        when(charge.getPaymentIntent()).thenReturn("pi_missing");
+        invokeHandleChargeRefunded(service, charge);
+
+        verify(paymentRepository, never()).save(any());
+        verify(fulfillmentGateway, never()).apply(any());
     }
 
     @Test

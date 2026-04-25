@@ -63,6 +63,75 @@ public class CsvExportService {
         return sb.toString();
     }
 
+    /**
+     * K.11 (#858) — CSV of team onboarding requests.
+     * Columns mirror the admin review UI: identifying info, division/type,
+     * pipeline status, review timestamp.
+     */
+    public String exportTeamOnboardingRequests(List<com.dtached.team.domain.entity.TeamOnboardingRequest> requests) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("ID,Team Name,Coach First Name,Coach Last Name,Coach Email,Coach Phone,City,Province/State,Division,Type,Status,Requested Manager Count,Reviewed At,Created At\n");
+        for (var r : requests) {
+            sb.append(csvRow(
+                    r.getId(), r.getTeamName(),
+                    r.getCoachFirstName(), r.getCoachLastName(),
+                    r.getCoachEmail(), r.getCoachPhone(),
+                    r.getCity(), r.getProvinceState(),
+                    r.getDivision(), r.getType(),
+                    r.getStatus(), r.getRequestedManagerCount(),
+                    r.getReviewedAt(), r.getCreatedAt()
+            ));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * K.11 (#858) — CSV snapshot of the admin ops overview counters.
+     * One row per widget metric for spreadsheet-friendly reporting.
+     */
+    public String exportOpsOverview(com.dtached.admin.api.response.OperationsOverviewDTO overview) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Widget,Metric,Value\n");
+
+        var teams = overview.getTeams();
+        if (teams != null) {
+            sb.append(csvRow("teams", "applied", teams.getApplied()));
+            sb.append(csvRow("teams", "approved", teams.getApproved()));
+            sb.append(csvRow("teams", "rejected", teams.getRejected()));
+            sb.append(csvRow("teams", "total", teams.getTotal()));
+        }
+
+        var regs = overview.getRegistrations();
+        if (regs != null) {
+            sb.append(csvRow("registrations", "total", regs.getTotal()));
+            if (regs.getByEvent() != null) {
+                for (var ev : regs.getByEvent()) {
+                    String eventLabel = ev.getEventName() == null ? "" : ev.getEventName();
+                    sb.append(csvRow("registrations", "event:" + eventLabel, ev.getCount()));
+                    if (ev.getByDivision() != null) {
+                        for (var d : ev.getByDivision()) {
+                            String divLabel = d.getDivisionName() == null ? "unassigned" : d.getDivisionName();
+                            sb.append(csvRow("registrations",
+                                    "event:" + eventLabel + ":division:" + divLabel,
+                                    d.getCount()));
+                        }
+                    }
+                }
+            }
+        }
+
+        var roster = overview.getRoster();
+        if (roster != null) {
+            sb.append(csvRow("roster", "totalRegistrations", roster.getTotalRegistrations()));
+            sb.append(csvRow("roster", "totalSlotsPurchased", roster.getTotalSlotsPurchased()));
+            sb.append(csvRow("roster", "totalSlotsFilled", roster.getTotalSlotsFilled()));
+            sb.append(csvRow("roster", "teamsRosterComplete", roster.getTeamsRosterComplete()));
+            sb.append(csvRow("roster", "completionRatio",
+                    String.format("%.4f", roster.getCompletionRatio())));
+        }
+        return sb.toString();
+    }
+
     public String exportPayments(List<Payment> payments) {
         StringBuilder sb = new StringBuilder();
         sb.append("ID,User ID,Player ID,Team ID,Amount,Currency,Type,Status,Description,Created At,Completed At\n");

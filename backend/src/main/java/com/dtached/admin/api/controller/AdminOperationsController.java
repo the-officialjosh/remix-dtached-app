@@ -2,6 +2,7 @@ package com.dtached.admin.api.controller;
 
 import com.dtached.player.api.response.PlayerInterestDTO;
 import com.dtached.audit.api.response.RosterMovementDTO;
+import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.team.api.response.TeamRequestDTO;
 import com.dtached.admin.api.request.SupportReplyRequest;
 import com.dtached.admin.api.request.UpdateSettingsRequest;
@@ -102,5 +103,12 @@ public class AdminOperationsController {
     @GetMapping("/roster-movements")
     public ResponseEntity<List<RosterMovementDTO>> getRosterMovements() {
         return ResponseEntity.ok(adminOperationsService.getRosterMovements());
+    }
+
+    // ─── Operations Overview (issue #799) ───
+
+    @GetMapping("/ops/overview")
+    public ResponseEntity<OperationsOverviewDTO> getOperationsOverview() {
+        return ResponseEntity.ok(adminOperationsService.getOperationsOverview());
     }
 }

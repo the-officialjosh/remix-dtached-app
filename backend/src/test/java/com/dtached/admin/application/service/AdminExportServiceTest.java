@@ -4,9 +4,12 @@ import com.dtached.registration.domain.entity.EventRegistration;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
+import com.dtached.admin.api.response.OperationsOverviewDTO;
 import com.dtached.registration.infrastructure.repository.EventRegistrationRepository;
 import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.player.infrastructure.repository.PlayerRepository;
+import com.dtached.team.domain.entity.TeamOnboardingRequest;
+import com.dtached.team.infrastructure.repository.TeamOnboardingRequestRepository;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +33,8 @@ class AdminExportServiceTest {
     @Mock private TeamRepository teamRepository;
     @Mock private EventRegistrationRepository eventRegistrationRepository;
     @Mock private PaymentRepository paymentRepository;
+    @Mock private TeamOnboardingRequestRepository teamOnboardingRequestRepository;
+    @Mock private AdminOperationsService adminOperationsService;
     @Mock private CsvExportService csvExportService;
 
     @InjectMocks private AdminExportService service;
@@ -84,5 +89,33 @@ class AdminExportServiceTest {
         assertThat(result).isEqualTo("payments-csv");
         verify(paymentRepository).findAll();
         verify(csvExportService).exportPayments(List.of(payment));
+    }
+
+    // ── K.11 (#858) — analytics exports ──
+
+    @Test
+    void exportTeamOnboardingRequestsCsv_fetchesOrderedListAndDelegates() {
+        TeamOnboardingRequest req = TeamOnboardingRequest.builder().teamName("X").build();
+        when(teamOnboardingRequestRepository.findAllByOrderByCreatedAtDesc())
+                .thenReturn(List.of(req));
+        when(csvExportService.exportTeamOnboardingRequests(List.of(req)))
+                .thenReturn("onboarding-csv");
+
+        String result = service.exportTeamOnboardingRequestsCsv();
+
+        assertThat(result).isEqualTo("onboarding-csv");
+        verify(teamOnboardingRequestRepository).findAllByOrderByCreatedAtDesc();
+    }
+
+    @Test
+    void exportOpsOverviewCsv_pullsLiveOverviewAndDelegates() {
+        OperationsOverviewDTO overview = OperationsOverviewDTO.builder().build();
+        when(adminOperationsService.getOperationsOverview()).thenReturn(overview);
+        when(csvExportService.exportOpsOverview(overview)).thenReturn("overview-csv");
+
+        String result = service.exportOpsOverviewCsv();
+
+        assertThat(result).isEqualTo("overview-csv");
+        verify(adminOperationsService).getOperationsOverview();
     }
 }

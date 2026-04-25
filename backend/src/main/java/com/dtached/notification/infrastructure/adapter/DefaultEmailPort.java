@@ -52,6 +52,11 @@ class DefaultEmailPort implements EmailPort {
     }
 
     @Override
+    public void sendStaffOnboarding(String to, String firstName) {
+        emailService.sendStaffOnboarding(to, firstName);
+    }
+
+    @Override
     public void sendTeamAddedToExistingCoach(String coachEmail, String teamName, String teamTag) {
         emailService.sendTeamAddedToExistingCoach(coachEmail, teamName, teamTag);
     }

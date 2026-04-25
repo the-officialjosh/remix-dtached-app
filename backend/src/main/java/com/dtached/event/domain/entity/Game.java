@@ -33,9 +33,17 @@ public class Game extends SoftDeletableEntity {
     @Column(name = "start_time")
     private LocalDateTime startTime;
 
+    /**
+     * Stored as the {@link com.dtached.event.domain.enums.GameStatus} enum
+     * name (uppercase). The column type stays {@code VARCHAR} for backward
+     * compatibility with existing reads, but writes must go through
+     * {@link com.dtached.event.application.service.GameStatusTransitionService}
+     * which only emits canonical {@code GameStatus.name()} values. A CHECK
+     * constraint added in V118 enforces the enum vocabulary at the DB layer.
+     */
     @Column(nullable = false)
     @Builder.Default
-    private String status = "scheduled";
+    private String status = "SCHEDULED";
 
     @Column(name = "home_score", nullable = false) @Builder.Default private Integer homeScore = 0;
     @Column(name = "away_score", nullable = false) @Builder.Default private Integer awayScore = 0;
@@ -67,4 +75,38 @@ public class Game extends SoftDeletableEntity {
     private Field fieldEntity;
 
     private String round;
+
+    private Integer period;
+
+    @Column(name = "clock_seconds")
+    private Integer clockSeconds;
+
+    @Column(name = "is_clock_running", nullable = false)
+    @Builder.Default
+    private Boolean isClockRunning = false;
+
+    @Column(name = "clock_running_start_at")
+    private LocalDateTime clockRunningStartAt;
+
+    @Column(name = "last_scored_at")
+    private LocalDateTime lastScoredAt;
+
+    @Column(name = "last_updated_at")
+    private LocalDateTime lastUpdatedAt;
+
+    @Column(name = "round_label", length = 64)
+    private String roundLabel;
+
+    @Column(name = "game_number")
+    private Integer gameNumber;
+
+    @Column(columnDefinition = "TEXT")
+    private String notes;
+
+    @Column(name = "is_forfeit", nullable = false)
+    @Builder.Default
+    private Boolean isForfeit = false;
+
+    @Column(name = "forfeit_team_id")
+    private Long forfeitTeamId;
 }

@@ -104,4 +104,66 @@ class CsvExportServiceTest {
         assertEquals("", service.escapeCsv(""));
         assertEquals("hello", service.escapeCsv("hello"));
     }
+
+    // ── K.11 (#858) — new analytics exports ──
+
+    @Test
+    void exportTeamOnboardingRequests_emitsHeaderOnlyForEmpty() {
+        String csv = service.exportTeamOnboardingRequests(List.of());
+        assertTrue(csv.startsWith("ID,Team Name,"));
+        assertEquals(1, csv.split("\n").length);
+    }
+
+    @Test
+    void exportTeamOnboardingRequests_escapesCommaInTeamName() {
+        com.dtached.team.domain.entity.TeamOnboardingRequest r =
+                com.dtached.team.domain.entity.TeamOnboardingRequest.builder()
+                        .teamName("Alpha, Inc.")
+                        .coachFirstName("A").coachLastName("B").coachEmail("a@b.com")
+                        .division("Elite").type("7v7").status("APPLIED").build();
+        String csv = service.exportTeamOnboardingRequests(List.of(r));
+        assertTrue(csv.contains("\"Alpha, Inc.\""));
+        assertTrue(csv.contains("APPLIED"));
+    }
+
+    @Test
+    void exportOpsOverview_emitsHeaderOnlyForEmptyEnvelope() {
+        String csv = service.exportOpsOverview(
+                com.dtached.admin.api.response.OperationsOverviewDTO.builder().build());
+        assertEquals("Widget,Metric,Value\n", csv);
+    }
+
+    @Test
+    void exportOpsOverview_flattensTeamsRegistrationsAndRoster() {
+        var overview = com.dtached.admin.api.response.OperationsOverviewDTO.builder()
+                .teams(com.dtached.admin.api.response.TeamOnboardingCountsDTO.builder()
+                        .applied(3).approved(10).rejected(1).total(14).build())
+                .registrations(com.dtached.admin.api.response.RegistrationCountsDTO.builder()
+                        .total(5)
+                        .byEvent(List.of(com.dtached.admin.api.response.RegistrationCountsDTO.EventBucket.builder()
+                                .eventId(1L).eventName("Spring Cup").count(5L)
+                                .byDivision(List.of(
+                                        com.dtached.admin.api.response.RegistrationCountsDTO.DivisionBucket.builder()
+                                                .divisionId(10L).divisionName("Elite").count(3L).build(),
+                                        com.dtached.admin.api.response.RegistrationCountsDTO.DivisionBucket.builder()
+                                                .divisionId(null).divisionName(null).count(2L).build()))
+                                .build()))
+                        .build())
+                .roster(com.dtached.admin.api.response.RosterCompletionDTO.builder()
+                        .totalRegistrations(5).totalSlotsPurchased(60)
+                        .totalSlotsFilled(30).teamsRosterComplete(2)
+                        .completionRatio(0.5).build())
+                .build();
+
+        String csv = service.exportOpsOverview(overview);
+
+        assertTrue(csv.contains("teams,applied,3"));
+        assertTrue(csv.contains("teams,total,14"));
+        assertTrue(csv.contains("registrations,total,5"));
+        assertTrue(csv.contains("registrations,event:Spring Cup,5"));
+        assertTrue(csv.contains("registrations,event:Spring Cup:division:Elite,3"));
+        assertTrue(csv.contains("registrations,event:Spring Cup:division:unassigned,2"));
+        assertTrue(csv.contains("roster,totalSlotsPurchased,60"));
+        assertTrue(csv.contains("roster,completionRatio,0.5000"));
+    }
 }

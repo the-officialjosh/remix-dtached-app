@@ -13,6 +13,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { EventCard } from './events/EventCard';
 import { StatusIndicator } from './events/StatusIndicator';
 import { InfoTile } from './events/InfoTile';
+import { StatLeaders } from './events/StatLeaders';
 
 /* ──────────────────────────── Types ──────────────────────────── */
 
@@ -595,6 +596,9 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
             </div>
           </motion.div>
         )}
+
+        {/* ── Stat leaders (E.8) ── */}
+        <StatLeaders eventId={selectedEvent.id} />
 
         {/* ── Requirements ── */}
         <motion.div

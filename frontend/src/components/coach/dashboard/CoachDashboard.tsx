@@ -71,9 +71,8 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
   // Tell onboarding system this is a Coach dashboard
   useEffect(() => {
-    const role = user?.role === 'TEAM_MANAGER' ? 'TEAM_MANAGER' : 'COACH';
-    requestAnimationFrame(() => setUserRole(role));
-  }, [user?.role, setUserRole]);
+    requestAnimationFrame(() => setUserRole('COACH'));
+  }, [setUserRole]);
 
   // Multi-team state
   const [teams, setTeams] = useState<Team[]>([]);
@@ -266,7 +265,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
         {/* Content */}
         <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-4 md:p-8 pb-24 lg:pb-8 min-h-[500px]">
-          {tab === 'overview' && (user?.role === 'TEAM_MANAGER'
+          {tab === 'overview' && (staffRole === 'TEAM_MANAGER'
             ? <ManagerOverviewTab team={team} onNavigate={setTab} />
             : <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />
           )}

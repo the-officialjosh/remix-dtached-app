@@ -4,6 +4,7 @@ package com.dtached.admin.application.service;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
+import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.player.domain.entity.Player;
@@ -287,6 +288,89 @@ class AdminPlayerServiceTest {
 
             assertThat(player.getWaiverStatus()).isEqualTo("PENDING");
             assertThat(player.getWaiverSignedAt()).isNull();
+        }
+    }
+
+    // ─── updateScoutingProfile() ───
+
+    @Nested
+    @DisplayName("updateScoutingProfile()")
+    class UpdateScoutingProfile {
+
+        @Test
+        @DisplayName("updates only the provided scouting fields and audits")
+        void shouldPatchProvidedFields() {
+            Player player = buildPlayer(20L, "Mia", "Tremblay", "ON_TEAM");
+            player.setBio("old bio");
+            player.setPosition("WR");
+            player.setHeight("160");
+            player.setWeight("55");
+            player.setGraduationYear(2026);
+            PlayerDTO dto = PlayerDTO.builder().id(20L).name("Mia Tremblay").build();
+
+            when(playerRepository.findById(20L)).thenReturn(Optional.of(player));
+            when(playerRepository.save(player)).thenReturn(player);
+            when(playerMapper.toDTO(player)).thenReturn(dto);
+
+            UpdateScoutingProfileRequest req = UpdateScoutingProfileRequest.builder()
+                    .bio("Two-way star, captain 2025")
+                    .heightCm(178)
+                    .weightKg(72)
+                    .graduationYear(2027)
+                    .teamHistory("[{\"team\":\"Storm FC\",\"start\":\"2023\"}]")
+                    .awards("[\"All-Star 2024\"]")
+                    .scoutingSlug("mia-tremblay-wr-2027")
+                    .build();
+
+            PlayerDTO result = adminPlayerService.updateScoutingProfile(20L, req, "admin@test.com");
+
+            assertThat(result.getId()).isEqualTo(20L);
+            assertThat(player.getBio()).isEqualTo("Two-way star, captain 2025");
+            assertThat(player.getHeight()).isEqualTo("178");
+            assertThat(player.getWeight()).isEqualTo("72");
+            assertThat(player.getGraduationYear()).isEqualTo(2027);
+            assertThat(player.getTeamHistory()).contains("Storm FC");
+            assertThat(player.getAwards()).contains("All-Star 2024");
+            assertThat(player.getScoutingSlug()).isEqualTo("mia-tremblay-wr-2027");
+            // Position not in request → unchanged
+            assertThat(player.getPosition()).isEqualTo("WR");
+            verify(auditService).logAction(eq("PLAYERS"), eq(20L),
+                    eq("SCOUTING_PROFILE_UPDATE"), any(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("blank string clears the corresponding field")
+        void shouldClearFieldOnBlank() {
+            Player player = buildPlayer(21L, "Sam", "Roy", "ON_TEAM");
+            player.setBio("existing");
+            player.setScoutingSlug("sam-roy-qb-2026");
+            PlayerDTO dto = PlayerDTO.builder().id(21L).name("Sam Roy").build();
+
+            when(playerRepository.findById(21L)).thenReturn(Optional.of(player));
+            when(playerRepository.save(player)).thenReturn(player);
+            when(playerMapper.toDTO(player)).thenReturn(dto);
+
+            UpdateScoutingProfileRequest req = UpdateScoutingProfileRequest.builder()
+                    .bio("   ")
+                    .build();
+
+            adminPlayerService.updateScoutingProfile(21L, req, "admin@test.com");
+
+            assertThat(player.getBio()).isNull();
+            // untouched field stays put
+            assertThat(player.getScoutingSlug()).isEqualTo("sam-roy-qb-2026");
+        }
+
+        @Test
+        @DisplayName("throws when player not found")
+        void shouldThrowWhenPlayerMissing() {
+            when(playerRepository.findById(404L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminPlayerService.updateScoutingProfile(404L,
+                    UpdateScoutingProfileRequest.builder().bio("x").build(),
+                    "admin@test.com"))
+                    .isInstanceOf(RuntimeException.class)
+                    .hasMessageContaining("Player not found");
         }
     }
 

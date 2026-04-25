@@ -68,6 +68,24 @@ class DefaultEventQueryPort implements EventQueryPort {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<Long> findEventIdBySlug(String slug) {
+        if (slug == null || slug.isBlank()) {
+            return Optional.empty();
+        }
+        return eventRepository.findBySlug(slug).map(TournamentEvent::getId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsGameById(Long gameId) {
+        if (gameId == null) {
+            return false;
+        }
+        return gameRepository.existsById(gameId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<EventSummary> findEventSummaryById(Long eventId) {
         if (eventId == null) {
             return Optional.empty();
@@ -175,6 +193,22 @@ class DefaultEventQueryPort implements EventQueryPort {
                 + " — " + reg.getEvent().getName();
 
         return new PackageQuote(currentPkg.getId(), newPkg.getId(), diffCents, description);
+    }
+
+    // ─── Admin ops — K.6 schedule completion (issue #839) ───────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object[]> scheduleCompletionByEvent() {
+        return gameRepository.scheduleCompletionByEvent();
+    }
+
+    // ─── Admin ops — K.7 game status counts (issue #844) ────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object[]> gameStatusCountsByEvent() {
+        return gameRepository.gameStatusCountsByEvent();
     }
 
     @Override

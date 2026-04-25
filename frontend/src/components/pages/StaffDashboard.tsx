@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
+import type { StaffEventScopeDTO } from '../../lib/api/admin';
 import { timeAgo } from '../../lib/timeAgo';
 import { formatRole, roleColor } from '../../lib/utils';
 import type { Game, Player, Team, CoachApplication } from '../../types';
@@ -46,6 +47,8 @@ export default function StaffDashboard() {
   const [games, setGames] = useState<Game[]>([]);
   const [coachApps, setCoachApps] = useState<CoachApplication[]>([]);
   const [recentActivity, setRecentActivity] = useState<StaffRecentActivity[]>([]);
+  const [eventScopes, setEventScopes] = useState<StaffEventScopeDTO[]>([]);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const { showToast, ToastOverlay } = useToast();
 
@@ -101,23 +104,40 @@ export default function StaffDashboard() {
     { action: t('staff.perm.delete_resources'), allowed: false },
   ];
 
+  // Surface 401/403 with a localized banner so staff know when their session
+  // has expired or their role lost access — previously swallowed into a silent
+  // console.warn which left the dashboard looking eerily empty. Non-auth
+  // failures collapse to a generic "load failed" key. 401 wins over 403 wins
+  // over generic; we don't clobber a stricter message with a looser one.
+  const handleLoadFailure = (err: { status?: number; message?: string }, label: string) => {
+    console.warn(`Failed to load ${label}:`, err?.message);
+    if (err?.status === 401) setErrorKey('staff.error.unauthorized');
+    else if (err?.status === 403) {
+      setErrorKey(prev => prev === 'staff.error.unauthorized' ? prev : 'staff.error.forbidden');
+    } else {
+      setErrorKey(prev => prev ?? 'staff.error.load_failed');
+    }
+  };
+
   useEffect(() => {
     if (!token) return;
-    api.staff.getDashboard().then(setStats).catch((err) => { console.warn('Failed to load staff dashboard:', err.message); });
-    api.staff.getCoachApplications().then(setCoachApps).catch((err) => { console.warn('Failed to load coach applications:', err.message); });
-    api.staff.getRecentActivity().then(setRecentActivity).catch((err) => { console.warn('Failed to load recent activity:', err.message); });
+    setErrorKey(null);
+    api.staff.getDashboard().then(setStats).catch(err => handleLoadFailure(err, 'staff dashboard'));
+    api.staff.getCoachApplications().then(setCoachApps).catch(err => handleLoadFailure(err, 'coach applications'));
+    api.staff.getRecentActivity().then(setRecentActivity).catch(err => handleLoadFailure(err, 'recent activity'));
+    api.staff.getMyScopes().then(setEventScopes).catch(err => handleLoadFailure(err, 'event scopes'));
   }, [token]);
 
   useEffect(() => {
     if (!token) return;
     if (tab === 'players' && players.length === 0) {
-      api.staff.getPlayers().then(setPlayers).catch((err) => { console.warn('Failed to load players:', err.message); });
+      api.staff.getPlayers().then(setPlayers).catch(err => handleLoadFailure(err, 'players'));
     }
     if (tab === 'teams' && teams.length === 0) {
-      api.staff.getTeams().then(setTeams).catch((err) => { console.warn('Failed to load teams:', err.message); });
+      api.staff.getTeams().then(setTeams).catch(err => handleLoadFailure(err, 'teams'));
     }
     if (tab === 'games' && games.length === 0) {
-      api.staff.getGames().then(setGames).catch((err) => { console.warn('Failed to load games:', err.message); });
+      api.staff.getGames().then(setGames).catch(err => handleLoadFailure(err, 'games'));
     }
   }, [tab, token]);
 
@@ -149,6 +169,15 @@ export default function StaffDashboard() {
           </button>
         </div>
       </div>
+
+      {/* Auth / load-failure banner — localized via staff.error.* keys. */}
+      {errorKey && (
+        <AlertBanner
+          icon={errorKey === 'staff.error.forbidden' ? Lock : AlertTriangle}
+          text={t(errorKey)}
+          accentColor={errorKey === 'staff.error.load_failed' ? 'amber' : 'red'}
+        />
+      )}
 
       {/* Sidebar + Content */}
       <div className="flex gap-6">
@@ -339,6 +368,36 @@ export default function StaffDashboard() {
                 </div>
               )}
               <p className="text-[9px] text-zinc-600 mt-3">{t('staff.approval_admin')}</p>
+            </div>
+          </motion.div>
+
+          {/* Per-event scopes — V84 grants, rendered even when empty so staff
+              know the mechanism exists. ADMIN role bypasses the DB check
+              server-side, so admins see "empty" here unless explicitly granted. */}
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.20 }}>
+            <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <Shield className="w-4 h-4 text-cyan-400" />
+                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.my_event_scopes')}</h4>
+              </div>
+              {eventScopes.length === 0 ? (
+                <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_event_scopes')}</p>
+              ) : (
+                <div className="space-y-2">
+                  {eventScopes.map((evt) => (
+                    <div key={evt.eventId} className="flex items-center justify-between py-2 px-3 rounded-lg bg-zinc-800/30 gap-3">
+                      <p className="text-xs text-white font-bold truncate">{evt.eventName}</p>
+                      <div className="flex flex-wrap gap-1.5 justify-end">
+                        {evt.scopes.map((s) => (
+                          <span key={s} className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                            {t(`staff.scope.${s}`)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.div>
 

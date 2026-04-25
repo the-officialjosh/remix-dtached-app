@@ -62,4 +62,10 @@ public class TournamentEvent extends SoftDeletableEntity {
     @Column(name = "required_fields")
     private String requiredFields;
 
+    @Column(unique = true, length = 120)
+    private String slug;
+
+    @Column(name = "required_card_tier", nullable = false)
+    @Builder.Default
+    private Integer requiredCardTier = 1;
 }

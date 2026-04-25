@@ -1,4 +1,72 @@
 import { request, downloadFile } from './client';
+import { API_URL } from './config';
+import type { PublicGame } from '../../types';
+import type { Sponsor, SponsorCreateInput, SponsorUpdateInput } from '../../types/sponsor';
+import type {
+  SponsorPlacement,
+  SponsorPlacementCreateInput,
+  SponsorPlacementUpdateInput,
+  SponsorSlot,
+} from '../../types/sponsorPlacement';
+import type {
+  SponsorSlotConfig,
+  SponsorSlotConfigUpdateInput,
+} from '../../types/sponsorSlotConfig';
+
+/**
+ * Payload accepted by POST /api/staff/games/{id}/score (plan C.2 / #739).
+ * Matches backend StaffGameScoreRequest validation.
+ */
+export interface StaffScorePayload {
+  homeScore: number;
+  awayScore: number;
+  period?: number;
+  clockSeconds?: number;
+  status?:
+    | 'SCHEDULED'
+    | 'LIVE'
+    | 'HALFTIME'
+    | 'FINAL'
+    | 'POSTPONED'
+    | 'CANCELLED'
+    | 'FORFEIT'
+    | 'NO_CONTEST';
+  reason?: string;
+}
+
+export interface ScheduleSlotInput {
+  gameId?: number;
+  fieldId: number;
+  startTime: string;
+  durationMinutes?: number;
+  homeTeamId: number;
+  awayTeamId: number;
+  divisionId?: number;
+  type?: string;
+}
+
+export interface ScheduleConflictDTO {
+  gameAId: number;
+  gameBId: number;
+  fieldId: number;
+  overlapStart: string;
+  overlapEnd: string;
+}
+
+export interface ScheduleSlotResult {
+  slotIndex: number;
+  gameId: number;
+  action: 'CREATED' | 'UPDATED';
+}
+
+export interface BulkScheduleResponse {
+  /** @deprecated use {@link results} which preserves per-slot ordering */
+  created?: Array<Record<string, unknown>>;
+  /** @deprecated use {@link results} which preserves per-slot ordering */
+  updated?: Array<Record<string, unknown>>;
+  results: ScheduleSlotResult[];
+  conflicts: ScheduleConflictDTO[];
+}
 
 export const adminApi = {
   // Dashboard & Activity
@@ -135,7 +203,21 @@ export const adminApi = {
   deleteGame: (gameId: number) =>
     request('DELETE', `/admin/games/${gameId}`),
 
-  // Events
+  // Schedule (bulk admin create/edit + conflict detection)
+  getScheduleConflicts: (eventId: number) =>
+    request<ScheduleConflictDTO[]>('GET', `/admin/schedule/conflicts?eventId=${eventId}`),
+  bulkSchedule: (body: { eventId: number; defaultDurationMinutes?: number; games: ScheduleSlotInput[] }) =>
+    request<BulkScheduleResponse>('POST', '/admin/schedule/bulk', { body: body as unknown as Record<string, unknown> }),
+
+  // Events — cancel + cascade-refund (#874)
+  cancelEventAndRefund: (eventId: number) =>
+    request<{
+      totalRegistrations: number;
+      refundedCount: number;
+      skippedCount: number;
+      errors: string[];
+    }>('POST', `/admin/events/${eventId}/cancel`),
+
   getEvents: () =>
     request('GET', '/events'),
   createEvent: (body: Record<string, unknown>) =>
@@ -159,6 +241,15 @@ export const adminApi = {
   getAllPayments: () =>
     request('GET', '/payments/admin/all'),
 
+  // Reconciliation (issue #856)
+  getReconciliation: (params: { from: string; to: string; status?: string }) =>
+    request('GET', '/admin/reconciliation', { params }),
+  exportReconciliation: (params: { from: string; to: string; status?: string }) => {
+    const qs = new URLSearchParams({ from: params.from, to: params.to });
+    if (params.status) qs.set('status', params.status);
+    return downloadFile(`/admin/reconciliation/export?${qs.toString()}`, 'reconciliation-export.csv');
+  },
+
   // Pricing Tiers
   updatePricingTier: (tierId: number, body: { priceCents: number }) =>
     request('PUT', `/admin/pricing-tiers/${tierId}`, { body }),
@@ -175,6 +266,34 @@ export const adminApi = {
   emailHistory: (params?: { page?: number; size?: number }) =>
     request('GET', '/admin/email/history', { params }),
 
+  // Rankings (plan F-group)
+  computeTeamRankings: (body: {
+    scopeType: string;
+    scopeRef: string;
+    season?: number;
+  }) => request('POST', '/admin/rankings/teams/compute', { body }),
+  computePlayerRankings: (body: {
+    scopeType: string;
+    scopeRef: string;
+    season?: number;
+  }) => request('POST', '/admin/rankings/players/compute', { body }),
+  listRankingOverrides: (params: {
+    scopeType?: string;
+    scopeRef: string;
+    season?: number;
+  }) => request('GET', '/admin/rankings/overrides', { params }),
+  createRankingOverride: (body: {
+    scopeType: string;
+    scopeRef: string;
+    season?: number;
+    subjectType: 'TEAM' | 'PLAYER';
+    subjectId: number;
+    overrideRank: number;
+    reason: string;
+  }) => request('POST', '/admin/rankings/overrides', { body }),
+  deleteRankingOverride: (id: number) =>
+    request('DELETE', `/admin/rankings/overrides/${id}`),
+
   // Media
   uploadMedia: (formData: FormData) =>
     request<{ uploaded: number }>('POST', '/admin/media/bulk-upload', { formData }),
@@ -182,6 +301,41 @@ export const adminApi = {
     request('GET', '/admin/media', { params }),
   deleteMedia: (id: number) =>
     request('DELETE', `/admin/media/${id}`),
+
+  // Sponsors (J.2 — #801)
+  getSponsors: () =>
+    request<Sponsor[]>('GET', '/admin/sponsors'),
+  getSponsor: (id: number) =>
+    request<Sponsor>('GET', `/admin/sponsors/${id}`),
+  createSponsor: (body: SponsorCreateInput) =>
+    request<Sponsor>('POST', '/admin/sponsors', { body: { ...body } }),
+  updateSponsor: (id: number, body: SponsorUpdateInput) =>
+    request<Sponsor>('PUT', `/admin/sponsors/${id}`, { body: { ...body } }),
+  deleteSponsor: (id: number) =>
+    request<void>('DELETE', `/admin/sponsors/${id}`),
+
+  // Sponsor placements (J.3 — #820)
+  getSponsorPlacements: (eventId: number) =>
+    request<SponsorPlacement[]>('GET', `/admin/sponsor-placements/events/${eventId}`),
+  createSponsorPlacement: (body: SponsorPlacementCreateInput) =>
+    request<SponsorPlacement>('POST', '/admin/sponsor-placements', { body: { ...body } }),
+  updateSponsorPlacement: (id: number, body: SponsorPlacementUpdateInput) =>
+    request<SponsorPlacement>('PUT', `/admin/sponsor-placements/${id}`, { body: { ...body } }),
+  deleteSponsorPlacement: (id: number) =>
+    request<void>('DELETE', `/admin/sponsor-placements/${id}`),
+
+  // Sponsor slot config (J.5 — #842)
+  getSponsorSlotConfigs: () =>
+    request<SponsorSlotConfig[]>('GET', '/admin/sponsor-slot-config'),
+  updateSponsorSlotConfig: (slot: SponsorSlot, body: SponsorSlotConfigUpdateInput) =>
+    request<SponsorSlotConfig>('PATCH', `/admin/sponsor-slot-config/${slot}`, {
+      body: { ...body },
+    }),
+
+  publishMedia: (id: number) =>
+    request('PUT', `/admin/media/${id}/publish`),
+  unpublishMedia: (id: number) =>
+    request('PUT', `/admin/media/${id}/unpublish`),
 };
 
 export const auditApi = {
@@ -200,6 +354,20 @@ export const staffApi = {
     request('PUT', `/staff/games/${gameId}/livestream`, { body }),
   uploadMedia: (body: { url: string; type: string }) =>
     request('POST', '/staff/media', { body }),
+  /**
+   * Apply a live score update (plan C.2 / #739). Pass a UUID idempotency
+   * key to make retries safe — the backend replays the stored response
+   * for matching (user, key, body-hash) triples and 409s on hash mismatch.
+   */
+  applyScore: (
+    gameId: number,
+    body: StaffScorePayload,
+    idempotencyKey?: string,
+  ): Promise<PublicGame> =>
+    request<PublicGame>('POST', `/staff/games/${gameId}/score`, {
+      body: body as unknown as Record<string, unknown>,
+      headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    }),
   getDashboard: () =>
     request('GET', '/staff/dashboard'),
   getCoachApplications: () =>
@@ -214,4 +382,16 @@ export const staffApi = {
     request('GET', '/staff/games'),
   verifyPlayer: (playerId: number) =>
     request('PUT', `/staff/players/${playerId}/verify`),
+  getEventScopes: (eventId: number) =>
+    request<UserEventScopeType[]>('GET', `/staff/events/${eventId}/scopes`),
+  getMyScopes: () =>
+    request<StaffEventScopeDTO[]>('GET', '/staff/my-scopes'),
 };
+
+export type UserEventScopeType = 'ADMIN' | 'SCORER' | 'CHECKIN' | 'MEDIA';
+
+export interface StaffEventScopeDTO {
+  eventId: number;
+  eventName: string;
+  scopes: UserEventScopeType[];
+}
