@@ -25,6 +25,8 @@ public class PublicScoutingController {
     @GetMapping("/{slug}")
     public ResponseEntity<ScoutingProfileDTO> getBySlug(@PathVariable String slug) {
         return playerRepository.findByScoutingSlugHydrated(slug)
+                // F.10 (#790) — only APPROVED profiles are exposed publicly.
+                .filter(p -> Boolean.TRUE.equals(p.getIsPublic()))
                 .map(this::toDTO)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());

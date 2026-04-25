@@ -7,6 +7,7 @@ import TeamManagement from '../admin/teams/TeamManagement';
 import GameManagement from '../admin/games/GameManagement';
 import AdminCoachView from '../admin/coaches/AdminCoachView';
 import PeopleHub from '../admin/people/PeopleHub';
+import ProfileReviewQueue from '../admin/people/ProfileReviewQueue';
 import RevenuePanel from '../admin/revenue/RevenuePanel';
 import EventManagement from '../admin/events/EventManagement';
 import AdminSettings from '../admin/settings/AdminSettings';
@@ -27,7 +28,7 @@ import {
   ClipboardList, DollarSign, Calendar, CalendarDays, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
   Image as ImageIcon, Shirt, Handshake, Scale, MapPin, Layers,
-  ChevronDown, ChevronLeft, ChevronRight, Menu, X
+  ChevronDown, ChevronLeft, ChevronRight, Menu, X, ShieldCheck
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../../lib/api';
@@ -112,6 +113,7 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
       items: [
         { key: 'teams', label: t('admin.teams'), icon: Trophy, badge: pendingApps },
         { key: 'people', label: t('admin.people.title'), icon: Users2 },
+        { key: 'profile-reviews', label: t('admin.profile_review.nav'), icon: ShieldCheck },
         { key: 'games', label: t('admin.games'), icon: Gamepad2 },
         { key: 'schedule', label: t('admin.schedule'), icon: CalendarDays },
         { key: 'events', label: t('admin.events'), icon: Calendar },
@@ -373,6 +375,7 @@ export default function AdminPage({
           <div className="flex-1 min-w-0">
             {currentTab === 'teams' && <TeamManagement teams={teams} onUpdate={onUpdate} initialExpandAppId={expandAppId} />}
             {currentTab === 'people' && <PeopleHub teams={teams} onUpdate={onUpdate} />}
+            {currentTab === 'profile-reviews' && <ProfileReviewQueue />}
             {currentTab === 'games' && <GameManagement teams={teams} games={games} players={players} onUpdate={onUpdate} />}
             {currentTab === 'schedule' && <ScheduleManagement />}
             {currentTab === 'events' && <EventManagement />}
