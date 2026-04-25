@@ -683,6 +683,8 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.people.empty': { fr: 'Aucun résultat.', en: 'No results.' },
   'admin.people.search_placeholder': { fr: 'Rechercher par nom ou email...', en: 'Search by name or email...' },
   'admin.people.refresh': { fr: 'Actualiser', en: 'Refresh' },
+  'admin.people.search_label': { fr: 'Rechercher des personnes', en: 'Search people' },
+  'admin.people.row_action': { fr: 'Voir les détails', en: 'View details' },
   'admin.people.drawer.title': { fr: 'Détails de la personne', en: 'Person details' },
   'admin.people.drawer.close': { fr: 'Fermer', en: 'Close' },
   'admin.people.drawer.account': { fr: 'Compte', en: 'Account' },

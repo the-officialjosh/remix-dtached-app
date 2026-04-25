@@ -28,6 +28,7 @@ export const coachTranslations: Record<string, { fr: string; en: string }> = {
 
   // ─── Coach Dashboard ───
   'coach.dashboard': { fr: 'Tableau de Bord', en: 'Dashboard' },
+  'coach.dashboard.team_selector_label': { fr: 'Sélectionner une équipe', en: 'Select a team' },
   'coach.overview': { fr: 'Vue d\'Ensemble', en: 'Overview' },
   'coach.team': { fr: 'Équipe', en: 'Team' },
   'coach.roster': { fr: 'Effectif', en: 'Roster' },

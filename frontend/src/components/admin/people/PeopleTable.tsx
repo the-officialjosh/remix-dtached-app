@@ -86,7 +86,16 @@ export function PeopleTable<Row>({
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: Math.min(idx * 0.02, 0.2), duration: 0.2 }}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`border-b border-zinc-800/30 hover:bg-zinc-800/20 transition-colors ${onRowClick ? 'cursor-pointer' : ''} ${getRowAccent?.(row) ?? ''}`}
+                  onKeyDown={onRowClick ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onRowClick(row);
+                    }
+                  } : undefined}
+                  role={onRowClick ? 'button' : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  aria-label={onRowClick ? t('admin.people.row_action') : undefined}
+                  className={`border-b border-zinc-800/30 hover:bg-zinc-800/20 transition-colors ${onRowClick ? 'cursor-pointer focus:outline-none focus:bg-zinc-800/30' : ''} ${getRowAccent?.(row) ?? ''}`}
                 >
                   {columns.map(col => (
                     <td key={col.key} className={`py-3 px-4 ${alignClass(col.align)}`}>
