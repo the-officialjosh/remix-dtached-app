@@ -18,12 +18,12 @@ CREATE TABLE event_check_in (
   division_id BIGINT NOT NULL REFERENCES event_division(id),
   status VARCHAR(32) NOT NULL DEFAULT 'PENDING'
     CHECK (status IN ('CHECKED_IN', 'PENDING', 'FLAGGED', 'DENIED')),
-  checked_in_by BIGINT REFERENCES "user"(id),
+  checked_in_by BIGINT REFERENCES users(id),
   notes TEXT,
   -- H.8 flag-state resolve columns (folded in to save a migration slot).
   resolved_reason VARCHAR(64),
   resolved_at TIMESTAMP,
-  resolved_by BIGINT REFERENCES "user"(id),
+  resolved_by BIGINT REFERENCES users(id),
   deleted_at TIMESTAMP,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

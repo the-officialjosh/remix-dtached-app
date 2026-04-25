@@ -10,7 +10,7 @@
 
 ALTER TABLE player_event_qr
     ADD COLUMN IF NOT EXISTS revoked_at TIMESTAMP NULL,
-    ADD COLUMN IF NOT EXISTS revoked_by BIGINT NULL REFERENCES "user"(id),
+    ADD COLUMN IF NOT EXISTS revoked_by BIGINT NULL REFERENCES users(id),
     ADD COLUMN IF NOT EXISTS revoked_reason VARCHAR(128) NULL;
 
 CREATE INDEX IF NOT EXISTS idx_player_event_qr_revoked_at
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS qr_signing_secret (
     status VARCHAR(32) NOT NULL,
     activated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deprecated_at TIMESTAMP NULL,
-    rotated_by BIGINT NULL REFERENCES "user"(id),
+    rotated_by BIGINT NULL REFERENCES users(id),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
