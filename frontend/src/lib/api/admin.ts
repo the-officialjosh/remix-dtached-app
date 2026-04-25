@@ -6,7 +6,12 @@ import type {
   SponsorPlacement,
   SponsorPlacementCreateInput,
   SponsorPlacementUpdateInput,
+  SponsorSlot,
 } from '../../types/sponsorPlacement';
+import type {
+  SponsorSlotConfig,
+  SponsorSlotConfigUpdateInput,
+} from '../../types/sponsorSlotConfig';
 
 /**
  * Payload accepted by POST /api/staff/games/{id}/score (plan C.2 / #739).
@@ -318,6 +323,14 @@ export const adminApi = {
     request<SponsorPlacement>('PUT', `/admin/sponsor-placements/${id}`, { body: { ...body } }),
   deleteSponsorPlacement: (id: number) =>
     request<void>('DELETE', `/admin/sponsor-placements/${id}`),
+
+  // Sponsor slot config (J.5 — #842)
+  getSponsorSlotConfigs: () =>
+    request<SponsorSlotConfig[]>('GET', '/admin/sponsor-slot-config'),
+  updateSponsorSlotConfig: (slot: SponsorSlot, body: SponsorSlotConfigUpdateInput) =>
+    request<SponsorSlotConfig>('PATCH', `/admin/sponsor-slot-config/${slot}`, {
+      body: { ...body },
+    }),
 
   publishMedia: (id: number) =>
     request('PUT', `/admin/media/${id}/publish`),

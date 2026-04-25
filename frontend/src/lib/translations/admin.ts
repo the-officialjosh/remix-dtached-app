@@ -1019,6 +1019,7 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   // Sponsor placements (J.3 — #820)
   'admin.sponsors.tab.sponsors': { fr: 'Commanditaires', en: 'Sponsors' },
   'admin.sponsors.tab.placements': { fr: 'Emplacements', en: 'Placements' },
+  'admin.sponsors.tab.slot_config': { fr: 'Limites', en: 'Limits' },
   'admin.placements': { fr: 'Emplacements', en: 'Placements' },
   'admin.placements.empty': { fr: 'Aucun emplacement pour cet événement.', en: 'No placements for this event yet.' },
   'admin.placements.assign': { fr: 'Attribuer un commanditaire', en: 'Assign Sponsor' },
@@ -1060,6 +1061,21 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.placements.form.errors.slot_required': { fr: 'Sélectionnez un emplacement.', en: 'Select a slot.' },
   'admin.placements.form.errors.event_required': { fr: 'Sélectionnez un événement.', en: 'Select an event.' },
   'admin.placements.form.errors.date_order': { fr: 'La date de fin doit être postérieure à la date de début.', en: 'End date must be after start date.' },
+
+  // ─── Admin: Sponsor slot config (J.5 / #842) ───
+  'admin.sponsorSlots.title': { fr: 'Limites par emplacement', en: 'Slot limits' },
+  'admin.sponsorSlots.subtitle': { fr: 'Nombre maximum de commanditaires affichés simultanément par emplacement et par événement.', en: 'Maximum number of sponsors shown at the same time per slot, per event.' },
+  'admin.sponsorSlots.col_slot': { fr: 'Emplacement', en: 'Slot' },
+  'admin.sponsorSlots.col_max': { fr: 'Maximum', en: 'Max' },
+  'admin.sponsorSlots.col_actions': { fr: 'Actions', en: 'Actions' },
+  'admin.sponsorSlots.edit': { fr: 'Modifier', en: 'Edit' },
+  'admin.sponsorSlots.save': { fr: 'Enregistrer', en: 'Save' },
+  'admin.sponsorSlots.cancel': { fr: 'Annuler', en: 'Cancel' },
+  'admin.sponsorSlots.saving': { fr: 'Enregistrement…', en: 'Saving…' },
+  'admin.sponsorSlots.loading': { fr: 'Chargement des limites…', en: 'Loading limits…' },
+  'admin.sponsorSlots.load_error': { fr: 'Échec du chargement des limites.', en: 'Failed to load limits.' },
+  'admin.sponsorSlots.save_error': { fr: 'Échec de la mise à jour de la limite.', en: 'Failed to update limit.' },
+  'admin.sponsorSlots.invalid': { fr: 'La valeur doit être comprise entre 1 et 100.', en: 'Value must be between 1 and 100.' },
 
   'admin.rankings.override.title': { fr: 'Dérogations de classement', en: 'Ranking overrides' },
   'admin.rankings.override.subject_type': { fr: 'Type de sujet', en: 'Subject type' },

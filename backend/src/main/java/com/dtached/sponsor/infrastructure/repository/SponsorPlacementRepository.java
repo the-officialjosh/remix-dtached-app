@@ -1,6 +1,7 @@
 package com.dtached.sponsor.infrastructure.repository;
 
 import com.dtached.sponsor.domain.entity.SponsorPlacement;
+import com.dtached.sponsor.domain.enums.SponsorSlot;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -50,4 +51,13 @@ public interface SponsorPlacementRepository extends JpaRepository<SponsorPlaceme
     @Modifying
     @Query("UPDATE SponsorPlacement sp SET sp.clickCount = sp.clickCount + 1 WHERE sp.id = :id")
     int incrementClickCount(@Param("id") Long id);
+
+    /**
+     * Count of non-soft-deleted placements for a given (event, slot) pair.
+     * Used by J.5 (#842) to enforce the per-slot max set in
+     * {@link com.dtached.sponsor.domain.entity.SponsorSlotConfig}.
+     * Soft-deleted rows are filtered transparently by the entity-level
+     * {@code @SQLRestriction}.
+     */
+    long countByEventIdAndSlot(Long eventId, SponsorSlot slot);
 }
