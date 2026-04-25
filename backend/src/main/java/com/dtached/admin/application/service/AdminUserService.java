@@ -100,11 +100,21 @@ public class AdminUserService {
                 .build();
     }
 
+    @SuppressWarnings("deprecation") // intentional: detect legacy assignments before M.6 enum removal
     @Transactional
     public void changeUserRole(Long userId, UserRole newRole, Long adminUserId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         String oldRole = user.getRole() != null ? user.getRole().name() : "NONE";
+        // M.1 / #822 — UserRole.TEAM_MANAGER was folded into COACH by V85.
+        // The role dropdown no longer exposes it, but we still log a deprecation
+        // warning here so any direct API call (e.g. legacy script) is auditable
+        // before the enum value is removed in M.6.
+        if (newRole == UserRole.TEAM_MANAGER) {
+            log.warn("DEPRECATED ROLE ASSIGNMENT: TEAM_MANAGER assigned to {} (id={}) by admin={}; "
+                    + "TEAM_MANAGER was folded into COACH by V85 (#838) and will be removed in M.6",
+                    user.getEmail(), userId, adminUserId);
+        }
         user.setRole(newRole);
         userRepository.save(user);
         if (newRole == UserRole.PLAYER) {

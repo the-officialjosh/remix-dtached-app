@@ -153,6 +153,33 @@ class AdminUserServiceTest {
                     .hasMessageContaining("User not found");
         }
 
+        @Test
+        @DisplayName("M.1 #822 — emits SLF4J warn when legacy TEAM_MANAGER role is assigned")
+        @SuppressWarnings("deprecation")
+        void shouldWarnOnDeprecatedTeamManagerAssignment() {
+            ch.qos.logback.classic.Logger logger =
+                    (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(AdminUserService.class);
+            ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender =
+                    new ch.qos.logback.core.read.ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+            try {
+                when(userRepository.findById(1L)).thenReturn(Optional.of(baseUser));
+
+                adminUserService.changeUserRole(1L, UserRole.TEAM_MANAGER, 99L);
+
+                assertThat(appender.list)
+                        .anySatisfy(evt -> {
+                            assertThat(evt.getLevel()).isEqualTo(ch.qos.logback.classic.Level.WARN);
+                            assertThat(evt.getFormattedMessage())
+                                    .contains("DEPRECATED ROLE ASSIGNMENT")
+                                    .contains("TEAM_MANAGER")
+                                    .contains("user@test.com");
+                        });
+            } finally {
+                logger.detachAppender(appender);
+            }
+        }
     }
 
     // ─── searchUsers() ───
