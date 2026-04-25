@@ -12,10 +12,10 @@
 
 CREATE TABLE event_check_in (
   id BIGSERIAL PRIMARY KEY,
-  event_id BIGINT NOT NULL REFERENCES tournament_event(id),
-  player_id BIGINT NOT NULL REFERENCES player(id),
-  team_id BIGINT NOT NULL REFERENCES team(id),
-  division_id BIGINT NOT NULL REFERENCES event_division(id),
+  event_id BIGINT NOT NULL REFERENCES tournament_events(id),
+  player_id BIGINT NOT NULL REFERENCES players(id),
+  team_id BIGINT NOT NULL REFERENCES teams(id),
+  division_id BIGINT NOT NULL REFERENCES event_divisions(id),
   status VARCHAR(32) NOT NULL DEFAULT 'PENDING'
     CHECK (status IN ('CHECKED_IN', 'PENDING', 'FLAGGED', 'DENIED')),
   checked_in_by BIGINT REFERENCES users(id),
