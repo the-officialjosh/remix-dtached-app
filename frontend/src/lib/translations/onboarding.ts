@@ -39,6 +39,7 @@ export const onboardingTranslations: Record<string, { fr: string; en: string }> 
   'wizard.upload_photo': { fr: 'Téléverser une photo', en: 'Upload a photo' },
   'wizard.upload_player_photo': { fr: "Téléverser une photo d'action", en: 'Upload an action shot' },
   'wizard.upload_failed': { fr: 'Échec du téléversement.', en: 'Photo upload failed. Please try again.' },
+  'wizard.progress_label': { fr: 'Progression du formulaire', en: 'Form progress' },
 
   // ─── Onboarding System ───
   'onboarding.welcome_title': { fr: 'Bienvenue sur Dtached!', en: 'Welcome to Dtached!' },

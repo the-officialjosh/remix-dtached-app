@@ -41,8 +41,12 @@ export function PeopleFilters({
       className="flex items-center gap-3 flex-wrap bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-3"
     >
       <div className="relative flex-1 min-w-[200px]">
+        <label htmlFor="people-search-input" className="sr-only">
+          {t('admin.people.search_label')}
+        </label>
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
         <input
+          id="people-search-input"
           type="text"
           placeholder={searchPlaceholder || t('admin.people.search_placeholder')}
           value={searchValue}

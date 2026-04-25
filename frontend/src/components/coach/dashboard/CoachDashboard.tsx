@@ -183,6 +183,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                 <select
                   value={selectedTeamId || ''}
                   onChange={(e) => setSelectedTeamId(Number(e.target.value))}
+                  aria-label={t('coach.dashboard.team_selector_label')}
                   className="appearance-none bg-zinc-800 border border-zinc-700 text-xs md:text-sm text-white font-bold px-2.5 py-1 pr-7 rounded-lg outline-none cursor-pointer hover:border-zinc-600 transition-colors"
                 >
                   {teams.map(t => (

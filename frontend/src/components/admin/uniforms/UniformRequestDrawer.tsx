@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, FileText, FileSpreadsheet } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
+import { useDrawerA11y } from '../../../lib/hooks/useDrawerA11y';
 import { uniformsApi, type UniformRequestDto } from '../../../lib/api/uniform';
 import { useToast } from '../../../hooks/useToast';
 import { QuoteTab } from './QuoteTab';
@@ -21,6 +22,8 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
   const [request, setRequest] = useState<UniformRequestDto>(initialRequest);
   const [downloading, setDownloading] = useState<null | 'pdf' | 'csv'>(null);
   const { showToast, ToastOverlay } = useToast();
+  // a11y: focus trap, focus restore, ESC-to-close (#889).
+  const drawerRef = useDrawerA11y<HTMLElement>({ open: true, onClose });
 
   function handleQuoted(updated: UniformRequestDto) {
     setRequest(updated);
@@ -52,7 +55,9 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
         onClick={onClose}
       />
       <aside
+        ref={drawerRef}
         role="dialog"
+        aria-modal="true"
         aria-label={t('uniform.admin.drawer.title').replace('{id}', String(request.id))}
         className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xl bg-zinc-950 border-l border-zinc-800 shadow-2xl overflow-y-auto"
       >
@@ -137,10 +142,10 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-zinc-400">
-                  <th className="p-2">{t('uniform.step4.col.name')}</th>
-                  <th className="p-2">{t('uniform.step4.col.number')}</th>
-                  <th className="p-2">{t('uniform.step4.col.jersey_size')}</th>
-                  <th className="p-2">{t('uniform.step4.col.shorts_size')}</th>
+                  <th scope="col" className="p-2">{t('uniform.step4.col.name')}</th>
+                  <th scope="col" className="p-2">{t('uniform.step4.col.number')}</th>
+                  <th scope="col" className="p-2">{t('uniform.step4.col.jersey_size')}</th>
+                  <th scope="col" className="p-2">{t('uniform.step4.col.shorts_size')}</th>
                 </tr>
               </thead>
               <tbody>

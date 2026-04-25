@@ -186,7 +186,14 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
       </div>
 
       {/* ─── Progress Bar ────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-1.5 mb-8">
+      <div
+        className="flex items-center gap-1.5 mb-8"
+        role="progressbar"
+        aria-valuenow={step}
+        aria-valuemin={0}
+        aria-valuemax={TOTAL_STEPS}
+        aria-label={t('wizard.progress_label')}
+      >
         {STEPS.map((s) => (
           <div key={s.number} className="flex-1 h-1.5 rounded-full overflow-hidden bg-zinc-800">
             <motion.div
@@ -230,30 +237,42 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
               <>
                 <p className="text-xs text-zinc-500 mb-2">{t(currentStep.subtitleKey)}</p>
                 <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="wizard-first-name" className="sr-only">{t('wizard.first_name')}</label>
+                    <input
+                      id="wizard-first-name"
+                      placeholder={t('wizard.first_name')}
+                      className={inputClass}
+                      value={form.firstName}
+                      onChange={e => set('firstName', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="wizard-last-name" className="sr-only">{t('wizard.last_name')}</label>
+                    <input
+                      id="wizard-last-name"
+                      placeholder={t('wizard.last_name')}
+                      className={inputClass}
+                      value={form.lastName}
+                      onChange={e => set('lastName', e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="wizard-dob" className="sr-only">{t('wizard.dob')}</label>
                   <input
-                    placeholder={t('wizard.first_name')}
-                    className={inputClass}
-                    value={form.firstName}
-                    onChange={e => set('firstName', e.target.value)}
-                  />
-                  <input
-                    placeholder={t('wizard.last_name')}
-                    className={inputClass}
-                    value={form.lastName}
-                    onChange={e => set('lastName', e.target.value)}
+                    id="wizard-dob"
+                    type={form.dob ? 'date' : 'text'}
+                    placeholder={t('wizard.dob')}
+                    onFocus={e => { e.target.type = 'date'; }}
+                    onBlur={e => { if (!e.target.value) e.target.type = 'text'; }}
+                    className={cn(inputClass, form.dob ? 'text-white' : 'text-zinc-600')}
+                    value={form.dob}
+                    onChange={e => set('dob', e.target.value)}
                   />
                 </div>
-                <input
-                  type={form.dob ? 'date' : 'text'}
-                  placeholder={t('wizard.dob')}
-                  onFocus={e => { e.target.type = 'date'; }}
-                  onBlur={e => { if (!e.target.value) e.target.type = 'text'; }}
-                  className={cn(inputClass, form.dob ? 'text-white' : 'text-zinc-600')}
-                  value={form.dob}
-                  onChange={e => set('dob', e.target.value)}
-                />
-                <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.gender')}</p>
+                <fieldset>
+                  <legend className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.gender')}</legend>
                   <div className="grid grid-cols-2 gap-3">
                     {['Male', 'Female'].map(g => (
                       <button
@@ -271,7 +290,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                       </button>
                     ))}
                   </div>
-                </div>
+                </fieldset>
               </>
             )}
 
@@ -321,8 +340,9 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.height')}</p>
+                    <label htmlFor="wizard-height" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.height')}</label>
                     <select
+                      id="wizard-height"
                       className={cn(inputClass, form.height ? 'text-white' : 'text-zinc-600')}
                       value={form.height}
                       onChange={e => set('height', e.target.value)}
@@ -332,8 +352,9 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                     </select>
                   </div>
                   <div>
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.weight')}</p>
+                    <label htmlFor="wizard-weight" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.weight')}</label>
                     <select
+                      id="wizard-weight"
                       className={cn(inputClass, form.weight ? 'text-white' : 'text-zinc-600')}
                       value={form.weight}
                       onChange={e => set('weight', e.target.value)}
@@ -344,8 +365,9 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                   </div>
                 </div>
                 <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.jersey')}</p>
+                  <label htmlFor="wizard-jersey" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.jersey')}</label>
                   <input
+                    id="wizard-jersey"
                     type="number"
                     placeholder="#"
                     min={0}
@@ -363,8 +385,9 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
               <>
                 <p className="text-xs text-zinc-500 mb-2">{t(currentStep.subtitleKey)}</p>
                 <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.city')}</p>
+                  <label htmlFor="wizard-city" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.city')}</label>
                   <input
+                    id="wizard-city"
                     placeholder={t('wizard.city')}
                     className={inputClass}
                     value={form.city}
@@ -372,8 +395,9 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                   />
                 </div>
                 <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.province')}</p>
+                  <label htmlFor="wizard-province" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.province')}</label>
                   <input
+                    id="wizard-province"
                     placeholder={t('wizard.province')}
                     className={inputClass}
                     value={form.province}
@@ -422,10 +446,11 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
               <>
                 <p className="text-xs text-zinc-500 mb-2">{t(currentStep.subtitleKey)}</p>
                 <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
+                  <label htmlFor="wizard-bio" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
                     {t('wizard.bio')} <span className="text-yellow-500/60">*</span>
-                  </p>
+                  </label>
                   <textarea
+                    id="wizard-bio"
                     placeholder={t('wizard.bio_placeholder')}
                     rows={4}
                     className={cn(inputClass, 'resize-none')}
@@ -434,10 +459,11 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                   />
                 </div>
                 <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
+                  <label htmlFor="wizard-video" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
                     {t('wizard.video_url')} <span className="text-zinc-700">({t('wizard.optional')})</span>
-                  </p>
+                  </label>
                   <input
+                    id="wizard-video"
                     placeholder={t('wizard.video_placeholder')}
                     className={inputClass}
                     value={form.videoUrl}
@@ -453,6 +479,8 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
       {/* ─── Error ───────────────────────────────────────────────────────── */}
       {error && (
         <motion.div
+          role="alert"
+          aria-live="polite"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex items-center gap-2 mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-400"

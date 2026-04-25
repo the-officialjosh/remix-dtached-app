@@ -5,6 +5,7 @@ import { TabBar } from '../../shared/TabBar';
 import { AccountTab } from './tabs/AccountTab';
 import { PlayerTab } from './tabs/PlayerTab';
 import { useLanguage } from '../../../lib/LanguageContext';
+import { useDrawerA11y } from '../../../lib/hooks/useDrawerA11y';
 import type { AdminUser, AdminPlayer, TeamStandings } from '../../../types';
 
 export type PersonTabKey = 'account' | 'player';
@@ -58,6 +59,9 @@ export function PersonDetailDrawer({
     if (user && initialTab) setActiveTab(initialTab);
   }, [user?.id, initialTab]);
 
+  // a11y: focus trap, focus restore, ESC-to-close (#889).
+  const drawerRef = useDrawerA11y<HTMLElement>({ open: !!user, onClose });
+
   const tabs = [
     { key: 'account' as const, label: t('admin.people.drawer.account'), icon: Shield },
     ...(hasPlayer ? [{ key: 'player' as const, label: t('admin.people.drawer.player'), icon: UserIcon }] : []),
@@ -79,7 +83,9 @@ export function PersonDetailDrawer({
           />
           {/* Drawer panel */}
           <motion.aside
+            ref={drawerRef}
             role="dialog"
+            aria-modal="true"
             aria-label={t('admin.people.drawer.title')}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
