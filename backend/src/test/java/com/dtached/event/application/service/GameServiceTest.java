@@ -115,15 +115,17 @@ class GameServiceTest {
         Game game = new Game();
         when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
 
+        // V118 enforces the canonical GameStatus enum vocabulary —
+        // legacy free-form values (e.g. "IN_PROGRESS") are rejected with 400.
         gameService.updateLivestream(1L, Map.of(
                 "homeScore", 21,
                 "awayScore", 14,
-                "status", "IN_PROGRESS"
+                "status", "LIVE"
         ));
 
         assertEquals(21, game.getHomeScore());
         assertEquals(14, game.getAwayScore());
-        assertEquals("IN_PROGRESS", game.getStatus());
+        assertEquals("LIVE", game.getStatus());
     }
 
     @Test

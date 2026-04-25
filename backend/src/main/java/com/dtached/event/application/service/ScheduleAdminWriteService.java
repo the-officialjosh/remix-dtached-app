@@ -110,7 +110,9 @@ public class ScheduleAdminWriteService {
                 game.setType("7v7");
             }
             if (isNew && (game.getStatus() == null || game.getStatus().isBlank())) {
-                game.setStatus("scheduled");
+                // Canonical GameStatus.SCHEDULED — V118 CHECK constraint rejects
+                // the legacy lowercase form.
+                game.setStatus(com.dtached.event.domain.enums.GameStatus.SCHEDULED.name());
             }
             game.setLastUpdatedAt(LocalDateTime.now());
 

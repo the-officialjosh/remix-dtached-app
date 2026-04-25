@@ -192,7 +192,10 @@ class AdminGameServiceTest {
 
             ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
             verify(gameRepository).save(captor.capture());
-            assertThat(captor.getValue().getStatus()).isEqualTo("live");
+            // V118 normalises persisted status to canonical GameStatus.name()
+            // (uppercase). The mapper-mocked DTO retains its lowercase fixture
+            // value because mocks don't run the real mapper.
+            assertThat(captor.getValue().getStatus()).isEqualTo("LIVE");
             assertThat(captor.getValue().getHomeScore()).isEqualTo(7);
 
             verify(auditService).logAction(eq("GAMES"), eq(5L), eq("UPDATE"), any(), any(), anyString());

@@ -78,7 +78,22 @@ public class AdminGameService {
         }
         if (data.getField() != null) game.setField(data.getField());
         if (data.getType() != null) game.setType(data.getType());
-        if (data.getStatus() != null) game.setStatus(data.getStatus());
+        if (data.getStatus() != null) {
+            // Normalize to canonical GameStatus.name() form so the V118 CHECK
+            // constraint accepts the row. Admin create/update does NOT go through
+            // the transition state machine — that's the explicit
+            // GameScoreService override path. Unknown values are rejected up
+            // front rather than silently coerced.
+            String upper = data.getStatus().trim().toUpperCase();
+            try {
+                com.dtached.event.domain.enums.GameStatus parsed =
+                        com.dtached.event.domain.enums.GameStatus.valueOf(upper);
+                game.setStatus(parsed.name());
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Invalid game status: " + data.getStatus());
+            }
+        }
         if (data.getHomeScore() != null) game.setHomeScore(data.getHomeScore());
         if (data.getAwayScore() != null) game.setAwayScore(data.getAwayScore());
         if (data.getStartTime() != null && !data.getStartTime().isBlank()) {
