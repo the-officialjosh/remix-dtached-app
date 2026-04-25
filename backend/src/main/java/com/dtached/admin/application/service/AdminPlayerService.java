@@ -4,6 +4,7 @@ package com.dtached.admin.application.service;
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
+import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.infrastructure.mapper.PlayerMapper;
 import com.dtached.player.domain.entity.Player;
@@ -167,6 +168,39 @@ public class AdminPlayerService {
             tier.setIsActive(data.getIsActive());
         }
         return pricingTierRepository.save(tier);
+    }
+
+    /**
+     * Curate the recruiter-facing scouting profile for a player (issue #773 / F.7).
+     *
+     * <p>Every field on the request is optional. {@code null} means
+     * "leave unchanged"; an empty/blank string means "clear the field".
+     * Numeric height/weight are persisted to the existing {@code height} /
+     * {@code weight} String columns as plain integer strings — there is no
+     * height_cm/weight_kg column, and adding one would conflict with the
+     * onboarding wizard that already writes these as strings.
+     */
+    @Transactional
+    public PlayerDTO updateScoutingProfile(Long playerId,
+                                           UpdateScoutingProfileRequest data,
+                                           String adminEmail) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+
+        if (data.getBio() != null) player.setBio(blankToNull(data.getBio()));
+        if (data.getPosition() != null) player.setPosition(blankToNull(data.getPosition()));
+        if (data.getHeightCm() != null) player.setHeight(String.valueOf(data.getHeightCm()));
+        if (data.getWeightKg() != null) player.setWeight(String.valueOf(data.getWeightKg()));
+        if (data.getGraduationYear() != null) player.setGraduationYear(data.getGraduationYear());
+        if (data.getTeamHistory() != null) player.setTeamHistory(blankToNull(data.getTeamHistory()));
+        if (data.getAwards() != null) player.setAwards(blankToNull(data.getAwards()));
+        if (data.getScoutingSlug() != null) player.setScoutingSlug(blankToNull(data.getScoutingSlug()));
+
+        Player saved = playerRepository.save(player);
+        auditService.logAction("PLAYERS", playerId, "SCOUTING_PROFILE_UPDATE", null, null,
+                "Admin " + adminEmail + " updated scouting profile for "
+                        + saved.getFirstName() + " " + saved.getLastName());
+        return playerMapper.toDTO(saved);
     }
 
     private Team resolveTeam(Long teamId) {
