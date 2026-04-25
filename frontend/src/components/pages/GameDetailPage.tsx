@@ -1,12 +1,14 @@
 import React from 'react';
-import { Clock, MapPin, Flag } from 'lucide-react';
+import { Clock, MapPin, Flag, Cloud, Users, Car, Sun, Toilet, Lightbulb } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useGamePolling } from '../../hooks/useGamePolling';
 import { PageErrorState, PageListSkeleton } from '../shared/PageStateBanner';
+import FieldConditionBadge from '../shared/FieldConditionBadge';
 import type {
   PublicGameDetail,
   PublicGameStatusHistoryEntry,
 } from '../../lib/api/game';
+import type { ScheduleFieldRef } from '../../lib/api/schedule';
 
 /**
  * Pick the accent colour for a game status badge. Accepts any casing.
@@ -105,6 +107,9 @@ export default function GameDetailPage({ gameId }: GameDetailPageProps) {
     <div className="space-y-6">
       <GameDetailHeader data={data} locale={locale} />
       <GameDetailMetadata data={data} locale={locale} />
+      {data.fieldDetail && (
+        <VenueAndFieldCard fieldDetail={data.fieldDetail} locale={locale} />
+      )}
       <StatusTimelineCard
         entries={data.statusHistory ?? []}
         locale={locale}
@@ -244,6 +249,162 @@ function MetaItem({
         <p className="text-sm font-semibold text-white truncate">{value}</p>
       </div>
     </div>
+  );
+}
+
+/**
+ * A.8 follow-up (#918) — Venue & Field card. Surfaces the structured field
+ * summary from {@code PublicGameResponse.fieldDetail}: parent venue (name,
+ * address, capacity, amenities), field name + condition badge, and the
+ * latest weather snapshot with a "last updated" timestamp.
+ *
+ * Hidden gracefully when the game has no venue/field link — the parent
+ * page only renders this card when {@code fieldDetail} is present.
+ */
+interface VenueAndFieldCardProps {
+  fieldDetail: ScheduleFieldRef;
+  locale: string;
+}
+
+const AMENITY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  parking: Car,
+  shade: Sun,
+  restrooms: Toilet,
+  lights: Lightbulb,
+};
+
+const AMENITY_LABEL_KEYS: Record<string, string> = {
+  parking: 'events.amenities.parking',
+  shade: 'events.amenities.shade',
+  restrooms: 'events.amenities.restrooms',
+  lights: 'events.amenities.lights',
+};
+
+function formatWeatherUpdated(iso: string | undefined, locale: string): string | null {
+  if (!iso) return null;
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString(locale, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+}
+
+export function VenueAndFieldCard({ fieldDetail, locale }: VenueAndFieldCardProps) {
+  const { t } = useLanguage();
+  const venue = fieldDetail.venue;
+  const amenities = venue?.amenities ?? {};
+  const enabledAmenities = Object.entries(amenities)
+    .filter(([, enabled]) => enabled)
+    .map(([key]) => key);
+  const hasWeather =
+    fieldDetail.weatherTempCelsius !== undefined &&
+    fieldDetail.weatherTempCelsius !== null &&
+    fieldDetail.weatherHumidityPct !== undefined &&
+    fieldDetail.weatherHumidityPct !== null;
+  const weatherUpdated = formatWeatherUpdated(fieldDetail.lastConditionUpdateAt, locale);
+
+  return (
+    <section
+      aria-labelledby="venue-field-heading"
+      className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-5 space-y-4"
+    >
+      <h2
+        id="venue-field-heading"
+        className="text-lg font-black text-white uppercase tracking-tighter italic"
+      >
+        {t('events.venue.heading')}
+      </h2>
+
+      {venue && (
+        <div className="space-y-2">
+          <div className="flex items-start gap-2">
+            <MapPin className="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-white">{venue.name}</p>
+              {venue.location && (
+                <p className="text-xs text-zinc-400 break-words">{venue.location}</p>
+              )}
+            </div>
+          </div>
+          {venue.capacity !== undefined && venue.capacity !== null && (
+            <div className="flex items-center gap-2 text-xs text-zinc-400">
+              <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                <span className="uppercase tracking-widest font-bold text-zinc-500 mr-1.5">
+                  {t('events.venue.capacity')}
+                </span>
+                {venue.capacity}
+              </span>
+            </div>
+          )}
+          {enabledAmenities.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[10px] uppercase tracking-widest font-bold text-zinc-500">
+                {t('events.venue.amenities')}
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {enabledAmenities.map((key) => {
+                  const Icon = AMENITY_ICONS[key];
+                  const labelKey = AMENITY_LABEL_KEYS[key];
+                  const label = labelKey ? t(labelKey) : key;
+                  return (
+                    <li
+                      key={key}
+                      className="flex items-center gap-1.5 text-xs text-zinc-300 bg-zinc-800/60 border border-zinc-700/40 rounded-lg px-2 py-1"
+                    >
+                      {Icon && <Icon className="w-3.5 h-3.5 text-zinc-400" />}
+                      <span>{label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="border-t border-zinc-800/60 pt-4 space-y-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Flag className="w-4 h-4 text-zinc-400 shrink-0" aria-hidden="true" />
+          <span className="text-sm font-bold text-white break-words">
+            {fieldDetail.name}
+          </span>
+          {fieldDetail.fieldNumber !== undefined && fieldDetail.fieldNumber !== null && (
+            <span className="text-[10px] uppercase tracking-widest font-bold text-zinc-500">
+              #{fieldDetail.fieldNumber}
+            </span>
+          )}
+          {fieldDetail.condition && (
+            <FieldConditionBadge condition={fieldDetail.condition} />
+          )}
+        </div>
+
+        {hasWeather && (
+          <div className="flex items-start gap-2 text-xs text-zinc-400">
+            <Cloud className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <p>
+                <span className="uppercase tracking-widest font-bold text-zinc-500 mr-1.5">
+                  {t('events.venue.weather')}
+                </span>
+                {fieldDetail.weatherTempCelsius}°C, {fieldDetail.weatherHumidityPct}%
+              </p>
+              {weatherUpdated && (
+                <p className="text-[10px] text-zinc-500 mt-0.5">
+                  {t('events.venue.weather.lastUpdated')}: {weatherUpdated}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
