@@ -1,4 +1,5 @@
 import { request } from './client';
+import type { ScheduleFieldRef } from './schedule';
 
 /**
  * Types + client for the A.7 (#729) game-detail endpoints:
@@ -25,6 +26,11 @@ export interface PublicGameDetail {
   homeTeamId?: number;
   awayTeamId?: number;
   field?: string;
+  /**
+   * A.8 follow-up (#918) — structured venue+field summary. Null for legacy
+   * games that only carry the free-form {@link field} string.
+   */
+  fieldDetail?: ScheduleFieldRef;
   type?: string;
   startTime?: string;
   status?: string;
