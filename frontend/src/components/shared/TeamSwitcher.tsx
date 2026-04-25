@@ -109,7 +109,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-1 w-full min-w-[220px] bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl z-50 overflow-hidden">
+        <div className="absolute top-full left-0 mt-1 w-full min-w-[220px] bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl z-[60] overflow-hidden">
           <div className="p-1.5 max-h-64 overflow-y-auto">
             {teams.map((team) => {
               const isActive = team.id === selectedTeamId;
