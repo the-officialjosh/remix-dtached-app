@@ -82,6 +82,61 @@ class PlayerMembershipServiceTest {
         return Team.builder().id(id).name("Tigers").teamTag("TIG").status("APPROVED").rosterLocked(false).build();
     }
 
+    // ─── getPlayerTeams() ──────────────────────────────────────
+
+    @Test
+    void getPlayerTeams_dropsTeamlessStubAndReturnsActiveOnly() {
+        User user = buildUser(5L, "p@test.com");
+        Team team = buildTeam(1L);
+        Player stub = Player.builder().id(10L).user(user).team(null)
+                .membershipStatus(null).status("FREE_AGENT").build();
+        Player active = Player.builder().id(11L).user(user).team(team)
+                .membershipStatus("ACTIVE").status("ON_TEAM").build();
+
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
+        when(playerRepository.findByUserId(5L)).thenReturn(List.of(stub, active));
+        when(playerCardRepository.findByPlayerId(11L)).thenReturn(Optional.empty());
+        when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(11L, DivisionAssignmentStatus.ACTIVE))
+                .thenReturn(List.of());
+
+        var teams = service.getPlayerTeams("p@test.com");
+
+        assertEquals(1, teams.size());
+        assertEquals(1L, teams.get(0).get("teamId"));
+        assertEquals("ACTIVE", teams.get(0).get("membershipStatus"));
+    }
+
+    @Test
+    void getPlayerTeams_dropsRejectedRows() {
+        User user = buildUser(5L, "p@test.com");
+        Team team = buildTeam(1L);
+        Team team2 = buildTeam(2L);
+        Player rejected = Player.builder().id(10L).user(user).team(team)
+                .membershipStatus("REJECTED").build();
+        Player active = Player.builder().id(11L).user(user).team(team2)
+                .membershipStatus("ACTIVE").build();
+
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
+        when(playerRepository.findByUserId(5L)).thenReturn(List.of(rejected, active));
+        when(playerCardRepository.findByPlayerId(11L)).thenReturn(Optional.empty());
+        when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(11L, DivisionAssignmentStatus.ACTIVE))
+                .thenReturn(List.of());
+
+        var teams = service.getPlayerTeams("p@test.com");
+
+        assertEquals(1, teams.size());
+        assertEquals(2L, teams.get(0).get("teamId"));
+    }
+
+    @Test
+    void getPlayerTeams_returnsEmptyWhenUserHasNoRows() {
+        User user = buildUser(5L, "p@test.com");
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
+        when(playerRepository.findByUserId(5L)).thenReturn(List.of());
+
+        assertTrue(service.getPlayerTeams("p@test.com").isEmpty());
+    }
+
     // ─── joinTeamAsPlayer() ────────────────────────────────────
 
     @Test

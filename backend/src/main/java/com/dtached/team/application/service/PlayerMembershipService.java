@@ -69,14 +69,21 @@ public class PlayerMembershipService {
     public List<Map<String, Object>> getPlayerTeams(String email) {
         User user = userService.findByEmail(email);
         List<Player> players = playerRepository.findByUserId(user.getId());
-        return players.stream().map(p -> {
+        return players.stream()
+                // Drop team-less onboarding stubs and past REJECTED joins so the
+                // player UI mirrors the coach view (which filters TeamStaff to
+                // ACTIVE only). Keeps ACTIVE / APPROVED_PENDING_PAYMENT /
+                // PENDING_APPROVAL so in-flight joins still render.
+                .filter(p -> p.getTeam() != null)
+                .filter(p -> !"REJECTED".equals(p.getMembershipStatus()))
+                .map(p -> {
             var card = playerCardRepository.findByPlayerId(p.getId()).orElse(null);
             var divs = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                     p.getId(), DivisionAssignmentStatus.ACTIVE);
             var map = new java.util.LinkedHashMap<String, Object>();
             map.put("playerId", p.getId());
-            map.put("teamId", p.getTeam() != null ? p.getTeam().getId() : null);
-            map.put("teamName", p.getTeam() != null ? p.getTeam().getName() : null);
+            map.put("teamId", p.getTeam().getId());
+            map.put("teamName", p.getTeam().getName());
             map.put("membershipStatus", p.getMembershipStatus());
             map.put("playerStatus", p.getStatus());
             map.put("hasCard", card != null);
