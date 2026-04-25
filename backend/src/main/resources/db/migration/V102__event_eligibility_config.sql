@@ -12,7 +12,7 @@
 
 CREATE TABLE event_eligibility_config (
     id BIGSERIAL PRIMARY KEY,
-    event_id BIGINT NOT NULL REFERENCES tournament_event(id),
+    event_id BIGINT NOT NULL REFERENCES tournament_events(id),
     rule_type VARCHAR(64) NOT NULL,
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     rule_value VARCHAR(255),
