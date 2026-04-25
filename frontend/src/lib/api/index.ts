@@ -25,6 +25,7 @@ import { scheduleApi } from './schedule';
 import { uniformsApi } from './uniform';
 import { livestreamsApi, adminLivestreamsApi } from './livestream';
 import { gamesApi, adminGamesApi } from './game';
+import { adminVenuesApi, adminFieldsApi } from './venues';
 
 export const api = {
   auth: authApi,
@@ -62,4 +63,6 @@ export const api = {
   adminLivestreams: adminLivestreamsApi,
   games: gamesApi,
   adminGames: adminGamesApi,
+  adminVenues: adminVenuesApi,
+  adminFields: adminFieldsApi,
 };

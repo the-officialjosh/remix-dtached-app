@@ -19,12 +19,14 @@ import AdminMediaManager from '../admin/media/AdminMediaManager';
 import UniformRequestsHub from '../admin/uniforms/UniformRequestsHub';
 import ScheduleManagement from '../admin/schedule/ScheduleManagement';
 import SponsorsHub from '../admin/sponsors/SponsorsHub';
+import AdminVenueListPage from '../admin/venues/AdminVenueListPage';
+import AdminFieldListPage from '../admin/fields/AdminFieldListPage';
 import AdminReconciliationPanel from '../admin/reconciliation/AdminReconciliationPanel';
 import {
   Shield, ShieldAlert, Users2, Trophy, Clock, Zap, User, ScrollText,
   ClipboardList, DollarSign, Calendar, CalendarDays, Gamepad2, AlertTriangle, Settings,
   LayoutDashboard, TrendingUp, ArrowRight, Activity, Inbox, Mail,
-  Image as ImageIcon, Shirt, Handshake, Scale,
+  Image as ImageIcon, Shirt, Handshake, Scale, MapPin, Layers,
   ChevronDown, ChevronLeft, ChevronRight, Menu, X
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -114,6 +116,8 @@ function buildNavGroups(t: (key: string) => string, dashStats: DashStats | null)
         { key: 'schedule', label: t('admin.schedule'), icon: CalendarDays },
         { key: 'events', label: t('admin.events'), icon: Calendar },
         { key: 'media', label: t('admin.media'), icon: ImageIcon },
+        { key: 'venues', label: t('admin.venues_nav'), icon: MapPin },
+        { key: 'fields', label: t('admin.fields_nav'), icon: Layers },
       ],
     },
     {
@@ -379,6 +383,8 @@ export default function AdminPage({
             {currentTab === 'email' && <AdminEmailCenter />}
             {currentTab === 'uniforms' && <UniformRequestsHub />}
             {currentTab === 'sponsors' && <SponsorsHub />}
+            {currentTab === 'venues' && <AdminVenueListPage />}
+            {currentTab === 'fields' && <AdminFieldListPage />}
             {currentTab === 'settings' && <AdminSettings />}
             {currentTab === 'profile' && <AdminProfileTab />}
             {currentTab === 'audit' && <AuditLogPanel />}
