@@ -85,4 +85,45 @@ public interface PlayerGameStatRepository extends JpaRepository<PlayerGameStat, 
              WHERE s.player.id = :playerId
             """)
     long countDistinctGamesByPlayerId(@Param("playerId") Long playerId);
+
+    /**
+     * Per-game (player_team, stat_def) groups carrying SUM/MAX/COUNT
+     * pre-computed in SQL. Backs {@code TeamStatAggregationService.recalculate}
+     * (E.3 / #752): one query feeds three aggregate columns; the service picks
+     * the right column per StatDefinition.aggregate_type.
+     *
+     * <p>Returns rows of {@code (teamId, statDefinitionId, sumValue,
+     * maxValue, countValue)}. Player rows whose {@code player.team} is null
+     * are skipped — a stat with no team affiliation cannot roll up.
+     *
+     * <p>References issue #752 — Tournament v2 E.3.
+     */
+    @Query("""
+            SELECT s.player.team.id,
+                   s.statDefinition.id,
+                   SUM(s.value),
+                   MAX(s.value),
+                   COUNT(s.id)
+              FROM PlayerGameStat s
+             WHERE s.game.id = :gameId
+               AND s.player.team IS NOT NULL
+             GROUP BY s.player.team.id, s.statDefinition.id
+            """)
+    List<Object[]> aggregateByGameForRollup(@Param("gameId") Long gameId);
+
+    /**
+     * Aggregated player totals for a single event filtered to one stat code.
+     * Backs the public player-leaderboard query (E.4 / #758, type=PLAYER).
+     */
+    @Query("""
+            SELECT s.player.id,
+                   SUM(s.value)
+              FROM PlayerGameStat s
+             WHERE s.game.event.id = :eventId
+               AND s.statDefinition.code = :statCode
+             GROUP BY s.player.id
+             ORDER BY SUM(s.value) DESC
+            """)
+    List<Object[]> sumByEventAndStatCode(
+            @Param("eventId") Long eventId, @Param("statCode") String statCode);
 }

@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import type { StaffScorePayload } from '../../lib/api/admin';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
+import StatEntryPanel from '../staff/StatEntryPanel';
 import type { PublicGame } from '../../types';
 
 /**
@@ -299,6 +300,20 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
             {submitting ? t('staff.score.submitting') : t('staff.score.submit')}
           </button>
         </form>
+
+        <section className="space-y-3">
+          <h2 className="font-black uppercase italic tracking-tighter text-zinc-100 text-lg">
+            {t('staff.stats.title')}
+          </h2>
+          <StatEntryPanel
+            gameId={gameId}
+            homeTeamId={game.homeTeamId}
+            homeTeamName={game.homeTeam}
+            awayTeamId={game.awayTeamId}
+            awayTeamName={game.awayTeam}
+            format={game.type}
+          />
+        </section>
       </div>
     </motion.div>
   );

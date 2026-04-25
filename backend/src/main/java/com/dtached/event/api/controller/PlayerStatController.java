@@ -1,6 +1,7 @@
 package com.dtached.event.api.controller;
 
 import com.dtached.event.api.request.RecordPlayerStatRequest;
+import com.dtached.event.api.request.UpdatePlayerStatRequest;
 import com.dtached.event.api.response.PlayerGameStatDTO;
 import com.dtached.event.application.service.PlayerStatService;
 import jakarta.validation.Valid;
@@ -48,6 +49,16 @@ public class PlayerStatController {
             Authentication authentication) {
         PlayerGameStatDTO result = statService.record(gameId, request, authentication.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @PutMapping("/{statId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF') or isAuthenticated()")
+    public ResponseEntity<PlayerGameStatDTO> update(
+            @PathVariable Long gameId,
+            @PathVariable Long statId,
+            @Valid @RequestBody UpdatePlayerStatRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(statService.update(gameId, statId, request, authentication.getName()));
     }
 
     @DeleteMapping("/{statId}")

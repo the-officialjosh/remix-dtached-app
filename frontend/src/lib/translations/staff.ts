@@ -111,4 +111,19 @@ export const staffTranslations: Record<string, { fr: string; en: string }> = {
   'staff.correction.applied': { fr: 'Correction appliquée', en: 'Correction applied' },
   'staff.correction.error_generic': { fr: 'Échec de la correction du score.', en: 'Failed to correct score.' },
   'staff.correction.error_reason_required': { fr: 'Un motif est requis pour corriger un score.', en: 'A reason is required to correct a score.' },
+
+  // ─── Stat Entry (E.5 / #763) ───
+  'staff.stats.title': { fr: 'Saisie des Statistiques', en: 'Stat Entry' },
+  'staff.stats.loading': { fr: 'Chargement…', en: 'Loading…' },
+  'staff.stats.no_definitions': { fr: 'Aucune statistique définie pour ce format.', en: 'No stat definitions for this format.' },
+  'staff.stats.no_players': { fr: 'Aucun joueur sur la composition.', en: 'No players on the roster.' },
+  'staff.stats.pick_stat': { fr: 'Choisir une statistique', en: 'Pick a stat' },
+  'staff.stats.recorded': { fr: 'Enregistré', en: 'Recorded' },
+  'staff.stats.error_record': { fr: 'Échec de l\'enregistrement.', en: 'Failed to record stat.' },
+  'staff.stats.undo': { fr: 'Annuler', en: 'Undo' },
+  'staff.stats.undone': { fr: 'Statistique annulée', en: 'Stat undone' },
+  'staff.stats.error_undo': { fr: 'Échec de l\'annulation.', en: 'Failed to undo.' },
+  'staff.stats.recent': { fr: 'Récents', en: 'Recent' },
+  'staff.stats.empty_recent': { fr: 'Aucune statistique enregistrée pour ce match.', en: 'No stats recorded for this game yet.' },
+  'staff.stats.entry_link': { fr: 'Saisir des stats', en: 'Enter stats' },
 };
