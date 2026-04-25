@@ -53,7 +53,8 @@ class PlayerServiceTest {
                 playerMapper,
                 userService,
                 teamService,
-                playerDivisionAssignmentRepository
+                playerDivisionAssignmentRepository,
+                org.mockito.Mockito.mock(MinorPrivacyService.class)
         );
         playerVerificationService = new PlayerVerificationService(playerRepository, userService);
         playerFreeAgentService = new PlayerFreeAgentService(

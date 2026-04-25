@@ -21,6 +21,7 @@ public class ProfileService {
     private final UserService userService;
     private final PlayerRepository playerRepository;
     private final StorageService storageService;
+    private final MinorPrivacyService minorPrivacyService;
 
     public UserProfileDTO getProfile(String email) {
         User user = userService.findByEmail(email);
@@ -113,6 +114,7 @@ public class ProfileService {
             if (request.getCity() != null) player.setCity(request.getCity());
             if (request.getProvince() != null) player.setProvinceState(request.getProvince());
             if (request.getJerseyNumber() != null) player.setNumber(request.getJerseyNumber());
+            String previousDob = player.getDob();
             if (request.getDob() != null) player.setDob(request.getDob());
             if (request.getGender() != null) player.setGender(request.getGender());
             if (request.getBio() != null) player.setBio(request.getBio());
@@ -122,6 +124,14 @@ public class ProfileService {
             if (request.getTeamHistory() != null) player.setTeamHistory(request.getTeamHistory());
             if (request.getAwards() != null) player.setAwards(request.getAwards());
             playerRepository.save(player);
+
+            // D.6 (#766): re-evaluate minor-safety privacy defaults whenever
+            // DOB is set or changed (covers the onboarding wizard's first
+            // save AND later DOB corrections). Best-effort — exceptions are
+            // swallowed inside the service.
+            if (request.getDob() != null && !request.getDob().equals(previousDob)) {
+                minorPrivacyService.enforceMinorDefaults(player);
+            }
         }
 
         return getProfile(email);

@@ -30,6 +30,7 @@ class ProfileServiceTest {
     @Mock private UserService userService;
     @Mock private PlayerRepository playerRepository;
     @Mock private StorageService storageService;
+    @Mock private MinorPrivacyService minorPrivacyService;
     @InjectMocks private ProfileService profileService;
 
     private User buildUser(Long id, String email, UserRole role) {

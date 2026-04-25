@@ -38,6 +38,7 @@ public class PlayerCrudService {
     private final UserService userService;
     private final TeamService teamService;
     private final PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
+    private final MinorPrivacyService minorPrivacyService;
 
     @Transactional
     public PlayerDTO registerPlayer(String email, PlayerRegistrationRequest request) {
@@ -78,6 +79,11 @@ public class PlayerCrudService {
 
         // Players now join teams via division invite codes (InviteController).
         // The legacy team-level invite code join flow has been removed.
+
+        // D.6 (#766): apply minor-safety privacy defaults if dob < 18.
+        // Best-effort — exceptions are swallowed inside the service so a
+        // privacy-row failure never rolls back the player registration.
+        minorPrivacyService.enforceMinorDefaults(player);
 
         return playerMapper.toDTO(player);
     }
