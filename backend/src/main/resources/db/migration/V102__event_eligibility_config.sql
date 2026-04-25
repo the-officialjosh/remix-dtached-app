@@ -17,9 +17,9 @@ CREATE TABLE event_eligibility_config (
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     rule_value VARCHAR(255),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by BIGINT REFERENCES "user"(id),
+    created_by BIGINT REFERENCES users(id),
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_by BIGINT REFERENCES "user"(id),
+    updated_by BIGINT REFERENCES users(id),
     deleted_at TIMESTAMP
 );
 
@@ -40,7 +40,7 @@ CREATE TABLE event_eligibility_config_audit (
     new_rule_value VARCHAR(255),
     reason TEXT,
     changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    changed_by BIGINT REFERENCES "user"(id)
+    changed_by BIGINT REFERENCES users(id)
 );
 
 CREATE INDEX idx_event_eligibility_config_audit_event_changed
