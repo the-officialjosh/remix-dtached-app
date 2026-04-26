@@ -33,7 +33,7 @@ public class AdminDashboardService {
         return DashboardStatsDTO.builder()
                 .totalUsers(userService.countAll())
                 .totalTeams(teamService.countAll())
-                .totalPlayers(playerService.countAll())
+                .totalPlayers(playerService.countOnboarded())
                 .pendingTeams(teamService.countByStatus("PENDING"))
                 .freeAgents(playerService.countByStatus("FREE_AGENT"))
                 .activeGames(eventQueryPort.countGamesByStatus("live"))

@@ -96,7 +96,7 @@ class DefaultEventQueryPort implements EventQueryPort {
     @Override
     @Transactional(readOnly = true)
     public long countEvents() {
-        return eventRepository.count();
+        return eventRepository.countNonArchivedEvents();
     }
 
     @Override

@@ -188,6 +188,17 @@ public class PlayerCrudService {
         return playerRepository.count();
     }
 
+    /**
+     * Count of fully onboarded players (linked user account + DOB filled in).
+     * Backs the admin Overview "Players" KPI tile so the headline number
+     * reflects real rostered humans, not orphaned/placeholder rows that would
+     * otherwise overlap 1:1 with the Free Agents tile.
+     */
+    @Transactional(readOnly = true)
+    public long countOnboarded() {
+        return playerRepository.countOnboardedPlayers();
+    }
+
     /** Count of unverified players — used by staff/admin dashboards. */
     @Transactional(readOnly = true)
     public long countUnverified() {

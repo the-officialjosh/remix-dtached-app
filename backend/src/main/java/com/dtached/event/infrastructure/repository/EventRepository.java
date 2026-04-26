@@ -24,4 +24,13 @@ public interface EventRepository extends JpaRepository<TournamentEvent, Long> {
 
     @Query("SELECT e FROM TournamentEvent e WHERE e.status = 'PUBLISHED' AND e.registrationDeadline BETWEEN :now AND :deadline")
     List<TournamentEvent> findWithUpcomingDeadline(@Param("now") LocalDate now, @Param("deadline") LocalDate deadline);
+
+    /**
+     * Count of non-archived events for the admin overview KPI tile.
+     * Archived events should not contribute to the headline "Events" total.
+     * Soft-deleted rows are excluded automatically by the class-level
+     * {@code @SQLRestriction("deleted_at IS NULL")} on {@code SoftDeletableEntity}.
+     */
+    @Query("SELECT COUNT(e) FROM TournamentEvent e WHERE e.status <> 'ARCHIVED'")
+    long countNonArchivedEvents();
 }

@@ -340,7 +340,7 @@ class DefaultEventQueryPortTest {
 
     @Test
     void countEvents_delegatesToRepository() {
-        when(eventRepository.count()).thenReturn(42L);
+        when(eventRepository.countNonArchivedEvents()).thenReturn(42L);
         assertEquals(42L, adapter.countEvents());
     }
 

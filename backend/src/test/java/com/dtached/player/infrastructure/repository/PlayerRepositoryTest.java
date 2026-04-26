@@ -106,6 +106,35 @@ class PlayerRepositoryTest {
     }
 
     @Test
+    void countOnboardedPlayers_excludesOrphansAndMissingDob() {
+        // Onboarded — user + dob -> counted
+        User userA = em.persist(User.builder().email("a@example.com").authProvider(AuthProvider.LOCAL).build());
+        em.persist(Player.builder()
+                .user(userA).firstName("A").lastName("One").dob("2000-01-01").build());
+
+        // Onboarded — second valid row -> counted
+        User userB = em.persist(User.builder().email("b@example.com").authProvider(AuthProvider.LOCAL).build());
+        em.persist(Player.builder()
+                .user(userB).firstName("B").lastName("Two").dob("2001-02-02").build());
+
+        // Orphan — no user -> excluded
+        em.persist(Player.builder()
+                .user(null).firstName("Orphan").lastName("Row").dob("1999-03-03").build());
+
+        // Has user but no DOB -> excluded (incomplete onboarding)
+        User userC = em.persist(User.builder().email("c@example.com").authProvider(AuthProvider.LOCAL).build());
+        em.persist(Player.builder()
+                .user(userC).firstName("C").lastName("NoDob").dob(null).build());
+
+        em.flush();
+        em.clear();
+
+        assertThat(repository.countOnboardedPlayers())
+                .as("only fully onboarded players (user + dob) should be counted")
+                .isEqualTo(2L);
+    }
+
+    @Test
     void findPlayersWithIncompleteProfiles_excludesPlayersWithoutUser() {
         // Arrange: Create a player with no user association
         Player player = em.persist(Player.builder()

@@ -49,6 +49,18 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     long countByStatus(String status);
     List<Player> findByMembershipStatus(String membershipStatus);
 
+    /**
+     * Count of "real" players for the admin overview KPI tile: rows that have
+     * completed onboarding (linked to a user account and have a DOB filled in).
+     * Excludes orphaned/placeholder rows that would otherwise inflate the
+     * Players tile and overlap 1:1 with the Free Agents tile.
+     *
+     * <p>Soft-deleted rows are filtered automatically by the class-level
+     * {@code @SQLRestriction("deleted_at IS NULL")} on {@code SoftDeletableEntity}.
+     */
+    @Query("SELECT COUNT(p) FROM Player p WHERE p.user IS NOT NULL AND p.dob IS NOT NULL")
+    long countOnboardedPlayers();
+
     @Query("SELECT p FROM Player p JOIN FETCH p.user WHERE p.user IS NOT NULL AND (p.height IS NULL OR p.weight IS NULL OR p.bio IS NULL OR p.photoUrl IS NULL)")
     List<Player> findPlayersWithIncompleteProfiles();
 }

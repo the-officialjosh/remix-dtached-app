@@ -71,6 +71,11 @@ public class PlayerService {
         return playerCrudService.countAll();
     }
 
+    /** @see PlayerCrudService#countOnboarded() */
+    public long countOnboarded() {
+        return playerCrudService.countOnboarded();
+    }
+
     /** @see PlayerCrudService#countUnverified() */
     public long countUnverified() {
         return playerCrudService.countUnverified();
