@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { cn, formatRole, roleColor } from '../../lib/utils';
+import { cn } from '../../lib/utils';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import type { Player, TeamStandings, Game } from '../../types';
@@ -32,8 +32,6 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../../lib/api';
-import { timeAgo } from '../../lib/timeAgo';
-import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
 import { resolveAdminTabFromUrl, type AdminTab } from '../../lib/adminTabRedirect';
 

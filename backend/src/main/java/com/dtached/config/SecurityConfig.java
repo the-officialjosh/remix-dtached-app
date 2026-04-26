@@ -142,6 +142,13 @@ public class SecurityConfig {
                 auth.requestMatchers("/api/admin/email/**").hasRole("ADMIN")
                     .requestMatchers("/api/admin/media/**").hasRole("ADMIN")
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                    // Versioned admin namespace — controllers under /api/v1/admin/**
+                    // (e.g. profile-reviews from PR #790) need the same role gate
+                    // as /api/admin/**, otherwise they fall through to
+                    // anyRequest().authenticated() and rely solely on
+                    // @PreAuthorize, which is harder to audit and inconsistent
+                    // with the rest of the admin surface.
+                    .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/audit/**").hasRole("ADMIN");
 
                 // Coach endpoints (TEAM_MANAGER folded into COACH by V85 / #838)
