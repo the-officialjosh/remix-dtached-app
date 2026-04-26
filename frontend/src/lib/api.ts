@@ -10,17 +10,18 @@ export { API_URL };
 export async function fetchTournamentData(tournamentType: '7v7' | 'Flag') {
   const empty = { players: [] as Player[], games: [] as Game[], teams: [] as TeamStandings[] };
   try {
-    const [pRes, gRes, tRes] = await Promise.all([
-      fetch(`${API_URL}/leaderboard?type=${tournamentType}`).catch(() => null),
+    // Note: the global /leaderboard endpoint was removed in v2.0.0 — leaderboards
+    // are now per-event (/api/public/events/{id}/leaders). The dashboard player
+    // strip falls back to an empty list; populated views live on event pages.
+    const [gRes, tRes] = await Promise.all([
       fetch(`${API_URL}/games?type=${tournamentType}`).catch(() => null),
       fetch(`${API_URL}/teams?type=${tournamentType}`).catch(() => null),
     ]);
 
     // Silently return empty data if any endpoint is unavailable (403/404 = feature disabled)
-    const players: Player[] = pRes?.ok ? await pRes.json() : [];
     const games: Game[] = gRes?.ok ? await gRes.json() : [];
     const teams: TeamStandings[] = tRes?.ok ? await tRes.json() : [];
-    return { players, games, teams };
+    return { players: [] as Player[], games, teams };
   } catch {
     return empty;
   }
