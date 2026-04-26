@@ -99,7 +99,15 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
     if (dayMap.has(label)) dayMap.set(label, (dayMap.get(label) || 0) + 1);
   });
   const chartData = Array.from(dayMap.entries()).map(([day, count]) => ({ day, count }));
-  const verifyPct = totalPlayers > 0 ? Math.round(((totalPlayers - unverified) / totalPlayers) * 100) : 0;
+  // The `unverified_players` field is misnamed in the backend stats DTO —
+  // it actually returns the count of unverified *users* across all roles
+  // (matches the "people" management tab the action item links to). When
+  // it exceeds totalPlayers we'd otherwise display a negative percentage
+  // (e.g. -22/29 = -76%). Bound the numerator at zero and use totalUsers
+  // as the denominator so the bar always reflects a sensible 0..100% of
+  // verified accounts. Backend rename to `unverified_users` is a TODO.
+  const verifiedUsers = Math.max(0, totalUsers - unverified);
+  const verifyPct = totalUsers > 0 ? Math.round((verifiedUsers / totalUsers) * 100) : 0;
   const approvalPct = totalTeams > 0 ? Math.round(((totalTeams - pendingTeams) / totalTeams) * 100) : 0;
 
   const accentMap: Record<string, { text: string; bg: string; border: string; glow: string }> = {
@@ -257,9 +265,9 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
               </ResponsiveContainer>
             </div>
             {/* Health indicators */}
-            {totalPlayers > 0 && (
+            {totalUsers > 0 && (
               <div className="flex gap-3 mt-5 pt-5 border-t border-zinc-800/40">
-                <HealthBadge label={t('admin.dashboard.verified')} current={totalPlayers - unverified} total={totalPlayers} pct={verifyPct} />
+                <HealthBadge label={t('admin.dashboard.verified')} current={verifiedUsers} total={totalUsers} pct={verifyPct} />
                 <HealthBadge label={t('admin.dashboard.approved')} current={totalTeams - pendingTeams} total={totalTeams} pct={approvalPct} />
               </div>
             )}
