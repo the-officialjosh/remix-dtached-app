@@ -207,6 +207,11 @@ export const playerTranslations: Record<string, { fr: string; en: string }> = {
   'player.profile.card_badge': { fr: 'Carte', en: 'Card' },
   'player.profile.action_shot': { fr: 'Photo d\'action', en: 'Action shot' },
   'player.profile.action_shot_desc': { fr: 'Apparaît sur votre Carte Joueur Numérique. Portrait recommandé.', en: 'Appears on your Digital Player Card. Portrait recommended.' },
+  // Issue #933 — empty-state prompt for users whose card photo URL was discarded by V77.
+  'player.profile.card_photo_prompt': {
+    fr: "Téléversez une photo d'action pour votre carte joueur — votre photo de profil sera utilisée d'ici là.",
+    en: 'Upload an action shot for your player card — your profile photo will be used until you do.',
+  },
   'player.profile.photo_uploaded_pre': { fr: 'Photo téléchargée — appuyez sur', en: 'Photo uploaded — hit' },
   'player.profile.photo_uploaded_post': { fr: 'pour appliquer.', en: 'to apply.' },
   'player.profile.my_account': { fr: 'Mon Compte', en: 'My Account' },

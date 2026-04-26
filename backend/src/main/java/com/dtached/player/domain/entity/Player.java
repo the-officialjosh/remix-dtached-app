@@ -54,6 +54,15 @@ public class Player extends SoftDeletableEntity {
     @Column(name = "photo_url")
     private String photoUrl;
 
+    /**
+     * Action-shot photo for the 3D player card (issue #933). Independent
+     * from {@link #photoUrl}, which is the 1:1 profile headshot — the card
+     * uses a taller aspect (~2.5:3.5) so the two photos serve different
+     * crops. Falls back to {@code photoUrl} client-side when null.
+     */
+    @Column(name = "card_photo_url")
+    private String cardPhotoUrl;
+
     @Column(name = "event_type")
     private String eventType;
 

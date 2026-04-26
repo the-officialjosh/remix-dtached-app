@@ -45,6 +45,12 @@ export interface Player {
   province?: string;
   jerseyNumber?: number;
   photoUrl?: string;
+  /**
+   * Action-shot photo for the 3D player card (issue #933). Independent
+   * from {@link photoUrl} (1:1 headshot) — the card uses a taller aspect.
+   * Falls back to `photoUrl` in the renderer when null.
+   */
+  cardPhotoUrl?: string;
   linked_user_id?: string;
   team_position?: string;
   emergencyContact?: string;

@@ -142,7 +142,10 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     [],
   );
 
-  const imageSrc = player.photoUrl;
+  // Action-shot card photo wins over the 1:1 profile headshot when both
+  // exist (issue #933 — the two slots serve different crops). Falls back
+  // to `photoUrl` so single-photo users still get a card.
+  const imageSrc = player.cardPhotoUrl || player.photoUrl;
 
   // Team-logo preload — resolves to the decoded image or null (missing URL or
   // decode error). Null path falls back to the yellow "D" placeholder.
@@ -198,6 +201,7 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
           '[card3d] photo failed to load (rendering card without it):',
           {
             src: corsUrl,
+            cardPhotoUrl: player.cardPhotoUrl,
             photoUrl: player.photoUrl,
           },
           e,

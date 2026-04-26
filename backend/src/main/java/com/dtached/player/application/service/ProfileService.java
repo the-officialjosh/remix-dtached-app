@@ -61,7 +61,8 @@ public class ProfileService {
                     .graduationYear(player.getGraduationYear())
                     .teamHistory(player.getTeamHistory())
                     .awards(player.getAwards())
-                    .scoutingSlug(player.getScoutingSlug());
+                    .scoutingSlug(player.getScoutingSlug())
+                    .cardPhotoUrl(player.getCardPhotoUrl());
         });
 
         return builder.build();
@@ -110,6 +111,12 @@ public class ProfileService {
                     deleteOldBucketFile(player.getPhotoUrl());
                 }
                 player.setPhotoUrl(request.getPhotoUrl());
+            }
+            if (request.getCardPhotoUrl() != null) {
+                if (!request.getCardPhotoUrl().equals(player.getCardPhotoUrl())) {
+                    deleteOldBucketFile(player.getCardPhotoUrl());
+                }
+                player.setCardPhotoUrl(request.getCardPhotoUrl());
             }
             if (request.getCity() != null) player.setCity(request.getCity());
             if (request.getProvince() != null) player.setProvinceState(request.getProvince());

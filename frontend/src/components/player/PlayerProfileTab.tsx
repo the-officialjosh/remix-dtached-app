@@ -77,6 +77,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
     preferredDivision: player?.preferredDivision || '',
   });
   const [photoPreview, setPhotoPreview] = useState<string | null>(player?.photoUrl || user?.photoUrl || null);
+  const [cardPhotoPreview, setCardPhotoPreview] = useState<string | null>(player?.cardPhotoUrl || null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -98,6 +99,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       preferredDivision: player?.preferredDivision || '',
     });
     setPhotoPreview(player?.photoUrl || user?.photoUrl || null);
+    setCardPhotoPreview(player?.cardPhotoUrl || null);
   }, [player, user]);
 
   const update = (field: string, value: string) => {
@@ -111,6 +113,18 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
       try {
         const url = await uploadImage(file);
         setPhotoPreview(url);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : t('player.profile.err_upload_photo'));
+      }
+    }
+  };
+
+  const handleCardPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      try {
+        const url = await uploadImage(file);
+        setCardPhotoPreview(url);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : t('player.profile.err_upload_photo'));
       }
@@ -132,6 +146,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         province: form.province || null,
         jerseyNumber: form.jerseyNumber ? parseInt(form.jerseyNumber) : null,
         photoUrl: photoPreview || null,
+        cardPhotoUrl: cardPhotoPreview || null,
         videoUrl: form.videoUrl || null,
         dob: form.dob || null,
         gender: form.gender || null,
@@ -197,6 +212,45 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
               <p>{t('player.profile.photo_uploaded_pre')} <span className="font-black">{t('player.profile.save_profile')}</span> {t('player.profile.photo_uploaded_post')}</p>
             </div>
           )}
+
+          {/* Card photo (action-shot) — independent slot, issue #933 */}
+          <div className="space-y-3 pt-4 border-t border-zinc-800/50">
+            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.card_photo')}</p>
+            {!cardPhotoPreview && (
+              <div className="flex items-start gap-3 p-3 bg-yellow-500/10 rounded-xl border border-yellow-500/20 text-xs text-yellow-300/90">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <p>{t('player.profile.card_photo_prompt')}</p>
+              </div>
+            )}
+            <div className="flex items-center gap-4">
+              <div className="relative group">
+                <div
+                  className="w-20 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden"
+                  style={{ aspectRatio: '2.5 / 3.5' }}
+                >
+                  {cardPhotoPreview ? (
+                    <img src={cardPhotoPreview} alt="Card" className="w-full h-full object-cover" />
+                  ) : (
+                    <Camera className="w-5 h-5 text-yellow-500/40" />
+                  )}
+                </div>
+                <input type="file" accept="image/*" onChange={handleCardPhotoChange} className="absolute inset-0 opacity-0 cursor-pointer" />
+                <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <Camera className="w-5 h-5 text-white" />
+                </div>
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white">{t('player.profile.action_shot')}</p>
+                <p className="text-[10px] text-zinc-600 mt-0.5">{t('player.profile.action_shot_desc')}</p>
+              </div>
+            </div>
+            {cardPhotoPreview !== (player?.cardPhotoUrl || null) && (
+              <div className="flex items-center gap-3 p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-xs text-amber-400">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <p>{t('player.profile.photo_uploaded_pre')} <span className="font-black">{t('player.profile.save_profile')}</span> {t('player.profile.photo_uploaded_post')}</p>
+              </div>
+            )}
+          </div>
         </section>
 
         {/* My Account */}
