@@ -24,9 +24,15 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
 
   useEffect(() => {
     if (!token) return;
-    api.events.getMyRegistrations().then(setMyRegistrations).catch((err: Error) => { console.warn('Failed to load registrations:', err.message); });
-    api.coach.getPaymentSummary().then(setPaymentSummary).catch((err: Error) => { console.warn('Failed to load payment summary:', err.message); });
-    api.notifications.getUnreadCount().then(d => setUnreadNotifications(d.count ?? 0)).catch((err: Error) => { console.warn('Failed to load unread count:', err.message); });
+    if (sessionStorage.getItem('dtached_session_expired') === 'true') return;
+    // 401s during this window are the expected "auth dropped" path — let
+    // AuthContext handle logout silently instead of shouting from each call.
+    const warnIfReal = (label: string) => (err: { status?: number; message?: string }) => {
+      if (err.status !== 401) console.warn(label, err.message);
+    };
+    api.events.getMyRegistrations().then(setMyRegistrations).catch(warnIfReal('Failed to load registrations:'));
+    api.coach.getPaymentSummary().then(setPaymentSummary).catch(warnIfReal('Failed to load payment summary:'));
+    api.notifications.getUnreadCount().then(d => setUnreadNotifications(d.count ?? 0)).catch(warnIfReal('Failed to load unread count:'));
   }, [token]);
 
   const outstanding = paymentSummary?.outstandingBalance ?? paymentSummary?.outstanding_balance ?? 0;
