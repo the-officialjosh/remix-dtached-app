@@ -419,7 +419,7 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
       >
         <Canvas
           frameloop="demand"
-          dpr={compact ? [1, 1.5] : [1, 2]}
+          dpr={[1, 2]}
           camera={{ position: [0, 0, 5.2], fov: 38 }}
           gl={{
             antialias: true,
@@ -433,7 +433,8 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
             canvasElRef.current = gl.domElement;
           }}
         >
-          {!compact && <Environment preset="apartment" environmentIntensity={0.6} />}
+          <Environment preset="apartment" environmentIntensity={0.6} />
+
 
           {/* Key + fill lights (demo lines 969–980). */}
           <directionalLight position={[0, 6, 2]} intensity={1.6} />
