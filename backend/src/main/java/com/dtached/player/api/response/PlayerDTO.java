@@ -16,18 +16,22 @@ public class PlayerDTO {
     private String position;
     private String teamPosition;
     /**
-     * Canonical player avatar URL, resolved server-side via
+     * Canonical player avatar URL (1:1 headshot), resolved server-side via
      * {@code PlayerMapper} with the precedence:
      * <ol>
      *   <li>{@code Player.photoUrl}</li>
      *   <li>{@code Player.user.photoUrl} (linked user avatar)</li>
      * </ol>
-     *
-     * <p>Post-contract of #688 / #694: the legacy {@code photo} and
-     * {@code playerPhotoUrl} duplicate-value fields have been removed;
-     * the {@code player_photo_url} column has been dropped from the DB.
      */
     private String photoUrl;
+
+    /**
+     * Action-shot photo for the 3D player card (issue #933). Distinct
+     * from {@link #photoUrl} — the card uses a taller aspect (~2.5:3.5)
+     * so the same image rarely works for both. May be null; the card
+     * client falls back to {@link #photoUrl} in that case.
+     */
+    private String cardPhotoUrl;
     private String height;
     private String weight;
     private String city;

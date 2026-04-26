@@ -42,4 +42,10 @@ public class UserProfileDTO {
     private String teamHistory;
     private String awards;
     private String scoutingSlug;
+
+    /**
+     * Action-shot photo for the 3D player card (issue #933). Independent
+     * slot from {@link #photoUrl} (1:1 headshot). May be null.
+     */
+    private String cardPhotoUrl;
 }

@@ -36,6 +36,8 @@ public class PlayerRegistrationRequest {
     private Division preferredDivision;
     private Integer jerseyNumber;
     private String photoUrl;
+    /** Action-shot photo for the 3D player card (issue #933). Independent slot from {@link #photoUrl}. */
+    private String cardPhotoUrl;
     private String videoUrl;
 
     // Optional — if provided, player joins the team

@@ -12,6 +12,8 @@ public class UpdateProfileRequest {
     private String firstName;
     private String lastName;
     private String photoUrl;
+    /** Action-shot photo for the 3D player card (issue #933). Independent slot from {@link #photoUrl}. */
+    private String cardPhotoUrl;
     // Player-specific fields
     private String position;
     private String height;
