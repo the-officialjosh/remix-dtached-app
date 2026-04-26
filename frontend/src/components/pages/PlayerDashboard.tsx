@@ -23,18 +23,21 @@ import ProfileSetupWizard from '../player/ProfileSetupWizard';
 
 // ─── 6 tabs: Home, Team, Payments, Profile, Security, Essentials ────────────
 type Tab = 'home' | 'team' | 'payments' | 'profile' | 'security' | 'settings';
+const VALID_TABS: readonly Tab[] = ['home', 'team', 'payments', 'profile', 'security', 'settings'];
+// Defensive narrowing — any string (URL, navigation event, deep link) maps to a
+// valid tab here, defaulting to 'home'. Without this, an unknown tab value
+// (e.g. /dashboard?tab=people, an admin-only tab) silently rendered nothing
+// because none of the conditional content blocks matched.
+const coerceTab = (raw: string | null | undefined): Tab =>
+  raw && VALID_TABS.includes(raw as Tab) ? (raw as Tab) : 'home';
 
 export default function PlayerDashboard() {
   const { user, token } = useAuth();
   const { t } = useLanguage();
   const { setUserRole } = useOnboarding();
-  const [activeTab, setActiveTab] = useState<Tab>(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tabParam = params.get('tab');
-    const validTabs: Tab[] = ['home', 'team', 'payments', 'profile', 'security', 'settings'];
-    if (tabParam && validTabs.includes(tabParam as Tab)) return tabParam as Tab;
-    return 'home';
-  });
+  const [activeTab, setActiveTab] = useState<Tab>(() =>
+    coerceTab(new URLSearchParams(window.location.search).get('tab')),
+  );
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [activeTeamName, setActiveTeamName] = useState<string>('');
 
@@ -146,7 +149,7 @@ export default function PlayerDashboard() {
     if (tab === 'events') {
       setActiveTab('team');
     } else {
-      setActiveTab(tab as Tab);
+      setActiveTab(coerceTab(tab));
     }
   };
 
