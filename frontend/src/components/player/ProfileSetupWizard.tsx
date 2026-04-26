@@ -62,8 +62,9 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
   const [direction, setDirection] = useState<1 | -1>(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [uploading, setUploading] = useState<'profile' | null>(null);
+  const [uploading, setUploading] = useState<'profile' | 'card' | null>(null);
   const profilePhotoRef = useRef<HTMLInputElement>(null);
+  const cardPhotoRef = useRef<HTMLInputElement>(null);
 
   // ── Form state (pre-fill from auth) ─────────────────────────────────────
   const [form, setForm] = useState({
@@ -79,6 +80,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
     city: '',
     province: '',
     photoUrl: user?.photoUrl || '',
+    cardPhotoUrl: '',
     bio: '',
     videoUrl: '',
   });
@@ -128,14 +130,18 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
     }
   };
 
-  // ── Photo upload handler ────────────────────────────────────────────────
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // ── Photo upload handlers ───────────────────────────────────────────────
+  const uploadFor = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    slot: 'profile' | 'card',
+    field: 'photoUrl' | 'cardPhotoUrl',
+  ) => {
     const file = e.target.files?.[0];
     if (!file || !token) return;
-    setUploading('profile');
+    setUploading(slot);
     try {
       const url = await uploadImage(file);
-      set('photoUrl', url);
+      set(field, url);
     } catch (err) {
       console.warn('Upload failed:', err);
       setError(t('wizard.upload_failed') || 'Photo upload failed. Please try again.');
@@ -143,6 +149,8 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
       setUploading(null);
     }
   };
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => uploadFor(e, 'profile', 'photoUrl');
+  const handleCardPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => uploadFor(e, 'card', 'cardPhotoUrl');
 
   // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
@@ -163,6 +171,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
         city: form.city,
         province: form.province,
         photoUrl: form.photoUrl || undefined,
+        cardPhotoUrl: form.cardPhotoUrl || undefined,
         bio: form.bio,
         videoUrl: form.videoUrl || undefined,
       };
@@ -432,11 +441,12 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
               </>
             )}
 
-            {/* STEP 4: Photo */}
+            {/* STEP 4: Photo — profile (1:1) + optional card (action-shot) */}
             {step === 4 && (
               <>
                 <p className="text-xs text-zinc-500 mb-2">{t(currentStep.subtitleKey)}</p>
-                {/* Profile Photo — single canonical avatar (W3b contract, #694) */}
+
+                {/* Profile Photo — 1:1 headshot, required */}
                 <div>
                   <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.profile_photo')}</p>
                   <button
@@ -462,6 +472,39 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                     )}
                   </button>
                   <input ref={profilePhotoRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+                  <p className="text-center text-[10px] text-zinc-600 mt-2">{t('wizard.profile_photo_hint')}</p>
+                </div>
+
+                {/* Card Photo — action-shot, optional (issue #933) */}
+                <div className="pt-2">
+                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">
+                    {t('wizard.card_photo')} <span className="text-zinc-700">({t('wizard.optional')})</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => cardPhotoRef.current?.click()}
+                    disabled={uploading === 'card'}
+                    style={{ aspectRatio: '2.5 / 3.5' }}
+                    className={cn(
+                      'w-full max-w-[140px] mx-auto rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-2 overflow-hidden',
+                      form.cardPhotoUrl
+                        ? 'border-emerald-500/30'
+                        : 'border-zinc-700 hover:border-yellow-500/30'
+                    )}
+                  >
+                    {form.cardPhotoUrl ? (
+                      <img src={form.cardPhotoUrl} alt="Action shot" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    ) : uploading === 'card' ? (
+                      <div className="w-6 h-6 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
+                    ) : (
+                      <>
+                        <Upload className="w-6 h-6 text-zinc-600" />
+                        <span className="text-[10px] text-zinc-600 font-bold text-center px-2">{t('wizard.upload_card_photo')}</span>
+                      </>
+                    )}
+                  </button>
+                  <input ref={cardPhotoRef} type="file" accept="image/*" className="hidden" onChange={handleCardPhotoUpload} />
+                  <p className="text-center text-[10px] text-zinc-600 mt-2">{t('wizard.card_photo_hint')}</p>
                 </div>
               </>
             )}

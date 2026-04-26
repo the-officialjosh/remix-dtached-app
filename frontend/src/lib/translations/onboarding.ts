@@ -42,6 +42,11 @@ export const onboardingTranslations: Record<string, { fr: string; en: string }> 
   'wizard.video_placeholder': { fr: 'https://youtube.com/watch?v=...', en: 'https://youtube.com/watch?v=...' },
   'wizard.upload_photo': { fr: 'Téléverser une photo', en: 'Upload a photo' },
   'wizard.upload_player_photo': { fr: "Téléverser une photo d'action", en: 'Upload an action shot' },
+  // Issue #933 — re-introduced action-shot card photo (separate from 1:1 profile)
+  'wizard.card_photo': { fr: 'Photo Carte Joueur', en: 'Player Card Photo' },
+  'wizard.upload_card_photo': { fr: "Téléverser une photo d'action", en: 'Upload an action shot' },
+  'wizard.profile_photo_hint': { fr: 'Portrait carré (1:1)', en: 'Square headshot (1:1)' },
+  'wizard.card_photo_hint': { fr: "Photo d'action en pied (2.5:3.5)", en: 'Full-body action shot (2.5:3.5)' },
   'wizard.upload_failed': { fr: 'Échec du téléversement.', en: 'Photo upload failed. Please try again.' },
   'wizard.progress_label': { fr: 'Progression du formulaire', en: 'Form progress' },
 
