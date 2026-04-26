@@ -25,10 +25,20 @@ export default function NotificationBell() {
   const { t } = useLanguage();
 
   const fetchUnreadCount = async () => {
+    // Bail if the session is already known to be dead — silentRefresh sets
+    // this flag in AuthContext when the refresh token is rejected. Without
+    // this guard the 30s poll keeps firing and spamming the console with
+    // "Jwt expired" 401s for the rest of the page lifetime.
+    if (sessionStorage.getItem('dtached_session_expired') === 'true') return;
     try {
       const data = await api.notifications.getUnreadCount();
       setUnreadCount(data.count ?? 0);
-    } catch (err) { console.warn('Failed to load unread count:', (err as Error).message); }
+    } catch (err) {
+      // 401 is the expected "auth dropped mid-poll" path — AuthContext is
+      // already handling logout. Don't add to the console pile.
+      const e = err as { status?: number; message?: string };
+      if (e.status !== 401) console.warn('Failed to load unread count:', e.message);
+    }
   };
 
   const fetchNotifications = async () => {
@@ -36,7 +46,10 @@ export default function NotificationBell() {
     try {
       const data = await api.notifications.list();
       setNotifications(data);
-    } catch (err) { console.warn('Failed to load notifications:', (err as Error).message); }
+    } catch (err) {
+      const e = err as { status?: number; message?: string };
+      if (e.status !== 401) console.warn('Failed to load notifications:', e.message);
+    }
     setLoading(false);
   };
 
