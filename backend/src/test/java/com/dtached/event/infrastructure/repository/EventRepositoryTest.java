@@ -87,6 +87,28 @@ class EventRepositoryTest {
     }
 
     @Test
+    void countNonArchivedEvents_excludesArchived() {
+        LocalDate today = LocalDate.now();
+
+        em.persist(TournamentEvent.builder()
+                .name("Active 1").startDate(today).endDate(today.plusDays(1))
+                .status("PUBLISHED").build());
+        em.persist(TournamentEvent.builder()
+                .name("Active 2").startDate(today).endDate(today.plusDays(1))
+                .status("DRAFT").build());
+        em.persist(TournamentEvent.builder()
+                .name("Old Event").startDate(today.minusDays(30)).endDate(today.minusDays(29))
+                .status("ARCHIVED").build());
+
+        em.flush();
+        em.clear();
+
+        assertThat(repository.countNonArchivedEvents())
+                .as("archived events must not contribute to the dashboard count")
+                .isEqualTo(2L);
+    }
+
+    @Test
     void findWithUpcomingDeadline_excludesOutOfRange() {
         LocalDate today = LocalDate.now();
 

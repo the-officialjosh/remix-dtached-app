@@ -71,9 +71,11 @@ public interface EventQueryPort {
     Optional<EventSummary> findEventSummaryById(Long eventId);
 
     /**
-     * Total count of events (soft-delete respected).
+     * Count of non-archived events (soft-delete respected).
      *
-     * <p>Used by {@code AdminDashboardService.getDashboardStats}.</p>
+     * <p>Used by {@code AdminDashboardService.getDashboardStats} for the
+     * Overview "Events" KPI tile. Archived events are excluded so the
+     * headline number reflects active programming only.</p>
      */
     long countEvents();
 

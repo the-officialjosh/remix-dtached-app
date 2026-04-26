@@ -49,7 +49,7 @@ class AdminDashboardServiceTest {
         void shouldAggregateAllCounts() {
             when(userService.countAll()).thenReturn(100L);
             when(teamService.countAll()).thenReturn(20L);
-            when(playerService.countAll()).thenReturn(150L);
+            when(playerService.countOnboarded()).thenReturn(150L);
             when(teamService.countByStatus("PENDING")).thenReturn(3L);
             when(playerService.countByStatus("FREE_AGENT")).thenReturn(25L);
             when(eventQueryPort.countGamesByStatus("live")).thenReturn(2L);
@@ -77,7 +77,7 @@ class AdminDashboardServiceTest {
         void shouldReturnAllZerosWhenEmpty() {
             when(userService.countAll()).thenReturn(0L);
             when(teamService.countAll()).thenReturn(0L);
-            when(playerService.countAll()).thenReturn(0L);
+            when(playerService.countOnboarded()).thenReturn(0L);
             when(teamService.countByStatus("PENDING")).thenReturn(0L);
             when(playerService.countByStatus("FREE_AGENT")).thenReturn(0L);
             when(eventQueryPort.countGamesByStatus("live")).thenReturn(0L);
