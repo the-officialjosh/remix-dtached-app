@@ -77,7 +77,6 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   );
   const [isActive, setIsActive] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
-  const welcomeTriggered = useRef<string>('');
 
   /**
    * effectiveSteps: the filtered list of steps that actually have visible targets
@@ -102,56 +101,21 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
     if (userId) {
       setState(loadState(userId, userRole));
       setActiveRole(userRole || '');
-      welcomeTriggered.current = '';
     }
   }, [userId]);
 
-  // Dynamic role switch (e.g. PlayerDashboard detects team → PLAYER_TEAM)
+  // Dynamic role switch (e.g. PlayerDashboard detects team → PLAYER_TEAM).
+  //
+  // The welcome modal is no longer auto-shown here. The dashboard banner
+  // is the single nudge surface; users opt in via the banner CTA or the
+  // "Replay Tutorial" buttons in settings (both call replayTour →
+  // startTour directly, bypassing the modal).
   const setUserRole = useCallback((newRole: string) => {
     if (!userId || newRole === activeRole) return;
     setActiveRole(newRole);
     const loaded = loadState(userId, newRole);
     setState({ ...loaded, role: newRole });
-    // Check if this role's tour needs to show
-    if (loaded.status === 'never_started' || !loaded.tourVersion || loaded.tourVersion < TOUR_VERSION) {
-      if (welcomeTriggered.current !== newRole) {
-        welcomeTriggered.current = newRole;
-        setState(prev => ({ ...prev, role: newRole, status: 'never_started', tourVersion: 0 }));
-        setTimeout(() => setShowWelcome(true), 1500);
-      }
-    }
   }, [userId, activeRole]);
-
-  // Auto-show welcome for:
-  // - New users (status === 'never_started')
-  // - Existing users with outdated tour version
-  // Only once per role per session.
-  // IMPORTANT: For PLAYER role, wait for setUserRole() call from PlayerDashboard
-  // (which only fires AFTER ProfileSetupWizard completes). The raw 'PLAYER' role
-  // from auth should NOT trigger the tour — only PLAYER_FREE_AGENT or PLAYER_TEAM.
-  useEffect(() => {
-    if (!userId || !userRole || welcomeTriggered.current === userRole) return;
-
-    // Skip raw 'PLAYER' role — PlayerDashboard will call setUserRole() with
-    // the specific sub-role once the player profile exists
-    if (userRole === 'PLAYER') return;
-
-    // Only show onboarding on the dashboard page
-    const path = window.location.pathname;
-    if (path !== '/dashboard' && path !== '/') return;
-
-    const shouldShow =
-      state.status === 'never_started' ||
-      (!state.tourVersion || state.tourVersion < TOUR_VERSION);
-
-    if (shouldShow) {
-      welcomeTriggered.current = userRole;
-      // Update role in state for the welcome modal to use
-      setState(prev => ({ ...prev, role: userRole, status: 'never_started', tourVersion: 0 }));
-      const timer = setTimeout(() => setShowWelcome(true), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [userId, userRole, state.status, state.tourVersion]);
 
   const startTour = useCallback((role: string) => {
     // Snap scroll to top so first step targets are visible
