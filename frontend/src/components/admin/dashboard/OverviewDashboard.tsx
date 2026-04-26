@@ -237,8 +237,8 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
               </div>
               <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">{t('admin.dashboard.seven_days')}</span>
             </div>
-            <div className="h-40">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-40" style={{ minHeight: 160 }}>
+              <ResponsiveContainer width="100%" height={160} minWidth={0}>
                 <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: 5 }}>
                   <defs>
                     <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
