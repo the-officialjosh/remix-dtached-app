@@ -65,24 +65,34 @@ public class PaymentFulfillmentService {
     /** Handle Stripe webhook events. */
     @Transactional
     public void handleWebhook(String payload, String sigHeader) {
+        log.info("[STRIPE-WEBHOOK] received payload (length={}, signature={})",
+                payload != null ? payload.length() : 0,
+                sigHeader != null && !sigHeader.isBlank() ? "present" : "missing");
+
         Event event;
         try {
             event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
         } catch (SignatureVerificationException e) {
-            log.error("Stripe webhook signature verification failed", e);
+            log.error("[STRIPE-WEBHOOK] signature verification failed: {}", e.getMessage());
             throw new RuntimeException("Invalid webhook signature");
         } catch (Exception e) {
-            log.error("Stripe webhook parsing failed", e);
+            log.error("[STRIPE-WEBHOOK] payload parsing failed", e);
             throw new RuntimeException("Invalid webhook payload");
         }
+
+        log.info("[STRIPE-WEBHOOK] dispatching event id={} type={}", event.getId(), event.getType());
 
         switch (event.getType()) {
             case "checkout.session.completed" -> {
                 Session session = (Session) event.getDataObjectDeserializer()
                         .getObject().orElse(null);
-                if (session != null) {
-                    handleCheckoutComplete(session);
+                if (session == null) {
+                    log.warn("[STRIPE-WEBHOOK] checkout.session.completed payload deserialized to null (event {})",
+                            event.getId());
+                    return;
                 }
+                log.info("[STRIPE-WEBHOOK] settling checkout session {}", session.getId());
+                handleCheckoutComplete(session);
             }
             case "charge.refunded" -> {
                 Charge charge = (Charge) event.getDataObjectDeserializer()
@@ -98,7 +108,7 @@ public class PaymentFulfillmentService {
                     handleDisputeCreated(dispute);
                 }
             }
-            default -> log.debug("Unhandled Stripe event type: {}", event.getType());
+            default -> log.info("[STRIPE-WEBHOOK] unhandled event type: {}", event.getType());
         }
     }
 

@@ -12,6 +12,7 @@ import com.dtached.payment.application.service.PaymentService;
 import com.stripe.exception.StripeException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,6 +41,7 @@ import com.dtached.player.domain.entity.Player;
  */
 @RestController
 @RequiredArgsConstructor
+@Slf4j
 @RequestMapping("/api/payments")
 public class PaymentController {
 
@@ -197,8 +199,15 @@ public class PaymentController {
             return ResponseEntity.ok("OK");
         } catch (RuntimeException e) {
             if (e.getMessage() != null && e.getMessage().contains("Invalid webhook signature")) {
+                // Already logged in PaymentFulfillmentService at the source —
+                // don't re-log a stack trace for the noisy "test endpoint" case.
                 return ResponseEntity.status(403).body("Invalid signature");
             }
+            // Log the full stack trace BEFORE returning so 4xx returns to Stripe
+            // are forensically debuggable. The webhook handler is the only
+            // money-handling code path that runs without an authenticated user
+            // — silent 400s here directly cause stuck-PENDING payments.
+            log.error("[STRIPE-WEBHOOK] handler failed; returning 400 to Stripe", e);
             return ResponseEntity.badRequest().body("Webhook error: " + e.getMessage());
         }
     }
