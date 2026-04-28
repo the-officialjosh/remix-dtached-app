@@ -43,6 +43,13 @@ app:
       private-key: ${APPLE_PRIVATE_KEY:}
       redirect-uri: ${APPLE_REDIRECT_URI:}
 
+# Stripe — credentials must be set as Railway env vars in production. The
+# placeholders here are intentionally invalid so the StripeCredentialsHealthCheck
+# alarm fires loudly at startup if a deploy ships without real values (#943).
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY:sk_test_placeholder}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET:whsec_placeholder}
+
 # DocuSign
 docusign:
   integration-key: ${DOCUSIGN_INTEGRATION_KEY:placeholder}
