@@ -191,6 +191,8 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'revenue.subtitle': { fr: 'Vue d\'ensemble financière, historique de paiements et soldes impayés', en: 'Financial overview, payment history, and outstanding balances' },
   'revenue.export_csv': { fr: 'Exporter CSV', en: 'Export CSV' },
   'revenue.total_revenue': { fr: 'Revenu Total', en: 'Total Revenue' },
+  'revenue.pending_settlement': { fr: 'en attente de règlement', en: 'pending settlement' },
+  'revenue.last_paid': { fr: 'Dernier paiement', en: 'Last paid' },
   'revenue.completed': { fr: 'Complétés', en: 'Completed' },
   'revenue.player_cards_stat': { fr: 'Cartes Joueurs', en: 'Player Cards' },
   'revenue.team_entries': { fr: 'Inscriptions d\'Équipes', en: 'Team Entries' },

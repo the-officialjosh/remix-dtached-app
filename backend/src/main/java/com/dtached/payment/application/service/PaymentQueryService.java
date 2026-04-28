@@ -12,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import com.dtached.auth.application.service.UserService;
@@ -52,6 +55,11 @@ public class PaymentQueryService {
 
     /**
      * Revenue summary for admin dashboard.
+     *
+     * <p>Surfaces both COMPLETED and PENDING totals separately so a stuck
+     * webhook situation (Payments collected by Stripe but never settled
+     * because of a webhook delivery failure) becomes visible at a glance —
+     * see #943.
      */
     public Map<String, Object> getRevenueSummary() {
         List<Payment> all = paymentRepository.findAll();
@@ -67,13 +75,29 @@ public class PaymentQueryService {
         long teamEntryCount = completed.stream()
                 .filter(p -> "TEAM_ENTRY".equals(p.getPaymentType())).count();
 
-        return Map.of(
-                "totalRevenueCents", totalRevenue,
-                "totalPayments", completed.size(),
-                "playerCardCount", playerCardCount,
-                "teamEntryCount", teamEntryCount,
-                "pendingPayments", all.size() - completed.size()
-        );
+        // Stripe-initiated PENDING rows (have a stripeSessionId) — money the
+        // platform should have received but the webhook hasn't settled yet.
+        long pendingRevenueCents = all.stream()
+                .filter(p -> "PENDING".equals(p.getStatus()))
+                .filter(p -> p.getStripeSessionId() != null && !p.getStripeSessionId().isBlank())
+                .mapToLong(Payment::getAmountCents).sum();
+
+        LocalDateTime lastPaidAt = completed.stream()
+                .map(Payment::getCompletedAt)
+                .filter(java.util.Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
+
+        // Use HashMap so we can put a nullable lastPaidAt — Map.of() rejects nulls.
+        Map<String, Object> result = new HashMap<>();
+        result.put("totalRevenueCents", totalRevenue);
+        result.put("totalPayments", completed.size());
+        result.put("playerCardCount", playerCardCount);
+        result.put("teamEntryCount", teamEntryCount);
+        result.put("pendingPayments", all.size() - completed.size());
+        result.put("pendingRevenueCents", pendingRevenueCents);
+        result.put("lastPaidAt", lastPaidAt);
+        return result;
     }
 
     /**
