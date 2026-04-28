@@ -11,11 +11,14 @@ import com.dtached.payment.infrastructure.repository.PaymentRepository;
 import com.dtached.uniform.domain.entity.UniformRequest;
 import com.dtached.uniform.infrastructure.repository.UniformRequestRepository;
 import com.stripe.exception.SignatureVerificationException;
+import com.stripe.exception.StripeException;
 import com.stripe.model.Charge;
 import com.stripe.model.Dispute;
 import com.stripe.model.Event;
+import com.stripe.model.EventCollection;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
+import com.stripe.param.EventListParams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -158,6 +162,81 @@ public class PaymentFulfillmentService {
 
         log.info("Fulfilled {} payment(s) for session {}", settled.size(), session.getId());
     }
+
+    /**
+     * Recovery path for #943: re-fetch recent {@code checkout.session.completed}
+     * events from the Stripe API and run each one through the same settle()
+     * pipeline the live webhook would have, bypassing signature verification
+     * (the events are pulled from Stripe directly, not received over HTTP).
+     *
+     * <p>The orchestrator's per-row idempotency guard (see
+     * {@link com.dtached.payment.application.checkout.CheckoutOrchestrator#settle})
+     * makes re-runs safe — already-COMPLETED Payment rows are skipped.
+     *
+     * @param sinceEpochSeconds lower bound for {@code created} on the Stripe
+     *                          event listing. Pass {@code null} to default to
+     *                          30 days ago.
+     */
+    @Transactional
+    public ReconcileResult reconcileFromStripe(Long sinceEpochSeconds) throws StripeException {
+        long cutoff = sinceEpochSeconds != null
+                ? sinceEpochSeconds
+                : Instant.now().minusSeconds(30L * 24 * 60 * 60).getEpochSecond();
+
+        log.info("[STRIPE-RECONCILE] fetching checkout.session.completed events since={}", cutoff);
+
+        EventListParams params = EventListParams.builder()
+                .setType("checkout.session.completed")
+                .setCreated(EventListParams.Created.builder().setGte(cutoff).build())
+                .setLimit(100L)
+                .build();
+
+        int scanned = 0, settled = 0, alreadyCompleted = 0, notFound = 0, failed = 0;
+        EventCollection firstPage = Event.list(params);
+        for (Event event : firstPage.autoPagingIterable()) {
+            scanned++;
+            Session session = (Session) event.getDataObjectDeserializer()
+                    .getObject().orElse(null);
+            if (session == null) {
+                failed++;
+                log.warn("[STRIPE-RECONCILE] event {} payload deserialized to null", event.getId());
+                continue;
+            }
+            try {
+                var outcome = orchestrator.settleWithOutcome(session);
+                settled += outcome.settled();
+                alreadyCompleted += outcome.alreadyCompleted();
+                notFound += outcome.notFound();
+            } catch (RuntimeException e) {
+                failed++;
+                log.error("[STRIPE-RECONCILE] failed to replay event {}: {}",
+                        event.getId(), e.getMessage(), e);
+            }
+        }
+
+        log.info("[STRIPE-RECONCILE] done — scanned={} settled={} alreadyCompleted={} notFound={} failed={}",
+                scanned, settled, alreadyCompleted, notFound, failed);
+
+        return new ReconcileResult(scanned, settled, alreadyCompleted, notFound, failed);
+    }
+
+    /**
+     * Replay a single Stripe checkout session through the settle pipeline.
+     * Exposed for the admin UI per-row "replay" action and for tests.
+     */
+    @Transactional
+    public void replayCheckoutComplete(Session session) {
+        handleCheckoutComplete(session);
+    }
+
+    /** Result of a {@link #reconcileFromStripe} run, returned to the admin UI. */
+    public record ReconcileResult(
+            int eventsScanned,
+            int paymentsSettled,
+            int paymentsAlreadyCompleted,
+            int paymentsNotFound,
+            int eventsFailed
+    ) {}
 
     /** Map a payment to the id of its downstream target (player, registration, …). */
     private Long targetIdFor(Payment payment) {

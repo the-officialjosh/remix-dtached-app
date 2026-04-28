@@ -239,6 +239,21 @@ public class PaymentController {
     }
 
     /**
+     * Admin: replay {@code checkout.session.completed} events from the Stripe
+     * API to recover from missed webhook deliveries (#943).
+     *
+     * <p>Idempotent — the orchestrator skips already-COMPLETED Payment rows.
+     */
+    @PostMapping("/admin/reconcile-stripe")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<PaymentFulfillmentService.ReconcileResult> reconcileFromStripe(
+            @RequestParam(value = "sinceEpochSeconds", required = false) Long sinceEpochSeconds
+    ) throws StripeException {
+        log.info("[ADMIN] Stripe reconcile requested since={}", sinceEpochSeconds);
+        return ResponseEntity.ok(paymentFulfillmentService.reconcileFromStripe(sinceEpochSeconds));
+    }
+
+    /**
      * Admin: refund a completed payment via Stripe.
      */
     @PostMapping("/admin/{paymentId}/refund")
