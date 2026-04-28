@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -62,6 +63,7 @@ public class PaymentFulfillmentService {
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
     private final UniformRequestRepository uniformRequestRepository;
+    private final StripeWebhookEventAuditWriter webhookAudit;
 
     @Value("${stripe.webhook-secret:whsec_placeholder}")
     private String webhookSecret;
@@ -69,23 +71,40 @@ public class PaymentFulfillmentService {
     /** Handle Stripe webhook events. */
     @Transactional
     public void handleWebhook(String payload, String sigHeader) {
+        boolean signaturePresent = sigHeader != null && !sigHeader.isBlank();
         log.info("[STRIPE-WEBHOOK] received payload (length={}, signature={})",
                 payload != null ? payload.length() : 0,
-                sigHeader != null && !sigHeader.isBlank() ? "present" : "missing");
+                signaturePresent ? "present" : "missing");
 
         Event event;
         try {
             event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
         } catch (SignatureVerificationException e) {
             log.error("[STRIPE-WEBHOOK] signature verification failed: {}", e.getMessage());
+            webhookAudit.record(null, null, signaturePresent, payload, false,
+                    "Invalid signature: " + e.getMessage(), 403);
             throw new RuntimeException("Invalid webhook signature");
         } catch (Exception e) {
             log.error("[STRIPE-WEBHOOK] payload parsing failed", e);
+            webhookAudit.record(null, null, signaturePresent, payload, false,
+                    "Parse failure: " + e.getMessage(), 400);
             throw new RuntimeException("Invalid webhook payload");
         }
 
         log.info("[STRIPE-WEBHOOK] dispatching event id={} type={}", event.getId(), event.getType());
 
+        try {
+            dispatchEvent(event);
+            webhookAudit.record(event.getId(), event.getType(), signaturePresent, payload, true, null, 200);
+        } catch (RuntimeException e) {
+            log.error("[STRIPE-WEBHOOK] dispatch failed for event {}: {}", event.getId(), e.getMessage(), e);
+            webhookAudit.record(event.getId(), event.getType(), signaturePresent, payload, false,
+                    e.getClass().getSimpleName() + ": " + e.getMessage(), 400);
+            throw e;
+        }
+    }
+
+    private void dispatchEvent(Event event) {
         switch (event.getType()) {
             case "checkout.session.completed" -> {
                 Session session = (Session) event.getDataObjectDeserializer()

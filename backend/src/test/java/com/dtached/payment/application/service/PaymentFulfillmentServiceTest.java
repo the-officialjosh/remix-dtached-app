@@ -50,6 +50,7 @@ class PaymentFulfillmentServiceTest {
     @Mock private AuditService auditService;
     @Mock private ApplicationEventPublisher events;
     @Mock private UniformRequestRepository uniformRequestRepository;
+    @Mock private StripeWebhookEventAuditWriter webhookAudit;
     @InjectMocks private PaymentFulfillmentService service;
 
     private static User user(long id) {

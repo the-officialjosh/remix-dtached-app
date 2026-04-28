@@ -9,6 +9,9 @@ import com.dtached.payment.application.checkout.CheckoutSession;
 import com.dtached.payment.application.service.PaymentFulfillmentService;
 import com.dtached.payment.application.service.PaymentQueryService;
 import com.dtached.payment.application.service.PaymentService;
+import com.dtached.payment.domain.entity.StripeWebhookEvent;
+import com.dtached.payment.infrastructure.repository.StripeWebhookEventRepository;
+import org.springframework.data.domain.PageRequest;
 import com.stripe.exception.StripeException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +52,7 @@ public class PaymentController {
     private final PaymentService paymentService;
     private final PaymentFulfillmentService paymentFulfillmentService;
     private final PaymentQueryService paymentQueryService;
+    private final StripeWebhookEventRepository stripeWebhookEventRepository;
 
     /**
      * Get available pricing tiers.
@@ -236,6 +240,27 @@ public class PaymentController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> getRevenueSummary() {
         return ResponseEntity.ok(paymentQueryService.getRevenueSummary());
+    }
+
+    /**
+     * Admin: recent Stripe webhook deliveries (#943).
+     *
+     * <p>Returns the audit rows persisted by every POST to
+     * {@code /api/payments/webhook}, regardless of success — including
+     * signature failures that never reach the orchestrator. Filterable
+     * to failures only via {@code ?failuresOnly=true}.
+     */
+    @GetMapping("/admin/webhook-events")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<StripeWebhookEvent>> getWebhookEvents(
+            @RequestParam(value = "failuresOnly", defaultValue = "false") boolean failuresOnly,
+            @RequestParam(value = "limit", defaultValue = "50") int limit
+    ) {
+        PageRequest page = PageRequest.of(0, Math.min(Math.max(limit, 1), 200));
+        List<StripeWebhookEvent> rows = failuresOnly
+                ? stripeWebhookEventRepository.findBySuccessFalseOrderByReceivedAtDesc(page)
+                : stripeWebhookEventRepository.findAllByOrderByReceivedAtDesc(page).getContent();
+        return ResponseEntity.ok(rows);
     }
 
     /**
