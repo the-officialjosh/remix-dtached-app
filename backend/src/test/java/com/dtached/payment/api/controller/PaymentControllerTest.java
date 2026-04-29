@@ -43,6 +43,7 @@ class PaymentControllerTest {
     @Mock private PaymentService paymentService;
     @Mock private PaymentFulfillmentService paymentFulfillmentService;
     @Mock private PaymentQueryService paymentQueryService;
+    @Mock private com.dtached.payment.infrastructure.repository.StripeWebhookEventRepository stripeWebhookEventRepository;
     @InjectMocks private PaymentController controller;
 
     private static CheckoutSession session(String url) {

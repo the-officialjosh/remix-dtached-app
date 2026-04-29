@@ -9,9 +9,13 @@ import com.dtached.payment.application.checkout.CheckoutSession;
 import com.dtached.payment.application.service.PaymentFulfillmentService;
 import com.dtached.payment.application.service.PaymentQueryService;
 import com.dtached.payment.application.service.PaymentService;
+import com.dtached.payment.domain.entity.StripeWebhookEvent;
+import com.dtached.payment.infrastructure.repository.StripeWebhookEventRepository;
+import org.springframework.data.domain.PageRequest;
 import com.stripe.exception.StripeException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,6 +44,7 @@ import com.dtached.player.domain.entity.Player;
  */
 @RestController
 @RequiredArgsConstructor
+@Slf4j
 @RequestMapping("/api/payments")
 public class PaymentController {
 
@@ -47,6 +52,7 @@ public class PaymentController {
     private final PaymentService paymentService;
     private final PaymentFulfillmentService paymentFulfillmentService;
     private final PaymentQueryService paymentQueryService;
+    private final StripeWebhookEventRepository stripeWebhookEventRepository;
 
     /**
      * Get available pricing tiers.
@@ -197,8 +203,15 @@ public class PaymentController {
             return ResponseEntity.ok("OK");
         } catch (RuntimeException e) {
             if (e.getMessage() != null && e.getMessage().contains("Invalid webhook signature")) {
+                // Already logged in PaymentFulfillmentService at the source —
+                // don't re-log a stack trace for the noisy "test endpoint" case.
                 return ResponseEntity.status(403).body("Invalid signature");
             }
+            // Log the full stack trace BEFORE returning so 4xx returns to Stripe
+            // are forensically debuggable. The webhook handler is the only
+            // money-handling code path that runs without an authenticated user
+            // — silent 400s here directly cause stuck-PENDING payments.
+            log.error("[STRIPE-WEBHOOK] handler failed; returning 400 to Stripe", e);
             return ResponseEntity.badRequest().body("Webhook error: " + e.getMessage());
         }
     }
@@ -227,6 +240,42 @@ public class PaymentController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> getRevenueSummary() {
         return ResponseEntity.ok(paymentQueryService.getRevenueSummary());
+    }
+
+    /**
+     * Admin: recent Stripe webhook deliveries (#943).
+     *
+     * <p>Returns the audit rows persisted by every POST to
+     * {@code /api/payments/webhook}, regardless of success — including
+     * signature failures that never reach the orchestrator. Filterable
+     * to failures only via {@code ?failuresOnly=true}.
+     */
+    @GetMapping("/admin/webhook-events")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<StripeWebhookEvent>> getWebhookEvents(
+            @RequestParam(value = "failuresOnly", defaultValue = "false") boolean failuresOnly,
+            @RequestParam(value = "limit", defaultValue = "50") int limit
+    ) {
+        PageRequest page = PageRequest.of(0, Math.min(Math.max(limit, 1), 200));
+        List<StripeWebhookEvent> rows = failuresOnly
+                ? stripeWebhookEventRepository.findBySuccessFalseOrderByReceivedAtDesc(page)
+                : stripeWebhookEventRepository.findAllByOrderByReceivedAtDesc(page).getContent();
+        return ResponseEntity.ok(rows);
+    }
+
+    /**
+     * Admin: replay {@code checkout.session.completed} events from the Stripe
+     * API to recover from missed webhook deliveries (#943).
+     *
+     * <p>Idempotent — the orchestrator skips already-COMPLETED Payment rows.
+     */
+    @PostMapping("/admin/reconcile-stripe")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<PaymentFulfillmentService.ReconcileResult> reconcileFromStripe(
+            @RequestParam(value = "sinceEpochSeconds", required = false) Long sinceEpochSeconds
+    ) throws StripeException {
+        log.info("[ADMIN] Stripe reconcile requested since={}", sinceEpochSeconds);
+        return ResponseEntity.ok(paymentFulfillmentService.reconcileFromStripe(sinceEpochSeconds));
     }
 
     /**

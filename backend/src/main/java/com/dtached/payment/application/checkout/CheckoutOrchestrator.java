@@ -143,20 +143,33 @@ public class CheckoutOrchestrator {
      */
     @Transactional
     public List<Payment> settle(Session session) {
+        return settleWithOutcome(session).settledPayments();
+    }
+
+    /**
+     * Variant of {@link #settle(Session)} that also reports counts for the
+     * other branches — used by the admin Stripe-replay endpoint (#943) so the
+     * UI can show "X already completed / Y not found" instead of just the
+     * happy-path count.
+     */
+    @Transactional
+    public SettleOutcome settleWithOutcome(Session session) {
         String stripeSessionId = session.getId();
         List<Payment> payments = paymentRepository.findAllByStripeSessionId(stripeSessionId);
         if (payments.isEmpty()) {
             log.warn("No payment found for session: {}", stripeSessionId);
-            return List.of();
+            return new SettleOutcome(List.of(), 0, 0, 1);
         }
 
         Map<String, String> metadata = session.getMetadata();
         List<Payment> settled = new ArrayList<>(payments.size());
+        int alreadyCompleted = 0;
 
         for (Payment payment : payments) {
             if ("COMPLETED".equals(payment.getStatus())) {
                 log.info("Skipping already-completed payment {} for session {}",
                         payment.getId(), stripeSessionId);
+                alreadyCompleted++;
                 continue;
             }
 
@@ -174,8 +187,16 @@ public class CheckoutOrchestrator {
 
         log.info("Settled {} of {} payment(s) for session {}",
                 settled.size(), payments.size(), stripeSessionId);
-        return settled;
+        return new SettleOutcome(settled, settled.size(), alreadyCompleted, 0);
     }
+
+    /** Per-session settlement breakdown for telemetry / the reconcile endpoint. */
+    public record SettleOutcome(
+            List<Payment> settledPayments,
+            int settled,
+            int alreadyCompleted,
+            int notFound
+    ) {}
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void dispatchSettle(Payment payment, String sessionId, Map<String, String> metadata) {

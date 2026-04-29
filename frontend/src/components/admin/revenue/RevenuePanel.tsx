@@ -15,6 +15,12 @@ interface RevenueSummary {
   totalPayments?: number;
   playerCardCount?: number;
   teamEntryCount?: number;
+  /** Money Stripe has collected but the webhook hasn't settled yet (#943). */
+  pendingRevenueCents?: number;
+  /** Stripe-initiated PENDING rows. */
+  pendingPayments?: number;
+  /** ISO timestamp of the most recently completed payment, or null. */
+  lastPaidAt?: string | null;
 }
 
 interface PaymentRecord {
@@ -208,6 +214,17 @@ export default function RevenuePanel() {
             </div>
             <p className="text-2xl font-black text-white tracking-tight">{formatCurrency(summary.totalRevenueCents || 0)}</p>
             <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.total_revenue')}</p>
+            {(summary.pendingRevenueCents || 0) > 0 && (
+              <p className="text-[10px] text-amber-400 font-bold mt-2 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                {formatCurrency(summary.pendingRevenueCents || 0)} {t('revenue.pending_settlement')}
+              </p>
+            )}
+            {summary.lastPaidAt && (
+              <p className="text-[9px] text-zinc-600 mt-1 uppercase tracking-wider">
+                {t('revenue.last_paid')}: {new Date(summary.lastPaidAt).toLocaleString()}
+              </p>
+            )}
           </motion.div>
           <motion.div
             variants={cardVariants}
