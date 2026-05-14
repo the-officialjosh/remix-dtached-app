@@ -44,6 +44,14 @@ export interface TierEntry {
 
   /** When true, front-face jersey + last name are drawn with a warm gold gradient. */
   goldText: boolean;
+
+  /**
+   * Solid accent color for the front-face outlined design — year stamp stroke,
+   * corner outline, QB pill text, HEIGHT block, LASTNAME fill, jersey stroke.
+   * Tier 4 (`#eab308`) matches the PSD's yellow. Lower tiers swap to their
+   * accent hue for parity.
+   */
+  frontAccentColor: string;
 }
 
 const BASE_BACK_STATS: TierBackStat[] = [
@@ -76,6 +84,7 @@ export const TIERS: Record<CardTier, TierEntry> = {
     serial: '2,317 / 10,000',
     edition: BASE_EDITION,
     goldText: false,
+    frontAccentColor: '#cbd5e1',
   },
   2: {
     tier: 2,
@@ -92,6 +101,7 @@ export const TIERS: Record<CardTier, TierEntry> = {
     serial: '087 / 500',
     edition: BASE_EDITION,
     goldText: false,
+    frontAccentColor: '#c084fc',
   },
   3: {
     tier: 3,
@@ -108,6 +118,7 @@ export const TIERS: Record<CardTier, TierEntry> = {
     serial: '001 / 50',
     edition: BASE_EDITION,
     goldText: false,
+    frontAccentColor: '#7ad8ff',
   },
   4: {
     tier: 4,
@@ -124,5 +135,6 @@ export const TIERS: Record<CardTier, TierEntry> = {
     serial: '001 / 10',
     edition: BASE_EDITION,
     goldText: true,
+    frontAccentColor: '#eab308',
   },
 };
