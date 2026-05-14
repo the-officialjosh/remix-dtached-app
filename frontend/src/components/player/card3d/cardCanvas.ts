@@ -62,6 +62,31 @@ export function preloadTeamLogo(url: string | undefined | null): Promise<HTMLIma
   return promise;
 }
 
+// ─── DTACHED holographic sticker (front-card mid-right badge) ───────────────
+// Static asset baked from the PSD layer at /public/card3d/dtached-sticker.png.
+// Uses the same lazy-load + cache + opt-in `stickerReady` flag pattern as the
+// back-card Dtached logo so the front-texture rebuild flips once the PNG
+// decodes. Until then the badge is omitted (no flicker fallback needed —
+// the surrounding card still reads as the PSD design without it).
+let dtachedSticker: HTMLImageElement | null = null;
+let dtachedStickerPromise: Promise<HTMLImageElement> | null = null;
+
+export function preloadDtachedSticker(): Promise<HTMLImageElement> {
+  if (dtachedSticker) return Promise.resolve(dtachedSticker);
+  if (!dtachedStickerPromise) {
+    dtachedStickerPromise = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        dtachedSticker = img;
+        resolve(img);
+      };
+      img.onerror = reject;
+      img.src = '/card3d/dtached-sticker.png';
+    });
+  }
+  return dtachedStickerPromise;
+}
+
 function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -171,12 +196,12 @@ interface FrontData {
   last: string;
   pos: string;
   jersey: string;
-  team: string;
-  /** Display form of the player's preferred division: `14U`, `16U`, `18U`, `ELITE`. */
-  division: string;
-  teamLogoUrl: string | undefined;
-  /** [value, key] tuples, 3 cells. */
-  stats: Array<[string, string]>;
+  /** Player height (e.g. `5'11"`). Empty string hides the HEIGHT label + value rows. */
+  height: string;
+  /** `MONTRÉAL, QC` formed from `player.city` + `provinceState`/`province`. Empty hides the row. */
+  cityLine: string;
+  /** Edition year (`2026`) parsed from `tier.edition`. Empty hides the stamp. */
+  year: string;
 }
 
 interface BackData {
@@ -197,53 +222,42 @@ function splitName(player: Player): { first: string; last: string } {
   return { first, last };
 }
 
-function formatK(n: number): string {
-  if (!Number.isFinite(n)) return '0';
-  if (Math.abs(n) >= 1000) {
-    const k = n / 1000;
-    return `${k.toFixed(k < 10 ? 1 : 0)}K`;
-  }
-  return String(Math.round(n));
+/**
+ * Extract the 4-digit year from an edition string like `"1ST EDITION · JUN 2026"`.
+ * Returns `''` when no 4-digit run is present, so the year stamp is suppressed.
+ */
+export function parseEditionYear(edition: string | undefined | null): string {
+  if (!edition) return '';
+  return edition.match(/\d{4}/)?.[0] ?? '';
 }
 
-function frontStats(player: Player): Array<[string, string]> {
-  const games = player.totalGames ?? 0;
-  const yds = player.totalPassYards ?? player.totalYards ?? 0;
-  const td = player.totalTouchdowns ?? 0;
-  return [
-    [String(games), 'GAMES'],
-    [formatK(yds), 'YARDS'],
-    [String(td), 'TD'],
-  ];
-}
-
-function divisionLabel(div: Player['preferredDivision']): string {
-  if (!div) return '';
-  if (div === 'ELITE') return 'ELITE';
-  // `U14` -> `14U`, `U16` -> `16U`, `U18` -> `18U`.
-  return div.replace('U', '') + 'U';
+/**
+ * Build the bottom-left city/province line. Hides the whole row unless BOTH
+ * city and province/state are present — avoids ugly trailing or leading commas.
+ */
+function formatCityLine(player: Player): string {
+  const city = (player.city ?? '').trim();
+  const prov = (player.provinceState ?? player.province ?? '').trim();
+  if (!city || !prov) return '';
+  return `${city.toUpperCase()}, ${prov.toUpperCase()}`;
 }
 
 function resolveFrontData(player: Player, tier: TierEntry): FrontData {
-  void tier;
   const { first, last } = splitName(player);
-  const posRaw = player.position?.toUpperCase();
-  const side = (player.teamPosition || player.team_position || '').toUpperCase();
-  const pos = posRaw ? (side ? `${posRaw} · ${side}` : posRaw) : '-';
+  const pos = player.position?.toUpperCase() || '-';
   const jerseyNum = player.number ?? player.jerseyNumber;
-  const jersey = jerseyNum != null ? String(jerseyNum).padStart(2, '0') : '-';
-  // Empty string (not '-') when no team — the front card hides the logo + label
-  // entirely in that case. The back sub-line uses `orDash` separately.
-  const team = player.teamName?.toUpperCase() || '';
+  // PSD shows the jersey as `#1` (no leading zero). We match that — the giant
+  // stroked digits read best at native width.
+  const jersey = jerseyNum != null ? String(jerseyNum) : '-';
+  const height = (player.height ?? '').trim();
   return {
     first: first || '-',
     last: last || '-',
     pos,
     jersey,
-    team,
-    division: divisionLabel(player.preferredDivision),
-    teamLogoUrl: player.teamLogoUrl,
-    stats: frontStats(player),
+    height,
+    cityLine: formatCityLine(player),
+    year: parseEditionYear(tier.edition),
   };
 }
 
@@ -301,17 +315,248 @@ export function resolveBackData(player: Player, tier: TierEntry): BackData {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// FRONT ART — verbatim port of demo `buildFrontArt` (demo.html:197–396)
+// FRONT ART — PSD redesign (port of /Users/josh/Downloads/remix_-dtached-app/playerCard.psd).
+// Replaces the prior demo-aligned layout. Back face unchanged.
 // ═══════════════════════════════════════════════════════════════════
 export interface BuildFrontArtOpts {
   player: Player;
   tier: TierEntry;
   artImage?: HTMLImageElement;
-  /** Pre-loaded team logo image (from `preloadTeamLogo`). Null if the team has no logo or decode failed. */
-  teamLogoImage?: HTMLImageElement | null;
 }
 
-export function buildFrontArt({ player, tier, artImage, teamLogoImage }: BuildFrontArtOpts): HTMLCanvasElement {
+// ── Drawing helpers ─────────────────────────────────────────────────
+//
+// Layout coordinates are taken directly from the PSD layer bboxes, then shifted
+// by (−7, −16) — the PSD's inner card area starts at (35, 44) while the canvas
+// sampled region starts at (28, 28). Elements that originally extended INTO
+// the PSD's yellow border (the year stamp, the jersey number's bottom) are
+// nudged inward because the canvas is only sampled inside the inner clip; the
+// 3D mesh draws the frame as a separate ring around this art.
+
+/** Hollow stroked year stamp ("20" / "26"). Solid-color outline, no fill. */
+function drawYearStamp(
+  ctx: CanvasRenderingContext2D,
+  year: string,
+  x: number,
+  y: number,
+  color: string,
+) {
+  if (!year || year.length < 4) return;
+  const PX = 110;
+  const LINE_H = 94;
+  ctx.save();
+  ctx.font = `italic 900 ${PX}px Inter, -apple-system, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = color;
+  ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 3;
+  ctx.strokeText(year.slice(0, 2), x, y);
+  ctx.strokeText(year.slice(2), x, y + LINE_H);
+  ctx.restore();
+}
+
+/**
+ * Top-right framed corner block:
+ *   - thin rounded-rect outline ring
+ *   - "QB" pill text in the top half
+ *   - horizontal divider
+ *   - "HEIGHT" tracked label + value in the bottom half
+ *
+ * When height is empty, the divider and HEIGHT subsection are dropped and
+ * the position text centers vertically in the full box.
+ */
+function drawCornerBlock(
+  ctx: CanvasRenderingContext2D,
+  pos: string,
+  height: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string,
+) {
+  // Outline ring.
+  ctx.save();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = color;
+  ctx.shadowColor = 'rgba(0,0,0,0.65)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 2;
+  rrect(ctx, x, y, w, h, 12);
+  ctx.stroke();
+  ctx.restore();
+
+  const xCenter = x + w / 2;
+  const hasHeight = !!height;
+  // PSD divider is at y=287 inside a (163, 415) box → 49% down.
+  const dividerY = y + Math.round(h * 0.49);
+  const posCenterY = hasHeight ? y + (dividerY - y) / 2 : y + h / 2;
+
+  // Position text.
+  ctx.save();
+  ctx.font = 'italic 900 44px Inter, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.shadowBlur = 8;
+  ctx.fillText(pos, xCenter, posCenterY + 2);
+  ctx.restore();
+
+  if (!hasHeight) return;
+
+  // Divider.
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.9;
+  ctx.fillRect(x + 1, dividerY - 1, w - 2, 2);
+  ctx.restore();
+
+  // "HEIGHT" tracked label.
+  ctx.save();
+  ctx.font = '700 13px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.shadowColor = 'rgba(0,0,0,0.7)';
+  ctx.shadowBlur = 6;
+  const labelW = measureTracked(ctx, 'HEIGHT', 4);
+  fillTracked(ctx, 'HEIGHT', xCenter - labelW / 2, dividerY + 26, 4);
+  ctx.restore();
+
+  // Height value.
+  ctx.save();
+  ctx.font = 'italic 900 34px Inter, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 10;
+  ctx.fillText(height, xCenter, dividerY + 64);
+  ctx.restore();
+}
+
+/**
+ * Holographic DTACHED sticker — bitmap asset baked from the PSD layer.
+ * Skipped silently when the PNG hasn't decoded yet; CardMesh kicks the
+ * preload on mount and re-builds the texture once it resolves.
+ */
+function drawDtachedSticker(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  if (!dtachedSticker || !dtachedSticker.complete || !dtachedSticker.naturalWidth) return;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.6)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 5;
+  ctx.drawImage(dtachedSticker, x, y, w, h);
+  ctx.restore();
+}
+
+/**
+ * Bottom-left text block: FIRSTNAME (white, regular tracked), LASTNAME
+ * (solid accent, italic 900, auto-shrink), CITY, PROVINCE (white, tracked,
+ * suppressed when both city + province missing).
+ */
+function drawBottomBlock(
+  ctx: CanvasRenderingContext2D,
+  d: FrontData,
+  leftX: number,
+  firstY: number,
+  lastY: number,
+  cityY: number,
+  maxTextW: number,
+  color: string,
+) {
+  // FIRSTNAME — white regular weight, tracked.
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.shadowBlur = 10;
+  ctx.textBaseline = 'alphabetic';
+  let firstPx = 30;
+  let firstTrack = 6;
+  const firstMakeFont = (px: number) => `500 ${px}px Inter, sans-serif`;
+  ctx.font = firstMakeFont(firstPx);
+  if (measureTracked(ctx, d.first, firstTrack) > maxTextW) firstTrack = 3;
+  while (firstPx > 18 && measureTracked(ctx, d.first, firstTrack) > maxTextW) {
+    firstPx -= 2;
+    ctx.font = firstMakeFont(firstPx);
+  }
+  fillTracked(ctx, d.first, leftX, firstY, firstTrack);
+  ctx.restore();
+
+  // LASTNAME — solid accent color, italic 900, auto-shrink for long names.
+  const lastMakeFont = (px: number) => `italic 900 ${px}px Inter, -apple-system, sans-serif`;
+  let lastPx = 58;
+  ctx.font = lastMakeFont(lastPx);
+  while (lastPx > 38 && ctx.measureText(d.last).width > maxTextW) {
+    lastPx -= 2;
+    ctx.font = lastMakeFont(lastPx);
+  }
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = color;
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 4;
+  ctx.fillText(d.last, leftX, lastY);
+  ctx.restore();
+
+  // CITY, PROVINCE — white tracked, drops to tracking 2 / size 16 for long lines.
+  if (d.cityLine) {
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 8;
+    let cityPx = 22;
+    let cityTrack = 4;
+    const cityMakeFont = (px: number) => `500 ${px}px Inter, sans-serif`;
+    ctx.font = cityMakeFont(cityPx);
+    if (measureTracked(ctx, d.cityLine, cityTrack) > maxTextW) cityTrack = 2;
+    while (cityPx > 16 && measureTracked(ctx, d.cityLine, cityTrack) > maxTextW) {
+      cityPx -= 1;
+      ctx.font = cityMakeFont(cityPx);
+    }
+    fillTracked(ctx, d.cityLine, leftX, cityY, cityTrack);
+    ctx.restore();
+  }
+}
+
+/** Hollow stroked giant `#N` jersey — italic, solid-color outline, no fill. */
+function drawJersey(
+  ctx: CanvasRenderingContext2D,
+  jersey: string,
+  rightX: number,
+  baselineY: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.font = 'italic 900 210px Inter, -apple-system, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = color;
+  ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 6;
+  ctx.strokeText(`#${jersey}`, rightX, baselineY);
+  ctx.restore();
+}
+
+export function buildFrontArt({ player, tier, artImage }: BuildFrontArtOpts): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -331,7 +576,7 @@ export function buildFrontArt({ player, tier, artImage, teamLogoImage }: BuildFr
   ctx.fillRect(0, 0, W, H);
   ctx.restore();
 
-  // Inner card region
+  // Inner card region — every PSD element draws inside this clip.
   ctx.save();
   rrect(ctx, IX, IY, IW, IH, R_INNER);
   ctx.clip();
@@ -339,7 +584,7 @@ export function buildFrontArt({ player, tier, artImage, teamLogoImage }: BuildFr
   ctx.fillStyle = '#050505';
   ctx.fillRect(IX, IY, IW, IH);
 
-  // Photo — cover-fit, center 22% (matches background-position of the CSS source).
+  // Photo — cover-fit, center 22%.
   if (artImage && artImage.complete && artImage.naturalWidth) {
     const scale = Math.max(IW / artImage.naturalWidth, IH / artImage.naturalHeight);
     const dw = artImage.naturalWidth * scale;
@@ -367,177 +612,27 @@ export function buildFrontArt({ player, tier, artImage, teamLogoImage }: BuildFr
   }
 
   const d = resolveFrontData(player, tier);
+  const C = tier.frontAccentColor;
 
-  // ── Top row: team logo + name | jersey ────────────────────────────
-  const TOP_Y = IY + 32;
-  const L_PAD = IX + 36;
-  const logoSize = 44;
+  // PSD elements at exact bbox positions (shifted into inner-clip coords).
+  // Year stamp: PSD (23, 40) — bumped to (34, 34) so it lives inside the
+  // sampled area (PSD original extended into the yellow border).
+  drawYearStamp(ctx, d.year, 34, 34, C);
 
-  // Top-left: team logo (real image when loaded, yellow "D" fallback otherwise)
-  // + division label. Only rendered when the player has a team. Team name text
-  // is intentionally omitted — the division is what identifies the bracket.
-  if (d.team) {
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.6)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 4;
-    rrect(ctx, L_PAD, TOP_Y, logoSize, logoSize, 10);
-    if (teamLogoImage && teamLogoImage.complete && teamLogoImage.naturalWidth) {
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = '#000';
-      ctx.fillRect(L_PAD, TOP_Y, logoSize, logoSize);
-      ctx.drawImage(teamLogoImage, L_PAD, TOP_Y, logoSize, logoSize);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = '#eab308';
-      ctx.fill();
-    }
-    ctx.restore();
+  // Corner block: PSD (552, 163, 142, 252) → (545, 147).
+  drawCornerBlock(ctx, d.pos, d.height, 545, 147, 142, 252, C);
 
-    if (!teamLogoImage || !teamLogoImage.complete || !teamLogoImage.naturalWidth) {
-      ctx.fillStyle = '#000';
-      ctx.font = 'italic 900 26px Inter, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('D', L_PAD + logoSize / 2, TOP_Y + logoSize / 2 + 1);
-    }
+  // DTACHED sticker: PSD (543, 549, 223, 123) → (536, 533).
+  drawDtachedSticker(ctx, 536, 533, 223, 123);
 
-    if (d.division) {
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.9)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetY = 2;
-      ctx.fillStyle = '#fff';
-      ctx.font = '900 20px Inter, -apple-system, sans-serif';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      fillTracked(ctx, d.division, L_PAD + logoSize + 16, TOP_Y + logoSize / 2, 5);
-      ctx.restore();
-    }
-  }
+  // FIRSTNAME baseline ≈ PSD bbox bottom (880) − 16 ≈ 864.
+  // LASTNAME baseline  ≈ PSD bbox bottom (941) − 16 ≈ 925.
+  // CITY baseline       ≈ PSD bbox bottom (982) − 16 ≈ 966.
+  drawBottomBlock(ctx, d, 78, 864, 925, 966, 360, C);
 
-  // Jersey number — huge italic mono, top-right.
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.85)';
-  ctx.shadowBlur = 36;
-  ctx.shadowOffsetY = 4;
-  ctx.font = 'italic 900 90px "JetBrains Mono", ui-monospace, monospace';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'top';
-  if (tier.goldText) {
-    const jGrad = ctx.createLinearGradient(0, TOP_Y - 14, 0, TOP_Y - 14 + 90);
-    jGrad.addColorStop(0.0, '#fff4c2');
-    jGrad.addColorStop(0.25, '#ffd76b');
-    jGrad.addColorStop(0.55, '#c08a1a');
-    jGrad.addColorStop(0.7, '#6b4a0e');
-    jGrad.addColorStop(0.85, '#b07a15');
-    jGrad.addColorStop(1.0, '#ffe79a');
-    ctx.fillStyle = jGrad;
-  } else {
-    ctx.fillStyle = '#fff';
-  }
-  ctx.fillText(`#${d.jersey}`, IX + IW - 36, TOP_Y - 14);
-  ctx.restore();
-
-  // ── Bottom content: stats pill, name block, position ──────────────
-  const BTM_PAD_X = IX + 44;
-  const BTM_W = IW - 88;
-  const STATS_H = 74;
-  const STATS_Y = IY + IH - 44 - STATS_H;
-
-  // Stats pill.
-  ctx.save();
-  rrect(ctx, BTM_PAD_X, STATS_Y, BTM_W, STATS_H, 20);
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-  ctx.stroke();
-  ctx.restore();
-
-  const colW = BTM_W / 3;
-  for (let i = 1; i < 3; i++) {
-    const dx = BTM_PAD_X + colW * i;
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.fillRect(dx, STATS_Y + 10, 2, STATS_H - 20);
-  }
-  d.stats.forEach(([v, k], i) => {
-    const cx = BTM_PAD_X + colW * i + colW / 2;
-    ctx.fillStyle = '#fff';
-    ctx.font = '800 36px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(v, cx, STATS_Y + 26);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.font = '900 16px Inter, sans-serif';
-    const kw = measureTracked(ctx, k, 4);
-    ctx.textAlign = 'left';
-    fillTracked(ctx, k, cx - kw / 2, STATS_Y + 58, 4);
-  });
-
-  // LAST name block — auto-shrink (72 → 44 px) so long surnames like
-  // "ATUAHENE-BOUCHARD" fit on one line without a right-edge clip.
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  const lastY = STATS_Y - 28;
-  const lastMakeFont = (px: number) => `italic 900 ${px}px Inter, -apple-system, sans-serif`;
-  let lastPx = 72;
-  ctx.font = lastMakeFont(lastPx);
-  while (lastPx > 44 && ctx.measureText(d.last).width > BTM_W) {
-    lastPx -= 2;
-    ctx.font = lastMakeFont(lastPx);
-  }
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.85)';
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 4;
-  if (tier.goldText) {
-    const gradTop = lastY - lastPx + 4;
-    const grad = ctx.createLinearGradient(0, gradTop, 0, lastY + 4);
-    grad.addColorStop(0.0, '#fff4c2');
-    grad.addColorStop(0.35, '#ffd76b');
-    grad.addColorStop(0.6, '#c89324');
-    grad.addColorStop(0.8, '#ffd76b');
-    grad.addColorStop(1.0, '#ffe79a');
-    ctx.fillStyle = grad;
-  } else {
-    ctx.fillStyle = '#fff';
-  }
-  ctx.fillText(d.last, BTM_PAD_X, lastY);
-  ctx.restore();
-
-  // First name (small, tracked, muted) above last — auto-fit by first
-  // tightening tracking (5 → 2 px) and then shrinking the font (26 → 16 px)
-  // so multi-word first names like "JAYKE KOFI" fully render without clip.
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.8)';
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  let firstPx = 26;
-  let firstTrack = 5;
-  const firstMakeFont = (px: number) => `800 ${px}px Inter, sans-serif`;
-  ctx.font = firstMakeFont(firstPx);
-  if (measureTracked(ctx, d.first, firstTrack) > BTM_W) {
-    firstTrack = 2;
-  }
-  while (firstPx > 16 && measureTracked(ctx, d.first, firstTrack) > BTM_W) {
-    firstPx -= 2;
-    ctx.font = firstMakeFont(firstPx);
-  }
-  fillTracked(ctx, d.first, BTM_PAD_X, lastY - 68, firstTrack);
-  ctx.restore();
-
-  // Position label above first name.
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.8)';
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.font = '900 20px Inter, sans-serif';
-  fillTracked(ctx, d.pos, BTM_PAD_X, lastY - 108, 6);
-  ctx.restore();
+  // Jersey: right edge at PSD x=740 → canvas 733; baseline just above the
+  // inner-clip bottom so the strokes don't get clipped.
+  drawJersey(ctx, d.jersey, 733, 1048, C);
 
   ctx.restore(); // end inner clip
 

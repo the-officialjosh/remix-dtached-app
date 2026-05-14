@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Player } from '../../../types/player';
 import { CARD_VERT, FRAME_FRAG } from './cardShaders';
-import { buildBackArt, buildFrontArt, preloadDtachedLogo, preloadTeamLogo } from './cardCanvas';
+import { buildBackArt, buildFrontArt, preloadDtachedLogo, preloadDtachedSticker } from './cardCanvas';
 import { TIERS, type CardTier } from './tierConfig';
 
 // Card dimensions — ported from demo (CARD_W × CARD_H × CARD_D).
@@ -129,6 +129,24 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     };
   }, []);
 
+  // Holographic DTACHED sticker for the front face. Same pattern as the logo:
+  // module-scope cache + Promise; flip `stickerReady` so the front texture
+  // rebuilds once the PNG decodes (badge is omitted until then).
+  const [stickerReady, setStickerReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    preloadDtachedSticker()
+      .then(() => {
+        if (alive) setStickerReady(true);
+      })
+      .catch(() => {
+        // Asset missing — front card renders without the badge.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -147,25 +165,12 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
   // to `photoUrl` so single-photo users still get a card.
   const imageSrc = player.cardPhotoUrl || player.photoUrl;
 
-  // Team-logo preload — resolves to the decoded image or null (missing URL or
-  // decode error). Null path falls back to the yellow "D" placeholder.
-  const [teamLogoImage, setTeamLogoImage] = useState<HTMLImageElement | null>(null);
-  useEffect(() => {
-    let alive = true;
-    preloadTeamLogo(player.teamLogoUrl).then((img) => {
-      if (alive) setTeamLogoImage(img);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [player.teamLogoUrl]);
-
   // Build front texture when photo loads (or immediately if no photo).
   useEffect(() => {
     let disposed = false;
     const buildTexture = (img?: HTMLImageElement) => {
       if (disposed) return;
-      const canvas = buildFrontArt({ player, tier: tierEntry, artImage: img, teamLogoImage });
+      const canvas = buildFrontArt({ player, tier: tierEntry, artImage: img });
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -216,7 +221,7 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
     return () => {
       disposed = true;
     };
-  }, [player, tierEntry, imageSrc, teamLogoImage, invalidate]);
+  }, [player, tierEntry, imageSrc, stickerReady, invalidate]);
 
   const backTex = useMemo(() => {
     const tex = new THREE.CanvasTexture(buildBackArt(player, tierEntry));
