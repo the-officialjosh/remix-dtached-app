@@ -68,18 +68,28 @@ public class PlayerMembershipService {
      */
     public List<Map<String, Object>> getPlayerTeams(String email) {
         User user = userService.findByEmail(email);
-        List<Player> players = playerRepository.findByUserId(user.getId());
-        return players.stream()
-                // Drop team-less onboarding stubs and past REJECTED joins so the
-                // player UI mirrors the coach view (which filters TeamStaff to
-                // ACTIVE only). Keeps ACTIVE / APPROVED_PENDING_PAYMENT /
-                // PENDING_APPROVAL so in-flight joins still render.
+        // One fetch-join query hydrates each player's team, then we keep only the
+        // rows the player UI should see — drop team-less onboarding stubs and past
+        // REJECTED joins so this mirrors the coach view. Keeps ACTIVE /
+        // APPROVED_PENDING_PAYMENT / PENDING_APPROVAL so in-flight joins still render.
+        List<Player> players = playerRepository.findByUserIdWithTeam(user.getId()).stream()
                 .filter(p -> p.getTeam() != null)
                 .filter(p -> !"REJECTED".equals(p.getMembershipStatus()))
-                .map(p -> {
-            var card = playerCardRepository.findByPlayerId(p.getId()).orElse(null);
-            var divs = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
-                    p.getId(), DivisionAssignmentStatus.ACTIVE);
+                .collect(Collectors.toList());
+        if (players.isEmpty()) return List.of();
+
+        // Batch-load cards + active division assignments in two queries instead of
+        // two per player (the old 3N+1). PlayerCard / PlayerDivisionAssignment.player
+        // are LAZY, so getPlayer().getId() reads the FK off the proxy without a query.
+        List<Long> playerIds = players.stream().map(Player::getId).collect(Collectors.toList());
+        Map<Long, PlayerCard> cardByPlayerId = playerCardRepository.findByPlayerIdIn(playerIds).stream()
+                .collect(Collectors.toMap(c -> c.getPlayer().getId(), c -> c, (a, b) -> a));
+        Map<Long, Long> activeDivCountByPlayerId = playerDivisionAssignmentRepository
+                .findByPlayerIdInAndStatus(playerIds, DivisionAssignmentStatus.ACTIVE).stream()
+                .collect(Collectors.groupingBy(a -> a.getPlayer().getId(), Collectors.counting()));
+
+        return players.stream().map(p -> {
+            PlayerCard card = cardByPlayerId.get(p.getId());
             var map = new java.util.LinkedHashMap<String, Object>();
             map.put("playerId", p.getId());
             map.put("teamId", p.getTeam().getId());
@@ -88,7 +98,7 @@ public class PlayerMembershipService {
             map.put("playerStatus", p.getStatus());
             map.put("hasCard", card != null);
             map.put("cardPaymentStatus", card != null ? card.getPaymentStatus() : "NONE");
-            map.put("divisionCount", divs.size());
+            map.put("divisionCount", activeDivCountByPlayerId.getOrDefault(p.getId(), 0L).intValue());
             return (Map<String, Object>) map;
         }).collect(Collectors.toList());
     }

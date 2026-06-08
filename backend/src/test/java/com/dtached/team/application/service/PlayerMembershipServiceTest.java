@@ -94,9 +94,9 @@ class PlayerMembershipServiceTest {
                 .membershipStatus("ACTIVE").status("ON_TEAM").build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findByUserId(5L)).thenReturn(List.of(stub, active));
-        when(playerCardRepository.findByPlayerId(11L)).thenReturn(Optional.empty());
-        when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(11L, DivisionAssignmentStatus.ACTIVE))
+        when(playerRepository.findByUserIdWithTeam(5L)).thenReturn(List.of(stub, active));
+        when(playerCardRepository.findByPlayerIdIn(List.of(11L))).thenReturn(List.of());
+        when(playerDivisionAssignmentRepository.findByPlayerIdInAndStatus(List.of(11L), DivisionAssignmentStatus.ACTIVE))
                 .thenReturn(List.of());
 
         var teams = service.getPlayerTeams("p@test.com");
@@ -117,9 +117,9 @@ class PlayerMembershipServiceTest {
                 .membershipStatus("ACTIVE").build();
 
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findByUserId(5L)).thenReturn(List.of(rejected, active));
-        when(playerCardRepository.findByPlayerId(11L)).thenReturn(Optional.empty());
-        when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(11L, DivisionAssignmentStatus.ACTIVE))
+        when(playerRepository.findByUserIdWithTeam(5L)).thenReturn(List.of(rejected, active));
+        when(playerCardRepository.findByPlayerIdIn(List.of(11L))).thenReturn(List.of());
+        when(playerDivisionAssignmentRepository.findByPlayerIdInAndStatus(List.of(11L), DivisionAssignmentStatus.ACTIVE))
                 .thenReturn(List.of());
 
         var teams = service.getPlayerTeams("p@test.com");
@@ -132,9 +132,37 @@ class PlayerMembershipServiceTest {
     void getPlayerTeams_returnsEmptyWhenUserHasNoRows() {
         User user = buildUser(5L, "p@test.com");
         when(userService.findByEmail("p@test.com")).thenReturn(user);
-        when(playerRepository.findByUserId(5L)).thenReturn(List.of());
+        when(playerRepository.findByUserIdWithTeam(5L)).thenReturn(List.of());
 
         assertTrue(service.getPlayerTeams("p@test.com").isEmpty());
+    }
+
+    @Test
+    void getPlayerTeams_batchLoadsCardsAndDivisions_noNPlusOne() {
+        User user = buildUser(5L, "p@test.com");
+        Team t1 = buildTeam(1L);
+        Team t2 = buildTeam(2L);
+        Player p1 = Player.builder().id(11L).user(user).team(t1).membershipStatus("ACTIVE").status("ON_TEAM").build();
+        Player p2 = Player.builder().id(12L).user(user).team(t2).membershipStatus("ACTIVE").status("ON_TEAM").build();
+        PlayerCard c1 = PlayerCard.builder().id(101L).player(p1).paymentStatus("PAID").build();
+
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
+        when(playerRepository.findByUserIdWithTeam(5L)).thenReturn(List.of(p1, p2));
+        when(playerCardRepository.findByPlayerIdIn(List.of(11L, 12L))).thenReturn(List.of(c1));
+        when(playerDivisionAssignmentRepository.findByPlayerIdInAndStatus(List.of(11L, 12L), DivisionAssignmentStatus.ACTIVE))
+                .thenReturn(List.of());
+
+        var teams = service.getPlayerTeams("p@test.com");
+
+        assertEquals(2, teams.size());
+        assertEquals(true, teams.get(0).get("hasCard"));
+        assertEquals("PAID", teams.get(0).get("cardPaymentStatus"));
+        assertEquals(false, teams.get(1).get("hasCard"));
+        // The point of the fix: cards + divisions are each loaded in ONE batch call,
+        // never once-per-team (the old 3N+1).
+        verify(playerCardRepository, times(1)).findByPlayerIdIn(any());
+        verify(playerCardRepository, never()).findByPlayerId(any());
+        verify(playerDivisionAssignmentRepository, times(1)).findByPlayerIdInAndStatus(any(), any());
     }
 
     // ─── joinTeamAsPlayer() ────────────────────────────────────
