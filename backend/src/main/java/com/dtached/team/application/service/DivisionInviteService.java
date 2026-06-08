@@ -93,16 +93,23 @@ public class DivisionInviteService {
         if (divByPlayer.isPresent()) {
             TeamDivision div = divByPlayer.get();
             validateAccountType(user, "PLAYER");
-            if (div.getPlayerCodeMaxUses() != null) {
-                teamDivisionRepository.findByIdWithPessimisticWriteLock(div.getId())
-                        .orElseThrow(() -> new IllegalStateException("Division not found: " + div.getId()));
-                int updated = teamDivisionRepository.incrementPlayerCodeUseCount(div.getId());
-                if (updated == 0) {
-                    throw new IllegalStateException("Invite code has reached maximum uses");
-                }
+            // Cheap, lock-free pre-check: reject an already-maxed code before doing
+            // any join work. Not authoritative under races — the atomic increment
+            // below is the real guard.
+            if (isCapReached(div.getPlayerCodeMaxUses(), div.getPlayerCodeUseCount())) {
+                throw new IllegalStateException("Invite code has reached maximum uses");
             }
             Player player = playerMembershipService.joinTeamAsPlayer(
                     user.getId(), div.getTeam().getId(), List.of(div.getId()));
+            // Authoritative cap enforcement AFTER the join: the atomic conditional
+            // UPDATE's row lock is held only until this (imminent) commit instead of
+            // across the whole join, so concurrent redemptions of the same code no
+            // longer serialise behind each other. A 0 result means the code maxed out
+            // since the pre-check — the throw rolls the join back.
+            if (div.getPlayerCodeMaxUses() != null
+                    && teamDivisionRepository.incrementPlayerCodeUseCount(div.getId()) == 0) {
+                throw new IllegalStateException("Invite code has reached maximum uses");
+            }
             log.info("[INVITE] Division player code redeemed: code={}, team={}, user={}",
                     upperCode, div.getTeam().getName(), userEmail);
             return Optional.of(buildResult(div.getTeam(), "PLAYER", player.getMembershipStatus(),
@@ -113,16 +120,15 @@ public class DivisionInviteService {
         if (divByCoach.isPresent()) {
             TeamDivision div = divByCoach.get();
             validateAccountType(user, "COACH");
-            if (div.getCoachCodeMaxUses() != null) {
-                teamDivisionRepository.findByIdWithPessimisticWriteLock(div.getId())
-                        .orElseThrow(() -> new IllegalStateException("Division not found: " + div.getId()));
-                int updated = teamDivisionRepository.incrementCoachCodeUseCount(div.getId());
-                if (updated == 0) {
-                    throw new IllegalStateException("Invite code has reached maximum uses");
-                }
+            if (isCapReached(div.getCoachCodeMaxUses(), div.getCoachCodeUseCount())) {
+                throw new IllegalStateException("Invite code has reached maximum uses");
             }
             TeamStaff staff = coachMembershipService.joinTeamAsCoach(
                     user.getId(), div.getTeam().getId(), TeamStaffRole.ASSISTANT_COACH, List.of(div.getId()));
+            if (div.getCoachCodeMaxUses() != null
+                    && teamDivisionRepository.incrementCoachCodeUseCount(div.getId()) == 0) {
+                throw new IllegalStateException("Invite code has reached maximum uses");
+            }
             log.info("[INVITE] Division coach code redeemed: code={}, team={}, user={}",
                     upperCode, div.getTeam().getName(), userEmail);
             return Optional.of(buildResult(div.getTeam(), "COACH", staff.getStatus(),
@@ -133,6 +139,14 @@ public class DivisionInviteService {
     }
 
     // ─── Helpers ────────────────────────────────────────────────
+
+    /**
+     * Lock-free, non-authoritative pre-check: true when a capped code is already at
+     * or past its max. False for uncapped codes (null max) or an uninitialised count.
+     */
+    private boolean isCapReached(Integer maxUses, Integer useCount) {
+        return maxUses != null && useCount != null && useCount >= maxUses;
+    }
 
     private void validateAccountType(User user, String targetAccountType) {
         if (user.getAccountType() == null) return;

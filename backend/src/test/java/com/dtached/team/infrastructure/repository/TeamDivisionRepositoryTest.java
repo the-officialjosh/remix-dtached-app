@@ -2,16 +2,12 @@ package com.dtached.team.infrastructure.repository;
 
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamDivision;
-import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-
-import java.lang.reflect.Method;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.dtached.team.infrastructure.repository.TeamDivisionRepository;
@@ -161,29 +157,10 @@ class TeamDivisionRepositoryTest {
                 .isEqualTo(10);
     }
 
-    // ========== Issue #240 — @Lock(PESSIMISTIC_WRITE) guard ==========
-
-    /**
-     * Reflection assertion: verifies that {@link TeamDivisionRepository#findByIdWithPessimisticWriteLock}
-     * carries {@code @Lock(PESSIMISTIC_WRITE)}. This is the row-level lock method that must
-     * be called within the same transaction immediately before any increment operation to
-     * prevent lost updates under concurrent redemptions. If the annotation is ever accidentally
-     * removed, this test fails immediately — no need to reproduce an actual DB race condition in CI.
-     */
-    @Test
-    void findByIdWithPessimisticWriteLock_hasLockAnnotation_pessimisticWrite() throws NoSuchMethodException {
-        Method method = TeamDivisionRepository.class
-                .getMethod("findByIdWithPessimisticWriteLock", Long.class);
-
-        Lock lockAnnotation = method.getAnnotation(Lock.class);
-
-        assertThat(lockAnnotation)
-                .as("findByIdWithPessimisticWriteLock must carry @Lock to prevent lost updates")
-                .isNotNull();
-        assertThat(lockAnnotation.value())
-                .as("lock mode must be PESSIMISTIC_WRITE")
-                .isEqualTo(LockModeType.PESSIMISTIC_WRITE);
-    }
+    // ========== atomic increment guard (#952 — pessimistic lock removed) ==========
+    // The conditional UPDATE below is the sole lost-update guard now; the old
+    // @Lock(PESSIMISTIC_WRITE) findByIdWithPessimisticWriteLock method was removed
+    // so concurrent redemptions no longer serialise across the whole join.
 
     /**
      * Sanity check: two sequential increments must produce a count of 2.
