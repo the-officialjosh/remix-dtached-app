@@ -192,6 +192,10 @@ export const adminApi = {
   exportTeams: () => downloadFile('/admin/export/teams', 'teams-export.csv'),
   exportRegistrations: () => downloadFile('/admin/export/registrations', 'event-registrations-export.csv'),
   exportPayments: () => downloadFile('/admin/export/payments', 'payments-export.csv'),
+  // Builds the per-team player contact sheet (+ roster history) and emails it to the admin inbox.
+  emailPlayerContactSheet: () =>
+    request<{ sent: boolean; recipient: string; playerCount: number; teamCount: number; reason?: string }>(
+      'POST', '/admin/export/players/email'),
 
   // Games
   getGames: () =>
