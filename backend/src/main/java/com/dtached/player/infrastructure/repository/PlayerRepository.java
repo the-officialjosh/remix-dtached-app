@@ -71,4 +71,14 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
     @Query("SELECT p FROM Player p JOIN FETCH p.user WHERE p.user IS NOT NULL AND (p.height IS NULL OR p.weight IS NULL OR p.bio IS NULL OR p.photoUrl IS NULL)")
     List<Player> findPlayersWithIncompleteProfiles();
+
+    /**
+     * Every player with their {@code user} (for email) and {@code team}
+     * eager-fetched in a single query — backs the admin contact-sheet
+     * export. {@code LEFT JOIN FETCH} so team-less free agents are still
+     * returned. Both associations are single-valued, so no DISTINCT is
+     * needed. Caller orders/groups by team in memory.
+     */
+    @Query("SELECT p FROM Player p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.team")
+    List<Player> findAllForContactSheet();
 }

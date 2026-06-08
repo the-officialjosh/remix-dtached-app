@@ -1,14 +1,17 @@
 package com.dtached.admin.api.controller;
 
 import com.dtached.admin.application.service.AdminExportService;
+import com.dtached.admin.application.service.PlayerContactSheetService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/export")
@@ -17,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 public class AdminExportController {
 
     private final AdminExportService adminExportService;
+    private final PlayerContactSheetService playerContactSheetService;
 
     @GetMapping("/players")
     public ResponseEntity<byte[]> exportPlayers() {
@@ -57,6 +61,16 @@ public class AdminExportController {
         return csvResponse(
                 adminExportService.exportOpsOverviewCsv(),
                 "ops-overview-export.csv");
+    }
+
+    /**
+     * Build the per-team player contact sheet (HTML table + CSV attachments)
+     * and email it to the configured admin inbox. POST because it has the
+     * side effect of sending mail; returns a summary the UI shows in a toast.
+     */
+    @PostMapping("/players/email")
+    public ResponseEntity<Map<String, Object>> emailPlayerContactSheet(Authentication auth) {
+        return ResponseEntity.ok(playerContactSheetService.emailContactSheet(auth.getName()));
     }
 
     private ResponseEntity<byte[]> csvResponse(String csv, String filename) {

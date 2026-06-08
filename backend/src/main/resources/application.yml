@@ -26,6 +26,8 @@ app:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:noreply@dtached.com}
     from-name: ${MAIL_FROM_NAME:Dtached Platform}
+    # Admin inbox the player contact-sheet export is emailed to.
+    export-recipient: ${EXPORT_RECIPIENT:info@dtachedsports.com}
   postmark:
     server-token: ${POSTMARK_SERVER_TOKEN:}
   frontend-url: ${FRONTEND_URL:http://localhost:5173}

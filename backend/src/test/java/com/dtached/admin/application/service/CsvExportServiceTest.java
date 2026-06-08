@@ -11,6 +11,8 @@ import com.dtached.event.domain.entity.*;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.registration.domain.entity.EventRegistration;
 import org.junit.jupiter.api.Test;
+import com.dtached.audit.domain.entity.RosterMovement;
+import com.dtached.auth.domain.entity.User;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -165,5 +167,53 @@ class CsvExportServiceTest {
         assertTrue(csv.contains("registrations,event:Spring Cup:division:unassigned,2"));
         assertTrue(csv.contains("roster,totalSlotsPurchased,60"));
         assertTrue(csv.contains("roster,completionRatio,0.5000"));
+    }
+
+    @Test
+    void exportPlayerContacts_shouldIncludeEmailAndEmergencyPhone() {
+        User user = User.builder().id(1L).email("jane@example.com").build();
+        Team team = Team.builder().id(1L).name("Lions").build();
+        Player p = Player.builder().id(1L).user(user).team(team)
+                .firstName("Jane").lastName("Smith")
+                .emergencyContact("John Smith").emergencyPhone("514-555-0199")
+                .status("ON_TEAM").build();
+
+        String csv = service.exportPlayerContacts(List.of(p));
+        String[] lines = csv.split("\n");
+
+        // The whole point of this export is contact info the default CSV lacks.
+        assertTrue(lines[0].startsWith("Team,First Name,Last Name,Email"));
+        assertTrue(lines[0].contains("Emergency Phone"));
+        assertTrue(lines[1].contains("jane@example.com"));
+        assertTrue(lines[1].contains("514-555-0199"));
+        assertTrue(lines[1].contains("Lions"));
+    }
+
+    @Test
+    void exportPlayerContacts_shouldLabelTeamlessPlayersUnassigned() {
+        Player p = Player.builder().id(1L).firstName("Solo").lastName("Player").status("FREE_AGENT").build();
+
+        String csv = service.exportPlayerContacts(List.of(p));
+        String[] lines = csv.split("\n");
+
+        assertFalse(csv.contains("null"));
+        assertTrue(lines[1].startsWith("Unassigned,"));
+    }
+
+    @Test
+    void exportRosterHistory_shouldReturnHeaderAndRows() {
+        RosterMovement m = RosterMovement.builder()
+                .playerId(1L).playerName("Jane Smith")
+                .teamId(1L).teamName("Lions")
+                .movementType("JOIN").source("INVITE_CODE")
+                .performedByName("Coach Carter").build();
+
+        String csv = service.exportRosterHistory(List.of(m));
+        String[] lines = csv.split("\n");
+
+        assertEquals(2, lines.length);
+        assertTrue(lines[0].startsWith("Player,Team,Movement"));
+        assertTrue(lines[1].contains("Jane Smith"));
+        assertTrue(lines[1].contains("JOIN"));
     }
 }
