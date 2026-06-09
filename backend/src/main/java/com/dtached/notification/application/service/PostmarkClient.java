@@ -4,10 +4,13 @@ import com.postmarkapp.postmark.Postmark;
 import com.postmarkapp.postmark.client.ApiClient;
 import com.postmarkapp.postmark.client.data.model.message.Message;
 import com.postmarkapp.postmark.client.data.model.message.MessageResponse;
+import com.dtached.notification.port.EmailAttachment;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * Thin wrapper around the Postmark SDK that accepts an already-rendered
@@ -75,6 +78,46 @@ public class PostmarkClient {
             return true;
         } catch (Exception e) {
             log.error("📧 EMAIL FAILED [{}]: To={} Subject={} Error={}", stream, to, subject, e.getMessage());
+            return false;
+        }
+    }
+
+    /** True when outbound mail is actually enabled and a Postmark token is configured. */
+    public boolean isMailEnabled() {
+        return mailEnabled && postmarkToken != null && !postmarkToken.isBlank();
+    }
+
+    /**
+     * Send an HTML email with file attachments via the outbound stream. Unlike
+     * {@link #send}, returns {@code false} when mail is disabled — the admin-facing
+     * caller (contact-sheet export) reports the real outcome rather than a silent no-op.
+     */
+    public boolean sendWithAttachments(String to, String subject, String htmlBody,
+                                       List<EmailAttachment> attachments) {
+        if (!isMailEnabled()) {
+            log.info("📧 EMAIL w/attachments (not sent — mail disabled):\n  To: {}\n  Subject: {}", to, subject);
+            return false;
+        }
+        try {
+            ApiClient client = Postmark.getApiClient(postmarkToken);
+            Message message = new Message(
+                    fromName + " <" + fromAddress + ">",
+                    to,
+                    subject,
+                    htmlBody
+            );
+            message.setMessageStream(STREAM_OUTBOUND);
+            if (attachments != null) {
+                for (EmailAttachment a : attachments) {
+                    message.addAttachment(a.filename(), a.content(), a.contentType());
+                }
+            }
+            MessageResponse response = client.deliverMessage(message);
+            log.info("📧 EMAIL SENT [outbound, {} attachment(s)]: To={} Subject={} MessageId={}",
+                    attachments == null ? 0 : attachments.size(), to, subject, response.getMessageId());
+            return true;
+        } catch (Exception e) {
+            log.error("📧 EMAIL w/attachments FAILED: To={} Subject={} Error={}", to, subject, e.getMessage());
             return false;
         }
     }

@@ -7,6 +7,7 @@ import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.registration.domain.entity.EventRegistration;
+import com.dtached.audit.domain.entity.RosterMovement;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -144,6 +145,42 @@ public class CsvExportService {
                     formatCents(p.getAmountCents()), p.getCurrency(),
                     p.getPaymentType(), p.getStatus(), p.getDescription(),
                     p.getCreatedAt(), p.getCompletedAt()
+            ));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Per-player contact sheet grouped by team. Includes email (via the
+     * linked user) and the emergency contact name + phone — the only phone
+     * the app stores. Caller passes players already ordered by team.
+     */
+    public String exportPlayerContacts(List<Player> players) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Team,First Name,Last Name,Email,Emergency Contact,Emergency Phone,Jersey Number,Position,Status,City,Province/State,Waiver Status,Joined\n");
+        for (Player p : players) {
+            String email = p.getUser() != null ? p.getUser().getEmail() : "";
+            sb.append(csvRow(
+                    p.getTeam() != null ? p.getTeam().getName() : "Unassigned",
+                    p.getFirstName(), p.getLastName(), email,
+                    p.getEmergencyContact(), p.getEmergencyPhone(),
+                    p.getNumber(), p.getPosition(), p.getStatus(),
+                    p.getCity(), p.getProvinceState(), p.getWaiverStatus(),
+                    p.getCreatedAt()
+            ));
+        }
+        return sb.toString();
+    }
+
+    /** Roster-movement log (joins, releases, transfers) — the "logs" half of the export. */
+    public String exportRosterHistory(List<RosterMovement> movements) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Player,Team,Movement,From Team,Source,Performed By,When,Notes\n");
+        for (RosterMovement m : movements) {
+            sb.append(csvRow(
+                    m.getPlayerName(), m.getTeamName(), m.getMovementType(),
+                    m.getPreviousTeamName(), m.getSource(), m.getPerformedByName(),
+                    m.getCreatedAt(), m.getNotes()
             ));
         }
         return sb.toString();

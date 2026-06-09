@@ -192,4 +192,55 @@ class PlayerRepositoryTest {
         assertThat(found).as("LEFT JOIN FETCH keeps team-less rows").hasSize(1);
         assertThat(found.get(0).getTeam()).isNull();
     }
+
+    @Test
+    void findAllForContactSheet_eagerFetchesUserAndTeam() {
+        User user = em.persist(User.builder()
+                .email("contact@example.com")
+                .authProvider(AuthProvider.LOCAL)
+                .build());
+        Team team = em.persist(Team.builder().name("Bandits").build());
+        em.persist(Player.builder()
+                .user(user)
+                .team(team)
+                .firstName("Jo")
+                .lastName("Doe")
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<Player> found = repository.findAllForContactSheet();
+
+        assertThat(found).hasSize(1);
+        assertThat(Hibernate.isInitialized(found.get(0).getUser()))
+                .as("user must be eager-fetched by LEFT JOIN FETCH (email source)").isTrue();
+        assertThat(Hibernate.isInitialized(found.get(0).getTeam()))
+                .as("team must be eager-fetched by LEFT JOIN FETCH").isTrue();
+        assertThat(found.get(0).getUser().getEmail()).isEqualTo("contact@example.com");
+        assertThat(found.get(0).getTeam().getName()).isEqualTo("Bandits");
+    }
+
+    @Test
+    void findAllForContactSheet_includesTeamlessFreeAgents() {
+        User user = em.persist(User.builder()
+                .email("freeagent@example.com")
+                .authProvider(AuthProvider.LOCAL)
+                .build());
+        em.persist(Player.builder()
+                .user(user)
+                .firstName("Free")
+                .lastName("Agent")
+                .build());
+
+        em.flush();
+        em.clear();
+
+        List<Player> found = repository.findAllForContactSheet();
+
+        assertThat(found)
+                .as("LEFT JOIN FETCH must still return players with no team")
+                .hasSize(1);
+        assertThat(found.get(0).getTeam()).isNull();
+    }
 }

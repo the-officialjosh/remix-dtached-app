@@ -1,10 +1,12 @@
 package com.dtached.notification.infrastructure.adapter;
 
 import com.dtached.notification.application.service.EmailService;
+import com.dtached.notification.port.EmailAttachment;
 import com.dtached.notification.port.EmailPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -122,5 +124,16 @@ class DefaultEmailPort implements EmailPort {
     @Override
     public void sendCustomAdminEmail(String to, String recipientName, String subject, String body) {
         emailService.sendCustomAdminEmail(to, recipientName, subject, body);
+    }
+
+    @Override
+    public boolean isMailEnabled() {
+        return emailService.isMailEnabled();
+    }
+
+    @Override
+    public boolean sendWithAttachments(String to, String subject, String htmlBody,
+                                       List<EmailAttachment> attachments) {
+        return emailService.sendWithAttachments(to, subject, htmlBody, attachments);
     }
 }

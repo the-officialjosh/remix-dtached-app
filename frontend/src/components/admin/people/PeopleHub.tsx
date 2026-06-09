@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Users2, Download } from 'lucide-react';
+import { Users2, Download, Mail } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../../../lib/LanguageContext';
+import { useToast } from '../../../hooks/useToast';
 import { useAuth } from '../../../lib/AuthContext';
 import { api } from '../../../lib/api';
 import { TabBar } from '../../shared/TabBar';
@@ -26,6 +27,8 @@ interface PeopleHubProps {
 export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   const { t } = useLanguage();
   const { token } = useAuth();
+  const { showToast, ToastOverlay } = useToast();
+  const [emailingSheet, setEmailingSheet] = useState(false);
 
   const [segment, setSegment] = useState<PeopleSegment>(() => readSegmentFromUrl());
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -47,6 +50,23 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   const [initialDrawerTab, setInitialDrawerTab] = useState<PersonTabKey | undefined>();
 
   const isPlayerSegment = segment === 'players';
+
+  // Build the per-team contact sheet (+ roster history) and email it to the admin inbox.
+  const emailContactSheet = async () => {
+    setEmailingSheet(true);
+    try {
+      const res = await api.admin.emailPlayerContactSheet();
+      if (res.sent) {
+        showToast(t('admin.players.toast_export_emailed'));
+      } else {
+        showToast(t('admin.players.toast_export_disabled'), 'error');
+      }
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('admin.players.toast_export_failed'), 'error');
+    } finally {
+      setEmailingSheet(false);
+    }
+  };
 
   const loadUsers = () => {
     const role = segment === 'all'
@@ -216,6 +236,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
 
   return (
     <div className="space-y-5">
+      {ToastOverlay}
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -239,6 +260,14 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
             >
               <Download className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
               {t('admin.players.export_csv')}
+            </button>
+            <button
+              onClick={emailContactSheet}
+              disabled={emailingSheet}
+              className="group flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-zinc-400 bg-zinc-900/60 hover:text-white hover:bg-zinc-800/80 border border-zinc-800/50 hover:border-zinc-700 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Mail className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
+              {emailingSheet ? t('admin.players.export_sending') : t('admin.players.export_email')}
             </button>
             <div className="w-px h-6 bg-zinc-800/40" />
             <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">

@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import com.dtached.notification.port.EmailAttachment;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -56,6 +58,20 @@ public class EmailService {
      */
     public boolean sendBroadcast(String to, String subject, String htmlBody) {
         return postmarkClient.sendBroadcast(to, subject, htmlBody);
+    }
+
+    /** Whether outbound mail is actually enabled + configured (for honest admin feedback). */
+    public boolean isMailEnabled() {
+        return postmarkClient.isMailEnabled();
+    }
+
+    /**
+     * Send a one-off HTML email with file attachments (e.g. the admin CSV export).
+     * Returns the real send outcome so the caller can report success/failure.
+     */
+    public boolean sendWithAttachments(String to, String subject, String htmlBody,
+                                       List<EmailAttachment> attachments) {
+        return postmarkClient.sendWithAttachments(to, subject, htmlBody, attachments);
     }
 
     // ─── Transactional flows ───

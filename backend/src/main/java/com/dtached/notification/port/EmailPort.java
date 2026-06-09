@@ -92,4 +92,32 @@ public interface EmailPort {
 
     /** Custom admin-authored email to any recipient. */
     void sendCustomAdminEmail(String to, String recipientName, String subject, String body);
+
+    /**
+     * True when outbound mail is actually enabled and configured in this
+     * environment (mail flag on and a Postmark token present).
+     *
+     * <p>Exposed so an admin-triggered, synchronous send (e.g. the player
+     * contact-sheet export) can report honestly to the operator instead of
+     * pretending a no-op was a delivery.</p>
+     */
+    boolean isMailEnabled();
+
+    /**
+     * Send a one-off HTML email with file attachments (e.g. CSV exports).
+     *
+     * <p>Unlike the templated {@code send*} methods above this returns the
+     * real send outcome — {@code true} only if Postmark accepted the
+     * message, {@code false} on failure or when mail is disabled — because
+     * the caller surfaces success/failure to an admin in real time.</p>
+     *
+     * @param to          destination address
+     * @param subject     subject line
+     * @param htmlBody     fully-rendered HTML body (not run through the
+     *                    template engine; the caller owns escaping)
+     * @param attachments files to attach; may be empty
+     * @return {@code true} if delivered, {@code false} otherwise
+     */
+    boolean sendWithAttachments(String to, String subject, String htmlBody,
+                                java.util.List<EmailAttachment> attachments);
 }
