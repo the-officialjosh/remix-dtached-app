@@ -6,12 +6,7 @@ import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 
 export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
-  if (!team) return null;
-
-  const rosterCount = team.roster?.length || 0;
-  const isLocked = team.rosterLocked || false;
   const { token } = useAuth();
-  const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
   // Inline edit state
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -24,12 +19,19 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
 
   // Division reassignment
   const [divisions, setDivisions] = useState<{ id: number; name: string }[]>([]);
+  const [sortBy, setSortBy] = useState<'division' | 'position' | 'alpha'>('division');
   useEffect(() => {
     if (!token || !team?.id) return;
     api.teams.getDivisions(team.id)
       .then((d: { id: number; name: string }[]) => setDivisions(d))
       .catch((err: Error) => { console.warn('Failed to load divisions:', err.message); });
   }, [team?.id, token]);
+
+  if (!team) return null;
+
+  const rosterCount = team.roster?.length || 0;
+  const isLocked = team.rosterLocked || false;
+  const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
   const reassignDivision = async (playerId: number, divisionId: number) => {
     try {
@@ -89,8 +91,6 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
     } catch (err: unknown) { showToast(err instanceof Error ? err.message : 'Failed to update', 'error'); }
     setSaving(false);
   };
-
-  const [sortBy, setSortBy] = useState<'division' | 'position' | 'alpha'>('division');
 
   const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'ATH'];
 
