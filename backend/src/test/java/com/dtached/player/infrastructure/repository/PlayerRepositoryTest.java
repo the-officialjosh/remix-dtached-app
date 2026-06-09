@@ -1,6 +1,7 @@
 package com.dtached.player.infrastructure.repository;
 
 import com.dtached.player.domain.entity.Player;
+import com.dtached.team.domain.entity.Team;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.auth.domain.enums.AuthProvider;
 import org.hibernate.Hibernate;
@@ -157,5 +158,38 @@ class PlayerRepositoryTest {
         assertThat(found)
                 .as("should not return players without a user association")
                 .isEmpty();
+    }
+
+    @Test
+    void findByUserIdWithTeam_eagerFetchesTeam() {
+        User user = em.persist(User.builder()
+                .email("multi@example.com").authProvider(AuthProvider.LOCAL).build());
+        Team team = em.persist(Team.builder().name("Bandits").build());
+        em.persist(Player.builder().user(user).team(team).firstName("Jo").lastName("Doe").build());
+
+        em.flush();
+        em.clear();
+
+        List<Player> found = repository.findByUserIdWithTeam(user.getId());
+
+        assertThat(found).hasSize(1);
+        assertThat(Hibernate.isInitialized(found.get(0).getTeam()))
+                .as("team must be eager-fetched by LEFT JOIN FETCH").isTrue();
+        assertThat(found.get(0).getTeam().getName()).isEqualTo("Bandits");
+    }
+
+    @Test
+    void findByUserIdWithTeam_includesTeamlessRows() {
+        User user = em.persist(User.builder()
+                .email("free@example.com").authProvider(AuthProvider.LOCAL).build());
+        em.persist(Player.builder().user(user).firstName("Free").lastName("Agent").build());
+
+        em.flush();
+        em.clear();
+
+        List<Player> found = repository.findByUserIdWithTeam(user.getId());
+
+        assertThat(found).as("LEFT JOIN FETCH keeps team-less rows").hasSize(1);
+        assertThat(found.get(0).getTeam()).isNull();
     }
 }

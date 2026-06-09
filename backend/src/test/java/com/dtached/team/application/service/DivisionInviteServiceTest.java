@@ -9,6 +9,7 @@ import com.dtached.team.infrastructure.repository.TeamDivisionRepository;
 import com.dtached.shared.domain.enums.TeamStaffRole;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -100,45 +101,72 @@ class DivisionInviteServiceTest {
     // ─── redeemInvite(): player code ────────────────────────────
 
     @Test
-    void redeemInvite_playerCode_createsPlayerMembership() {
+    void redeemInvite_playerCode_incrementsAfterJoin() {
         Team team = buildTeam(1L, "Tigers");
         User user = buildUser(5L, "player@test.com");
         Player player = Player.builder().id(10L).user(user).membershipStatus("PENDING_APPROVAL").build();
         TeamDivision div = TeamDivision.builder()
                 .id(1L).name("Elite").team(team).status("ACTIVE")
-                .playerInviteCode("PLYR-ABC").playerCodeMaxUses(10)
+                .playerInviteCode("PLYR-ABC").playerCodeUseCount(2).playerCodeMaxUses(10)
                 .build();
 
         when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("PLYR-ABC")).thenReturn(Optional.of(div));
-        when(teamDivisionRepository.findByIdWithPessimisticWriteLock(1L)).thenReturn(Optional.of(div));
-        when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(1);
         when(playerMembershipService.joinTeamAsPlayer(5L, 1L, List.of(1L))).thenReturn(player);
+        when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(1);
 
         Optional<Map<String, Object>> result = divisionInviteService.redeemInvite("player@test.com", "PLYR-ABC");
 
         assertTrue(result.isPresent());
         assertEquals("PLAYER", result.get().get("type"));
         assertEquals(10L, result.get().get("playerId"));
-        verify(teamDivisionRepository).incrementPlayerCodeUseCount(1L);
+
+        // #952: the use-count increment happens AFTER the join, so its row lock is no
+        // longer held across the join (the removed pessimistic SELECT lock used to be).
+        InOrder inOrder = inOrder(playerMembershipService, teamDivisionRepository);
+        inOrder.verify(playerMembershipService).joinTeamAsPlayer(5L, 1L, List.of(1L));
+        inOrder.verify(teamDivisionRepository).incrementPlayerCodeUseCount(1L);
     }
 
     @Test
-    void redeemInvite_playerCode_throwsWhenMaxUsesReached() {
+    void redeemInvite_playerCode_rejectsBeforeJoinWhenAlreadyMaxed() {
         Team team = buildTeam(1L, "Tigers");
         User user = buildUser(5L, "player@test.com");
         TeamDivision div = TeamDivision.builder()
                 .id(1L).name("Elite").team(team).status("ACTIVE")
-                .playerInviteCode("PLYR-FULL").playerCodeMaxUses(5)
+                .playerInviteCode("PLYR-FULL").playerCodeUseCount(5).playerCodeMaxUses(5)
                 .build();
 
         when(userService.findByEmail("player@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("PLYR-FULL")).thenReturn(Optional.of(div));
-        when(teamDivisionRepository.findByIdWithPessimisticWriteLock(1L)).thenReturn(Optional.of(div));
-        when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(0);
 
         assertThrows(IllegalStateException.class,
                 () -> divisionInviteService.redeemInvite("player@test.com", "PLYR-FULL"));
+        // Cheap pre-check rejects before any join work or increment.
+        verify(playerMembershipService, never()).joinTeamAsPlayer(anyLong(), anyLong(), any());
+        verify(teamDivisionRepository, never()).incrementPlayerCodeUseCount(anyLong());
+    }
+
+    @Test
+    void redeemInvite_playerCode_throwsWhenIncrementRaceLoses() {
+        Team team = buildTeam(1L, "Tigers");
+        User user = buildUser(5L, "player@test.com");
+        Player player = Player.builder().id(10L).user(user).membershipStatus("PENDING_APPROVAL").build();
+        TeamDivision div = TeamDivision.builder()
+                .id(1L).name("Elite").team(team).status("ACTIVE")
+                .playerInviteCode("PLYR-RACE").playerCodeUseCount(4).playerCodeMaxUses(5)
+                .build();
+
+        when(userService.findByEmail("player@test.com")).thenReturn(user);
+        when(teamDivisionRepository.findByPlayerInviteCode("PLYR-RACE")).thenReturn(Optional.of(div));
+        when(playerMembershipService.joinTeamAsPlayer(5L, 1L, List.of(1L))).thenReturn(player);
+        // Pre-check passes (4 < 5) but a concurrent redeemer took the last slot first.
+        when(teamDivisionRepository.incrementPlayerCodeUseCount(1L)).thenReturn(0);
+
+        assertThrows(IllegalStateException.class,
+                () -> divisionInviteService.redeemInvite("player@test.com", "PLYR-RACE"));
+        // The join was attempted; the throw rolls it back (the transaction's job).
+        verify(playerMembershipService).joinTeamAsPlayer(5L, 1L, List.of(1L));
     }
 
     // ─── redeemInvite(): coach code ──────────────────────────────
@@ -156,17 +184,19 @@ class DivisionInviteServiceTest {
         when(userService.findByEmail("coach@test.com")).thenReturn(user);
         when(teamDivisionRepository.findByPlayerInviteCode("COACH-XYZ")).thenReturn(Optional.empty());
         when(teamDivisionRepository.findByCoachInviteCode("COACH-XYZ")).thenReturn(Optional.of(div));
-        when(teamDivisionRepository.findByIdWithPessimisticWriteLock(1L)).thenReturn(Optional.of(div));
-        when(teamDivisionRepository.incrementCoachCodeUseCount(1L)).thenReturn(1);
         when(coachMembershipService.joinTeamAsCoach(3L, 1L, TeamStaffRole.ASSISTANT_COACH, List.of(1L)))
                 .thenReturn(staff);
+        when(teamDivisionRepository.incrementCoachCodeUseCount(1L)).thenReturn(1);
 
         Optional<Map<String, Object>> result = divisionInviteService.redeemInvite("coach@test.com", "COACH-XYZ");
 
         assertTrue(result.isPresent());
         assertEquals("COACH", result.get().get("type"));
         assertEquals(20L, result.get().get("teamStaffId"));
-        verify(teamDivisionRepository).incrementCoachCodeUseCount(1L);
+
+        InOrder inOrder = inOrder(coachMembershipService, teamDivisionRepository);
+        inOrder.verify(coachMembershipService).joinTeamAsCoach(3L, 1L, TeamStaffRole.ASSISTANT_COACH, List.of(1L));
+        inOrder.verify(teamDivisionRepository).incrementCoachCodeUseCount(1L);
     }
 
     @Test

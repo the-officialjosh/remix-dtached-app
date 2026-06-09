@@ -13,6 +13,14 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
     List<Player> findByUserId(Long userId);
 
+    /**
+     * All of a user's player rows with their {@code team} eager-fetched in one
+     * query — backs {@code getPlayerTeams} so the team grouping needs no per-row
+     * lazy load. {@code LEFT JOIN FETCH} keeps team-less rows (the caller filters).
+     */
+    @Query("SELECT p FROM Player p LEFT JOIN FETCH p.team WHERE p.user.id = :userId")
+    List<Player> findByUserIdWithTeam(@org.springframework.data.repository.query.Param("userId") Long userId);
+
     Optional<Player> findFirstByUserId(Long userId);
 
     Optional<Player> findByUserIdAndTeamId(Long userId, Long teamId);
