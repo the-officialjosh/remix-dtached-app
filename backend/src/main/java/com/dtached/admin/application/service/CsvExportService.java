@@ -8,6 +8,7 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.payment.domain.entity.Payment;
 import com.dtached.registration.domain.entity.EventRegistration;
 import com.dtached.audit.domain.entity.RosterMovement;
+import com.dtached.team.domain.entity.TeamStaff;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -184,6 +185,38 @@ public class CsvExportService {
             ));
         }
         return sb.toString();
+    }
+
+    /** Coach / team-staff contact sheet grouped by team: Team, Name, Email, Role. */
+    public String exportCoachContacts(List<TeamStaff> staff) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Team,Name,Email,Role\n");
+        for (TeamStaff s : staff) {
+            User u = s.getUser();
+            sb.append(csvRow(
+                    s.getTeam() != null ? s.getTeam().getName() : "",
+                    u != null ? (nz(u.getFirstName()) + " " + nz(u.getLastName())).trim() : "",
+                    u != null ? u.getEmail() : "",
+                    s.getRole() != null ? s.getRole().name() : ""));
+        }
+        return sb.toString();
+    }
+
+    /** Flat contact list of every person (any role) for the "All" export: Role, Name, Email. */
+    public String exportPeopleContacts(List<User> users) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Role,Name,Email\n");
+        for (User u : users) {
+            sb.append(csvRow(
+                    u.getRole() != null ? u.getRole().name() : "UNCONFIRMED",
+                    (nz(u.getFirstName()) + " " + nz(u.getLastName())).trim(),
+                    u.getEmail()));
+        }
+        return sb.toString();
+    }
+
+    private String nz(String s) {
+        return s == null ? "" : s;
     }
 
     private String csvRow(Object... fields) {

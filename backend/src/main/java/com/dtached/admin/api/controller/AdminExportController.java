@@ -73,6 +73,17 @@ public class AdminExportController {
         return ResponseEntity.ok(playerContactSheetService.emailContactSheet(auth.getName()));
     }
 
+    /**
+     * Build a per-segment people contact sheet (players / coaches / all) and email
+     * it to the configured admin inbox. POST because it sends mail; returns a
+     * summary the UI shows in a toast.
+     */
+    @PostMapping("/people/email")
+    public ResponseEntity<Map<String, Object>> emailPeopleContactSheet(
+            @RequestParam(defaultValue = "players") String segment, Authentication auth) {
+        return ResponseEntity.ok(playerContactSheetService.emailContactSheet(auth.getName(), segment));
+    }
+
     private ResponseEntity<byte[]> csvResponse(String csv, String filename) {
         byte[] bytes = csv.getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok()
