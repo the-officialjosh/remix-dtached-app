@@ -34,10 +34,6 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [resending, setResending] = React.useState(false);
   const [resent, setResent] = React.useState(false);
 
-  // Defense-in-depth: if not authenticated, don't render dashboard content
-  if (!isAuthenticated || !user) {
-    return null;
-  }
   const [adminSubTab, setAdminSubTab] = useState<string>('overview');
   const [players, setPlayers] = useState<Player[]>([]);
   const [teams, setTeams] = useState<TeamStandings[]>([]);
@@ -46,13 +42,13 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const isPlayer = user?.role === 'PLAYER';
 
   // Tutorial banner logic
-  const tutorialDismissKey = `dtached_tutorial_dismissed_${user.userId}`;
+  const tutorialDismissKey = `dtached_tutorial_dismissed_${user?.userId ?? 'anon'}`;
   const [tutorialDismissed, setTutorialDismissed] = useState(() =>
     localStorage.getItem(tutorialDismissKey) === 'true'
   );
 
   const isNewUser = (() => {
-    if (!user.createdAt) return false;
+    if (!user?.createdAt) return false;
     const created = new Date(user.createdAt);
     const now = new Date();
     const diffMs = now.getTime() - created.getTime();
@@ -120,6 +116,16 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   useEffect(() => {
     if (isAdmin) loadData();
   }, [isAdmin, loadData]);
+
+  // Defense-in-depth: if not authenticated, don't render dashboard content.
+  // This guard MUST stay below every hook above — an early return placed among
+  // the hooks changes React's hook count between renders when the user briefly
+  // becomes null (e.g. the logout that fires on a failed /auth/me reload while
+  // entering impersonation), which throws "Rendered fewer hooks than expected"
+  // and blanks the whole app (#950).
+  if (!isAuthenticated || !user) {
+    return null;
+  }
 
   const handleResend = async () => {
     setResending(true);
