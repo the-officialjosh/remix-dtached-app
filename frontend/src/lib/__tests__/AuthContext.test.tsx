@@ -93,9 +93,18 @@ function resetStorage() {
 }
 
 describe('AuthContext cross-tab logout sync', () => {
+  let assignSpy: ReturnType<typeof vi.fn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
     resetStorage();
+    // impersonate()/exitImpersonation() hard-navigate; jsdom forbids redefining
+    // location.assign directly, so replace the whole window.location to observe it.
+    assignSpy = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { assign: assignSpy, href: 'http://localhost/', origin: 'http://localhost', pathname: '/' },
+    });
   });
 
   afterEach(() => {
@@ -257,6 +266,38 @@ describe('AuthContext cross-tab logout sync', () => {
     });
 
     expect(mockClearCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('impersonate() stashes the admin token, swaps in the impersonation token, and hard-navigates (#955)', async () => {
+    localStorage.setItem('dtached_refresh_token', 'admin-refresh-token');
+    await renderAuthenticated(); // admin authenticated with 'old-token'
+    mockImpersonateUser.mockResolvedValue({ token: 'impersonation-token' });
+
+    await act(async () => {
+      screen.getByTestId('impersonate-btn').click();
+    });
+
+    // Clean session swap rather than an in-place token swap (#955): hard-navigate
+    // so no admin component is left mounted to 401 with the new PLAYER token.
+    await waitFor(() => {
+      expect(assignSpy).toHaveBeenCalledWith('/dashboard');
+    });
+    expect(localStorage.getItem('dtached_admin_token')).toBe('old-token');
+    expect(localStorage.getItem('dtached_token')).toBe('impersonation-token');
+    expect(localStorage.getItem('dtached_refresh_token')).toBeNull();
+  });
+
+  it('exitImpersonation() restores the admin token and hard-navigates (#955)', async () => {
+    localStorage.setItem('dtached_admin_token', 'original-admin-token');
+    await renderAuthenticated();
+
+    act(() => {
+      screen.getByTestId('exit-impersonation-btn').click();
+    });
+
+    expect(localStorage.getItem('dtached_token')).toBe('original-admin-token');
+    expect(localStorage.getItem('dtached_admin_token')).toBeNull();
+    expect(assignSpy).toHaveBeenCalledWith('/dashboard');
   });
 
   it('does not respond to storage events after component unmounts', async () => {
