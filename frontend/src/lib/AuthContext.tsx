@@ -512,13 +512,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!token) throw new Error('Not authenticated');
     try {
       const data = await api.admin.impersonateUser(userId);
-      // Save admin's original token so we can return later
+      // Save the admin's original token so exitImpersonation() can restore it.
       storage.setAdminToken(token!);
       storage.setToken(data.token);
       storage.remove('dtached_refresh_token');
-      setToken(data.token);
       clearCache();
-      // refreshUser will load the impersonated user's profile
+      // Hard-navigate so the whole app re-bootstraps as the impersonated player.
+      // An in-place React token swap would leave the admin UI mounted; its
+      // in-flight /api/admin/* calls would carry the new PLAYER token, 401, and —
+      // with the refresh token just removed — trip the logout amplifier (#955).
+      window.location.assign('/dashboard');
     } catch (e) {
       const err = e as { data?: { message?: string } };
       throw new Error(err.data?.message || 'Impersonation failed');
@@ -530,9 +533,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!adminToken) return;
     storage.setToken(adminToken);
     storage.remove('dtached_admin_token');
-    setToken(adminToken);
     clearCache();
-    // refreshUser will restore the admin's profile
+    // Hard-navigate so the app re-bootstraps cleanly as the admin again (#955).
+    window.location.assign('/dashboard');
   };
 
   return (
