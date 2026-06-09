@@ -50,12 +50,13 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   const [initialDrawerTab, setInitialDrawerTab] = useState<PersonTabKey | undefined>();
 
   const isPlayerSegment = segment === 'players';
+  const canEmailExport = segment === 'players' || segment === 'coaches' || segment === 'all';
 
-  // Build the per-team contact sheet (+ roster history) and email it to the admin inbox.
+  // Email a contact sheet for the current segment (players / coaches / all) to the admin inbox.
   const emailContactSheet = async () => {
     setEmailingSheet(true);
     try {
-      const res = await api.admin.emailPlayerContactSheet();
+      const res = await api.admin.emailPeopleContactSheet(segment);
       if (res.sent) {
         showToast(t('admin.players.toast_export_emailed'));
       } else {
@@ -252,15 +253,17 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
             <p className="text-[11px] text-zinc-500 mt-0.5">{t('admin.people.subtitle')}</p>
           </div>
         </div>
-        {isPlayerSegment && (
+        {canEmailExport && (
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => api.admin.exportPlayers()}
-              className="group flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-zinc-400 bg-zinc-900/60 hover:text-white hover:bg-zinc-800/80 border border-zinc-800/50 hover:border-zinc-700 rounded-xl transition-all"
-            >
-              <Download className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
-              {t('admin.players.export_csv')}
-            </button>
+            {isPlayerSegment && (
+              <button
+                onClick={() => api.admin.exportPlayers()}
+                className="group flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-zinc-400 bg-zinc-900/60 hover:text-white hover:bg-zinc-800/80 border border-zinc-800/50 hover:border-zinc-700 rounded-xl transition-all"
+              >
+                <Download className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
+                {t('admin.players.export_csv')}
+              </button>
+            )}
             <button
               onClick={emailContactSheet}
               disabled={emailingSheet}
@@ -269,10 +272,14 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
               <Mail className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
               {emailingSheet ? t('admin.players.export_sending') : t('admin.players.export_email')}
             </button>
-            <div className="w-px h-6 bg-zinc-800/40" />
-            <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
-              {rowCount} {t('admin.people.count_suffix')}
-            </span>
+            {isPlayerSegment && (
+              <>
+                <div className="w-px h-6 bg-zinc-800/40" />
+                <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
+                  {rowCount} {t('admin.people.count_suffix')}
+                </span>
+              </>
+            )}
           </div>
         )}
       </motion.div>
