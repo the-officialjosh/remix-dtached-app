@@ -13,6 +13,9 @@ import com.dtached.registration.domain.entity.EventRegistration;
 import org.junit.jupiter.api.Test;
 import com.dtached.audit.domain.entity.RosterMovement;
 import com.dtached.auth.domain.entity.User;
+import com.dtached.shared.domain.enums.UserRole;
+import com.dtached.team.domain.entity.TeamStaff;
+import com.dtached.shared.domain.enums.TeamStaffRole;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -215,5 +218,33 @@ class CsvExportServiceTest {
         assertTrue(lines[0].startsWith("Player,Team,Movement"));
         assertTrue(lines[1].contains("Jane Smith"));
         assertTrue(lines[1].contains("JOIN"));
+    }
+
+    @Test
+    void exportCoachContacts_groupsByTeamWithRole() {
+        Team team = Team.builder().id(1L).name("Lions").build();
+        User u = User.builder().id(1L).email("coach@x.com").firstName("Cara").lastName("Coach").build();
+        TeamStaff s = TeamStaff.builder().id(1L).team(team).user(u).role(TeamStaffRole.HEAD_COACH).build();
+
+        String csv = service.exportCoachContacts(List.of(s));
+        String[] lines = csv.split("\n");
+
+        assertTrue(lines[0].startsWith("Team,Name,Email,Role"));
+        assertTrue(lines[1].contains("Lions"));
+        assertTrue(lines[1].contains("coach@x.com"));
+        assertTrue(lines[1].contains("HEAD_COACH"));
+    }
+
+    @Test
+    void exportPeopleContacts_listsRoleNameEmail() {
+        User u = User.builder().id(1L).email("p@x.com").firstName("Pat").lastName("Player").role(UserRole.PLAYER).build();
+
+        String csv = service.exportPeopleContacts(List.of(u));
+        String[] lines = csv.split("\n");
+
+        assertTrue(lines[0].startsWith("Role,Name,Email"));
+        assertTrue(lines[1].contains("PLAYER"));
+        assertTrue(lines[1].contains("p@x.com"));
+        assertTrue(lines[1].contains("Pat Player"));
     }
 }

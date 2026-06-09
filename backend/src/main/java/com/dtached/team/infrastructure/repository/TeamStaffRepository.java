@@ -32,4 +32,12 @@ public interface TeamStaffRepository extends JpaRepository<TeamStaff, Long> {
     @Query("SELECT s FROM TeamStaff s JOIN FETCH s.user WHERE s.team.id = :teamId AND s.role = :role")
     List<TeamStaff> findByTeamIdAndRoleWithUser(@Param("teamId") Long teamId,
                                                 @Param("role") TeamStaffRole role);
+
+    /**
+     * All team-staff rows with their user + team eager-fetched in one query —
+     * backs the admin coach contact-sheet export (no per-row lazy loads). Both
+     * associations are single-valued, so no DISTINCT is needed.
+     */
+    @Query("SELECT s FROM TeamStaff s JOIN FETCH s.user JOIN FETCH s.team")
+    List<TeamStaff> findAllWithUserAndTeam();
 }

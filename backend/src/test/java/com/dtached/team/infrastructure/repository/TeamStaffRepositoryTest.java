@@ -158,4 +158,24 @@ class TeamStaffRepositoryTest {
         // Both users must be eagerly loaded.
         assertThat(results).allMatch(s -> Hibernate.isInitialized(s.getUser()));
     }
+
+    @Test
+    void findAllWithUserAndTeam_eagerFetchesUserAndTeam() {
+        Team team = em.persist(Team.builder().name("Bandits").build());
+        User coach = em.persist(User.builder().email("hc@test.com").firstName("Head").lastName("Coach").build());
+        em.persist(TeamStaff.builder().team(team).user(coach).role(TeamStaffRole.HEAD_COACH).build());
+
+        em.flush();
+        em.clear();
+
+        List<TeamStaff> results = repository.findAllWithUserAndTeam();
+
+        assertThat(results).hasSize(1);
+        assertThat(Hibernate.isInitialized(results.get(0).getUser()))
+                .as("user must be eager-fetched by JOIN FETCH").isTrue();
+        assertThat(Hibernate.isInitialized(results.get(0).getTeam()))
+                .as("team must be eager-fetched by JOIN FETCH").isTrue();
+        assertThat(results.get(0).getUser().getEmail()).isEqualTo("hc@test.com");
+        assertThat(results.get(0).getTeam().getName()).isEqualTo("Bandits");
+    }
 }

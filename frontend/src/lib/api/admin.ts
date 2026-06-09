@@ -196,6 +196,10 @@ export const adminApi = {
   emailPlayerContactSheet: () =>
     request<{ sent: boolean; recipient: string; playerCount: number; teamCount: number; reason?: string }>(
       'POST', '/admin/export/players/email'),
+  // Emails a contact sheet for a People-hub segment (players | coaches | all) to the admin inbox.
+  emailPeopleContactSheet: (segment: string) =>
+    request<{ sent: boolean; recipient: string; segment: string; count: number; reason?: string }>(
+      'POST', `/admin/export/people/email?segment=${encodeURIComponent(segment)}`),
 
   // Games
   getGames: () =>
