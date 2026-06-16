@@ -1,5 +1,8 @@
 package com.dtached.payment.application.service;
 
+import com.stripe.exception.StripeException;
+import com.stripe.model.Account;
+import com.stripe.net.RequestOptions;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -60,7 +63,33 @@ public class StripeCredentialsHealthCheck {
             log.error("[STRIPE] Set the corresponding env vars in Railway and redeploy. See #943.");
             log.error("════════════════════════════════════════════════════════════════════");
         } else {
-            log.info("[STRIPE] credentials present (profile={})", Arrays.toString(environment.getActiveProfiles()));
+            verifyLiveChargesEnabled();
+        }
+    }
+
+    /**
+     * Best-effort probe (#960): with real credentials present, ask Stripe whether the
+     * account can actually make live charges. Surfaces an unactivated account in the
+     * startup logs instead of waiting for a customer to hit "Your account cannot
+     * currently make live charges." Non-fatal — a network blip or Stripe hiccup never
+     * blocks startup.
+     */
+    private void verifyLiveChargesEnabled() {
+        try {
+            Account account = Account.retrieve(RequestOptions.builder().setApiKey(secretKey).build());
+            if (Boolean.FALSE.equals(account.getChargesEnabled())) {
+                log.error("════════════════════════════════════════════════════════════════════");
+                log.error("[STRIPE] ACCOUNT NOT ENABLED FOR LIVE CHARGES (charges_enabled=false).");
+                log.error("[STRIPE] Every checkout will fail with 'Your account cannot currently make live charges.'");
+                log.error("[STRIPE] Finish account activation in the Stripe Dashboard (business details, bank, identity).");
+                log.error("════════════════════════════════════════════════════════════════════");
+            } else {
+                log.info("[STRIPE] credentials present, account can make live charges (profile={})",
+                        Arrays.toString(environment.getActiveProfiles()));
+            }
+        } catch (StripeException e) {
+            log.warn("[STRIPE] credentials present but could not verify charge capability at startup: {} "
+                    + "(non-fatal probe — checkouts may still work)", e.getMessage());
         }
     }
 }
