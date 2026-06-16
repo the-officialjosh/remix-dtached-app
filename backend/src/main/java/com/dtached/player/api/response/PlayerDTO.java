@@ -3,6 +3,8 @@ package com.dtached.player.api.response;
 import com.dtached.shared.domain.enums.Division;
 import lombok.*;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor @AllArgsConstructor
 @Builder
@@ -53,6 +55,15 @@ public class PlayerDTO {
     private String cardSerial;
     private String videoUrl;
     private String divisionName;
+    /**
+     * Every division this player holds an ACTIVE assignment to (#962). A player can
+     * legitimately sit in more than one (e.g. invited/approved into a second division
+     * without the first being deactivated), so consumers that filter a roster by
+     * division MUST match against this set — not the single {@link #divisionName},
+     * which is just the first entry and was previously derived from an arbitrary,
+     * unordered {@code get(0)}.
+     */
+    private List<String> divisionNames;
     private String waiverStatus;
     private Boolean freeAgentVisible;
     private Integer activeCardTier;

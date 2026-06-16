@@ -99,11 +99,18 @@ public class PlayerCrudService {
 
         PlayerDTO dto = playerMapper.toDTO(player);
 
-        // Enrich with active division name
+        // Enrich with all active division names (#962); divisionName = first sorted.
         var assignments = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                 player.getId(), DivisionAssignmentStatus.ACTIVE);
-        if (!assignments.isEmpty()) {
-            dto.setDivisionName(assignments.get(0).getDivision().getName());
+        List<String> names = assignments.stream()
+                .map(a -> a.getDivision().getName())
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .sorted()
+                .toList();
+        dto.setDivisionNames(names);
+        if (!names.isEmpty()) {
+            dto.setDivisionName(names.get(0));
         }
 
         return dto;
@@ -130,9 +137,12 @@ public class PlayerCrudService {
                     .map(a -> a.getDivision().getName())
                     .collect(Collectors.toSet());
 
-            // Filter roster: keep only players in the same division(s)
+            // Filter roster: keep players sharing ANY active division with the requester (#962).
+            // Match the full divisionNames set, not the single divisionName — otherwise a
+            // teammate vanishes whenever their arbitrary primary name differs from the shared one.
             List<PlayerDTO> filtered = dto.getRoster().stream()
-                    .filter(p -> p.getDivisionName() != null && myDivisions.contains(p.getDivisionName()))
+                    .filter(p -> p.getDivisionNames() != null
+                            && p.getDivisionNames().stream().anyMatch(myDivisions::contains))
                     .collect(Collectors.toList());
             dto.setRoster(filtered);
         }

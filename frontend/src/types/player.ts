@@ -40,6 +40,9 @@ export interface Player {
   firstName?: string;
   lastName?: string;
   divisionName?: string;
+  /** All divisions the player holds an ACTIVE assignment to (#962). Filter rosters
+   *  against this set; `divisionName` is only the first/primary entry. */
+  divisionNames?: string[];
   division_name?: string;
   division?: string;
   province?: string;

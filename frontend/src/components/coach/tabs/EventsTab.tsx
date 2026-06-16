@@ -38,6 +38,23 @@ function getEventGradient(id: number) {
   return EVENT_GRADIENTS[id % EVENT_GRADIENTS.length];
 }
 
+/**
+ * True when the player holds an ACTIVE assignment to `divisionName` (#962).
+ * Matches against the full `divisionNames` set so a multi-division player shows
+ * under each of their divisions; falls back to the single `divisionName` for
+ * payloads that predate the set.
+ */
+export function playerMatchesDivision(
+  p: Pick<Player, 'divisionNames' | 'divisionName'>,
+  divisionName: string,
+): boolean {
+  const target = divisionName.toLowerCase();
+  const names = p.divisionNames?.length
+    ? p.divisionNames
+    : (p.divisionName ? [p.divisionName] : []);
+  return names.some(n => n.toLowerCase() === target);
+}
+
 /* ─── Event type icons ─── */
 function EventTypeIcon({ type }: { type?: string }) {
   switch (type?.toUpperCase()) {
@@ -134,9 +151,8 @@ export default function EventsTab({ team }: { team: Team }) {
   const fullRoster = team.roster || [];
   const roster = selectedDivisionId
     ? fullRoster.filter((p: Player) => {
-        const divName = p.divisionName || '';
         const selDiv = divisions.find(d => d.id === selectedDivisionId);
-        return selDiv && divName.toLowerCase() === selDiv.name.toLowerCase();
+        return !!selDiv && playerMatchesDivision(p, selDiv.name);
       })
     : fullRoster;
 
