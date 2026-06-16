@@ -138,11 +138,17 @@ public class PlayerCrudService {
                     .collect(Collectors.toSet());
 
             // Filter roster: keep players sharing ANY active division with the requester (#962).
-            // Match the full divisionNames set, not the single divisionName — otherwise a
-            // teammate vanishes whenever their arbitrary primary name differs from the shared one.
+            // Prefer the full divisionNames set (a teammate can sit in more than one division);
+            // fall back to the single divisionName when the set isn't populated. Mirrors the
+            // frontend playerMatchesDivision helper and keeps callers that only set the primary
+            // name (DTOs not run through enrichRosterDivisions) working.
             List<PlayerDTO> filtered = dto.getRoster().stream()
-                    .filter(p -> p.getDivisionNames() != null
-                            && p.getDivisionNames().stream().anyMatch(myDivisions::contains))
+                    .filter(p -> {
+                        List<String> divs = (p.getDivisionNames() != null && !p.getDivisionNames().isEmpty())
+                                ? p.getDivisionNames()
+                                : (p.getDivisionName() != null ? List.of(p.getDivisionName()) : List.of());
+                        return divs.stream().anyMatch(myDivisions::contains);
+                    })
                     .collect(Collectors.toList());
             dto.setRoster(filtered);
         }
