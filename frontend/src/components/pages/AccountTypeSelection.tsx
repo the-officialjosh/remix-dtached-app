@@ -10,7 +10,7 @@ import { Users, Trophy, ArrowRight, Shield, AlertTriangle } from 'lucide-react';
  * This is irreversible: PLAYER or COACH, locked forever.
  */
 export default function AccountTypeSelection() {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, selectRole } = useAuth();
   const { t } = useLanguage();
   const [selected, setSelected] = useState<'PLAYER' | 'COACH' | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -22,12 +22,35 @@ export default function AccountTypeSelection() {
     setSaving(true);
     setError('');
     try {
-      await api.me.setAccountType({ accountType: selected });
+      if (selected === 'PLAYER') {
+        // Player access is immediate: grant the role (this creates the player
+        // profile), then lock in the permanent account type.
+        if (user?.needsRole) await selectRole('PLAYER');
+        await api.me.setAccountType({ accountType: 'PLAYER' });
+      } else {
+        // Coach/Staff is request → admin approval (#964). Submit the application
+        // first, then lock in the account type — the role is granted on approval.
+        await submitCoachApplication();
+        await api.me.setAccountType({ accountType: 'COACH' });
+      }
       await refreshUser();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong';
       setError(message);
       setSaving(false);
+    }
+  };
+
+  // Tolerate an existing application (re-entry after a partial failure) so the
+  // user still lands on the pending screen instead of a duplicate-submit error.
+  const submitCoachApplication = async () => {
+    try {
+      await api.coachApplications.apply({});
+    } catch (err: unknown) {
+      const msg = (err instanceof Error ? err.message : '').toLowerCase();
+      if (!msg.includes('already') && !msg.includes('pending') && !msg.includes('approved')) {
+        throw err;
+      }
     }
   };
 
@@ -149,6 +172,9 @@ export default function AccountTypeSelection() {
                   You are about to set your account as a <strong className="text-white">{selected === 'PLAYER' ? 'Player' : 'Coach / Staff'}</strong>. 
                   This cannot be changed later. A {selected === 'PLAYER' ? 'player' : 'coach'} account cannot act as a {selected === 'PLAYER' ? 'coach' : 'player'}.
                 </p>
+                {selected === 'COACH' && (
+                  <p className="text-xs text-blue-300 mt-2">{t('account_type.coach_approval')}</p>
+                )}
               </div>
             </div>
 
@@ -170,7 +196,7 @@ export default function AccountTypeSelection() {
                 disabled={saving}
                 className="px-8 py-3 bg-yellow-500 text-black text-xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 transition-all disabled:opacity-50"
               >
-                {saving ? 'Setting up...' : 'Confirm'}
+                {saving ? t('account_type.submitting') : (selected === 'COACH' ? t('account_type.submit_request') : 'Confirm')}
               </button>
             </div>
           </motion.div>

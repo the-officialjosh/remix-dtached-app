@@ -13,8 +13,8 @@ import LoginPage from '../components/pages/LoginPage';
 import ForgotPasswordPage from '../components/pages/ForgotPasswordPage';
 import ResetPasswordPage from '../components/pages/ResetPasswordPage';
 import ForceResetPasswordPage from '../components/pages/ForceResetPasswordPage';
-import RoleSelectionPage from '../components/pages/RoleSelectionPage';
 import AccountTypeSelection from '../components/pages/AccountTypeSelection';
+import CoachApplicationPendingPage from '../components/pages/CoachApplicationPendingPage';
 
 // --- Heavy / role-gated pages (lazy) ---
 const AdminPage = React.lazy(() => import('../components/pages/AdminPage'));
@@ -101,9 +101,16 @@ export default function Router({
 
   // Intercept: if logged in but needs role, force role selection
   const showForceReset = isAuthenticated && user?.mustResetPassword;
-  const showRoleSelection = isAuthenticated && user?.needsRole;
-  const showAccountTypeSelection = isAuthenticated && user && !user.needsRole && !user.mustResetPassword
+  // First onboarding gate for non-admin/staff users: choose Player or Coach (#964).
+  // Account type is the entry point — it drives role selection — so it takes
+  // priority over any role check. (The old auto-PLAYER role page is gone.)
+  const showAccountTypeSelection = isAuthenticated && user && !user.mustResetPassword
     && !user.accountType && user.role !== 'ADMIN' && user.role !== 'STAFF';
+  // Coach applicants wait here until an admin approves: account type chosen but no
+  // role granted yet. Players never reach this (their role is granted immediately).
+  const showCoachPending = isAuthenticated && user && !user.mustResetPassword
+    && user.accountType === 'COACH' && user.needsRole
+    && user.role !== 'ADMIN' && user.role !== 'STAFF';
 
   return (
     <Suspense fallback={<PageSpinner />}>
@@ -113,13 +120,13 @@ export default function Router({
           <motion.div key="force-reset" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
             <ForceResetPasswordPage onLogout={logout} />
           </motion.div>
-        ) : showRoleSelection ? (
-          <motion.div key="role-select" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-            <RoleSelectionPage />
-          </motion.div>
         ) : showAccountTypeSelection ? (
           <motion.div key="account-type" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
             <AccountTypeSelection />
+          </motion.div>
+        ) : showCoachPending ? (
+          <motion.div key="coach-pending" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+            <CoachApplicationPendingPage />
           </motion.div>
         ) : (
           <>

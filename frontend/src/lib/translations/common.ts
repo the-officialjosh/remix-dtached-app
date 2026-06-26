@@ -420,6 +420,9 @@ export const commonTranslations: Record<string, { fr: string; en: string }> = {
   'account_type.go_back': { fr: 'Retour', en: 'Go Back' },
   'account_type.player_title': { fr: 'Compte Joueur', en: 'Player Account' },
   'account_type.coach_title': { fr: 'Compte Entraîneur / Personnel', en: 'Coach / Staff Account' },
+  'account_type.coach_approval': { fr: "L'accès entraîneur est accordé après l'examen de votre demande par un administrateur.", en: 'Coach access is granted after an admin reviews your request.' },
+  'account_type.submit_request': { fr: 'Envoyer la demande', en: 'Submit Request' },
+  'account_type.submitting': { fr: 'Envoi...', en: 'Submitting...' },
 
   // ─── W10b: Staff Dashboard ───
   'staff.col_division': { fr: 'Division', en: 'Division' },

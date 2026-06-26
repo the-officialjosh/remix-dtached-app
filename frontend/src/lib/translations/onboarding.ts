@@ -154,4 +154,21 @@ export const onboardingTranslations: Record<string, { fr: string; en: string }> 
   'onboarding.skipped_msg': { fr: 'Vous avez ignoré le tutoriel. Lancez-le quand vous voulez.', en: 'You skipped the tour. Start it anytime.' },
   'onboarding.not_started_msg': { fr: 'Découvrez votre tableau de bord avec un tour guidé.', en: 'Take a guided tour of your dashboard.' },
   'onboarding.settings_hint': { fr: 'Vous pouvez rejouer ce tutoriel à tout moment depuis Paramètres.', en: 'You can replay this tutorial anytime from Settings.' },
+
+  // ─── Coach Application Pending (#964) ───
+  'coach_pending.title': { fr: 'Demande en attente', en: 'Application Pending' },
+  'coach_pending.applied_msg': {
+    fr: "Votre demande d'entraîneur a été envoyée. Un administrateur l'examinera sous peu — vous serez notifié une fois approuvée.",
+    en: "Your coach request has been submitted. An admin will review it shortly — you'll be notified once it's approved.",
+  },
+  'coach_pending.rejected_title': { fr: 'Demande refusée', en: 'Application Declined' },
+  'coach_pending.rejected_msg': {
+    fr: "Votre demande d'entraîneur n'a pas été approuvée. Vous pouvez en soumettre une nouvelle.",
+    en: 'Your coach request was not approved. You can submit a new one.',
+  },
+  'coach_pending.admin_notes': { fr: "Note de l'administrateur", en: 'Admin note' },
+  'coach_pending.reapply': { fr: 'Soumettre à nouveau', en: 'Submit Again' },
+  'coach_pending.reapplying': { fr: 'Envoi...', en: 'Submitting...' },
+  'coach_pending.logout': { fr: 'Déconnexion', en: 'Log Out' },
+  'coach_pending.error': { fr: "Échec de l'envoi de la demande", en: 'Failed to submit request' },
 };
