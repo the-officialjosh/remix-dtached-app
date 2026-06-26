@@ -501,7 +501,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-zinc-400 text-sm sm:text-base leading-relaxed"
+            className="text-zinc-400 text-sm sm:text-base leading-relaxed whitespace-pre-line"
           >
             {eventDesc(selectedEvent)}
           </motion.p>
