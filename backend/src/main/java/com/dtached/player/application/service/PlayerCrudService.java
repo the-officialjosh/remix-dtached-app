@@ -99,11 +99,18 @@ public class PlayerCrudService {
 
         PlayerDTO dto = playerMapper.toDTO(player);
 
-        // Enrich with active division name
+        // Enrich with all active division names (#962); divisionName = first sorted.
         var assignments = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                 player.getId(), DivisionAssignmentStatus.ACTIVE);
-        if (!assignments.isEmpty()) {
-            dto.setDivisionName(assignments.get(0).getDivision().getName());
+        List<String> names = assignments.stream()
+                .map(a -> a.getDivision().getName())
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .sorted()
+                .toList();
+        dto.setDivisionNames(names);
+        if (!names.isEmpty()) {
+            dto.setDivisionName(names.get(0));
         }
 
         return dto;
@@ -130,9 +137,18 @@ public class PlayerCrudService {
                     .map(a -> a.getDivision().getName())
                     .collect(Collectors.toSet());
 
-            // Filter roster: keep only players in the same division(s)
+            // Filter roster: keep players sharing ANY active division with the requester (#962).
+            // Prefer the full divisionNames set (a teammate can sit in more than one division);
+            // fall back to the single divisionName when the set isn't populated. Mirrors the
+            // frontend playerMatchesDivision helper and keeps callers that only set the primary
+            // name (DTOs not run through enrichRosterDivisions) working.
             List<PlayerDTO> filtered = dto.getRoster().stream()
-                    .filter(p -> p.getDivisionName() != null && myDivisions.contains(p.getDivisionName()))
+                    .filter(p -> {
+                        List<String> divs = (p.getDivisionNames() != null && !p.getDivisionNames().isEmpty())
+                                ? p.getDivisionNames()
+                                : (p.getDivisionName() != null ? List.of(p.getDivisionName()) : List.of());
+                        return divs.stream().anyMatch(myDivisions::contains);
+                    })
                     .collect(Collectors.toList());
             dto.setRoster(filtered);
         }

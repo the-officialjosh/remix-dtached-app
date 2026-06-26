@@ -179,8 +179,19 @@ public class TeamService {
         for (PlayerDTO p : dto.getRoster()) {
             var assignments = playerDivisionAssignmentRepository.findByPlayerIdAndStatus(
                     p.getId(), DivisionAssignmentStatus.ACTIVE);
-            if (!assignments.isEmpty()) {
-                p.setDivisionName(assignments.get(0).getDivision().getName());
+            // A player can hold more than one ACTIVE assignment, so expose the full set
+            // (#962). Sorting makes both the set and the derived single name deterministic —
+            // the old get(0) on an unordered list picked an arbitrary division, which hid
+            // multi-division players from roster-by-division filters (e.g. U16).
+            List<String> names = assignments.stream()
+                    .map(a -> a.getDivision().getName())
+                    .filter(java.util.Objects::nonNull)
+                    .distinct()
+                    .sorted()
+                    .toList();
+            p.setDivisionNames(names);
+            if (!names.isEmpty()) {
+                p.setDivisionName(names.get(0));
             }
         }
     }

@@ -9,6 +9,11 @@ import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamStaff;
 import com.dtached.auth.domain.entity.User;
 import com.dtached.shared.domain.enums.TeamStaffRole;
+import com.dtached.shared.domain.enums.DivisionAssignmentStatus;
+import com.dtached.player.api.response.PlayerDTO;
+import com.dtached.player.domain.entity.PlayerDivisionAssignment;
+import com.dtached.player.infrastructure.repository.PlayerDivisionAssignmentRepository;
+import com.dtached.team.domain.entity.TeamDivision;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -40,6 +45,7 @@ class TeamServiceTest {
     @Mock private TeamMapper teamMapper;
     @Mock private PaymentService paymentService;
     @Mock private StorageService storageService;
+    @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
     @InjectMocks private TeamService teamService;
 
@@ -153,5 +159,33 @@ class TeamServiceTest {
         when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
 
         assertThrows(IllegalStateException.class, () -> teamService.restoreTeam(1L));
+    }
+
+    @Test
+    void getTeamWithRoster_shouldExposeEveryActiveDivisionPerRosterPlayer() {
+        // #962: a player with two ACTIVE assignments must surface BOTH divisions, and the
+        // single divisionName must be deterministic (first sorted) — not an arbitrary get(0).
+        Team team = mockTeam();
+        PlayerDTO rosterPlayer = new PlayerDTO();
+        rosterPlayer.setId(42L);
+        TeamDTO dto = new TeamDTO();
+        dto.setRoster(new java.util.ArrayList<>(List.of(rosterPlayer)));
+        when(teamMapper.toDTO(team)).thenReturn(dto);
+
+        TeamDivision u16 = TeamDivision.builder().name("U16").build();
+        TeamDivision u14 = TeamDivision.builder().name("U14").build();
+        // Returned in non-sorted order on purpose to prove the result never depends on get(0).
+        when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(42L, DivisionAssignmentStatus.ACTIVE))
+                .thenReturn(List.of(
+                        PlayerDivisionAssignment.builder().division(u16).build(),
+                        PlayerDivisionAssignment.builder().division(u14).build()));
+
+        TeamDTO result = teamService.getTeamWithRoster(team);
+
+        PlayerDTO enriched = result.getRoster().get(0);
+        assertEquals(List.of("U14", "U16"), enriched.getDivisionNames(),
+                "every active division is exposed, sorted");
+        assertEquals("U14", enriched.getDivisionName(),
+                "primary name is deterministic (first sorted), not arbitrary get(0)");
     }
 }

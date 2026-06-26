@@ -233,6 +233,37 @@ class PlayerCrudServiceTest {
     }
 
     @Test
+    @DisplayName("getMyTeam — keeps a teammate sharing ANY of multiple active divisions (#962)")
+    void getMyTeam_keepsTeammateSharingAnyOfMultipleActiveDivisions() {
+        User user = User.builder().id(1L).email("p@test.com").build();
+        Team team = Team.builder().id(2L).name("Sharks").build();
+        Player me = Player.builder().id(10L).user(user).team(team).build();
+        TeamDivision div = TeamDivision.builder().team(team).name("U16").build();
+        PlayerDivisionAssignment myAssign = PlayerDivisionAssignment.builder()
+                .player(me).division(div).status(DivisionAssignmentStatus.ACTIVE).build();
+
+        // Teammate holds two active divisions; only the SECONDARY (U16) matches the requester.
+        // The old single-divisionName filter (primary = U14) would have wrongly dropped them.
+        PlayerDTO multi = PlayerDTO.builder().id(11L)
+                .divisionName("U14").divisionNames(List.of("U14", "U16")).build();
+        PlayerDTO other = PlayerDTO.builder().id(12L)
+                .divisionName("U18").divisionNames(List.of("U18")).build();
+        TeamDTO rosterDto = TeamDTO.builder().id(2L).name("Sharks")
+                .roster(new ArrayList<>(List.of(multi, other))).build();
+
+        when(userService.findByEmail("p@test.com")).thenReturn(user);
+        when(playerRepository.findByUserId(1L)).thenReturn(List.of(me));
+        when(teamService.getTeamWithRoster(team)).thenReturn(rosterDto);
+        when(playerDivisionAssignmentRepository.findByPlayerIdAndStatus(10L, DivisionAssignmentStatus.ACTIVE))
+                .thenReturn(List.of(myAssign));
+
+        TeamDTO result = playerCrudService.getMyTeam("p@test.com");
+        assertEquals(1, result.getRoster().size());
+        assertEquals(11L, result.getRoster().get(0).getId(),
+                "teammate matched via secondary active division (U16), not just the primary");
+    }
+
+    @Test
     @DisplayName("getPlayerByTag — trims and uppercases before lookup")
     void getPlayerByTag_normalizes() {
         Player player = Player.builder().id(10L).playerTag("ABC-123").build();
