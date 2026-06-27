@@ -1,6 +1,24 @@
 import type { RegistrationView } from '../../types';
 import { request } from './client';
 
+/** An event agenda item (#968) — a non-match schedule entry (time + label). */
+export interface AgendaItem {
+  id: number;
+  startTime: string;
+  label: string;
+  labelFr?: string;
+  location?: string;
+  sortOrder?: number;
+}
+
+export interface AgendaItemInput {
+  startTime: string;
+  label: string;
+  labelFr?: string;
+  location?: string;
+  sortOrder?: number;
+}
+
 export const eventsApi = {
   getPublished: () =>
     request('GET', '/events/published', { noAuth: true }),
@@ -16,6 +34,12 @@ export const eventsApi = {
     request('DELETE', `/events/${eventId}`),
   getPackages: (eventId: number) =>
     request('GET', `/events/${eventId}/packages`),
+  /** Admin: read an event's agenda items (#968). */
+  getAgenda: (eventId: number): Promise<AgendaItem[]> =>
+    request<AgendaItem[]>('GET', `/events/${eventId}/agenda`),
+  /** Admin: replace an event's full agenda set (#968). */
+  setAgenda: (eventId: number, items: AgendaItemInput[]): Promise<AgendaItem[]> =>
+    request<AgendaItem[]>('PUT', `/events/${eventId}/agenda`, { body: { items } }),
   /**
    * Returns a typed discriminated union. Consumers should narrow on `kind`:
    *   - 'TEAM': team-owned registration (coach can mutate)

@@ -36,6 +36,20 @@ public class PublicScheduleResponse {
     public static class ScheduleDay {
         LocalDate date;
         List<PublicScheduleGame> games;
+        /** Non-match agenda entries for the day (#968), ordered by start time. */
+        List<PublicAgendaItem> agenda;
+    }
+
+    /** A non-match schedule entry (e.g. Registration, Media Day, a 1on1 competition). */
+    @Value
+    @Builder
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class PublicAgendaItem {
+        Long id;
+        LocalDateTime startTime;
+        String label;
+        String labelFr;
+        String location;
     }
 
     /** Single game projection. Omits PII entirely (no player ids / names). */

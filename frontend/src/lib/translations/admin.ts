@@ -949,6 +949,25 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.schedule.remove_row': { fr: 'Retirer', en: 'Remove' },
   'admin.schedule.submit': { fr: 'Soumettre en masse', en: 'Submit Bulk' },
   'admin.schedule.submitting': { fr: 'Envoi en cours…', en: 'Submitting…' },
+
+  // ─── Day Agenda editor (#968) ───
+  'admin.agenda.title': { fr: 'Horaire de la journée', en: 'Day Agenda' },
+  'admin.agenda.subtitle': {
+    fr: 'Activités hors match (inscription, journée média, compétitions 1c1) affichées sur la page Horaire.',
+    en: 'Non-match activities (registration, media day, 1on1 competitions) shown on the Schedule page.',
+  },
+  'admin.agenda.time': { fr: 'Heure', en: 'Time' },
+  'admin.agenda.label_en': { fr: 'Intitulé (EN)', en: 'Label (EN)' },
+  'admin.agenda.label_fr': { fr: 'Intitulé (FR)', en: 'Label (FR)' },
+  'admin.agenda.location': { fr: 'Lieu', en: 'Location' },
+  'admin.agenda.add_row': { fr: 'Ajouter une activité', en: 'Add Item' },
+  'admin.agenda.remove_row': { fr: 'Retirer', en: 'Remove' },
+  'admin.agenda.save': { fr: "Enregistrer l'horaire", en: 'Save Agenda' },
+  'admin.agenda.saving': { fr: 'Enregistrement…', en: 'Saving…' },
+  'admin.agenda.saved': { fr: 'Horaire enregistré.', en: 'Agenda saved.' },
+  'admin.agenda.error_load': { fr: "Échec du chargement de l'horaire.", en: 'Failed to load agenda.' },
+  'admin.agenda.error_save': { fr: "Échec de l'enregistrement de l'horaire.", en: 'Failed to save agenda.' },
+
   'admin.schedule.field': { fr: 'Terrain', en: 'Field' },
   'admin.schedule.start_time': { fr: 'Heure de début', en: 'Start Time' },
   'admin.schedule.home': { fr: 'Domicile', en: 'Home' },
