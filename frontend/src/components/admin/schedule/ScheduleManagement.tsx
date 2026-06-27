@@ -5,6 +5,7 @@ import { api } from '../../../lib/api';
 import type { ScheduleConflictDTO, ScheduleSlotInput, ScheduleSlotResult } from '../../../lib/api/admin';
 import { LoadingSpinner } from '../../shared/LoadingSpinner';
 import { ErrorBanner } from '../../shared/ErrorBanner';
+import AgendaEditor from './AgendaEditor';
 
 interface EventOption {
   id: number;
@@ -315,6 +316,9 @@ export default function ScheduleManagement() {
               </ul>
             )}
           </div>
+
+          {/* Non-match agenda editor for this event (#968) */}
+          <AgendaEditor eventId={selectedEventId} />
         </>
       )}
     </div>

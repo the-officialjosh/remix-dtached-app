@@ -11,7 +11,7 @@ import LiveScoreStrip from '../shared/LiveScoreStrip';
 import FieldConditionBadge from '../shared/FieldConditionBadge';
 import { api } from '../../lib/api';
 import { useAsyncData } from '../../hooks/useAsyncData';
-import type { PublicScheduleGame, PublicScheduleResponse } from '../../lib/api/schedule';
+import type { PublicAgendaItem, PublicScheduleGame, PublicScheduleResponse } from '../../lib/api/schedule';
 
 interface SchedulePageProps {
   /** Legacy skeleton mode: pre-fetched games injected by the parent. */
@@ -232,6 +232,37 @@ function ScheduleTable({ games }: { games: PublicScheduleGame[] }) {
 }
 
 /**
+ * Non-match agenda for a day (#968) — registration, media day, 1on1 competitions.
+ * Rendered as simple time + label rows (no teams), for both mobile and desktop.
+ */
+function AgendaList({ items }: { items: PublicAgendaItem[] }) {
+  const { language } = useLanguage();
+  const locale = language === 'fr' ? 'fr-CA' : 'en-CA';
+  return (
+    <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl divide-y divide-zinc-800/50">
+      {items.map((it) => {
+        const label = language === 'fr' && it.labelFr ? it.labelFr : it.label;
+        return (
+          <div key={it.id} className="flex items-center gap-3 px-4 py-3">
+            <Clock className="w-3.5 h-3.5 text-zinc-500 shrink-0" aria-hidden="true" />
+            <span className="font-mono font-semibold text-zinc-200 text-sm w-20 shrink-0">
+              {formatTime(it.startTime, locale)}
+            </span>
+            <span className="text-sm font-bold text-white flex-1 min-w-0">{label}</span>
+            {it.location && (
+              <span className="flex items-center gap-1 text-xs text-zinc-500 shrink-0">
+                <MapPin className="w-3 h-3" aria-hidden="true" />
+                {it.location}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * Fetch-mode body — used when {@code eventId} is supplied. Hits the public
  * schedule endpoint, groups by day, and renders mobile cards / desktop table.
  */
@@ -279,22 +310,31 @@ function FetchedSchedule({ eventId }: { eventId: number }) {
             <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">
               {formatDayHeader(day.date, locale)}
             </h3>
-            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest ml-auto">
-              {day.games.length} {t('schedule.games_label')}
-            </span>
+            {day.games.length > 0 && (
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest ml-auto">
+                {day.games.length} {t('schedule.games_label')}
+              </span>
+            )}
           </div>
+
+          {/* Non-match agenda (#968): registration, media day, 1on1 competitions… */}
+          {day.agenda && day.agenda.length > 0 && <AgendaList items={day.agenda} />}
 
           {/* Mobile-first cards (hidden at lg+) */}
-          <div className="space-y-3 lg:hidden">
-            {day.games.map((g) => (
-              <GameCard key={g.id} game={g} />
-            ))}
-          </div>
+          {day.games.length > 0 && (
+            <div className="space-y-3 lg:hidden">
+              {day.games.map((g) => (
+                <GameCard key={g.id} game={g} />
+              ))}
+            </div>
+          )}
 
           {/* Desktop table */}
-          <div className="hidden lg:block">
-            <ScheduleTable games={day.games} />
-          </div>
+          {day.games.length > 0 && (
+            <div className="hidden lg:block">
+              <ScheduleTable games={day.games} />
+            </div>
+          )}
         </section>
       ))}
     </div>

@@ -60,9 +60,20 @@ export interface PublicScheduleGame {
   division?: ScheduleDivisionRef;
 }
 
+/** A non-match agenda entry (Registration, Media Day, a 1on1 competition, …). #968 */
+export interface PublicAgendaItem {
+  id: number;
+  startTime: string;
+  label: string;
+  labelFr?: string;
+  location?: string;
+}
+
 export interface ScheduleDay {
   date: string;
   games: PublicScheduleGame[];
+  /** Non-match agenda entries for the day (#968), ordered by start time. */
+  agenda?: PublicAgendaItem[];
 }
 
 export interface PublicScheduleResponse {

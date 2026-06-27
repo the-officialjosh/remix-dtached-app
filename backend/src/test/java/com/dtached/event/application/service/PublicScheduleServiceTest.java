@@ -2,6 +2,7 @@ package com.dtached.event.application.service;
 
 import com.dtached.event.api.response.PublicScheduleResponse;
 import com.dtached.event.domain.entity.EventDivision;
+import com.dtached.event.domain.entity.EventScheduleItem;
 import com.dtached.event.domain.entity.Field;
 import com.dtached.event.domain.entity.FieldCondition;
 import com.dtached.event.domain.entity.Game;
@@ -10,6 +11,7 @@ import com.dtached.event.domain.entity.Venue;
 import java.util.Map;
 import com.dtached.event.infrastructure.repository.EventRepository;
 import com.dtached.event.infrastructure.repository.GameRepository;
+import com.dtached.event.infrastructure.repository.EventScheduleItemRepository;
 import com.dtached.team.domain.entity.Team;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +43,7 @@ class PublicScheduleServiceTest {
 
     @Mock private EventRepository eventRepository;
     @Mock private GameRepository gameRepository;
+    @Mock private EventScheduleItemRepository scheduleItemRepository;
 
     @InjectMocks private PublicScheduleService service;
 
@@ -220,6 +223,28 @@ class PublicScheduleServiceTest {
         assertThat(field).isNotNull();
         assertThat(field.getId()).isNull();
         assertThat(field.getName()).isEqualTo("Side Pitch");
+    }
+
+    @Test
+    void getSchedule_includesAgendaItemsOnTheirDay() {
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+        when(gameRepository.findByEventId(1L)).thenReturn(List.of());
+        EventScheduleItem reg = EventScheduleItem.builder()
+                .event(event).label("Registration").labelFr("Inscription")
+                .startTime(LocalDateTime.of(2026, 6, 27, 13, 0)).sortOrder(0).build();
+        when(scheduleItemRepository.findByEventIdOrderByStartTimeAscSortOrderAsc(1L))
+                .thenReturn(List.of(reg));
+
+        PublicScheduleResponse response = service.getSchedule(1L);
+
+        assertThat(response.getDays()).hasSize(1);
+        PublicScheduleResponse.ScheduleDay day = response.getDays().get(0);
+        assertThat(day.getDate()).isEqualTo(LocalDate.of(2026, 6, 27));
+        assertThat(day.getGames()).isEmpty();
+        assertThat(day.getAgenda())
+                .extracting(PublicScheduleResponse.PublicAgendaItem::getLabel)
+                .containsExactly("Registration");
+        assertThat(day.getAgenda().get(0).getLabelFr()).isEqualTo("Inscription");
     }
 
     @Test
