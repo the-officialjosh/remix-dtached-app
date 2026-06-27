@@ -4,10 +4,12 @@ import com.dtached.event.api.response.DivisionStandingsDTO;
 import com.dtached.event.api.response.PublicStandingsResponseDTO;
 import com.dtached.event.api.response.StandingsRowDTO;
 import com.dtached.event.domain.entity.EventDivision;
+import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.StandingsEntry;
 import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.mapper.StandingsMapper;
 import com.dtached.event.infrastructure.repository.EventRepository;
+import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.StandingsEntryRepository;
 import com.dtached.team.domain.entity.Team;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +46,7 @@ class PublicStandingsServiceTest {
     @Mock private StandingsEntryRepository standingsEntryRepository;
     @Mock private EventRepository eventRepository;
     @Mock private StandingsMapper standingsMapper;
+    @Mock private GameRepository gameRepository;
 
     @InjectMocks private PublicStandingsService service;
 
@@ -182,5 +185,57 @@ class PublicStandingsServiceTest {
         assertThatThrownBy(() -> service.getStandings(null))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("no_published_event");
+    }
+
+    // ─── #970: list all teams at 0-0 + prefer the event that has games ───
+
+    private EventDivision division(long id, String name) {
+        EventDivision d = EventDivision.builder().name(name).build();
+        d.setId(id);
+        return d;
+    }
+
+    private Team team(long id, String name) {
+        Team t = Team.builder().name(name).build();
+        t.setId(id);
+        return t;
+    }
+
+    private Game game(Team home, Team away, EventDivision div) {
+        return Game.builder().event(event).homeTeam(home).awayTeam(away).division(div)
+                .startTime(java.time.LocalDateTime.of(2026, 6, 28, 10, 0)).status("SCHEDULED").build();
+    }
+
+    @Test
+    void getStandings_addsZeroZeroRowsForScheduledTeamsWithNoEntry() {
+        EventDivision u16 = division(11L, "16U");
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+        when(standingsEntryRepository.findByEventId(1L)).thenReturn(List.of()); // nothing played yet
+        when(gameRepository.findByEventId(1L)).thenReturn(List.of(
+                game(team(23L, "DH Boyz"), team(9L, "Most Wanted"), u16)));
+
+        PublicStandingsResponseDTO res = service.getStandings(1L);
+
+        assertThat(res.getDivisions()).hasSize(1);
+        DivisionStandingsDTO div = res.getDivisions().get(0);
+        assertThat(div.getDivisionName()).isEqualTo("16U");
+        assertThat(div.getEntries()).extracting(StandingsRowDTO::getTeamName)
+                .containsExactlyInAnyOrder("DH Boyz", "Most Wanted");
+        assertThat(div.getEntries()).allSatisfy(r -> assertThat(r.getGamesPlayed()).isZero());
+    }
+
+    @Test
+    void getStandings_nullEventId_prefersPublishedEventThatHasGames() {
+        TournamentEvent comp = TournamentEvent.builder().name("OL vs DL").status("PUBLISHED").build();
+        comp.setId(6L);
+        // Published list has the competition first, then the real tournament (event id 1).
+        when(eventRepository.findByStatusOrderByStartDateDesc("PUBLISHED")).thenReturn(List.of(comp, event));
+        when(gameRepository.existsByEventId(6L)).thenReturn(false); // competition: no games
+        when(gameRepository.existsByEventId(1L)).thenReturn(true);   // tournament: has games
+        when(standingsEntryRepository.findByEventId(1L)).thenReturn(List.of());
+
+        PublicStandingsResponseDTO res = service.getStandings(null);
+
+        assertThat(res.getEventId()).isEqualTo(1L); // skipped #6, landed on the games event
     }
 }
