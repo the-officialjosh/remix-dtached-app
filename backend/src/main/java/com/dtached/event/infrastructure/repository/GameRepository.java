@@ -41,6 +41,9 @@ public interface GameRepository extends JpaRepository<Game, Long> {
 
     List<Game> findByEventId(Long eventId);
 
+    /** True if the event has any game — used to pick the standings-relevant event (#970). */
+    boolean existsByEventId(Long eventId);
+
     /**
      * Loads all FINAL and FORFEIT games for an event, with teams and division
      * eagerly fetched.  Used by {@code StandingsService.recomputeForEvent()}.

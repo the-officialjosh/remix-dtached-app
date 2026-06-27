@@ -4,11 +4,14 @@ import com.dtached.event.api.response.DivisionStandingsDTO;
 import com.dtached.event.api.response.PublicStandingsResponseDTO;
 import com.dtached.event.api.response.StandingsRowDTO;
 import com.dtached.event.domain.entity.EventDivision;
+import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.StandingsEntry;
 import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.infrastructure.mapper.StandingsMapper;
 import com.dtached.event.infrastructure.repository.EventRepository;
+import com.dtached.event.infrastructure.repository.GameRepository;
 import com.dtached.event.infrastructure.repository.StandingsEntryRepository;
+import com.dtached.team.domain.entity.Team;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -42,6 +46,7 @@ public class PublicStandingsService {
 
     private final StandingsEntryRepository standingsEntryRepository;
     private final EventRepository eventRepository;
+    private final GameRepository gameRepository;
     private final StandingsMapper standingsMapper;
 
     @Transactional(readOnly = true)
@@ -49,11 +54,29 @@ public class PublicStandingsService {
         TournamentEvent event = resolveEvent(eventId);
         List<StandingsEntry> entries = standingsEntryRepository.findByEventId(event.getId());
 
-        Map<DivisionKey, List<StandingsEntry>> grouped = groupByDivision(entries);
-        List<DivisionStandingsDTO> divisions = new ArrayList<>();
-        for (Map.Entry<DivisionKey, List<StandingsEntry>> bucket : grouped.entrySet()) {
-            divisions.add(buildDivision(bucket.getKey(), bucket.getValue()));
+        // Merge computed standings (from completed games) with 0-0 placeholders for
+        // every team that has a game in the event but hasn't played yet — so the
+        // standings list all teams in each division before kickoff (#970).
+        Map<DivisionKey, Map<Long, StandingsRowDTO>> byDivision = new LinkedHashMap<>();
+        for (StandingsEntry e : entries) {
+            StandingsRowDTO row = standingsMapper.toRowDTO(e);
+            byDivision.computeIfAbsent(divisionKey(e.getDivision()), k -> new LinkedHashMap<>())
+                    .putIfAbsent(row.getTeamId(), row);
         }
+        for (Game g : gameRepository.findByEventId(event.getId())) {
+            Map<Long, StandingsRowDTO> rows =
+                    byDivision.computeIfAbsent(divisionKey(g.getDivision()), k -> new LinkedHashMap<>());
+            addPlaceholderIfAbsent(rows, g.getHomeTeam());
+            addPlaceholderIfAbsent(rows, g.getAwayTeam());
+        }
+
+        // Emit named divisions first (alphabetical), the null "no-division" bucket last.
+        List<DivisionStandingsDTO> divisions = byDivision.entrySet().stream()
+                .sorted(Comparator.comparing(
+                        en -> en.getKey().name() == null ? "￿" : en.getKey().name(),
+                        Comparator.naturalOrder()))
+                .map(en -> buildDivision(en.getKey(), new ArrayList<>(en.getValue().values())))
+                .toList();
 
         String updatedAt = entries.stream()
                 .map(StandingsEntry::getUpdatedAt)
@@ -91,38 +114,34 @@ public class PublicStandingsService {
         if (published.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no_published_event");
         }
-        return published.get(0);
+        // Prefer the most-recently-started published event that actually has games.
+        // Standings are meaningless for the 1on1 competition events (no Game rows),
+        // so skip them and land on the real team tournament (#970).
+        return published.stream()
+                .filter(e -> gameRepository.existsByEventId(e.getId()))
+                .findFirst()
+                .orElse(published.get(0));
     }
 
-    /**
-     * Groups entries by division, preserving a deterministic ordering:
-     * named divisions first sorted alphabetically, then the null "no-division"
-     * bucket last. LinkedHashMap so the service emits divisions in that order.
-     */
-    private Map<DivisionKey, List<StandingsEntry>> groupByDivision(List<StandingsEntry> entries) {
-        Map<DivisionKey, List<StandingsEntry>> grouped = new LinkedHashMap<>();
-        // Stable key ordering: named first (by name), then nulls.
-        entries.stream()
-                .sorted(Comparator.comparing(
-                        (StandingsEntry e) -> {
-                            EventDivision d = e.getDivision();
-                            if (d == null) return "\uffff"; // null sorts last
-                            return d.getName() != null ? d.getName() : "";
-                        },
-                        Comparator.naturalOrder()))
-                .forEach(e -> {
-                    EventDivision d = e.getDivision();
-                    DivisionKey key = d == null
-                            ? new DivisionKey(null, null)
-                            : new DivisionKey(d.getId(), d.getName());
-                    grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(e);
-                });
-        return grouped;
+    private DivisionKey divisionKey(EventDivision d) {
+        return d == null ? new DivisionKey(null, null) : new DivisionKey(d.getId(), d.getName());
     }
 
-    private DivisionStandingsDTO buildDivision(DivisionKey key, List<StandingsEntry> bucket) {
-        List<StandingsRowDTO> rows = bucket.stream()
-                .map(standingsMapper::toRowDTO)
+    /** Seed a 0-0 row for a team that has a game in the event but no entry yet (#970). */
+    private void addPlaceholderIfAbsent(Map<Long, StandingsRowDTO> rows, Team team) {
+        if (team == null || team.getId() == null) return;
+        rows.putIfAbsent(team.getId(), StandingsRowDTO.builder()
+                .teamId(team.getId())
+                .teamName(team.getName())
+                .wins(0).losses(0).ties(0).gamesPlayed(0)
+                .pointsFor(0).pointsAgainst(0).pointsDifferential(0)
+                .tournamentPoints(0)
+                .winPct(BigDecimal.ZERO)
+                .build());
+    }
+
+    private DivisionStandingsDTO buildDivision(DivisionKey key, List<StandingsRowDTO> rowsIn) {
+        List<StandingsRowDTO> rows = rowsIn.stream()
                 .sorted(rowComparator())
                 .toList();
 
