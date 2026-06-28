@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Users2, Download, Mail } from 'lucide-react';
+import { Users2, Download, Mail, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
@@ -10,6 +10,7 @@ import { PeopleTable } from './PeopleTable';
 import { PeopleFilters } from './PeopleFilters';
 import { PersonDetailDrawer, type PersonTabKey } from './PersonDetailDrawer';
 import StaffPromotePanel from './StaffPromotePanel';
+import AddPlayerModal from './AddPlayerModal';
 import { usePresenceTick } from './usePresenceTick';
 import { type PeopleSegment, SEGMENTS, ROLE_FOR_SEGMENT } from './segments';
 import { readSegmentFromUrl, writeSegmentToUrl } from './urlSegment';
@@ -29,6 +30,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   const { token } = useAuth();
   const { showToast, ToastOverlay } = useToast();
   const [emailingSheet, setEmailingSheet] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
 
   const [segment, setSegment] = useState<PeopleSegment>(() => readSegmentFromUrl());
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -238,6 +240,11 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
   return (
     <div className="space-y-5">
       {ToastOverlay}
+      <AddPlayerModal
+        open={showAdd}
+        onClose={() => setShowAdd(false)}
+        onCreated={() => { setShowAdd(false); loadPlayers(); showToast(t('admin.add_player.created')); }}
+      />
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -253,8 +260,16 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
             <p className="text-[11px] text-zinc-500 mt-0.5">{t('admin.people.subtitle')}</p>
           </div>
         </div>
-        {canEmailExport && (
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={() => setShowAdd(true)}
+            className="group flex items-center gap-1.5 px-3.5 py-2 text-xs font-black text-zinc-950 bg-yellow-500 hover:bg-yellow-400 rounded-xl transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            {t('admin.add_player.button')}
+          </button>
+          {canEmailExport && (
+            <>
             {isPlayerSegment && (
               <button
                 onClick={() => api.admin.exportPlayers()}
@@ -280,8 +295,9 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
                 </span>
               </>
             )}
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </motion.div>
 
       {/* Segmented tabs */}
