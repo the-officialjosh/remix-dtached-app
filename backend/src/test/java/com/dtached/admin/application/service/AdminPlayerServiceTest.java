@@ -3,6 +3,7 @@ package com.dtached.admin.application.service;
 
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.admin.api.request.UpdatePlayerStatsRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
 import com.dtached.player.api.response.PlayerDTO;
@@ -370,6 +371,89 @@ class AdminPlayerServiceTest {
             assertThatThrownBy(() -> adminPlayerService.updateScoutingProfile(404L,
                     UpdateScoutingProfileRequest.builder().bio("x").build(),
                     "admin@test.com"))
+                    .isInstanceOf(RuntimeException.class)
+                    .hasMessageContaining("Player not found");
+        }
+    }
+
+    // ─── updateStats() ───
+
+    @Nested
+    @DisplayName("updateStats()")
+    class UpdateStats {
+
+        @Test
+        @DisplayName("persists all provided season stat totals, returns DTO, and audits")
+        void shouldPersistProvidedStatTotals() {
+            Player player = buildPlayer(30L, "Dom", "Gagne", "ON_TEAM");
+            PlayerDTO dto = PlayerDTO.builder().id(30L).name("Dom Gagne").build();
+            when(playerRepository.findById(30L)).thenReturn(Optional.of(player));
+            when(playerRepository.save(player)).thenReturn(player);
+            when(playerMapper.toDTO(player)).thenReturn(dto);
+
+            UpdatePlayerStatsRequest req = UpdatePlayerStatsRequest.builder()
+                    .playerId(30L)
+                    .stats(UpdatePlayerStatsRequest.Stats.builder()
+                            .totalYards(420)
+                            .totalCatches(31)
+                            .totalTouchdowns(7)
+                            .totalInterceptions(2)
+                            .totalPassYards(180)
+                            .totalPassAttempts(40)
+                            .totalPassCompletions(28)
+                            .totalSacks(3)
+                            .build())
+                    .build();
+
+            PlayerDTO result = adminPlayerService.updateStats(req);
+
+            assertThat(result.getId()).isEqualTo(30L);
+            assertThat(player.getTotalYards()).isEqualTo(420);
+            assertThat(player.getTotalCatches()).isEqualTo(31);
+            assertThat(player.getTotalTouchdowns()).isEqualTo(7);
+            assertThat(player.getTotalInterceptions()).isEqualTo(2);
+            assertThat(player.getTotalPassYards()).isEqualTo(180);
+            assertThat(player.getTotalPassAttempts()).isEqualTo(40);
+            assertThat(player.getTotalPassCompletions()).isEqualTo(28);
+            assertThat(player.getTotalSacks()).isEqualTo(3);
+            verify(playerRepository).save(player);
+            verify(auditService).logAction(eq("PLAYERS"), eq(30L), eq("STATS_UPDATE"), any(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("leaves a stat unchanged when its value is null (partial update)")
+        void shouldLeaveNullStatUnchanged() {
+            Player player = buildPlayer(31L, "Lea", "Roy", "ON_TEAM");
+            player.setTotalTouchdowns(9); // pre-existing value
+            PlayerDTO dto = PlayerDTO.builder().id(31L).name("Lea Roy").build();
+            when(playerRepository.findById(31L)).thenReturn(Optional.of(player));
+            when(playerRepository.save(player)).thenReturn(player);
+            when(playerMapper.toDTO(player)).thenReturn(dto);
+
+            UpdatePlayerStatsRequest req = UpdatePlayerStatsRequest.builder()
+                    .playerId(31L)
+                    .stats(UpdatePlayerStatsRequest.Stats.builder()
+                            .totalYards(50)
+                            .build())
+                    .build();
+
+            adminPlayerService.updateStats(req);
+
+            assertThat(player.getTotalYards()).isEqualTo(50);
+            assertThat(player.getTotalTouchdowns()).isEqualTo(9); // untouched
+        }
+
+        @Test
+        @DisplayName("throws RuntimeException when player not found")
+        void shouldThrowWhenPlayerMissing() {
+            when(playerRepository.findById(404L)).thenReturn(Optional.empty());
+
+            UpdatePlayerStatsRequest req = UpdatePlayerStatsRequest.builder()
+                    .playerId(404L)
+                    .stats(UpdatePlayerStatsRequest.Stats.builder().totalYards(1).build())
+                    .build();
+
+            assertThatThrownBy(() -> adminPlayerService.updateStats(req))
                     .isInstanceOf(RuntimeException.class)
                     .hasMessageContaining("Player not found");
         }
