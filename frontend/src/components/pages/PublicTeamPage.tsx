@@ -189,6 +189,11 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
       <OfflineBanner />
+      {data.bannerUrl && (
+        <div className="rounded-2xl overflow-hidden border border-zinc-800/50">
+          <img src={data.bannerUrl} alt="" className="w-full h-auto object-cover" />
+        </div>
+      )}
       <header className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 lg:p-8 flex flex-col lg:flex-row items-start lg:items-center gap-4 lg:gap-6">
         {data.logoUrl ? (
           <img

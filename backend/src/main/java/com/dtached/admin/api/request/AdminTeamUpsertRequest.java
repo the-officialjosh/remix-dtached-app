@@ -19,4 +19,6 @@ public class AdminTeamUpsertRequest {
     private String city;
     private String provinceState;
     private String bio;
+    private String logoUrl;
+    private String bannerUrl;
 }

@@ -44,6 +44,8 @@ public class AdminTeamService {
                 .city(blankToNull(data.getCity()))
                 .provinceState(blankToNull(data.getProvinceState()))
                 .bio(blankToNull(data.getBio()))
+                .logoUrl(blankToNull(data.getLogoUrl()))
+                .bannerUrl(blankToNull(data.getBannerUrl()))
                 .status("APPROVED")
                 .teamTag(TagGenerator.generate())
                 .build();
@@ -82,6 +84,8 @@ public class AdminTeamService {
         if (data.getCity() != null) team.setCity(blankToNull(data.getCity()));
         if (data.getProvinceState() != null) team.setProvinceState(blankToNull(data.getProvinceState()));
         if (data.getBio() != null) team.setBio(blankToNull(data.getBio()));
+        if (data.getLogoUrl() != null) team.setLogoUrl(blankToNull(data.getLogoUrl()));
+        if (data.getBannerUrl() != null) team.setBannerUrl(blankToNull(data.getBannerUrl()));
 
         TeamDTO result = teamMapper.toDTO(teamRepository.save(team));
         auditService.logAction("TEAMS", teamId, "UPDATE", null, null,
