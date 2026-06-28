@@ -3,6 +3,7 @@ package com.dtached.admin.application.service;
 
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.admin.api.request.UpdatePlayerPhotoRequest;
 import com.dtached.admin.api.request.UpdatePlayerStatsRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
@@ -371,6 +372,70 @@ class AdminPlayerServiceTest {
             assertThatThrownBy(() -> adminPlayerService.updateScoutingProfile(404L,
                     UpdateScoutingProfileRequest.builder().bio("x").build(),
                     "admin@test.com"))
+                    .isInstanceOf(RuntimeException.class)
+                    .hasMessageContaining("Player not found");
+        }
+    }
+
+    // ─── updatePhoto() ───
+
+    @Nested
+    @DisplayName("updatePhoto()")
+    class UpdatePhoto {
+
+        @Test
+        @DisplayName("sets headshot + card photo, returns DTO, audits, and leaves team untouched")
+        void shouldSetPhotosWithoutTouchingTeam() {
+            Team team = Team.builder().id(2L).name("Storm FC").status("APPROVED").build();
+            Player player = buildPlayer(40L, "Noah", "Bouchard", "ON_TEAM");
+            player.setTeam(team);
+            PlayerDTO dto = PlayerDTO.builder().id(40L).name("Noah Bouchard").build();
+            when(playerRepository.findById(40L)).thenReturn(Optional.of(player));
+            when(playerRepository.save(player)).thenReturn(player);
+            when(playerMapper.toDTO(player)).thenReturn(dto);
+
+            UpdatePlayerPhotoRequest req = UpdatePlayerPhotoRequest.builder()
+                    .photoUrl("https://cdn.example.com/noah.jpg")
+                    .cardPhotoUrl("https://cdn.example.com/noah-card.jpg")
+                    .build();
+
+            PlayerDTO result = adminPlayerService.updatePhoto(40L, req);
+
+            assertThat(result.getId()).isEqualTo(40L);
+            assertThat(player.getPhotoUrl()).isEqualTo("https://cdn.example.com/noah.jpg");
+            assertThat(player.getCardPhotoUrl()).isEqualTo("https://cdn.example.com/noah-card.jpg");
+            // the dedicated path must NOT release the player from their team
+            assertThat(player.getTeam()).isSameAs(team);
+            verify(auditService).logAction(eq("PLAYERS"), eq(40L), eq("PHOTO_UPDATE"), any(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("leaves card photo unchanged when only the headshot is sent")
+        void shouldPatchOnlyProvidedPhoto() {
+            Player player = buildPlayer(41L, "Eve", "Lapointe", "FREE_AGENT");
+            player.setCardPhotoUrl("https://cdn.example.com/existing-card.jpg");
+            PlayerDTO dto = PlayerDTO.builder().id(41L).name("Eve Lapointe").build();
+            when(playerRepository.findById(41L)).thenReturn(Optional.of(player));
+            when(playerRepository.save(player)).thenReturn(player);
+            when(playerMapper.toDTO(player)).thenReturn(dto);
+
+            UpdatePlayerPhotoRequest req = UpdatePlayerPhotoRequest.builder()
+                    .photoUrl("https://cdn.example.com/eve.jpg")
+                    .build();
+
+            adminPlayerService.updatePhoto(41L, req);
+
+            assertThat(player.getPhotoUrl()).isEqualTo("https://cdn.example.com/eve.jpg");
+            assertThat(player.getCardPhotoUrl()).isEqualTo("https://cdn.example.com/existing-card.jpg");
+        }
+
+        @Test
+        @DisplayName("throws RuntimeException when player not found")
+        void shouldThrowWhenPlayerMissing() {
+            when(playerRepository.findById(404L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminPlayerService.updatePhoto(404L,
+                    UpdatePlayerPhotoRequest.builder().photoUrl("x").build()))
                     .isInstanceOf(RuntimeException.class)
                     .hasMessageContaining("Player not found");
         }

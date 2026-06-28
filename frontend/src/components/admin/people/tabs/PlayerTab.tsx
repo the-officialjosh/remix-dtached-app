@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Save, BarChart3, Trash2, CheckCircle, XCircle, Sparkles, Edit2 } from 'lucide-react';
-import { api } from '../../../../lib/api';
+import { Save, BarChart3, Trash2, CheckCircle, XCircle, Sparkles, Edit2, Camera, ImagePlus, Loader2 } from 'lucide-react';
+import { api, API_URL } from '../../../../lib/api';
 import { useLanguage } from '../../../../lib/LanguageContext';
 import { useToast } from '../../../../hooks/useToast';
 import type { AdminPlayer, TeamStandings } from '../../../../types';
@@ -25,6 +25,7 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
   const [form, setForm] = useState<PlayerFormState>({});
   const [statsForm, setStatsForm] = useState<Record<string, number>>({});
   const [savingStats, setSavingStats] = useState(false);
+  const [uploading, setUploading] = useState<null | 'photoUrl' | 'cardPhotoUrl'>(null);
 
   useEffect(() => {
     setForm({
@@ -92,6 +93,28 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
     setSavingStats(false);
   };
 
+  // Upload a headshot (photoUrl) or card photo (cardPhotoUrl) and persist it via
+  // the dedicated photo endpoint — never updatePlayer, which would drop the
+  // player's team (the admin list carries no teamId to resend). See #975.
+  const uploadPhoto = async (file: File | undefined, kind: 'photoUrl' | 'cardPhotoUrl') => {
+    if (!file || !player.id) return;
+    setUploading(kind);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const { url } = await api.uploads.image(formData);
+      const base = API_URL?.replace('/api', '') || '';
+      const resolved = url.startsWith('/api/') ? `${base}${url}` : url;
+      const updated: AdminPlayer = await api.admin.updatePlayerPhoto(player.id, { [kind]: resolved });
+      showToast(t('admin.players.toast_photo_updated'));
+      onPlayerChange(updated);
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('admin.players.toast_photo_failed'), 'error');
+    } finally {
+      setUploading(null);
+    }
+  };
+
   const verify = async () => {
     try {
       await api.admin.verifyPlayer(player.id);
@@ -119,6 +142,35 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
 
       {/* Summary */}
       <div className="flex items-start gap-6 flex-wrap">
+        {/* Headshot + upload (#975) */}
+        <div className="flex flex-col items-center gap-1.5">
+          <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-zinc-800 border border-zinc-700/50 flex items-center justify-center">
+            {player.photoUrl ? (
+              <img src={player.photoUrl} alt={player.name} className="w-full h-full object-cover" />
+            ) : (
+              <Camera className="w-6 h-6 text-zinc-600" />
+            )}
+            {uploading && (
+              <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                <Loader2 className="w-5 h-5 text-white animate-spin" />
+              </div>
+            )}
+          </div>
+          <label className="cursor-pointer text-[10px] font-bold uppercase text-yellow-500 hover:text-yellow-400 flex items-center gap-1">
+            <Camera className="w-3 h-3" /> {t('admin.players.upload_photo')}
+            <input
+              type="file" accept="image/*" className="hidden" disabled={!!uploading}
+              onChange={e => { uploadPhoto(e.target.files?.[0], 'photoUrl'); e.target.value = ''; }}
+            />
+          </label>
+          <label className="cursor-pointer text-[9px] font-bold uppercase text-zinc-500 hover:text-zinc-300 flex items-center gap-1">
+            <ImagePlus className="w-3 h-3" /> {t('admin.players.upload_card_photo')}
+            <input
+              type="file" accept="image/*" className="hidden" disabled={!!uploading}
+              onChange={e => { uploadPhoto(e.target.files?.[0], 'cardPhotoUrl'); e.target.value = ''; }}
+            />
+          </label>
+        </div>
         <div className="flex-1 min-w-[200px] grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-xs">
           <div>
             <span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_city')}</span>

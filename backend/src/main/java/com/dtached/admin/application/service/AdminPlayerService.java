@@ -3,6 +3,7 @@ package com.dtached.admin.application.service;
 
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.admin.api.request.UpdatePlayerPhotoRequest;
 import com.dtached.admin.api.request.UpdatePlayerStatsRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
@@ -47,6 +48,8 @@ public class AdminPlayerService {
                 .team(team)
                 .dob(blankToNull(data.getDob()))
                 .gender(blankToNull(data.getGender()))
+                .photoUrl(blankToNull(data.getPhotoUrl()))
+                .cardPhotoUrl(blankToNull(data.getCardPhotoUrl()))
                 .status(team != null ? "ON_TEAM" : "FREE_AGENT")
                 .playerTag(TagGenerator.generate())
                 .isVerified(false)
@@ -71,6 +74,8 @@ public class AdminPlayerService {
         if (data.getJerseyNumber() != null) player.setNumber(data.getJerseyNumber());
         if (data.getDob() != null) player.setDob(blankToNull(data.getDob()));
         if (data.getGender() != null) player.setGender(blankToNull(data.getGender()));
+        if (data.getPhotoUrl() != null) player.setPhotoUrl(blankToNull(data.getPhotoUrl()));
+        if (data.getCardPhotoUrl() != null) player.setCardPhotoUrl(blankToNull(data.getCardPhotoUrl()));
         if (data.getTeamId() != null || player.getTeam() != null) {
             Team team = resolveTeam(data.getTeamId());
             player.setTeam(team);
@@ -81,6 +86,26 @@ public class AdminPlayerService {
         auditService.logAction("PLAYERS", playerId, "UPDATE", null, null,
                 "Admin updated player: " + player.getFirstName() + " " + player.getLastName());
         return playerMapper.toDTO(player);
+    }
+
+    /**
+     * Set a player's headshot / card photo from the admin dashboard (#975).
+     *
+     * <p>Dedicated path so a photo upload never disturbs name/team. Both URLs
+     * are optional; {@code null} leaves the stored value unchanged.
+     */
+    @Transactional
+    public PlayerDTO updatePhoto(Long playerId, UpdatePlayerPhotoRequest data) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+
+        if (data.getPhotoUrl() != null) player.setPhotoUrl(blankToNull(data.getPhotoUrl()));
+        if (data.getCardPhotoUrl() != null) player.setCardPhotoUrl(blankToNull(data.getCardPhotoUrl()));
+
+        Player saved = playerRepository.save(player);
+        auditService.logAction("PLAYERS", saved.getId(), "PHOTO_UPDATE", null, null,
+                "Admin updated photo for " + saved.getFirstName() + " " + saved.getLastName());
+        return playerMapper.toDTO(saved);
     }
 
     /**

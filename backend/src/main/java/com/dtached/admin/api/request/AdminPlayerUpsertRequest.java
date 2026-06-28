@@ -26,4 +26,10 @@ public class AdminPlayerUpsertRequest {
     private String dob;
 
     private String gender;
+
+    /** 1:1 headshot URL (#975) — admins set the event headshot here. */
+    private String photoUrl;
+
+    /** Action-shot URL for the 3D player card (#975 / #933). */
+    private String cardPhotoUrl;
 }

@@ -104,6 +104,8 @@ export const adminApi = {
     request('POST', '/admin/players', { body }),
   updatePlayer: (playerId: number, body: Record<string, unknown>) =>
     request('PUT', `/admin/players/${playerId}`, { body }),
+  updatePlayerPhoto: (playerId: number, body: { photoUrl?: string; cardPhotoUrl?: string }) =>
+    request('PUT', `/admin/players/${playerId}/photo`, { body }),
   deletePlayer: (playerId: number) =>
     request('DELETE', `/admin/players/${playerId}`),
   verifyPlayer: (playerId: number) =>
