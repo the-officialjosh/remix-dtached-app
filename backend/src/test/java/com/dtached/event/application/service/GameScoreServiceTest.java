@@ -5,6 +5,7 @@ import com.dtached.event.api.request.StaffGameScoreRequest;
 import com.dtached.event.api.response.PublicGameResponse;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.event.domain.entity.GameStatusHistory;
+import com.dtached.event.domain.entity.TournamentEvent;
 import com.dtached.event.domain.entity.StaffScoreIdempotency;
 import com.dtached.event.domain.enums.GameStatus;
 import com.dtached.event.domain.event.GameUpdatedEvent;
@@ -55,6 +56,9 @@ class GameScoreServiceTest {
 
     @Mock
     private AuditService auditService;
+
+    @Mock
+    private StandingsService standingsService;
 
     @InjectMocks
     private GameScoreService service;
@@ -285,6 +289,23 @@ class GameScoreServiceTest {
         assertThat(row.getToStatus()).isEqualTo("FINAL");
         assertThat(row.getChangedByUserId()).isEqualTo(4L);
         assertThat(row.getReason()).isEqualTo("official call");
+    }
+
+    @Test
+    void applyOverride_final_recomputesStandings() {
+        TournamentEvent event = TournamentEvent.builder().name("D7on7").build();
+        event.setId(5L);
+        game.setEvent(event);
+        game.setStatus("LIVE");
+        StaffGameScoreRequest override = StaffGameScoreRequest.builder()
+                .homeScore(21).awayScore(14).status("FINAL").build();
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.applyOverride(42L, override, 1L, "");
+
+        // #974: an admin-entered final score must reach the standings.
+        verify(standingsService).recomputeForEvent(5L);
     }
 
     @Test

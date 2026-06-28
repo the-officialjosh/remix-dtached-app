@@ -137,4 +137,8 @@ export const adminGamesApi = {
     request<AdminGameDetail>('PATCH', `/admin/games/${id}`, {
       body: body as unknown as Record<string, unknown>,
     }),
+
+  /** Admin score override (#974): set home/away score + status (e.g. FINAL). */
+  score: (id: number, body: { homeScore: number; awayScore: number; status?: string }): Promise<unknown> =>
+    request('POST', `/admin/games/${id}/score`, { body }),
 };

@@ -968,6 +968,23 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.agenda.error_load': { fr: "Échec du chargement de l'horaire.", en: 'Failed to load agenda.' },
   'admin.agenda.error_save': { fr: "Échec de l'enregistrement de l'horaire.", en: 'Failed to save agenda.' },
 
+  // ─── Game Scores editor (#974) ───
+  'admin.scores.title': { fr: 'Scores des matchs', en: 'Game Scores' },
+  'admin.scores.subtitle': {
+    fr: 'Entrez le pointage et marquez le match comme final. Le classement se met à jour automatiquement.',
+    en: 'Enter the score and mark the game final. Standings update automatically.',
+  },
+  'admin.scores.no_games': { fr: 'Aucun match pour cet événement.', en: 'No games for this event.' },
+  'admin.scores.home': { fr: 'Pointage domicile', en: 'Home score' },
+  'admin.scores.away': { fr: 'Pointage visiteur', en: 'Away score' },
+  'admin.scores.vs': { fr: 'c.', en: 'vs' },
+  'admin.scores.final': { fr: 'Final', en: 'Final' },
+  'admin.scores.update': { fr: 'Mettre à jour', en: 'Update' },
+  'admin.scores.saved': { fr: 'Enregistré ✓', en: 'Saved ✓' },
+  'admin.scores.error_load': { fr: 'Échec du chargement des matchs.', en: 'Failed to load games.' },
+  'admin.scores.error_save': { fr: "Échec de l'enregistrement du pointage.", en: 'Failed to save score.' },
+  'admin.scores.error_numbers': { fr: 'Entrez des pointages valides.', en: 'Enter valid scores.' },
+
   'admin.schedule.field': { fr: 'Terrain', en: 'Field' },
   'admin.schedule.start_time': { fr: 'Heure de début', en: 'Start Time' },
   'admin.schedule.home': { fr: 'Domicile', en: 'Home' },
