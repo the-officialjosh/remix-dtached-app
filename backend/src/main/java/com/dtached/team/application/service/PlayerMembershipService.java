@@ -117,51 +117,75 @@ public class PlayerMembershipService {
             throw new IllegalStateException("Coach accounts cannot join teams as players.");
         }
 
-        // Check if already on this team
-        var existing = playerRepository.findByUserIdAndTeamId(userId, teamId);
-        if (existing.isPresent()) {
-            // Reuse membership — just add divisions
-            Player player = existing.get();
-            addDivisionAssignments(player, divisionIds);
-            log.info("[MEMBERSHIP] Player {} already on team {} — added divisions only", user.getEmail(), team.getName());
-            return player;
+        // Reuse the user's canonical Player rather than creating a new row per
+        // (user, team). Creating one here is what produced duplicate Player
+        // records (one per join): a person's team/card/stats split across rows
+        // while the rest of the app loads only findFirstByUserId. (#985)
+        Player player = playerRepository.findFirstByUserId(userId).orElse(null);
+        if (player != null) {
+            Long currentTeamId = player.getTeam() != null ? player.getTeam().getId() : null;
+            if (teamId.equals(currentTeamId)) {
+                // Already on this team: idempotent, just (re)add divisions.
+                addDivisionAssignments(player, divisionIds);
+                log.info("[MEMBERSHIP] Player {} already on team {} - added divisions only",
+                        user.getEmail(), team.getName());
+                return player;
+            }
+            if (currentTeamId != null) {
+                // One Player per user: a person can't hold two teams at once.
+                throw new IllegalStateException("You are already a member of "
+                        + player.getTeam().getName() + ". Leave that team before joining another.");
+            }
+            // Free-agent canonical record: assign this team to it.
+            player.setTeam(team);
+            player.setMembershipStatus("PENDING_APPROVAL");
+            playerRepository.save(player);
+        } else {
+            // No Player yet for this user: create one for the membership.
+            player = playerRepository.save(Player.builder()
+                    .user(user)
+                    .team(team)
+                    .firstName(user.getFirstName())
+                    .lastName(user.getLastName())
+                    .status("FREE_AGENT")
+                    .membershipStatus("PENDING_APPROVAL")
+                    .build());
         }
 
-        // New team membership
-        Player player = playerRepository.save(Player.builder()
-                .user(user)
-                .team(team)
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .status("FREE_AGENT")
-                .membershipStatus("PENDING_APPROVAL")
-                .build());
+        issuePlayerCardIfMissing(player);
+        addDivisionAssignments(player, divisionIds);
 
-        // Create player card
+        log.info("[MEMBERSHIP] Player {} requested to join team {}", user.getEmail(), team.getName());
+
+        // RFC B1: audit + head-coach notification are handled by listeners.
+        String displayName = buildDisplayName(user);
+        events.publishEvent(PlayerJoinedTeam.of(
+                player.getId(), user.getId(), team.getId(),
+                team.getName(), user.getEmail(), displayName,
+                divisionIds == null ? List.of() : divisionIds));
+
+        return player;
+    }
+
+    /**
+     * Ensure the player has a card, creating one (and publishing
+     * {@link PlayerCardIssued}) only when absent, so reusing an existing Player
+     * on join never issues a duplicate card.
+     */
+    private void issuePlayerCardIfMissing(Player player) {
+        if (playerCardRepository.findByPlayerId(player.getId()).isPresent()) {
+            return;
+        }
         PlayerCard card = playerCardRepository.save(PlayerCard.builder()
                 .player(player)
                 .cardNumber("PC-" + String.format("%06d", player.getId()))
                 .status("PENDING")
                 .paymentStatus("PENDING")
                 .build());
-
-        addDivisionAssignments(player, divisionIds);
-
-        log.info("[MEMBERSHIP] Player {} requested to join team {}", user.getEmail(), team.getName());
-
-        // RFC B1: audit + head-coach notification are handled by listeners.
-        // One physical join request emits two events because the player and
-        // the card are independent aggregates consumed by different listeners.
-        String displayName = buildDisplayName(user);
-        events.publishEvent(PlayerJoinedTeam.of(
-                player.getId(), user.getId(), team.getId(),
-                team.getName(), user.getEmail(), displayName,
-                divisionIds == null ? List.of() : divisionIds));
         events.publishEvent(PlayerCardIssued.of(
-                card.getId(), player.getId(), user.getId(),
+                card.getId(), player.getId(),
+                player.getUser() != null ? player.getUser().getId() : null,
                 card.getCardNumber(), card.getStatus()));
-
-        return player;
     }
 
     /**

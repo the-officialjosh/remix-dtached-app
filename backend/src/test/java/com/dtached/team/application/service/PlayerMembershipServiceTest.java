@@ -175,7 +175,7 @@ class PlayerMembershipServiceTest {
 
         when(userService.findById(5L)).thenReturn(user);
         when(teamService.findById(1L)).thenReturn(team);
-        when(playerRepository.findByUserIdAndTeamId(5L, 1L)).thenReturn(Optional.empty());
+        when(playerRepository.findFirstByUserId(5L)).thenReturn(Optional.empty());
         when(playerRepository.save(any(Player.class))).thenAnswer(i -> {
             Player p = i.getArgument(0); p.setId(99L); return p;
         });
@@ -202,7 +202,7 @@ class PlayerMembershipServiceTest {
 
         when(userService.findById(5L)).thenReturn(user);
         when(teamService.findById(1L)).thenReturn(team);
-        when(playerRepository.findByUserIdAndTeamId(5L, 1L)).thenReturn(Optional.of(existing));
+        when(playerRepository.findFirstByUserId(5L)).thenReturn(Optional.of(existing));
 
         Player result = service.joinTeamAsPlayer(5L, 1L, List.of());
 
@@ -210,6 +210,55 @@ class PlayerMembershipServiceTest {
         verify(playerRepository, never()).save(any());
         verify(playerCardRepository, never()).save(any());
         verify(events, never()).publishEvent(any(PlayerJoinedTeam.class));
+    }
+
+    @Test
+    void joinTeamAsPlayer_reusesTeamlessPlayer_insteadOfCreatingNewRow() {
+        // #985: a user who registered (team-less Player) then joins a team must
+        // reuse that Player, not spawn a duplicate row carrying the team.
+        User user = buildUser(5L, "p@test.com");
+        Team team = buildTeam(1L);
+        Player existing = Player.builder().id(99L).user(user).team(null)
+                .firstName("Ada").lastName("Lovelace").status("FREE_AGENT").build();
+
+        when(userService.findById(5L)).thenReturn(user);
+        when(teamService.findById(1L)).thenReturn(team);
+        when(playerRepository.findFirstByUserId(5L)).thenReturn(Optional.of(existing));
+        when(playerRepository.save(any(Player.class))).thenAnswer(i -> i.getArgument(0));
+        when(playerCardRepository.save(any(PlayerCard.class))).thenAnswer(i -> {
+            PlayerCard c = i.getArgument(0); c.setId(501L); return c;
+        });
+
+        Player result = service.joinTeamAsPlayer(5L, 1L, List.of());
+
+        // Same row, now carrying the team; no new Player created.
+        assertSame(existing, result);
+        assertEquals(1L, result.getTeam().getId());
+        assertEquals("PENDING_APPROVAL", result.getMembershipStatus());
+        ArgumentCaptor<Player> saved = ArgumentCaptor.forClass(Player.class);
+        verify(playerRepository).save(saved.capture());
+        assertEquals(99L, saved.getValue().getId());
+        // Card was missing, so it is created + issued exactly once.
+        verify(playerCardRepository).save(any(PlayerCard.class));
+        verify(events).publishEvent(any(PlayerJoinedTeam.class));
+        verify(events).publishEvent(any(PlayerCardIssued.class));
+    }
+
+    @Test
+    void joinTeamAsPlayer_rejectsJoiningSecondTeam_whenAlreadyOnAnotherTeam() {
+        User user = buildUser(5L, "p@test.com");
+        Team current = buildTeam(2L);
+        Team target = buildTeam(1L);
+        Player existing = Player.builder().id(99L).user(user).team(current)
+                .membershipStatus("APPROVED_PENDING_PAYMENT").build();
+
+        when(userService.findById(5L)).thenReturn(user);
+        when(teamService.findById(1L)).thenReturn(target);
+        when(playerRepository.findFirstByUserId(5L)).thenReturn(Optional.of(existing));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.joinTeamAsPlayer(5L, 1L, List.of()));
+        verify(playerRepository, never()).save(any());
     }
 
     @Test
