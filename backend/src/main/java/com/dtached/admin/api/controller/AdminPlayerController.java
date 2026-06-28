@@ -2,6 +2,7 @@ package com.dtached.admin.api.controller;
 
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
 import com.dtached.admin.api.request.OverrideWaiverStatusRequest;
+import com.dtached.admin.api.request.UpdatePlayerPhotoRequest;
 import com.dtached.admin.api.request.UpdatePlayerStatsRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
@@ -59,6 +60,18 @@ public class AdminPlayerController {
     @PostMapping("/stats/update")
     public ResponseEntity<PlayerDTO> updatePlayerStats(@Valid @RequestBody UpdatePlayerStatsRequest data) {
         return ResponseEntity.ok(adminPlayerService.updateStats(data));
+    }
+
+    /**
+     * Set a player's headshot / card photo (#975). Dedicated endpoint so the
+     * upload never disturbs name/team (the upsert path would release the player
+     * from their team when no teamId is sent).
+     */
+    @PutMapping("/players/{id}/photo")
+    public ResponseEntity<PlayerDTO> updatePlayerPhoto(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdatePlayerPhotoRequest data) {
+        return ResponseEntity.ok(adminPlayerService.updatePhoto(id, data));
     }
 
     @PostMapping("/players/{id}/verify")

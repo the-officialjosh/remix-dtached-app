@@ -548,6 +548,10 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.players.toast_save_failed': { fr: 'Échec de l\'enregistrement du joueur', en: 'Failed to save player' },
   'admin.players.toast_stats_updated': { fr: 'Statistiques mises à jour', en: 'Stats updated' },
   'admin.players.toast_stats_failed': { fr: 'Échec de l\'enregistrement des statistiques', en: 'Failed to save stats' },
+  'admin.players.upload_photo': { fr: 'Photo', en: 'Photo' },
+  'admin.players.upload_card_photo': { fr: 'Photo carte', en: 'Card photo' },
+  'admin.players.toast_photo_updated': { fr: 'Photo mise à jour', en: 'Photo updated' },
+  'admin.players.toast_photo_failed': { fr: 'Échec du téléversement de la photo', en: 'Photo upload failed' },
   'admin.players.toast_verified': { fr: 'Joueur vérifié (période de grâce)', en: 'Player verified (grace)' },
   'admin.players.toast_verify_failed': { fr: 'Échec de la vérification', en: 'Failed to verify' },
 
