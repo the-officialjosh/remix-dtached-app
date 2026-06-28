@@ -216,4 +216,28 @@ class PlayerMapperTest {
 
         assertEquals("https://lh3.googleusercontent.com/a/abc", dto.getPhotoUrl());
     }
+
+    // ─── #977: teamId must round-trip so the admin editor can resend the team ───
+
+    @Test
+    void toDTO_mapsTeamId() {
+        PlayerDTO dto = playerMapper.toDTO(buildPlayer());
+
+        assertEquals(11L, dto.getTeamId());
+        assertEquals("Wolves", dto.getTeamName());
+    }
+
+    @Test
+    void toDTO_nullTeam_teamIdIsNull() {
+        Player p = Player.builder()
+                .id(1L)
+                .firstName("A")
+                .lastName("B")
+                .position("WR")
+                .build();
+
+        PlayerDTO dto = playerMapper.toDTO(p);
+
+        assertNull(dto.getTeamId());
+    }
 }
