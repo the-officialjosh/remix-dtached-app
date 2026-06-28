@@ -6,6 +6,7 @@ import type { ScheduleConflictDTO, ScheduleSlotInput, ScheduleSlotResult } from 
 import { LoadingSpinner } from '../../shared/LoadingSpinner';
 import { ErrorBanner } from '../../shared/ErrorBanner';
 import AgendaEditor from './AgendaEditor';
+import GameScoresEditor from './GameScoresEditor';
 
 interface EventOption {
   id: number;
@@ -319,6 +320,9 @@ export default function ScheduleManagement() {
 
           {/* Non-match agenda editor for this event (#968) */}
           <AgendaEditor eventId={selectedEventId} />
+
+          {/* Enter game scores (#974) — marking FINAL recomputes standings */}
+          <GameScoresEditor eventId={selectedEventId} />
         </>
       )}
     </div>

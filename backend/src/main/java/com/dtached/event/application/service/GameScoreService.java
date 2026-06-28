@@ -65,6 +65,7 @@ public class GameScoreService {
     private final GameStatusHistoryRepository gameStatusHistoryRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final AuditService auditService;
+    private final StandingsService standingsService;
 
     @Transactional
     public PublicGameResponse applyScore(Long gameId,
@@ -211,6 +212,15 @@ public class GameScoreService {
         }
 
         eventPublisher.publishEvent(new GameUpdatedEvent(saved.getId(), saved.getLastUpdatedAt()));
+
+        // Admin override sets status directly (bypassing the transition service that
+        // normally recomputes standings), so recompute here when the game is
+        // standings-relevant — otherwise an admin-entered final score never reaches
+        // the standings (#974).
+        String finalStatus = saved.getStatus() == null ? "" : saved.getStatus().toUpperCase(java.util.Locale.ROOT);
+        if (saved.getEvent() != null && (finalStatus.equals("FINAL") || finalStatus.equals("FORFEIT"))) {
+            standingsService.recomputeForEvent(saved.getEvent().getId());
+        }
 
         // Best-effort audit (swallows persistence errors, see AuditService).
         Map<String, Object> snapshot = buildScoreSnapshot(
