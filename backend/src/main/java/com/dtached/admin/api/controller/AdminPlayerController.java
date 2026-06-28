@@ -2,6 +2,7 @@ package com.dtached.admin.api.controller;
 
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
 import com.dtached.admin.api.request.OverrideWaiverStatusRequest;
+import com.dtached.admin.api.request.UpdatePlayerStatsRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
 import com.dtached.player.api.response.PlayerDTO;
@@ -49,6 +50,15 @@ public class AdminPlayerController {
             @Valid @RequestBody AdminPlayerUpsertRequest data
     ) {
         return ResponseEntity.ok(adminPlayerService.updatePlayer(id, data));
+    }
+
+    /**
+     * Persist a player's admin-entered season stat totals (#976). Matches the
+     * dashboard stat editor's {@code POST /admin/stats/update} call.
+     */
+    @PostMapping("/stats/update")
+    public ResponseEntity<PlayerDTO> updatePlayerStats(@Valid @RequestBody UpdatePlayerStatsRequest data) {
+        return ResponseEntity.ok(adminPlayerService.updateStats(data));
     }
 
     @PostMapping("/players/{id}/verify")

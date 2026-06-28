@@ -3,6 +3,7 @@ package com.dtached.admin.application.service;
 
 import com.dtached.audit.application.service.AuditService;
 import com.dtached.admin.api.request.AdminPlayerUpsertRequest;
+import com.dtached.admin.api.request.UpdatePlayerStatsRequest;
 import com.dtached.admin.api.request.UpdatePricingTierRequest;
 import com.dtached.admin.api.request.UpdateScoutingProfileRequest;
 import com.dtached.player.api.response.PlayerDTO;
@@ -80,6 +81,37 @@ public class AdminPlayerService {
         auditService.logAction("PLAYERS", playerId, "UPDATE", null, null,
                 "Admin updated player: " + player.getFirstName() + " " + player.getLastName());
         return playerMapper.toDTO(player);
+    }
+
+    /**
+     * Persist a player's admin-entered season stat totals (#976).
+     *
+     * <p>Each total is optional: a {@code null} leaves the stored value
+     * unchanged, so the editor can patch a single stat without resending the
+     * rest. These flat totals are independent of the per-game
+     * {@code PlayerGameStat} system that powers the event leaderboards.
+     */
+    @Transactional
+    public PlayerDTO updateStats(UpdatePlayerStatsRequest data) {
+        Player player = playerRepository.findById(data.getPlayerId())
+                .orElseThrow(() -> new RuntimeException("Player not found"));
+
+        UpdatePlayerStatsRequest.Stats s = data.getStats();
+        if (s != null) {
+            if (s.getTotalYards() != null) player.setTotalYards(s.getTotalYards());
+            if (s.getTotalCatches() != null) player.setTotalCatches(s.getTotalCatches());
+            if (s.getTotalTouchdowns() != null) player.setTotalTouchdowns(s.getTotalTouchdowns());
+            if (s.getTotalInterceptions() != null) player.setTotalInterceptions(s.getTotalInterceptions());
+            if (s.getTotalPassYards() != null) player.setTotalPassYards(s.getTotalPassYards());
+            if (s.getTotalPassAttempts() != null) player.setTotalPassAttempts(s.getTotalPassAttempts());
+            if (s.getTotalPassCompletions() != null) player.setTotalPassCompletions(s.getTotalPassCompletions());
+            if (s.getTotalSacks() != null) player.setTotalSacks(s.getTotalSacks());
+        }
+
+        Player saved = playerRepository.save(player);
+        auditService.logAction("PLAYERS", saved.getId(), "STATS_UPDATE", null, null,
+                "Admin updated season stats for " + saved.getFirstName() + " " + saved.getLastName());
+        return playerMapper.toDTO(saved);
     }
 
     @Transactional

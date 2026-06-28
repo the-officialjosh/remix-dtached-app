@@ -165,6 +165,43 @@ public class Player extends SoftDeletableEntity {
     @Builder.Default
     private Boolean isPublic = false;
 
+    // --- Admin-entered season stat totals (#976) ---------------------------
+    // Flat aggregate stats an admin sets from the dashboard stat editor; shown
+    // on the player cards / profile. Independent of the per-game PlayerGameStat
+    // system that powers event leaderboards and scouting career stats.
+
+    @Column(name = "total_yards", nullable = false)
+    @Builder.Default
+    private Integer totalYards = 0;
+
+    @Column(name = "total_catches", nullable = false)
+    @Builder.Default
+    private Integer totalCatches = 0;
+
+    @Column(name = "total_touchdowns", nullable = false)
+    @Builder.Default
+    private Integer totalTouchdowns = 0;
+
+    @Column(name = "total_interceptions", nullable = false)
+    @Builder.Default
+    private Integer totalInterceptions = 0;
+
+    @Column(name = "total_pass_yards", nullable = false)
+    @Builder.Default
+    private Integer totalPassYards = 0;
+
+    @Column(name = "total_pass_attempts", nullable = false)
+    @Builder.Default
+    private Integer totalPassAttempts = 0;
+
+    @Column(name = "total_pass_completions", nullable = false)
+    @Builder.Default
+    private Integer totalPassCompletions = 0;
+
+    @Column(name = "total_sacks", nullable = false)
+    @Builder.Default
+    private Integer totalSacks = 0;
+
     @Transient
     public String getFullName() {
         return firstName + " " + lastName;

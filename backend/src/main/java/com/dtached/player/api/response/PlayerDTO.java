@@ -72,4 +72,15 @@ public class PlayerDTO {
     private Division preferredDivision;
     private String teamLogoUrl;
     private Integer totalGames;
+
+    // Admin-entered season stat totals (#976). Auto-mapped from the matching
+    // Player fields by MapStruct; surfaced on the player cards / profile.
+    private Integer totalYards;
+    private Integer totalCatches;
+    private Integer totalTouchdowns;
+    private Integer totalInterceptions;
+    private Integer totalPassYards;
+    private Integer totalPassAttempts;
+    private Integer totalPassCompletions;
+    private Integer totalSacks;
 }
