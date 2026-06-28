@@ -168,6 +168,29 @@ class AdminPlayerServiceTest {
                     .isInstanceOf(RuntimeException.class)
                     .hasMessageContaining("Player not found");
         }
+
+        @Test
+        @DisplayName("keeps the player on their team when the real teamId is resent (#977)")
+        void shouldKeepTeamWhenTeamIdResent() {
+            Player player = buildPlayer(6L, "Ros", "Tered", "ON_TEAM");
+            Team team = Team.builder().id(1L).name("Storm FC").status("APPROVED").build();
+            player.setTeam(team);
+            PlayerDTO dto = PlayerDTO.builder().id(6L).name("Ros Tered").build();
+            when(playerRepository.findById(6L)).thenReturn(Optional.of(player));
+            when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+            when(playerMapper.toDTO(player)).thenReturn(dto);
+
+            // The editor now resends the real teamId (PlayerDTO carries it) — the
+            // player must stay rostered, not get released to FREE_AGENT.
+            AdminPlayerUpsertRequest req = AdminPlayerUpsertRequest.builder()
+                    .firstName("Ros").lastName("Tered").jerseyNumber(9).teamId(1L).build();
+
+            adminPlayerService.updatePlayer(6L, req);
+
+            assertThat(player.getTeam()).isSameAs(team);
+            assertThat(player.getStatus()).isEqualTo("ON_TEAM");
+            assertThat(player.getNumber()).isEqualTo(9);
+        }
     }
 
     // ─── deletePlayer() ───

@@ -14,6 +14,12 @@ public class PlayerDTO {
     private String firstName;
     private String lastName;
     private String teamName;
+    /**
+     * Owning team id (#977). The admin player editor needs this to resend the
+     * player's team on save — without it the team dropdown defaults to "none"
+     * and saving silently released the player from their team.
+     */
+    private Long teamId;
     private Integer number;
     private String position;
     private String teamPosition;

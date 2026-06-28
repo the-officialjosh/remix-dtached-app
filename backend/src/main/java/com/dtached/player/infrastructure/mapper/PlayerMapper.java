@@ -21,6 +21,7 @@ public abstract class PlayerMapper {
     // fallback).
     @Mapping(target = "name", expression = "java(player.getFullName())")
     @Mapping(target = "teamName", expression = "java(player.getTeam() != null ? player.getTeam().getName() : null)")
+    @Mapping(target = "teamId", expression = "java(player.getTeam() != null ? player.getTeam().getId() : null)")
     @Mapping(target = "teamLogoUrl", expression = "java(player.getTeam() != null ? player.getTeam().getLogoUrl() : null)")
     @Mapping(target = "photoUrl", ignore = true)
     @Mapping(target = "linkedUserId", expression = "java(player.getUser() != null ? player.getUser().getId().toString() : null)")
