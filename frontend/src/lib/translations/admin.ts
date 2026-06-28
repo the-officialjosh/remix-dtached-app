@@ -985,6 +985,23 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.scores.error_save': { fr: "Échec de l'enregistrement du pointage.", en: 'Failed to save score.' },
   'admin.scores.error_numbers': { fr: 'Entrez des pointages valides.', en: 'Enter valid scores.' },
 
+  // ─── Add Player (#978) ───
+  'admin.add_player.button': { fr: 'Ajouter un joueur', en: 'Add Player' },
+  'admin.add_player.title': { fr: 'Ajouter un joueur', en: 'Add Player' },
+  'admin.add_player.first_name': { fr: 'Prénom', en: 'First name' },
+  'admin.add_player.last_name': { fr: 'Nom', en: 'Last name' },
+  'admin.add_player.position': { fr: 'Position', en: 'Position' },
+  'admin.add_player.jersey': { fr: 'Numéro', en: 'Jersey #' },
+  'admin.add_player.team': { fr: 'Équipe', en: 'Team' },
+  'admin.add_player.free_agent': { fr: 'Agent libre (sans équipe)', en: 'Free agent (no team)' },
+  'admin.add_player.dob': { fr: 'Date de naissance', en: 'Date of birth' },
+  'admin.add_player.cancel': { fr: 'Annuler', en: 'Cancel' },
+  'admin.add_player.create': { fr: 'Créer', en: 'Create' },
+  'admin.add_player.saving': { fr: 'Création…', en: 'Creating…' },
+  'admin.add_player.created': { fr: 'Joueur ajouté', en: 'Player added' },
+  'admin.add_player.name_required': { fr: 'Le prénom et le nom sont requis.', en: 'First and last name are required.' },
+  'admin.add_player.error': { fr: "Échec de l'ajout du joueur.", en: 'Failed to add player.' },
+
   'admin.schedule.field': { fr: 'Terrain', en: 'Field' },
   'admin.schedule.start_time': { fr: 'Heure de début', en: 'Start Time' },
   'admin.schedule.home': { fr: 'Domicile', en: 'Home' },
