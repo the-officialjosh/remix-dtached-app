@@ -4,7 +4,7 @@ import { useAuth } from '../../../lib/AuthContext';
 import {
   Users, Trophy, UserCheck, Calendar, Shield, AlertTriangle,
   Zap, Clock, ArrowRight, Activity, TrendingUp, Settings,
-  DollarSign, ClipboardList, ChevronRight
+  DollarSign, ClipboardList, ChevronRight, BarChart3, Gamepad2
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../../../lib/api';
@@ -27,7 +27,7 @@ interface DashStats {
 interface ActivityItem { name: string; email: string; role: string; createdAt: string; }
 interface CoachApp { id: number; fullName?: string; firstName?: string; lastName?: string; email: string; teamName?: string; city?: string; status: string; createdAt: string; notes?: string; }
 
-type SubTab = 'overview' | 'teams' | 'people' | 'games' | 'events' | 'revenue' | 'settings';
+type SubTab = 'overview' | 'teams' | 'people' | 'games' | 'events' | 'revenue' | 'settings' | 'schedule';
 
 interface OverviewProps {
   dashStats: DashStats | null;
@@ -161,6 +161,39 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
           ))}
         </div>
       </div>
+
+      {/* ═══ GAME DAY ACTIONS ═══ */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.25 }}
+      >
+        <div className="flex items-center gap-2.5 mb-4">
+          <div className="p-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+            <Zap className="w-3.5 h-3.5 text-yellow-500" />
+          </div>
+          <h3 className="text-xs font-black text-zinc-300 uppercase tracking-[0.15em]">{t('admin.gameday_actions')}</h3>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {[
+            { label: t('admin.gameday_scores'), icon: Gamepad2, tab: 'schedule' as SubTab },
+            { label: t('admin.gameday_stats'), icon: BarChart3, tab: 'games' as SubTab },
+            { label: t('admin.gameday_players'), icon: Users, tab: 'people' as SubTab },
+          ].map(action => (
+            <button
+              key={action.label}
+              onClick={() => onNavigate(action.tab)}
+              className="flex items-center gap-3 px-5 py-4 bg-zinc-900/60 border border-zinc-800/60 rounded-xl text-sm font-bold text-zinc-300 hover:text-white hover:border-yellow-500/40 hover:bg-zinc-800/60 hover:shadow-lg transition-all group"
+            >
+              <div className="p-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+                <action.icon className="w-4 h-4 text-yellow-500" />
+              </div>
+              <span className="flex-1 text-left">{action.label}</span>
+              <ArrowRight className="w-4 h-4 text-zinc-700 group-hover:text-yellow-500 group-hover:translate-x-0.5 transition-all" />
+            </button>
+          ))}
+        </div>
+      </motion.div>
 
       {/* ═══ ACTION ITEMS ═══ */}
       {actionItems.length > 0 && (
@@ -382,7 +415,7 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
           <div className="p-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
             <Zap className="w-3.5 h-3.5 text-yellow-500" />
           </div>
-          <h3 className="text-xs font-black text-zinc-300 uppercase tracking-[0.15em]">{t('admin.quick_actions')}</h3>
+          <h3 className="text-xs font-black text-zinc-300 uppercase tracking-[0.15em]">{t('admin.setup_actions')}</h3>
         </div>
         <div className="flex flex-wrap gap-2.5">
           {[
