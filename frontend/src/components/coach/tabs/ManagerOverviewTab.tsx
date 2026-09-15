@@ -11,12 +11,7 @@ import { useAuth } from '../../../lib/AuthContext';
 import { ChecklistItem, MetricCard, ProgressBar, QuickActionGrid, AlertBanner, DashboardPanel } from '../../shared/DashboardWidgets';
 
 export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; onNavigate: (tab: string) => void }) {
-  if (!team) return null;
-
   const { token } = useAuth();
-
-  const rosterPlayers = team.roster || [];
-  const rosterCount = rosterPlayers.length;
 
   const [myRegistrations, setMyRegistrations] = useState<RegistrationView[]>([]);
   const [paymentSummary, setPaymentSummary] = useState<{ outstandingBalance?: number; outstanding_balance?: number; totalCollected?: number; total_collected?: number; paidCount?: number; paid_count?: number; totalPlayers?: number; total_players?: number } | null>(null);
@@ -34,6 +29,11 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
     api.coach.getPaymentSummary().then(setPaymentSummary).catch(warnIfReal('Failed to load payment summary:'));
     api.notifications.getUnreadCount().then(d => setUnreadNotifications(d.count ?? 0)).catch(warnIfReal('Failed to load unread count:'));
   }, [token]);
+
+  if (!team) return null;
+
+  const rosterPlayers = team.roster || [];
+  const rosterCount = rosterPlayers.length;
 
   const outstanding = paymentSummary?.outstandingBalance ?? paymentSummary?.outstanding_balance ?? 0;
   const collected = paymentSummary?.totalCollected ?? paymentSummary?.total_collected ?? 0;

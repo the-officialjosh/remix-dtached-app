@@ -146,6 +146,14 @@ export default function EventsTab({ team }: { team: Team }) {
     loadDivisions();
   }, [team?.id, token]);
 
+  // Re-fetch package options whenever the active event changes (independent of team).
+  useEffect(() => {
+    if (!activeEvent?.id) return;
+    api.events.getTeamPackages(activeEvent.id)
+      .then(setTeamPackages)
+      .catch(() => setTeamPackages([]));
+  }, [activeEvent?.id]);
+
   if (!team) return null;
 
   const fullRoster = team.roster || [];
@@ -199,13 +207,6 @@ export default function EventsTab({ team }: { team: Team }) {
   };
 
   const selectedPackage = teamPackages.find(p => p.id === selectedPackageId);
-
-  useEffect(() => {
-    if (!activeEvent?.id) return;
-    api.events.getTeamPackages(activeEvent.id)
-      .then(setTeamPackages)
-      .catch(() => setTeamPackages([]));
-  }, [activeEvent?.id]);
 
   const handleRegister = async () => {
     if (!token || !team?.id || !activeEvent?.id) return;
