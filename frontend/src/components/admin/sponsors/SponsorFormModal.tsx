@@ -119,7 +119,7 @@ export default function SponsorFormModal({ open, sponsor, onClose, onSaved }: Sp
         {submitError && <ErrorBanner message={submitError} />}
 
         <div className="space-y-1.5">
-          <label htmlFor="sponsor-name" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          <label htmlFor="sponsor-name" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
             {t('admin.sponsors.form.name')}
           </label>
           <input
@@ -136,7 +136,7 @@ export default function SponsorFormModal({ open, sponsor, onClose, onSaved }: Sp
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="sponsor-logo" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          <label htmlFor="sponsor-logo" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
             {t('admin.sponsors.form.logo_url')}
           </label>
           <input
@@ -152,7 +152,7 @@ export default function SponsorFormModal({ open, sponsor, onClose, onSaved }: Sp
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="sponsor-website" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          <label htmlFor="sponsor-website" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
             {t('admin.sponsors.form.website_url')}
           </label>
           <input
@@ -168,7 +168,7 @@ export default function SponsorFormModal({ open, sponsor, onClose, onSaved }: Sp
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="sponsor-description" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          <label htmlFor="sponsor-description" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
             {t('admin.sponsors.form.description')}
           </label>
           <textarea

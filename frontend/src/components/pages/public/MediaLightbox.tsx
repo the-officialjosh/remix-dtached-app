@@ -36,7 +36,7 @@ export default function MediaLightbox({ items, index, onClose, onPrev, onNext }:
       role="dialog"
       aria-modal="true"
       aria-label={t('public.media.lightbox.label')}
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/95 backdrop-blur-sm"
+      className="fixed inset-0 z-9999 flex items-center justify-center bg-black/95 backdrop-blur-sm"
       onClick={onClose}
     >
       <button

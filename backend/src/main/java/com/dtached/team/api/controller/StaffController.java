@@ -1,6 +1,7 @@
 package com.dtached.team.api.controller;
 
 
+import com.dtached.team.api.response.ScoringPlayerDTO;
 import com.dtached.audit.api.response.ActivityFeedItemDTO;
 import com.dtached.admin.api.response.StaffDashboardDTO;
 import com.dtached.admin.api.response.StaffEventScopeDTO;
@@ -108,6 +109,11 @@ public class StaffController {
     @GetMapping("/players")
     public ResponseEntity<List<StaffPlayerDTO>> getPlayers() {
         return ResponseEntity.ok(staffService.getPlayers());
+    }
+
+    @GetMapping("/teams/{teamId}/players")
+    public ResponseEntity<List<ScoringPlayerDTO>> scoringRoster(@PathVariable Long teamId) {
+        return ResponseEntity.ok(staffService.scoringRoster(teamId));
     }
 
     /** Read-only team list. */

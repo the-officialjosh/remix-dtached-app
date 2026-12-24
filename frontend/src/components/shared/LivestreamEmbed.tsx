@@ -23,7 +23,7 @@ export function LivestreamEmbed({ stream, className = '' }: LivestreamEmbedProps
     <div className={`overflow-hidden rounded-lg border border-zinc-800/50 bg-zinc-900/40 ${className}`}>
       {stream.status === 'LIVE' && (
         <div className="flex items-center gap-2 bg-red-600 px-3 py-1 text-xs font-bold uppercase tracking-tight text-white">
-          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-white" />
+          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-content-heading" />
           {t('public.livestream.liveNow')}
         </div>
       )}

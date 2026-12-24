@@ -55,7 +55,7 @@ const StandingsTable = ({ teams, title, onTeamClick }: { teams: TeamStandings[];
       <div className="flex items-center gap-3 px-1">
         <div className={cn("w-1 h-7 rounded-full bg-gradient-to-b", style.accent)} />
         <h3 className="text-xl font-black text-white italic uppercase tracking-tighter">{title} Division</h3>
-        <span className={cn("text-[9px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full border", style.border, style.text, style.bg)}>
+        <span className={cn("text-4xs font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full border", style.border, style.text, style.bg)}>
           {teams.length} {teams.length === 1 ? 'team' : 'teams'}
         </span>
       </div>
@@ -71,15 +71,15 @@ const StandingsTable = ({ teams, title, onTeamClick }: { teams: TeamStandings[];
           the GP/W/L/T/PTS/PF/PA/PD/L5 columns to the right.
         */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[760px]">
+          <table className="w-full text-left border-collapse min-w-190">
             <thead>
               <tr className="bg-zinc-800/30 border-b border-zinc-800">
-                <th className="p-4 text-[10px] font-bold text-zinc-500 uppercase tracking-widest w-14 sticky left-0 bg-zinc-900/95 backdrop-blur-sm z-10">#</th>
+                <th className="p-4 text-3xs font-bold text-zinc-500 uppercase tracking-widest w-14 sticky left-0 bg-zinc-900/95 backdrop-blur-sm z-10">#</th>
                 {HEADER_COLS.map((col, colIdx) => (
                   <th
                     key={col.key}
                     className={cn(
-                      "p-4 text-[10px] font-bold text-zinc-500 uppercase tracking-widest cursor-pointer hover:text-white transition-colors select-none",
+                      "p-4 text-3xs font-bold text-zinc-500 uppercase tracking-widest cursor-pointer hover:text-white transition-colors select-none",
                       col.align,
                       colIdx === 0 && "sticky left-14 bg-zinc-900/95 backdrop-blur-sm z-10",
                     )}
@@ -88,7 +88,7 @@ const StandingsTable = ({ teams, title, onTeamClick }: { teams: TeamStandings[];
                     {col.label} <SortIcon column={col.key} />
                   </th>
                 ))}
-                <th className="p-4 text-[10px] font-bold text-zinc-500 uppercase tracking-widest text-center">L5</th>
+                <th className="p-4 text-3xs font-bold text-zinc-500 uppercase tracking-widest text-center">L5</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/40">
@@ -128,7 +128,7 @@ const StandingsTable = ({ teams, title, onTeamClick }: { teams: TeamStandings[];
                     <div className="flex items-center justify-center gap-1">
                       {team.l5.split('-').map((res, i) => (
                         <span key={i} className={cn(
-                          "w-5 h-5 rounded text-[8px] font-black flex items-center justify-center",
+                          "w-5 h-5 rounded text-5xs font-black flex items-center justify-center",
                           res === 'W' ? "bg-green-500/15 text-green-400 border border-green-500/20" : "bg-red-500/15 text-red-400 border border-red-500/20"
                         )}>
                           {res}

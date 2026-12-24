@@ -70,9 +70,9 @@ export default function MobileTabBar({
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-yellow-500 rounded-full" />
                 )}
                 <tab.icon className="w-5 h-5" />
-                <span className="text-[9px] font-bold uppercase tracking-wider leading-tight">{tab.label}</span>
+                <span className="text-4xs font-bold uppercase tracking-wider leading-tight">{tab.label}</span>
                 {tab.badge && tab.badge > 0 && (
-                  <span className="absolute top-1.5 right-1/2 translate-x-3 min-w-[14px] h-[14px] flex items-center justify-center bg-red-500 text-white text-[8px] font-black rounded-full px-1">
+                  <span className="absolute top-1.5 right-1/2 translate-x-3 min-w-3.5 h-3.5 flex items-center justify-center bg-red-500 text-white text-5xs font-black rounded-full px-1">
                     {tab.badge}
                   </span>
                 )}
@@ -94,7 +94,7 @@ export default function MobileTabBar({
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-yellow-500 rounded-full" />
               )}
               <MoreHorizontal className="w-5 h-5" />
-              <span className="text-[9px] font-bold uppercase tracking-wider leading-tight">{moreLabel}</span>
+              <span className="text-4xs font-bold uppercase tracking-wider leading-tight">{moreLabel}</span>
             </button>
           )}
         </div>
@@ -151,7 +151,7 @@ export default function MobileTabBar({
                       <item.icon className="w-5 h-5 shrink-0" />
                       <span className="flex-1 text-left">{item.label}</span>
                       {item.badge && item.badge > 0 && (
-                        <span className="px-2 py-0.5 bg-red-500/20 text-red-400 text-[10px] font-black rounded-full">
+                        <span className="px-2 py-0.5 bg-red-500/20 text-red-400 text-3xs font-black rounded-full">
                           {item.badge}
                         </span>
                       )}

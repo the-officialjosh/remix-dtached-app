@@ -51,12 +51,12 @@ export function MetricCard({ label, value, icon: Icon, accentColor, onClick, tre
       </div>
       <p className="text-3xl font-black text-white tracking-tight">{value ?? 0}</p>
       <div className="flex items-center gap-2 mt-1">
-        <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</p>
+        <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{label}</p>
         {trend && (
-          <span className={cn("text-[9px] font-bold px-1.5 py-0.5 rounded-full", a.bg, a.text)}>{trend}</span>
+          <span className={cn("text-4xs font-bold px-1.5 py-0.5 rounded-full", a.bg, a.text)}>{trend}</span>
         )}
       </div>
-      {subtitle && <p className="text-[10px] text-zinc-600 mt-1">{subtitle}</p>}
+      {subtitle && <p className="text-3xs text-zinc-600 mt-1">{subtitle}</p>}
     </motion.button>
   );
 }
@@ -76,10 +76,10 @@ export function SectionHeader({ icon: Icon, iconColor = 'text-zinc-400', title, 
     <div className="flex items-center justify-between mb-4">
       <div className="flex items-center gap-2">
         <Icon className={cn("w-4 h-4", iconColor)} />
-        <h3 className="text-[11px] font-black text-zinc-400 uppercase tracking-[0.15em]">{title}</h3>
+        <h3 className="text-2xs font-black text-zinc-400 uppercase tracking-[0.15em]">{title}</h3>
       </div>
       {action && (
-        <button onClick={action.onClick} className="text-[10px] text-yellow-500 font-bold uppercase tracking-widest hover:text-yellow-400 transition-colors flex items-center gap-1">
+        <button onClick={action.onClick} className="text-3xs text-yellow-500 font-bold uppercase tracking-widest hover:text-yellow-400 transition-colors flex items-center gap-1">
           {action.label} <ArrowRight className="w-3 h-3" />
         </button>
       )}
@@ -153,21 +153,21 @@ export function ActivityFeed({ items, maxItems = 6, emptyText = 'No recent activ
       {items.slice(0, maxItems).map((item, i) => (
         <div key={i} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-zinc-500 border border-zinc-700/50">
+            <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-3xs font-black text-zinc-500 border border-zinc-700/50">
               {(item.name || '?')[0].toUpperCase()}
             </div>
             <div className="min-w-0">
               <p className="text-xs text-white font-bold truncate">{item.name}</p>
-              <p className="text-[10px] text-zinc-600 truncate">{item.detail}</p>
+              <p className="text-3xs text-zinc-600 truncate">{item.detail}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 ml-2">
             {item.badge && (
-              <span className={cn("px-1.5 py-0.5 rounded text-[8px] font-black uppercase", item.badgeColor || 'bg-zinc-700 text-zinc-400')}>
+              <span className={cn("px-1.5 py-0.5 rounded text-5xs font-black uppercase", item.badgeColor || 'bg-zinc-700 text-zinc-400')}>
                 {item.badge}
               </span>
             )}
-            <span className="text-[9px] text-zinc-700 whitespace-nowrap">{item.timestamp}</span>
+            <span className="text-4xs text-zinc-700 whitespace-nowrap">{item.timestamp}</span>
           </div>
         </div>
       ))}
@@ -192,7 +192,7 @@ export function ProgressBar({ label, value, accentColor = 'green', detail }: Pro
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</span>
+        <span className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{label}</span>
         <span className={cn("text-xs font-black", a.text)}>{clampedValue}%</span>
       </div>
       <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -203,7 +203,7 @@ export function ProgressBar({ label, value, accentColor = 'green', detail }: Pro
           className={cn("h-full rounded-full", clampedValue >= 80 ? 'bg-green-500' : clampedValue >= 50 ? 'bg-yellow-500' : 'bg-amber-500')}
         />
       </div>
-      {detail && <p className="text-[9px] text-zinc-600">{detail}</p>}
+      {detail && <p className="text-4xs text-zinc-600">{detail}</p>}
     </div>
   );
 }
@@ -315,11 +315,11 @@ export function ChecklistItem({ label, done, detail, onClick }: ChecklistItemPro
         "w-5 h-5 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors",
         done ? "border-green-500 bg-green-500/20" : "border-zinc-600"
       )}>
-        {done && <span className="text-green-400 text-[10px] font-black">✓</span>}
+        {done && <span className="text-green-400 text-3xs font-black">✓</span>}
       </div>
       <div className="min-w-0 flex-1">
         <p className={cn("text-xs font-bold", done ? "text-green-400" : "text-white")}>{label}</p>
-        {detail && <p className="text-[10px] text-zinc-600 mt-0.5">{detail}</p>}
+        {detail && <p className="text-3xs text-zinc-600 mt-0.5">{detail}</p>}
       </div>
       {!done && onClick && <ArrowRight className="w-3 h-3 text-zinc-600 shrink-0" />}
     </button>

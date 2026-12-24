@@ -45,7 +45,7 @@ class RegistrationEventContextAdapterTest {
     @Test
     void loadForRegistration_allIdsPresent_returnsFullContext() {
         TournamentEvent event = TournamentEvent.builder().id(1L).name("Cup").build();
-        EventDivision division = EventDivision.builder().id(10L).name("Open").build();
+        EventDivision division = EventDivision.builder().event(event).id(10L).name("Open").build();
         EventPackage pkg = EventPackage.builder().id(20L).name("Standard").scope("TEAM").build();
 
         when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
@@ -74,7 +74,7 @@ class RegistrationEventContextAdapterTest {
     @Test
     void loadForRegistration_nullPackageId_returnsNullPackage() {
         TournamentEvent event = TournamentEvent.builder().id(1L).build();
-        EventDivision division = EventDivision.builder().id(10L).build();
+        EventDivision division = EventDivision.builder().event(event).id(10L).build();
 
         when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
         when(divisionRepository.findById(10L)).thenReturn(Optional.of(division));
@@ -86,16 +86,25 @@ class RegistrationEventContextAdapterTest {
     }
 
     @Test
-    void loadForRegistration_divisionNotFoundInRepo_returnsNullDivision() {
-        // When the division id is provided but the row no longer exists the adapter
-        // returns null — same graceful behaviour as the original handler's findById().orElse(null).
+    void loadForRegistration_missingDivision_doesNotSilentlyDropTheSelection() {
         TournamentEvent event = TournamentEvent.builder().id(1L).build();
         when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
         when(divisionRepository.findById(99L)).thenReturn(Optional.empty());
 
-        RegistrationEventContext ctx = adapter.loadForRegistration(1L, 99L, null);
+        assertThrows(IllegalArgumentException.class,
+                () -> adapter.loadForRegistration(1L, 99L, null));
+    }
 
-        assertNull(ctx.division());
+    @Test
+    void loadForRegistration_rejectsDivisionFromAnotherEvent() {
+        TournamentEvent cup = TournamentEvent.builder().id(1L).build();
+        TournamentEvent camp = TournamentEvent.builder().id(2L).build();
+        EventDivision division = EventDivision.builder().id(3L).event(camp).build();
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(cup));
+        when(divisionRepository.findById(3L)).thenReturn(Optional.of(division));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> adapter.loadForRegistration(1L, 3L, null));
     }
 
     // ── error cases ───────────────────────────────────────────────────────────

@@ -130,7 +130,7 @@ export default function OnboardingOverlay() {
   if (showWelcome && onDashboard) {
     return (
       <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70"
+        className="fixed inset-0 z-9999 flex items-center justify-center bg-black/70"
         onClick={dismissWelcome}
       >
         <div
@@ -230,7 +230,7 @@ export default function OnboardingOverlay() {
   return (
     <>
       {/* Click-to-skip backdrop */}
-      <div className="fixed inset-0 z-[9997]" onClick={skipTour} />
+      <div className="fixed inset-0 z-9997" onClick={skipTour} />
 
       {/* Spotlight */}
       <div style={spotlightStyle} />
@@ -246,7 +246,7 @@ export default function OnboardingOverlay() {
               {t(currentStepDef.descriptionKey)}
             </p>
             {isLastStep && (
-              <p className="text-[10px] text-yellow-500/70 mt-2 leading-relaxed italic">
+              <p className="text-3xs text-yellow-500/70 mt-2 leading-relaxed italic">
                 💡 {t('onboarding.settings_hint')}
               </p>
             )}
@@ -255,14 +255,14 @@ export default function OnboardingOverlay() {
             <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">
               <div className="h-full bg-yellow-500 rounded-full" style={{ width: `${progress}%` }} />
             </div>
-            <p className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">
+            <p className="text-3xs text-zinc-600 font-bold uppercase tracking-widest">
               {state.currentStep + 1} {t('onboarding.step_of')} {totalSteps}
             </p>
           </div>
           <div className="flex items-center justify-between">
             <button
               onClick={skipTour}
-              className="text-[10px] text-zinc-600 hover:text-zinc-400 font-bold uppercase tracking-widest flex items-center gap-1"
+              className="text-3xs text-zinc-600 hover:text-zinc-400 font-bold uppercase tracking-widest flex items-center gap-1"
             >
               <SkipForward className="w-3 h-3" /> {t('onboarding.skip')}
             </button>

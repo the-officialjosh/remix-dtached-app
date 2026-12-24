@@ -19,7 +19,7 @@ export function CoachJoinRequestsTab({
       <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
         Join Requests
         {pendingJoins.length > 0 && (
-          <span className="ml-2 px-2 py-0.5 bg-blue-500/20 text-blue-400 text-[10px] font-black rounded-full">{pendingJoins.length}</span>
+          <span className="ml-2 px-2 py-0.5 bg-blue-500/20 text-blue-400 text-3xs font-black rounded-full">{pendingJoins.length}</span>
         )}
       </h3>
 
@@ -44,25 +44,25 @@ export function CoachJoinRequestsTab({
                 <p className="text-sm font-bold text-white">
                   {r.player?.firstName || r.player?.firstName || ''} {r.player?.lastName || r.player?.lastName || ''}
                 </p>
-                <div className="flex items-center gap-2 text-[10px] text-zinc-500 mt-0.5">
+                <div className="flex items-center gap-2 text-3xs text-zinc-500 mt-0.5">
                   {r.player?.playerTag && <span className="font-mono">{r.player.playerTag}</span>}
                   {r.player?.position && <span>• {r.player.position}</span>}
                   <span>• {r.requestType === 'TRANSFER' ? 'Transfer' : 'Join Request'}</span>
                   {r.divisions && r.divisions.length > 0 && r.divisions.map((div: string) => (
-                    <span key={div} className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">{div}</span>
+                    <span key={div} className="text-4xs font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">{div}</span>
                   ))}
                 </div>
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => onApprove(r.id)}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-full hover:bg-green-500/20 transition-all border border-green-500/20"
+                  className="flex items-center gap-1.5 px-4 py-2 bg-green-500/10 text-green-400 text-3xs font-bold uppercase rounded-full hover:bg-green-500/20 transition-all border border-green-500/20"
                 >
                   <Check className="w-3.5 h-3.5" /> Approve
                 </button>
                 <button
                   onClick={() => onReject(r.id)}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-full hover:bg-red-500/20 transition-all border border-red-500/20"
+                  className="flex items-center gap-1.5 px-4 py-2 bg-red-500/10 text-red-400 text-3xs font-bold uppercase rounded-full hover:bg-red-500/20 transition-all border border-red-500/20"
                 >
                   <X className="w-3.5 h-3.5" /> Reject
                 </button>

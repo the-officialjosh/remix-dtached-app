@@ -1,6 +1,9 @@
 package com.dtached.team.application.service;
 
 import com.dtached.coach.domain.entity.CoachDivisionScope;
+import com.dtached.team.infrastructure.mapper.TeamMapper;
+import com.dtached.team.api.response.PendingMembershipDTO;
+import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
 import com.dtached.team.domain.entity.TeamDivision;
 import com.dtached.team.domain.entity.TeamStaff;
@@ -52,6 +55,7 @@ class CoachMembershipServiceTest {
     @Mock private TeamDivisionRepository teamDivisionRepository;
     @Mock private UserService userService;
     @Mock private TeamService teamService;
+    @Mock private TeamMapper teamMapper;
     @Mock private TeamAuthorizationHelper authHelper;
     @Mock private AuditService auditService;
     @Mock private ApplicationEventPublisher events;
@@ -122,6 +126,44 @@ class CoachMembershipServiceTest {
     }
 
     // ─── approveCoachMembership() ────────────────────────────
+
+    @Test
+    void pendingQueueOnlyIncludesOutstandingRequestsEvenWhenIdsOverlap() {
+        User actor = buildUser(1L, "head@example.test");
+        Team team = buildTeam(10L);
+        Player player = Player.builder().id(2L).membershipStatus("PENDING_APPROVAL").build();
+        TeamStaff coach = TeamStaff.builder().id(2L).status("PENDING_APPROVAL").build();
+        team.setPlayers(List.of(player, Player.builder().membershipStatus("ACTIVE").build()));
+        team.setStaff(List.of(coach, TeamStaff.builder().status("ACTIVE").build()));
+        when(teamService.findById(10L)).thenReturn(team);
+        var p = new PendingMembershipDTO(2L, "player", "First", "Player", null);
+        var c = new PendingMembershipDTO(2L, "coach", "Second", "Coach", "ASSISTANT_COACH");
+        when(teamMapper.pendingPlayer(player)).thenReturn(p);
+        when(teamMapper.pendingCoach(coach)).thenReturn(c);
+        assertEquals(List.of(p, c), service.pendingMemberships(actor, 10L));
+    }
+
+    @Test
+    void pendingQueueRequiresManagementOfTheRequestedTeam() {
+        User actor = buildUser(1L, "assistant@example.test");
+        doThrow(new AccessDeniedException("Not a manager")).when(authHelper)
+                .requireManagerRole(eq(actor), eq(10L), anySet(), anyString());
+        assertThrows(AccessDeniedException.class, () -> service.pendingMemberships(actor, 10L));
+        verifyNoInteractions(teamService);
+    }
+
+    @Test
+    void rejectionReleasesPendingCoachScopeButNeverRemovesActiveStaff() {
+        User actor = buildUser(1L, "head@example.test");
+        TeamStaff staff = TeamStaff.builder().id(2L).team(buildTeam(10L)).status("ACTIVE").build();
+        when(teamStaffRepository.findById(2L)).thenReturn(Optional.of(staff));
+        assertThrows(IllegalStateException.class, () -> service.rejectCoachMembership(2L, actor));
+        verify(teamStaffRepository, never()).delete(any());
+        staff.setStatus("PENDING_APPROVAL");
+        service.rejectCoachMembership(2L, actor);
+        verify(coachDivisionScopeRepository).deleteByTeamStaffId(2L);
+        verify(teamStaffRepository).delete(staff);
+    }
 
     @Test
     void approveCoachMembership_setsActive_andLogsAudit() {

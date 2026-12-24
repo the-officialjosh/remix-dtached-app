@@ -116,7 +116,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
           <div className="flex items-center gap-3">
             <div className="flex -space-x-2">
               {[1, 2, 3, 4].map(i => (
-                <div key={i} className="w-8 h-8 rounded-full bg-zinc-800 border-2 border-zinc-900 flex items-center justify-center text-[9px] font-bold text-zinc-400">
+                <div key={i} className="w-8 h-8 rounded-full bg-zinc-800 border-2 border-zinc-900 flex items-center justify-center text-4xs font-bold text-zinc-400">
                   {String.fromCharCode(64 + i)}
                 </div>
               ))}
@@ -218,7 +218,7 @@ export default function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
                       />
                     ))}
                   </div>
-                  <span className={`text-[10px] font-bold uppercase tracking-widest ${
+                  <span className={`text-3xs font-bold uppercase tracking-widest ${
                     strength === 1 ? 'text-red-400' : strength === 2 ? 'text-yellow-400' : 'text-green-400'
                   }`}>{strengthLabels[strength]}</span>
                 </div>

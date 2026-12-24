@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useState } from 'react';
 import { translations } from './translations';
 
 type Language = 'fr' | 'en';
@@ -50,17 +50,16 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('dtached-lang-chosen', String(chosen));
   };
 
-  const t = (key: string): string => {
+  const t = useCallback((key: string): string => {
     const entry = translations[key];
     if (entry) {
       return entry[language] || entry.en || deriveFallback(key);
     }
     if (import.meta.env.DEV) {
-      // eslint-disable-next-line no-console
       console.warn(`[i18n] Missing key: ${key}`);
     }
     return deriveFallback(key);
-  };
+  }, [language]);
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, hasChosen, setHasChosen, t }}>

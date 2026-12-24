@@ -178,6 +178,32 @@ class GameScoreServiceTest {
     }
 
     @Test
+    void applyScore_correctedFinalRefreshesStandingsEvenWhenStatusDoesNotChange() {
+        game.setEvent(TournamentEvent.builder().id(5L).build());
+        game.setStatus("FINAL");
+        request.setStatus("FINAL");
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(game)).thenReturn(game);
+        when(transitionService.transitionTo(game, GameStatus.FINAL, 9L, null)).thenReturn(game);
+
+        service.applyScore(42L, request, 9L, null);
+
+        verify(standingsService).recomputeForEvent(5L);
+    }
+
+    @Test
+    void applyScore_correctedForfeitWithoutStatusRefreshesStandings() {
+        game.setEvent(TournamentEvent.builder().id(5L).build());
+        game.setStatus("FORFEIT");
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(game)).thenReturn(game);
+
+        service.applyScore(42L, request, 9L, null);
+
+        verify(standingsService).recomputeForEvent(5L);
+    }
+
+    @Test
     void applyScore_withStatus_delegatesToTransitionService() {
         StaffGameScoreRequest finalizing = StaffGameScoreRequest.builder()
                 .homeScore(21).awayScore(14)

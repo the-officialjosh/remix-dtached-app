@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import type { Player, TournamentEvent, EventRegistration } from '../../../types';
 import React, { useState, useEffect, useMemo } from 'react';
 import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar, Download, AlertTriangle, CalendarCheck, CheckCircle2, XCircle, Clock, Scale } from 'lucide-react';
@@ -56,7 +57,7 @@ function registrationProgress(paymentDone: boolean, rosterDone: boolean): number
 }
 
 function getEntryAmount(reg: EventRegistration): number {
-  if (reg.packagePrice != null) return reg.packagePrice;
+  if (isPresent(reg.packagePrice)) return reg.packagePrice;
   return 0;
 }
 
@@ -148,7 +149,7 @@ export default function RevenuePanel() {
         <button
           type="button"
           onClick={() => setView('overview')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-3xs font-bold uppercase tracking-widest rounded-lg transition-all ${
             view === 'overview'
               ? 'bg-yellow-500 text-black'
               : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700/60'
@@ -160,7 +161,7 @@ export default function RevenuePanel() {
         <button
           type="button"
           onClick={() => setView('reconciliation')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-3xs font-bold uppercase tracking-widest rounded-lg transition-all ${
             view === 'reconciliation'
               ? 'bg-yellow-500 text-black'
               : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700/60'
@@ -213,15 +214,15 @@ export default function RevenuePanel() {
               </div>
             </div>
             <p className="text-2xl font-black text-white tracking-tight">{formatCurrency(summary.totalRevenueCents || 0)}</p>
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.total_revenue')}</p>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.total_revenue')}</p>
             {(summary.pendingRevenueCents || 0) > 0 && (
-              <p className="text-[10px] text-amber-400 font-bold mt-2 flex items-center gap-1">
+              <p className="text-3xs text-amber-400 font-bold mt-2 flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" />
                 {formatCurrency(summary.pendingRevenueCents || 0)} {t('revenue.pending_settlement')}
               </p>
             )}
             {summary.lastPaidAt && (
-              <p className="text-[9px] text-zinc-600 mt-1 uppercase tracking-wider">
+              <p className="text-4xs text-zinc-600 mt-1 uppercase tracking-wider">
                 {t('revenue.last_paid')}: {new Date(summary.lastPaidAt).toLocaleString()}
               </p>
             )}
@@ -236,7 +237,7 @@ export default function RevenuePanel() {
               </div>
             </div>
             <p className="text-2xl font-black text-white tracking-tight">{summary.totalPayments || 0}</p>
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.completed')}</p>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.completed')}</p>
           </motion.div>
           <motion.div
             variants={cardVariants}
@@ -248,7 +249,7 @@ export default function RevenuePanel() {
               </div>
             </div>
             <p className="text-2xl font-black text-white tracking-tight">{summary.playerCardCount || 0}</p>
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.player_cards_stat')}</p>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.player_cards_stat')}</p>
           </motion.div>
           <motion.div
             variants={cardVariants}
@@ -260,7 +261,7 @@ export default function RevenuePanel() {
               </div>
             </div>
             <p className="text-2xl font-black text-white tracking-tight">{summary.teamEntryCount || 0}</p>
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.team_entries')}</p>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.team_entries')}</p>
           </motion.div>
         </motion.div>
       )}
@@ -276,7 +277,7 @@ export default function RevenuePanel() {
               key={s.key}
               onClick={() => setTab(s.key)}
               className={
-                "relative flex items-center gap-2 px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider rounded-xl transition-all duration-200 " +
+                "relative flex items-center gap-2 px-4 py-2.5 text-3xs font-bold uppercase tracking-wider rounded-xl transition-all duration-200 " +
                 (tab === s.key
                   ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20'
                   : 'text-zinc-500 hover:text-white hover:bg-zinc-800/60')
@@ -286,7 +287,7 @@ export default function RevenuePanel() {
               {s.label}
               {s.badge > 0 && (
                 <span className={
-                  "min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[9px] font-black " +
+                  "min-w-4.5 h-4.5 flex items-center justify-center rounded-full text-4xs font-black " +
                   (tab === s.key ? 'bg-black/20 text-black' : 'bg-yellow-500/15 text-yellow-500')
                 }>
                   {s.badge}
@@ -314,7 +315,7 @@ export default function RevenuePanel() {
                   {t('revenue.unpaid_player_cards')}
                 </h3>
                 {unpaidPlayers.length > 0 && (
-                  <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 text-[10px] font-black rounded-full border border-amber-500/20">
+                  <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 text-3xs font-black rounded-full border border-amber-500/20">
                     {unpaidPlayers.length}
                   </span>
                 )}
@@ -325,10 +326,10 @@ export default function RevenuePanel() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-zinc-800/60">
-                      <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.player_header')}</th>
-                      <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.position')}</th>
-                      <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.team_header')}</th>
-                      <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.status_header')}</th>
+                      <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.player_header')}</th>
+                      <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.position')}</th>
+                      <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.team_header')}</th>
+                      <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.status_header')}</th>
                     </tr>
                   </thead>
                   <motion.tbody variants={containerVariants} initial="hidden" animate="show">
@@ -344,7 +345,7 @@ export default function RevenuePanel() {
                         <td className="py-3 px-4 text-xs text-zinc-400">{p.position || '\u2014'}</td>
                         <td className="py-3 px-4 text-xs text-zinc-400">{p.teamName || t('revenue.no_team')}</td>
                         <td className="py-3 px-4">
-                          <span className="text-[10px] font-bold uppercase text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">{t('revenue.unpaid')}</span>
+                          <span className="text-3xs font-bold uppercase text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">{t('revenue.unpaid')}</span>
                         </td>
                       </motion.tr>
                     ))}
@@ -388,12 +389,12 @@ export default function RevenuePanel() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-zinc-800/60">
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.id')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.type_header')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.amount_header')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.status_header')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.description')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.date')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.id')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.type_header')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.amount_header')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.status_header')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.description')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.date')}</th>
                       </tr>
                     </thead>
                     <motion.tbody variants={containerVariants} initial="hidden" animate="show">
@@ -405,7 +406,7 @@ export default function RevenuePanel() {
                         >
                           <td className="py-3 px-4 text-xs text-zinc-500 font-mono">#{p.id}</td>
                           <td className="py-3 px-4">
-                            <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase border ${
+                            <span className={`px-2 py-0.5 rounded-md text-4xs font-black uppercase border ${
                               p.paymentType === 'PLAYER_CARD'
                                 ? 'text-blue-400 bg-blue-500/10 border-blue-500/20'
                                 : 'text-purple-400 bg-purple-500/10 border-purple-500/20'
@@ -417,7 +418,7 @@ export default function RevenuePanel() {
                             {formatCurrency(p.amountCents || 0)}
                           </td>
                           <td className="py-3 px-4">
-                            <span className={`text-[10px] font-bold uppercase flex items-center gap-1.5 ${
+                            <span className={`text-3xs font-bold uppercase flex items-center gap-1.5 ${
                               p.status === 'COMPLETED' ? 'text-green-400' :
                               p.status === 'PENDING' ? 'text-yellow-500' : 'text-red-400'
                             }`}>
@@ -428,10 +429,10 @@ export default function RevenuePanel() {
                               {p.status}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-xs text-zinc-400 max-w-[200px] truncate">
+                          <td className="py-3 px-4 text-xs text-zinc-400 max-w-50 truncate">
                             {p.description}
                           </td>
-                          <td className="py-3 px-4 text-[10px] text-zinc-500">
+                          <td className="py-3 px-4 text-3xs text-zinc-500">
                             {p.createdAt
                               ? new Date(p.createdAt).toLocaleDateString()
                               : '\u2014'}
@@ -473,7 +474,7 @@ export default function RevenuePanel() {
                 <CheckCircle2 className="w-4 h-4 text-green-400" />
               </div>
               <p className="text-2xl font-black text-white tracking-tight">{eventPaymentStats.paid}</p>
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.paid')}</p>
+              <p className="text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.paid')}</p>
             </motion.div>
             <motion.div
               variants={cardVariants}
@@ -483,7 +484,7 @@ export default function RevenuePanel() {
                 <Clock className="w-4 h-4 text-yellow-500" />
               </div>
               <p className="text-2xl font-black text-white tracking-tight">{eventPaymentStats.pending}</p>
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.pending')}</p>
+              <p className="text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.pending')}</p>
             </motion.div>
             <motion.div
               variants={cardVariants}
@@ -493,7 +494,7 @@ export default function RevenuePanel() {
                 <AlertTriangle className="w-4 h-4 text-red-400" />
               </div>
               <p className="text-2xl font-black text-white tracking-tight">{eventPaymentStats.overdue}</p>
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.overdue')}</p>
+              <p className="text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em] mt-1">{t('revenue.overdue')}</p>
             </motion.div>
           </motion.div>
 
@@ -511,7 +512,7 @@ export default function RevenuePanel() {
                   {t('revenue.event_payments')}
                 </h3>
                 {eventRegistrations.length > 0 && (
-                  <span className="px-2 py-0.5 bg-purple-500/15 text-purple-400 text-[10px] font-black rounded-full border border-purple-500/20">
+                  <span className="px-2 py-0.5 bg-purple-500/15 text-purple-400 text-3xs font-black rounded-full border border-purple-500/20">
                     {eventRegistrations.length}
                   </span>
                 )}
@@ -537,11 +538,11 @@ export default function RevenuePanel() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-zinc-800/60">
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.team')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.event')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.package')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.amount')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.payment_status')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.team')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.event')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.package')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.amount')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.payment_status')}</th>
                       </tr>
                     </thead>
                     <motion.tbody variants={containerVariants} initial="hidden" animate="show">
@@ -561,7 +562,7 @@ export default function RevenuePanel() {
                               {amount > 0 ? formatAmount(amount) : '\u2014'}
                             </td>
                             <td className="py-3 px-4">
-                              <span className={`text-[10px] font-bold uppercase flex items-center gap-1.5 ${
+                              <span className={`text-3xs font-bold uppercase flex items-center gap-1.5 ${
                                 payStatus === 'paid' ? 'text-green-400' :
                                 payStatus === 'pending' ? 'text-yellow-500' : 'text-red-400'
                               }`}>
@@ -610,11 +611,11 @@ export default function RevenuePanel() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-zinc-800/60">
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.team')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.event')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.payment_done')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.roster_submitted')}</th>
-                        <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.progress')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.team')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.event')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.payment_done')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.roster_submitted')}</th>
+                        <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">{t('revenue.progress')}</th>
                       </tr>
                     </thead>
                     <motion.tbody variants={containerVariants} initial="hidden" animate="show">
@@ -642,7 +643,7 @@ export default function RevenuePanel() {
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2.5">
-                                <div className="flex-1 h-1.5 bg-zinc-800/60 rounded-full overflow-hidden max-w-[80px]">
+                                <div className="flex-1 h-1.5 bg-zinc-800/60 rounded-full overflow-hidden max-w-20">
                                   <div
                                     className={`h-full rounded-full transition-all duration-500 ${
                                       pct === 100 ? 'bg-green-400' :
@@ -651,7 +652,7 @@ export default function RevenuePanel() {
                                     style={{ width: `${pct}%` }}
                                   />
                                 </div>
-                                <span className={`text-[10px] font-bold ${
+                                <span className={`text-3xs font-bold ${
                                   pct === 100 ? 'text-green-400' :
                                   pct >= 50 ? 'text-yellow-500' : 'text-red-400'
                                 }`}>

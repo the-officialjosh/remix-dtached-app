@@ -71,7 +71,7 @@ function ProgressRing({ percent, size = 140, stroke = 8 }: { percent: number; si
         >
           {percent}%
         </motion.span>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mt-0.5">
+        <span className="text-3xs font-bold uppercase tracking-widest text-zinc-500 mt-0.5">
           Complete
         </span>
       </div>
@@ -116,7 +116,7 @@ function ChecklistItem({ task, index, onNavigate }: { key?: React.Key; task: Che
         {task.label}
       </span>
       {task.done ? (
-        <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+        <span className="text-3xs font-bold uppercase tracking-wide text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
           Done
         </span>
       ) : (
@@ -239,11 +239,11 @@ export default function PlayerHomeTab({
         data-tour="player-card"
         className="flex flex-col items-center gap-5"
       >
-        <div className="w-[78%] max-w-[340px] sm:w-full sm:max-w-[440px]">
+        <div className="w-[78%] max-w-85 sm:w-full sm:max-w-110">
           <Suspense
             fallback={
               <div
-                className="w-full animate-pulse rounded-[20px] bg-zinc-900/60"
+                className="w-full animate-pulse rounded-panel bg-zinc-900/60"
                 style={{ aspectRatio: '2 / 2.78' }}
               />
             }

@@ -3,17 +3,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Layers, Package, Users, Check, CircleCheck,
 } from 'lucide-react';
+import { useLanguage } from '../../../../lib/LanguageContext';
 import { cn } from '../../../../lib/utils';
 import { ProgressIndicator, StepHeader, StepNav, SummaryRow } from './RegistrationSteps';
-import type { Player, EventRegistration, TournamentEvent, EventPackage } from '../../../../types';
+import type { Division, Player, EventRegistration, TournamentEvent, EventPackage } from '../../../../types';
 
 const STEPS = ['Division', 'Roster', 'Package', 'Assign', 'Review'];
-
-interface TeamDivision {
-  id: number;
-  name: string;
-  playerInviteCode?: string;
-}
 
 const slideUp = {
   initial: { opacity: 0, y: 20 },
@@ -26,10 +21,10 @@ interface RegistrationFlowProps {
   setRegStep: (s: number) => void;
   activeEvent: TournamentEvent;
   setActiveEvent: (e: TournamentEvent | null) => void;
-  divisions: TeamDivision[];
+  divisions: Division[];
   selectedDivisionId: number | null;
   handleDivisionSelect: (divId: number | null) => void;
-  fullRoster: Player[];
+  playersForDivision: (name: string) => Player[];
   roster: Player[];
   verified: Player[];
   unverified: Player[];
@@ -50,12 +45,16 @@ interface RegistrationFlowProps {
 export default function RegistrationFlow({
   regStep, setRegStep, activeEvent, setActiveEvent,
   divisions, selectedDivisionId, handleDivisionSelect,
-  fullRoster, roster, verified, unverified, selectedDivisionName,
+  playersForDivision, roster, verified, unverified, selectedDivisionName,
   teamPackages, selectedPackageId, setSelectedPackageId, selectedPackage,
   assignedPlayers, toggleAssignedPlayer,
   registrations, events,
   handleRegister, regError, isEditMode,
 }: RegistrationFlowProps) {
+  const { t } = useLanguage();
+  const paymentHelp = (selectedPackage?.price ?? 0) > 0
+    ? t('coach.payments.after_registration')
+    : t('coach.payments.contact_organizer');
   return (
     <div className="space-y-6">
       {/* ── Progress bar ── */}
@@ -79,10 +78,7 @@ export default function RegistrationFlow({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {divisions.map(div => {
                   const isSelected = selectedDivisionId === div.id;
-                  const playerCount = fullRoster.filter((p: Player) => {
-                    const dn = p.divisionName || '';
-                    return dn.toLowerCase() === div.name.toLowerCase();
-                  }).length;
+                  const playerCount = playersForDivision(div.name).length;
 
                   return (
                     <motion.button
@@ -105,7 +101,7 @@ export default function RegistrationFlow({
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className={cn('text-sm font-bold', isSelected ? 'text-yellow-500' : 'text-white')}>{div.name}</p>
-                          <p className="text-[10px] text-zinc-500 mt-0.5">{playerCount} players</p>
+                          <p className="text-3xs text-zinc-500 mt-0.5">{playerCount} players</p>
                         </div>
                         {isSelected && (
                           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
@@ -155,7 +151,7 @@ export default function RegistrationFlow({
                         </span>
                       </div>
                       <span className={cn(
-                        'text-[10px] font-black uppercase tracking-widest shrink-0 ml-2',
+                        'text-3xs font-black uppercase tracking-widest shrink-0 ml-2',
                         p.isVerified ? 'text-emerald-400' : 'text-red-400',
                       )}>
                         {p.isVerified ? 'Verified' : 'Unverified'}
@@ -208,7 +204,7 @@ export default function RegistrationFlow({
                           <div className="flex items-center gap-2">
                             <h5 className="font-black text-white uppercase tracking-wider text-sm">{pkg.name}</h5>
                             {pkg.isDefault && (
-                              <span className="text-[9px] font-bold uppercase tracking-widest text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded">
+                              <span className="text-4xs font-bold uppercase tracking-widest text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded">
                                 Popular
                               </span>
                             )}
@@ -227,7 +223,7 @@ export default function RegistrationFlow({
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-2xl font-black text-yellow-500">${(pkg.price || 0).toFixed(2)}</p>
-                          <p className="text-[10px] text-zinc-500 mt-0.5">per team</p>
+                          <p className="text-3xs text-zinc-500 mt-0.5">per team</p>
                         </div>
                       </div>
                       {isSelected && (
@@ -311,21 +307,21 @@ export default function RegistrationFlow({
                             ? 'bg-yellow-500 border-yellow-500'
                             : 'border-zinc-600 bg-transparent',
                         )}>
-                          {isAssigned && <Check className="w-3 h-3 text-black" />}
+                          {isAssigned && <Check className="w-3 h-3 text-on-accent" />}
                         </div>
                         <div className="min-w-0">
                           <span className="text-sm text-white font-bold block truncate">
                             {p.name || `${p.firstName || ''} ${p.lastName || ''}`}
                           </span>
                           {clashEventNames.length > 0 && (
-                            <span className="text-[10px] text-orange-400 block mt-0.5">
+                            <span className="text-3xs text-orange-400 block mt-0.5">
                               Also assigned to: {clashEventNames.join(', ')}
                             </span>
                           )}
                         </div>
                       </div>
                       <span className={cn(
-                        'text-[10px] font-bold uppercase shrink-0 ml-2',
+                        'text-3xs font-bold uppercase shrink-0 ml-2',
                         p.isVerified ? 'text-emerald-400' : 'text-zinc-500',
                       )}>
                         {p.isVerified ? 'Verified' : 'Unverified'}
@@ -375,7 +371,7 @@ export default function RegistrationFlow({
 
             <div className="bg-blue-500/5 border border-blue-500/15 p-4 rounded-xl">
               <p className="text-xs text-blue-400 text-center leading-relaxed">
-                <span className="font-bold">Payment is handled separately</span> in the Payments tab after registration.
+                {paymentHelp}
               </p>
             </div>
 
@@ -453,7 +449,7 @@ export default function RegistrationFlow({
               className="bg-yellow-500/5 border border-yellow-500/15 p-3 rounded-xl max-w-sm mx-auto"
             >
               <p className="text-xs text-yellow-500 font-bold text-center">
-                Complete payment in Payments tab to confirm your spot.
+                {paymentHelp}
               </p>
             </motion.div>
 

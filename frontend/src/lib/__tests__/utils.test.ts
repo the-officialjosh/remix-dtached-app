@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { formatRole, formatStaffRole } from '../utils';
+import { eventIsCurrent, formatRole, formatStaffRole, isPresent } from '../utils';
+
+it('preserves zero scores and prices while omitting missing values', () => {
+  expect([0, null, undefined, 7].filter(isPresent)).toEqual([0, 7]);
+});
 
 describe('formatRole', () => {
   it('formats PLAYER to "Player"', () => {
@@ -46,5 +50,12 @@ describe('formatStaffRole', () => {
 
   it('returns "Staff" for null', () => {
     expect(formatStaffRole(null)).toBe('Staff');
+  });
+});
+
+describe('eventIsCurrent', () => {
+  it('keeps a tournament visible through the entire final local day', () => {
+    expect(eventIsCurrent('2027-07-18', new Date(2027, 6, 18, 23, 59, 59, 999))).toBe(true);
+    expect(eventIsCurrent('2027-07-18', new Date(2027, 6, 19))).toBe(false);
   });
 });

@@ -1,12 +1,37 @@
 import { request } from './client';
 
+/** Shape of the raw JSON from /auth/* endpoints (login, register, me, select-role, etc.) */
+export interface RawAuthResponse {
+  userId?: number;
+  email: string;
+  role?: string | null;
+  accountType?: string | null;
+  firstName?: string;
+  lastName?: string;
+  photoUrl?: string;
+  userTag?: string | null;
+  emailConfirmed?: boolean;
+  needsRole?: boolean;
+  mustResetPassword?: boolean;
+  notifyTeamRequests?: boolean;
+  notifyMatchUpdates?: boolean;
+  notifyEventEligibility?: boolean;
+  notifyRosterLocks?: boolean;
+  createdAt?: string;
+  requires2fa?: boolean;
+  pendingAuthToken?: string | null;
+  token?: string | null;
+  refreshToken?: string | null;
+  oauthLinked?: boolean;
+}
+
 export const authApi = {
   register: (body: { email: string; password: string; firstName: string; lastName: string }) =>
     request('POST', '/auth/register', { body, noAuth: true }),
   login: (body: { email: string; password: string }) =>
-    request<{ token: string; user: { id: number; email: string; firstName?: string; lastName?: string; role: string; photoUrl?: string } }>('POST', '/auth/login', { body, noAuth: true }),
+    request<RawAuthResponse>('POST', '/auth/login', { body, noAuth: true }),
   me: () =>
-    request('GET', '/auth/me'),
+    request<RawAuthResponse>('GET', '/auth/me'),
   confirmEmail: (token: string) =>
     request('GET', '/auth/confirm', { params: { token }, noAuth: true }),
   selectRole: (body: { role: string }) =>
@@ -55,18 +80,18 @@ export const twoFactorApi = {
   status: () =>
     request<{ enabled: boolean }>('GET', '/auth/2fa/status'),
   authenticate: (body: { pendingAuthToken: string; code: string }) =>
-    request('POST', '/auth/2fa/authenticate', { body, noAuth: true }),
+    request<RawAuthResponse>('POST', '/auth/2fa/authenticate', { body, noAuth: true }),
 };
 
 export const passkeysApi = {
   registerBegin: () =>
-    request('POST', '/auth/passkey/register/begin'),
+    request<PublicKeyCredentialCreationOptionsJSON>('POST', '/auth/passkey/register/begin'),
   registerFinish: (body: Record<string, unknown>) =>
     request('POST', '/auth/passkey/register/finish', { body }),
   loginBegin: () =>
     request('POST', '/auth/passkey/login/begin', { noAuth: true }),
   loginFinish: (body: Record<string, unknown>) =>
-    request('POST', '/auth/passkey/login/finish', { body, noAuth: true }),
+    request<RawAuthResponse>('POST', '/auth/passkey/login/finish', { body, noAuth: true }),
   list: () =>
     request<Array<{ id: number; displayName: string; createdAt: string }>>('GET', '/auth/passkey/list'),
   delete: (credentialId: number) =>
@@ -75,7 +100,7 @@ export const passkeysApi = {
 
 export const docusignApi = {
   sign: (returnPath?: string) =>
-    request('POST', '/docusign/sign', { params: returnPath ? { returnPath } : undefined }),
+    request<{ signingUrl: string }>('POST', '/docusign/sign', { params: returnPath ? { returnPath } : undefined }),
   sync: () =>
     request<{ waiverStatus: string; waiverSignedAt?: string }>('POST', '/docusign/sync'),
   confirmSigned: () =>

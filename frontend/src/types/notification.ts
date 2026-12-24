@@ -5,4 +5,5 @@ export interface Notification {
   type?: string;
   isRead?: boolean;
   createdAt?: string;
+  link?: string;
 }

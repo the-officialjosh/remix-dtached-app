@@ -51,7 +51,7 @@ export default function PaymentTransactionTable({ payments }: PaymentTransaction
       <div className="hidden lg:block bg-zinc-900/40 backdrop-blur-sm rounded-xl overflow-hidden border border-zinc-800/50">
         <table className="w-full text-left">
           <thead>
-            <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+            <tr className="bg-zinc-800/80 border-b border-zinc-800 text-3xs text-zinc-400 uppercase tracking-widest">
               <th className="px-4 py-3">{t('payments.table.headers.date')}</th>
               <th className="px-4 py-3">{t('payments.table.headers.team')}</th>
               <th className="px-4 py-3">{t('payments.table.headers.player')}</th>
@@ -76,7 +76,7 @@ export default function PaymentTransactionTable({ payments }: PaymentTransaction
                 <td className="px-4 py-3 text-xs text-zinc-300">
                   {p.eventName || p.description || '—'}
                 </td>
-                <td className="px-4 py-3 text-[10px] uppercase font-bold text-zinc-400">
+                <td className="px-4 py-3 text-3xs uppercase font-bold text-zinc-400">
                   {p.paymentType || '—'}
                 </td>
                 <td className="px-4 py-3 text-xs text-white whitespace-nowrap">
@@ -118,7 +118,7 @@ export default function PaymentTransactionTable({ payments }: PaymentTransaction
               </span>
             </div>
             {p.playerName && (
-              <p className="text-[10px] text-zinc-500 uppercase tracking-widest">
+              <p className="text-3xs text-zinc-500 uppercase tracking-widest">
                 {p.playerName}
               </p>
             )}

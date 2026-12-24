@@ -1,5 +1,6 @@
 package com.dtached.player.application.service;
 
+import com.dtached.shared.domain.enums.Division;
 import com.dtached.audit.domain.entity.ReleaseRecord;
 import com.dtached.audit.domain.entity.RosterMovement;
 import com.dtached.audit.infrastructure.repository.ReleaseRecordRepository;
@@ -51,6 +52,22 @@ class PlayerFreeAgentServiceTest {
     @Mock private UserService userService;
 
     @InjectMocks private PlayerFreeAgentService playerFreeAgentService;
+
+    @Test
+    void includingUnverifiedPlayersStillRespectsOfferPreferencesVisibilityAndDivision() {
+        Player eligible = Player.builder().id(1L).freeAgentVisible(true).openToOffers(true)
+                .preferredDivision(Division.U18).isVerified(false).build();
+        Player hidden = Player.builder().id(2L).freeAgentVisible(false).openToOffers(true)
+                .preferredDivision(Division.U18).build();
+        Player other = Player.builder().id(3L).freeAgentVisible(true).openToOffers(true)
+                .preferredDivision(Division.U16).build();
+        Player optedOut = Player.builder().id(4L).freeAgentVisible(true).openToOffers(false)
+                .preferredDivision(Division.U18).build();
+        when(playerRepository.findByStatus("FREE_AGENT")).thenReturn(List.of(eligible, hidden, other, optedOut));
+
+        playerFreeAgentService.getRecruitableFreeAgents(null, true, Division.U18);
+        verify(playerMapper).toSummaryDTOList(List.of(eligible));
+    }
 
     @Nested
     @DisplayName("getFreeAgents")

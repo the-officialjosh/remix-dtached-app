@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import React, { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import type { Division } from '../../../types';
@@ -46,7 +47,7 @@ export function DivisionSection({ event, divForm, setDivForm, onAdd, onDelete, c
               <div className="flex items-baseline gap-2 min-w-0">
                 <span className="text-white text-sm font-semibold truncate">{d.name}</span>
                 {d.ageGroup && <span className="text-zinc-500 text-xs">· {d.ageGroup}</span>}
-                {d.maxTeams != null && <span className="text-zinc-600 text-xs">· max {d.maxTeams}</span>}
+                {isPresent(d.maxTeams) && <span className="text-zinc-600 text-xs">· max {d.maxTeams}</span>}
               </div>
               <button
                 onClick={() => onDelete(d.id, event.id)}
@@ -54,7 +55,7 @@ export function DivisionSection({ event, divForm, setDivForm, onAdd, onDelete, c
                 title={confirmId === d.id ? t('admin.events.delete_confirm_arm') : undefined}
                 className={
                   confirmId === d.id
-                    ? 'h-10 px-3 flex items-center justify-center rounded-lg bg-red-500 text-white text-[10px] font-bold uppercase tracking-wider transition-colors'
+                    ? 'h-10 px-3 flex items-center justify-center rounded-lg bg-red-500 text-white text-3xs font-bold uppercase tracking-wider transition-colors'
                     : 'w-10 h-10 flex items-center justify-center rounded-lg text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-colors'
                 }
               >
@@ -78,24 +79,24 @@ export function DivisionSection({ event, divForm, setDivForm, onAdd, onDelete, c
             className="bg-zinc-900/60 border border-yellow-500/20 rounded-xl p-4 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h6 className="text-[10px] font-bold text-yellow-500 uppercase tracking-widest">{t('admin.events.add_division')}</h6>
+              <h6 className="text-3xs font-bold text-yellow-500 uppercase tracking-widest">{t('admin.events.add_division')}</h6>
               <button onClick={cancelAdd} aria-label={t('admin.events.cancel')} className="w-7 h-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800/60 transition-colors"><X className="w-4 h-4" /></button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.division_name')} *</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.division_name')} *</label>
                 <input autoFocus value={divForm.name} onChange={e => setDivForm({ ...divForm, name: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-yellow-500/50 transition-colors" />
               </div>
               <div>
-                <label className="text-[10px] text-blue-400/60 uppercase font-bold tracking-wider mb-1 block">FR</label>
+                <label className="text-3xs text-blue-400/60 uppercase font-bold tracking-wider mb-1 block">FR</label>
                 <input value={divForm.nameFr} onChange={e => setDivForm({ ...divForm, nameFr: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-yellow-500/50 transition-colors placeholder:text-blue-400/30" />
               </div>
               <div>
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.age_group')}</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.age_group')}</label>
                 <input value={divForm.ageGroup} onChange={e => setDivForm({ ...divForm, ageGroup: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-yellow-500/50 transition-colors" />
               </div>
               <div>
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.max_teams')}</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('event.field.max_teams')}</label>
                 <input type="number" value={divForm.maxTeams} onChange={e => setDivForm({ ...divForm, maxTeams: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-yellow-500/50 transition-colors" />
               </div>
             </div>

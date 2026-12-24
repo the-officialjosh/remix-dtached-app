@@ -238,9 +238,9 @@ function DivisionTable({ division, onTeamClick, noDivisionLabel, t }: DivisionTa
         is wide enough to render without scroll.
       */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left min-w-[640px]">
+        <table className="w-full text-left min-w-160">
           <thead>
-            <tr className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">
+            <tr className="text-3xs font-black text-zinc-500 uppercase tracking-widest">
               <th scope="col" className="px-4 py-3 w-10 sticky left-0 bg-zinc-900/95 backdrop-blur-sm z-10">#</th>
               <th scope="col" className="px-2 py-3 sticky left-10 bg-zinc-900/95 backdrop-blur-sm z-10">{t('standings.col_team')}</th>
               <th scope="col" className="px-2 py-3 w-12 text-center">{t('standings.col_gp')}</th>
@@ -285,7 +285,7 @@ function StandingsRowItem({ row, onTeamClick }: StandingsRowItemProps) {
       data-testid={`standings-row-${row.teamId}`}
     >
       <td className="px-4 py-3 font-black text-zinc-400 w-10 sticky left-0 bg-zinc-900/95 backdrop-blur-sm group-hover:bg-zinc-800/95 z-10">{row.rank}</td>
-      <td className="px-2 py-3 font-semibold text-white sticky left-10 bg-zinc-900/95 backdrop-blur-sm group-hover:bg-zinc-800/95 z-10 min-h-[44px]">{row.teamName}</td>
+      <td className="px-2 py-3 font-semibold text-white sticky left-10 bg-zinc-900/95 backdrop-blur-sm group-hover:bg-zinc-800/95 z-10 min-h-11">{row.teamName}</td>
       <td className="px-2 py-3 text-center">{row.gamesPlayed}</td>
       <td className="px-2 py-3 text-center">{row.wins}</td>
       <td className="px-2 py-3 text-center">{row.losses}</td>

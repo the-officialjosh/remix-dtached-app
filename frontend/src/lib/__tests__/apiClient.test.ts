@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request, type ApiError } from '../api/client';
+import { paymentsApi } from '../api/payment';
 
 function mockFetchResponse(status: number, body: unknown) {
   return {
@@ -16,6 +17,14 @@ describe('api client error mapping', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('sends the registration ID required by team entry checkout', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(mockFetchResponse(201, { sessionId: 'test', url: '/checkout' }));
+    await paymentsApi.checkoutTeamEntry(7, 31);
+    const [path, options] = vi.mocked(fetch).mock.calls[0];
+    expect(path).toMatch(/\/payments\/checkout\/team-entry$/);
+    expect(JSON.parse(String(options?.body))).toEqual({ teamId: 7, eventRegistrationId: 31 });
   });
 
   it('prefers errorData.message over the HTTP reason phrase in err.message', async () => {

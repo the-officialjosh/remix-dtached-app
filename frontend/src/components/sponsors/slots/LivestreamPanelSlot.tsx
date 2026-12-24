@@ -32,14 +32,14 @@ export function LivestreamPanelSlot({ sponsors }: SponsorSlotProps) {
       aria-label={t('sponsors.region.livestream_panel')}
       className="w-full my-0 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-xl p-4 flex flex-col gap-3"
     >
-      <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500 text-center">
+      <span className="text-3xs lg:text-xs uppercase tracking-[0.2em] text-zinc-500 text-center">
         {t('sponsors.sponsored_by')}
       </span>
       <SponsorFade windowKey={current.placementId} className="flex flex-col items-center gap-3">
         <div className="flex flex-col items-center gap-1">
           <SponsorLogo
             sponsor={current}
-            imgClassName="max-h-16 max-w-[180px] w-auto h-auto object-contain opacity-80 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300"
+            imgClassName="max-h-16 max-w-45 w-auto h-auto object-contain opacity-80 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300"
           />
           {current.websiteUrl && (
             <a

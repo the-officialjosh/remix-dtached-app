@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2, MapPin } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -62,7 +63,7 @@ export default function SponsorPlacementsPanel({ sponsors }: Props) {
 
   // ─── Load placements whenever the selected event changes ───
   const loadPlacements = useCallback(async () => {
-    if (selectedEventId == null) {
+    if (!isPresent(selectedEventId)) {
       setPlacements([]);
       return;
     }
@@ -114,7 +115,7 @@ export default function SponsorPlacementsPanel({ sponsors }: Props) {
       {/* Header: event selector + assign button */}
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
         <div className="flex-1 max-w-md space-y-1.5">
-          <label htmlFor="placements-event" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          <label htmlFor="placements-event" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
             {t('admin.placements.select_event_label')}
           </label>
           <select
@@ -141,7 +142,7 @@ export default function SponsorPlacementsPanel({ sponsors }: Props) {
         <button
           type="button"
           onClick={openCreate}
-          disabled={selectedEventId == null || sponsors.length === 0}
+          disabled={!isPresent(selectedEventId) || sponsors.length === 0}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-black uppercase tracking-wider text-black bg-yellow-500 rounded-lg hover:bg-yellow-400 transition-colors disabled:opacity-50 disabled:hover:bg-yellow-500"
         >
           <Plus className="w-4 h-4" />
@@ -169,7 +170,7 @@ export default function SponsorPlacementsPanel({ sponsors }: Props) {
           {/* Desktop table */}
           <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-zinc-900/60 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+              <thead className="bg-zinc-900/60 text-3xs font-bold uppercase tracking-widest text-zinc-500">
                 <tr>
                   <th className="text-left px-4 py-3">{t('admin.placements.slot')}</th>
                   <th className="text-left px-4 py-3">{t('admin.placements.sponsor')}</th>
@@ -224,7 +225,7 @@ export default function SponsorPlacementsPanel({ sponsors }: Props) {
               <li key={p.id} className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                    <p className="text-3xs font-bold uppercase tracking-widest text-zinc-500">
                       {t(`admin.placements.slot.${p.slot}`)}
                     </p>
                     <p className="text-sm font-black uppercase tracking-tight text-white mt-0.5">
@@ -235,7 +236,7 @@ export default function SponsorPlacementsPanel({ sponsors }: Props) {
                     {t('admin.placements.clicks')}: {p.clickCount}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-[11px] text-zinc-500">
+                <div className="grid grid-cols-2 gap-2 text-2xs text-zinc-500">
                   <div>
                     <span className="block uppercase tracking-widest">{t('admin.placements.active_from')}</span>
                     <span className="text-zinc-300">{formatDateTime(p.activeFrom)}</span>

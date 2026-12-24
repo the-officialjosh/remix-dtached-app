@@ -6,7 +6,7 @@ import {
 import { motion, useInView } from 'motion/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { cn } from '../../lib/utils';
+import { cn, eventDateRange, eventIsCurrent, nextPublishedEvent } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import { useSmoothScroll } from '../../lib/useSmoothScroll';
@@ -47,11 +47,12 @@ function AnimatedNumber({ target, suffix = '' }: { target: number; suffix?: stri
 }
 
 export default function HomePage({
-  players, teams, publishedEvents, expandedCategories, toggleCategory, onPlayerClick, onTeamClick, onRegister, onNavigate
+  players, teams, publishedEvents: events, expandedCategories, toggleCategory, onPlayerClick, onTeamClick, onRegister, onNavigate
 }: HomePageProps) {
   const { t, language } = useLanguage();
   const flags = useFeatureFlags();
   const hasData = players.length > 0;
+  const publishedEvents = events.filter(event => eventIsCurrent(event.endDate));
 
   // ── Lenis smooth scroll ──
   useSmoothScroll();
@@ -290,24 +291,7 @@ export default function HomePage({
     return () => ctx.revert();
   }, []);
 
-  // ── Date formatting for event cards ──
-  const FR_MONTHS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-  const EN_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-  const formatShortDate = (startDate?: string, endDate?: string) => {
-    if (!startDate) return '';
-    const s = new Date(startDate + 'T00:00:00');
-    const e = endDate ? new Date(endDate + 'T00:00:00') : s;
-    const sDay = s.getDate();
-    const eDay = e.getDate();
-    const sMonth = s.getMonth() + 1;
-    const months = language === 'fr' ? FR_MONTHS : EN_MONTHS;
-    const monthName = months[sMonth];
-    if (sDay === eDay || startDate === endDate) {
-      return language === 'fr' ? `${sDay} ${monthName}` : `${monthName} ${sDay}`;
-    }
-    return language === 'fr' ? `${sDay}–${eDay} ${monthName}` : `${monthName} ${sDay}–${eDay}`;
-  };
+  const nextEvent = nextPublishedEvent(events);
 
   return (
     <div>
@@ -338,7 +322,7 @@ export default function HomePage({
           >
             <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.3em] text-zinc-300">{t('home.hero.title1')}</span>
             <span className="block text-6xl md:text-9xl font-black uppercase tracking-tighter italic mt-2 leading-none">
-              {t('home.hero.title2')} <span className="text-yellow-500">2026</span>
+              {t('home.hero.title2')} {nextEvent && <span className="text-yellow-500">{nextEvent.startDate.slice(0, 4)}</span>}
             </span>
           </motion.h1>
 
@@ -359,17 +343,19 @@ export default function HomePage({
             transition={{ delay: 0.45, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-wrap items-center justify-center gap-3 mt-8"
           >
-            <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
-              <Calendar className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{t('home.hero.date')}</span>
-            </div>
+            {nextEvent && (
+              <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
+                <Calendar className="w-3.5 h-3.5 text-yellow-500" />
+                <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{eventDateRange(nextEvent, language)}</span>
+              </div>
+            )}
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <MapPin className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">Montréal, QC</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{nextEvent?.city || t('footer.location')}</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <Users className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">7v7 • Flag Football</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{nextEvent?.format || t('footer.divisions')}</span>
             </div>
           </motion.div>
 
@@ -431,13 +417,13 @@ export default function HomePage({
               className="flex items-end justify-between"
             >
               <div>
-                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.events.upcoming')}</p>
+                <p className="text-3xs font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.events.upcoming')}</p>
                 <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.events')}</h2>
               </div>
             </motion.div>
             <div className={cn("grid gap-8", publishedEvents.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
               {publishedEvents.map((event: TournamentEvent, idx: number) => {
-                const eventDate = formatShortDate(event.startDate, event.endDate);
+                const eventDate = eventDateRange(event, language);
                 const eventCity = event.city || 'Montréal';
                 const rawName = (language === 'fr' && event.nameFr) ? event.nameFr : (event.name || '');
                 const displayName = rawName.replace(/\s*\d{4}\s*$/, '');
@@ -472,11 +458,11 @@ export default function HomePage({
                       {/* Top — badges */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="inline-flex items-center gap-1.5 bg-yellow-500 text-zinc-950 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full shadow-lg">
+                          <span className="inline-flex items-center gap-1.5 bg-yellow-500 text-zinc-950 text-3xs font-black uppercase tracking-widest px-3 py-1.5 rounded-full shadow-lg">
                             <Calendar className="w-3 h-3" /> {eventDate}
                           </span>
                           <span className={cn(
-                            "px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest backdrop-blur-sm",
+                            "px-3 py-1.5 rounded-full text-3xs font-black uppercase tracking-widest backdrop-blur-sm",
                             isCamp
                               ? "bg-orange-500/20 text-orange-400 border border-orange-500/30"
                               : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
@@ -485,7 +471,7 @@ export default function HomePage({
                           </span>
                         </div>
                         {spotsLeft <= 5 && spotsLeft > 0 && (
-                          <span className="px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse">
+                          <span className="px-3 py-1.5 rounded-full text-3xs font-black uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse">
                             {spotsLeft} {t('home.events.spots_left')}
                           </span>
                         )}
@@ -514,8 +500,8 @@ export default function HomePage({
                         {maxTeams > 0 && (
                           <div className="max-w-xs">
                             <div className="flex justify-between mb-1">
-                              <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">{registeredTeams}/{maxTeams} {t('home.events.teams_registered')}</span>
-                              <span className="text-[9px] font-bold text-zinc-500">{fillPercent}%</span>
+                              <span className="text-4xs font-bold text-zinc-400 uppercase tracking-widest">{registeredTeams}/{maxTeams} {t('home.events.teams_registered')}</span>
+                              <span className="text-4xs font-bold text-zinc-500">{fillPercent}%</span>
                             </div>
                             <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                               <div
@@ -546,7 +532,7 @@ export default function HomePage({
         ═══════════════════════════════════════════════ */}
         <section ref={expectRef} className="space-y-10">
           <div className="text-center max-w-2xl mx-auto">
-            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-3">{t('home.expect.label')}</p>
+            <p className="text-3xs font-black text-yellow-500 uppercase tracking-[0.3em] mb-3">{t('home.expect.label')}</p>
             <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.expect.title')}</h2>
             <p className="text-zinc-400 mt-3 text-sm md:text-base">{t('home.expect.desc')}</p>
           </div>
@@ -593,7 +579,7 @@ export default function HomePage({
 
           <div className="relative">
             <div className="w-12 h-0.5 bg-yellow-500 mb-6" />
-            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.stats.label')}</p>
+            <p className="text-3xs font-black text-yellow-500 uppercase tracking-[0.3em] mb-2">{t('home.stats.label')}</p>
             <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase mb-10">{t('home.stats.title')}</h2>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
@@ -607,7 +593,7 @@ export default function HomePage({
                   <p className={cn("text-5xl md:text-7xl font-black tracking-tight stat-number", stat.color)}>
                     <AnimatedNumber target={stat.value} suffix={stat.suffix} />
                   </p>
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.3em]">{stat.label}</p>
+                  <p className="text-3xs font-bold text-zinc-500 uppercase tracking-[0.3em]">{stat.label}</p>
                 </div>
               ))}
             </div>
@@ -645,7 +631,7 @@ export default function HomePage({
         ═══════════════════════════════════════════════ */}
         <section ref={howRef} className="space-y-10">
           <div className="text-center">
-            <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-3">{t('home.how.label')}</p>
+            <p className="text-3xs font-black text-yellow-500 uppercase tracking-[0.3em] mb-3">{t('home.how.label')}</p>
             <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter italic uppercase">{t('home.how.title')}</h2>
           </div>
 
@@ -690,8 +676,8 @@ export default function HomePage({
 
           {/* Decorative diagonal accent lines */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute top-1/4 -left-20 w-[400px] h-px bg-gradient-to-r from-transparent via-yellow-500/10 to-transparent rotate-[20deg]" />
-            <div className="absolute bottom-1/3 -right-20 w-[300px] h-px bg-gradient-to-r from-transparent via-yellow-500/5 to-transparent -rotate-[15deg]" />
+            <div className="absolute top-1/4 -left-20 w-100 h-px bg-gradient-to-r from-transparent via-yellow-500/10 to-transparent rotate-[20deg]" />
+            <div className="absolute bottom-1/3 -right-20 w-75 h-px bg-gradient-to-r from-transparent via-yellow-500/5 to-transparent -rotate-[15deg]" />
           </div>
 
           <div className="relative space-y-6">

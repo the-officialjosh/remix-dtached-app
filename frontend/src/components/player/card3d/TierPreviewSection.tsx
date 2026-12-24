@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import type { Player } from '../../../types';
@@ -56,7 +57,7 @@ export default function TierPreviewSection({
   };
 
   const handleConfirm = async () => {
-    if (pending == null || !onSelectTier) return;
+    if (!isPresent(pending) || !onSelectTier) return;
     setBusy(true);
     try {
       await onSelectTier(pending);
@@ -66,7 +67,7 @@ export default function TierPreviewSection({
     }
   };
 
-  const pendingLabel = pending != null ? TIERS[pending].label : '';
+  const pendingLabel = isPresent(pending) ? TIERS[pending].label : '';
 
   return (
     <section className="space-y-4" data-testid="tier-preview-section">
@@ -74,7 +75,7 @@ export default function TierPreviewSection({
         <h3 className="text-sm font-black uppercase italic tracking-tighter text-white">
           {t('player.card.preview_tiers_title')}
         </h3>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+        <span className="text-3xs font-bold uppercase tracking-widest text-zinc-500">
           {t('player.card.preview_subtitle')}
         </span>
       </div>
@@ -91,10 +92,10 @@ export default function TierPreviewSection({
                 key={tier}
                 onClick={() => handleTap(tier)}
                 disabled={!unlocked}
-                className={`relative w-[220px] shrink-0 snap-start text-left lg:w-auto ${unlocked ? 'cursor-pointer' : 'cursor-default'}`}
+                className={`relative w-55 shrink-0 snap-start text-left lg:w-auto ${unlocked ? 'cursor-pointer' : 'cursor-default'}`}
                 aria-label={`${t_.label}${unlocked ? '' : ' — ' + lockCopy(tier)}`}
               >
-                <div className="relative overflow-hidden rounded-[20px]">
+                <div className="relative overflow-hidden rounded-panel">
                   <PlayerCard3D
                     player={player}
                     tier={tier}
@@ -105,22 +106,22 @@ export default function TierPreviewSection({
                   {!unlocked && (
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 px-3 backdrop-blur-[2px]">
                       <Lock className="h-5 w-5 text-yellow-500" />
-                      <span className="text-center text-[10px] font-black uppercase tracking-widest text-yellow-400">
+                      <span className="text-center text-3xs font-black uppercase tracking-widest text-yellow-400">
                         {lockCopy(tier)}
                       </span>
                     </div>
                   )}
                   {unlocked && isActive && (
-                    <div className="pointer-events-none absolute right-2 top-2 rounded-full bg-yellow-500/90 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-black">
+                    <div className="pointer-events-none absolute right-2 top-2 rounded-full bg-yellow-500/90 px-2 py-0.5 text-4xs font-black uppercase tracking-widest text-on-accent">
                       Active
                     </div>
                   )}
                 </div>
                 <div className="mt-3 space-y-0.5 text-center">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-yellow-500">
+                  <p className="text-3xs font-black uppercase tracking-widest text-yellow-500">
                     {t(`player.card.tier_labels.${t_.label.toLowerCase()}`)}
                   </p>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                  <p className="text-3xs font-bold uppercase tracking-widest text-zinc-500">
                     {t_.sublabel}
                   </p>
                 </div>
@@ -130,7 +131,7 @@ export default function TierPreviewSection({
         </div>
       </div>
 
-      <Modal open={pending != null} onClose={() => !busy && setPending(null)} size="sm">
+      <Modal open={isPresent(pending)} onClose={() => !busy && setPending(null)} size="sm">
         <div className="p-6">
           <h4 className="text-lg font-black uppercase italic tracking-tighter text-white">
             {t('player.card.switch_title')}
@@ -151,7 +152,7 @@ export default function TierPreviewSection({
               type="button"
               onClick={handleConfirm}
               disabled={busy}
-              className="flex-1 rounded-xl bg-yellow-500 px-4 py-2.5 text-sm font-black uppercase tracking-widest text-black disabled:opacity-50"
+              className="flex-1 rounded-xl bg-yellow-500 px-4 py-2.5 text-sm font-black uppercase tracking-widest text-on-accent disabled:opacity-50"
             >
               {t('player.card.switch_confirm')}
             </button>

@@ -134,11 +134,11 @@ export function GameDetailHeader({ data, locale }: HeaderProps) {
       className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5"
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+        <span className="text-3xs font-bold uppercase tracking-widest text-zinc-500">
           {data.type ?? '7v7'}
         </span>
         <span
-          className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border inline-flex items-center gap-1.5 ${gameStatusClasses(data.status)}`}
+          className={`text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border inline-flex items-center gap-1.5 ${gameStatusClasses(data.status)}`}
         >
           {(data.status ?? '').toUpperCase() === 'LIVE' && (
             <span
@@ -243,7 +243,7 @@ function MetaItem({
         {icon}
       </div>
       <div className="min-w-0">
-        <p className="text-[10px] uppercase tracking-widest font-bold text-zinc-500">
+        <p className="text-3xs uppercase tracking-widest font-bold text-zinc-500">
           {label}
         </p>
         <p className="text-sm font-semibold text-white truncate">{value}</p>
@@ -345,7 +345,7 @@ export function VenueAndFieldCard({ fieldDetail, locale }: VenueAndFieldCardProp
           )}
           {enabledAmenities.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-[10px] uppercase tracking-widest font-bold text-zinc-500">
+              <p className="text-3xs uppercase tracking-widest font-bold text-zinc-500">
                 {t('events.venue.amenities')}
               </p>
               <ul className="flex flex-wrap gap-2">
@@ -376,7 +376,7 @@ export function VenueAndFieldCard({ fieldDetail, locale }: VenueAndFieldCardProp
             {fieldDetail.name}
           </span>
           {fieldDetail.fieldNumber !== undefined && fieldDetail.fieldNumber !== null && (
-            <span className="text-[10px] uppercase tracking-widest font-bold text-zinc-500">
+            <span className="text-3xs uppercase tracking-widest font-bold text-zinc-500">
               #{fieldDetail.fieldNumber}
             </span>
           )}
@@ -396,7 +396,7 @@ export function VenueAndFieldCard({ fieldDetail, locale }: VenueAndFieldCardProp
                 {fieldDetail.weatherTempCelsius}°C, {fieldDetail.weatherHumidityPct}%
               </p>
               {weatherUpdated && (
-                <p className="text-[10px] text-zinc-500 mt-0.5">
+                <p className="text-3xs text-zinc-500 mt-0.5">
                   {t('events.venue.weather.lastUpdated')}: {weatherUpdated}
                 </p>
               )}
@@ -450,7 +450,7 @@ export function StatusTimelineCard({ entries, locale, variant }: TimelineProps) 
                   {entry.from && (
                     <>
                       <span
-                        className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${gameStatusClasses(entry.from)}`}
+                        className={`text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${gameStatusClasses(entry.from)}`}
                       >
                         {t(gameStatusTranslationKey(entry.from))}
                       </span>
@@ -458,7 +458,7 @@ export function StatusTimelineCard({ entries, locale, variant }: TimelineProps) 
                     </>
                   )}
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${gameStatusClasses(entry.to)}`}
+                    className={`text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${gameStatusClasses(entry.to)}`}
                   >
                     {t(gameStatusTranslationKey(entry.to))}
                   </span>

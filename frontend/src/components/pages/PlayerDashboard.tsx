@@ -294,12 +294,12 @@ export default function PlayerDashboard() {
                   className="group flex items-center gap-1.5 bg-black/40 border border-zinc-700/40 hover:border-yellow-500/30 text-zinc-300 px-2.5 py-1 rounded-lg transition-all duration-200"
                 >
                   <Hash className="w-3 h-3 text-yellow-500" />
-                  <span className="text-[10px] font-mono font-black uppercase tracking-[0.15em]">
+                  <span className="text-3xs font-mono font-black uppercase tracking-[0.15em]">
                     {player.playerTag || 'NO-TAG'}
                   </span>
                 </button>
                 <div className={cn(
-                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider',
+                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-3xs font-black uppercase tracking-wider',
                   player.teamName
                     ? 'bg-blue-500/8 border-blue-500/15 text-blue-400'
                     : 'bg-orange-500/8 border-orange-500/15 text-orange-400'
@@ -353,15 +353,15 @@ export default function PlayerDashboard() {
                 setTimeout(() => btn.classList.remove('ring-2', 'ring-green-500'), 1200);
               }}
               title={t('player.dashboard.copy_tag_title')}
-              className="group flex items-center gap-1 bg-black/40 border border-zinc-700/40 hover:border-yellow-500/30 text-zinc-300 px-2 py-1 rounded-md transition-all duration-200 min-h-[36px]"
+              className="group flex items-center gap-1 bg-black/40 border border-zinc-700/40 hover:border-yellow-500/30 text-zinc-300 px-2 py-1 rounded-md transition-all duration-200 min-h-9"
             >
               <Hash className="w-2.5 h-2.5 text-yellow-500" />
-              <span className="text-[9px] font-mono font-black uppercase tracking-[0.12em]">
+              <span className="text-4xs font-mono font-black uppercase tracking-[0.12em]">
                 {player.playerTag || 'NO-TAG'}
               </span>
             </button>
             <div className={cn(
-              'flex items-center gap-1 px-2 py-1 rounded-md border text-[9px] font-black uppercase tracking-wider min-h-[36px]',
+              'flex items-center gap-1 px-2 py-1 rounded-md border text-4xs font-black uppercase tracking-wider min-h-9',
               player.teamName
                 ? 'bg-blue-500/8 border-blue-500/15 text-blue-400'
                 : 'bg-orange-500/8 border-orange-500/15 text-orange-400'
@@ -406,7 +406,7 @@ export default function PlayerDashboard() {
             })}
 
             {/* Activity group */}
-            <p className="text-[9px] text-zinc-600 uppercase tracking-widest font-bold pt-4 pb-1 px-3">{t('player.nav_activity')}</p>
+            <p className="text-4xs text-zinc-600 uppercase tracking-widest font-bold pt-4 pb-1 px-3">{t('player.nav_activity')}</p>
             {([
               { key: 'team' as Tab, label: t('player.tab.team'), icon: Users },
               { key: 'payments' as Tab, label: t('player.tab.payments'), icon: CreditCard },
@@ -431,7 +431,7 @@ export default function PlayerDashboard() {
             })}
 
             {/* Account group */}
-            <p className="text-[9px] text-zinc-600 uppercase tracking-widest font-bold pt-4 pb-1 px-3">{t('player.nav_account')}</p>
+            <p className="text-4xs text-zinc-600 uppercase tracking-widest font-bold pt-4 pb-1 px-3">{t('player.nav_account')}</p>
             {([
               { key: 'profile' as Tab, label: t('player.tab.profile'), icon: User },
               { key: 'security' as Tab, label: t('player.tab.security'), icon: Lock },

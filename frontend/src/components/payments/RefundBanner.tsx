@@ -28,7 +28,7 @@ export default function RefundBanner({ refundReason, refundedAt, className = '' 
   return (
     <p
       role="note"
-      className={`inline-flex items-center gap-1 text-[10px] text-zinc-400 mt-1 ${className}`}
+      className={`inline-flex items-center gap-1 text-3xs text-zinc-400 mt-1 ${className}`}
     >
       <RotateCcw className="w-3 h-3 shrink-0" />
       <span>

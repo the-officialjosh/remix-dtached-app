@@ -1,3 +1,4 @@
+import type { Notification } from '../../types';
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -5,19 +6,9 @@ import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { timeAgo } from '../../lib/timeAgo';
 
-interface NotificationItem {
-  id: number;
-  type: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  createdAt: string;
-  link?: string;
-}
-
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -112,20 +103,20 @@ export default function NotificationBell() {
       >
         <Bell className="w-5 h-5 text-zinc-400" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-yellow-500 text-zinc-950 text-[9px] font-black rounded-full flex items-center justify-center px-1">
+          <span className="absolute -top-1 -right-1 min-w-4.5 h-4.5 bg-yellow-500 text-zinc-950 text-4xs font-black rounded-full flex items-center justify-center px-1">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[360px] max-w-[calc(100vw-2rem)] bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden">
+        <div className="absolute right-0 top-full mt-2 w-90 max-w-[calc(100vw-2rem)] bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-            <h4 className="text-[11px] font-black text-white uppercase tracking-widest">{t('notifications.title')}</h4>
+            <h4 className="text-2xs font-black text-white uppercase tracking-widest">{t('notifications.title')}</h4>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
-                <button onClick={markAllRead} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400 flex items-center gap-1">
+                <button onClick={markAllRead} className="text-4xs text-yellow-500 font-bold uppercase hover:text-yellow-400 flex items-center gap-1">
                   <CheckCheck className="w-3 h-3" /> {t('notifications.read_all')}
                 </button>
               )}
@@ -134,7 +125,7 @@ export default function NotificationBell() {
           </div>
 
           {/* List */}
-          <div className="max-h-[400px] overflow-y-auto">
+          <div className="max-h-100 overflow-y-auto">
             {loading ? (
               <div className="flex justify-center py-8">
                 <div className="w-5 h-5 border-2 border-yellow-500/20 border-t-yellow-500 rounded-full animate-spin" />
@@ -155,9 +146,9 @@ export default function NotificationBell() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <p className={`text-xs font-bold truncate ${n.isRead ? 'text-zinc-400' : 'text-white'}`}>{n.title}</p>
-                      <span className="text-[9px] text-zinc-600 flex-shrink-0">{timeAgo(n.createdAt)}</span>
+                      <span className="text-4xs text-zinc-600 flex-shrink-0">{timeAgo(n.createdAt)}</span>
                     </div>
-                    {n.message && <p className="text-[10px] text-zinc-500 mt-0.5 line-clamp-2">{n.message}</p>}
+                    {n.message && <p className="text-3xs text-zinc-500 mt-0.5 line-clamp-2">{n.message}</p>}
                   </div>
                   {!n.isRead && (
                     <div className="w-2 h-2 rounded-full bg-yellow-500 flex-shrink-0 mt-1.5" />

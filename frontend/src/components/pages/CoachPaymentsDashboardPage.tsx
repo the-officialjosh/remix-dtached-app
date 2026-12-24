@@ -99,7 +99,7 @@ export default function CoachPaymentsDashboardPage() {
             key={key}
             type="button"
             onClick={() => setStatusFilter(key)}
-            className={`px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg tracking-widest transition-all ${
+            className={`px-3 py-1.5 text-3xs font-bold uppercase rounded-lg tracking-widest transition-all ${
               statusFilter === key
                 ? 'bg-yellow-500 text-black'
                 : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700/60'

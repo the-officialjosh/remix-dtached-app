@@ -31,7 +31,7 @@ export function UnpublishedState() {
       </div>
       <a
         href="/"
-        className="inline-flex items-center gap-2 mt-2 min-h-[44px] px-4 py-2 rounded-xl bg-zinc-800/60 hover:bg-zinc-700/60 border border-zinc-700/50 text-sm font-bold text-zinc-200 transition-colors"
+        className="inline-flex items-center gap-2 mt-2 min-h-11 px-4 py-2 rounded-xl bg-zinc-800/60 hover:bg-zinc-700/60 border border-zinc-700/50 text-sm font-bold text-zinc-200 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" aria-hidden="true" />
         {t('public.unpublished.backHome')}

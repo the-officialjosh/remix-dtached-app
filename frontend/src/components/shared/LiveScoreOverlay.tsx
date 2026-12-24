@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import type { PublicGame } from '../../types/game';
 import { useLanguage } from '../../lib/LanguageContext';
 
@@ -35,12 +36,12 @@ export function LiveScoreOverlay({ game, floating = false, className = '' }: Liv
               <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />
               {game.status === 'HALFTIME' ? t('public.game.halftime') : t('public.livestream.liveNow')}
             </span>
-            {game.period != null && (
+            {isPresent(game.period) && (
               <span className="text-zinc-400">
                 {t('public.game.period')} {game.period}
               </span>
             )}
-            {game.clockSeconds != null && (
+            {isPresent(game.clockSeconds) && (
               <span className="text-zinc-400 tabular-nums">{formatClock(game.clockSeconds)}</span>
             )}
           </>

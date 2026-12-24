@@ -280,7 +280,7 @@ export default function HelpPage() {
       {/* ── Getting Started ── */}
       {!search.trim() && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <h2 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em] mb-5">
+          <h2 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.2em] mb-5">
             {lang === 'fr' ? 'Commencer' : 'Getting Started'}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -297,12 +297,12 @@ export default function HelpPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-white uppercase tracking-tight">{card.title}</h3>
-                  <p className="text-[11px] text-zinc-500 mt-0.5">{card.description}</p>
+                  <p className="text-2xs text-zinc-500 mt-0.5">{card.description}</p>
                 </div>
                 <ol className="space-y-2">
                   {card.steps.map((step, i) => (
                     <li key={i} className="flex gap-2.5 text-xs text-zinc-400 leading-relaxed">
-                      <span className="w-5 h-5 rounded-full bg-zinc-800 text-zinc-500 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                      <span className="w-5 h-5 rounded-full bg-zinc-800 text-zinc-500 text-3xs font-black flex items-center justify-center shrink-0 mt-0.5">
                         {i + 1}
                       </span>
                       {step}
@@ -317,7 +317,7 @@ export default function HelpPage() {
 
       {/* ── FAQ ── */}
       <div className="space-y-6">
-        <h2 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">
+        <h2 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.2em]">
           {lang === 'fr' ? 'Questions fréquentes' : 'Frequently Asked Questions'}
         </h2>
 
@@ -343,7 +343,7 @@ export default function HelpPage() {
                 <cat.icon className="w-4 h-4 text-yellow-500" />
               </div>
               <h3 className="text-sm font-black text-white uppercase tracking-tight">{cat.label}</h3>
-              <span className="ml-auto text-[10px] font-bold text-zinc-600 uppercase">
+              <span className="ml-auto text-3xs font-bold text-zinc-600 uppercase">
                 {cat.items.length} {cat.items.length === 1 ? (lang === 'fr' ? 'question' : 'question') : (lang === 'fr' ? 'questions' : 'questions')}
               </span>
             </div>

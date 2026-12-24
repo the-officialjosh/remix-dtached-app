@@ -1,22 +1,30 @@
+import type { Payment, PaymentTier } from '../../types';
 import { request } from './client';
+
+interface CheckoutSession {
+  sessionId: string;
+  url: string;
+}
 
 export const paymentsApi = {
   getTiers: () =>
-    request('GET', '/payments/tiers', { noAuth: true }),
+    request<PaymentTier[]>('GET', '/payments/tiers', { noAuth: true }),
   checkoutPlayerCard: () =>
-    request('POST', '/payments/checkout/player-card'),
+    request<CheckoutSession>('POST', '/payments/checkout/player-card'),
   checkoutPlayerCardByCoach: (body: { playerIds: number[]; registrationId?: number }) =>
-    request('POST', '/payments/checkout/player-card-by-coach', { body }),
-  checkoutTeamEntry: (body: { eventId: number; teamId: number; registrationId: number }) =>
-    request('POST', '/payments/checkout/team-entry', { body }),
+    request<CheckoutSession>('POST', '/payments/checkout/player-card-by-coach', { body }),
+  checkoutTeamEntry: (teamId: number, eventRegistrationId: number) =>
+    request<CheckoutSession>('POST', '/payments/checkout/team-entry', {
+      body: { teamId, eventRegistrationId },
+    }),
   getMyPayments: () =>
-    request('GET', '/payments/my'),
+    request<Payment[]>('GET', '/payments/my'),
   checkoutCoachBulk: (body: Record<string, unknown>) =>
-    request('POST', '/payments/checkout/coach-bulk', { body }),
+    request<CheckoutSession>('POST', '/payments/checkout/coach-bulk', { body }),
   checkoutUpgradePackage: (body: Record<string, unknown>) =>
-    request('POST', '/payments/checkout/upgrade-package', { body }),
+    request<CheckoutSession>('POST', '/payments/checkout/upgrade-package', { body }),
   checkoutUniformRequest: (uniformRequestId: number) =>
-    request<{ sessionId: string; url: string }>(
+    request<CheckoutSession>(
       'POST',
       `/payments/checkout/uniform-request/${uniformRequestId}`,
     ),

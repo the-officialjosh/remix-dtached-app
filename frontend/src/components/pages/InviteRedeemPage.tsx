@@ -33,7 +33,7 @@ interface RedeemResult {
  * 2. Confirm → creates pending membership for coach approval
  * URL: /invite?code=XYZ
  */
-export default function InviteRedeemPage() {
+export default function InviteRedeemPage({ onLogin }: { onLogin: () => void }) {
   const { isAuthenticated, token } = useAuth();
   const { t } = useLanguage();
   const [code, setCode] = useState('');
@@ -100,7 +100,10 @@ export default function InviteRedeemPage() {
       >
         <div className="text-center space-y-4">
           <Shield className="w-12 h-12 text-zinc-600 mx-auto" />
-          <p className="text-zinc-400">Please log in to redeem an invite.</p>
+          <p className="text-zinc-400">{t('auth.invite_login')}</p>
+          <button onClick={onLogin} className="rounded-xl bg-yellow-500 px-6 py-3 font-bold text-zinc-950">
+            {t('nav.log_in')}
+          </button>
         </div>
       </motion.div>
     );
@@ -285,7 +288,7 @@ export default function InviteRedeemPage() {
         {/* Info footer */}
         <div className="flex items-start gap-3 p-3 bg-zinc-900 border border-zinc-800 rounded-xl">
           <Users className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
-          <p className="text-[10px] text-zinc-500 leading-relaxed">
+          <p className="text-3xs text-zinc-500 leading-relaxed">
             Invite codes are team-specific. Once redeemed, your membership will be
             <strong className="text-zinc-400"> pending approval</strong> until the head coach accepts your request.
           </p>

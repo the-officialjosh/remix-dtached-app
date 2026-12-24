@@ -113,7 +113,7 @@ export function LivestreamEditor({
 
         <div className="space-y-3">
           <label className="block">
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
+            <span className="text-2xs font-bold text-zinc-400 uppercase tracking-widest">
               {t('admin.livestream.provider')}
             </span>
             <select
@@ -128,7 +128,7 @@ export function LivestreamEditor({
           </label>
 
           <label className="block">
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
+            <span className="text-2xs font-bold text-zinc-400 uppercase tracking-widest">
               {t('admin.livestream.url')}
             </span>
             <input
@@ -141,7 +141,7 @@ export function LivestreamEditor({
           </label>
 
           <label className="block">
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
+            <span className="text-2xs font-bold text-zinc-400 uppercase tracking-widest">
               {t('admin.livestream.title')}
             </span>
             <input
@@ -153,7 +153,7 @@ export function LivestreamEditor({
           </label>
 
           <label className="block">
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
+            <span className="text-2xs font-bold text-zinc-400 uppercase tracking-widest">
               {t('admin.livestream.starts_at')}
             </span>
             <input

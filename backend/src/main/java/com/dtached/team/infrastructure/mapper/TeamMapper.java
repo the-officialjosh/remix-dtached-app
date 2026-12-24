@@ -1,5 +1,7 @@
 package com.dtached.team.infrastructure.mapper;
 
+import com.dtached.player.domain.entity.Player;
+import com.dtached.team.api.response.PendingMembershipDTO;
 import com.dtached.team.api.response.CoachTeamDTO;
 import com.dtached.team.api.response.TeamDTO;
 import com.dtached.team.api.response.TeamStaffMemberDTO;
@@ -13,6 +15,16 @@ import com.dtached.player.infrastructure.mapper.PlayerMapper;
 
 @Mapper(componentModel = "spring", uses = {PlayerMapper.class})
 public interface TeamMapper {
+
+    @Mapping(target = "type", constant = "player")
+    @Mapping(target = "role", ignore = true)
+    PendingMembershipDTO pendingPlayer(Player player);
+
+    @Mapping(target = "type", constant = "coach")
+    @Mapping(target = "firstName", source = "user.firstName")
+    @Mapping(target = "lastName", source = "user.lastName")
+    PendingMembershipDTO pendingCoach(TeamStaff staff);
+
 
     @Mapping(source = "logoUrl", target = "logo")
     @Mapping(target = "coachName", expression = "java(getHeadCoachName(team))")

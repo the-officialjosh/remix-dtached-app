@@ -55,7 +55,7 @@ const FieldMap = ({ activeField, tournamentType }: { activeField?: string; tourn
               {field.name}
             </span>
             {isActive && (
-              <span className="text-[8px] text-green-400 font-bold uppercase tracking-widest mt-1">Live</span>
+              <span className="text-5xs text-green-400 font-bold uppercase tracking-widest mt-1">Live</span>
             )}
           </div>
         );

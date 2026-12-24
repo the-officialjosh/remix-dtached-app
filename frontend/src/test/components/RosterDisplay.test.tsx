@@ -159,9 +159,9 @@ describe('RosterDisplay', () => {
     ).toBeGreaterThan(0);
   });
 
-  // D.13 mobile regression — sort buttons must carry min-h-[36px] so they
+  // Sort buttons must carry min-h-9 so they
   // meet a reasonable touch-target floor on 360 px viewports.
-  it('D.13: sort buttons have min-h-[36px] touch-target class', () => {
+  it('gives sort buttons a minimum target height of 36px', () => {
     render(<RosterDisplay roster={[makeEntry()]} />);
     const sortButtons = screen
       .getAllByRole('button')
@@ -172,19 +172,19 @@ describe('RosterDisplay', () => {
       );
     expect(sortButtons.length).toBe(3);
     sortButtons.forEach((btn) => {
-      expect(btn.className).toContain('min-h-[36px]');
+      expect(btn.className).toContain('min-h-9');
     });
   });
 
-  // D.13 mobile regression — position filter select must carry min-h-[36px]
+  // The position filter must carry min-h-9
   // so it meets touch-target floor on mobile.
-  it('D.13: position filter select has min-h-[36px] touch-target class', () => {
+  it('gives the position filter a minimum target height of 36px', () => {
     render(
       <RosterDisplay
         roster={[makeEntry({ position: 'QB' }), makeEntry({ firstName: 'Marc', lastName: 'G', position: 'WR' })]}
       />,
     );
     const select = screen.getByRole('combobox');
-    expect(select.className).toContain('min-h-[36px]');
+    expect(select.className).toContain('min-h-9');
   });
 });

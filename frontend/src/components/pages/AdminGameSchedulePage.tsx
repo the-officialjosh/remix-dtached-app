@@ -86,8 +86,8 @@ export default function AdminGameSchedulePage({ eventId }: AdminGameSchedulePage
   const { showToast, ToastOverlay } = useToast();
 
   const { data, loading, error, refetch } = useAsyncData<PublicScheduleResponse>(
-    () => api.schedule.getSchedule(eventId),
-    [eventId],
+    api.schedule.getSchedule,
+    eventId,
   );
 
   // Local override map so we can apply optimistic moves without mutating
@@ -409,12 +409,12 @@ function AdminGameCard({
             {formatTime(game.startTime, locale)}
           </span>
           {game.roundLabel && (
-            <span className="text-[10px] uppercase tracking-widest text-zinc-500">
+            <span className="text-3xs uppercase tracking-widest text-zinc-500">
               {game.roundLabel}
             </span>
           )}
           {game.gameNumber !== undefined && game.gameNumber !== null && (
-            <span className="text-[10px] uppercase tracking-widest text-zinc-500">
+            <span className="text-3xs uppercase tracking-widest text-zinc-500">
               {t('schedule.game_number')}
               {game.gameNumber}
             </span>
@@ -423,7 +423,7 @@ function AdminGameCard({
         <button
           type="button"
           onClick={onOpenModal}
-          className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-md border border-zinc-700/60 text-zinc-300 hover:text-yellow-300 hover:border-yellow-500/40 transition-colors"
+          className="text-3xs font-bold uppercase tracking-widest px-2 py-1 rounded-md border border-zinc-700/60 text-zinc-300 hover:text-yellow-300 hover:border-yellow-500/40 transition-colors"
         >
           {t('admin.games.reschedule.open_modal')}
         </button>
@@ -433,7 +433,7 @@ function AdminGameCard({
         <span className="text-sm font-bold text-white truncate">
           {game.homeTeam?.name ?? '—'}
         </span>
-        <span className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">
+        <span className="text-3xs font-black text-zinc-600 uppercase tracking-widest">
           {t('schedule.vs')}
         </span>
         <span className="text-sm font-bold text-white truncate text-right">
@@ -441,7 +441,7 @@ function AdminGameCard({
         </span>
       </div>
 
-      <div className="text-[11px] text-zinc-500">
+      <div className="text-2xs text-zinc-500">
         {game.field?.name ?? t('schedule.tbd_field')}
       </div>
 
@@ -458,7 +458,7 @@ function AdminGameCard({
         />
       </label>
 
-      <p className="text-[10px] text-zinc-600 uppercase tracking-widest">
+      <p className="text-3xs text-zinc-600 uppercase tracking-widest">
         {t('admin.games.reschedule.drag_hint')}
       </p>
     </div>
@@ -503,7 +503,7 @@ function RescheduleModal({
         </h3>
 
         <label className="block space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <span className="text-3xs font-bold uppercase tracking-widest text-zinc-400">
             {t('admin.games.reschedule.start_time_label')}
           </span>
           <input
@@ -518,7 +518,7 @@ function RescheduleModal({
         </label>
 
         <label className="block space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <span className="text-3xs font-bold uppercase tracking-widest text-zinc-400">
             {t('admin.games.reschedule.field_label')}
           </span>
           <select

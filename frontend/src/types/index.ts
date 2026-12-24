@@ -8,12 +8,15 @@ export type {
   Team,
   TeamStandings,
   TeamStaffMember,
+  PendingInvite,
+  TeamDivision,
+  DivisionCoach,
   TeamMembership,
   TeamJoinRequest,
   FreeAgent,
   RosterMovement,
 } from './team';
-export type { Game, Field, Division, PublicGame } from './game';
+export type { Game, Field, Division, PublicGame, StatDef } from './game';
 export type {
   TournamentEvent,
   EventPackage,
@@ -27,7 +30,7 @@ export type {
 export type { Payment, PaymentTier, PaymentSummary } from './payment';
 export type { AdminUser, OnboardRequest, CoachApplication, ProvisionResult } from './user';
 export type { Notification } from './notification';
-export type { Media, MediaItem, MediaAlbum } from './media';
+export type { Media, MediaItem, MediaAlbum, AdminMediaItem } from './media';
 export type { EmailPreview, BulkEmailResult, EmailHistoryEntry } from './email';
 export type { SupportTicket } from './support';
 export type { Sponsor, SponsorCreateInput, SponsorUpdateInput } from './sponsor';

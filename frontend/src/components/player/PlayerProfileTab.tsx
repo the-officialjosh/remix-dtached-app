@@ -22,7 +22,7 @@ const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: s
     </div>
     <div>
       <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
-      <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+      <p className="text-3xs text-zinc-500 mt-0.5">{desc}</p>
     </div>
   </div>
 );
@@ -31,7 +31,7 @@ const InputField = ({ label, value, onChange, type = 'text', placeholder, icon: 
   label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; icon?: LucideIcon; disabled?: boolean;
 }) => (
   <div className="space-y-1">
-    <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
+    <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
     <div className="relative">
       {Icon && <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />}
       <input
@@ -172,7 +172,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         </div>
         <div>
           <h3 className="text-xl font-black text-white uppercase tracking-tighter">{t('player.tab.profile')}</h3>
-          <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">{t('player.profile.subtitle')}</p>
+          <p className="text-3xs text-zinc-600 uppercase tracking-widest font-bold">{t('player.profile.subtitle')}</p>
         </div>
       </div>
 
@@ -181,7 +181,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
         <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
           <SectionHeader icon={Camera} title={t('player.profile.photos_title')} desc={t('player.profile.photos_desc')} />
           <div className="space-y-3">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.profile_picture')}</p>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.profile_picture')}</p>
             <div className="flex items-center gap-4">
               <div className="relative group">
                 <div className="w-20 h-20 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-700 flex items-center justify-center overflow-hidden">
@@ -200,7 +200,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
               </div>
               <div>
                 <p className="text-sm font-bold text-white">{t('player.profile.account_avatar')}</p>
-                <p className="text-[10px] text-zinc-600 mt-0.5">{t('player.profile.avatar_desc')}</p>
+                <p className="text-3xs text-zinc-600 mt-0.5">{t('player.profile.avatar_desc')}</p>
               </div>
             </div>
           </div>
@@ -215,7 +215,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
 
           {/* Card photo (action-shot) — independent slot, issue #933 */}
           <div className="space-y-3 pt-4 border-t border-zinc-800/50">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.card_photo')}</p>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.card_photo')}</p>
             {!cardPhotoPreview && (
               <div className="flex items-start gap-3 p-3 bg-yellow-500/10 rounded-xl border border-yellow-500/20 text-xs text-yellow-300/90">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -241,7 +241,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
               </div>
               <div>
                 <p className="text-sm font-bold text-white">{t('player.profile.action_shot')}</p>
-                <p className="text-[10px] text-zinc-600 mt-0.5">{t('player.profile.action_shot_desc')}</p>
+                <p className="text-3xs text-zinc-600 mt-0.5">{t('player.profile.action_shot_desc')}</p>
               </div>
             </div>
             {cardPhotoPreview !== (player?.cardPhotoUrl || null) && (
@@ -275,7 +275,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.dob')}</label>
+              <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.dob')}</label>
               <div className="relative overflow-hidden">
                 <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
@@ -287,7 +287,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.gender')}</label>
+              <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.gender')}</label>
               <div className="flex gap-2">
                 {['Boy', 'Girl'].map((g) => (
                   <button
@@ -315,7 +315,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           <SectionHeader icon={Shield} title={t('player.profile.player_details')} desc={t('player.profile.player_details_desc')} />
 
           <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.position')}</label>
+            <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.position')}</label>
             <div className="flex flex-wrap gap-1.5">
               {POSITIONS.map((pos) => (
                 <button
@@ -323,7 +323,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
                   type="button"
                   onClick={() => update('position', pos)}
                   className={cn(
-                    'px-3.5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all duration-200',
+                    'px-3.5 py-2 rounded-xl text-3xs font-bold uppercase tracking-wider border transition-all duration-200',
                     form.position === pos
                       ? 'bg-yellow-500/10 border-yellow-500/50 text-yellow-500 shadow-sm shadow-yellow-500/10'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-300'
@@ -336,7 +336,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.division')}</label>
+            <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.division')}</label>
             <div className="flex flex-wrap gap-1.5">
               {(['U14', 'U16', 'U18', 'ELITE'] as const).map((value) => (
                 <button
@@ -344,7 +344,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
                   type="button"
                   onClick={() => update('preferredDivision', value)}
                   className={cn(
-                    'px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all',
+                    'px-3 py-2 rounded-xl text-3xs font-bold uppercase tracking-wider border transition-all',
                     form.preferredDivision === value
                       ? 'bg-yellow-500/10 border-yellow-500/50 text-yellow-500'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600'
@@ -358,7 +358,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.height')}</label>
+              <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.height')}</label>
               <div className="relative">
                 <Ruler className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <select value={form.height} onChange={e => update('height', e.target.value)} className={cn("w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-sm pl-11 pr-4 focus:border-yellow-500 transition-colors", form.height ? 'text-white' : 'text-zinc-500')}>
@@ -368,7 +368,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.weight')}</label>
+              <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.weight')}</label>
               <div className="relative">
                 <Weight className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <select value={form.weight} onChange={e => update('weight', e.target.value)} className={cn("w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-sm pl-11 pr-4 focus:border-yellow-500 transition-colors", form.weight ? 'text-white' : 'text-zinc-500')}>
@@ -381,7 +381,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.bio')}</label>
+            <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('player.profile.bio')}</label>
             <textarea
               value={form.bio}
               onChange={(e) => update('bio', e.target.value)}
@@ -403,7 +403,7 @@ export default function PlayerProfileTab({ player, token, onRefresh }: PlayerPro
             type="url"
           />
           {form.videoUrl && (
-            <p className="text-[10px] text-green-400 font-bold uppercase tracking-widest">{t('player.profile.video_saved')}</p>
+            <p className="text-3xs text-green-400 font-bold uppercase tracking-widest">{t('player.profile.video_saved')}</p>
           )}
         </section>
 

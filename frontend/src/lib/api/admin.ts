@@ -1,6 +1,22 @@
+import type { ReminderType, RecipientGroup } from '../../types/email';
+import type {
+  PublicGame,
+  Team,
+  TeamStaffMember,
+  AdminPlayer,
+  AdminUser,
+  CoachApplication,
+  ProvisionResult,
+  Game,
+  TournamentEvent,
+  AdminMediaItem,
+  PaymentTier,
+  EmailHistoryEntry,
+  EmailPreview,
+  BulkEmailResult,
+} from '../../types';
 import { request, downloadFile } from './client';
 import { API_URL } from './config';
-import type { PublicGame } from '../../types';
 import type { Sponsor, SponsorCreateInput, SponsorUpdateInput } from '../../types/sponsor';
 import type {
   SponsorPlacement,
@@ -33,6 +49,17 @@ export interface StaffScorePayload {
     | 'NO_CONTEST';
   reason?: string;
 }
+
+export const GAME_STATUSES: NonNullable<StaffScorePayload['status']>[] = [
+  'SCHEDULED',
+  'LIVE',
+  'HALFTIME',
+  'FINAL',
+  'POSTPONED',
+  'CANCELLED',
+  'FORFEIT',
+  'NO_CONTEST',
+];
 
 export interface ScheduleSlotInput {
   gameId?: number;
@@ -77,7 +104,7 @@ export const adminApi = {
 
   // Teams
   getTeams: () =>
-    request('GET', '/admin/teams'),
+    request<Team[]>('GET', '/admin/teams'),
   createTeam: (body: Record<string, unknown>) =>
     request('POST', '/admin/teams', { body }),
   updateTeam: (teamId: number, body: Record<string, unknown>) =>
@@ -91,7 +118,7 @@ export const adminApi = {
   rejectTeam: (teamId: number) =>
     request('PUT', `/admin/teams/${teamId}/reject`),
   getTeamStaff: (teamId: number) =>
-    request('GET', `/admin/teams/${teamId}/staff`),
+    request<TeamStaffMember[]>('GET', `/admin/teams/${teamId}/staff`),
   removeTeamStaff: (teamId: number, userId: number) =>
     request('DELETE', `/admin/teams/${teamId}/staff/${userId}`),
   resendProvisioning: (teamId: number) =>
@@ -99,13 +126,13 @@ export const adminApi = {
 
   // Players
   getPlayers: (params?: { status?: string; position?: string }) =>
-    request('GET', '/admin/players', { params }),
+    request<AdminPlayer[]>('GET', '/admin/players', { params }),
   createPlayer: (body: Record<string, unknown>) =>
     request('POST', '/admin/players', { body }),
   updatePlayer: (playerId: number, body: Record<string, unknown>) =>
-    request('PUT', `/admin/players/${playerId}`, { body }),
+    request<AdminPlayer>('PUT', `/admin/players/${playerId}`, { body }),
   updatePlayerPhoto: (playerId: number, body: { photoUrl?: string; cardPhotoUrl?: string }) =>
-    request('PUT', `/admin/players/${playerId}/photo`, { body }),
+    request<AdminPlayer>('PUT', `/admin/players/${playerId}/photo`, { body }),
   deletePlayer: (playerId: number) =>
     request('DELETE', `/admin/players/${playerId}`),
   verifyPlayer: (playerId: number) =>
@@ -139,11 +166,11 @@ export const adminApi = {
 
   // Users
   getUsers: (params?: { role?: string; search?: string }) =>
-    request('GET', '/admin/users', { params }),
+    request<AdminUser[]>('GET', '/admin/users', { params }),
   getUserDetail: (userId: number) =>
-    request('GET', `/admin/users/${userId}`),
+    request<AdminUser>('GET', `/admin/users/${userId}`),
   updateUser: (userId: number, body: Record<string, unknown>) =>
-    request('PUT', `/admin/users/${userId}`, { body }),
+    request<AdminUser>('PUT', `/admin/users/${userId}`, { body }),
   deactivateUser: (userId: number) =>
     request('PUT', `/admin/users/${userId}/deactivate`),
   activateUser: (userId: number) =>
@@ -153,7 +180,7 @@ export const adminApi = {
   changeUserRole: (userId: number, body: { role: string }) =>
     request('PUT', `/admin/users/${userId}/role`, { body }),
   impersonateUser: (userId: number) =>
-    request('POST', `/admin/users/${userId}/impersonate`),
+    request<{ token: string }>('POST', `/admin/users/${userId}/impersonate`),
   adminResetPassword: (userId: number, body: { newPassword: string }) =>
     request('POST', `/admin/users/${userId}/reset-password`, { body }),
 
@@ -165,7 +192,7 @@ export const adminApi = {
 
   // Coach Applications / Support Inbox
   getCoachApplications: () =>
-    request('GET', '/admin/coach-applications'),
+    request<Array<CoachApplication & { email: string }>>('GET', '/admin/coach-applications'),
   approveCoachApplication: (id: number, body?: Record<string, unknown>) =>
     request('PUT', `/admin/coach-applications/${id}/approve`, { body }),
   rejectCoachApplication: (id: number, body?: Record<string, unknown>) =>
@@ -183,7 +210,7 @@ export const adminApi = {
   getOnboardingRequests: () =>
     request('GET', '/admin/onboarding-requests'),
   provisionTeam: (body: Record<string, unknown>) =>
-    request('POST', '/admin/teams/onboard', { body }),
+    request<ProvisionResult>('POST', '/admin/teams/onboard', { body }),
   approveOnboardingRequest: (id: number) =>
     request('PUT', `/admin/onboarding-requests/${id}/approve`),
   rejectOnboardingRequest: (id: number, body?: Record<string, unknown>) =>
@@ -205,7 +232,7 @@ export const adminApi = {
 
   // Games
   getGames: () =>
-    request('GET', '/admin/games'),
+    request<Game[]>('GET', '/admin/games'),
   createGame: (body: Record<string, unknown>) =>
     request('POST', '/admin/games', { body }),
   updateGame: (gameId: number, body: Record<string, unknown>) =>
@@ -229,7 +256,7 @@ export const adminApi = {
     }>('POST', `/admin/events/${eventId}/cancel`),
 
   getEvents: () =>
-    request('GET', '/events'),
+    request<TournamentEvent[]>('GET', '/events'),
   createEvent: (body: Record<string, unknown>) =>
     request('POST', '/events', { body }),
   updateEvent: (eventId: number, body: Record<string, unknown>) =>
@@ -262,19 +289,19 @@ export const adminApi = {
 
   // Pricing Tiers
   updatePricingTier: (tierId: number, body: { priceCents: number }) =>
-    request('PUT', `/admin/pricing-tiers/${tierId}`, { body }),
+    request<PaymentTier>('PUT', `/admin/pricing-tiers/${tierId}`, { body }),
 
   // Email Center
-  emailPreview: (type: string) =>
-    request('GET', `/admin/email/preview/${type}`),
-  sendBulkEmail: (body: { type: string }) =>
-    request('POST', '/admin/email/bulk', { body }),
-  sendCustomEmail: (body: { subject: string; body: string; recipientGroup: string; userIds?: number[] }) =>
-    request('POST', '/admin/email/custom', { body }),
+  emailPreview: (type: ReminderType) =>
+    request<EmailPreview>('GET', `/admin/email/preview/${type}`),
+  sendBulkEmail: (body: { type: ReminderType }) =>
+    request<BulkEmailResult>('POST', '/admin/email/bulk', { body }),
+  sendCustomEmail: (body: { subject: string; body: string; recipientGroup: RecipientGroup; userIds?: number[] }) =>
+    request<BulkEmailResult>('POST', '/admin/email/custom', { body }),
   sendIndividualEmail: (body: { userId: number; subject: string; body: string }) =>
     request('POST', '/admin/email/individual', { body }),
   emailHistory: (params?: { page?: number; size?: number }) =>
-    request('GET', '/admin/email/history', { params }),
+    request<{ content: EmailHistoryEntry[]; totalPages: number; totalElements: number }>('GET', '/admin/email/history', { params }),
 
   // Rankings (plan F-group)
   computeTeamRankings: (body: {
@@ -306,9 +333,13 @@ export const adminApi = {
 
   // Media
   uploadMedia: (formData: FormData) =>
-    request<{ uploaded: number }>('POST', '/admin/media/bulk-upload', { formData }),
+    request<{
+      successCount: number;
+      errorCount: number;
+      errors: { file: string; error: string }[];
+    }>('POST', '/admin/media/bulk-upload', { formData }),
   getMedia: (params?: { eventId?: number }) =>
-    request('GET', '/admin/media', { params }),
+    request<AdminMediaItem[]>('GET', '/admin/media', { params }),
   deleteMedia: (id: number) =>
     request('DELETE', `/admin/media/${id}`),
 
@@ -386,6 +417,10 @@ export const staffApi = {
     request('GET', '/staff/recent-activity'),
   getPlayers: () =>
     request('GET', '/staff/players'),
+  scoringRoster: (teamId: number) =>
+    request<Array<{ id: number; firstName: string | null; lastName: string | null; number: number | null }>>(
+      'GET', `/staff/teams/${teamId}/players`,
+    ),
   getTeams: () =>
     request('GET', '/staff/teams'),
   getGames: () =>

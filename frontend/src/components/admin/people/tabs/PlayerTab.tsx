@@ -156,14 +156,14 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
               </div>
             )}
           </div>
-          <label className="cursor-pointer text-[10px] font-bold uppercase text-yellow-500 hover:text-yellow-400 flex items-center gap-1">
+          <label className="cursor-pointer text-3xs font-bold uppercase text-yellow-500 hover:text-yellow-400 flex items-center gap-1">
             <Camera className="w-3 h-3" /> {t('admin.players.upload_photo')}
             <input
               type="file" accept="image/*" className="hidden" disabled={!!uploading}
               onChange={e => { uploadPhoto(e.target.files?.[0], 'photoUrl'); e.target.value = ''; }}
             />
           </label>
-          <label className="cursor-pointer text-[9px] font-bold uppercase text-zinc-500 hover:text-zinc-300 flex items-center gap-1">
+          <label className="cursor-pointer text-4xs font-bold uppercase text-zinc-500 hover:text-zinc-300 flex items-center gap-1">
             <ImagePlus className="w-3 h-3" /> {t('admin.players.upload_card_photo')}
             <input
               type="file" accept="image/*" className="hidden" disabled={!!uploading}
@@ -171,34 +171,34 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
             />
           </label>
         </div>
-        <div className="flex-1 min-w-[200px] grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-xs">
+        <div className="flex-1 min-w-50 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-xs">
           <div>
-            <span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_city')}</span>
+            <span className="text-zinc-600 text-4xs uppercase font-bold tracking-wider block">{t('admin.players.info_city')}</span>
             <span className="text-zinc-300">{player.city || '\u2014'}{player.provinceState ? `, ${player.provinceState}` : ''}</span>
           </div>
           <div>
-            <span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_dob')}</span>
+            <span className="text-zinc-600 text-4xs uppercase font-bold tracking-wider block">{t('admin.players.info_dob')}</span>
             <span className="text-zinc-300">{player.dob || '\u2014'}</span>
           </div>
           <div>
-            <span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_gender')}</span>
+            <span className="text-zinc-600 text-4xs uppercase font-bold tracking-wider block">{t('admin.players.info_gender')}</span>
             <span className="text-zinc-300">{player.gender || '\u2014'}</span>
           </div>
           {player.height && (
             <div>
-              <span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_height')}</span>
+              <span className="text-zinc-600 text-4xs uppercase font-bold tracking-wider block">{t('admin.players.info_height')}</span>
               <span className="text-zinc-300">{player.height}</span>
             </div>
           )}
           {player.weight && (
             <div>
-              <span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_weight')}</span>
+              <span className="text-zinc-600 text-4xs uppercase font-bold tracking-wider block">{t('admin.players.info_weight')}</span>
               <span className="text-zinc-300">{player.weight}</span>
             </div>
           )}
           {player.jerseySize && (
             <div>
-              <span className="text-zinc-600 text-[9px] uppercase font-bold tracking-wider block">{t('admin.players.info_jersey')}</span>
+              <span className="text-zinc-600 text-4xs uppercase font-bold tracking-wider block">{t('admin.players.info_jersey')}</span>
               <span className="text-zinc-300">{player.jerseySize}</span>
             </div>
           )}
@@ -207,31 +207,31 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
             onClick={() => setEditing(e => !e)}
-            className="flex items-center gap-1 px-3 py-1.5 bg-zinc-800/80 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-zinc-700 border border-zinc-700/50 transition-all"
+            className="flex items-center gap-1 px-3 py-1.5 bg-zinc-800/80 text-white text-3xs font-bold uppercase rounded-lg hover:bg-zinc-700 border border-zinc-700/50 transition-all"
           >
             <Edit2 className="w-3 h-3" /> {editing ? t('common.cancel') : t('admin.players.btn_edit')}
           </button>
           {!player.isVerified && (
             <button
               onClick={verify}
-              className="flex items-center gap-1 px-3 py-1.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 transition-all"
+              className="flex items-center gap-1 px-3 py-1.5 bg-green-500/10 text-green-400 text-3xs font-bold uppercase rounded-lg hover:bg-green-500/20 transition-all"
             >
               <CheckCircle className="w-3 h-3" /> {t('admin.players.btn_verify')}
             </button>
           )}
           {player.isVerified && (
-            <span className="flex items-center gap-1 px-3 py-1.5 bg-green-500/5 text-green-400 text-[10px] font-bold uppercase rounded-lg">
+            <span className="flex items-center gap-1 px-3 py-1.5 bg-green-500/5 text-green-400 text-3xs font-bold uppercase rounded-lg">
               <CheckCircle className="w-3 h-3" /> {t('admin.players.verified')}
             </span>
           )}
           {!player.isVerified && (
-            <span className="flex items-center gap-1 px-3 py-1.5 bg-zinc-800/60 text-zinc-400 text-[10px] font-bold uppercase rounded-lg">
+            <span className="flex items-center gap-1 px-3 py-1.5 bg-zinc-800/60 text-zinc-400 text-3xs font-bold uppercase rounded-lg">
               <XCircle className="w-3 h-3" /> {t('admin.players.pending')}
             </span>
           )}
           <button
             onClick={remove}
-            className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all"
+            className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 text-3xs font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all"
           >
             <Trash2 className="w-3 h-3" /> {t('admin.players.btn_delete')}
           </button>
@@ -250,7 +250,7 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
             <div className="p-1.5 bg-zinc-800 rounded-lg">
               <Sparkles className="w-3.5 h-3.5 text-zinc-300" />
             </div>
-            <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">
+            <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">
               {t('admin.players.edit_title')}
             </h4>
           </div>
@@ -334,14 +334,14 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
       {/* Stats */}
       <div className="border-t border-zinc-800/50 pt-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h5 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em] flex items-center gap-1.5">
+          <h5 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em] flex items-center gap-1.5">
             <BarChart3 className="w-3 h-3" /> {t('admin.players.stats_title')}
           </h5>
           <button
             type="button"
             onClick={saveStats}
             disabled={savingStats}
-            className="px-4 py-1.5 bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase rounded-lg hover:bg-blue-500/20 disabled:opacity-50 flex items-center gap-1 transition-all"
+            className="px-4 py-1.5 bg-blue-500/10 text-blue-400 text-3xs font-bold uppercase rounded-lg hover:bg-blue-500/20 disabled:opacity-50 flex items-center gap-1 transition-all"
           >
             <Save className="w-3 h-3" /> {savingStats ? t('admin.players.saving_stats') : t('admin.players.save_stats')}
           </button>
@@ -349,7 +349,7 @@ export function PlayerTab({ player, teams, onPlayerChange, onPlayerDeleted }: Pl
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {STAT_FIELDS.map(({ key, label }) => (
             <div key={key} className="space-y-0.5">
-              <label className="text-[8px] text-zinc-600 uppercase font-bold tracking-wider">{label}</label>
+              <label className="text-5xs text-zinc-600 uppercase font-bold tracking-wider">{label}</label>
               <input
                 type="number"
                 min="0"

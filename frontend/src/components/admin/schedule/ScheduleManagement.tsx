@@ -61,7 +61,7 @@ export default function ScheduleManagement() {
         if (cancelled) return;
         const list = Array.isArray(res) ? res : [];
         const normalized: EventOption[] = list
-          .map((e: Record<string, unknown>) => ({
+          .map(e => ({
             id: Number(e.id),
             name: String(e.name ?? `Event #${e.id}`),
           }))
@@ -76,7 +76,7 @@ export default function ScheduleManagement() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [t]);
 
   const addRow = useCallback(() => {
     setRows((prev) => [...prev, emptyRow()]);
@@ -146,7 +146,7 @@ export default function ScheduleManagement() {
 
       {/* Event selector */}
       <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-4">
-        <label className="block text-[10px] uppercase font-bold tracking-widest text-zinc-500 mb-1.5">
+        <label className="block text-3xs uppercase font-bold tracking-widest text-zinc-500 mb-1.5">
           {t('admin.schedule.select_event')}
         </label>
         {loadingEvents ? (
@@ -249,7 +249,7 @@ export default function ScheduleManagement() {
                     {isConflicted && (
                       <span
                         title={t('admin.schedule.conflict_with').replace('{otherGame}', String(assignedId ?? ''))}
-                        className="text-[10px] font-bold text-red-400 flex items-center gap-1"
+                        className="text-3xs font-bold text-red-400 flex items-center gap-1"
                       >
                         <AlertTriangle className="w-3 h-3" />
                         {t('admin.schedule.conflict_with').replace('{otherGame}', String(assignedId ?? ''))}

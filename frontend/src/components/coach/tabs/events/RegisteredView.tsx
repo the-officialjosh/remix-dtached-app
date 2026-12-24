@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
 import { api } from '../../../../lib/api';
+import { useLanguage } from '../../../../lib/LanguageContext';
 import { SummaryRow } from './RegistrationSteps';
 import type { TournamentEvent, EventRegistration, EventPackage } from '../../../../types';
 
@@ -29,7 +30,9 @@ interface RegisteredViewProps {
 export default function RegisteredView({
   activeEvent, reg, teamPackages, token, teamId, regError, setRegError, onEdit,
 }: RegisteredViewProps) {
+  const { t } = useLanguage();
   const fullyPaid = reg.paymentStatus === 'PAID';
+  const canCheckout = !fullyPaid && (reg.packagePrice ?? 0) > 0;
 
   return (
     <motion.div {...slideUp} className="space-y-5">
@@ -48,12 +51,12 @@ export default function RegisteredView({
         </div>
         <div className="min-w-0">
           <p className={cn('text-sm font-black uppercase tracking-widest', fullyPaid ? 'text-emerald-400' : 'text-yellow-500')}>
-            {fullyPaid ? 'Registered & Paid' : 'Payment Required'}
+            {fullyPaid ? 'Registered & Paid' : canCheckout ? t('coach.payments.due') : t('coach.payments.checkout_unavailable')}
           </p>
           <p className={cn('text-xs mt-0.5', fullyPaid ? 'text-emerald-500/60' : 'text-yellow-500/60')}>
             {fullyPaid
               ? 'Your team is confirmed for this event.'
-              : 'Complete payment in the Payments tab to confirm.'}
+              : canCheckout ? t('coach.payments.after_registration') : t('coach.payments.contact_organizer')}
           </p>
         </div>
       </div>
@@ -84,15 +87,17 @@ export default function RegisteredView({
 
       {/* Action buttons */}
       <div className="space-y-3">
-        {!fullyPaid && (
+        {canCheckout && (
           <button
             onClick={async () => {
               if (!token || !teamId || !reg.id) return;
               try {
-                const data = await api.payments.checkoutTeamEntry({ eventId: 0, teamId, registrationId: reg.id });
+                const data = await api.payments.checkoutTeamEntry(teamId, reg.id);
                 if (data.url) window.location.href = data.url;
-                else setRegError('Checkout unavailable');
-              } catch { setRegError('Failed to start checkout'); }
+                else setRegError(t('coach.payments.err_checkout'));
+              } catch (err) {
+                setRegError(err instanceof Error ? err.message : t('coach.payments.err_checkout'));
+              }
             }}
             className="w-full py-3.5 rounded-xl text-xs font-black uppercase tracking-widest bg-yellow-500 text-black hover:bg-yellow-400 shadow-lg shadow-yellow-500/10 flex items-center justify-center gap-2 transition-all"
           >

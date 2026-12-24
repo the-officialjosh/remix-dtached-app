@@ -35,7 +35,7 @@ export function HeroSlot({ sponsors }: SponsorSlotProps) {
       className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-xl px-4 py-4 lg:py-5"
     >
       <div className="flex flex-col items-center gap-3 lg:flex-row lg:justify-center lg:gap-8">
-        <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
+        <span className="text-3xs lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
           {t('sponsors.presented_by')}
         </span>
         <SponsorFade
@@ -46,7 +46,7 @@ export function HeroSlot({ sponsors }: SponsorSlotProps) {
             <SponsorLogo
               key={sponsor.placementId}
               sponsor={sponsor}
-              imgClassName="max-h-12 lg:max-h-14 max-w-[140px] lg:max-w-[180px] w-auto h-auto object-contain"
+              imgClassName="max-h-12 lg:max-h-14 max-w-35 lg:max-w-45 w-auto h-auto object-contain"
             />
           ))}
         </SponsorFade>

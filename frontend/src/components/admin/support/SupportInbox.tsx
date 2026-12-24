@@ -158,9 +158,9 @@ export default function SupportInbox() {
                 {timeAgo(selectedTicket.createdAt || '')}
               </span>
               {isNew ? (
-                <span className="text-[10px] font-semibold text-cyan-400 tracking-wide uppercase">{t('admin.inbox.status_new')}</span>
+                <span className="text-3xs font-semibold text-cyan-400 tracking-wide uppercase">{t('admin.inbox.status_new')}</span>
               ) : (
-                <span className="text-[10px] font-semibold text-zinc-500 tracking-wide uppercase">{t('admin.inbox.status_resolved')}</span>
+                <span className="text-3xs font-semibold text-zinc-500 tracking-wide uppercase">{t('admin.inbox.status_resolved')}</span>
               )}
             </div>
           </div>
@@ -272,7 +272,7 @@ export default function SupportInbox() {
               <span className="flex items-center gap-2">
                 {tab === 'new' ? t('admin.inbox.tab_new') : t('admin.inbox.tab_resolved')}
                 {count > 0 && (
-                  <span className={`text-[11px] tabular-nums ${
+                  <span className={`text-2xs tabular-nums ${
                     isActive
                       ? tab === 'new' ? 'text-cyan-400' : 'text-zinc-400'
                       : 'text-zinc-600'
@@ -285,7 +285,7 @@ export default function SupportInbox() {
               {isActive && (
                 <motion.div
                   layoutId="inbox-tab-underline"
-                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-cyan-500 rounded-full"
+                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-cyan-500 rounded-full"
                   transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                 />
               )}
@@ -322,7 +322,7 @@ export default function SupportInbox() {
                 ? t('admin.inbox.empty_new')
                 : t('admin.inbox.empty_resolved')}
             </p>
-            <p className="text-xs text-zinc-600 mt-1 max-w-[240px]">
+            <p className="text-xs text-zinc-600 mt-1 max-w-60">
               {activeTab === 'new'
                 ? t('admin.inbox.empty_new_desc')
                 : t('admin.inbox.empty_resolved_desc')}
@@ -416,7 +416,7 @@ const MessageCard: React.FC<MessageCardProps> = ({
                 {ticket.email}
               </span>
             </div>
-            <span className="text-[11px] text-zinc-600 tabular-nums whitespace-nowrap flex-shrink-0">
+            <span className="text-2xs text-zinc-600 tabular-nums whitespace-nowrap flex-shrink-0">
               {timeAgo(ticket.createdAt || '')}
             </span>
           </div>
@@ -437,31 +437,31 @@ const MessageCard: React.FC<MessageCardProps> = ({
           <div className="flex items-center gap-3 mt-2.5">
             {/* Status indicator — subtle text, not a pill */}
             {!isResolved && (
-              <span className="flex items-center gap-1 text-[11px] text-cyan-500/70 font-medium">
+              <span className="flex items-center gap-1 text-2xs text-cyan-500/70 font-medium">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-500/60" />
                 {t('admin.inbox.status_new')}
               </span>
             )}
             {isResolved && ticket.status === 'APPROVED' && (
-              <span className="flex items-center gap-1 text-[11px] text-zinc-600 font-medium">
+              <span className="flex items-center gap-1 text-2xs text-zinc-600 font-medium">
                 <CheckCircle className="w-3 h-3" />
                 {t('admin.inbox.status_resolved')}
               </span>
             )}
             {isResolved && ticket.status === 'REJECTED' && (
-              <span className="flex items-center gap-1 text-[11px] text-zinc-600 font-medium">
+              <span className="flex items-center gap-1 text-2xs text-zinc-600 font-medium">
                 <XCircle className="w-3 h-3" />
                 {t('admin.inbox.status_dismissed')}
               </span>
             )}
             {wasSent && (
-              <span className="flex items-center gap-1 text-[11px] text-emerald-500/70 font-medium">
+              <span className="flex items-center gap-1 text-2xs text-emerald-500/70 font-medium">
                 <Send className="w-3 h-3" />
                 {t('admin.inbox.status_replied')}
               </span>
             )}
             {/* Mobile email fallback */}
-            <span className="text-[11px] text-zinc-600 truncate sm:hidden">
+            <span className="text-2xs text-zinc-600 truncate sm:hidden">
               {ticket.email}
             </span>
           </div>

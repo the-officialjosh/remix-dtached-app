@@ -18,7 +18,7 @@ function SectionHeader({ icon: Icon, title, desc }: { icon: LucideIcon; title: s
       </div>
       <div>
         <h4 className="text-sm font-bold text-white tracking-wide">{title}</h4>
-        <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+        <p className="text-3xs text-zinc-500 mt-0.5">{desc}</p>
       </div>
     </div>
   );
@@ -29,7 +29,7 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
   const isPassword = type === 'password';
   return (
     <div className="space-y-1.5">
-      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{label}</label>
+      <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider">{label}</label>
       <div className="relative">
         <input
           type={isPassword ? (showPw ? 'text' : 'password') : type}
@@ -118,7 +118,7 @@ export default function AdminProfileTab() {
             <InputField label={t('admin.profile.last_name')} value={profileForm.lastName} onChange={v => setProfileForm(p => ({ ...p, lastName: v }))} placeholder={t('admin.profile.last_name_placeholder')} />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.profile.email')}</label>
+            <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider">{t('admin.profile.email')}</label>
             <input disabled value={user?.email || ''} className="w-full bg-zinc-800/30 border border-zinc-800/40 rounded-xl px-4 py-2.5 text-sm text-zinc-500 cursor-not-allowed" />
           </div>
           <button
@@ -138,7 +138,7 @@ export default function AdminProfileTab() {
           </button>
 
           <div className="border-t border-zinc-800/40 pt-5 space-y-4">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.settings.change_password')}</p>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('admin.settings.change_password')}</p>
             <InputField label={t('admin.profile.current_password')} type="password" value={pw.current} onChange={v => { setPw(p => ({ ...p, current: v })); setPwMsg(null); }} placeholder={t('admin.profile.current_placeholder')} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <InputField label={t('admin.profile.new_password')} type="password" value={pw.next} onChange={v => { setPw(p => ({ ...p, next: v })); setPwMsg(null); }} placeholder={t('admin.profile.new_placeholder')} />
@@ -194,7 +194,7 @@ export default function AdminProfileTab() {
                 type="button"
                 onClick={handleLinkGoogle}
                 disabled={oauthLinking}
-                className="flex items-center gap-3 px-5 py-2.5 bg-zinc-100 text-zinc-900 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-zinc-200 hover:shadow-lg disabled:opacity-50 transition-all border border-zinc-300"
+                className="flex items-center gap-3 px-5 py-2.5 bg-zinc-100 text-zinc-900 text-3xs font-black uppercase tracking-widest rounded-xl hover:bg-zinc-200 hover:shadow-lg disabled:opacity-50 transition-all border border-zinc-300"
               >
                 <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>

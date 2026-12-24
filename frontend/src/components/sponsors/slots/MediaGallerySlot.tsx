@@ -22,7 +22,7 @@ export function MediaGallerySlot({ sponsors }: SponsorSlotProps) {
       aria-label={t('sponsors.region.media_gallery')}
       className="aspect-square w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-xl p-4 flex flex-col items-center justify-center gap-2"
     >
-      <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
+      <span className="text-3xs lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
         {t('sponsors.sponsored_by')}
       </span>
       <SponsorLogo

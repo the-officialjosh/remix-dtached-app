@@ -60,7 +60,7 @@ export function PeopleTable<Row>({
   return (
     <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl overflow-hidden">
       {countLabel && (
-        <div className="px-5 py-2 text-[10px] text-zinc-500 uppercase font-bold tracking-widest border-b border-zinc-800/40">
+        <div className="px-5 py-2 text-3xs text-zinc-500 uppercase font-bold tracking-widest border-b border-zinc-800/40">
           {countLabel}
         </div>
       )}
@@ -71,7 +71,7 @@ export function PeopleTable<Row>({
               {columns.map(col => (
                 <th
                   key={col.key}
-                  className={`${alignClass(col.align)} py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-widest ${col.widthClass || ''}`}
+                  className={`${alignClass(col.align)} py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-widest ${col.widthClass || ''}`}
                 >
                   {col.header}
                 </th>

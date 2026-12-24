@@ -14,7 +14,7 @@ function ToggleRow({ label, desc, value, onToggle }: { label: string; desc?: str
     <div className="flex items-center justify-between py-3.5 border-b border-zinc-800/30 last:border-b-0">
       <div>
         <span className="text-sm text-zinc-200 font-medium">{label}</span>
-        {desc && <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>}
+        {desc && <p className="text-3xs text-zinc-500 mt-0.5">{desc}</p>}
       </div>
       <button
         onClick={onToggle}
@@ -36,7 +36,7 @@ function SectionHeader({ icon: Icon, title, desc }: { icon: LucideIcon; title: s
       </div>
       <div>
         <h4 className="text-sm font-bold text-white tracking-wide">{title}</h4>
-        <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+        <p className="text-3xs text-zinc-500 mt-0.5">{desc}</p>
       </div>
     </div>
   );
@@ -47,7 +47,7 @@ function InputField({ label, value, onChange, type = 'text', placeholder }: { la
   const isPassword = type === 'password';
   return (
     <div className="space-y-1.5">
-      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{label}</label>
+      <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider">{label}</label>
       <div className="relative">
         <input
           type={isPassword ? (showPw ? 'text' : 'password') : type}
@@ -251,7 +251,7 @@ export default function AdminSettings() {
               <InputField label={t('admin.settings.platform_name')} value={platformConfig.name} onChange={v => setPlatformConfig(p => ({ ...p, name: v }))} placeholder={t('admin.settings.platform_name_placeholder')} />
               <InputField label={t('admin.settings.contact_email')} value={platformConfig.contactEmail} onChange={v => setPlatformConfig(p => ({ ...p, contactEmail: v }))} type="email" placeholder={t('admin.settings.contact_email_placeholder')} />
               <div className="space-y-1.5">
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.timezone')}</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.timezone')}</label>
                 <select value={platformConfig.timezone} onChange={e => setPlatformConfig(p => ({ ...p, timezone: e.target.value }))} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none">
                   <option value="America/Toronto">{t('admin.settings.timezone_eastern_toronto')}</option>
                   <option value="America/New_York">{t('admin.settings.timezone_eastern_newyork')}</option>
@@ -262,7 +262,7 @@ export default function AdminSettings() {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.currency')}</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.currency')}</label>
                 <select value={platformConfig.currency} onChange={e => setPlatformConfig(p => ({ ...p, currency: e.target.value }))} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none">
                   <option value="CAD">{t('admin.settings.currency_cad')}</option>
                   <option value="USD">{t('admin.settings.currency_usd')}</option>
@@ -290,9 +290,9 @@ export default function AdminSettings() {
 
             {/* Column headers */}
             <div className="flex items-center gap-4 px-0 pb-2 border-b border-zinc-800/40">
-              <span className="flex-1 text-[9px] font-black text-zinc-500 uppercase tracking-widest">{t('admin.settings.col_feature')}</span>
-              <span className="w-28 text-center text-[9px] font-black text-zinc-500 uppercase tracking-widest">{t('admin.settings.col_show_nav')}</span>
-              <span className="w-28 text-center text-[9px] font-black text-zinc-500 uppercase tracking-widest">{t('admin.settings.col_enable_data')}</span>
+              <span className="flex-1 text-4xs font-black text-zinc-500 uppercase tracking-widest">{t('admin.settings.col_feature')}</span>
+              <span className="w-28 text-center text-4xs font-black text-zinc-500 uppercase tracking-widest">{t('admin.settings.col_show_nav')}</span>
+              <span className="w-28 text-center text-4xs font-black text-zinc-500 uppercase tracking-widest">{t('admin.settings.col_enable_data')}</span>
             </div>
 
             {/* Feature rows with dual toggles */}
@@ -308,12 +308,12 @@ export default function AdminSettings() {
                 <div key={row.label} className="flex items-center gap-4 py-3.5 border-b border-zinc-800/30 last:border-b-0">
                   <span className="flex-1 text-sm text-zinc-200 font-medium">{row.label}</span>
                   <div className="w-28 flex justify-center">
-                    <button onClick={() => toggleNav(row.navKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${navToggles[row.navKey] ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                    <button onClick={() => toggleNav(row.navKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-3xs font-bold uppercase transition-all ${navToggles[row.navKey] ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
                       {navToggles[row.navKey] ? <><Eye className="w-3 h-3" /> {t('admin.settings.visible')}</> : <><EyeOff className="w-3 h-3" /> {t('admin.settings.hidden')}</>}
                     </button>
                   </div>
                   <div className="w-28 flex justify-center">
-                    <button onClick={() => toggleFeature(row.featureKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${toggles[row.featureKey] ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}`}>
+                    <button onClick={() => toggleFeature(row.featureKey)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-3xs font-bold uppercase transition-all ${toggles[row.featureKey] ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}`}>
                       {toggles[row.featureKey] ? t('admin.settings.live') : t('admin.settings.coming_soon')}
                     </button>
                   </div>
@@ -332,11 +332,11 @@ export default function AdminSettings() {
             <SectionHeader icon={UserPlus} title={t('admin.settings.invite_admin')} desc={t('admin.settings.invite_admin_desc')} />
             <form onSubmit={inviteAdmin} className="flex items-end gap-3">
               <div className="flex-1 space-y-1.5">
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.invite_email')}</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.invite_email')}</label>
                 <input type="email" required value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder={t('admin.settings.invite_email_placeholder')} className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.invite_role')}</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.invite_role')}</label>
                 <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-4 py-3 text-sm text-white focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none">
                   <option value="ADMIN">{t('admin.settings.role_admin')}</option>
                   <option value="STAFF">{t('admin.settings.role_staff')}</option>
@@ -346,7 +346,7 @@ export default function AdminSettings() {
                 {inviting ? t('admin.settings.invite_promoting') : t('admin.settings.invite_promote')}
               </button>
             </form>
-            <p className="text-[10px] text-zinc-600 italic">{t('admin.settings.invite_hint')}</p>
+            <p className="text-3xs text-zinc-600 italic">{t('admin.settings.invite_hint')}</p>
           </section>
 
           {/* ─── Section 5: Player Card Pricing ─── */}
@@ -360,7 +360,7 @@ export default function AdminSettings() {
             <SectionHeader icon={Server} title={t('admin.settings.system_status')} desc={t('admin.settings.system_status_desc')} />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-zinc-900/60 border border-zinc-800/40 rounded-xl p-4 space-y-2">
-                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.stripe_payments')}</p>
+                <p className="text-4xs text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.stripe_payments')}</p>
                 <div className="flex items-center gap-2">
                   <div className={`w-2.5 h-2.5 rounded-full ring-2 ${stripeStatus === 'configured' ? 'bg-green-500 ring-green-500/20' : stripeStatus === 'not_configured' ? 'bg-red-500 ring-red-500/20' : 'bg-yellow-500 ring-yellow-500/20 animate-pulse'}`} />
                   <p className={`text-sm font-bold ${stripeStatus === 'configured' ? 'text-green-400' : stripeStatus === 'not_configured' ? 'text-red-400' : 'text-yellow-500'}`}>
@@ -369,17 +369,17 @@ export default function AdminSettings() {
                 </div>
               </div>
               <div className="bg-zinc-900/60 border border-zinc-800/40 rounded-xl p-4 space-y-2">
-                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.environment')}</p>
+                <p className="text-4xs text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.environment')}</p>
                 <div className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-500/20" />
                   <p className="text-sm font-bold text-green-400">{t('admin.settings.production')}</p>
                 </div>
               </div>
               <div className="bg-zinc-900/60 border border-zinc-800/40 rounded-xl p-4 space-y-2">
-                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.roles_label')}</p>
+                <p className="text-4xs text-zinc-500 uppercase font-bold tracking-wider">{t('admin.settings.roles_label')}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {['ADMIN', 'STAFF', 'COACH', 'PLAYER'].map(r => (
-                    <span key={r} className="px-2 py-0.5 bg-zinc-800/60 border border-zinc-700/40 rounded-full text-[9px] text-zinc-400 font-bold">{r}</span>
+                    <span key={r} className="px-2 py-0.5 bg-zinc-800/60 border border-zinc-700/40 rounded-full text-4xs text-zinc-400 font-bold">{r}</span>
                   ))}
                 </div>
               </div>
@@ -429,13 +429,13 @@ function PlayerCardPriceEditor({ showToast, t }: { showToast: (msg: string, type
     <div className="flex items-center justify-between gap-4 py-3.5 px-4 rounded-xl border border-transparent hover:border-zinc-800/40 hover:bg-zinc-800/20 transition-all">
       <div className="flex-1">
         <p className="text-sm text-white font-bold">{t('admin.settings.card_name')}</p>
-        <p className="text-[10px] text-zinc-500">{tier.description}</p>
+        <p className="text-3xs text-zinc-500">{tier.description}</p>
       </div>
       <div className="flex items-center gap-2">
         <span className="text-zinc-500 text-sm">$</span>
         <input type="number" step="0.01" min="0" value={displayPrice} onChange={e => setEditPrice(e.target.value)} className="w-24 bg-zinc-900/60 border border-zinc-800/60 rounded-lg px-3 py-2 text-sm text-white text-right focus:border-yellow-500/50 focus:ring-1 focus:ring-yellow-500/20 transition-all outline-none" />
         {isEditing && (
-          <button onClick={save} disabled={saving} className="px-3 py-2 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all shadow-lg shadow-yellow-500/10">
+          <button onClick={save} disabled={saving} className="px-3 py-2 bg-yellow-500 text-black text-3xs font-bold uppercase rounded-lg hover:bg-yellow-400 disabled:opacity-50 transition-all shadow-lg shadow-yellow-500/10">
             {saving ? '...' : t('admin.settings.save')}
           </button>
         )}

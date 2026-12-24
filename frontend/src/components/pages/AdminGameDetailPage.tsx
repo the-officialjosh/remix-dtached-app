@@ -31,8 +31,8 @@ export default function AdminGameDetailPage({ gameId }: AdminGameDetailPageProps
   const locale = language === 'fr' ? 'fr-CA' : 'en-CA';
 
   const { data, loading, error, refetch } = useAsyncData<AdminGameDetail>(
-    () => api.adminGames.getDetail(gameId),
-    [gameId],
+    api.adminGames.getDetail,
+    gameId,
   );
 
   // Local patched view of the game so notes/schedule edits surface immediately
@@ -55,7 +55,7 @@ export default function AdminGameDetailPage({ gameId }: AdminGameDetailPageProps
     return <PageErrorState message={error} onRetry={refetch} />;
   }
 
-  const view = patched ?? data;
+  const view = patched?.id === gameId ? patched : data;
   if (!view) {
     return (
       <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-10 text-center text-zinc-400">
@@ -319,7 +319,7 @@ function RescheduleModal({ game, onClose, onPatched }: RescheduleModalProps) {
         </h3>
 
         <label className="block space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <span className="text-3xs font-bold uppercase tracking-widest text-zinc-400">
             {t('admin.games.reschedule.start_time_label')}
           </span>
           <input

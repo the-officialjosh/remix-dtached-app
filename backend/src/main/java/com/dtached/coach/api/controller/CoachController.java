@@ -1,5 +1,6 @@
 package com.dtached.coach.api.controller;
 
+import com.dtached.shared.domain.enums.Division;
 import com.dtached.team.api.response.CoachTeamDTO;
 import com.dtached.player.api.response.PlayerSummaryDTO;
 import com.dtached.team.api.response.TeamDTO;
@@ -73,8 +74,9 @@ public class CoachController {
 
     @GetMapping("/api/my/team/payment-summary")
     @PreAuthorize("hasRole('COACH')")
-    public ResponseEntity<Map<String, Object>> getMyTeamPaymentSummary(Authentication auth) {
-        return ResponseEntity.ok(teamService.getMyTeamPaymentSummary(auth.getName()));
+    public ResponseEntity<Map<String, Object>> getMyTeamPaymentSummary(
+            Authentication auth, @RequestParam(required = false) Long teamId) {
+        return ResponseEntity.ok(teamService.getMyTeamPaymentSummary(auth.getName(), teamId));
     }
 
     /**
@@ -126,9 +128,11 @@ public class CoachController {
     @GetMapping("/api/free-agents")
     @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<List<PlayerSummaryDTO>> getFreeAgents(
-            @RequestParam(required = false) String position
+            @RequestParam(required = false) String position,
+            @RequestParam(defaultValue = "false") boolean includeUnverified,
+            @RequestParam(required = false) Division division
     ) {
-        return ResponseEntity.ok(playerService.getFreeAgents(position, false));
+        return ResponseEntity.ok(playerService.getRecruitableFreeAgents(position, includeUnverified, division));
     }
 
     // ---- Team requests ----
@@ -194,8 +198,9 @@ public class CoachController {
 
     @GetMapping("/api/my/team/requests")
     @PreAuthorize("hasRole('COACH')")
-    public ResponseEntity<?> getCoachPendingRequests(Authentication auth) {
-        return ResponseEntity.ok(teamRequestService.getCoachPendingRequests(auth.getName()));
+    public ResponseEntity<?> getCoachPendingRequests(
+            Authentication auth, @RequestParam(required = false) Long teamId) {
+        return ResponseEntity.ok(teamRequestService.getCoachPendingRequests(auth.getName(), teamId));
     }
 
     @PutMapping("/api/my/team/requests/{id}/approve")

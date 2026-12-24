@@ -18,7 +18,7 @@ const SectionHeader = ({ icon: Icon, title, desc }: { icon: LucideIcon; title: s
     </div>
     <div>
       <h4 className="text-sm font-black text-white uppercase tracking-tighter">{title}</h4>
-      <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+      <p className="text-3xs text-zinc-500 mt-0.5">{desc}</p>
     </div>
   </div>
 );
@@ -36,7 +36,7 @@ const InputField = ({ label, value, onChange, type = 'text', placeholder, disabl
   const isPassword = type === 'password';
   return (
     <div className="space-y-1.5">
-      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest block">{label}</label>
+      <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest block">{label}</label>
       <div className="relative">
         <input
           type={isPassword ? (showPw ? 'text' : 'password') : type}
@@ -60,11 +60,11 @@ const ToggleRow = ({ label, desc, checked, onChange }: { label: string; desc?: s
   <div className="flex items-center justify-between py-3 border-b border-zinc-800/50 last:border-b-0">
     <div>
       <span className="text-sm text-zinc-300 font-medium">{label}</span>
-      {desc && <p className="text-[10px] text-zinc-600 mt-0.5">{desc}</p>}
+      {desc && <p className="text-3xs text-zinc-600 mt-0.5">{desc}</p>}
     </div>
     <button
       onClick={() => onChange(!checked)}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${checked ? 'bg-yellow-500/10 text-yellow-500' : 'bg-zinc-800 text-zinc-500'}`}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-3xs font-bold uppercase transition-all ${checked ? 'bg-yellow-500/10 text-yellow-500' : 'bg-zinc-800 text-zinc-500'}`}
     >
       {checked ? <><Eye className="w-3 h-3" /> On</> : <><EyeOff className="w-3 h-3" /> Off</>}
     </button>
@@ -156,7 +156,7 @@ function ManagedDivisionsSection({ teamId, token, t }: { teamId: number; token: 
                 >
                   {d.name}
                   {count > 0 && (
-                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                    <span className={`text-4xs font-bold px-1.5 py-0.5 rounded-full ${
                       active ? 'bg-yellow-500/20 text-yellow-400' : 'bg-zinc-700 text-zinc-400'
                     }`}>
                       {count}
@@ -176,7 +176,7 @@ function ManagedDivisionsSection({ teamId, token, t }: { teamId: number; token: 
                   {blockedDiv.count} {blockedDiv.count !== 1 ? t('coach.fa.player_plural') : t('coach.fa.player_single')} {t('coach.settings.divisions_blocked_msg').replace('joueur(s) assigné(s) à cette division. ', '').replace('player(s) assigned to this division. ', '')}{' '}
                   <span className="font-bold">{t('coach.settings.divisions_blocked_roster')}</span> {t('coach.settings.divisions_blocked_before')}
                 </p>
-                <button onClick={() => setBlockedDiv(null)} className="mt-2 text-[10px] text-red-400 underline">{t('coach.settings.divisions_dismiss')}</button>
+                <button onClick={() => setBlockedDiv(null)} className="mt-2 text-3xs text-red-400 underline">{t('coach.settings.divisions_dismiss')}</button>
               </div>
             </div>
           )}
@@ -197,8 +197,9 @@ function ManagedDivisionsSection({ teamId, token, t }: { teamId: number; token: 
 }
 
 /* ─── Staff Division Assignments (Accordion per coach) ─── */
-function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: string | null; t: (key: string) => string }) {
-  const [staff, setStaff] = useState<{ id: number; firstName: string; lastName: string; role: string }[]>([]);
+function StaffDivisionManager({ team, t }: { team: Team; t: (key: string) => string }) {
+  const staff = team.staffMembers ?? [];
+  const [error, setError] = useState('');
   const [allDivs, setAllDivs] = useState<{ id: number; name: string }[]>([]);
   const [staffDivs, setStaffDivs] = useState<Record<number, Set<number>>>({});
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -206,31 +207,26 @@ function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: str
   const [savingId, setSavingId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!token || !teamId) return;
+    let cancelled = false;
     setLoading(true);
+    setError('');
     Promise.all([
-      api.coach.getStaff().catch(() => []),
-      api.teams.getDivisions(teamId).catch(() => []),
-    ]).then(async ([staffData, divData]: [Record<string, unknown>[], { id: number; name: string }[]]) => {
-      setAllDivs(divData);
-      const parsed = staffData.map((s: Record<string, unknown>) => ({
-        id: s.id as number,
-        firstName: (s.firstName || '') as string,
-        lastName: (s.lastName || '') as string,
-        role: (s.role || 'COACH') as string,
-      }));
-      setStaff(parsed);
-
-      const map: Record<number, Set<number>> = {};
-      await Promise.all(parsed.map(async (s) => {
-        try {
-          const divs: { id: number }[] = await api.coach.getStaffManagedDivisions(s.id);
-          map[s.id] = new Set(divs.map(d => d.id));
-        } catch (err) { console.warn('Failed to load staff divisions:', (err as Error).message); map[s.id] = new Set(); }
-      }));
-      setStaffDivs(map);
-    }).catch((err) => { console.warn('Failed to load staff:', err.message); }).finally(() => setLoading(false));
-  }, [teamId, token]);
+      api.teams.getDivisions(team.id),
+      Promise.all((team.staffMembers ?? []).map(async member => {
+        const divisions: { id: number }[] = await api.coach.getStaffManagedDivisions(member.id);
+        return [member.id, new Set(divisions.map(d => d.id))] as const;
+      })),
+    ]).then(([divisions, assignments]) => {
+      if (cancelled) return;
+      setAllDivs(divisions);
+      setStaffDivs(Object.fromEntries(assignments));
+    }).catch(() => {
+      if (!cancelled) setError('coach.settings.staff_div_error');
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [team.id, team.staffMembers]);
 
   const toggleDiv = async (staffId: number, divId: number) => {
     const current = staffDivs[staffId] || new Set();
@@ -238,20 +234,25 @@ function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: str
     if (next.has(divId)) next.delete(divId);
     else next.add(divId);
 
-    setStaffDivs(prev => ({ ...prev, [staffId]: next }));
+    setError('');
     setSavingId(staffId);
-
     try {
       await api.coach.updateStaffManagedDivisions(staffId, { divisionIds: Array.from(next) });
-    } catch { /* keep simple */ }
-    setSavingId(null);
+      setStaffDivs(prev => ({ ...prev, [staffId]: next }));
+    } catch {
+      setError('coach.settings.staff_div_save_error');
+    } finally {
+      setSavingId(null);
+    }
   };
 
   if (loading) return null;
+  if (error === 'coach.settings.staff_div_error') return <ErrorBanner message={t(error)} />;
   if (staff.length === 0) return null;
 
   return (
     <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+      {error && <ErrorBanner message={t(error)} />}
       <SectionHeader icon={Users} title={t('coach.settings.staff_div_title')} desc={t('coach.settings.staff_div_desc')} />
       <div className="space-y-2">
         {staff.map(s => {
@@ -264,14 +265,14 @@ function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: str
                 onClick={() => setExpandedId(isExpanded ? null : s.id)}
                 className="w-full flex items-center gap-3 px-4 py-3 bg-zinc-800/20 hover:bg-zinc-800/40 transition-colors text-left"
               >
-                <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center text-[10px] font-bold text-zinc-300">
+                <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center text-3xs font-bold text-zinc-300">
                   {s.firstName?.[0]}{s.lastName?.[0]}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-white truncate">{s.firstName} {s.lastName}</p>
-                  <p className="text-[9px] text-zinc-500 uppercase tracking-widest">{roleLabel}</p>
+                  <p className="text-4xs text-zinc-500 uppercase tracking-widest">{roleLabel}</p>
                 </div>
-                <span className="text-[9px] text-zinc-500 shrink-0">{managed.size} {managed.size !== 1 ? t('coach.settings.div_suffix_plural') : t('coach.settings.div_suffix_single')}</span>
+                <span className="text-4xs text-zinc-500 shrink-0">{managed.size} {managed.size !== 1 ? t('coach.settings.div_suffix_plural') : t('coach.settings.div_suffix_single')}</span>
                 {isExpanded
                   ? <ChevronDown className="w-4 h-4 text-yellow-500 shrink-0" />
                   : <ChevronRight className="w-4 h-4 text-zinc-600 shrink-0" />}
@@ -279,7 +280,7 @@ function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: str
 
               {isExpanded && (
                 <div className="px-4 py-3 bg-zinc-900/50 border-t border-zinc-800/30 space-y-2">
-                  <p className="text-[10px] text-zinc-500">{t('coach.settings.staff_div_toggle_msg')}</p>
+                  <p className="text-3xs text-zinc-500">{t('coach.settings.staff_div_toggle_msg')}</p>
                   <div className="flex flex-wrap gap-2">
                     {allDivs.map(d => {
                       const isOn = managed.has(d.id);
@@ -287,8 +288,9 @@ function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: str
                         <button
                           key={d.id}
                           onClick={() => toggleDiv(s.id, d.id)}
-                          disabled={savingId === s.id}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-all disabled:opacity-50 ${
+                          aria-pressed={isOn}
+                          disabled={savingId !== null}
+                          className={`px-3 py-1.5 rounded-lg text-3xs font-bold uppercase tracking-wider border transition-all disabled:opacity-50 ${
                             isOn
                               ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500'
                               : 'bg-zinc-800 border-zinc-700 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
@@ -369,7 +371,7 @@ function DangerZone({ team, token, t }: { team: Team; token: string | null; t: (
         <AlertTriangle className="w-5 h-5 text-red-500" />
         <div>
           <h4 className="text-sm font-bold text-red-400 uppercase tracking-widest">{t('coach.settings.danger_title')}</h4>
-          <p className="text-[10px] text-red-500/60 mt-0.5">{t('coach.settings.danger_desc')}</p>
+          <p className="text-3xs text-red-500/60 mt-0.5">{t('coach.settings.danger_desc')}</p>
         </div>
       </div>
 
@@ -400,7 +402,7 @@ function DangerZone({ team, token, t }: { team: Team; token: string | null; t: (
 
             {selectedStaffId && (
               <div className="space-y-2">
-                <label className="text-[10px] text-red-400 uppercase font-bold tracking-widest">
+                <label className="text-3xs text-red-400 uppercase font-bold tracking-widest">
                   {t('coach.settings.type_transfer')}
                 </label>
                 <input
@@ -412,7 +414,7 @@ function DangerZone({ team, token, t }: { team: Team; token: string | null; t: (
                 <button
                   onClick={handleTransfer}
                   disabled={!canTransfer || transferring}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-red-500/10 border border-red-500/30 text-red-400 text-[10px] font-black uppercase rounded-xl hover:bg-red-500/20 disabled:opacity-30 transition-all"
+                  className="flex items-center gap-2 px-5 py-2.5 bg-red-500/10 border border-red-500/30 text-red-400 text-3xs font-black uppercase rounded-xl hover:bg-red-500/20 disabled:opacity-30 transition-all"
                 >
                   <ArrowRightLeft className="w-3.5 h-3.5" />
                   {transferring ? t('coach.settings.transferring') : t('coach.settings.transfer_btn')}
@@ -444,7 +446,7 @@ function DangerZone({ team, token, t }: { team: Team; token: string | null; t: (
         </p>
 
         <div className="space-y-2">
-          <label className="text-[10px] text-red-400 uppercase font-bold tracking-widest">
+          <label className="text-3xs text-red-400 uppercase font-bold tracking-widest">
             {t('coach.settings.type_team_name')} <span className="text-red-300">{teamName}</span>
           </label>
           <input
@@ -456,7 +458,7 @@ function DangerZone({ team, token, t }: { team: Team; token: string | null; t: (
           <button
             onClick={handleArchive}
             disabled={!canArchive || archiving}
-            className="flex items-center gap-2 px-5 py-2.5 bg-red-500 text-white text-[10px] font-black uppercase rounded-xl hover:bg-red-600 disabled:opacity-30 transition-all"
+            className="flex items-center gap-2 px-5 py-2.5 bg-red-500 text-white text-3xs font-black uppercase rounded-xl hover:bg-red-600 disabled:opacity-30 transition-all"
           >
             <Trash2 className="w-3.5 h-3.5" />
             {archiving ? t('coach.settings.archiving') : t('coach.settings.delete_team_title')}
@@ -477,7 +479,7 @@ function DangerZone({ team, token, t }: { team: Team; token: string | null; t: (
  * Settings Tab — Notifications, Security, Divisions, Danger Zone
  * Profile & Password are now in CoachProfileTab
  * ═══════════════════════════════════════════════ */
-export default function SettingsTab({ team }: { team: Team | null }) {
+export default function SettingsTab({ team, canManage }: { team: Team | null; canManage: boolean }) {
   const { user, token, refreshUser } = useAuth();
   const { t } = useLanguage();
   const { replayTour, state: onboardingState } = useOnboarding();
@@ -539,8 +541,8 @@ export default function SettingsTab({ team }: { team: Team | null }) {
       <SecuritySettings />
 
       {/* Managed Divisions */}
-      {team && <ManagedDivisionsSection teamId={team.id} token={token} t={t} />}
-      {team && <StaffDivisionManager teamId={team.id} token={token} t={t} />}
+      {team && canManage && <ManagedDivisionsSection teamId={team.id} token={token} t={t} />}
+      {team && canManage && <StaffDivisionManager team={team} t={t} />}
 
       {/* Replay Tutorial */}
       <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
@@ -576,7 +578,7 @@ export default function SettingsTab({ team }: { team: Team | null }) {
       )}
 
       {/* Danger Zone */}
-      {team && <DangerZone team={team} token={token} t={t} />}
+      {team && canManage && <DangerZone team={team} token={token} t={t} />}
     </motion.div>
   );
 }

@@ -51,6 +51,7 @@ class TeamRequestServiceTest {
     @Mock private UserService userService;
     @Mock private NotificationPort notificationPort;
     @Mock private RosterMovementRepository rosterMovementRepository;
+    @Mock private TeamAuthorizationHelper authHelper;
     @InjectMocks private TeamRequestService service;
 
     // ─── sendRequest ───
@@ -141,15 +142,48 @@ class TeamRequestServiceTest {
     // ─── coachApproveRequest ───
 
     @Test
-    void coachApproveRequest_shouldRejectIfNotHeadCoach() {
+    void coachRequestsUseSelectedMembershipAndExcludeOutgoingInvites() {
         User coach = User.builder().id(1L).email("coach@test.com").build();
-        TeamStaff staff = TeamStaff.builder().role(TeamStaffRole.ASSISTANT_COACH)
-                .team(Team.builder().id(10L).build()).build();
+        Team team = Team.builder().id(20L).build();
+        TeamStaff staff = TeamStaff.builder().team(team).build();
+        when(userService.findByEmail(coach.getEmail())).thenReturn(coach);
+        when(authHelper.requireStaffMember(1L, 20L)).thenReturn(staff);
+        when(teamRequestRepository.findByTeamIdAndStatus(20L, "PENDING"))
+                .thenReturn(List.of(TeamRequest.builder().team(team).direction("TEAM_TO_PLAYER").build()));
 
-        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
-        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(staff));
+        assertTrue(service.getCoachPendingRequests(coach.getEmail(), 20L).isEmpty());
+        verify(teamRequestRepository).findByTeamIdAndStatus(20L, "PENDING");
+        verify(authHelper, never()).requireAnyTeamStaff(any());
+    }
 
-        assertThrows(IllegalStateException.class, () -> service.coachApproveRequest("coach@test.com", 1L));
+    @Test
+    void coachDecisionsRequireHeadCoachOnTheRequestedTeam() {
+        User coach = User.builder().id(1L).email("coach@test.com").build();
+        Team team = Team.builder().id(20L).build();
+        TeamRequest request = TeamRequest.builder().team(team).direction("PLAYER_TO_TEAM").build();
+        when(userService.findByEmail(coach.getEmail())).thenReturn(coach);
+        when(teamRequestRepository.findById(1L)).thenReturn(Optional.of(request));
+        when(authHelper.requireHeadCoach(1L, 20L)).thenThrow(new IllegalStateException("Wrong role"));
+
+        assertThrows(IllegalStateException.class, () -> service.coachApproveRequest(coach.getEmail(), 1L));
+        assertThrows(IllegalStateException.class, () -> service.coachRejectRequest(coach.getEmail(), 1L));
+        verify(authHelper, times(2)).requireHeadCoach(1L, 20L);
+        verify(teamRequestRepository, never()).save(any());
+        verifyNoInteractions(playerRepository);
+    }
+
+    @Test
+    void decliningAJoinRequestDoesNotLetALaterApprovalReverseTheDecision() {
+        User coach = User.builder().id(1L).email("coach@test.com").build();
+        TeamRequest request = TeamRequest.builder().team(Team.builder().id(20L).build())
+                .direction("PLAYER_TO_TEAM").build();
+        when(userService.findByEmail(coach.getEmail())).thenReturn(coach);
+        when(teamRequestRepository.findById(1L)).thenReturn(Optional.of(request));
+
+        service.coachRejectRequest(coach.getEmail(), 1L);
+        assertEquals("REJECTED", request.getStatus());
+        assertThrows(IllegalStateException.class, () -> service.coachApproveRequest(coach.getEmail(), 1L));
+        verify(teamRequestRepository).save(request);
     }
 
     // ─── rejectRequest ───

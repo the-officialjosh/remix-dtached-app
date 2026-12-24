@@ -42,7 +42,7 @@ export function getUserColumns(ctx: UserColumnContext): PeopleColumn<AdminUser>[
             <PersonAvatar src={src} name={`${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()} tone={tone} />
             <div className="min-w-0">
               <div className="text-sm font-bold text-white truncate">{u.firstName} {u.lastName}</div>
-              <div className="text-[11px] text-zinc-500 truncate">{u.email}</div>
+              <div className="text-2xs text-zinc-500 truncate">{u.email}</div>
             </div>
           </div>
         );
@@ -94,7 +94,7 @@ export function getPlayerColumns(ctx: PlayerColumnContext): PeopleColumn<AdminPl
             <PersonAvatar src={src} name={name} tone="player" />
             <div className="min-w-0">
               <div className="text-sm font-bold text-white truncate">{p.firstName || p.name} {p.lastName || ''}</div>
-              <div className="text-[11px] text-zinc-500 truncate">{p.email || ''}</div>
+              <div className="text-2xs text-zinc-500 truncate">{p.email || ''}</div>
             </div>
           </div>
         );

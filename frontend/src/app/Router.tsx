@@ -189,7 +189,7 @@ export default function Router({
 
             {activeTab === 'schedule' && (
               <motion.div key="schedule" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                <SchedulePage games={games} tournamentType={tournamentType} />
+                <SchedulePage games={games} tournamentType={tournamentType} publishedEvents={publishedEvents} />
               </motion.div>
             )}
 
@@ -207,7 +207,7 @@ export default function Router({
 
             {activeTab === 'invite' && (
               <motion.div key="invite" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-                <InviteRedeemPage />
+                <InviteRedeemPage onLogin={() => setActiveTab('login')} />
               </motion.div>
             )}
 
@@ -229,7 +229,7 @@ export default function Router({
               </motion.div>
             )}
 
-            {activeTab === 'forgot-password' && (
+            {(activeTab === 'forgot-password' || (activeTab === 'reset-password' && !resetToken)) && (
               <motion.div key="forgot-password" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                 <ForgotPasswordPage onBack={() => setActiveTab('login')} />
               </motion.div>

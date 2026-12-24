@@ -1,36 +1,41 @@
+import type {
+  TeamDivision,
+  DivisionCoach,
+  Team,
+  TeamJoinRequest,
+  TeamStaffMember,
+  PaymentSummary,
+  AdminPlayer,
+} from '../../types';
 import { request } from './client';
 
 export const teamsApi = {
   list: (params?: { type?: string }) =>
     request('GET', '/teams', { params, noAuth: true }),
   getDivisions: (teamId: number) =>
-    request('GET', `/teams/${teamId}/divisions`),
+    request<TeamDivision[]>('GET', `/teams/${teamId}/divisions`),
   createDivision: (teamId: number, body: Record<string, unknown>) =>
     request('POST', `/teams/${teamId}/divisions`, { body }),
   deleteDivision: (teamId: number, divisionId: number) =>
     request('DELETE', `/teams/${teamId}/divisions/${divisionId}`),
-  getPlayers: (teamId: number) =>
-    request('GET', `/teams/${teamId}/players`),
-  getStaff: (teamId: number) =>
-    request('GET', `/teams/${teamId}/staff`),
 };
 
 export const divisionsApi = {
   getCoaches: (divisionId: number) =>
-    request('GET', `/divisions/${divisionId}/coaches`),
+    request<DivisionCoach[]>('GET', `/divisions/${divisionId}/coaches`),
   getPlayers: (divisionId: number) =>
-    request('GET', `/divisions/${divisionId}/players`),
+    request<AdminPlayer[]>('GET', `/divisions/${divisionId}/players`),
 };
 
 export const coachApi = {
   getMyTeam: () =>
-    request('GET', '/my/team'),
+    request<Team>('GET', '/my/team'),
   getMyTeamById: (teamId: number) =>
-    request('GET', `/my/team/${teamId}`),
+    request<Team>('GET', `/my/team/${teamId}`),
   updateTeam: (body: Record<string, unknown>) =>
     request('PUT', '/my/team', { body }),
-  getPaymentSummary: () =>
-    request('GET', '/my/team/payment-summary'),
+  getPaymentSummary: (teamId: number) =>
+    request<PaymentSummary>('GET', '/my/team/payment-summary', { params: { teamId } }),
   getPaymentDashboard: () =>
     request('GET', '/my/coach/payments/dashboard'),
   getTeamRegistrationsWithPayments: (teamId: number, paymentStatus?: string) =>
@@ -46,15 +51,15 @@ export const coachApi = {
   sendTeamRequest: (playerId: number) =>
     request('POST', `/team-requests/${playerId}`),
   getMyRequests: () =>
-    request('GET', '/my/requests'),
+    request<TeamJoinRequest[]>('GET', '/my/requests'),
   acceptRequest: (id: number) =>
     request('PUT', `/team-requests/${id}/accept`),
   rejectRequest: (id: number) =>
     request('PUT', `/team-requests/${id}/reject`),
   removePlayer: (playerId: number) =>
     request('DELETE', `/my/team/players/${playerId}`),
-  getTeamRequests: () =>
-    request('GET', '/my/team/requests'),
+  getTeamRequests: (teamId?: number) =>
+    request<TeamJoinRequest[]>('GET', '/my/team/requests', { params: { teamId } }),
   approveTeamRequest: (id: number) =>
     request('PUT', `/my/team/requests/${id}/approve`),
   rejectTeamRequest: (id: number) =>
@@ -62,7 +67,7 @@ export const coachApi = {
   updatePlayerProfile: (playerId: number, body: Record<string, unknown>) =>
     request('PUT', `/my/team/players/${playerId}/football-profile`, { body }),
   getStaff: () =>
-    request('GET', '/my/team/staff'),
+    request<TeamStaffMember[]>('GET', '/my/team/staff'),
   updateStaffRole: (staffId: number, body: { role: string }) =>
     request('PUT', `/my/team/staff/${staffId}/role`, { body }),
   removeStaff: (staffId: number) =>
@@ -74,11 +79,11 @@ export const coachApi = {
   getMyTeams: () =>
     request<Array<{ id: number; name: string; teamTag?: string | null; city?: string | null; logoUrl?: string | null; role: string }>>('GET', '/my/teams'),
   getManagedDivisions: (teamId: number) =>
-    request('GET', '/coach/managed-divisions', { params: { teamId } }),
+    request<Pick<TeamDivision, 'id' | 'name'>[]>('GET', '/coach/managed-divisions', { params: { teamId } }),
   updateManagedDivisions: (body: Record<string, unknown>) =>
     request('PUT', '/coach/managed-divisions', { body }),
   getStaffManagedDivisions: (staffId: number) =>
-    request('GET', `/staff/${staffId}/managed-divisions`),
+    request<Pick<TeamDivision, 'id' | 'name'>[]>('GET', `/staff/${staffId}/managed-divisions`),
   updateStaffManagedDivisions: (staffId: number, body: Record<string, unknown>) =>
     request('PUT', `/staff/${staffId}/managed-divisions`, { body }),
 };
@@ -104,9 +109,9 @@ export const invitesApi = {
   getInfo: (code: string) =>
     request('GET', `/invites/info/${code}`, { noAuth: true }),
   redeem: (code: string, body?: Record<string, unknown>) =>
-    request('POST', `/invites/${code}/redeem`, { body }),
+    request<{ message?: string }>('POST', `/invites/${code}/redeem`, { body }),
   playerAccept: (inviteId: number) =>
-    request('POST', `/invites/${inviteId}/player-accept`),
+    request<{ message?: string }>('POST', `/invites/${inviteId}/player-accept`),
   decline: (inviteId: number) =>
     request('POST', `/invites/${inviteId}/decline`),
 };

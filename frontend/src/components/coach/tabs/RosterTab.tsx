@@ -6,12 +6,7 @@ import { useAuth } from '../../../lib/AuthContext';
 import { useToast } from '../../../hooks/useToast';
 
 export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, onUpdate: () => void, onNavigate?: (tab: string) => void }) {
-  if (!team) return null;
-
-  const rosterCount = team.roster?.length || 0;
-  const isLocked = team.rosterLocked || false;
   const { token } = useAuth();
-  const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
   // Inline edit state
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -24,12 +19,19 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
 
   // Division reassignment
   const [divisions, setDivisions] = useState<{ id: number; name: string }[]>([]);
+  const [sortBy, setSortBy] = useState<'division' | 'position' | 'alpha'>('division');
   useEffect(() => {
     if (!token || !team?.id) return;
     api.teams.getDivisions(team.id)
       .then((d: { id: number; name: string }[]) => setDivisions(d))
       .catch((err: Error) => { console.warn('Failed to load divisions:', err.message); });
   }, [team?.id, token]);
+
+  if (!team) return null;
+
+  const rosterCount = team.roster?.length || 0;
+  const isLocked = team.rosterLocked || false;
+  const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
   const reassignDivision = async (playerId: number, divisionId: number) => {
     try {
@@ -90,8 +92,6 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
     setSaving(false);
   };
 
-  const [sortBy, setSortBy] = useState<'division' | 'position' | 'alpha'>('division');
-
   const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'ATH'];
 
   const sortedRoster = [...(team.roster || [])].sort((a: Player, b: Player) => {
@@ -122,8 +122,8 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
           {confirmLock ? (
             <div className="flex items-center gap-2">
               <span className="text-xs text-zinc-400">{isLocked ? 'Unlock roster?' : 'Lock roster?'}</span>
-              <button onClick={toggleRosterLock} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-[10px] font-bold uppercase rounded-lg">Yes</button>
-              <button onClick={() => setConfirmLock(false)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-[10px] font-bold uppercase rounded-lg">No</button>
+              <button onClick={toggleRosterLock} className="px-3 py-1.5 bg-yellow-500 text-zinc-950 text-3xs font-bold uppercase rounded-lg">Yes</button>
+              <button onClick={() => setConfirmLock(false)} className="px-3 py-1.5 bg-zinc-700 text-zinc-300 text-3xs font-bold uppercase rounded-lg">No</button>
             </div>
           ) : (
             <button
@@ -142,12 +142,12 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
 
       {/* Sort Controls */}
       <div className="flex items-center gap-2">
-        <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Sort by:</span>
+        <span className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">Sort by:</span>
         {(['division', 'position', 'alpha'] as const).map(s => (
           <button
             key={s}
             onClick={() => setSortBy(s)}
-            className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+            className={`px-3 py-1 rounded-lg text-3xs font-bold uppercase tracking-wider transition-all ${
               sortBy === s
                 ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
                 : 'bg-zinc-800 text-zinc-500 border border-zinc-800 hover:text-white'
@@ -175,7 +175,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                <tr className="bg-zinc-800/80 border-b border-zinc-800 text-3xs text-zinc-400 uppercase tracking-widest">
                   <th className="px-4 py-3">Player</th>
                   <th className="px-4 py-3">Division</th>
                   <th className="px-4 py-3">Position</th>
@@ -189,7 +189,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                   <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
                     <td className="px-4 py-3">
                       <p className="text-sm font-bold text-white">{p.name || `${p.firstName || p.firstName || ''} ${p.lastName || p.lastName || ''}`}</p>
-                      <span className="text-[10px] font-mono text-zinc-500">{p.playerTag || ''}</span>
+                      <span className="text-3xs font-mono text-zinc-500">{p.playerTag || ''}</span>
                     </td>
 
                     {/* Division — dropdown for reassignment */}
@@ -223,7 +223,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                         <div>
                           <span className="text-xs text-zinc-300">{p.teamPosition || p.position || '—'}</span>
                           {p.teamPosition && p.position && p.teamPosition !== p.position && (
-                            <span className="block text-[9px] text-zinc-600" title="Player's self-declared position">Self: {p.position}</span>
+                            <span className="block text-4xs text-zinc-600" title="Player's self-declared position">Self: {p.position}</span>
                           )}
                         </div>
                       )}
@@ -242,7 +242,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                           placeholder="#"
                         />
                       ) : (
-                        <span className="w-7 h-7 rounded bg-zinc-700 flex items-center justify-center text-[11px] font-bold text-zinc-300">
+                        <span className="w-7 h-7 rounded bg-zinc-700 flex items-center justify-center text-2xs font-bold text-zinc-300">
                           {p.number ?? '—'}
                         </span>
                       )}
@@ -251,12 +251,12 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                     {/* Player Card Status */}
                     <td className="px-4 py-3">
                       {p.isVerified ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20">
+                        <span className="inline-flex items-center gap-1 text-3xs font-bold uppercase tracking-widest text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20">
                           <ShieldCheck className="w-3 h-3" /> Active
                         </span>
                       ) : (
                         <button
-                          className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2 py-1 rounded border border-amber-500/20 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 text-3xs font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2 py-1 rounded border border-amber-500/20 hover:bg-amber-500/20 transition-colors cursor-pointer"
                           onClick={() => onNavigate ? onNavigate('payments') : showToast('Payment flow will be connected when Stripe is configured')}
                           title="Player card not active — go to Payments to initiate checkout"
                         >
@@ -273,13 +273,13 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                             <button
                               onClick={() => saveEdit(p.id)}
                               disabled={saving}
-                              className="px-2 py-1 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded hover:bg-green-500/20 transition-all border border-green-500/20 disabled:opacity-50"
+                              className="px-2 py-1 bg-green-500/10 text-green-400 text-3xs font-bold uppercase rounded hover:bg-green-500/20 transition-all border border-green-500/20 disabled:opacity-50"
                             >
                               <Save className="w-3 h-3" />
                             </button>
                             <button
                               onClick={cancelEdit}
-                              className="px-2 py-1 bg-zinc-700 text-zinc-400 text-[10px] rounded hover:bg-zinc-600 transition-all"
+                              className="px-2 py-1 bg-zinc-700 text-zinc-400 text-3xs rounded hover:bg-zinc-600 transition-all"
                             >
                               <X className="w-3 h-3" />
                             </button>
@@ -287,7 +287,7 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                         ) : (
                           <button
                             onClick={() => startEdit(p)}
-                            className="px-2 py-1 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded hover:bg-zinc-700 hover:text-white transition-all border border-zinc-700"
+                            className="px-2 py-1 bg-zinc-800 text-zinc-400 text-3xs font-bold uppercase rounded hover:bg-zinc-700 hover:text-white transition-all border border-zinc-700"
                             title="Edit position & jersey"
                           >
                             <Edit3 className="w-3 h-3" />
@@ -295,14 +295,14 @@ export default function RosterTab({ team, onUpdate, onNavigate }: { team: Team, 
                         )}
                         {confirmReleaseId === p.id ? (
                           <div className="flex items-center gap-1">
-                            <span className="text-[9px] text-red-400">Release?</span>
-                            <button onClick={() => releasePlayer(p.id)} className="px-2 py-1 bg-red-500 text-white text-[9px] font-bold uppercase rounded">Yes</button>
-                            <button onClick={() => setConfirmReleaseId(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded">No</button>
+                            <span className="text-4xs text-red-400">Release?</span>
+                            <button onClick={() => releasePlayer(p.id)} className="px-2 py-1 bg-red-500 text-white text-4xs font-bold uppercase rounded">Yes</button>
+                            <button onClick={() => setConfirmReleaseId(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-4xs font-bold uppercase rounded">No</button>
                           </div>
                         ) : (
                           <button
                             onClick={() => setConfirmReleaseId(p.id)}
-                            className="px-3 py-1 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded hover:bg-red-500/20 transition-all border border-red-500/20"
+                            className="px-3 py-1 bg-red-500/10 text-red-400 text-3xs font-bold uppercase rounded hover:bg-red-500/20 transition-all border border-red-500/20"
                           >
                             Remove
                           </button>

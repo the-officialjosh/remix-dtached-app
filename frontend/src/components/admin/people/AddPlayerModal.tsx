@@ -45,7 +45,7 @@ export default function AddPlayerModal({ open, onClose, onCreated }: {
         const list = Array.isArray(res) ? res : [];
         setTeams(
           list
-            .map((tm: Record<string, unknown>) => ({ id: Number(tm.id), name: String(tm.name ?? `#${tm.id}`) }))
+            .map(tm => ({ id: Number(tm.id), name: String(tm.name ?? `#${tm.id}`) }))
             .filter((x: TeamOpt) => Number.isFinite(x.id)),
         );
       })

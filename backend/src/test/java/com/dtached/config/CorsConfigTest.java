@@ -31,6 +31,12 @@ class CorsConfigTest {
     }
 
     @Test
+    void staffCanSendRetrySafeScoresFromTheWebOrigin() {
+        assertThat(apiConfig().checkHeaders(List.of("authorization", "content-type", "idempotency-key")))
+                .containsExactlyInAnyOrder("authorization", "content-type", "idempotency-key");
+    }
+
+    @Test
     void allowsStandardMutatingMethods() {
         assertThat(apiConfig().getAllowedMethods())
                 .containsExactlyInAnyOrder("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");

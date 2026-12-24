@@ -104,6 +104,7 @@ public class GameScoreService {
 
         boolean scoreChanged = !req.getHomeScore().equals(game.getHomeScore())
                 || !req.getAwayScore().equals(game.getAwayScore());
+        String previousStatus = game.getStatus();
 
         game.setHomeScore(req.getHomeScore());
         game.setAwayScore(req.getAwayScore());
@@ -121,6 +122,12 @@ public class GameScoreService {
         if (req.getStatus() != null) {
             GameStatus target = GameStatus.valueOf(req.getStatus());
             saved = transitionService.transitionTo(saved, target, userId, req.getReason());
+        }
+
+        // A transition to FINAL already updates standings. A correction to a
+        // finished game has no transition, even if the form resends its status.
+        if (scoreChanged && (req.getStatus() == null || req.getStatus().equalsIgnoreCase(previousStatus))) {
+            recomputeIfCompleted(saved);
         }
 
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
@@ -217,10 +224,7 @@ public class GameScoreService {
         // normally recomputes standings), so recompute here when the game is
         // standings-relevant — otherwise an admin-entered final score never reaches
         // the standings (#974).
-        String finalStatus = saved.getStatus() == null ? "" : saved.getStatus().toUpperCase(java.util.Locale.ROOT);
-        if (saved.getEvent() != null && (finalStatus.equals("FINAL") || finalStatus.equals("FORFEIT"))) {
-            standingsService.recomputeForEvent(saved.getEvent().getId());
-        }
+        recomputeIfCompleted(saved);
 
         // Best-effort audit (swallows persistence errors, see AuditService).
         Map<String, Object> snapshot = buildScoreSnapshot(
@@ -235,6 +239,13 @@ public class GameScoreService {
                 "Admin override: " + (reason == null || reason.isBlank() ? "no reason" : reason));
 
         return projectPublic(saved);
+    }
+
+    private void recomputeIfCompleted(Game game) {
+        if (game.getEvent() != null && ("FINAL".equalsIgnoreCase(game.getStatus())
+                || "FORFEIT".equalsIgnoreCase(game.getStatus()))) {
+            standingsService.recomputeForEvent(game.getEvent().getId());
+        }
     }
 
     /**

@@ -171,7 +171,7 @@ export default function ProfileReviewQueue() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm" aria-label={t('admin.profile_review.title')}>
               <thead>
-                <tr className="text-left text-[10px] uppercase tracking-wider text-zinc-500 border-b border-zinc-800/50">
+                <tr className="text-left text-3xs uppercase tracking-wider text-zinc-500 border-b border-zinc-800/50">
                   <th className="px-3 py-2">{t('admin.profile_review.col.player')}</th>
                   <th className="px-3 py-2">{t('admin.profile_review.col.position')}</th>
                   <th className="px-3 py-2">{t('admin.profile_review.col.school')}</th>
@@ -197,7 +197,7 @@ export default function ProfileReviewQueue() {
                     <td className="px-3 py-3 text-zinc-400">{row.submittedAtLabel}</td>
                     <td className="px-3 py-3">
                       <span
-                        className={`px-2 py-0.5 text-[10px] font-bold uppercase border rounded-md ${STATUS_TONE[row.status]}`}
+                        className={`px-2 py-0.5 text-3xs font-bold uppercase border rounded-md ${STATUS_TONE[row.status]}`}
                       >
                         {t(statusLabelKey(row.status))}
                       </span>
@@ -252,7 +252,7 @@ export default function ProfileReviewQueue() {
 
           {reasonRequired && (
             <label className="block space-y-1">
-              <span className="text-[10px] uppercase tracking-wider font-bold text-zinc-500">
+              <span className="text-3xs uppercase tracking-wider font-bold text-zinc-500">
                 {t('admin.profile_review.reason.label')}
               </span>
               <textarea
@@ -272,7 +272,7 @@ export default function ProfileReviewQueue() {
               type="button"
               disabled={actionBusy}
               onClick={() => void runAction('approve')}
-              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md bg-emerald-500 text-black hover:bg-emerald-400 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md bg-emerald-500 text-on-accent hover:bg-emerald-400 disabled:opacity-50"
             >
               {t('admin.profile_review.action.approve')}
             </button>
@@ -302,7 +302,7 @@ export default function ProfileReviewQueue() {
                 }
                 void runAction('request-changes');
               }}
-              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md bg-orange-500 text-black hover:bg-orange-400 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md bg-orange-500 text-on-accent hover:bg-orange-400 disabled:opacity-50"
             >
               {t('admin.profile_review.action.request_changes')}
             </button>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { History, RotateCcw, Trash2, Filter, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
@@ -32,24 +32,24 @@ export default function AuditLogPanel() {
   const [loading, setLoading] = useState(true);
   const [restoring, setRestoring] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, [tab, page, filter]);
-
-  const loadData = async () => {
+  const requestId = useRef(0);
+  const loadData = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     try {
       const params = { page, size: 15, entityType: filter || undefined };
       const result = tab === 'log'
         ? await api.audit.getLog(params)
         : await api.audit.getTrash(params);
-      setData(result as unknown as PageData);
+      if (id === requestId.current) setData(result as PageData);
     } catch {
-      setData(null);
+      if (id === requestId.current) setData(null);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  };
+  }, [tab, page, filter]);
+
+  useEffect(() => { void loadData(); }, [loadData]);
 
   const handleRestore = async (entry: AuditEntry) => {
     setRestoring(entry.id);

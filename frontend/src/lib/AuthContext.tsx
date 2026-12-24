@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { api, setRefreshHandler, clearCache } from './api';
+import type { RawAuthResponse } from './api/auth';
+import { useLanguage } from './LanguageContext';
 import { storage } from './storage';
 
 const GOOGLE_SIGNIN_TIMEOUT_MS = Number(import.meta.env.VITE_GOOGLE_SIGNIN_TIMEOUT_MS) || 60000;
@@ -15,8 +17,19 @@ interface AppleIDAuth {
   init(config: { clientId: string; scope: string; redirectURI: string; usePopup: boolean; state?: string }): void;
   signIn(): Promise<AppleIDSignInResponse>;
 }
+interface GoogleIdentity {
+  initialize(options: {
+    client_id: string;
+    callback: (response: { credential: string }) => void;
+    cancel_on_tap_outside: boolean;
+  }): void;
+  prompt(callback: (notice: { isNotDisplayed(): boolean; isSkippedMoment(): boolean }) => void): void;
+  renderButton(element: HTMLElement, options: { type: string; size: string; theme: string }): void;
+}
+
 declare global {
   interface Window {
+    google?: { accounts: { id: GoogleIdentity } };
     AppleID?: { auth: AppleIDAuth };
   }
 }
@@ -50,7 +63,7 @@ interface AuthContextType {
   isStaff: boolean;
   isCoach: boolean;
   isImpersonating: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  completeLogin: (response: RawAuthResponse) => void;
   register: (data: RegisterData) => Promise<void>;
   socialLogin: (provider: 'google' | 'apple') => Promise<void>;
   selectRole: (role: string) => Promise<void>;
@@ -74,29 +87,6 @@ interface RegisterData {
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
-
-/** Shape of the raw JSON from /auth/* endpoints (login, register, me, select-role, etc.) */
-interface RawAuthResponse {
-  userId?: number;
-  email: string;
-  role?: string | null;
-  accountType?: string | null;
-  firstName?: string;
-  lastName?: string;
-  photoUrl?: string;
-  userTag?: string | null;
-  emailConfirmed?: boolean;
-  needsRole?: boolean;
-  mustResetPassword?: boolean;
-  notifyTeamRequests?: boolean;
-  notifyMatchUpdates?: boolean;
-  notifyEventEligibility?: boolean;
-  notifyRosterLocks?: boolean;
-  createdAt?: string;
-  token?: string;
-  refreshToken?: string;
-  oauthLinked?: boolean;
-}
 
 function parseUser(data: RawAuthResponse): User {
   return {
@@ -128,8 +118,7 @@ function parseUser(data: RawAuthResponse): User {
  * only lives in one place.
  */
 async function acquireGoogleIdToken(): Promise<string> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const google = (window as any).google;
+  const google = window.google;
   if (!google?.accounts?.id) {
     throw new Error('Google Sign-In SDK not loaded');
   }
@@ -138,7 +127,7 @@ async function acquireGoogleIdToken(): Promise<string> {
   const response = await new Promise<{ credential: string }>((resolve, reject) => {
     google.accounts.id.initialize({
       client_id: clientId,
-      callback: (res: { credential: string }) => {
+      callback: res => {
         if (res.credential) {
           resolve(res);
         } else {
@@ -148,7 +137,7 @@ async function acquireGoogleIdToken(): Promise<string> {
       cancel_on_tap_outside: false,
     });
 
-    google.accounts.id.prompt((notification: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => {
+    google.accounts.id.prompt(notification => {
       if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
         // One Tap blocked — render a hidden button and auto-click it.
         // This uses the standard Sign In With Google button flow which
@@ -252,6 +241,7 @@ async function acquireAppleAuthCode(): Promise<{ code: string; firstName?: strin
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(() => storage.getToken());
   const [loading, setLoading] = useState(true);
@@ -381,15 +371,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     throw new Error(err.data?.message || err.message || fallbackMsg);
   };
 
-  const login = async (email: string, password: string) => {
-    try {
-      const data = await api.auth.login({ email: email.toLowerCase().trim(), password });
-      handleAuthResponse(data);
-    } catch (e) {
-      handleAuthError(e, 'Invalid email or password');
-    }
-  };
-
   const register = async (regData: RegisterData) => {
     try {
       const data = await api.auth.register({
@@ -444,10 +425,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const idToken = await acquireGoogleIdToken();
         data = await api.auth.oauthGoogle({ idToken }) as unknown as RawAuthResponse;
       }
-      const jwt = data.token as string;
-      storage.setToken(jwt);
-      setToken(jwt);
-      setUser(parseUser(data));
+      if (!data.token) throw new Error(t('auth.login_failed'));
+      handleAuthResponse(data);
     } catch (err: unknown) {
       // APPLE_CANCELLED is the sentinel — re-throw verbatim so callers stay silent.
       if (err instanceof Error && err.message === 'APPLE_CANCELLED') throw err;
@@ -548,7 +527,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isStaff: user?.role === 'STAFF',
         isCoach: user?.role === 'COACH',
         isImpersonating,
-        login,
+        completeLogin: handleAuthResponse,
         register,
         socialLogin,
         selectRole,

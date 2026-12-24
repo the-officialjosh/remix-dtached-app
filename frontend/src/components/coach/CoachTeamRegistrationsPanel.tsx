@@ -153,7 +153,7 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
             key={key}
             type="button"
             onClick={() => setFilter(key)}
-            className={`px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg tracking-widest transition-all ${
+            className={`px-3 py-1.5 text-3xs font-bold uppercase rounded-lg tracking-widest transition-all ${
               filter === key
                 ? 'bg-yellow-500 text-black'
                 : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700/60'
@@ -177,7 +177,7 @@ export default function CoachTeamRegistrationsPanel({ teamId }: { teamId: number
           <div className="hidden lg:block bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
             <table className="w-full text-left">
               <thead>
-                <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                <tr className="bg-zinc-800/80 border-b border-zinc-800 text-3xs text-zinc-400 uppercase tracking-widest">
                   <th className="px-4 py-3">{t('coach.registrations.col_event')}</th>
                   <th className="px-4 py-3">{t('coach.registrations.col_division')}</th>
                   <th className="px-4 py-3">{t('coach.registrations.col_package')}</th>

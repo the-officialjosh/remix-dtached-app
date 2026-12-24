@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-const { mockLogin, mockSocialLogin, mockApiTwoFactor, mockPasskeys, mockAuthLogin } = vi.hoisted(() => ({
-  mockLogin: vi.fn(),
+const { mockCompleteLogin, mockSocialLogin, mockApiTwoFactor, mockPasskeys, mockAuthLogin } = vi.hoisted(() => ({
+  mockCompleteLogin: vi.fn(),
   mockSocialLogin: vi.fn(),
   mockApiTwoFactor: { authenticate: vi.fn() },
   mockPasskeys: { loginBegin: vi.fn(), loginFinish: vi.fn() },
@@ -11,7 +11,7 @@ const { mockLogin, mockSocialLogin, mockApiTwoFactor, mockPasskeys, mockAuthLogi
 
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({
-    login: mockLogin,
+    completeLogin: mockCompleteLogin,
     socialLogin: mockSocialLogin,
   }),
 }));
@@ -101,8 +101,8 @@ describe('LoginPage', () => {
   });
 
   it('should submit login form with trimmed lowercase email', async () => {
-    mockAuthLogin.mockResolvedValue({ token: 'jwt', requires2fa: false });
-    mockLogin.mockResolvedValue(undefined);
+    const session = { email: 'test@test.com', token: 'jwt', refreshToken: 'refresh' };
+    mockAuthLogin.mockResolvedValue(session);
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
@@ -115,6 +115,8 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByText('auth.sign_in'));
 
     await waitFor(() => {
+      expect(mockCompleteLogin).toHaveBeenCalledWith(session);
+      expect(mockAuthLogin).toHaveBeenCalledOnce();
       expect(mockAuthLogin).toHaveBeenCalledWith({
         email: 'test@test.com',
         password: 'password123',
@@ -125,7 +127,7 @@ describe('LoginPage', () => {
   // ─── 2FA Flow ───
 
   it('should show 2FA input when requires2fa is true', async () => {
-    mockAuthLogin.mockResolvedValue({ requires2fa: true, email: 'test@test.com' });
+    mockAuthLogin.mockResolvedValue({ requires2fa: true, pendingAuthToken: 'pending', email: 'test@test.com' });
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
@@ -139,8 +141,27 @@ describe('LoginPage', () => {
     });
   });
 
+  it('starts a session only after the second factor and keeps the refresh token', async () => {
+    mockAuthLogin.mockResolvedValue({ requires2fa: true, pendingAuthToken: 'pending' });
+    const session = { email: 'test@test.com', token: 'jwt', refreshToken: 'refresh' };
+    mockApiTwoFactor.authenticate.mockResolvedValue(session);
+    render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.email'), { target: { value: session.email } });
+    fireEvent.change(screen.getByPlaceholderText('form.placeholder.password_dots'), { target: { value: 'password123' } });
+    fireEvent.click(screen.getByText('auth.sign_in'));
+
+    const code = await screen.findByPlaceholderText('form.placeholder.code_6_digits');
+    expect(mockCompleteLogin).not.toHaveBeenCalled();
+    fireEvent.change(code, { target: { value: '123456' } });
+    fireEvent.click(screen.getByText('auth.2fa_verify'));
+
+    await waitFor(() => expect(mockCompleteLogin).toHaveBeenCalledWith(session));
+    expect(mockApiTwoFactor.authenticate).toHaveBeenCalledWith({ pendingAuthToken: 'pending', code: '123456' });
+    expect(mockAuthLogin).toHaveBeenCalledOnce();
+  });
+
   it('should have verify button disabled until 6 digits entered', async () => {
-    mockAuthLogin.mockResolvedValue({ requires2fa: true, email: 'test@test.com' });
+    mockAuthLogin.mockResolvedValue({ requires2fa: true, pendingAuthToken: 'pending', email: 'test@test.com' });
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 
@@ -153,7 +174,7 @@ describe('LoginPage', () => {
   });
 
   it('should go back from 2FA to login', async () => {
-    mockAuthLogin.mockResolvedValue({ requires2fa: true, email: 'test@test.com' });
+    mockAuthLogin.mockResolvedValue({ requires2fa: true, pendingAuthToken: 'pending', email: 'test@test.com' });
 
     render(<LoginPage onSwitchToRegister={onSwitchToRegister} />);
 

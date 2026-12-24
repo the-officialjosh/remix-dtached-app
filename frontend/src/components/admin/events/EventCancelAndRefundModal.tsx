@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 import { Modal } from '../../shared/Modal';
@@ -57,7 +58,7 @@ export function EventCancelAndRefundModal({
   return (
     <Modal open={open} onClose={handleClose} size="sm">
       <div className="p-6 space-y-5">
-        {result == null ? (
+        {!isPresent(result) ? (
           <>
             <div className="flex items-center gap-3">
               <div className="p-2 bg-red-500/10 border border-red-500/20 rounded-xl">
@@ -67,7 +68,7 @@ export function EventCancelAndRefundModal({
                 <h3 className="text-sm font-black text-white uppercase tracking-tight">
                   {t('admin.events.cancelRefund.confirmTitle')}
                 </h3>
-                <p className="text-xs text-zinc-500 mt-0.5 truncate max-w-[200px]">{eventName}</p>
+                <p className="text-xs text-zinc-500 mt-0.5 truncate max-w-50">{eventName}</p>
               </div>
             </div>
 
@@ -75,7 +76,7 @@ export function EventCancelAndRefundModal({
               <p className="text-xs text-red-300 leading-relaxed">
                 {t('admin.events.cancelRefund.warning')}
               </p>
-              <p className="text-[10px] text-zinc-500 mt-2">
+              <p className="text-3xs text-zinc-500 mt-2">
                 {registrationCount} registration(s) affected
               </p>
             </div>
@@ -129,7 +130,7 @@ export function EventCancelAndRefundModal({
               {result.errors.length > 0 && (
                 <ul className="mt-2 space-y-0.5">
                   {result.errors.map((e, i) => (
-                    <li key={i} className="text-[10px] text-red-400 font-mono">
+                    <li key={i} className="text-3xs text-red-400 font-mono">
                       {e}
                     </li>
                   ))}

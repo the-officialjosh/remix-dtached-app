@@ -1,8 +1,9 @@
+import type { Notification } from '../../types';
 import { request } from './client';
 
 export const notificationsApi = {
   list: () =>
-    request('GET', '/notifications'),
+    request<Notification[]>('GET', '/notifications'),
   getUnreadCount: () =>
     request<{ count: number }>('GET', '/notifications/unread-count'),
   markRead: (id: number) =>

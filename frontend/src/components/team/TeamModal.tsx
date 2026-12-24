@@ -19,12 +19,16 @@ const TeamModal = ({ team: teamProp, open, onClose, onPlayerClick }: TeamModalPr
   if (teamProp) lastTeamRef.current = teamProp;
   const team = teamProp ?? lastTeamRef.current;
 
+  const mediaId = teamProp?.id;
   useEffect(() => {
-    if (!teamProp) return;
-    api.media.getByTeam(teamProp.id)
-      .then(data => setMedia(data))
-      .catch(() => setMedia([]));
-  }, [teamProp?.id]);
+    if (!mediaId) return;
+    let cancelled = false;
+    setMedia([]);
+    api.media.getByTeam(mediaId)
+      .then(data => { if (!cancelled) setMedia(data); })
+      .catch(() => { if (!cancelled) setMedia([]); });
+    return () => { cancelled = true; };
+  }, [mediaId]);
 
   if (!team) return null;
 
@@ -63,11 +67,11 @@ const TeamModal = ({ team: teamProp, open, onClose, onPlayerClick }: TeamModalPr
                 <h3 className="text-sm font-bold text-white uppercase tracking-widest mb-4 border-b border-zinc-800 pb-2">Team Info</h3>
                 <div className="bg-zinc-800/30 p-4 rounded-2xl border border-zinc-800 space-y-3">
                   <div>
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold">Location</p>
+                    <p className="text-3xs text-zinc-500 uppercase font-bold">Location</p>
                     <p className="text-white font-medium">{team.city || 'N/A'}, {team.provinceState || ''}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold">Bio</p>
+                    <p className="text-3xs text-zinc-500 uppercase font-bold">Bio</p>
                     <p className="text-zinc-400 text-xs leading-relaxed">{team.bio || 'No bio available for this team.'}</p>
                   </div>
                 </div>
@@ -79,7 +83,7 @@ const TeamModal = ({ team: teamProp, open, onClose, onPlayerClick }: TeamModalPr
                   <img src={team.coachPhoto || `https://picsum.photos/seed/coach-${team.id}/100/100`} className="w-12 h-12 rounded-full object-cover" />
                   <div>
                     <p className="text-white font-bold">{team.coachName || 'Head Coach'}</p>
-                    <p className="text-zinc-500 text-[10px] uppercase font-bold">Head Coach</p>
+                    <p className="text-zinc-500 text-3xs uppercase font-bold">Head Coach</p>
                   </div>
                 </div>
               </div>
@@ -101,7 +105,7 @@ const TeamModal = ({ team: teamProp, open, onClose, onPlayerClick }: TeamModalPr
                     />
                     <div>
                       <p className="text-white font-bold group-hover:text-yellow-400 transition-colors text-xs">{player.name}</p>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold">#{player.number} • {player.position}</p>
+                      <p className="text-3xs text-zinc-500 uppercase font-bold">#{player.number} • {player.position}</p>
                     </div>
                   </div>
                 ))}
@@ -120,7 +124,7 @@ const TeamModal = ({ team: teamProp, open, onClose, onPlayerClick }: TeamModalPr
                   { label: 'Diff', val: team.pd, color: 'text-yellow-500' },
                 ].map(s => (
                   <div key={s.label} className="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-700/50 text-center">
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">{s.label}</p>
+                    <p className="text-3xs text-zinc-500 uppercase font-bold mb-1">{s.label}</p>
                     <p className={cn("text-xl font-mono font-bold", s.color)}>{s.val}</p>
                   </div>
                 ))}

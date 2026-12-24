@@ -34,7 +34,7 @@ export default function Layout({
     <div className="min-h-screen bg-surface text-content font-sans selection:bg-yellow-500 selection:text-zinc-950">
       {isImpersonating && (
         <motion.div
-          className="fixed inset-0 z-[9999] pointer-events-none"
+          className="fixed inset-0 z-9999 pointer-events-none"
           animate={{
             boxShadow: [
               'inset 0 0 60px rgba(234,179,8,0.35), inset 0 0 120px rgba(234,179,8,0.15), inset 0 0 200px rgba(234,179,8,0.06)',

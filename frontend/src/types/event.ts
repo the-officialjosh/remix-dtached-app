@@ -127,6 +127,7 @@ export interface TournamentEvent {
   endDate: string;
   registrationDeadline?: string;
   format?: string;
+  requiredFields?: string;
   status?: string;
   maxTeams?: number;
   bannerUrl?: string;

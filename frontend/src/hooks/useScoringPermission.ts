@@ -23,9 +23,9 @@ export function useScoringPermission(eventId: number | null | undefined) {
   const shouldFetch = !isAdmin && isStaff && typeof eventId === 'number';
 
   const { data, loading, error } = useAsyncData<UserEventScopeType[]>(
-    () => staffApi.getEventScopes(eventId as number),
-    [eventId, user?.userId],
-    { skip: !shouldFetch },
+    staffApi.getEventScopes,
+    shouldFetch ? eventId : null,
+    user?.userId,
   );
 
   if (isAdmin) {

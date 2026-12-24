@@ -97,8 +97,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
       link.download = `${player.firstName || 'player'}-${player.lastName || 'card'}-dtached.png`;
       link.href = dataUrl;
       link.click();
-    } catch (err) {
-      console.error('[PlayerCard] download failed:', err);
+    } catch {
       setError(t('player.download_failed') || 'Failed to download card.');
     } finally {
       setDownloading(false);
@@ -112,7 +111,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
       </div>
       <div>
         <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
-        <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+        <p className="text-3xs text-zinc-500 mt-0.5">{desc}</p>
       </div>
     </div>
   );
@@ -126,7 +125,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
         </div>
         <div>
           <h3 className="text-xl font-black text-white uppercase tracking-tighter">{t('player.tab.essentials')}</h3>
-          <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Event prep, waivers & preferences</p>
+          <p className="text-3xs text-zinc-600 uppercase tracking-widest font-bold">Event prep, waivers & preferences</p>
         </div>
       </div>
 
@@ -139,7 +138,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
           </div>
           <div>
             <h4 className="text-sm font-black text-amber-400 uppercase tracking-widest">Event Day Checklist</h4>
-            <p className="text-[10px] text-zinc-500 mt-0.5">Don't forget these on game day</p>
+            <p className="text-3xs text-zinc-500 mt-0.5">Don't forget these on game day</p>
           </div>
         </div>
         <div className="space-y-3">
@@ -220,7 +219,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
         )}
         <div className="flex flex-col sm:flex-row items-start gap-5">
           {/* Card preview — same canvas used for the PNG snapshot */}
-          <div className="w-full sm:w-[220px] shrink-0 rounded-xl overflow-hidden border border-zinc-700/40 shadow-lg shadow-black/30">
+          <div className="w-full sm:w-55 shrink-0 rounded-xl overflow-hidden border border-zinc-700/40 shadow-lg shadow-black/30">
             <PlayerCard3D ref={cardDownloadRef} player={player} tier={activeTier} interactive={false} compact />
           </div>
           {/* Actions */}
@@ -254,7 +253,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
                 onClick={() => handleToggle(field)}
                 disabled={notifySaving}
                 className={cn(
-                  'flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all',
+                  'flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-3xs font-bold uppercase tracking-wider transition-all',
                   value
                     ? 'bg-green-500/10 text-green-400 border border-green-500/20'
                     : 'bg-red-500/10 text-red-400 border border-red-500/20'

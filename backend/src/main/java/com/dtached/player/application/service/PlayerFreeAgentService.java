@@ -1,5 +1,6 @@
 package com.dtached.player.application.service;
 
+import com.dtached.shared.domain.enums.Division;
 import com.dtached.audit.domain.entity.ReleaseRecord;
 import com.dtached.audit.domain.entity.RosterMovement;
 import com.dtached.audit.infrastructure.repository.ReleaseRecordRepository;
@@ -39,6 +40,18 @@ public class PlayerFreeAgentService {
     private final UserService userService;
 
     public List<PlayerSummaryDTO> getFreeAgents(String position, boolean includeUnverified) {
+        return playerMapper.toSummaryDTOList(visibleFreeAgents(position, includeUnverified));
+    }
+
+    public List<PlayerSummaryDTO> getRecruitableFreeAgents(String position, boolean includeUnverified, Division division) {
+        List<Player> eligible = visibleFreeAgents(position, includeUnverified).stream()
+                .filter(player -> Boolean.TRUE.equals(player.getOpenToOffers()))
+                .filter(player -> division == null || player.getPreferredDivision() == division)
+                .toList();
+        return playerMapper.toSummaryDTOList(eligible);
+    }
+
+    private List<Player> visibleFreeAgents(String position, boolean includeUnverified) {
         List<Player> agents;
         if (includeUnverified) {
             // Include ALL free agents regardless of verification status
@@ -59,11 +72,9 @@ public class PlayerFreeAgentService {
         }
 
         // Filter: only show players who have opted into free agent visibility AND have no team
-        agents = agents.stream()
+        return agents.stream()
                 .filter(p -> Boolean.TRUE.equals(p.getFreeAgentVisible()) && p.getTeam() == null)
                 .collect(Collectors.toList());
-
-        return playerMapper.toSummaryDTOList(agents);
     }
 
     /**

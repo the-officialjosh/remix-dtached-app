@@ -21,6 +21,9 @@ export interface Payment {
 }
 
 export interface PaymentSummary {
+  teamId: number;
+  totalPaidCents: number;
+  totalOutstandingCents: number;
   rosterCount: number;
   verifiedRosterCount: number;
   unverifiedRosterCount: number;

@@ -32,7 +32,7 @@ export default function TeamRequestsSection({
         ].map(s => (
           <div key={s.label} className={cn("rounded-xl p-4 text-center border", s.bg)}>
             <p className={cn("text-2xl font-black", s.color)}>{s.value}</p>
-            <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{s.label}</p>
+            <p className="text-4xs text-zinc-500 uppercase font-bold tracking-widest mt-1">{s.label}</p>
           </div>
         ))}
       </div>
@@ -46,7 +46,7 @@ export default function TeamRequestsSection({
             : f === 'APPROVED' ? t('admin.teams_section.filter_approved')
             : t('admin.teams_section.filter_rejected');
           return (
-            <button key={f} onClick={() => setOnboardFilter(f)} className={cn("px-4 py-1.5 text-[9px] font-bold uppercase rounded-full transition-all", onboardFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{filterLabel}</button>
+            <button key={f} onClick={() => setOnboardFilter(f)} className={cn("px-4 py-1.5 text-4xs font-bold uppercase rounded-full transition-all", onboardFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{filterLabel}</button>
           );
         })}
       </div>
@@ -77,21 +77,21 @@ export default function TeamRequestsSection({
                     <h4 className="text-lg font-black text-white italic uppercase tracking-tighter truncate">{req.teamName}</h4>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {req.type && (
-                        <span className="px-2 py-0.5 bg-blue-500/10 text-blue-400 rounded-lg text-[9px] font-black uppercase tracking-wider border border-blue-500/20">
+                        <span className="px-2 py-0.5 bg-blue-500/10 text-blue-400 rounded-lg text-4xs font-black uppercase tracking-wider border border-blue-500/20">
                           {req.type}
                         </span>
                       )}
                       {req.division && (
-                        <span className="px-2 py-0.5 bg-zinc-700/50 text-zinc-400 rounded-lg text-[9px] font-bold uppercase">
+                        <span className="px-2 py-0.5 bg-zinc-700/50 text-zinc-400 rounded-lg text-4xs font-bold uppercase">
                           {req.division}
                         </span>
                       )}
                       {createdDate && (
-                        <span className="text-[9px] text-zinc-600">{createdDate}</span>
+                        <span className="text-4xs text-zinc-600">{createdDate}</span>
                       )}
                     </div>
                   </div>
-                  <span className={cn("px-2.5 py-1 text-[9px] font-black uppercase rounded-full border shrink-0", statusColors)}>
+                  <span className={cn("px-2.5 py-1 text-4xs font-black uppercase rounded-full border shrink-0", statusColors)}>
                     {req.status === 'APPLIED' ? t('admin.teams_section.status_pending') : req.status}
                   </span>
                 </div>
@@ -108,7 +108,7 @@ export default function TeamRequestsSection({
 
                   {/* Coach Contact Card */}
                   <div className="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/50 space-y-2">
-                    <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
+                    <p className="text-4xs text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
                       <Shield className="w-3 h-3" /> {t('admin.teams_section.head_coach')}
                     </p>
                     <p className="text-sm text-white font-bold">{req.coachFirstName} {req.coachLastName}</p>
@@ -127,7 +127,7 @@ export default function TeamRequestsSection({
                   {/* Notes */}
                   {req.notes && (
                     <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                      <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('admin.teams_section.notes')}</p>
+                      <p className="text-4xs text-zinc-500 uppercase font-bold mb-1">{t('admin.teams_section.notes')}</p>
                       <p className="text-xs text-zinc-400">{req.notes}</p>
                     </div>
                   )}
@@ -135,7 +135,7 @@ export default function TeamRequestsSection({
                   {/* Admin rejection notes */}
                   {req.adminNotes && req.status === 'REJECTED' && (
                     <div className="bg-red-500/5 border border-red-500/10 px-3 py-2 rounded-lg">
-                      <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">{t('admin.teams_section.rejection_reason')}</p>
+                      <p className="text-4xs text-red-400/60 uppercase font-bold mb-1">{t('admin.teams_section.rejection_reason')}</p>
                       <p className="text-xs text-red-400/80">{req.adminNotes}</p>
                     </div>
                   )}

@@ -1,42 +1,30 @@
+import type { AdminMediaItem as MediaItem, MediaVisibility } from '../../../types/media';
+import type { TournamentEvent } from '../../../types';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Camera, Upload, Trash2, ChevronDown, X, Loader2, ImageOff, Check } from 'lucide-react';
+import { Camera, Upload, Trash2, ChevronDown, X, Loader2, ImageOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../../lib/utils';
-import { api } from '../../../lib/api';
-import { API_URL } from '../../../lib/api';
+import { api, API_URL } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
 import { useListContainerVariants, useListItemVariants } from '../../../lib/motionPresets';
 
-// ─── Types ─────────────────────────────────────────────────────────
-type MediaVisibility = 'DRAFT' | 'PUBLIC' | 'UNLISTED';
+function UploadPreview({ file }: { file: File }) {
+  const [preview, setPreview] = useState<string>();
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
-interface MediaItem {
-  id: number;
-  url: string;
-  caption?: string;
-  album?: string;
-  tags?: string;
-  eventId?: number;
-  eventName?: string;
-  createdAt?: string;
-  visibility?: MediaVisibility;
-  publishedAt?: string;
-}
-
-interface TournamentEvent {
-  id: number;
-  name: string;
-  startDate?: string;
-  endDate?: string;
-}
-
-interface FileWithPreview {
-  file: File;
-  id: string;
-  preview: string;
-  progress: number;
-  status: 'pending' | 'uploading' | 'done' | 'error';
+  return (
+    <div className="relative aspect-square rounded-xl overflow-hidden bg-zinc-900/60">
+      <img src={preview} alt={file.name} className="w-full h-full object-cover" />
+      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+        <Loader2 className="w-6 h-6 text-yellow-500 animate-spin" />
+      </div>
+    </div>
+  );
 }
 
 // ─── Constants ─────────────────────────────────────────────────────
@@ -61,8 +49,10 @@ export default function AdminMediaManager() {
   const [events, setEvents] = useState<TournamentEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [photos, setPhotos] = useState<MediaItem[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadQueue, setUploadQueue] = useState<FileWithPreview[]>([]);
+  const [uploadQueue, setUploadQueue] = useState<File[]>([]);
+  const [failedFiles, setFailedFiles] = useState<string[]>([]);
+  const [refresh, setRefresh] = useState(0);
+  const uploading = uploadQueue.length > 0;
   const [loading, setLoading] = useState(true);
   const [albumName, setAlbumName] = useState('');
   const [tagsValue, setTagsValue] = useState('');
@@ -85,22 +75,16 @@ export default function AdminMediaManager() {
   }, []);
 
   // ─── Fetch media ────────────────────────────────────────────────
-  const fetchMedia = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = filterEventId ? { eventId: filterEventId } : undefined;
-      const data = await api.admin.getMedia(params);
-      setPhotos(data || []);
-    } catch (err) {
-      console.warn('Failed to load media:', (err as Error).message);
-      setPhotos([]);
-    }
-    setLoading(false);
-  }, [filterEventId]);
-
   useEffect(() => {
-    fetchMedia();
-  }, [fetchMedia]);
+    let cancelled = false;
+    setLoading(true);
+    const params = filterEventId ? { eventId: filterEventId } : undefined;
+    api.admin.getMedia(params)
+      .then(data => { if (!cancelled) setPhotos(data || []); })
+      .catch(() => { if (!cancelled) setPhotos([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [filterEventId, refresh]);
 
   // ─── Validate files ─────────────────────────────────────────────
   const validateFiles = (files: File[]): File[] => {
@@ -121,78 +105,30 @@ export default function AdminMediaManager() {
 
   // ─── Handle files selected / dropped ────────────────────────────
   const handleFiles = async (files: File[]) => {
+    if (uploading) return;
     const valid = validateFiles(files);
     if (valid.length === 0) return;
+    setUploadQueue(valid);
+    setFailedFiles([]);
 
-    // Build preview queue
-    const queue: FileWithPreview[] = valid.map((file) => ({
-      file,
-      id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      preview: URL.createObjectURL(file),
-      progress: 0,
-      status: 'pending' as const,
-    }));
-
-    setUploadQueue(queue);
-    setUploading(true);
-
-    // Build FormData and upload
     const formData = new FormData();
     valid.forEach((f) => formData.append('files', f));
     if (selectedEventId) formData.append('eventId', String(selectedEventId));
     if (albumName.trim()) formData.append('album', albumName.trim());
     if (tagsValue.trim()) formData.append('tags', tagsValue.trim());
 
-    // Simulate per-file progress, then do the real upload
-    const progressInterval = setInterval(() => {
-      setUploadQueue((prev) =>
-        prev.map((item) => {
-          if (item.status === 'pending' || item.status === 'uploading') {
-            const next = Math.min(item.progress + Math.random() * 15, 90);
-            return { ...item, progress: next, status: 'uploading' as const };
-          }
-          return item;
-        })
-      );
-    }, 200);
-
     try {
-      const token = localStorage.getItem('dtached_token');
-      const res = await fetch(`${API_URL}/admin/media/bulk-upload`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
-
-      clearInterval(progressInterval);
-
-      if (!res.ok) throw new Error(`Upload failed: HTTP ${res.status}`);
-
-      // Mark all as done
-      setUploadQueue((prev) =>
-        prev.map((item) => ({ ...item, progress: 100, status: 'done' as const }))
-      );
-
-      showToast(t('admin.media.upload_complete'), 'success');
-
-      // Refresh the grid after a brief moment
-      setTimeout(() => {
-        setUploadQueue([]);
-        setUploading(false);
-        fetchMedia();
-      }, 800);
-    } catch (err) {
-      clearInterval(progressInterval);
-      console.warn('Upload failed:', (err as Error).message);
-      setUploadQueue((prev) =>
-        prev.map((item) =>
-          item.status !== 'done'
-            ? { ...item, status: 'error' as const, progress: 0 }
-            : item
-        )
-      );
-      showToast(t('admin.media.upload_failed'), 'error');
-      setUploading(false);
+      const result = await api.admin.uploadMedia(formData);
+      if (result.errorCount > 0) {
+        setFailedFiles(result.errors.map(error => error.file));
+      } else {
+        showToast(t('admin.media.upload_complete'), 'success');
+      }
+      if (result.successCount > 0) setRefresh(value => value + 1);
+    } catch {
+      setFailedFiles(valid.map(file => file.name));
+    } finally {
+      setUploadQueue([]);
     }
   };
 
@@ -209,16 +145,12 @@ export default function AdminMediaManager() {
     setIsDragOver(false);
   }, []);
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsDragOver(false);
-      const files: File[] = Array.from(e.dataTransfer.files);
-      if (files.length) handleFiles(files);
-    },
-    [selectedEventId]
-  );
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    void handleFiles(Array.from(e.dataTransfer.files));
+  };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files: File[] = Array.from(e.target.files || []);
@@ -243,13 +175,6 @@ export default function AdminMediaManager() {
   // ─── Visibility change (publish / unpublish) ─────────────────────
   const handleVisibilityChange = useCallback((id: number, updated: MediaItem) => {
     setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...updated } : p)));
-  }, []);
-
-  // ─── Cleanup object URLs on unmount ─────────────────────────────
-  useEffect(() => {
-    return () => {
-      uploadQueue.forEach((item) => URL.revokeObjectURL(item.preview));
-    };
   }, []);
 
   // ─── Helpers ────────────────────────────────────────────────────
@@ -281,7 +206,7 @@ export default function AdminMediaManager() {
 
       {/* ── Event Selector ── */}
       <div className="relative">
-        <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+        <label className="block text-2xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
           {t('admin.media.select_event')}
         </label>
         <button
@@ -353,7 +278,7 @@ export default function AdminMediaManager() {
       {/* ── Album & Tags ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+          <label className="block text-2xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
             {t('admin.media.album_name')}
           </label>
           <input
@@ -365,7 +290,7 @@ export default function AdminMediaManager() {
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+          <label className="block text-2xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
             {t('admin.media.tags')}
           </label>
           <input
@@ -434,12 +359,13 @@ export default function AdminMediaManager() {
               {t('admin.media.drop_files')}
             </p>
             <p className="text-xs text-zinc-600">{t('admin.media.or_click')}</p>
-            <p className="text-[10px] text-zinc-700 mt-2">{t('admin.media.accepted_formats')}</p>
+            <p className="text-3xs text-zinc-700 mt-2">{t('admin.media.accepted_formats')}</p>
           </div>
 
           <input
             ref={fileInputRef}
             type="file"
+            disabled={uploading}
             accept="image/jpeg,image/png,image/webp,image/gif"
             multiple
             onChange={handleFileInput}
@@ -448,68 +374,19 @@ export default function AdminMediaManager() {
         </div>
       </motion.div>
 
-      {/* ── Upload Progress Queue ── */}
-      <AnimatePresence>
-        {uploadQueue.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              {uploadQueue.map((item) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="relative aspect-square rounded-xl overflow-hidden bg-zinc-900/60 border border-zinc-800/40"
-                >
-                  <img
-                    src={item.preview}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                  {/* Overlay with progress */}
-                  <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center">
-                    {item.status === 'done' ? (
-                      <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-                      >
-                        <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
-                          <Check className="w-5 h-5 text-emerald-400" />
-                        </div>
-                      </motion.div>
-                    ) : item.status === 'error' ? (
-                      <div className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center">
-                        <X className="w-5 h-5 text-red-400" />
-                      </div>
-                    ) : (
-                      <>
-                        <Loader2 className="w-6 h-6 text-yellow-500 animate-spin mb-2" />
-                        <div className="w-3/4 h-1 bg-zinc-700/60 rounded-full overflow-hidden">
-                          <motion.div
-                            className="h-full bg-yellow-500 rounded-full"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${item.progress}%` }}
-                            transition={{ duration: 0.2 }}
-                          />
-                        </div>
-                        <span className="text-[10px] text-zinc-400 mt-1">
-                          {Math.round(item.progress)}%
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {uploading && (
+        <div role="status" aria-label={t('admin.media.uploading')} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          {uploadQueue.map((file, index) => (
+            <UploadPreview key={`${file.name}-${index}`} file={file} />
+          ))}
+        </div>
+      )}
+      {failedFiles.length > 0 && (
+        <div role="alert" className="text-sm text-red-400">
+          <p>{t('admin.media.upload_failed')}</p>
+          <ul>{failedFiles.map((file, index) => <li key={index}>{file}</li>)}</ul>
+        </div>
+      )}
 
       {/* ── Filter Bar ── */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -544,7 +421,7 @@ export default function AdminMediaManager() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute z-30 mt-1 left-0 min-w-[200px] bg-zinc-900/95 backdrop-blur-xl border border-zinc-800/60 rounded-xl shadow-2xl shadow-black/40 overflow-hidden"
+                  className="absolute z-30 mt-1 left-0 min-w-50 bg-zinc-900/95 backdrop-blur-xl border border-zinc-800/60 rounded-xl shadow-2xl shadow-black/40 overflow-hidden"
                 >
                   <div className="max-h-48 overflow-y-auto py-1">
                     <button
@@ -731,7 +608,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
             >
               <button
                 onClick={() => onDelete(photo.id)}
-                className="px-2 py-1 text-[10px] font-bold text-red-400 bg-red-500/20 border border-red-500/30 rounded-lg backdrop-blur-md hover:bg-red-500/30 transition-colors"
+                className="px-2 py-1 text-3xs font-bold text-red-400 bg-red-500/20 border border-red-500/30 rounded-lg backdrop-blur-md hover:bg-red-500/30 transition-colors"
               >
                 {t('admin.media.delete_confirm')}
               </button>
@@ -782,15 +659,15 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
           </button>
         )}
         {photo.album && (
-          <p className="text-[10px] text-yellow-500/70 mt-1 truncate font-medium">{photo.album}</p>
+          <p className="text-3xs text-yellow-500/70 mt-1 truncate font-medium">{photo.album}</p>
         )}
         {photo.eventName && (
-          <p className="text-[10px] text-zinc-700 mt-1 truncate">{photo.eventName}</p>
+          <p className="text-3xs text-zinc-700 mt-1 truncate">{photo.eventName}</p>
         )}
         {photo.tags && (
           <div className="flex flex-wrap gap-1 mt-1.5">
             {photo.tags.split(',').map((tag, i) => (
-              <span key={i} className="text-[9px] text-zinc-500 bg-zinc-800/60 px-1.5 py-0.5 rounded">
+              <span key={i} className="text-4xs text-zinc-500 bg-zinc-800/60 px-1.5 py-0.5 rounded">
                 {tag.trim()}
               </span>
             ))}
@@ -800,7 +677,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
         {/* Visibility status + publish/unpublish */}
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-zinc-800/20">
           <span className={cn(
-            'text-[10px] font-semibold',
+            'text-3xs font-semibold',
             photo.visibility === 'PUBLIC' ? 'text-emerald-400/80' :
             photo.visibility === 'UNLISTED' ? 'text-zinc-500' :
             'text-red-400/70'
@@ -821,7 +698,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
                 <button
                   onClick={handlePublish}
                   disabled={publishBusy}
-                  className="px-2 py-0.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                  className="px-2 py-0.5 text-3xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
                 >
                   {t('admin.media.publish')}
                 </button>
@@ -840,7 +717,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
                 exit={{ opacity: 0 }}
                 onClick={handleUnpublish}
                 disabled={publishBusy}
-                className="text-[10px] text-zinc-500 hover:text-zinc-300 transition-colors disabled:opacity-40"
+                className="text-3xs text-zinc-500 hover:text-zinc-300 transition-colors disabled:opacity-40"
               >
                 {t('admin.media.unpublish')}
               </motion.button>
@@ -852,7 +729,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
                 exit={{ opacity: 0 }}
                 onClick={() => setConfirmPublish(true)}
                 disabled={publishBusy}
-                className="text-[10px] text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40"
+                className="text-3xs text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40"
               >
                 {t('admin.media.publish')}
               </motion.button>

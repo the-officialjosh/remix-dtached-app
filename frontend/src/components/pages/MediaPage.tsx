@@ -173,7 +173,7 @@ export default function MediaPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.3em] text-yellow-500/80 mb-3"
+            className="text-3xs sm:text-xs font-bold uppercase tracking-[0.3em] text-yellow-500/80 mb-3"
           >
             {t('media.hero_title')}
           </motion.p>
@@ -268,7 +268,7 @@ export default function MediaPage() {
               {/* Photo count badge */}
               <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-black/60 backdrop-blur-md rounded-full px-2.5 py-1 border border-white/10">
                 <Camera className="w-3 h-3 text-yellow-500" />
-                <span className="text-[11px] font-bold text-white">{album.mediaCount}</span>
+                <span className="text-2xs font-bold text-white">{album.mediaCount}</span>
               </div>
 
               {/* Event name */}
@@ -279,7 +279,7 @@ export default function MediaPage() {
                 >
                   {album.eventName}
                 </h3>
-                <p className="text-[11px] text-zinc-400 mt-1 font-medium">
+                <p className="text-2xs text-zinc-400 mt-1 font-medium">
                   {album.mediaCount} {t('media.photos_count')}
                 </p>
               </div>
@@ -360,7 +360,7 @@ export default function MediaPage() {
                           <div className="absolute bottom-0 left-0 right-0 p-1.5 bg-gradient-to-t from-black/60 to-transparent">
                             <div className="flex flex-wrap gap-1">
                               {photo.tags.split(',').slice(0, 3).map((tag, ti) => (
-                                <span key={ti} className="text-[8px] text-white/80 bg-black/40 backdrop-blur-sm px-1.5 py-0.5 rounded">
+                                <span key={ti} className="text-5xs text-white/80 bg-black/40 backdrop-blur-sm px-1.5 py-0.5 rounded">
                                   {tag.trim()}
                                 </span>
                               ))}
@@ -389,7 +389,7 @@ export default function MediaPage() {
             aria-modal="true"
             aria-label={selectedAlbum.eventName}
             onKeyDown={handleLightboxKeyDown}
-            className="fixed inset-0 z-[100] flex items-center justify-center"
+            className="fixed inset-0 z-100 flex items-center justify-center"
             onClick={() => setLightboxIndex(null)}
           >
             {/* Backdrop */}
@@ -399,7 +399,7 @@ export default function MediaPage() {
             <button
               type="button"
               onClick={() => setLightboxIndex(null)}
-              className="absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
+              className="absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-content-heading/10 hover:bg-content-heading/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               aria-label={t('media.close')}
             >
               <X className="w-5 h-5 text-white" aria-hidden="true" />
@@ -414,7 +414,7 @@ export default function MediaPage() {
                   setLightboxIndex(prev => (prev !== null && prev > 0 ? prev - 1 : prev));
                 }}
                 aria-label={t('media.previous')}
-                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
+                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-content-heading/10 hover:bg-content-heading/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               >
                 <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 text-white" aria-hidden="true" />
               </button>
@@ -431,7 +431,7 @@ export default function MediaPage() {
                   );
                 }}
                 aria-label={t('media.next')}
-                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
+                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-content-heading/10 hover:bg-content-heading/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               >
                 <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 text-white" aria-hidden="true" />
               </button>
@@ -439,7 +439,7 @@ export default function MediaPage() {
 
             {/* Image container */}
             <div
-              className="relative z-[1] max-w-[90vw] max-h-[80vh] flex flex-col items-center"
+              className="relative z-1 max-w-[90vw] max-h-[80vh] flex flex-col items-center"
               onClick={(e) => e.stopPropagation()}
               onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => {
@@ -608,7 +608,7 @@ function ComingSoon({ t }: { t: (key: string) => string }) {
         >
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-zinc-500 uppercase tracking-widest">{t('schedule.preview')}</h3>
-            <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
+            <span className="text-4xs font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
           </div>
           <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {[...Array(12)].map((_, i) => (

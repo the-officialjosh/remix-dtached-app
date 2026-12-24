@@ -139,7 +139,7 @@ export default function StaffDashboard() {
     if (tab === 'games' && games.length === 0) {
       api.staff.getGames().then(setGames).catch(err => handleLoadFailure(err, 'games'));
     }
-  }, [tab, token]);
+  }, [tab, token, games.length, players.length, teams.length]);
 
   const verifyPlayer = async (id: number) => {
     try {
@@ -158,7 +158,7 @@ export default function StaffDashboard() {
       <div data-tour="staff-header" className="flex items-center justify-between flex-wrap gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-3xl">
         <div className="flex items-center gap-4">
           <h2 className="text-4xl font-black text-white tracking-tighter italic uppercase">{t('staff.console')}</h2>
-          <span className="px-3 py-1 bg-cyan-500/10 text-cyan-400 rounded-full text-[10px] font-black uppercase tracking-widest border border-cyan-500/20 inline-flex items-center gap-1">
+          <span className="px-3 py-1 bg-cyan-500/10 text-cyan-400 rounded-full text-3xs font-black uppercase tracking-widest border border-cyan-500/20 inline-flex items-center gap-1">
             <Shield className="w-3 h-3" /> {formatRole(user?.role)}
           </span>
         </div>
@@ -195,7 +195,7 @@ export default function StaffDashboard() {
             {NAV_GROUPS.map((group, gi) => (
               <div key={gi}>
                 {group.label && (
-                  <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2">{group.label}</p>
+                  <p className="text-4xs font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2">{group.label}</p>
                 )}
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
@@ -267,25 +267,25 @@ export default function StaffDashboard() {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 text-amber-400" />
-                        <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.unverified_players')}</h4>
+                        <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.unverified_players')}</h4>
                       </div>
-                      <button onClick={() => setTab('players')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">{t('common.view_all')} <ArrowRight className="w-3 h-3" /></button>
+                      <button onClick={() => setTab('players')} className="text-3xs text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">{t('common.view_all')} <ArrowRight className="w-3 h-3" /></button>
                     </div>
                     <div className="space-y-0.5">
                       {players.filter((p) => !p.isVerified).slice(0, 5).map((p) => (
                         <div key={p.id} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-zinc-500 border border-zinc-700/50">
+                            <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-3xs font-black text-zinc-500 border border-zinc-700/50">
                               {(p.firstName || '?')[0].toUpperCase()}
                             </div>
                             <div className="min-w-0">
                               <p className="text-xs text-white font-bold truncate">{p.firstName} {p.lastName}</p>
-                              <p className="text-[10px] text-zinc-600 truncate">{p.teamName || 'No team'}{p.position ? ` · ${p.position}` : ''}</p>
+                              <p className="text-3xs text-zinc-600 truncate">{p.teamName || 'No team'}{p.position ? ` · ${p.position}` : ''}</p>
                             </div>
                           </div>
                           <button
                             onClick={(e) => { e.stopPropagation(); verifyPlayer(p.id); }}
-                            className="px-3 py-1.5 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-[9px] font-bold uppercase hover:bg-cyan-500/20 transition-all"
+                            className="px-3 py-1.5 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-4xs font-bold uppercase hover:bg-cyan-500/20 transition-all"
                           >
                             {t('common.verify')}
                           </button>
@@ -309,7 +309,7 @@ export default function StaffDashboard() {
             <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <UserCheck className="w-4 h-4 text-green-400" />
-                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.recent_registrations')}</h4>
+                <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.recent_registrations')}</h4>
               </div>
               {recentActivity.length === 0 ? (
                 <p className="text-zinc-600 text-xs text-center py-8">{t('staff.no_recent')}</p>
@@ -318,17 +318,17 @@ export default function StaffDashboard() {
                   {recentActivity.slice(0, 6).map((item: { name?: string; email?: string; role?: string; createdAt?: string }, i: number) => (
                     <div key={i} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-zinc-500 border border-zinc-700/50">
+                        <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-3xs font-black text-zinc-500 border border-zinc-700/50">
                           {(item.name || '?')[0].toUpperCase()}
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs text-white font-bold truncate">{item.name}</p>
-                          <p className="text-[10px] text-zinc-600 truncate">{item.email}</p>
+                          <p className="text-3xs text-zinc-600 truncate">{item.email}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${roleColor(item.role || '')}`}>{item.role}</span>
-                        <span className="text-[9px] text-zinc-700">{timeAgo(item.createdAt)}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-5xs font-black uppercase ${roleColor(item.role || '')}`}>{item.role}</span>
+                        <span className="text-4xs text-zinc-700">{timeAgo(item.createdAt)}</span>
                       </div>
                     </div>
                   ))}
@@ -340,7 +340,7 @@ export default function StaffDashboard() {
             <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <Clipboard className="w-4 h-4 text-cyan-400" />
-                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.coach_applications')}</h4>
+                <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.coach_applications')}</h4>
               </div>
               {coachApps.length === 0 ? (
                 <p className="text-zinc-600 text-xs text-center py-8">{t('staff.no_applications')}</p>
@@ -349,25 +349,25 @@ export default function StaffDashboard() {
                   {coachApps.slice(0, 6).map((app: { id: number; fullName?: string; email?: string; teamName?: string; status?: string; createdAt?: string }) => (
                     <div key={app.id} className="flex items-center justify-between py-2.5 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-[10px] font-black text-cyan-500/60 border border-cyan-500/20">
+                        <div className="w-8 h-8 rounded-full bg-zinc-800/80 flex items-center justify-center shrink-0 text-3xs font-black text-cyan-500/60 border border-cyan-500/20">
                           {(app.fullName || app.email || '?')[0].toUpperCase()}
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs text-white font-bold truncate">{app.fullName}</p>
-                          <p className="text-[10px] text-zinc-600 truncate">{app.email}{app.teamName ? ` · ${app.teamName}` : ''}</p>
+                          <p className="text-3xs text-zinc-600 truncate">{app.email}{app.teamName ? ` · ${app.teamName}` : ''}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${app.status === 'APPLIED' ? 'bg-amber-500/10 text-amber-400' : app.status === 'APPROVED' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                        <span className={`px-1.5 py-0.5 rounded text-5xs font-black uppercase ${app.status === 'APPLIED' ? 'bg-amber-500/10 text-amber-400' : app.status === 'APPROVED' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
                           {app.status}
                         </span>
-                        <span className="text-[9px] text-zinc-700">{timeAgo(app.createdAt)}</span>
+                        <span className="text-4xs text-zinc-700">{timeAgo(app.createdAt)}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
-              <p className="text-[9px] text-zinc-600 mt-3">{t('staff.approval_admin')}</p>
+              <p className="text-4xs text-zinc-600 mt-3">{t('staff.approval_admin')}</p>
             </div>
           </motion.div>
 
@@ -378,7 +378,7 @@ export default function StaffDashboard() {
             <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <Shield className="w-4 h-4 text-cyan-400" />
-                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.my_event_scopes')}</h4>
+                <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.my_event_scopes')}</h4>
               </div>
               {eventScopes.length === 0 ? (
                 <p className="text-zinc-600 text-xs text-center py-6">{t('staff.no_event_scopes')}</p>
@@ -389,7 +389,7 @@ export default function StaffDashboard() {
                       <p className="text-xs text-white font-bold truncate">{evt.eventName}</p>
                       <div className="flex flex-wrap gap-1.5 justify-end">
                         {evt.scopes.map((s) => (
-                          <span key={s} className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                          <span key={s} className="px-2 py-0.5 rounded text-4xs font-black uppercase bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
                             {t(`staff.scope.${s}`)}
                           </span>
                         ))}
@@ -406,7 +406,7 @@ export default function StaffDashboard() {
             <div data-tour="staff-permissions" className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <ShieldCheck className="w-4 h-4 text-cyan-400" />
-                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.permission_model')}</h4>
+                <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">{t('staff.permission_model')}</h4>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-1">
                 {permissions.map((p, i) => (
@@ -461,7 +461,7 @@ export default function StaffDashboard() {
                     <td className="py-3 px-2 text-zinc-400">{p.position || '—'}</td>
                     <td className="py-3 px-2 text-zinc-400">{p.number || '—'}</td>
                     <td className="py-3 px-2">
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${p.isVerified ? 'bg-green-500/10 text-green-400' : 'bg-amber-500/10 text-amber-400'}`}>
+                      <span className={`px-2 py-0.5 rounded text-4xs font-black uppercase ${p.isVerified ? 'bg-green-500/10 text-green-400' : 'bg-amber-500/10 text-amber-400'}`}>
                         {p.isVerified ? t('common.yes') : t('common.no')}
                       </span>
                     </td>
@@ -469,7 +469,7 @@ export default function StaffDashboard() {
                       {!p.isVerified && (
                         <button
                           onClick={() => verifyPlayer(p.id)}
-                          className="px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-[9px] font-bold uppercase hover:bg-cyan-500/20 transition-all"
+                          className="px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-4xs font-bold uppercase hover:bg-cyan-500/20 transition-all"
                         >
                           {t('common.verify')}
                         </button>
@@ -483,7 +483,7 @@ export default function StaffDashboard() {
               </tbody>
             </table>
           </div>
-          <p className="text-[10px] text-zinc-600">{filteredPlayers.length} player{filteredPlayers.length !== 1 ? 's' : ''}</p>
+          <p className="text-3xs text-zinc-600">{filteredPlayers.length} player{filteredPlayers.length !== 1 ? 's' : ''}</p>
         </div>
       )}
 
@@ -514,10 +514,10 @@ export default function StaffDashboard() {
                   )}
                   <div>
                     <p className="text-sm font-bold text-white">{tm.name}</p>
-                    {tm.abbreviation && <p className="text-[10px] text-zinc-500 font-mono">{tm.abbreviation}</p>}
+                    {tm.abbreviation && <p className="text-3xs text-zinc-500 font-mono">{tm.abbreviation}</p>}
                   </div>
                 </div>
-                <div className="flex items-center gap-3 text-[10px] text-zinc-500">
+                <div className="flex items-center gap-3 text-3xs text-zinc-500">
                   <span>{tm.division || t('staff.no_division')}</span>
                   <span className="text-zinc-700">•</span>
                   <span>{tm.playerCount} {t('staff.players').toLowerCase()}</span>
@@ -557,7 +557,7 @@ export default function StaffDashboard() {
                     <td className="py-3 px-2 text-center text-white font-black">{g.homeScore ?? 0} - {g.awayScore ?? 0}</td>
                     <td className="py-3 px-2 text-white font-medium">{g.awayTeam || '—'}</td>
                     <td className="py-3 px-2">
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${g.status === 'FINAL' ? 'bg-green-500/10 text-green-400' : g.status === 'LIVE' ? 'bg-red-500/10 text-red-400' : 'bg-zinc-700 text-zinc-400'}`}>
+                      <span className={`px-2 py-0.5 rounded text-4xs font-black uppercase ${g.status === 'FINAL' ? 'bg-green-500/10 text-green-400' : g.status === 'LIVE' ? 'bg-red-500/10 text-red-400' : 'bg-zinc-700 text-zinc-400'}`}>
                         {g.status || 'Scheduled'}
                       </span>
                     </td>

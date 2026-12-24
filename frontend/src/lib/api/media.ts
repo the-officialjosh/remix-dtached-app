@@ -1,6 +1,6 @@
+import type { PublicGame, Media } from '../../types';
 import { request } from './client';
 import { API_URL } from './config';
-import type { PublicGame } from '../../types';
 import type { CacheOptions } from './cache';
 import type { PublicSponsor } from '../../types/sponsorPlacement';
 
@@ -27,9 +27,9 @@ export const mediaApi = {
   getByEvent: (eventId: number) =>
     request('GET', '/media', { params: { event_id: eventId }, noAuth: true }),
   getByPlayer: (playerId: number) =>
-    request('GET', '/media', { params: { player_id: playerId } }),
+    request<Media[]>('GET', '/media', { params: { player_id: playerId } }),
   getByTeam: (teamId: number) =>
-    request('GET', '/media', { params: { team_id: teamId } }),
+    request<Media[]>('GET', '/media', { params: { team_id: teamId } }),
 };
 
 export const publicApi = {

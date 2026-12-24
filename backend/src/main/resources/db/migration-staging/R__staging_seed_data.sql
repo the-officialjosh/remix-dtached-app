@@ -82,30 +82,30 @@ ON CONFLICT (email) DO NOTHING;
 
 -- ── 2. Teams ────────────────────────────────────────────────
 
-INSERT INTO teams (name, type, division, status, invite_code, team_tag, city, province_state, bio,
+INSERT INTO teams (name, type, status, team_tag, city, province_state, bio,
                    gp, wins, losses, ties, pts, pf, pa, pd)
 VALUES
-    ('Dtached', '7v7', 'Elite', 'APPROVED', 'DTCH2026', 'DTCH0001',
+    ('Dtached', '7v7', 'APPROVED', 'DTCH0001',
      'Montréal', 'QC', 'The official Dtached football program.',
      0, 0, 0, 0, 0, 0, 0, 0),
 
-    ('Montreal Blitz', '7v7', 'Elite', 'APPROVED', 'BLITZ-2026', 'BLTZ0001',
+    ('Montreal Blitz', '7v7', 'APPROVED', 'BLTZ0001',
      'Montreal', 'QC', 'Elite Montreal 7v7 program.',
      4, 3, 1, 0, 6, 120, 84, 36),
 
-    ('Ottawa Rush', '7v7', 'Elite', 'APPROVED', 'RUSH-2026', 'RUSH0001',
+    ('Ottawa Rush', '7v7', 'APPROVED', 'RUSH0001',
      'Ottawa', 'ON', 'Ottawa''s premier 7v7 team.',
      4, 2, 2, 0, 4, 96, 100, -4),
 
-    ('Toronto Titans', '7v7', 'Elite', 'APPROVED', 'TITAN-2026', 'TITN0001',
+    ('Toronto Titans', '7v7', 'APPROVED', 'TITN0001',
      'Toronto', 'ON', 'Toronto''s rising 7v7 squad.',
      0, 0, 0, 0, 0, 0, 0, 0),
 
-    ('Laval Phoenix', '7v7', 'Elite', 'PENDING', 'PHNX-2026', 'PHNX0001',
+    ('Laval Phoenix', '7v7', 'PENDING', 'PHNX0001',
      'Laval', 'QC', 'Pending approval.',
      0, 0, 0, 0, 0, 0, 0, 0)
 
-ON CONFLICT (invite_code) DO NOTHING;
+ON CONFLICT (team_tag) DO NOTHING;
 
 
 -- ── 3. Team Staff ───────────────────────────────────────────

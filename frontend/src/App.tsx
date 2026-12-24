@@ -120,7 +120,13 @@ function AppContent() {
     setPublicSlug(null);
     const path = TAB_TO_PATH[tab] || '/';
     if (window.location.pathname !== path) {
-      window.history.pushState({ tab, publicSlug: null }, '', path);
+      const params = new URLSearchParams(window.location.search);
+      const inviteCode = window.location.pathname === '/invite'
+        ? params.get('code') || params.get('invite')
+        : window.history.state?.inviteCode;
+      const authStep = ['login', 'signup', 'role-select'].includes(tab);
+      const dest = tab === 'invite' && inviteCode ? '/invite?code=' + encodeURIComponent(inviteCode) : path;
+      window.history.pushState({ tab, publicSlug: null, inviteCode: authStep ? inviteCode : null }, '', dest);
     }
     window.scrollTo(0, 0);
   }, []);
@@ -137,7 +143,7 @@ function AppContent() {
     };
     window.addEventListener('popstate', onPopState);
     // Replace the initial history entry with state so back works
-    window.history.replaceState({ tab: activeTab, publicSlug }, '', window.location.pathname + window.location.search);
+    window.history.replaceState({ ...window.history.state, ...getTabFromPath(window.location.pathname) }, '', window.location.pathname + window.location.search);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
@@ -165,23 +171,15 @@ function AppContent() {
   useEmailConfirmationHandler(showToast, setActiveTab, setResetToken);
   useStripeRedirectHandler(showToast, setActiveTab);
 
-  // After login: redirect to dashboard (or role selection if needed)
+  // Return to the pending invite for explicit confirmation once the account has a role.
   useEffect(() => {
-    if (isAuthenticated && (activeTab === 'login' || activeTab === 'signup')) {
-      if (user?.needsRole) {
-        setActiveTab('role-select');
-      } else {
-        setActiveTab('dashboard');
-      }
+    if (!isAuthenticated || !user || !['login', 'signup', 'role-select'].includes(activeTab)) return;
+    if (user.needsRole) {
+      if (activeTab !== 'role-select') setActiveTab('role-select');
+    } else {
+      setActiveTab(window.history.state?.inviteCode ? 'invite' : 'dashboard');
     }
-  }, [isAuthenticated, activeTab, user?.needsRole]);
-
-  // After role selection: go to dashboard
-  useEffect(() => {
-    if (isAuthenticated && user && !user.needsRole && activeTab === 'role-select') {
-      setActiveTab('dashboard');
-    }
-  }, [isAuthenticated, user, activeTab]);
+  }, [isAuthenticated, user, activeTab, setActiveTab]);
 
   // Route guard: redirect unauthenticated users away from protected routes
   useEffect(() => {
@@ -189,7 +187,7 @@ function AppContent() {
     if (!isAuthenticated && protectedTabs.includes(activeTab)) {
       setActiveTab('login');
     }
-  }, [isAuthenticated, activeTab]);
+  }, [isAuthenticated, activeTab, setActiveTab]);
 
   if (loading) return (
     <div className="min-h-screen bg-surface flex items-center justify-center">

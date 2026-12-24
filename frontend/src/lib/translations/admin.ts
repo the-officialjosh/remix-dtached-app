@@ -80,6 +80,8 @@ export const adminTranslations: Record<string, { fr: string; en: string }> = {
   'admin.email.event_deadline_desc': { fr: 'Rappel des échéances aux équipes inscrites', en: 'Remind teams about upcoming registration deadlines' },
   'admin.email.payment_reminder': { fr: 'Rappel paiement', en: 'Payment Reminder' },
   'admin.email.payment_reminder_desc': { fr: 'Rappel aux joueurs avec paiement en attente', en: 'Remind players with pending player card payment' },
+  'admin.email.preview_error': { fr: 'Impossible de charger les destinataires.', en: 'Could not load recipients.' },
+  'admin.email.send_error': { fr: "Envoi non confirmé. Vérifiez l’historique avant de réessayer.", en: 'Delivery unconfirmed. Check the history before retrying.' },
   'admin.email.send': { fr: 'Envoyer', en: 'Send' },
   'admin.email.sending': { fr: 'Envoi en cours...', en: 'Sending...' },
   'admin.email.preview': { fr: 'Aperçu', en: 'Preview' },

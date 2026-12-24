@@ -26,7 +26,7 @@ export function FooterSlot({ sponsors }: SponsorSlotProps) {
       className="w-full mt-10 lg:mt-16 py-6"
     >
       <div className="flex flex-col items-center gap-4">
-        <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
+        <span className="text-3xs lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
           {t('sponsors.our_partners')}
         </span>
         <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
@@ -34,7 +34,7 @@ export function FooterSlot({ sponsors }: SponsorSlotProps) {
             <SponsorLogo
               key={sponsor.placementId}
               sponsor={sponsor}
-              imgClassName="max-h-10 lg:max-h-12 max-w-[140px] lg:max-w-[160px] w-auto h-auto object-contain opacity-80 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300"
+              imgClassName="max-h-10 lg:max-h-12 max-w-35 lg:max-w-40 w-auto h-auto object-contain opacity-80 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300"
             />
           ))}
         </div>

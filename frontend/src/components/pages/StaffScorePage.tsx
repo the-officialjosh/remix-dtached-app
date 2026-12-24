@@ -1,9 +1,10 @@
+import { isPresent } from '../../lib/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Radio, WifiOff, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
-import type { StaffScorePayload } from '../../lib/api/admin';
+import { GAME_STATUSES, type StaffScorePayload } from '../../lib/api/admin';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import StatEntryPanel from '../staff/StatEntryPanel';
@@ -23,17 +24,6 @@ interface StaffScorePageProps {
 }
 
 type Status = NonNullable<StaffScorePayload['status']>;
-
-const STATUS_VALUES: Status[] = [
-  'SCHEDULED',
-  'LIVE',
-  'HALFTIME',
-  'FINAL',
-  'POSTPONED',
-  'CANCELLED',
-  'FORFEIT',
-  'NO_CONTEST',
-];
 
 type StreamState = 'connecting' | 'open' | 'closed';
 
@@ -93,9 +83,7 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
     return () => {
       cancelled = true;
     };
-    // hydrateForm is stable — defined below and only reads setters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId]);
+  }, [gameId, t]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof EventSource === 'undefined') return;
@@ -121,14 +109,13 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
       STREAM_EVENTS.forEach((name) => source.removeEventListener(name, handleMessage));
       source.close();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId]);
 
   function hydrateForm(g: PublicGame) {
     setHomeScore(g.homeScore ?? 0);
     setAwayScore(g.awayScore ?? 0);
-    setPeriod(g.period != null ? String(g.period) : '');
-    setClockSeconds(g.clockSeconds != null ? String(g.clockSeconds) : '');
+    setPeriod(isPresent(g.period) ? String(g.period) : '');
+    setClockSeconds(isPresent(g.clockSeconds) ? String(g.clockSeconds) : '');
     setStatus((g.status as Status) ?? '');
   }
 
@@ -260,10 +247,10 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as Status | '')}
-              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-[44px] text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
+              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-11 text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
             >
               <option value="">—</option>
-              {STATUS_VALUES.map((s) => (
+              {GAME_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {t(`staff.score.status.${s}`)}
                 </option>
@@ -280,7 +267,7 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
               maxLength={255}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-[44px] text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
+              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-11 text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
             />
           </label>
 
@@ -373,7 +360,7 @@ function ScoreControl({ label, teamName, value, onChange, incLabel, decLabel }: 
           type="button"
           aria-label={decLabel}
           onClick={() => bump(-1)}
-          className="min-h-[44px] min-w-[44px] rounded-lg bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-100 text-2xl font-bold flex items-center justify-center select-none touch-manipulation"
+          className="min-h-11 min-w-11 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-100 text-2xl font-bold flex items-center justify-center select-none touch-manipulation"
         >
           −
         </button>
@@ -391,7 +378,7 @@ function ScoreControl({ label, teamName, value, onChange, incLabel, decLabel }: 
           type="button"
           aria-label={incLabel}
           onClick={() => bump(1)}
-          className="min-h-[44px] min-w-[44px] rounded-lg bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-zinc-950 font-bold text-2xl flex items-center justify-center select-none touch-manipulation"
+          className="min-h-11 min-w-11 rounded-lg bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-zinc-950 font-bold text-2xl flex items-center justify-center select-none touch-manipulation"
         >
           +
         </button>
@@ -419,7 +406,7 @@ function NumberField({ label, value, onChange, min, max }: NumberFieldProps) {
         max={max}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-[44px] text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
+        className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-11 text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
       />
     </label>
   );

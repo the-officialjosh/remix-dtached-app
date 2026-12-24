@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const { mockUseAuth, mockFetch } = vi.hoisted(() => ({
   mockUseAuth: vi.fn(),
@@ -89,6 +89,13 @@ describe('CoachDashboard', () => {
       user: { firstName: 'Coach', lastName: 'Jones', role: 'COACH' },
       token: 'test-token',
     });
+    // Unread notifications and team detail load concurrently.
+    mockFetch.mockReset().mockImplementation(async (url: string) => {
+      if (url.endsWith('/my/teams')) return Response.json([{ id: 1, name: 'Lions', role: 'HEAD_COACH' }]);
+      if (url.endsWith('/my/team/1')) return Response.json({ id: 1, name: 'Lions' });
+      if (url.includes('/notifications')) return Response.json({ count: 0 });
+      return Response.json([]);
+    });
     global.fetch = mockFetch;
   });
 
@@ -114,11 +121,6 @@ describe('CoachDashboard', () => {
   });
 
   it('should render overview tab by default when team loaded', async () => {
-    mockFetch
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve([{ id: 1, name: 'Lions', role: 'HEAD_COACH' }]) })  // /my/teams
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ id: 1, name: 'Lions' }) })  // /my/team/1
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve([]) }); // /my/team/requests
-
     render(<CoachDashboard onUpdate={onUpdate} />);
 
     await waitFor(() => {
@@ -127,14 +129,6 @@ describe('CoachDashboard', () => {
   });
 
   it('should render sidebar nav items', async () => {
-    mockFetch.mockImplementation((url: string) => {
-      if (url.includes('/my/teams')) return Promise.resolve({ ok: true, json: () => Promise.resolve([{ id: 1, name: 'Lions', role: 'HEAD_COACH' }]) });
-      if (url.includes('/my/team/1')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ id: 1, name: 'Lions' }) });
-      if (url.includes('/my/team/requests')) return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
-      if (url.includes('/notifications')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ count: 0 }) });
-      return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
-    });
-
     render(<CoachDashboard onUpdate={onUpdate} />);
 
     await waitFor(() => {
@@ -143,12 +137,55 @@ describe('CoachDashboard', () => {
     }, { timeout: 3000 });
   });
 
-  it('should display user name and role', async () => {
-    mockFetch
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve([{ id: 1, name: 'Lions', role: 'HEAD_COACH' }]) })
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ id: 1, name: 'Lions' }) })
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve([]) });
+  it('keeps a failed team load recoverable without showing a different team', async () => {
+    let attempts = 0;
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith('/my/teams')) return Response.json([{ id: 1, name: 'Lions', role: 'HEAD_COACH' }]);
+      if (url.endsWith('/my/team/1')) {
+        if (++attempts === 1) return Response.json({ message: 'offline' }, { status: 503 });
+        return Response.json({ id: 1, name: 'Lions' });
+      }
+      if (url.includes('/notifications')) return Response.json({ count: 0 });
+      return Response.json([]);
+    });
+    render(<CoachDashboard onUpdate={onUpdate} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('coach.dashboard.load_error');
+    expect(screen.queryByTestId('overview-tab')).toBeNull();
+    fireEvent.click(screen.getByText('common.retry'));
+    expect(await screen.findByTestId('overview-tab')).toBeInTheDocument();
+    expect(attempts).toBe(2);
+  });
 
+  it('waits for the selected team before mounting its manager overview', async () => {
+    let release!: (response: Response) => void;
+    const pending = new Promise<Response>(resolve => { release = resolve; });
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith('/my/teams')) return Response.json([
+        { id: 1, name: 'Lions', role: 'HEAD_COACH' },
+        { id: 2, name: 'Tigers', role: 'TEAM_MANAGER' },
+      ]);
+      if (url.endsWith('/my/team/1')) return Response.json({ id: 1, name: 'Lions' });
+      if (url.endsWith('/my/team/2')) return pending;
+      if (url.includes('/payment-summary?teamId=2')) {
+        return Response.json({ teamId: 2, totalPaidCents: 1050, totalOutstandingCents: 425 });
+      }
+      if (url.includes('/notifications')) return Response.json({ count: 0 });
+      return Response.json([]);
+    });
+    render(<CoachDashboard onUpdate={onUpdate} />);
+    await screen.findByTestId('overview-tab');
+    const selector = screen.getByLabelText('coach.dashboard.team_selector_label');
+    fireEvent.change(selector, { target: { value: '1' } });
+    expect(screen.getByTestId('overview-tab')).toBeInTheDocument();
+    fireEvent.change(selector, { target: { value: '2' } });
+    expect(screen.queryByTestId('overview-tab')).toBeNull();
+    expect(screen.getByText('common.loading')).toBeInTheDocument();
+    release(Response.json({ id: 2, name: 'Tigers' }));
+    expect(await screen.findByText('$10.50')).toBeInTheDocument();
+    expect(screen.getByText('$4.25')).toBeInTheDocument();
+  });
+
+  it('should display user name and role', async () => {
     render(<CoachDashboard onUpdate={onUpdate} />);
 
     await waitFor(() => {

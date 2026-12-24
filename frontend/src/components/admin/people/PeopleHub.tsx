@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Users2, Download, Mail, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -71,7 +71,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     }
   };
 
-  const loadUsers = () => {
+  const loadUsers = useCallback(() => {
     const role = segment === 'all'
       ? undefined
       : segment === 'players'
@@ -80,23 +80,19 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     return api.admin.getUsers({ role })
       .then((data: AdminUser[]) => setUsers(data))
       .catch((err) => { console.warn('Failed to load users:', err.message); setUsers([]); });
-  };
+  }, [segment]);
 
-  const loadPlayers = () => {
+  const loadPlayers = useCallback(() => {
     return api.admin.getPlayers()
       .then((data: AdminPlayer[]) => setPlayers(data))
       .catch((err) => { console.warn('Failed to load players:', err.message); setPlayers([]); });
-  };
+  }, []);
 
   useEffect(() => {
     if (!token) return;
     setLoading(true);
-    const work = isPlayerSegment
-      ? Promise.all([loadPlayers(), loadUsers()])
-      : Promise.all([loadUsers(), loadPlayers()]);
-    work.finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, segment]);
+    Promise.all([loadUsers(), loadPlayers()]).finally(() => setLoading(false));
+  }, [token, loadUsers, loadPlayers]);
 
   useEffect(() => {
     const onPopState = () => setSegment(readSegmentFromUrl());
@@ -257,7 +253,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
           </div>
           <div>
             <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">{t('admin.people.title')}</h3>
-            <p className="text-[11px] text-zinc-500 mt-0.5">{t('admin.people.subtitle')}</p>
+            <p className="text-2xs text-zinc-500 mt-0.5">{t('admin.people.subtitle')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -290,7 +286,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
             {isPlayerSegment && (
               <>
                 <div className="w-px h-6 bg-zinc-800/40" />
-                <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
+                <span className="text-3xs text-zinc-500 font-bold uppercase tracking-widest">
                   {rowCount} {t('admin.people.count_suffix')}
                 </span>
               </>

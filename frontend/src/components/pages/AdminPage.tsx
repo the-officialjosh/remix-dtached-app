@@ -177,10 +177,10 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse, deskto
           {groups.map((group, gi) => (
             <div key={gi}>
               {group.label && !desktopCollapsed && (
-                <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2 hidden lg:block">{group.label}</p>
+                <p className="text-4xs font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2 hidden lg:block">{group.label}</p>
               )}
               {group.label && (
-                <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2 lg:hidden">{group.label}</p>
+                <p className="text-4xs font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2 lg:hidden">{group.label}</p>
               )}
               <div className="space-y-0.5">
                 {group.items.map((item) => {
@@ -204,8 +204,8 @@ function Sidebar({ groups, currentTab, onNavigate, collapsed, onCollapse, deskto
                       <span className={cn("flex-1 text-left truncate", desktopCollapsed && "lg:hidden")}>{item.label}</span>
                       {item.badge !== undefined && item.badge > 0 && (
                         <span className={cn(
-                          "px-1.5 py-0.5 bg-yellow-500/20 text-yellow-500 text-[8px] font-black rounded-full min-w-[18px] text-center",
-                          desktopCollapsed && "lg:absolute lg:top-0.5 lg:right-0.5 lg:min-w-[14px] lg:px-1 lg:py-0"
+                          "px-1.5 py-0.5 bg-yellow-500/20 text-yellow-500 text-5xs font-black rounded-full min-w-4.5 text-center",
+                          desktopCollapsed && "lg:absolute lg:top-0.5 lg:right-0.5 lg:min-w-3.5 lg:px-1 lg:py-0"
                         )}>
                           {item.badge}
                         </span>
@@ -242,7 +242,7 @@ function HealthBar({ label, value }: { label: string; value: number }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</span>
+        <span className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{label}</span>
         <span className={cn("text-xs font-black", clamped >= 80 ? 'text-green-400' : clamped >= 50 ? 'text-yellow-500' : 'text-amber-400')}>{clamped}%</span>
       </div>
       <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -275,11 +275,8 @@ export default function AdminPage({
   // ── URL-based tab navigation ──
   // Sync initial tab from URL on mount
   useEffect(() => {
-    const urlTab = getTabFromUrl();
-    if (urlTab !== 'overview' || adminSubTab !== urlTab) {
-      setAdminSubTab(urlTab);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    setAdminSubTab(getTabFromUrl());
+  }, [setAdminSubTab]);
 
   // Wrap setAdminSubTab to also update the URL
   const handleTabChange = (tab: SubTab) => {

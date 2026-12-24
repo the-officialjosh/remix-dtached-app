@@ -21,4 +21,5 @@ public class PlayerSummaryDTO extends BasePlayerDTO {
     private String weight;
     private String city;
     private String province;
+    private Boolean isVerified;
 }

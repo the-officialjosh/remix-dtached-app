@@ -10,6 +10,7 @@ import com.dtached.auth.domain.entity.User;
 import com.dtached.audit.api.response.ActivityFeedItemDTO;
 import com.dtached.admin.api.response.StaffDashboardDTO;
 import com.dtached.admin.api.response.StaffPlayerDTO;
+import com.dtached.team.api.response.ScoringPlayerDTO;
 import com.dtached.admin.api.response.StaffTeamDTO;
 import com.dtached.admin.api.response.StaffGameDTO;
 import com.dtached.admin.api.response.StaffCoachAppDTO;
@@ -62,6 +63,18 @@ class StaffServiceTest {
     @Mock private UserService userService;
     @Mock private StaffMapper staffMapper;
     @InjectMocks private StaffService staffService;
+
+    @Test
+    void scoringRosterExcludesPendingPlayers() {
+        Player rostered = Player.builder().id(1L).status("ON_TEAM").build();
+        Player pending = Player.builder().id(2L).status("PENDING_JOIN").build();
+        Team team = Team.builder().id(3L).players(List.of(rostered, pending)).build();
+        var row = new ScoringPlayerDTO(1L, "Test", "Player", 7);
+        when(teamService.findById(3L)).thenReturn(team);
+        when(staffMapper.toScoringPlayerDTO(rostered)).thenReturn(row);
+        assertEquals(List.of(row), staffService.scoringRoster(3L));
+        verify(staffMapper, never()).toScoringPlayerDTO(pending);
+    }
 
     // ─── updateLivestream() ───
 

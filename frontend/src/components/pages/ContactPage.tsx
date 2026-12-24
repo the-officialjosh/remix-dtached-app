@@ -19,7 +19,7 @@ function FormSelect({ label, required, value, onChange, children, id }: {
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-2">
+      <label htmlFor={id} className="block text-3xs font-black text-zinc-400 uppercase tracking-widest mb-2">
         {label} {required && <span className="text-red-400">*</span>}
       </label>
       <div className="relative">
@@ -43,7 +43,7 @@ function FormInput({ label, required, type = 'text', placeholder, value, onChang
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-2">
+      <label htmlFor={id} className="block text-3xs font-black text-zinc-400 uppercase tracking-widest mb-2">
         {label} {required && <span className="text-red-400">*</span>}
       </label>
       <input
@@ -64,7 +64,7 @@ function FormTextarea({ label, required, placeholder, value, onChange, id, rows 
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-2">
+      <label htmlFor={id} className="block text-3xs font-black text-zinc-400 uppercase tracking-widest mb-2">
         {label} {required && <span className="text-red-400">*</span>}
       </label>
       <textarea
@@ -92,7 +92,7 @@ const AchievementRow: React.FC<AchievementRowProps> = ({ index, achievement, onC
   return (
     <div className="flex gap-3 items-end">
       <div className="flex-1">
-        <label className="block text-[9px] font-bold text-zinc-500 uppercase tracking-widest mb-1">
+        <label className="block text-4xs font-bold text-zinc-500 uppercase tracking-widest mb-1">
           {t('contact.achievement_event')} #{index + 1}
         </label>
         <input
@@ -104,7 +104,7 @@ const AchievementRow: React.FC<AchievementRowProps> = ({ index, achievement, onC
         />
       </div>
       <div className="w-40">
-        <label className="block text-[9px] font-bold text-zinc-500 uppercase tracking-widest mb-1">
+        <label className="block text-4xs font-bold text-zinc-500 uppercase tracking-widest mb-1">
           {t('contact.achievement_place')}
         </label>
         <div className="relative">
@@ -281,7 +281,7 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
               )}
               {/* Program Info */}
               <div>
-                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-4">{t('contact.program_info')}</p>
+                <p className="text-3xs font-black text-yellow-500 uppercase tracking-[0.3em] mb-4">{t('contact.program_info')}</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormInput id="prog-name" label={t('contact.program_name')} required placeholder={t('contact.program_name_ph')} value={teamForm.programName} onChange={v => updateTeam('programName', v)} />
                   <FormInput id="team-name" label={t('contact.team_name')} required placeholder={t('contact.team_name_ph')} value={teamForm.teamName} onChange={v => updateTeam('teamName', v)} />
@@ -302,7 +302,7 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
 
               {/* Coach Info */}
               <div>
-                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-4">{t('contact.contact_info')}</p>
+                <p className="text-3xs font-black text-yellow-500 uppercase tracking-[0.3em] mb-4">{t('contact.contact_info')}</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormInput id="coach-name" label={t('contact.coach_name')} required placeholder={t('contact.coach_name_ph')} value={teamForm.coachName} onChange={v => updateTeam('coachName', v)} />
                   <FormInput id="coach-email" label={t('contact.coach_email')} required type="email" placeholder={t('contact.coach_email_ph')} value={teamForm.coachEmail} onChange={v => updateTeam('coachEmail', v)} />
@@ -314,7 +314,7 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
               {/* Achievements */}
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em]">{t('contact.achievements_title')}</p>
+                  <p className="text-3xs font-black text-yellow-500 uppercase tracking-[0.3em]">{t('contact.achievements_title')}</p>
                   <div className="flex items-center gap-2">
                     {achievements.length > 1 && (
                       <button type="button" onClick={removeAchievement} className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:border-red-500/50 transition-colors">
@@ -341,7 +341,7 @@ export default function ContactPage({ publishedEvents }: ContactPageProps) {
 
               {/* Additional Info */}
               <div>
-                <p className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] mb-4">{t('contact.additional_info')}</p>
+                <p className="text-3xs font-black text-yellow-500 uppercase tracking-[0.3em] mb-4">{t('contact.additional_info')}</p>
                 <div className="space-y-4">
                   <FormSelect id="event-interest" label={t('contact.event_interest')} required value={teamForm.eventInterest} onChange={v => updateTeam('eventInterest', v)}>
                     <option value="">{t('contact.select_event')}</option>

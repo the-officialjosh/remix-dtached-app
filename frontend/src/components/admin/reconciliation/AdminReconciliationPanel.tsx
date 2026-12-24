@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, ShieldCheck, Scale, RotateCcw } from 'lucide-react';
 
@@ -59,7 +60,7 @@ function toIso(inputValue: string): string {
 }
 
 function formatAmount(cents: number | null, currency: string | null): string {
-  if (cents == null) return '—';
+  if (!isPresent(cents)) return '–';
   const amount = (cents / 100).toFixed(2);
   return currency ? `${amount} ${currency}` : amount;
 }
@@ -101,11 +102,11 @@ export default function AdminReconciliationPanel() {
     };
   }, [from, to, statusFilter, t, fetchTick]);
 
-  const rows = data?.rows ?? [];
+  const rows = useMemo(() => data?.rows ?? [], [data?.rows]);
   const summary = data?.summary;
 
   const discrepancyRows = useMemo(
-    () => rows.filter((r) => r.discrepancyType != null),
+    () => rows.filter((r) => isPresent(r.discrepancyType)),
     [rows],
   );
 
@@ -156,7 +157,7 @@ export default function AdminReconciliationPanel() {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <label className="block">
-          <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+          <span className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">
             {t('admin.reconciliation.from')}
           </span>
           <input
@@ -167,7 +168,7 @@ export default function AdminReconciliationPanel() {
           />
         </label>
         <label className="block">
-          <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+          <span className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">
             {t('admin.reconciliation.to')}
           </span>
           <input
@@ -178,7 +179,7 @@ export default function AdminReconciliationPanel() {
           />
         </label>
         <label className="block">
-          <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+          <span className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">
             {t('admin.reconciliation.status')}
           </span>
           <select
@@ -243,9 +244,9 @@ export default function AdminReconciliationPanel() {
             </div>
           ) : (
             <div className="bg-zinc-800/20 rounded-xl overflow-x-auto border border-zinc-800">
-              <table className="w-full text-left min-w-[860px]">
+              <table className="w-full text-left min-w-215">
                 <thead>
-                  <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                  <tr className="bg-zinc-800/80 border-b border-zinc-800 text-3xs text-zinc-400 uppercase tracking-widest">
                     <th className="px-4 py-3">{t('admin.reconciliation.col_payment')}</th>
                     <th className="px-4 py-3">{t('admin.reconciliation.col_type')}</th>
                     <th className="px-4 py-3">{t('admin.reconciliation.col_event')}</th>
@@ -269,11 +270,11 @@ export default function AdminReconciliationPanel() {
                       <td className="px-4 py-3"><PaymentStatusBadge status={r.status} /></td>
                       <td className="px-4 py-3"><DiscrepancyBadge type={r.discrepancyType} /></td>
                       <td className="px-4 py-3">
-                        {r.status === 'COMPLETED' && r.amountCents != null ? (
+                        {r.status === 'COMPLETED' && isPresent(r.amountCents) ? (
                           <button
                             type="button"
                             onClick={() => setRefundTarget({ paymentId: r.paymentId, amountCents: r.amountCents! })}
-                            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-orange-400 bg-orange-500/10 border border-orange-500/20 rounded-lg hover:bg-orange-500/20 transition-all"
+                            className="flex items-center gap-1 px-2.5 py-1 text-3xs font-bold uppercase tracking-widest text-orange-400 bg-orange-500/10 border border-orange-500/20 rounded-lg hover:bg-orange-500/20 transition-all"
                           >
                             <RotateCcw className="w-3 h-3" />
                             {t('admin.refund.button')}
@@ -298,7 +299,7 @@ function Tile({ label, value, accent }: { label: string; value: number; accent: 
   return (
     <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4">
       <p className={`text-xl font-black ${accent}`}>{value}</p>
-      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{label}</p>
+      <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest mt-1">{label}</p>
     </div>
   );
 }

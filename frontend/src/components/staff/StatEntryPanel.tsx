@@ -1,3 +1,4 @@
+import type { StatDef } from '../../types/game';
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, RotateCcw, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -12,7 +13,7 @@ import { api } from '../../lib/api';
  * mis-tap can be reverted without leaving the page.
  *
  * Wired to existing endpoints:
- *   GET  /teams/{id}/players                    — roster
+ *   GET  /staff/teams/{id}/players             (roster)
  *   GET  /public/stat-definitions?format=...    — stat picker
  *   POST /games/{gameId}/stats                  — record
  *   DELETE /games/{gameId}/stats/{id}           — undo
@@ -28,19 +29,11 @@ interface Props {
   format?: string | null;
 }
 
-interface StatDef {
-  id: number;
-  code: string;
-  label: string;
-  sportFormat: string | null;
-  side: string | null;
-}
-
 interface RosterPlayer {
   id: number;
   firstName: string | null;
   lastName: string | null;
-  number?: string | null;
+  number?: number | null;
 }
 
 interface RecordedStat {
@@ -79,6 +72,7 @@ export default function StatEntryPanel({
   const [homeRoster, setHomeRoster] = useState<RosterPlayer[]>([]);
   const [awayRoster, setAwayRoster] = useState<RosterPlayer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [pending, setPending] = useState<Set<number>>(new Set());
   const [recent, setRecent] = useState<RecordedStat[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -88,21 +82,22 @@ export default function StatEntryPanel({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    const defsUrl = formatEnum ? `?format=${formatEnum}` : '';
+    setLoadFailed(false);
+    setRecent([]);
     Promise.all([
-      api.gameStats.list(gameId).catch(() => [] as unknown[]),
-      // stat-definitions catalog (added with this commit)
-      fetch(`/api/public/stat-definitions${defsUrl}`).then((r) => (r.ok ? r.json() : [])),
-      homeTeamId ? api.teams.getPlayers(homeTeamId).catch(() => []) : Promise.resolve([]),
-      awayTeamId ? api.teams.getPlayers(awayTeamId).catch(() => []) : Promise.resolve([]),
-    ]).then(([_existing, defs, home, away]) => {
+      api.gameStats.definitions(formatEnum ?? undefined),
+      homeTeamId ? api.staff.scoringRoster(homeTeamId) : Promise.resolve([]),
+      awayTeamId ? api.staff.scoringRoster(awayTeamId) : Promise.resolve([]),
+    ]).then(([defs, home, away]) => {
       if (cancelled) return;
-      const definitionList = (defs as StatDef[]) ?? [];
-      setDefinitions(definitionList);
-      if (definitionList.length > 0) setSelectedDefId(definitionList[0].id);
-      setHomeRoster((home as RosterPlayer[]) ?? []);
-      setAwayRoster((away as RosterPlayer[]) ?? []);
-      setLoading(false);
+      setDefinitions(defs);
+      setSelectedDefId(defs[0]?.id ?? null);
+      setHomeRoster(home);
+      setAwayRoster(away);
+    }).catch(() => {
+      if (!cancelled) setLoadFailed(true);
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
     });
     return () => {
       cancelled = true;
@@ -166,6 +161,10 @@ export default function StatEntryPanel({
         {t('staff.stats.loading')}
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <p role="alert" className="text-sm text-red-400 py-4">{t('staff.stats.load_error')}</p>;
   }
 
   if (definitions.length === 0) {

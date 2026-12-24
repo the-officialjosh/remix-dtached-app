@@ -1,4 +1,14 @@
 export const coachTranslations: Record<string, { fr: string; en: string }> = {
+  'coach.payments.contact_organizer': { fr: 'Aucun paiement en ligne disponible. Contactez l’organisateur pour confirmer votre inscription.', en: 'Online payment is unavailable. Contact the organizer to confirm your registration.' },
+  'coach.payments.checkout_unavailable': { fr: 'Paiement en ligne indisponible', en: 'Online payment unavailable' },
+  'coach.payments.due': { fr: 'Paiement dû', en: 'Payment due' },
+  'coach.payments.after_registration': { fr: 'Après votre inscription, payez dans l’onglet Paiements.', en: 'After registration, complete payment in the Payments tab.' },
+  'coach.approvals.empty': { fr: 'Aucune demande en attente', en: 'No pending membership requests' },
+  'coach.events.options_error': { fr: 'Impossible de charger les divisions et les forfaits. Rouvrez cet événement.', en: 'Unable to load divisions and packages. Reopen this event to try again.' },
+  'coach.approvals.error': { fr: 'Impossible de charger les demandes. Réessayez.', en: 'Could not load membership requests. Try again.' },
+  'coach.approvals.save_error': { fr: 'Décision non enregistrée. Réessayez.', en: 'Could not save this decision. Try again.' },
+  'coach.settings.staff_div_error': { fr: 'Impossible de charger les divisions du personnel.', en: 'Could not load staff divisions.' },
+  'coach.settings.staff_div_save_error': { fr: 'Modification non enregistrée. Réessayez.', en: 'Division change was not saved. Try again.' },
 
   // ─── Coach Application ───
   'coach_app.title': { fr: 'Postuler comme Entraîneur / Gérant', en: 'Apply as Coach / Team Manager' },
@@ -28,6 +38,7 @@ export const coachTranslations: Record<string, { fr: string; en: string }> = {
 
   // ─── Coach Dashboard ───
   'coach.dashboard': { fr: 'Tableau de Bord', en: 'Dashboard' },
+  'coach.dashboard.load_error': { fr: 'Impossible de charger les données de cette équipe.', en: 'Could not load this team’s data.' },
   'coach.dashboard.team_selector_label': { fr: 'Sélectionner une équipe', en: 'Select a team' },
   'coach.overview': { fr: 'Vue d\'Ensemble', en: 'Overview' },
   'coach.team': { fr: 'Équipe', en: 'Team' },
@@ -178,6 +189,10 @@ export const coachTranslations: Record<string, { fr: string; en: string }> = {
   'coach.payments.title': { fr: 'Paiements de l\'Équipe', en: 'Team Payments' },
   'coach.payments.summary': { fr: 'Résumé', en: 'Summary' },
   'coach.payments.total_collected': { fr: 'Total Collecté', en: 'Total Collected' },
+  'coach.payments.collected': { fr: 'Perçu', en: 'Collected' },
+  'coach.payments.cleared': { fr: 'Tous les soldes sont réglés', en: 'All balances cleared' },
+  'coach.payments.balances': { fr: 'Solde de l’équipe', en: 'Team balance' },
+  'coach.payments.verification': { fr: 'Vérification des joueurs', en: 'Player verification' },
   'coach.payments.outstanding': { fr: 'Solde Impayé', en: 'Outstanding' },
   'coach.payments.player_payments': { fr: 'Paiements des Joueurs', en: 'Player Payments' },
   'coach.payments.team_payment': { fr: 'Paiement de l\'Équipe', en: 'Team Payment' },

@@ -146,7 +146,7 @@ export default function AccountTypeSelection() {
                     <motion.div
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      className={`text-center text-[10px] font-black uppercase tracking-widest py-1.5 rounded-lg ${
+                      className={`text-center text-3xs font-black uppercase tracking-widest py-1.5 rounded-lg ${
                         opt.color === 'yellow' ? 'bg-yellow-500/10 text-yellow-500' : 'bg-blue-500/10 text-blue-400'
                       }`}
                     >

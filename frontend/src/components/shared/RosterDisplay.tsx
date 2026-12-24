@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import { useState, useMemo } from 'react';
 import { useLanguage } from '../../lib/LanguageContext';
 
@@ -151,7 +152,7 @@ export function RosterDisplay({
                 key={opt.value}
                 type="button"
                 onClick={() => setSortBy(opt.value)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
+                className={`min-h-9 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
                   sortBy === opt.value
                     ? 'bg-yellow-500 text-black'
                     : 'bg-zinc-800/60 text-zinc-300 hover:bg-zinc-700/60'
@@ -176,7 +177,7 @@ export function RosterDisplay({
               id="roster-position-filter"
               value={filterPosition}
               onChange={(e) => setFilterPosition(e.target.value)}
-              className="bg-zinc-800/60 border border-zinc-700/50 text-zinc-200 text-xs rounded-lg px-2 py-1.5 min-h-[36px] focus:outline-none focus:ring-1 focus:ring-yellow-500/50"
+              className="bg-zinc-800/60 border border-zinc-700/50 text-zinc-200 text-xs rounded-lg px-2 py-1.5 min-h-9 focus:outline-none focus:ring-1 focus:ring-yellow-500/50"
             >
               <option value="">{t('public.roster.filter.all_positions')}</option>
               {positions.map((pos) => (
@@ -274,7 +275,7 @@ export function RosterDisplay({
                         )}
                       </td>
                       <td className="py-3 pr-4 text-center text-zinc-300 font-bold">
-                        {entry.number != null ? `#${entry.number}` : '—'}
+                        {isPresent(entry.number) ? `#${entry.number}` : '–'}
                       </td>
                       <td className="py-3 text-center">
                         {entry.verified && (
@@ -310,7 +311,7 @@ export function RosterDisplay({
                       </div>
                     )}
                   </div>
-                  {entry.number != null && (
+                  {isPresent(entry.number) && (
                     <div className="shrink-0 text-zinc-400 font-bold text-sm tabular-nums">
                       #{entry.number}
                     </div>

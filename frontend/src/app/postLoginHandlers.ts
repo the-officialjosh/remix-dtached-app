@@ -10,7 +10,7 @@ type SetResetToken = (token: string | null) => void;
  *  - Email confirmation token  (?token=...)
  *  - Password reset token      (?reset_token=... or /reset-password?token=...)
  *
- * Must run exactly once on mount (empty dep array).
+ * Consume the URL parameters once, then clear them from history.
  */
 export function useEmailConfirmationHandler(
   showToast: ShowToast,
@@ -42,7 +42,7 @@ export function useEmailConfirmationHandler(
       setActiveTab('reset-password');
       window.history.replaceState({}, '', '/');
     }
-  }, []);
+  }, [setActiveTab, setResetToken, showToast]);
 }
 
 /**
@@ -50,7 +50,7 @@ export function useEmailConfirmationHandler(
  *  - ?payment=success  → success toast + navigate to dashboard
  *  - ?payment=cancelled → info toast + navigate to dashboard
  *
- * Must run exactly once on mount (empty dep array).
+ * Consume the URL parameters once, then clear them from history.
  */
 export function useStripeRedirectHandler(
   showToast: ShowToast,
@@ -68,5 +68,5 @@ export function useStripeRedirectHandler(
       setActiveTab('dashboard');
       window.history.replaceState({}, '', '/dashboard');
     }
-  }, []);
+  }, [setActiveTab, showToast]);
 }

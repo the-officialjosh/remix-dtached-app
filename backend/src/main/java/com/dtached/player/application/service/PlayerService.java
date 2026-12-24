@@ -1,5 +1,6 @@
 package com.dtached.player.application.service;
 
+import com.dtached.shared.domain.enums.Division;
 import com.dtached.player.api.request.UpdateFootballProfileRequest;
 import com.dtached.player.api.response.PlayerDTO;
 import com.dtached.player.api.response.PlayerSummaryDTO;
@@ -113,6 +114,10 @@ public class PlayerService {
     /** @see PlayerFreeAgentService#getFreeAgents(String, boolean) */
     public List<PlayerSummaryDTO> getFreeAgents(String position, boolean includeUnverified) {
         return playerFreeAgentService.getFreeAgents(position, includeUnverified);
+    }
+
+    public List<PlayerSummaryDTO> getRecruitableFreeAgents(String position, boolean includeUnverified, Division division) {
+        return playerFreeAgentService.getRecruitableFreeAgents(position, includeUnverified, division);
     }
 
     /** @see PlayerFreeAgentService#toggleFreeAgentVisibility(String) */

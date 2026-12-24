@@ -69,7 +69,7 @@ function FreeAgentView({
       {/* ── Free Agent Hero ────────────────────────────────────────────────── */}
       <motion.div {...sectionIn(0)} className="relative overflow-hidden">
         {/* Ambient glow */}
-        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[400px] h-[180px] rounded-full blur-[100px] opacity-10 bg-yellow-500 pointer-events-none" />
+        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-100 h-45 rounded-full blur-[100px] opacity-10 bg-yellow-500 pointer-events-none" />
 
         <div className={cn(glass, 'relative p-6')}>
           <div className="flex items-center gap-4">
@@ -109,7 +109,7 @@ function FreeAgentView({
               <p className="text-sm font-black text-white uppercase tracking-widest">
                 {t('player.vip_access')}
               </p>
-              <p className="text-[10px] text-zinc-500 mt-0.5 font-medium">
+              <p className="text-3xs text-zinc-500 mt-0.5 font-medium">
                 {t('player.vip_access_desc')}
               </p>
             </div>
@@ -228,7 +228,7 @@ function EventsSection({
               {t('player.upcoming_events')}
             </h3>
           </div>
-          <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wide tabular-nums">
+          <span className="text-3xs font-bold text-zinc-600 uppercase tracking-wide tabular-nums">
             {registrations.length} {registrations.length === 1 ? 'event' : t('player.events_count')}
           </span>
         </div>
@@ -241,7 +241,7 @@ function EventsSection({
             <p className="text-sm text-zinc-500 font-bold">
               {t('player.no_events')}
             </p>
-            <p className="text-[10px] text-zinc-600 max-w-[280px] text-center leading-relaxed">
+            <p className="text-3xs text-zinc-600 max-w-70 text-center leading-relaxed">
               {hasTeam ? t('player.no_events_team') : t('player.no_events_free')}
             </p>
           </div>
@@ -271,13 +271,13 @@ function EventsSection({
                         {reg.eventName || 'Event'}
                       </p>
                       <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">
+                        <span className="text-3xs text-zinc-500 font-bold uppercase tracking-wider">
                           {reg.divisionName || 'Open'}
                         </span>
                         {teamName && (
                           <>
                             <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                            <span className="text-[10px] text-zinc-500 font-bold">{teamName}</span>
+                            <span className="text-3xs text-zinc-500 font-bold">{teamName}</span>
                           </>
                         )}
                       </div>
@@ -285,7 +285,7 @@ function EventsSection({
 
                     {/* Status indicator */}
                     <div className={cn(
-                      'flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider shrink-0',
+                      'flex items-center gap-1.5 text-4xs font-black uppercase tracking-wider shrink-0',
                       isConfirmed ? 'text-emerald-400' : !hasTeam ? 'text-yellow-500' : 'text-amber-400'
                     )}>
                       <span className={cn(
@@ -364,8 +364,8 @@ export default function PlayerTeamTab({
           ═══════════════════════════════════════════════════════════════════════ */}
       <motion.section {...sectionIn(0)} className="relative overflow-hidden">
         {/* Multi-layer ambient glow */}
-        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[400px] h-[200px] rounded-full blur-[100px] opacity-12 bg-blue-500 pointer-events-none" />
-        <div className="absolute -top-10 left-1/4 w-[200px] h-[100px] rounded-full blur-[60px] opacity-8 bg-yellow-500 pointer-events-none" />
+        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-100 h-50 rounded-full blur-[100px] opacity-12 bg-blue-500 pointer-events-none" />
+        <div className="absolute -top-10 left-1/4 w-50 h-25 rounded-full blur-[60px] opacity-8 bg-yellow-500 pointer-events-none" />
 
         <div className={cn(glass, 'relative p-0 overflow-hidden')}>
           {/* Top accent bar */}
@@ -402,12 +402,12 @@ export default function PlayerTeamTab({
                     {teamName}
                   </h3>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">
+                    <span className="text-3xs text-zinc-400 font-bold uppercase tracking-wider">
                       {t('player.coached_by')} {teamDetails?.coachName || t('player.not_available')}
                     </span>
                   </div>
                   {(player.divisionName || player.division) && (
-                    <span className="inline-block mt-1.5 text-[10px] text-blue-400 font-bold uppercase tracking-wider bg-blue-500/8 border border-blue-500/15 px-2.5 py-1 rounded-lg">
+                    <span className="inline-block mt-1.5 text-3xs text-blue-400 font-bold uppercase tracking-wider bg-blue-500/8 border border-blue-500/15 px-2.5 py-1 rounded-lg">
                       {player.divisionName || player.division}
                     </span>
                   )}
@@ -416,11 +416,11 @@ export default function PlayerTeamTab({
 
               {/* Status column */}
               <div className="flex flex-col items-end gap-2 shrink-0">
-                <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-emerald-400">
+                <span className="flex items-center gap-1.5 text-4xs font-black uppercase tracking-wider text-emerald-400">
                   <CheckCircle className="w-3.5 h-3.5" />
                   {t('player.active_member')}
                 </span>
-                <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-zinc-600">
+                <span className="flex items-center gap-1 text-4xs font-bold uppercase tracking-wider text-zinc-600">
                   {teamDetails?.rosterLocked
                     ? <><Lock className="w-3 h-3" /> {t('player.roster_locked')}</>
                     : <><Unlock className="w-3 h-3" /> {t('player.roster_open')}</>
@@ -435,7 +435,7 @@ export default function PlayerTeamTab({
                 <p className="text-lg font-black text-white tabular-nums">
                   {teamDetails?.roster?.length || 0}
                 </p>
-                <p className="text-[9px] font-bold text-zinc-600 uppercase tracking-wider mt-0.5">
+                <p className="text-4xs font-bold text-zinc-600 uppercase tracking-wider mt-0.5">
                   {t('player.players_count')}
                 </p>
               </div>
@@ -444,12 +444,12 @@ export default function PlayerTeamTab({
                   <p className="text-lg font-black text-white tabular-nums">
                     {teamDetails.wins}<span className="text-zinc-600">-</span>{teamDetails.losses}
                   </p>
-                  <p className="text-[9px] font-bold text-zinc-600 uppercase tracking-wider mt-0.5">W-L</p>
+                  <p className="text-4xs font-bold text-zinc-600 uppercase tracking-wider mt-0.5">W-L</p>
                 </div>
               ) : (
                 <div className="text-center border-x border-zinc-800/40">
                   <p className="text-lg font-black text-white tabular-nums">{registrations.length}</p>
-                  <p className="text-[9px] font-bold text-zinc-600 uppercase tracking-wider mt-0.5">
+                  <p className="text-4xs font-bold text-zinc-600 uppercase tracking-wider mt-0.5">
                     {t('player.events_count')}
                   </p>
                 </div>
@@ -463,14 +463,14 @@ export default function PlayerTeamTab({
                         {teamDetails.city || teamDetails.provinceState}
                       </p>
                     </div>
-                    <p className="text-[9px] font-bold text-zinc-600 uppercase tracking-wider mt-0.5">
+                    <p className="text-4xs font-bold text-zinc-600 uppercase tracking-wider mt-0.5">
                       {teamDetails.provinceState && teamDetails.city ? teamDetails.provinceState : 'Location'}
                     </p>
                   </>
                 ) : (
                   <>
                     <p className="text-lg font-black text-white tabular-nums">{registrations.length}</p>
-                    <p className="text-[9px] font-bold text-zinc-600 uppercase tracking-wider mt-0.5">
+                    <p className="text-4xs font-bold text-zinc-600 uppercase tracking-wider mt-0.5">
                       {t('player.events_count')}
                     </p>
                   </>
@@ -501,7 +501,7 @@ export default function PlayerTeamTab({
                 {t('player.your_squad')}
               </h3>
             </div>
-            <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wide tabular-nums">
+            <span className="text-3xs font-bold text-zinc-600 uppercase tracking-wide tabular-nums">
               {filteredRoster.length} {filteredRoster.length === 1 ? 'player' : t('player.players_count')}
             </span>
           </div>
@@ -514,7 +514,7 @@ export default function PlayerTeamTab({
                   key={div}
                   onClick={() => setSelectedDiv(selectedDiv === div ? '' : div)}
                   className={cn(
-                    'px-3.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border backdrop-blur-sm transition-all',
+                    'px-3.5 py-1.5 rounded-lg text-3xs font-black uppercase tracking-wider border backdrop-blur-sm transition-all',
                     selectedDiv === div
                       ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500 shadow-[0_0_12px_rgba(234,179,8,0.08)]'
                       : 'bg-zinc-800/40 border-zinc-700/40 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
@@ -526,7 +526,7 @@ export default function PlayerTeamTab({
               {selectedDiv && (
                 <button
                   onClick={() => setSelectedDiv('')}
-                  className="px-3 py-1.5 rounded-lg text-[10px] font-bold text-zinc-600 hover:text-zinc-400 transition-colors"
+                  className="px-3 py-1.5 rounded-lg text-3xs font-bold text-zinc-600 hover:text-zinc-400 transition-colors"
                 >
                   Show All
                 </button>
@@ -572,12 +572,12 @@ export default function PlayerTeamTab({
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold text-white truncate">{playerName}</p>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+                            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">
                               {rosterPlayer.position || 'N/A'}
                               {rosterPlayer.number ? ` · #${rosterPlayer.number}` : ''}
                             </p>
                             {!selectedDiv && (rosterPlayer.divisionName || rosterPlayer.division) && (
-                              <span className="text-[9px] font-bold text-blue-400 bg-blue-500/8 border border-blue-500/15 px-1.5 py-0.5 rounded-md">
+                              <span className="text-4xs font-bold text-blue-400 bg-blue-500/8 border border-blue-500/15 px-1.5 py-0.5 rounded-md">
                                 {rosterPlayer.divisionName || rosterPlayer.division}
                               </span>
                             )}
