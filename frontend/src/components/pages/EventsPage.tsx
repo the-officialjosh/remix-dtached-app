@@ -6,7 +6,7 @@ import {
   AlertTriangle, Zap,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn } from '../../lib/utils';
+import { cn, eventIsCurrent } from '../../lib/utils';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -79,7 +79,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
   /* ── Auto-select from landing page link ── */
   useEffect(() => {
     if (!preSelectedEventId || events.length === 0) return;
-    const match = events.find(e => e.id === preSelectedEventId);
+    const match = events.find(e => e.id === preSelectedEventId && eventIsCurrent(e.endDate));
     if (match) selectEvent(match);
   }, [preSelectedEventId, events]);
 
@@ -668,9 +668,8 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
   /* ================================================================
      EVENT LISTING — Browse all events
      ================================================================ */
-  const now = new Date();
   const upcoming = events
-    .filter(e => new Date(e.endDate) >= now)
+    .filter(e => eventIsCurrent(e.endDate))
     .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
   return (

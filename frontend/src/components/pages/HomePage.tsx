@@ -6,7 +6,7 @@ import {
 import { motion, useInView } from 'motion/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { cn } from '../../lib/utils';
+import { cn, eventDateRange, eventIsCurrent, nextPublishedEvent } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import { useSmoothScroll } from '../../lib/useSmoothScroll';
@@ -47,11 +47,12 @@ function AnimatedNumber({ target, suffix = '' }: { target: number; suffix?: stri
 }
 
 export default function HomePage({
-  players, teams, publishedEvents, expandedCategories, toggleCategory, onPlayerClick, onTeamClick, onRegister, onNavigate
+  players, teams, publishedEvents: events, expandedCategories, toggleCategory, onPlayerClick, onTeamClick, onRegister, onNavigate
 }: HomePageProps) {
   const { t, language } = useLanguage();
   const flags = useFeatureFlags();
   const hasData = players.length > 0;
+  const publishedEvents = events.filter(event => eventIsCurrent(event.endDate));
 
   // ── Lenis smooth scroll ──
   useSmoothScroll();
@@ -290,24 +291,7 @@ export default function HomePage({
     return () => ctx.revert();
   }, []);
 
-  // ── Date formatting for event cards ──
-  const FR_MONTHS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-  const EN_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-  const formatShortDate = (startDate?: string, endDate?: string) => {
-    if (!startDate) return '';
-    const s = new Date(startDate + 'T00:00:00');
-    const e = endDate ? new Date(endDate + 'T00:00:00') : s;
-    const sDay = s.getDate();
-    const eDay = e.getDate();
-    const sMonth = s.getMonth() + 1;
-    const months = language === 'fr' ? FR_MONTHS : EN_MONTHS;
-    const monthName = months[sMonth];
-    if (sDay === eDay || startDate === endDate) {
-      return language === 'fr' ? `${sDay} ${monthName}` : `${monthName} ${sDay}`;
-    }
-    return language === 'fr' ? `${sDay}–${eDay} ${monthName}` : `${monthName} ${sDay}–${eDay}`;
-  };
+  const nextEvent = nextPublishedEvent(events);
 
   return (
     <div>
@@ -338,7 +322,7 @@ export default function HomePage({
           >
             <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.3em] text-zinc-300">{t('home.hero.title1')}</span>
             <span className="block text-6xl md:text-9xl font-black uppercase tracking-tighter italic mt-2 leading-none">
-              {t('home.hero.title2')} <span className="text-yellow-500">2026</span>
+              {t('home.hero.title2')} {nextEvent && <span className="text-yellow-500">{nextEvent.startDate.slice(0, 4)}</span>}
             </span>
           </motion.h1>
 
@@ -359,17 +343,19 @@ export default function HomePage({
             transition={{ delay: 0.45, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-wrap items-center justify-center gap-3 mt-8"
           >
-            <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
-              <Calendar className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{t('home.hero.date')}</span>
-            </div>
+            {nextEvent && (
+              <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
+                <Calendar className="w-3.5 h-3.5 text-yellow-500" />
+                <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{eventDateRange(nextEvent, language)}</span>
+              </div>
+            )}
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <MapPin className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">Montréal, QC</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{nextEvent?.city || t('footer.location')}</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-700/50 rounded-full">
               <Users className="w-3.5 h-3.5 text-yellow-500" />
-              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">7v7 • Flag Football</span>
+              <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">{nextEvent?.format || t('footer.divisions')}</span>
             </div>
           </motion.div>
 
@@ -437,7 +423,7 @@ export default function HomePage({
             </motion.div>
             <div className={cn("grid gap-8", publishedEvents.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
               {publishedEvents.map((event: TournamentEvent, idx: number) => {
-                const eventDate = formatShortDate(event.startDate, event.endDate);
+                const eventDate = eventDateRange(event, language);
                 const eventCity = event.city || 'Montréal';
                 const rawName = (language === 'fr' && event.nameFr) ? event.nameFr : (event.name || '');
                 const displayName = rawName.replace(/\s*\d{4}\s*$/, '');

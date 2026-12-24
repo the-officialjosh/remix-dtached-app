@@ -1,7 +1,7 @@
 import { Trophy, Instagram, Mail, Calendar, MapPin, Globe, Heart, ExternalLink, Sun, Moon } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useTheme } from '../../lib/ThemeContext';
-import { cn } from '../../lib/utils';
+import { cn, eventDateRange, nextPublishedEvent } from '../../lib/utils';
 import { useFeatureFlags } from '../../lib/useFeatureFlags';
 import type { TournamentEvent } from '../../types';
 
@@ -10,33 +10,8 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
   const { isDark, toggleTheme } = useTheme();
   const flags = useFeatureFlags();
 
-  // Derive event date from published events
-  const FR_MONTHS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-  const EN_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-  const getFooterDate = () => {
-    if (publishedEvents.length === 0) return t('footer.date');
-    const sorted = [...publishedEvents].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
-    const first = sorted[0];
-    const last = sorted[sorted.length - 1];
-    const startDate = first?.startDate;
-    const endDate = last?.endDate || last?.startDate;
-    if (!startDate) return t('footer.date');
-    const s = new Date(startDate + 'T00:00:00');
-    const e = endDate ? new Date(endDate + 'T00:00:00') : s;
-    const sDay = s.getDate();
-    const eDay = e.getDate();
-    const sMonth = s.getMonth() + 1;
-    const sYear = s.getFullYear();
-    const months = language === 'fr' ? FR_MONTHS : EN_MONTHS;
-    const monthName = months[sMonth];
-    if (sDay === eDay || startDate === endDate) {
-      return language === 'fr' ? `${sDay} ${monthName}, ${sYear}` : `${monthName} ${sDay}, ${sYear}`;
-    }
-    return language === 'fr' ? `${sDay}–${eDay} ${monthName}, ${sYear}` : `${monthName} ${sDay}–${eDay}, ${sYear}`;
-  };
-
-  const footerDate = getFooterDate();
+  const nextEvent = nextPublishedEvent(publishedEvents);
+  const footerDate = nextEvent && eventDateRange(nextEvent, language);
 
   const quickLinks = [
     { label: t('footer.home'), href: '/' },
@@ -119,23 +94,25 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
           <div className="md:col-span-3 space-y-4">
             <h4 className="text-[10px] font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.event_info')}</h4>
             <ul className="space-y-3 text-sm text-content-muted">
-              <li className="flex items-center gap-2.5">
-                <div className="w-7 h-7 bg-yellow-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Calendar className="w-3.5 h-3.5 text-yellow-500" />
-                </div>
-                {footerDate}
-              </li>
+              {footerDate && (
+                <li className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 bg-yellow-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <Calendar className="w-3.5 h-3.5 text-yellow-500" />
+                  </div>
+                  {footerDate}
+                </li>
+              )}
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 bg-yellow-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
                   <MapPin className="w-3.5 h-3.5 text-yellow-500" />
                 </div>
-                {t('footer.location')}
+                {nextEvent?.city || t('footer.location')}
               </li>
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 bg-yellow-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
                   <Trophy className="w-3.5 h-3.5 text-yellow-500" />
                 </div>
-                {t('footer.divisions')}
+                {nextEvent?.format || t('footer.divisions')}
               </li>
             </ul>
           </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const { mockUseLanguage, mockUseFeatureFlags, mockGetSchedule } = vi.hoisted(() => ({
   mockUseLanguage: vi.fn(),
@@ -44,6 +44,24 @@ describe('SchedulePage (A.4 fetch mode)', () => {
     vi.clearAllMocks();
     mockUseLanguage.mockReturnValue({ t: (key: string) => key, language: 'en' });
     mockUseFeatureFlags.mockReturnValue({});
+  });
+
+  it('shows the current tournament agenda and lets visitors switch events', async () => {
+    mockUseFeatureFlags.mockReturnValue({ schedule: true });
+    mockGetSchedule.mockImplementation(async (id: number) => ({
+      eventId: id, eventName: 'Cup',
+      days: [{ date: '2099-07-16', games: [], agenda: [
+        { id, label: id === 2 ? 'Players arrive' : 'Closing awards', startTime: '2099-07-16T10:00:00' },
+      ] }],
+    }));
+    render(<SchedulePage publishedEvents={[
+      { id: 1, name: 'Past Cup', startDate: '2001-07-16', endDate: '2001-07-17' },
+      { id: 2, name: 'Next Cup', startDate: '2099-07-16', endDate: '2099-07-17' },
+    ]} />);
+    expect(await screen.findByText('Players arrive')).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
+    expect(await screen.findByText('Closing awards')).toBeTruthy();
+    expect(screen.queryByText('Players arrive')).toBeNull();
   });
 
   it('renders loading skeleton while fetching', () => {

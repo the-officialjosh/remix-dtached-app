@@ -1,5 +1,26 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import type { TournamentEvent } from '../types';
+
+/** API event dates are calendar days. Keep the last day visible until local midnight. */
+export function eventIsCurrent(endDate: string, now = new Date()): boolean {
+  return new Date(endDate + 'T23:59:59.999') >= now;
+}
+
+export function nextPublishedEvent(events: TournamentEvent[]): TournamentEvent | undefined {
+  return events
+    .filter(event => eventIsCurrent(event.endDate))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+}
+
+export function eventDateRange(event: TournamentEvent, language: string): string {
+  const start = new Date(event.startDate + 'T00:00:00');
+  const end = new Date(event.endDate + 'T00:00:00');
+  if (!(start <= end)) return '';
+  return new Intl.DateTimeFormat(language === 'fr' ? 'fr-CA' : 'en-CA', {
+    month: 'long', day: 'numeric', year: 'numeric',
+  }).formatRange(start, end);
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

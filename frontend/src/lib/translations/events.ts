@@ -1,6 +1,9 @@
 export const eventsTranslations: Record<string, { fr: string; en: string }> = {
 
   // --- Schedule ---
+  'schedule.date_pending': { fr: 'À confirmer', en: 'To be announced' },
+  'schedule.select_event': { fr: 'Événement', en: 'Event' },
+  'schedule.all_games': { fr: 'Tous les matchs', en: 'All games' },
   'schedule.title': { fr: 'Horaire du Tournoi', en: 'Tournament Schedule' },
   'schedule.field_map': { fr: 'Carte des Terrains', en: 'Field Map & Assignments' },
   'schedule.upcoming': { fr: 'Matchs à Venir et en Direct', en: 'Upcoming & Live Games' },

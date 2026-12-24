@@ -1,7 +1,8 @@
 import React from 'react';
 import { Calendar, Clock, MapPin, Flag } from 'lucide-react';
 import { motion } from 'motion/react';
-import type { Game } from '../../types';
+import type { Game, TournamentEvent } from '../../types';
+import { nextPublishedEvent } from '../../lib/utils';
 import FieldMap from '../game/FieldMap';
 import GameRow from '../game/GameRow';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -30,6 +31,7 @@ interface SchedulePageProps {
    * original "coming soon" / parent-driven behaviour.
    */
   eventId?: number;
+  publishedEvents?: TournamentEvent[];
 }
 
 /**
@@ -348,10 +350,15 @@ export default function SchedulePage({
   error,
   onRetry,
   eventId,
+  publishedEvents = [],
 }: SchedulePageProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const flags = useFeatureFlags();
   const hasGames = flags.schedule && games.length > 0;
+  const [selection, setSelection] = React.useState<string>();
+  const showPicker = flags.schedule && eventId === undefined && publishedEvents.length > 0;
+  const defaultId = showPicker ? nextPublishedEvent(publishedEvents)?.id : undefined;
+  const selectedId = eventId ?? (selection === undefined ? defaultId : Number(selection) || undefined);
 
   const SKELETON_DAY1 = [
     { time: '8:00 AM', field: 'A1' },
@@ -373,9 +380,27 @@ export default function SchedulePage({
 
       <OfflineBanner />
 
+      {showPicker && (
+        <label className="flex items-center gap-3 text-sm text-zinc-400">
+          {t('schedule.select_event')}
+          <select
+            value={selectedId ?? ''}
+            onChange={e => setSelection(e.target.value)}
+            className="min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-white"
+          >
+            <option value="">{t('schedule.all_games')}</option>
+            {publishedEvents.map(event => (
+              <option key={event.id} value={event.id}>
+                {language === 'fr' && event.nameFr ? event.nameFr : event.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {/* A.4 fetch mode — self-contained data fetch from the public endpoint. */}
-      {eventId !== undefined ? (
-        <FetchedSchedule eventId={eventId} />
+      {selectedId !== undefined ? (
+        <FetchedSchedule key={selectedId} eventId={selectedId} />
       ) : (
         <>
           {error && <PageErrorState message={error} onRetry={onRetry} />}
@@ -392,7 +417,7 @@ export default function SchedulePage({
                   <div className="w-1 h-6 rounded-full bg-gradient-to-b from-green-500 to-emerald-400" />
                   <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">{t('schedule.field_map')}</h3>
                 </div>
-                <FieldMap tournamentType={tournamentType} activeField={games.find(g => g.status === 'live')?.field} />
+                <FieldMap tournamentType={tournamentType} activeField={games.find(g => g.status.toUpperCase() === 'LIVE')?.field} />
               </div>
 
               {/* Games */}
@@ -470,7 +495,7 @@ export default function SchedulePage({
                 className="grid grid-cols-1 md:grid-cols-3 gap-4"
               >
                 {[
-                  { icon: Calendar, label: t('schedule.event_date'), value: 'June 27–28, 2026', color: 'text-green-400', bg: 'bg-green-500/10' },
+                  { icon: Calendar, label: t('schedule.event_date'), value: t('schedule.date_pending'), color: 'text-green-400', bg: 'bg-green-500/10' },
                   { icon: MapPin, label: t('schedule.venue'), value: 'Montréal, QC', color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
                   { icon: Flag, label: t('schedule.format'), value: t('schedule.format_detail'), color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
                 ].map((info, i) => (
