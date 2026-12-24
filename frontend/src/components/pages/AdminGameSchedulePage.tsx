@@ -86,8 +86,8 @@ export default function AdminGameSchedulePage({ eventId }: AdminGameSchedulePage
   const { showToast, ToastOverlay } = useToast();
 
   const { data, loading, error, refetch } = useAsyncData<PublicScheduleResponse>(
-    () => api.schedule.getSchedule(eventId),
-    [eventId],
+    api.schedule.getSchedule,
+    eventId,
   );
 
   // Local override map so we can apply optimistic moves without mutating

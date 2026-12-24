@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 
 interface AsyncState<T> {
   data: T | null;
@@ -11,52 +11,40 @@ interface UseAsyncDataResult<T> extends AsyncState<T> {
 }
 
 /**
- * Generic hook for async data fetching with loading/error states.
- * Replaces the repeated pattern of useState(loading) + useEffect(fetch) + cleanup.
- *
- * @param fetcher - async function that returns data
- * @param deps - dependency array (re-fetches when deps change)
- * @param options.skip - skip fetching (e.g. when token is null)
+ * Fetch a selected record with a stable API method. A null ID stops loading.
+ * Only a refresh of the same selection may keep its previous data on screen.
  */
 export function useAsyncData<T>(
-  fetcher: () => Promise<T>,
-  deps: unknown[] = [],
-  options: { skip?: boolean } = {}
+  fetcher: (id: number) => Promise<T>,
+  id: number | null,
+  userId?: number,
 ): UseAsyncDataResult<T> {
-  const [state, setState] = useState<AsyncState<T>>({
-    data: null,
-    loading: !options.skip,
-    error: '',
-  });
-  const mountedRef = useRef(true);
-
-  const load = useCallback(async () => {
-    if (options.skip) return;
-    setState(s => ({ ...s, loading: true, error: '' }));
-    try {
-      const data = await fetcher();
-      if (mountedRef.current) {
-        setState({ data, loading: false, error: '' });
-      }
-    } catch (e: unknown) {
-      if (e instanceof DOMException && e.name === 'AbortError') return;
-      if (mountedRef.current) {
-        const msg = e instanceof Error ? e.message : 'An error occurred';
-        setState(s => ({ ...s, loading: false, error: msg }));
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  const selection = useMemo(() => ({ fetcher, id, userId }), [fetcher, id, userId]);
+  const [state, setState] = useState<AsyncState<T> & { selection: typeof selection } | null>(null);
+  const [revision, setRevision] = useState(0);
+  const refetch = useCallback(() => setRevision(value => value + 1), []);
 
   useEffect(() => {
-    mountedRef.current = true;
-    const controller = new AbortController();
-    load();
-    return () => {
-      mountedRef.current = false;
-      controller.abort();
-    };
-  }, [load]);
+    if (selection.id === null) return;
+    let cancelled = false;
+    setState(previous => ({
+      selection,
+      data: previous?.selection === selection ? previous.data : null,
+      loading: true,
+      error: '',
+    }));
+    selection.fetcher(selection.id).then(data => {
+      if (!cancelled) setState({ selection, data, loading: false, error: '' });
+    }).catch((error: unknown) => {
+      if (cancelled) return;
+      const message = error instanceof Error ? error.message : 'An error occurred';
+      setState({ selection, data: null, loading: false, error: message });
+    });
+    return () => { cancelled = true; };
+  }, [selection, revision]);
 
-  return { ...state, refetch: load };
+  if (state?.selection !== selection) {
+    return { data: null, loading: id !== null, error: '', refetch };
+  }
+  return { data: state.data, loading: state.loading, error: state.error, refetch };
 }

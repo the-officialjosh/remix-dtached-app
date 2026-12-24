@@ -273,8 +273,8 @@ function FetchedSchedule({ eventId }: { eventId: number }) {
   const locale = language === 'fr' ? 'fr-CA' : 'en-CA';
 
   const { data, loading, error, refetch } = useAsyncData<PublicScheduleResponse>(
-    () => api.schedule.getSchedule(eventId),
-    [eventId],
+    api.schedule.getSchedule,
+    eventId,
   );
 
   if (loading && !data) {
