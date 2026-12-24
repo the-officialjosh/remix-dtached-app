@@ -1,21 +1,30 @@
 import type { AdminMediaItem as MediaItem, MediaVisibility } from '../../../types/media';
 import type { TournamentEvent } from '../../../types';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Camera, Upload, Trash2, ChevronDown, X, Loader2, ImageOff, Check } from 'lucide-react';
+import { Camera, Upload, Trash2, ChevronDown, X, Loader2, ImageOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../../lib/utils';
-import { api } from '../../../lib/api';
-import { API_URL } from '../../../lib/api';
+import { api, API_URL } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
 import { useListContainerVariants, useListItemVariants } from '../../../lib/motionPresets';
 
-interface FileWithPreview {
-  file: File;
-  id: string;
-  preview: string;
-  progress: number;
-  status: 'pending' | 'uploading' | 'done' | 'error';
+function UploadPreview({ file }: { file: File }) {
+  const [preview, setPreview] = useState<string>();
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <div className="relative aspect-square rounded-xl overflow-hidden bg-zinc-900/60">
+      <img src={preview} alt={file.name} className="w-full h-full object-cover" />
+      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+        <Loader2 className="w-6 h-6 text-yellow-500 animate-spin" />
+      </div>
+    </div>
+  );
 }
 
 // ─── Constants ─────────────────────────────────────────────────────
@@ -40,8 +49,10 @@ export default function AdminMediaManager() {
   const [events, setEvents] = useState<TournamentEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [photos, setPhotos] = useState<MediaItem[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadQueue, setUploadQueue] = useState<FileWithPreview[]>([]);
+  const [uploadQueue, setUploadQueue] = useState<File[]>([]);
+  const [failedFiles, setFailedFiles] = useState<string[]>([]);
+  const [refresh, setRefresh] = useState(0);
+  const uploading = uploadQueue.length > 0;
   const [loading, setLoading] = useState(true);
   const [albumName, setAlbumName] = useState('');
   const [tagsValue, setTagsValue] = useState('');
@@ -64,22 +75,16 @@ export default function AdminMediaManager() {
   }, []);
 
   // ─── Fetch media ────────────────────────────────────────────────
-  const fetchMedia = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = filterEventId ? { eventId: filterEventId } : undefined;
-      const data = await api.admin.getMedia(params);
-      setPhotos(data || []);
-    } catch (err) {
-      console.warn('Failed to load media:', (err as Error).message);
-      setPhotos([]);
-    }
-    setLoading(false);
-  }, [filterEventId]);
-
   useEffect(() => {
-    fetchMedia();
-  }, [fetchMedia]);
+    let cancelled = false;
+    setLoading(true);
+    const params = filterEventId ? { eventId: filterEventId } : undefined;
+    api.admin.getMedia(params)
+      .then(data => { if (!cancelled) setPhotos(data || []); })
+      .catch(() => { if (!cancelled) setPhotos([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [filterEventId, refresh]);
 
   // ─── Validate files ─────────────────────────────────────────────
   const validateFiles = (files: File[]): File[] => {
@@ -100,78 +105,30 @@ export default function AdminMediaManager() {
 
   // ─── Handle files selected / dropped ────────────────────────────
   const handleFiles = async (files: File[]) => {
+    if (uploading) return;
     const valid = validateFiles(files);
     if (valid.length === 0) return;
+    setUploadQueue(valid);
+    setFailedFiles([]);
 
-    // Build preview queue
-    const queue: FileWithPreview[] = valid.map((file) => ({
-      file,
-      id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      preview: URL.createObjectURL(file),
-      progress: 0,
-      status: 'pending' as const,
-    }));
-
-    setUploadQueue(queue);
-    setUploading(true);
-
-    // Build FormData and upload
     const formData = new FormData();
     valid.forEach((f) => formData.append('files', f));
     if (selectedEventId) formData.append('eventId', String(selectedEventId));
     if (albumName.trim()) formData.append('album', albumName.trim());
     if (tagsValue.trim()) formData.append('tags', tagsValue.trim());
 
-    // Simulate per-file progress, then do the real upload
-    const progressInterval = setInterval(() => {
-      setUploadQueue((prev) =>
-        prev.map((item) => {
-          if (item.status === 'pending' || item.status === 'uploading') {
-            const next = Math.min(item.progress + Math.random() * 15, 90);
-            return { ...item, progress: next, status: 'uploading' as const };
-          }
-          return item;
-        })
-      );
-    }, 200);
-
     try {
-      const token = localStorage.getItem('dtached_token');
-      const res = await fetch(`${API_URL}/admin/media/bulk-upload`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
-
-      clearInterval(progressInterval);
-
-      if (!res.ok) throw new Error(`Upload failed: HTTP ${res.status}`);
-
-      // Mark all as done
-      setUploadQueue((prev) =>
-        prev.map((item) => ({ ...item, progress: 100, status: 'done' as const }))
-      );
-
-      showToast(t('admin.media.upload_complete'), 'success');
-
-      // Refresh the grid after a brief moment
-      setTimeout(() => {
-        setUploadQueue([]);
-        setUploading(false);
-        fetchMedia();
-      }, 800);
-    } catch (err) {
-      clearInterval(progressInterval);
-      console.warn('Upload failed:', (err as Error).message);
-      setUploadQueue((prev) =>
-        prev.map((item) =>
-          item.status !== 'done'
-            ? { ...item, status: 'error' as const, progress: 0 }
-            : item
-        )
-      );
-      showToast(t('admin.media.upload_failed'), 'error');
-      setUploading(false);
+      const result = await api.admin.uploadMedia(formData);
+      if (result.errorCount > 0) {
+        setFailedFiles(result.errors.map(error => error.file));
+      } else {
+        showToast(t('admin.media.upload_complete'), 'success');
+      }
+      if (result.successCount > 0) setRefresh(value => value + 1);
+    } catch {
+      setFailedFiles(valid.map(file => file.name));
+    } finally {
+      setUploadQueue([]);
     }
   };
 
@@ -188,16 +145,12 @@ export default function AdminMediaManager() {
     setIsDragOver(false);
   }, []);
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsDragOver(false);
-      const files: File[] = Array.from(e.dataTransfer.files);
-      if (files.length) handleFiles(files);
-    },
-    [selectedEventId]
-  );
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    void handleFiles(Array.from(e.dataTransfer.files));
+  };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files: File[] = Array.from(e.target.files || []);
@@ -222,13 +175,6 @@ export default function AdminMediaManager() {
   // ─── Visibility change (publish / unpublish) ─────────────────────
   const handleVisibilityChange = useCallback((id: number, updated: MediaItem) => {
     setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...updated } : p)));
-  }, []);
-
-  // ─── Cleanup object URLs on unmount ─────────────────────────────
-  useEffect(() => {
-    return () => {
-      uploadQueue.forEach((item) => URL.revokeObjectURL(item.preview));
-    };
   }, []);
 
   // ─── Helpers ────────────────────────────────────────────────────
@@ -419,6 +365,7 @@ export default function AdminMediaManager() {
           <input
             ref={fileInputRef}
             type="file"
+            disabled={uploading}
             accept="image/jpeg,image/png,image/webp,image/gif"
             multiple
             onChange={handleFileInput}
@@ -427,68 +374,19 @@ export default function AdminMediaManager() {
         </div>
       </motion.div>
 
-      {/* ── Upload Progress Queue ── */}
-      <AnimatePresence>
-        {uploadQueue.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              {uploadQueue.map((item) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="relative aspect-square rounded-xl overflow-hidden bg-zinc-900/60 border border-zinc-800/40"
-                >
-                  <img
-                    src={item.preview}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                  {/* Overlay with progress */}
-                  <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center">
-                    {item.status === 'done' ? (
-                      <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-                      >
-                        <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
-                          <Check className="w-5 h-5 text-emerald-400" />
-                        </div>
-                      </motion.div>
-                    ) : item.status === 'error' ? (
-                      <div className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center">
-                        <X className="w-5 h-5 text-red-400" />
-                      </div>
-                    ) : (
-                      <>
-                        <Loader2 className="w-6 h-6 text-yellow-500 animate-spin mb-2" />
-                        <div className="w-3/4 h-1 bg-zinc-700/60 rounded-full overflow-hidden">
-                          <motion.div
-                            className="h-full bg-yellow-500 rounded-full"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${item.progress}%` }}
-                            transition={{ duration: 0.2 }}
-                          />
-                        </div>
-                        <span className="text-3xs text-zinc-400 mt-1">
-                          {Math.round(item.progress)}%
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {uploading && (
+        <div role="status" aria-label={t('admin.media.uploading')} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          {uploadQueue.map((file, index) => (
+            <UploadPreview key={`${file.name}-${index}`} file={file} />
+          ))}
+        </div>
+      )}
+      {failedFiles.length > 0 && (
+        <div role="alert" className="text-sm text-red-400">
+          <p>{t('admin.media.upload_failed')}</p>
+          <ul>{failedFiles.map((file, index) => <li key={index}>{file}</li>)}</ul>
+        </div>
+      )}
 
       {/* ── Filter Bar ── */}
       <div className="flex items-center justify-between gap-4 flex-wrap">

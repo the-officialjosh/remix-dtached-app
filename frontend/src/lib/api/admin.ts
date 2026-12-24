@@ -333,7 +333,11 @@ export const adminApi = {
 
   // Media
   uploadMedia: (formData: FormData) =>
-    request<{ uploaded: number }>('POST', '/admin/media/bulk-upload', { formData }),
+    request<{
+      successCount: number;
+      errorCount: number;
+      errors: { file: string; error: string }[];
+    }>('POST', '/admin/media/bulk-upload', { formData }),
   getMedia: (params?: { eventId?: number }) =>
     request<AdminMediaItem[]>('GET', '/admin/media', { params }),
   deleteMedia: (id: number) =>
