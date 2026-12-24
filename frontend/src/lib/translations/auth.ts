@@ -1,6 +1,7 @@
 export const authTranslations: Record<string, { fr: string; en: string }> = {
 
   // ─── Auth: Login ───
+  'auth.invite_login': { fr: 'Connectez-vous pour accepter votre invitation.', en: 'Log in to review your invitation.' },
   'auth.welcome_back': { fr: 'Bon Retour', en: 'Welcome Back' },
   'auth.sign_in_subtitle': { fr: 'Connectez-vous à votre compte Dtached', en: 'Sign in to your Dtached account' },
   'auth.email_label': { fr: 'Courriel', en: 'Email' },
