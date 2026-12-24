@@ -3,8 +3,8 @@ import { cn } from '../../lib/utils';
 import type { Game } from '../../types';
 
 const GameRow = ({ game }: { game: Game; key?: React.Key }) => {
-  const isLive = game.status === 'live';
-  const isFinished = game.status === 'finished';
+  const isLive = game.status.toUpperCase() === 'LIVE';
+  const isFinished = ['FINAL', 'FINISHED'].includes(game.status.toUpperCase());
 
   return (
     <div className={cn(

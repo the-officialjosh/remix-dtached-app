@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Radio, WifiOff, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/api';
-import type { StaffScorePayload } from '../../lib/api/admin';
+import { GAME_STATUSES, type StaffScorePayload } from '../../lib/api/admin';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { ErrorBanner } from '../shared/ErrorBanner';
 import StatEntryPanel from '../staff/StatEntryPanel';
@@ -23,17 +23,6 @@ interface StaffScorePageProps {
 }
 
 type Status = NonNullable<StaffScorePayload['status']>;
-
-const STATUS_VALUES: Status[] = [
-  'SCHEDULED',
-  'LIVE',
-  'HALFTIME',
-  'FINAL',
-  'POSTPONED',
-  'CANCELLED',
-  'FORFEIT',
-  'NO_CONTEST',
-];
 
 type StreamState = 'connecting' | 'open' | 'closed';
 
@@ -263,7 +252,7 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
               className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-[44px] text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
             >
               <option value="">—</option>
-              {STATUS_VALUES.map((s) => (
+              {GAME_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {t(`staff.score.status.${s}`)}
                 </option>

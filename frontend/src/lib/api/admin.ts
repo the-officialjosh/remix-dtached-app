@@ -34,6 +34,17 @@ export interface StaffScorePayload {
   reason?: string;
 }
 
+export const GAME_STATUSES: NonNullable<StaffScorePayload['status']>[] = [
+  'SCHEDULED',
+  'LIVE',
+  'HALFTIME',
+  'FINAL',
+  'POSTPONED',
+  'CANCELLED',
+  'FORFEIT',
+  'NO_CONTEST',
+];
+
 export interface ScheduleSlotInput {
   gameId?: number;
   fieldId: number;

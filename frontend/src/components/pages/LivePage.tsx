@@ -190,7 +190,7 @@ export default function LivePage({ games, tournamentType, isLoading, error, onRe
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {games.filter(g => g.status === 'live').map((game) => (
+        {games.filter(g => g.status.toUpperCase() === 'LIVE').map((game) => (
           <div key={game.id} className="space-y-4">
             <div className="aspect-video w-full bg-zinc-900 rounded-3xl overflow-hidden border border-zinc-800 relative group">
               <div className="absolute inset-0 flex items-center justify-center">
@@ -222,7 +222,7 @@ export default function LivePage({ games, tournamentType, isLoading, error, onRe
         ))}
       </div>
 
-      {games.filter(g => g.status === 'live').length === 0 && (
+      {games.filter(g => g.status.toUpperCase() === 'LIVE').length === 0 && (
         <div className="text-center py-20">
           <div className="w-20 h-20 mx-auto bg-zinc-800 rounded-3xl flex items-center justify-center mb-6">
             <Play className="w-10 h-10 text-zinc-600" />
@@ -234,7 +234,7 @@ export default function LivePage({ games, tournamentType, isLoading, error, onRe
 
       <div className="space-y-6">
         <h3 className="text-sm font-bold text-white uppercase tracking-widest border-b border-zinc-800 pb-2">{t('live.field_map')}</h3>
-        <FieldMap tournamentType={tournamentType} activeField={games.find(g => g.status === 'live')?.field} />
+        <FieldMap tournamentType={tournamentType} activeField={games.find(g => g.status.toUpperCase() === 'LIVE')?.field} />
       </div>
     </div>
   );
