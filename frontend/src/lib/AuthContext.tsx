@@ -17,8 +17,19 @@ interface AppleIDAuth {
   init(config: { clientId: string; scope: string; redirectURI: string; usePopup: boolean; state?: string }): void;
   signIn(): Promise<AppleIDSignInResponse>;
 }
+interface GoogleIdentity {
+  initialize(options: {
+    client_id: string;
+    callback: (response: { credential: string }) => void;
+    cancel_on_tap_outside: boolean;
+  }): void;
+  prompt(callback: (notice: { isNotDisplayed(): boolean; isSkippedMoment(): boolean }) => void): void;
+  renderButton(element: HTMLElement, options: { type: string; size: string; theme: string }): void;
+}
+
 declare global {
   interface Window {
+    google?: { accounts: { id: GoogleIdentity } };
     AppleID?: { auth: AppleIDAuth };
   }
 }
@@ -107,8 +118,7 @@ function parseUser(data: RawAuthResponse): User {
  * only lives in one place.
  */
 async function acquireGoogleIdToken(): Promise<string> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const google = (window as any).google;
+  const google = window.google;
   if (!google?.accounts?.id) {
     throw new Error('Google Sign-In SDK not loaded');
   }
@@ -117,7 +127,7 @@ async function acquireGoogleIdToken(): Promise<string> {
   const response = await new Promise<{ credential: string }>((resolve, reject) => {
     google.accounts.id.initialize({
       client_id: clientId,
-      callback: (res: { credential: string }) => {
+      callback: res => {
         if (res.credential) {
           resolve(res);
         } else {
@@ -127,7 +137,7 @@ async function acquireGoogleIdToken(): Promise<string> {
       cancel_on_tap_outside: false,
     });
 
-    google.accounts.id.prompt((notification: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => {
+    google.accounts.id.prompt(notification => {
       if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
         // One Tap blocked — render a hidden button and auto-click it.
         // This uses the standard Sign In With Google button flow which

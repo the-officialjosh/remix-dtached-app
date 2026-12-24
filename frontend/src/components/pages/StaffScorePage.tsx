@@ -83,9 +83,7 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
     return () => {
       cancelled = true;
     };
-    // hydrateForm is stable — defined below and only reads setters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId]);
+  }, [gameId, t]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof EventSource === 'undefined') return;
@@ -111,7 +109,6 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
       STREAM_EVENTS.forEach((name) => source.removeEventListener(name, handleMessage));
       source.close();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId]);
 
   function hydrateForm(g: PublicGame) {

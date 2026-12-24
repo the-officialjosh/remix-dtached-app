@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { ChevronDown, Check, Users } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
@@ -28,21 +28,26 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
   const ref = useRef<HTMLDivElement>(null);
   const { token } = useAuth();
 
+  const selectDefault = useEffectEvent((data: TeamInfo[]) => {
+    if (!selectedTeamId && data.length > 0) {
+      onTeamChange(data.find(team => team.membershipStatus === 'ACTIVE') || data[0]);
+    }
+  });
+
   useEffect(() => {
     if (!token) return;
-
+    let cancelled = false;
+    setLoading(true);
     api.me.teams()
       .then((data: TeamInfo[]) => {
+        if (cancelled) return;
         setTeams(data);
-        // Auto-select first active team if none selected
-        if (!selectedTeamId && data.length > 0) {
-          const active = data.find((t) => t.membershipStatus === 'ACTIVE') || data[0];
-          onTeamChange(active);
-        }
-        setLoading(false);
+        selectDefault(data);
       })
-      .catch((err: Error) => { console.warn('Failed to load teams:', err.message); setLoading(false); });
-  }, []);
+      .catch(() => { if (!cancelled) setTeams([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [token]);
 
   // Close dropdown on outside click
   useEffect(() => {

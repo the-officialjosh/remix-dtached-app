@@ -143,7 +143,7 @@ function AppContent() {
     };
     window.addEventListener('popstate', onPopState);
     // Replace the initial history entry with state so back works
-    window.history.replaceState({ ...window.history.state, tab: activeTab, publicSlug }, '', window.location.pathname + window.location.search);
+    window.history.replaceState({ ...window.history.state, ...getTabFromPath(window.location.pathname) }, '', window.location.pathname + window.location.search);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
@@ -187,7 +187,7 @@ function AppContent() {
     if (!isAuthenticated && protectedTabs.includes(activeTab)) {
       setActiveTab('login');
     }
-  }, [isAuthenticated, activeTab]);
+  }, [isAuthenticated, activeTab, setActiveTab]);
 
   if (loading) return (
     <div className="min-h-screen bg-surface flex items-center justify-center">

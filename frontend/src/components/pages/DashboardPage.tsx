@@ -111,7 +111,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     setPlayers(data.players);
     setTeams(data.teams);
     setGames(data.games);
-  }, [isAdmin]);
+  }, [isAdmin, token]);
 
   useEffect(() => {
     if (isAdmin) loadData();

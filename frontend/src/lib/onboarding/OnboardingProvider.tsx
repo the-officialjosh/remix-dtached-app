@@ -91,18 +91,22 @@ export default function OnboardingProvider({ children, userId, userRole }: Props
   const steps = isActive ? effectiveStepsRef.current : allSteps;
   const currentStepDef = isActive && steps[state.currentStep] ? steps[state.currentStep] : null;
 
-  // Persist state changes — use activeRole for per-role storage
+  // Never persist the previous user's progress under the new account.
+  const owner = useRef({ userId, userRole });
   useEffect(() => {
-    if (userId) saveState(userId, state, activeRole);
-  }, [state, userId, activeRole]);
-
-  // Re-load state when userId changes (e.g. login/logout)
-  useEffect(() => {
-    if (userId) {
-      setState(loadState(userId, userRole));
-      setActiveRole(userRole || '');
+    if (userId && owner.current.userId === userId && owner.current.userRole === userRole) {
+      saveState(userId, state, activeRole);
     }
-  }, [userId]);
+  }, [state, userId, userRole, activeRole]);
+
+  useEffect(() => {
+    if (owner.current.userId === userId && owner.current.userRole === userRole) return;
+    owner.current = { userId, userRole };
+    setState(userId ? loadState(userId, userRole) : { ...DEFAULT_STATE });
+    setActiveRole(userRole || '');
+    setIsActive(false);
+    setShowWelcome(false);
+  }, [userId, userRole]);
 
   // Dynamic role switch (e.g. PlayerDashboard detects team → PLAYER_TEAM).
   //

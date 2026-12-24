@@ -139,7 +139,7 @@ export default function StaffDashboard() {
     if (tab === 'games' && games.length === 0) {
       api.staff.getGames().then(setGames).catch(err => handleLoadFailure(err, 'games'));
     }
-  }, [tab, token]);
+  }, [tab, token, games.length, players.length, teams.length]);
 
   const verifyPlayer = async (id: number) => {
     try {

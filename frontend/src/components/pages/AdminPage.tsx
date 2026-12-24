@@ -275,11 +275,8 @@ export default function AdminPage({
   // ── URL-based tab navigation ──
   // Sync initial tab from URL on mount
   useEffect(() => {
-    const urlTab = getTabFromUrl();
-    if (urlTab !== 'overview' || adminSubTab !== urlTab) {
-      setAdminSubTab(urlTab);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    setAdminSubTab(getTabFromUrl());
+  }, [setAdminSubTab]);
 
   // Wrap setAdminSubTab to also update the URL
   const handleTabChange = (tab: SubTab) => {
