@@ -7,8 +7,10 @@ export const paymentsApi = {
     request('POST', '/payments/checkout/player-card'),
   checkoutPlayerCardByCoach: (body: { playerIds: number[]; registrationId?: number }) =>
     request('POST', '/payments/checkout/player-card-by-coach', { body }),
-  checkoutTeamEntry: (body: { eventId: number; teamId: number; registrationId: number }) =>
-    request('POST', '/payments/checkout/team-entry', { body }),
+  checkoutTeamEntry: (teamId: number, eventRegistrationId: number) =>
+    request<{ sessionId: string; url: string }>('POST', '/payments/checkout/team-entry', {
+      body: { teamId, eventRegistrationId },
+    }),
   getMyPayments: () =>
     request('GET', '/payments/my'),
   checkoutCoachBulk: (body: Record<string, unknown>) =>

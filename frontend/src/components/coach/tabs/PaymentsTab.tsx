@@ -295,12 +295,13 @@ export default function PaymentsTab({ team }: { team: Team }) {
                       const fullyPaid = reg.paymentStatus === 'PAID';
                       const packagePrice = reg.packagePrice || 0;
                       const isSelected = selectedEventEntries.has(reg.id);
+                      const canCheckout = !fullyPaid && packagePrice > 0;
 
                       return (
                         <div key={reg.id} className={`border rounded-2xl p-5 space-y-3 ${fullyPaid ? 'bg-green-500/5 border-green-500/20' : 'bg-zinc-800/30 border-zinc-800'}`}>
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-3">
-                              {!fullyPaid && (
+                              {canCheckout && (
                                 <button onClick={() => toggleEventEntry(reg.id, 1)} className="mt-0.5 text-zinc-400 hover:text-white transition-colors">
                                   {isSelected ? (
                                     <CheckSquare className="w-4 h-4 text-yellow-500" />
@@ -313,7 +314,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
                                 <p className="text-sm font-bold text-white">{reg.eventName || t('coach.payments.event_fallback')}</p>
                                 <p className="text-xs text-zinc-400 mt-0.5">
                                   {reg.packageName ? `${reg.packageName} — $${packagePrice.toFixed(2)}` : `$${packagePrice.toFixed(2)}`}
-                                  {fullyPaid ? t('coach.payments.paid_check') : t('coach.payments.payment_required')}
+                                  {fullyPaid ? t('coach.payments.paid_check') : canCheckout ? t('coach.payments.payment_required') : ' · ' + t('coach.payments.contact_organizer')}
                                 </p>
                               </div>
                             </div>
@@ -322,14 +323,14 @@ export default function PaymentsTab({ team }: { team: Team }) {
                             </span>
                           </div>
 
-                          {!fullyPaid && !isSelected && (
+                          {canCheckout && !isSelected && (
                             <button
                               onClick={async () => {
                                 if (!token || !team?.id) return;
                                 setCheckoutLoading(true);
                                 setError('');
                                 try {
-                                  const data = await api.payments.checkoutTeamEntry({ eventId: 0, teamId: team.id, registrationId: reg.id });
+                                  const data = await api.payments.checkoutTeamEntry(team.id, reg.id);
                                   if (data.url) window.location.href = data.url;
                                 } catch (err: unknown) {
                                   setError(err instanceof Error ? err.message : t('coach.payments.err_checkout'));
