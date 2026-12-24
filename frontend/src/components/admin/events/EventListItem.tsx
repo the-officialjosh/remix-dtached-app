@@ -2,16 +2,10 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Calendar, MapPin, ChevronDown } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { Division, Field, EventPackage, EventRegistration } from '../../../types';
+import type { TournamentEvent } from '../../../types';
 import { cn } from '../../../lib/utils';
 
-export interface TournamentEvent {
-  id: number; name: string; nameFr?: string; description?: string; descriptionFr?: string; location?: string; address?: string;
-  city?: string; provinceState?: string; startDate: string; endDate: string;
-  registrationDeadline?: string; format: string; status: string; maxTeams?: number;
-  bannerUrl?: string; createdAt: string; eventType?: string;
-  divisions?: Division[]; fields?: Field[]; packages?: EventPackage[]; registrations?: EventRegistration[]; playerRegistrations?: EventRegistration[]; registeredTeams?: number; registeredPlayers?: number;
-}
+export type { TournamentEvent } from '../../../types';
 
 interface EventListItemProps {
   event: TournamentEvent;

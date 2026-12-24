@@ -1,19 +1,8 @@
 import { isPresent } from '../../../lib/utils';
 import React from 'react';
 import { Calendar, MapPin, DollarSign, ChevronRight } from 'lucide-react';
-import type { Division, EventPackage } from '../../../types';
+import type { Division, TournamentEvent as Event } from '../../../types';
 import { StatusIndicator } from './StatusIndicator';
-
-interface Event {
-  id: number; name: string; nameFr?: string;
-  description?: string; descriptionFr?: string;
-  location?: string; city?: string; provinceState?: string;
-  startDate: string; endDate: string;
-  registrationDeadline?: string; format: string; status: string;
-  maxTeams?: number; bannerUrl?: string;
-  registeredTeams?: number; eventType?: string;
-  requiredFields?: string; divisions?: Division[]; packages?: EventPackage[];
-}
 
 interface EventCardProps {
   event: Event;

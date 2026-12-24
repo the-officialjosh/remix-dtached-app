@@ -1,3 +1,4 @@
+import type { Player, Team, FreeAgent, PendingInvite, TeamJoinRequest } from '../../types';
 import { request } from './client';
 
 /**
@@ -8,28 +9,41 @@ import { request } from './client';
  */
 const ME_CACHE = { ttlMs: 30_000, staleMs: 10_000 };
 
+/** Player fields returned by UserProfileDTO, also available before registration. */
+interface UserProfile {
+  firstName: string;
+  lastName: string;
+  position?: string | null;
+  height?: string | null;
+  weight?: string | null;
+  city?: string | null;
+  province?: string | null;
+  dob?: string | null;
+  gender?: string | null;
+}
+
 export const profileApi = {
   get: () =>
-    request('GET', '/my/profile'),
+    request<UserProfile>('GET', '/my/profile'),
   update: (body: Record<string, unknown>) =>
-    request('PUT', '/my/profile', { body }),
+    request<UserProfile>('PUT', '/my/profile', { body }),
 };
 
 export const playersApi = {
   register: (body: Record<string, unknown>) =>
     request('POST', '/players/register', { body }),
   getMe: () =>
-    request('GET', '/players/me', { cache: ME_CACHE }),
+    request<Player>('GET', '/players/me', { cache: ME_CACHE }),
   getByTag: (tag: string) =>
     request('GET', `/players/by-tag/${tag}`),
   getFreeAgents: (params?: { position?: string; all?: boolean }) =>
-    request('GET', '/free-agents', { params }),
+    request<FreeAgent[]>('GET', '/free-agents', { params }),
   verify: (body: Record<string, unknown>) =>
     request('POST', '/players/verify', { body }),
   updateFreeAgentStatus: (body: { openToOffers: boolean }) =>
     request('PUT', '/players/me/free-agent', { body }),
   getMyTeam: () =>
-    request('GET', '/players/my-team'),
+    request<Team>('GET', '/players/my-team'),
   updateFreeAgentVisibility: (body: { visible: boolean }) =>
     request('PUT', '/players/me/free-agent-visibility', { body }),
   updateDivision: (playerId: number, body: { divisionId: number }) =>
@@ -47,7 +61,7 @@ export const meApi = {
   setAccountType: (body: { accountType: string }) =>
     request('POST', '/me/account-type', { body }),
   pendingInvites: () =>
-    request('GET', '/me/pending-invites'),
+    request<PendingInvite[]>('GET', '/me/pending-invites'),
   teams: () =>
     request('GET', '/me/teams'),
 };
@@ -81,7 +95,7 @@ export const matchingApi = {
   getMyInterests: () =>
     request('GET', '/interests/my'),
   getTeamInterests: (teamId: number) =>
-    request('GET', `/interests/team/${teamId}`),
+    request<TeamJoinRequest[]>('GET', `/interests/team/${teamId}`),
 };
 
 export const transfersApi = {

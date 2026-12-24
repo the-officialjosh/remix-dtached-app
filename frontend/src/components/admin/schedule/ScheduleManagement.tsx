@@ -61,7 +61,7 @@ export default function ScheduleManagement() {
         if (cancelled) return;
         const list = Array.isArray(res) ? res : [];
         const normalized: EventOption[] = list
-          .map((e: Record<string, unknown>) => ({
+          .map(e => ({
             id: Number(e.id),
             name: String(e.name ?? `Event #${e.id}`),
           }))

@@ -1,4 +1,4 @@
-import type { Team, Notification } from '../../../types';
+import type { Team, TeamJoinRequest } from '../../../types';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, User, Shirt, type LucideIcon } from 'lucide-react';
 import { api } from '../../../lib/api';
@@ -81,7 +81,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
   // Scoped team data
   const [team, setTeam] = useState<Team | null>(null);
-  const [pendingJoins, setPendingJoins] = useState<Notification[]>([]);
+  const [pendingJoins, setPendingJoins] = useState<TeamJoinRequest[]>([]);
 
   // Derive staff role from teams list
   const staffRole = teams.find(t => t.id === selectedTeamId)?.role || '';

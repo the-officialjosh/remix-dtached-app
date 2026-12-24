@@ -112,3 +112,30 @@ export interface RosterMovement {
   notes?: string;
   createdAt?: string;
 }
+
+export interface PendingInvite {
+  inviteId: number;
+  teamName: string;
+  teamId: number;
+  targetAccountType: string;
+  createdAt: string;
+  invitedBy: string;
+  divisions: string[];
+}
+
+export interface TeamDivision {
+  id: number;
+  name: string;
+  nameFr?: string;
+  status: string;
+  playerInviteCode?: string;
+  coachInviteCode?: string;
+  playerCodeMaxUses?: number;
+  playerCodeUseCount?: number;
+}
+
+export interface DivisionCoach {
+  staffId: number;
+  name: string;
+  role: string;
+}

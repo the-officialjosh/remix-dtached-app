@@ -1,3 +1,5 @@
+import type { AdminMediaItem as MediaItem, MediaVisibility } from '../../../types/media';
+import type { TournamentEvent } from '../../../types';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, Upload, Trash2, ChevronDown, X, Loader2, ImageOff, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -7,29 +9,6 @@ import { API_URL } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { useToast } from '../../../hooks/useToast';
 import { useListContainerVariants, useListItemVariants } from '../../../lib/motionPresets';
-
-// ─── Types ─────────────────────────────────────────────────────────
-type MediaVisibility = 'DRAFT' | 'PUBLIC' | 'UNLISTED';
-
-interface MediaItem {
-  id: number;
-  url: string;
-  caption?: string;
-  album?: string;
-  tags?: string;
-  eventId?: number;
-  eventName?: string;
-  createdAt?: string;
-  visibility?: MediaVisibility;
-  publishedAt?: string;
-}
-
-interface TournamentEvent {
-  id: number;
-  name: string;
-  startDate?: string;
-  endDate?: string;
-}
 
 interface FileWithPreview {
   file: File;

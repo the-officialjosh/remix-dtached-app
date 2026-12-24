@@ -1,4 +1,4 @@
-import type { RegistrationView } from '../../types';
+import type { RegistrationView, TournamentEvent, EventPackage, EventRegistration, StatDef } from '../../types';
 import { request } from './client';
 
 /** An event agenda item (#968) — a non-match schedule entry (time + label). */
@@ -21,13 +21,13 @@ export interface AgendaItemInput {
 
 export const eventsApi = {
   getPublished: () =>
-    request('GET', '/events/published', { noAuth: true }),
+    request<TournamentEvent[]>('GET', '/events/published', { noAuth: true }),
   getAll: () =>
-    request('GET', '/events'),
+    request<TournamentEvent[]>('GET', '/events'),
   getById: (eventId: number) =>
-    request('GET', `/events/${eventId}`),
+    request<TournamentEvent>('GET', `/events/${eventId}`),
   create: (body: Record<string, unknown>) =>
-    request('POST', '/events', { body }),
+    request<TournamentEvent>('POST', '/events', { body }),
   update: (eventId: number, body: Record<string, unknown>) =>
     request('PUT', `/events/${eventId}`, { body }),
   delete: (eventId: number) =>
@@ -49,11 +49,11 @@ export const eventsApi = {
   getMyRegistrations: (): Promise<RegistrationView[]> =>
     request<RegistrationView[]>('GET', '/events/my-registrations'),
   registerTeam: (eventId: number, body: Record<string, unknown>) =>
-    request('POST', `/events/${eventId}/register`, { body }),
+    request<EventRegistration>('POST', `/events/${eventId}/register`, { body }),
   updateTeamRegistration: (eventId: number, body: Record<string, unknown>) =>
-    request('PUT', `/events/${eventId}/register`, { body }),
+    request<EventRegistration>('PUT', `/events/${eventId}/register`, { body }),
   getTeamRegistrations: (teamId: number) =>
-    request('GET', `/events/team/${teamId}/registrations`),
+    request<EventRegistration[]>('GET', `/events/team/${teamId}/registrations`),
 
   // Divisions
   addDivision: (eventId: number, body: Record<string, unknown>) =>
@@ -81,7 +81,7 @@ export const eventsApi = {
   updatePlayerRegistrationStatus: (regId: number, body: { status: string }) =>
     request('PUT', `/events/player-registrations/${regId}/status`, { body }),
   getTeamPackages: (eventId: number) =>
-    request('GET', `/events/${eventId}/packages/team`),
+    request<EventPackage[]>('GET', `/events/${eventId}/packages/team`),
   registerPlayer: (eventId: number, body: Record<string, unknown>) =>
     request('POST', `/events/${eventId}/register/player`, { body }),
 
@@ -115,7 +115,7 @@ export const eventsApi = {
 // Per-game player stats (E.2 / #746, E.5 / #763, E.6 / #770).
 export const gameStatsApi = {
   definitions: (format?: string) =>
-    request('GET', '/public/stat-definitions', { noAuth: true, params: { format } }),
+    request<StatDef[]>('GET', '/public/stat-definitions', { noAuth: true, params: { format } }),
   list: (gameId: number) =>
     request('GET', `/games/${gameId}/stats`),
   record: (

@@ -67,3 +67,11 @@ export interface Division {
   maxTeams?: number;
   ageGroup?: string;
 }
+
+export interface StatDef {
+  id: number;
+  code: string;
+  label: string;
+  sportFormat: string | null;
+  side: string | null;
+}

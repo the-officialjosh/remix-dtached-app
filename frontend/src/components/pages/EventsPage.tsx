@@ -1,4 +1,4 @@
-import type { Division, EventPackage } from '../../types';
+import type { Division, TournamentEvent as Event, EventPackage } from '../../types';
 import React, { useState, useEffect } from 'react';
 import {
   Calendar, MapPin, Users, Trophy, Clock, DollarSign,
@@ -14,19 +14,6 @@ import { EventCard } from './events/EventCard';
 import { StatusIndicator } from './events/StatusIndicator';
 import { InfoTile } from './events/InfoTile';
 import { StatLeaders } from './events/StatLeaders';
-
-/* ──────────────────────────── Types ──────────────────────────── */
-
-interface Event {
-  id: number; name: string; nameFr?: string;
-  description?: string; descriptionFr?: string;
-  location?: string; city?: string; provinceState?: string;
-  startDate: string; endDate: string;
-  registrationDeadline?: string; format: string; status: string;
-  maxTeams?: number; bannerUrl?: string;
-  registeredTeams?: number; eventType?: string;
-  requiredFields?: string; divisions?: Division[]; packages?: EventPackage[];
-}
 
 /* ──────────────────────────── Helpers ─────────────────────────── */
 

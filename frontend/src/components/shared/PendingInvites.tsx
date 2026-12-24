@@ -1,18 +1,9 @@
+import type { PendingInvite } from '../../types/team';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Ticket, Check, X, Loader2, Users, MapPin, AlertTriangle } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
-
-interface PendingInvite {
-  inviteId: number;
-  teamName: string;
-  teamId: number;
-  targetAccountType: string;
-  createdAt: string;
-  invitedBy: string;
-  divisions: string[];
-}
 
 /**
  * Shows pending direct invites for the current user.

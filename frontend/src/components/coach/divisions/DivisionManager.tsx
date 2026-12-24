@@ -1,3 +1,4 @@
+import type { TeamDivision as Division, DivisionCoach } from '../../../types/team';
 import { isPresent } from '../../../lib/utils';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -5,28 +6,11 @@ import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, Arro
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
 
-interface Division {
-  id: number;
-  name: string;
-  nameFr?: string;
-  status: string;
-  playerInviteCode?: string;
-  coachInviteCode?: string;
-  playerCodeMaxUses?: number;
-  playerCodeUseCount?: number;
-}
-
 interface DivisionPlayer {
   id: number;
   name: string;
   position?: string;
   number?: number;
-}
-
-interface DivisionCoach {
-  staffId: number;
-  name: string;
-  role: string;
 }
 
 interface DivisionManagerProps {
@@ -191,11 +175,11 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     try {
       const d = await api.divisions.getPlayers(div.id);
       setPlayers(
-        d.map((p: Record<string, unknown>) => ({
-          id: p.id as number,
-          name: ((p.name || `${p.firstName || ''} ${p.lastName || ''}`) as string).trim(),
-          position: (p.position || '') as string,
-          number: (p.number || 0) as number,
+        d.map(p => ({
+          id: p.id,
+          name: (p.name || `${p.firstName || ''} ${p.lastName || ''}`).trim(),
+          position: p.position || '',
+          number: p.number || 0,
         }))
       );
     } catch {

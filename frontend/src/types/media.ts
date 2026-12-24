@@ -28,3 +28,18 @@ export interface MediaAlbum {
   mediaCount: number;
   photos: MediaItem[];
 }
+
+export type MediaVisibility = 'DRAFT' | 'PUBLIC' | 'UNLISTED';
+
+export interface AdminMediaItem {
+  id: number;
+  url: string;
+  caption?: string;
+  album?: string;
+  tags?: string;
+  eventId?: number;
+  eventName?: string;
+  createdAt?: string;
+  visibility?: MediaVisibility;
+  publishedAt?: string;
+}

@@ -85,7 +85,7 @@ async function doRefresh(): Promise<string | null> {
 
 // ─── Core Request ──────────────────────────────────────────────────
 
-export async function request<T = any>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
   const { body, formData, params, noAuth, cache, headers: extraHeaders, _bypassCache } = options;
 
   // ── Cache read path (GET + opt-in only) ──────────────────────────

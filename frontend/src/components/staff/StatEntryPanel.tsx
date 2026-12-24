@@ -1,3 +1,4 @@
+import type { StatDef } from '../../types/game';
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, RotateCcw, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -26,14 +27,6 @@ interface Props {
   awayTeamName: string | null;
   /** "7v7" | "5v5_girls_flag" — null when unknown; falls back to all stats. */
   format?: string | null;
-}
-
-interface StatDef {
-  id: number;
-  code: string;
-  label: string;
-  sportFormat: string | null;
-  side: string | null;
 }
 
 interface RosterPlayer {

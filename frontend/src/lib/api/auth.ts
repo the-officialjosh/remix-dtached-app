@@ -31,7 +31,7 @@ export const authApi = {
   login: (body: { email: string; password: string }) =>
     request<RawAuthResponse>('POST', '/auth/login', { body, noAuth: true }),
   me: () =>
-    request('GET', '/auth/me'),
+    request<RawAuthResponse>('GET', '/auth/me'),
   confirmEmail: (token: string) =>
     request('GET', '/auth/confirm', { params: { token }, noAuth: true }),
   selectRole: (body: { role: string }) =>
@@ -85,7 +85,7 @@ export const twoFactorApi = {
 
 export const passkeysApi = {
   registerBegin: () =>
-    request('POST', '/auth/passkey/register/begin'),
+    request<PublicKeyCredentialCreationOptionsJSON>('POST', '/auth/passkey/register/begin'),
   registerFinish: (body: Record<string, unknown>) =>
     request('POST', '/auth/passkey/register/finish', { body }),
   loginBegin: () =>
@@ -100,7 +100,7 @@ export const passkeysApi = {
 
 export const docusignApi = {
   sign: (returnPath?: string) =>
-    request('POST', '/docusign/sign', { params: returnPath ? { returnPath } : undefined }),
+    request<{ signingUrl: string }>('POST', '/docusign/sign', { params: returnPath ? { returnPath } : undefined }),
   sync: () =>
     request<{ waiverStatus: string; waiverSignedAt?: string }>('POST', '/docusign/sync'),
   confirmSigned: () =>
