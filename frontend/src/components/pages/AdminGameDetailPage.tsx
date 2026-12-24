@@ -319,7 +319,7 @@ function RescheduleModal({ game, onClose, onPatched }: RescheduleModalProps) {
         </h3>
 
         <label className="block space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <span className="text-3xs font-bold uppercase tracking-widest text-zinc-400">
             {t('admin.games.reschedule.start_time_label')}
           </span>
           <input

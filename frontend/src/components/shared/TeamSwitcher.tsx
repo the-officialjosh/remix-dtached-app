@@ -65,7 +65,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
     return (
       <div className={
         compact
-          ? 'flex items-center gap-1.5 px-2 py-1 bg-zinc-800/50 border border-zinc-700 rounded-lg text-[10px] text-zinc-500 min-h-[36px]'
+          ? 'flex items-center gap-1.5 px-2 py-1 bg-zinc-800/50 border border-zinc-700 rounded-lg text-3xs text-zinc-500 min-h-9'
           : 'flex items-center gap-2 px-3 py-2 bg-zinc-800/50 border border-zinc-700 rounded-xl text-xs text-zinc-500'
       }>
         <Users className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
@@ -80,8 +80,8 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
         onClick={() => setOpen(!open)}
         className={
           compact
-            ? 'flex items-center gap-1.5 px-2 py-1 bg-zinc-800 border border-zinc-700 rounded-lg hover:border-yellow-500/40 transition-all min-h-[36px]'
-            : 'flex items-center gap-2 px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl hover:border-yellow-500/40 transition-all min-w-[180px]'
+            ? 'flex items-center gap-1.5 px-2 py-1 bg-zinc-800 border border-zinc-700 rounded-lg hover:border-yellow-500/40 transition-all min-h-9'
+            : 'flex items-center gap-2 px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl hover:border-yellow-500/40 transition-all min-w-45'
         }
       >
         <div className={
@@ -94,13 +94,13 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
         <div className="flex-1 text-left">
           <p className={
             compact
-              ? 'text-[10px] font-black uppercase tracking-wider text-white truncate max-w-[90px]'
-              : 'text-xs font-bold text-white truncate max-w-[140px]'
+              ? 'text-3xs font-black uppercase tracking-wider text-white truncate max-w-22.5'
+              : 'text-xs font-bold text-white truncate max-w-35'
           }>
             {activeTeam?.name || 'Select team'}
           </p>
           {!compact && (
-            <p className="text-[9px] text-zinc-500 uppercase tracking-wider">
+            <p className="text-4xs text-zinc-500 uppercase tracking-wider">
               {teams.length} team{teams.length !== 1 ? 's' : ''}
             </p>
           )}
@@ -109,7 +109,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-1 w-full min-w-[220px] bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl z-[60] overflow-hidden">
+        <div className="absolute top-full left-0 mt-1 w-full min-w-55 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl z-60 overflow-hidden">
           <div className="p-1.5 max-h-64 overflow-y-auto">
             {teams.map((team) => {
               const isActive = team.id === selectedTeamId;
@@ -136,7 +136,7 @@ export default function TeamSwitcher({ selectedTeamId, onTeamChange, className =
                     <p className={`text-xs font-bold ${isActive ? 'text-yellow-500' : 'text-white'}`}>
                       {team.name}
                     </p>
-                    <p className={`text-[9px] uppercase tracking-wider font-bold ${statusColor}`}>
+                    <p className={`text-4xs uppercase tracking-wider font-bold ${statusColor}`}>
                       {team.membershipStatus.replace(/_/g, ' ')}
                     </p>
                   </div>

@@ -252,7 +252,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
           {t('admin.coach_view.join_team_desc')}<a href="/invite" className="text-yellow-500 hover:text-yellow-400 underline">{t('admin.coach_view.invite_page')}</a>{t('admin.coach_view.invite_page_suffix')}
         </p>
 
-        <p className="text-[11px] text-zinc-600">
+        <p className="text-2xs text-zinc-600">
           {t('admin.coach_view.no_invite_code')}
         </p>
       </div>
@@ -277,8 +277,8 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                   <ChevronDown className="w-3 h-3 text-zinc-400" />
                 </button>
                 {showTeamSwitcher && (
-                  <div className="absolute top-full left-0 mt-1 bg-zinc-800 border border-zinc-700 rounded-xl shadow-xl z-50 min-w-[200px]">
-                    <p className="px-3 py-2 text-[9px] text-zinc-500 uppercase font-bold border-b border-zinc-700">{t('admin.coach_view.switch_team')}</p>
+                  <div className="absolute top-full left-0 mt-1 bg-zinc-800 border border-zinc-700 rounded-xl shadow-xl z-50 min-w-50">
+                    <p className="px-3 py-2 text-4xs text-zinc-500 uppercase font-bold border-b border-zinc-700">{t('admin.coach_view.switch_team')}</p>
                     {myTeams.map(t => (
                       <button
                         key={t.id}
@@ -292,7 +292,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                         }`}
                       >
                         <span>{t.name}</span>
-                        <span className="text-[9px] text-zinc-500 uppercase">{formatStaffRole(t.role)}</span>
+                        <span className="text-4xs text-zinc-500 uppercase">{formatStaffRole(t.role)}</span>
                       </button>
                     ))}
                   </div>
@@ -308,10 +308,10 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                 className="group flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-3 py-1 rounded-lg transition-colors cursor-pointer"
               >
                 <Hash className="w-3 h-3 text-blue-400" />
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider">{teamTag}</span>
+                <span className="text-3xs font-mono font-bold uppercase tracking-wider">{teamTag}</span>
               </button>
             )}
-            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${
+            <span className={`px-2 py-0.5 rounded-full text-4xs font-black uppercase tracking-widest ${
               teamStatus === 'APPROVED' ? 'bg-green-500/10 text-green-400 border border-green-500/20'
               : 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
             }`}>
@@ -359,13 +359,13 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">{t('admin.coach_view.team_profile')}</h3>
               {!editing ? (
-                <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700 transition-all">
+                <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 text-zinc-300 text-3xs font-bold uppercase rounded-full hover:bg-zinc-700 transition-all">
                   <Edit3 className="w-3 h-3" /> {t('common.edit')}
                 </button>
               ) : (
                 <div className="flex gap-2">
-                  <button onClick={() => setEditing(false)} className="px-3 py-1.5 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700">{t('common.cancel')}</button>
-                  <button onClick={saveProfile} className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-full hover:bg-yellow-400">
+                  <button onClick={() => setEditing(false)} className="px-3 py-1.5 bg-zinc-800 text-zinc-400 text-3xs font-bold uppercase rounded-full hover:bg-zinc-700">{t('common.cancel')}</button>
+                  <button onClick={saveProfile} className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500 text-black text-3xs font-bold uppercase rounded-full hover:bg-yellow-400">
                     <Save className="w-3 h-3" /> {t('common.save')}
                   </button>
                 </div>
@@ -440,7 +440,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             <p className="text-sm text-zinc-400">{t('admin.coach_view.invite_codes_desc')}</p>
 
             <div className="bg-zinc-800/50 border border-zinc-700 rounded-2xl p-8 text-center space-y-4">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.division_codes')}</p>
+              <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.division_codes')}</p>
               <p className="text-sm text-zinc-400">{t('admin.coach_view.division_codes_desc_prefix')}<strong className="text-white">{t('admin.coach_view.divisions')}</strong>{t('admin.coach_view.division_codes_desc_suffix')}</p>
               <button
                 onClick={() => setTab('divisions')}
@@ -451,7 +451,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             </div>
 
             <div className="bg-zinc-800/30 border border-zinc-800 rounded-xl p-4 space-y-2">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.how_it_works')}</p>
+              <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.how_it_works')}</p>
               <div className="space-y-1.5 text-sm text-zinc-400">
                 <p>{t('admin.coach_view.how_step1')}</p>
                 <p>{t('admin.coach_view.how_step2')}</p>
@@ -508,17 +508,17 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                 {(team.roster || []).map(( p: Player) => (
                   <div key={p.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl group">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center text-[10px] font-bold text-zinc-400">
+                      <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center text-3xs font-bold text-zinc-400">
                         {p.number || '#'}
                       </div>
                       <div>
                         <p className="text-sm font-bold text-white">{p.name}</p>
-                        <div className="flex items-center gap-2 text-[10px] text-zinc-500">
+                        <div className="flex items-center gap-2 text-3xs text-zinc-500">
                           {p.playerTag && <span className="font-mono">{p.playerTag}</span>}
                           {p.position && <span>• {p.position}</span>}
                           {p.city && <span>• {p.city}</span>}
                           {(p.divisionName || p.division) && (
-                            <span className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">
+                            <span className="text-4xs font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full">
                               {p.divisionName || p.division}
                             </span>
                           )}
@@ -528,7 +528,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                     {!isLocked && (
                       <button
                         onClick={() => releasePlayer(p.id)}
-                        className="opacity-0 group-hover:opacity-100 px-3 py-1 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-full hover:bg-red-500/20 transition-all"
+                        className="opacity-0 group-hover:opacity-100 px-3 py-1 bg-red-500/10 text-red-400 text-3xs font-bold uppercase rounded-full hover:bg-red-500/20 transition-all"
                       >
                         {t('admin.coach_view.remove')}
                       </button>
@@ -563,7 +563,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
             {/* My Registrations */}
             {myRegistrations.length > 0 && (
               <div className="space-y-3">
-                <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.your_registrations')}</p>
+                <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.your_registrations')}</p>
                 {myRegistrations.map((reg) => {
                   // All three RegistrationView variants expose divisionName.
                   const divisionName = reg.divisionName || '';
@@ -571,9 +571,9 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                   <div key={`${reg.kind}-${reg.id}`} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
                     <div>
                       <p className="text-sm font-bold text-white">{reg.eventName || t('admin.coach_view.events')}</p>
-                      <p className="text-[10px] text-zinc-500">{divisionName}</p>
+                      <p className="text-3xs text-zinc-500">{divisionName}</p>
                     </div>
-                    <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                    <span className={`text-4xs font-bold uppercase px-2 py-0.5 rounded-full ${
                       reg.status === 'APPROVED' ? 'bg-green-500/10 text-green-400'
                       : reg.status === 'REJECTED' ? 'bg-red-500/10 text-red-400'
                       : 'bg-orange-500/10 text-orange-400'
@@ -586,7 +586,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
 
             {/* Available Events */}
             <div className="space-y-3">
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.available_events')}</p>
+              <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.available_events')}</p>
               {events.length === 0 ? (
                 <p className="text-zinc-600 text-sm py-4 text-center">{t('admin.coach_view.no_events_available')}</p>
               ) : (
@@ -594,7 +594,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                   <div key={ev.id} className="flex items-center justify-between bg-zinc-800/50 border border-zinc-800 px-4 py-3 rounded-xl">
                     <div>
                       <p className="text-sm font-bold text-white">{ev.name}</p>
-                      <p className="text-[10px] text-zinc-500">{ev.eventType || ev.eventType || ''} • {ev.location || ''}</p>
+                      <p className="text-3xs text-zinc-500">{ev.eventType || ev.eventType || ''} • {ev.location || ''}</p>
                     </div>
                     <button
                       onClick={async () => {
@@ -609,7 +609,7 @@ export default function AdminCoachView({ onUpdate, players }: { onUpdate: () => 
                           setTimeout(() => setRegStatus(s => ({ ...s, [ev.id]: 'idle' })), 3000);
                         }
                       }}
-                      className={`px-3 py-1.5 text-[10px] font-bold uppercase rounded-full transition-all border ${
+                      className={`px-3 py-1.5 text-3xs font-bold uppercase rounded-full transition-all border ${
                         regStatus[ev.id] === 'success' ? 'bg-green-500/10 text-green-500 border-green-500/20'
                         : regStatus[ev.id] === 'error' ? 'bg-red-500/10 text-red-400 border-red-500/20'
                         : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20 hover:bg-yellow-500/20'

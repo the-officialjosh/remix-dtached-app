@@ -250,7 +250,7 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as Status | '')}
-              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-[44px] text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
+              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-11 text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
             >
               <option value="">—</option>
               {GAME_STATUSES.map((s) => (
@@ -270,7 +270,7 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
               maxLength={255}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-[44px] text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
+              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-11 text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
             />
           </label>
 
@@ -363,7 +363,7 @@ function ScoreControl({ label, teamName, value, onChange, incLabel, decLabel }: 
           type="button"
           aria-label={decLabel}
           onClick={() => bump(-1)}
-          className="min-h-[44px] min-w-[44px] rounded-lg bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-100 text-2xl font-bold flex items-center justify-center select-none touch-manipulation"
+          className="min-h-11 min-w-11 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-100 text-2xl font-bold flex items-center justify-center select-none touch-manipulation"
         >
           −
         </button>
@@ -381,7 +381,7 @@ function ScoreControl({ label, teamName, value, onChange, incLabel, decLabel }: 
           type="button"
           aria-label={incLabel}
           onClick={() => bump(1)}
-          className="min-h-[44px] min-w-[44px] rounded-lg bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-zinc-950 font-bold text-2xl flex items-center justify-center select-none touch-manipulation"
+          className="min-h-11 min-w-11 rounded-lg bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-zinc-950 font-bold text-2xl flex items-center justify-center select-none touch-manipulation"
         >
           +
         </button>
@@ -409,7 +409,7 @@ function NumberField({ label, value, onChange, min, max }: NumberFieldProps) {
         max={max}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-[44px] text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
+        className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-3 min-h-11 text-base text-zinc-100 focus:outline-none focus:border-yellow-500"
       />
     </label>
   );

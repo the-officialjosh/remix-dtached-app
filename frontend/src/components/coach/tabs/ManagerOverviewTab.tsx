@@ -62,7 +62,7 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
         <DashboardPanel delay={0.1}>
           <div className="flex items-center gap-2 mb-3">
             <CreditCard className="w-4 h-4 text-green-400" />
-            <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">Payment Collection</h4>
+            <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">Payment Collection</h4>
           </div>
           <ProgressBar
             label={`${paidCount} of ${totalForPayment} players paid`}
@@ -76,7 +76,7 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
         <div className="flex items-center gap-2 mb-3">
           <ClipboardCheck className="w-4 h-4 text-yellow-500" />
-          <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">Team Readiness</h4>
+          <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">Team Readiness</h4>
         </div>
         <div className="space-y-2">
           <ChecklistItem label="Roster submitted" done={hasRoster} detail={hasRoster ? `${rosterCount} player${rosterCount !== 1 ? 's' : ''} on roster` : 'Add players to your roster'} onClick={() => onNavigate('roster')} />
@@ -112,9 +112,9 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-cyan-400" />
-                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.15em]">Registrations</h4>
+                <h4 className="text-3xs font-black text-zinc-400 uppercase tracking-[0.15em]">Registrations</h4>
               </div>
-              <button onClick={() => onNavigate('events')} className="text-[10px] text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">View All <ArrowRight className="w-3 h-3" /></button>
+              <button onClick={() => onNavigate('events')} className="text-3xs text-yellow-500 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1">View All <ArrowRight className="w-3 h-3" /></button>
             </div>
             <div className="space-y-1">
               {myRegistrations.slice(0, 4).map((reg) => (
@@ -124,7 +124,7 @@ export default function ManagerOverviewTab({ team, onNavigate }: { team: Team; o
                     <span className="text-xs text-white font-medium">{reg.eventName || 'Event'}</span>
                   </div>
                   <span className={cn(
-                    "text-[9px] font-bold uppercase px-2 py-0.5 rounded-full",
+                    "text-4xs font-bold uppercase px-2 py-0.5 rounded-full",
                     reg.status === 'APPROVED' ? 'bg-green-500/10 text-green-400' : 'bg-orange-500/10 text-orange-400'
                   )}>{reg.status}</span>
                 </div>

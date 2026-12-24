@@ -19,7 +19,7 @@ export default function LanguagePicker() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-xl flex items-center justify-center"
+        className="fixed inset-0 z-100 bg-black/80 backdrop-blur-xl flex items-center justify-center"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -63,7 +63,7 @@ export default function LanguagePicker() {
 
           {/* Theme Toggle */}
           <div className="space-y-2">
-            <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.2em]">{t('layout.theme')}</p>
+            <p className="text-4xs font-black text-zinc-500 uppercase tracking-[0.2em]">{t('layout.theme')}</p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => { if (!isDark) toggleTheme(); }}

@@ -146,7 +146,7 @@ export function TeamSchedule({ games, filter }: TeamScheduleProps) {
                   </td>
                   <td className="py-3 pr-4 text-zinc-400">{date}</td>
                   <td className="py-3 pr-4 text-zinc-400">{time}</td>
-                  <td className="py-3 pr-4 text-zinc-400 max-w-[140px] truncate">
+                  <td className="py-3 pr-4 text-zinc-400 max-w-35 truncate">
                     {g.location ?? '—'}
                   </td>
                   {filter === 'past' && (

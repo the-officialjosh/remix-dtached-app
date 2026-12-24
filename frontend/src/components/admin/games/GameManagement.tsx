@@ -156,7 +156,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               key={s.key}
               onClick={() => setSection(s.key)}
               className={cn(
-                "flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase rounded-xl transition-all duration-200",
+                "flex items-center gap-1.5 px-4 py-2 text-2xs font-bold uppercase rounded-xl transition-all duration-200",
                 section === s.key
                   ? 'bg-yellow-500 text-black shadow-lg shadow-yellow-500/20'
                   : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50'
@@ -264,12 +264,12 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-3">
                       <span className={cn(
-                        "text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full",
+                        "text-4xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full",
                         game.status.toUpperCase() === 'LIVE' ? "bg-red-500/15 text-red-400 ring-1 ring-red-500/30" :
                         ['FINAL', 'FINISHED'].includes(game.status.toUpperCase()) ? "bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30" :
                         "bg-yellow-500/15 text-yellow-400 ring-1 ring-yellow-500/30"
                       )}>{game.status}</span>
-                      <span className="text-[9px] text-zinc-600 font-bold uppercase tracking-wider">{game.field}</span>
+                      <span className="text-4xs text-zinc-600 font-bold uppercase tracking-wider">{game.field}</span>
                     </div>
                     <div className="flex items-center justify-between px-1">
                       <div className="text-center">
@@ -326,7 +326,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                   initial="hidden"
                   animate="visible"
                 >
-                  <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{statLabels[key] || key}</label>
+                  <label className="text-3xs text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{statLabels[key] || key}</label>
                   <input type="number" className={cn(inputClasses, 'w-full font-mono')} value={val} onChange={e => setStats({...stats, [key]: parseInt(e.target.value) || 0})} />
                 </motion.div>
               ))}
@@ -356,7 +356,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               </div>
               <div>
                 <h4 className="text-sm font-bold text-white tracking-tight">{t('admin.games_mgmt.livestream_scores')}</h4>
-                <p className="text-[10px] text-zinc-500">{t('admin.games_mgmt.livestream_scores_desc')}</p>
+                <p className="text-3xs text-zinc-500">{t('admin.games_mgmt.livestream_scores_desc')}</p>
               </div>
             </div>
 
@@ -383,21 +383,21 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.homeTeam || t('admin.games_mgmt.home_fallback')} {t('admin.games_mgmt.score_suffix')}</label>
+                    <label className="text-3xs text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.homeTeam || t('admin.games_mgmt.home_fallback')} {t('admin.games_mgmt.score_suffix')}</label>
                     <input type="number" value={homeScore} onChange={e => setHomeScore(parseInt(e.target.value) || 0)} className={cn(inputClasses, 'w-full font-mono text-lg font-black')} />
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.awayTeam || t('admin.games_mgmt.away_fallback')} {t('admin.games_mgmt.score_suffix')}</label>
+                    <label className="text-3xs text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{selectedGame?.awayTeam || t('admin.games_mgmt.away_fallback')} {t('admin.games_mgmt.score_suffix')}</label>
                     <input type="number" value={awayScore} onChange={e => setAwayScore(parseInt(e.target.value) || 0)} className={cn(inputClasses, 'w-full font-mono text-lg font-black')} />
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{t('admin.games_mgmt.down')}</label>
+                    <label className="text-3xs text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{t('admin.games_mgmt.down')}</label>
                     <select value={currentDown} onChange={e => setCurrentDown(parseInt(e.target.value))} className={cn(inputClasses, 'w-full')}>
                       {[1,2,3,4].map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{t('admin.games_mgmt.yard_line')}</label>
+                    <label className="text-3xs text-zinc-500 uppercase font-bold mb-1.5 block tracking-wider">{t('admin.games_mgmt.yard_line')}</label>
                     <input placeholder={t('admin.games_mgmt.yard_line_placeholder')} value={yardLine} onChange={e => setYardLine(e.target.value)} className={cn(inputClasses, 'w-full')} />
                   </div>
                 </div>
@@ -416,7 +416,7 @@ const GameManagement = ({ teams, games, players, onUpdate }: { teams: TeamStandi
               </div>
               <div>
                 <h4 className="text-sm font-bold text-white tracking-tight">{t('admin.games_mgmt.upload_media')}</h4>
-                <p className="text-[10px] text-zinc-500">{t('admin.games_mgmt.upload_media_desc')}</p>
+                <p className="text-3xs text-zinc-500">{t('admin.games_mgmt.upload_media_desc')}</p>
               </div>
             </div>
 

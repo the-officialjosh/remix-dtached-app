@@ -38,9 +38,9 @@ export function EventListItem({ event, expanded, onToggle, statusColors, typeIco
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2.5 flex-wrap">
           <h4 className="text-white font-bold text-sm truncate">{event.name}</h4>
-          <span className={cn('px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider shrink-0', statusColors[event.status] || 'bg-zinc-700 text-zinc-300')}>{event.status.replace(/_/g, ' ')}</span>
+          <span className={cn('px-2 py-0.5 rounded-md text-5xs font-black uppercase tracking-wider shrink-0', statusColors[event.status] || 'bg-zinc-700 text-zinc-300')}>{event.status.replace(/_/g, ' ')}</span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-zinc-500 mt-1">
+        <div className="flex items-center gap-2 text-2xs text-zinc-500 mt-1">
           <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-zinc-600" /> {event.startDate}</span>
           <span className="text-zinc-700">&mdash;</span>
           <span>{event.endDate}</span>
@@ -48,7 +48,7 @@ export function EventListItem({ event, expanded, onToggle, statusColors, typeIco
         </div>
       </div>
       <div className="flex items-center gap-3 shrink-0">
-        <div className="hidden md:flex items-center gap-2 text-[10px] text-zinc-600">
+        <div className="hidden md:flex items-center gap-2 text-3xs text-zinc-600">
           <span>{event.format}</span>
           {event.eventType && <><span>&middot;</span><span>{event.eventType}</span></>}
         </div>

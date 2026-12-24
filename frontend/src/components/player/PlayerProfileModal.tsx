@@ -67,7 +67,7 @@ const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfile
                 {isLinked && (
                   <div className="flex items-center gap-1 bg-yellow-500 px-2 py-0.5 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.4)]" title="Owner Access">
                     <Shield className="w-3 h-3 text-zinc-950" />
-                    <span className="text-[8px] font-black text-zinc-950 uppercase tracking-tighter">Owner</span>
+                    <span className="text-5xs font-black text-zinc-950 uppercase tracking-tighter">Owner</span>
                   </div>
                 )}
               </div>
@@ -75,13 +75,13 @@ const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfile
                 {player.isVerified === 1 && (
                   <div className="flex items-center gap-1 bg-blue-500 px-3 py-1 rounded-full w-fit">
                     <Shield className="w-3 h-3 text-white" />
-                    <span className="text-[9px] font-black text-white uppercase tracking-widest">Dtached Verified</span>
+                    <span className="text-4xs font-black text-white uppercase tracking-widest">Dtached Verified</span>
                   </div>
                 )}
                 {player.jerseyConfirmed === 1 && (
                   <div className="flex items-center gap-1 bg-yellow-500/20 border border-yellow-500/30 px-3 py-1 rounded-full w-fit">
                     <Shield className="w-3 h-3 text-yellow-500" />
-                    <span className="text-[9px] font-black text-yellow-500 uppercase tracking-widest">Jersey Confirmed</span>
+                    <span className="text-4xs font-black text-yellow-500 uppercase tracking-widest">Jersey Confirmed</span>
                   </div>
                 )}
               </div>
@@ -104,19 +104,19 @@ const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfile
 
           <div className="grid grid-cols-2 gap-6 mb-8">
             <div>
-              <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mb-1">Age / DOB</p>
+              <p className="text-zinc-500 text-3xs font-bold uppercase tracking-widest mb-1">Age / DOB</p>
               <p className="text-white font-medium">{age ? `${age} yrs` : 'N/A'} <span className="text-xs text-zinc-500 ml-1">({player.dob || 'N/A'})</span></p>
             </div>
             <div>
-              <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mb-1">Physical</p>
+              <p className="text-zinc-500 text-3xs font-bold uppercase tracking-widest mb-1">Physical</p>
               <p className="text-white font-medium">{player.height || 'N/A'} • {player.weight || 'N/A'}</p>
             </div>
             <div>
-              <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mb-1">Hometown</p>
+              <p className="text-zinc-500 text-3xs font-bold uppercase tracking-widest mb-1">Hometown</p>
               <p className="text-white font-medium">{player.city || 'N/A'}, {player.provinceState || ''}</p>
             </div>
             <div>
-              <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mb-1">Social</p>
+              <p className="text-zinc-500 text-3xs font-bold uppercase tracking-widest mb-1">Social</p>
               <a href={`https://instagram.com/${player.instagram?.replace('@', '')}`} target="_blank" className="text-yellow-400 font-medium hover:underline flex items-center gap-1">
                 <ImageIcon className="w-3 h-3" />
                 {player.instagram || 'N/A'}
@@ -136,7 +136,7 @@ const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfile
                   { label: 'Cmp %', val: player.totalPassAttempts ? Math.round((player.totalPassCompletions || 0) / player.totalPassAttempts * 100) : 0 },
                 ].map(s => (
                   <div key={s.label} className="bg-blue-500/10 p-3 rounded-xl border border-blue-500/20 text-center">
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">{s.label}</p>
+                    <p className="text-3xs text-zinc-500 uppercase font-bold mb-1">{s.label}</p>
                     <p className="text-lg font-mono text-blue-400 font-bold">{s.val || 0}{s.label === 'Cmp %' ? '%' : ''}</p>
                   </div>
                 ))}
@@ -151,7 +151,7 @@ const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfile
                 { label: 'INTs', val: player.totalInterceptions },
               ].map(s => (
                 <div key={s.label} className="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/50 text-center">
-                  <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">{s.label}</p>
+                  <p className="text-3xs text-zinc-500 uppercase font-bold mb-1">{s.label}</p>
                   <p className="text-lg font-mono text-yellow-400 font-bold">{s.val || 0}</p>
                 </div>
               ))}
@@ -161,7 +161,7 @@ const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfile
           <div className="mt-8 space-y-4">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
               <h3 className="text-sm font-bold text-white uppercase tracking-widest">Individual Media</h3>
-              {isLinked && <span className="text-[10px] bg-yellow-500/10 text-yellow-500 px-2 py-0.5 rounded-full font-bold uppercase">Owner Access</span>}
+              {isLinked && <span className="text-3xs bg-yellow-500/10 text-yellow-500 px-2 py-0.5 rounded-full font-bold uppercase">Owner Access</span>}
             </div>
             
             {!isLinked ? (

@@ -351,7 +351,7 @@ export default function PublicEventPage({ slug }: { slug: string }) {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition shrink-0 ${
+            className={`min-h-11 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition shrink-0 ${
               tab === k
                 ? 'bg-yellow-500 text-black'
                 : 'bg-zinc-900/40 text-zinc-300 hover:bg-zinc-800/60'
@@ -380,7 +380,7 @@ export default function PublicEventPage({ slug }: { slug: string }) {
               {data.schedule.map((g) => (
                 <li
                   key={g.id}
-                  className="py-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-1 text-zinc-200 min-h-[44px]"
+                  className="py-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-1 text-zinc-200 min-h-11"
                 >
                   <span className="font-medium">
                     {g.homeTeamName ?? '—'} vs {g.awayTeamName ?? '—'}

@@ -86,8 +86,8 @@ export default function StaffPromotePanel({ users, onPromoted }: StaffPromotePan
           <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
         </div>
         <div>
-          <p className="text-[11px] text-white font-bold uppercase tracking-widest">{t('admin.people.promote_staff_title')}</p>
-          <p className="text-[10px] text-zinc-500 mt-0.5">{t('admin.people.promote_staff_subtitle')}</p>
+          <p className="text-2xs text-white font-bold uppercase tracking-widest">{t('admin.people.promote_staff_title')}</p>
+          <p className="text-3xs text-zinc-500 mt-0.5">{t('admin.people.promote_staff_subtitle')}</p>
         </div>
       </div>
 
@@ -104,19 +104,19 @@ export default function StaffPromotePanel({ users, onPromoted }: StaffPromotePan
       {query.trim().length >= 2 && (
         <div className="space-y-0.5">
           {candidates.length === 0 ? (
-            <p className="text-[10px] text-zinc-600 text-center py-3">{t('admin.people.promote_staff_empty')}</p>
+            <p className="text-3xs text-zinc-600 text-center py-3">{t('admin.people.promote_staff_empty')}</p>
           ) : (
             candidates.map(u => {
               const displayName = `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email;
               return (
                 <div key={u.id} className="flex items-center justify-between gap-3 py-2 px-2 rounded-lg hover:bg-zinc-800/30 transition-colors">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700/60 flex items-center justify-center text-[10px] font-black text-zinc-400 shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700/60 flex items-center justify-center text-3xs font-black text-zinc-400 shrink-0">
                       {(u.firstName || u.email || '?')[0].toUpperCase()}
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs text-white font-bold truncate">{displayName}</p>
-                      <p className="text-[10px] text-zinc-500 truncate flex items-center gap-1">
+                      <p className="text-3xs text-zinc-500 truncate flex items-center gap-1">
                         <Mail className="w-3 h-3 shrink-0" /> {u.email}
                         <span className="text-zinc-700">·</span>
                         <span className="text-zinc-500 uppercase font-black tracking-wider">{u.role}</span>
@@ -126,7 +126,7 @@ export default function StaffPromotePanel({ users, onPromoted }: StaffPromotePan
                   <button
                     onClick={() => promote(u)}
                     disabled={busyUserId === u.id}
-                    className="px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-[10px] font-bold uppercase hover:bg-cyan-500/20 disabled:opacity-50 transition-all shrink-0"
+                    className="px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg text-3xs font-bold uppercase hover:bg-cyan-500/20 disabled:opacity-50 transition-all shrink-0"
                   >
                     {busyUserId === u.id ? '…' : t('admin.people.promote_staff_cta')}
                   </button>
@@ -137,7 +137,7 @@ export default function StaffPromotePanel({ users, onPromoted }: StaffPromotePan
         </div>
       )}
 
-      <p className="text-[9px] text-zinc-600">{t('admin.people.promote_staff_hint')}</p>
+      <p className="text-4xs text-zinc-600">{t('admin.people.promote_staff_hint')}</p>
     </motion.div>
   );
 }

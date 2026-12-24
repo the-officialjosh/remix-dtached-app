@@ -98,13 +98,13 @@ export default function MembershipApprovals({ teamId, onUpdate }: MembershipAppr
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-white truncate">{item.firstName} {item.lastName}</p>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className={`text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded ${
+              <span className={`text-4xs font-bold uppercase tracking-widest px-1.5 py-0.5 rounded ${
                 item.type === 'player' ? 'bg-yellow-500/10 text-yellow-500' : 'bg-blue-500/10 text-blue-400'
               }`}>
                 {item.type === 'player' ? t('invite.player') : t('invite.coach')}
               </span>
               <Clock className="w-3 h-3 text-zinc-500" />
-              <span className="text-[10px] text-zinc-500">{t('common.pending')}</span>
+              <span className="text-3xs text-zinc-500">{t('common.pending')}</span>
             </div>
           </div>
 

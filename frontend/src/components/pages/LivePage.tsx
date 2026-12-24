@@ -121,7 +121,7 @@ export default function LivePage({ games, tournamentType, isLoading, error, onRe
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-bold text-zinc-500 uppercase tracking-widest">{t('schedule.preview')}</h3>
-              <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
+              <span className="text-4xs font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
             </div>
             <div className="space-y-3">
               {/* Main player */}
@@ -134,7 +134,7 @@ export default function LivePage({ games, tournamentType, isLoading, error, onRe
                 <div className="absolute top-4 left-4 flex items-center gap-2">
                   <div className="flex items-center gap-1.5 px-2.5 py-1 bg-red-500/10 border border-red-500/20 rounded-md">
                     <div className="w-1.5 h-1.5 bg-red-500/40 rounded-full" />
-                    <span className="text-[9px] font-black text-red-400/60 uppercase tracking-widest">Live</span>
+                    <span className="text-4xs font-black text-red-400/60 uppercase tracking-widest">Live</span>
                   </div>
                 </div>
                 <div className="absolute top-4 right-4">
@@ -212,7 +212,7 @@ export default function LivePage({ games, tournamentType, isLoading, error, onRe
                 </div>
               </div>
               <div className="absolute top-6 left-6 flex items-center gap-3">
-                <div className="px-3 py-1 bg-red-500 text-white text-[10px] font-black uppercase tracking-widest rounded flex items-center gap-2">
+                <div className="px-3 py-1 bg-red-500 text-white text-3xs font-black uppercase tracking-widest rounded flex items-center gap-2">
                   <span className="w-1.5 h-1.5 bg-zinc-100 rounded-full animate-pulse" />
                   Live
                 </div>

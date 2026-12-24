@@ -70,7 +70,7 @@ export function RefundConfirmationModal({
 
         <div className="space-y-3">
           <div>
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest block mb-1">
+            <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest block mb-1">
               {t('admin.refund.amountLabel')}
             </label>
             <input
@@ -81,13 +81,13 @@ export function RefundConfirmationModal({
               onChange={(e) => setCustomAmount(e.target.value)}
               className="w-full bg-zinc-900/60 border border-zinc-800/60 rounded-xl px-3 py-2 text-white text-sm focus:border-orange-500/60 outline-none transition-colors"
             />
-            <p className="text-[10px] text-zinc-600 mt-1">
+            <p className="text-3xs text-zinc-600 mt-1">
               {isPartial ? t('admin.refund.partialRefund') : t('admin.refund.fullRefund')} — max {amountCents}
             </p>
           </div>
 
           <div>
-            <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest block mb-1">
+            <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest block mb-1">
               {t('admin.refund.reasonLabel')}
             </label>
             <select

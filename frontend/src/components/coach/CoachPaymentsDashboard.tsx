@@ -159,7 +159,7 @@ export default function CoachPaymentsDashboard() {
             key={key}
             type="button"
             onClick={() => setStatusFilter(key)}
-            className={`px-3 py-1.5 text-[10px] font-bold uppercase rounded-lg tracking-widest transition-all ${
+            className={`px-3 py-1.5 text-3xs font-bold uppercase rounded-lg tracking-widest transition-all ${
               statusFilter === key
                 ? 'bg-yellow-500 text-black'
                 : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700/60'
@@ -184,7 +184,7 @@ export default function CoachPaymentsDashboard() {
           <div className="hidden lg:block bg-zinc-800/20 rounded-xl overflow-hidden border border-zinc-800">
             <table className="w-full text-left">
               <thead>
-                <tr className="bg-zinc-800/80 border-b border-zinc-800 text-[10px] text-zinc-400 uppercase tracking-widest">
+                <tr className="bg-zinc-800/80 border-b border-zinc-800 text-3xs text-zinc-400 uppercase tracking-widest">
                   <th className="px-4 py-3">{t('coach.payments.dashboard.col_date')}</th>
                   <th className="px-4 py-3">{t('coach.payments.dashboard.col_team')}</th>
                   <th className="px-4 py-3">{t('coach.payments.dashboard.col_player')}</th>
@@ -201,14 +201,14 @@ export default function CoachPaymentsDashboard() {
                     <td className="px-4 py-3 text-xs text-white font-bold">{p.teamName || '—'}</td>
                     <td className="px-4 py-3 text-xs text-zinc-300">{p.playerName || '—'}</td>
                     <td className="px-4 py-3 text-xs text-zinc-300">{p.eventName || p.description || '—'}</td>
-                    <td className="px-4 py-3 text-[10px] uppercase font-bold text-zinc-400">
+                    <td className="px-4 py-3 text-3xs uppercase font-bold text-zinc-400">
                       {p.paymentType || '—'}
                     </td>
                     <td className="px-4 py-3 text-xs text-white">{formatCurrency(p.amountCents, p.currency || 'CAD')}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={p.status} />
                       {p.refundReason && (
-                        <p className="text-[10px] text-zinc-500 mt-1">
+                        <p className="text-3xs text-zinc-500 mt-1">
                           {t('coach.payments.dashboard.refund_reason')}: {p.refundReason}
                         </p>
                       )}
@@ -237,12 +237,12 @@ export default function CoachPaymentsDashboard() {
                   <span className="font-bold text-white">{formatCurrency(p.amountCents, p.currency || 'CAD')}</span>
                 </div>
                 {p.playerName && (
-                  <p className="text-[10px] text-zinc-500 uppercase tracking-widest">
+                  <p className="text-3xs text-zinc-500 uppercase tracking-widest">
                     {p.playerName}
                   </p>
                 )}
                 {p.refundReason && (
-                  <p className="text-[10px] text-zinc-500">
+                  <p className="text-3xs text-zinc-500">
                     {t('coach.payments.dashboard.refund_reason')}: {p.refundReason}
                   </p>
                 )}
@@ -267,7 +267,7 @@ function SummaryCard({
   return (
     <div className="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4">
       <p className={`text-xl font-black ${accent}`}>{value}</p>
-      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
+      <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest mt-1">
         {label}
       </p>
     </div>
@@ -280,7 +280,7 @@ function StatusBadge({ status }: { status: string | null }) {
   return (
     <span
       aria-label={`status-${normalized.toLowerCase()}`}
-      className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${accent}`}
+      className={`text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded ${accent}`}
     >
       {normalized}
     </span>

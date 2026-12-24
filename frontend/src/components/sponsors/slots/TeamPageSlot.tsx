@@ -21,12 +21,12 @@ export function TeamPageSlot({ sponsors }: SponsorSlotProps) {
       aria-label={t('sponsors.region.team_page')}
       className="w-full my-6 lg:my-8 bg-zinc-900/30 backdrop-blur-sm border border-zinc-800/50 rounded-lg p-4 flex flex-col items-center gap-2 text-center"
     >
-      <span className="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
+      <span className="text-3xs lg:text-xs uppercase tracking-[0.2em] text-zinc-500">
         {t('sponsors.sponsored_by')}
       </span>
       <SponsorLogo
         sponsor={sponsor}
-        imgClassName="max-h-12 max-w-[140px] w-auto h-auto object-contain opacity-80 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300"
+        imgClassName="max-h-12 max-w-35 w-auto h-auto object-contain opacity-80 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300"
       />
       <span className="text-sm font-medium text-zinc-200">{sponsor.name}</span>
       {sponsor.websiteUrl && (

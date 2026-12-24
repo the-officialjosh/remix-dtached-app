@@ -105,6 +105,10 @@ black        ← Text on yellow/gold buttons
 
 ## Typography
 
+The compact text scale in `frontend/src/index.css` keeps labels consistent across dashboards. At a 16px root, `text-2xs`, `text-3xs`, `text-4xs` and `text-5xs` correspond to 11, 10, 9 and 8 pixels respectively. Reserve the smallest sizes for short badges. Use the regular scale for body text.
+
+Use `text-on-accent` on solid accent backgrounds and `bg-content-heading` with an opacity modifier for theme-aware overlays. `rounded-panel` supplies the 1.25rem panel radius. Use the standard spacing scale for touch targets, including `min-h-9` (36px) and `min-h-11` (44px).
+
 ### Font Stack
 
 Uses Tailwind defaults (Inter-based system font stack).

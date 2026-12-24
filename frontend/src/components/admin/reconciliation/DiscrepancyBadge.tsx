@@ -19,7 +19,7 @@ export default function DiscrepancyBadge({ type }: { type: string | null | undef
   return (
     <span
       aria-label={`discrepancy-${type.toLowerCase()}`}
-      className={`inline-flex items-center text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${palette}`}
+      className={`inline-flex items-center text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded ${palette}`}
     >
       {label}
     </span>

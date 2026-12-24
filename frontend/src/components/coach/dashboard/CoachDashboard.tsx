@@ -185,7 +185,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-lg md:text-2xl font-black text-white uppercase tracking-tighter truncate">{user?.firstName} {user?.lastName}</h2>
-              <span className="bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest shrink-0">
+              <span className="bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-2 py-0.5 rounded-full text-4xs font-black uppercase tracking-widest shrink-0">
                 {formatRole(user?.role)}
               </span>
             </div>
@@ -252,7 +252,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
             }].map((group, gi) => (
               <div key={gi}>
                 {group.label && (
-                  <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2">{group.label}</p>
+                  <p className="text-4xs font-black text-zinc-600 uppercase tracking-[0.2em] px-3 mb-2">{group.label}</p>
                 )}
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
@@ -267,7 +267,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                         <item.icon className="w-4 h-4 shrink-0" />
                         <span className="flex-1 text-left truncate">{item.label}</span>
                         {'badge' in item && (item as { badge?: number }).badge && (item as { badge?: number }).badge! > 0 && (
-                          <span className="px-1.5 py-0.5 bg-yellow-500/20 text-yellow-500 text-[8px] font-black rounded-full min-w-[18px] text-center">
+                          <span className="px-1.5 py-0.5 bg-yellow-500/20 text-yellow-500 text-5xs font-black rounded-full min-w-4.5 text-center">
                             {(item as { badge?: number }).badge}
                           </span>
                         )}
@@ -281,7 +281,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
         </aside>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-4 md:p-8 pb-24 lg:pb-8 min-h-[500px]">
+        <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-4 md:p-8 pb-24 lg:pb-8 min-h-125">
           {tab === 'overview' && (staffRole === 'TEAM_MANAGER'
             ? <ManagerOverviewTab team={team} onNavigate={setTab} />
             : <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />

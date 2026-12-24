@@ -84,7 +84,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
         <div className="w-full px-4 md:px-8 py-3 md:py-4 grid grid-cols-[auto_1fr_auto] items-center gap-4 md:gap-6">
           {/* Left: Logo */}
           <div className="flex items-center cursor-pointer" onClick={() => setActiveTab('home')}>
-            <img src="/logo.png" alt="Dtached Logo" className="w-[110px] md:w-[150px] h-auto" />
+            <img src="/logo.png" alt="Dtached Logo" className="w-27.5 md:w-37.5 h-auto" />
           </div>
 
           {/* Center: Nav links (desktop only) */}
@@ -124,7 +124,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               <button 
                 onClick={() => setTournamentType('7v7')}
                 className={cn(
-                  "px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                  "px-4 py-1.5 rounded-full text-3xs font-black uppercase tracking-widest transition-all",
                   tournamentType === '7v7' ? "bg-yellow-500 text-black shadow-lg" : "text-zinc-500 hover:text-zinc-300"
                 )}
               >
@@ -133,7 +133,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               <button 
                 onClick={() => setTournamentType('Flag')}
                 className={cn(
-                  "px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                  "px-4 py-1.5 rounded-full text-3xs font-black uppercase tracking-widest transition-all",
                   tournamentType === 'Flag' ? "bg-yellow-500 text-black shadow-lg" : "text-zinc-500 hover:text-zinc-300"
                 )}
               >
@@ -163,19 +163,19 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                   </div>
                   <div className="hidden sm:flex flex-col items-start">
                     <span className="text-xs font-bold text-white leading-tight">{user?.firstName}</span>
-                    <span className="text-[9px] text-zinc-500 uppercase tracking-wider leading-tight">{formatRole(user?.role)}</span>
+                    <span className="text-4xs text-zinc-500 uppercase tracking-wider leading-tight">{formatRole(user?.role)}</span>
                   </div>
                   <ChevronDown className={cn("w-3 h-3 text-zinc-500 transition-transform", dropdownOpen && "rotate-180")} />
                 </button>
 
                 {/* Dropdown menu */}
                 {dropdownOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-56 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden py-2 z-[100]">
+                  <div className="absolute right-0 top-full mt-2 w-56 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden py-2 z-100">
                     {/* User info header */}
                     <div className="px-4 py-3 border-b border-zinc-800">
                       <p className="text-sm font-bold text-white">{user?.firstName} {user?.lastName}</p>
                       <p className="text-xs text-zinc-500 mt-0.5">{user?.email}</p>
-                      <span className="inline-block mt-2 px-2 py-0.5 bg-yellow-500/10 text-yellow-500 text-[9px] font-black uppercase tracking-widest rounded-full border border-yellow-500/20">
+                      <span className="inline-block mt-2 px-2 py-0.5 bg-yellow-500/10 text-yellow-500 text-4xs font-black uppercase tracking-widest rounded-full border border-yellow-500/20">
                         {formatRole(user?.role)}
                       </span>
                     </div>
@@ -307,7 +307,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
               {flags.tournamentToggle && (
               <>
               <div className="px-4 py-3">
-                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">{t('nav.tournament')}</p>
+                <p className="text-3xs font-black text-zinc-500 uppercase tracking-widest mb-3">{t('nav.tournament')}</p>
                 <div className="flex bg-zinc-900 p-1 rounded-full border border-zinc-800">
                   <button
                     onClick={() => setTournamentType('7v7')}
@@ -352,7 +352,7 @@ export default function Header({ activeTab, setActiveTab, tournamentType, setTou
                       </div>
                       <div>
                         <p className="text-sm font-bold text-white">{user?.firstName} {user?.lastName}</p>
-                        <span className="text-[9px] text-yellow-500 uppercase tracking-widest font-black">
+                        <span className="text-4xs text-yellow-500 uppercase tracking-widest font-black">
                           {formatRole(user?.role)}
                         </span>
                       </div>

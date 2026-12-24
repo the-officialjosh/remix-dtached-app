@@ -171,11 +171,11 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
           <div className="p-1.5 bg-blue-500/10 border border-blue-500/20 rounded-lg">
             <Shield className="w-3.5 h-3.5 text-blue-400" />
           </div>
-          <p className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">{t('admin.users.account_info')}</p>
+          <p className="text-3xs text-zinc-400 uppercase font-bold tracking-widest">{t('admin.users.account_info')}</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="space-y-1.5">
-            <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.role')}</p>
+            <p className="text-4xs text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.role')}</p>
             <select
               aria-label={t('admin.users.role')}
               value={user.role || ''}
@@ -189,7 +189,7 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
             </select>
           </div>
           <div className="space-y-1.5">
-            <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.status')}</p>
+            <p className="text-4xs text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.status')}</p>
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${user.isActive !== false ? 'bg-green-400' : 'bg-red-400'}`} />
               <span className={`text-xs font-bold ${user.isActive !== false ? 'text-green-400' : 'text-red-400'}`}>
@@ -198,16 +198,16 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.created')}</p>
+            <p className="text-4xs text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.created')}</p>
             <p className="text-xs text-zinc-300">{user.createdAt ? timeAgo(user.createdAt) : '\u2014'}</p>
           </div>
           <div className="space-y-1.5">
-            <p className="text-[9px] text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.tag')}</p>
+            <p className="text-4xs text-zinc-600 uppercase font-bold tracking-wider">{t('admin.users.tag')}</p>
             <p className="text-xs text-yellow-500 font-mono">{user.userTag || '\u2014'}</p>
           </div>
         </div>
         {user.mustResetPassword && (
-          <div className="flex items-center gap-2 text-[10px] text-orange-400 bg-orange-500/5 border border-orange-500/15 px-3 py-2 rounded-lg">
+          <div className="flex items-center gap-2 text-3xs text-orange-400 bg-orange-500/5 border border-orange-500/15 px-3 py-2 rounded-lg">
             <Key className="w-3.5 h-3.5" /> {t('admin.users.reset_pw_required')}
           </div>
         )}
@@ -220,7 +220,7 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
             <div className="p-1.5 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
               <Users className="w-3.5 h-3.5 text-yellow-500" />
             </div>
-            <p className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">{t('admin.users.team_memberships')}</p>
+            <p className="text-3xs text-zinc-400 uppercase font-bold tracking-widest">{t('admin.users.team_memberships')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {user.teamMemberships.map((tm: TeamMembership) => (
@@ -236,21 +236,21 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
       <div className="flex flex-wrap gap-2 pt-4 border-t border-zinc-800/40">
         <button
           onClick={() => { setResetPwOpen(o => !o); setTempPassword(''); }}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase rounded-xl hover:bg-orange-500/20 border border-orange-500/20 transition-all"
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-orange-500/10 text-orange-400 text-3xs font-bold uppercase rounded-xl hover:bg-orange-500/20 border border-orange-500/20 transition-all"
         >
           <Key className="w-3.5 h-3.5" /> {t('admin.users.reset_password')}
         </button>
         {user.role !== 'ADMIN' && (
           <button
             onClick={impersonate}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-purple-500/10 text-purple-400 text-[10px] font-bold uppercase rounded-xl hover:bg-purple-500/20 border border-purple-500/20 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-purple-500/10 text-purple-400 text-3xs font-bold uppercase rounded-xl hover:bg-purple-500/20 border border-purple-500/20 transition-all"
           >
             <LogIn className="w-3.5 h-3.5" /> {t('admin.users.login_as')}
           </button>
         )}
         <button
           onClick={() => setEmailComposeOpen(o => !o)}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase rounded-xl hover:bg-blue-500/20 border border-blue-500/20 transition-all"
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-500/10 text-blue-400 text-3xs font-bold uppercase rounded-xl hover:bg-blue-500/20 border border-blue-500/20 transition-all"
         >
           <Mail className="w-3.5 h-3.5" /> {t('admin.people.send_email')}
         </button>
@@ -305,7 +305,7 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
               <button
                 onClick={resetPassword}
                 disabled={resetPwSaving || tempPassword.length < 8}
-                className="px-4 py-1.5 bg-orange-500 text-zinc-950 text-[10px] font-bold uppercase rounded-xl hover:bg-orange-400 disabled:opacity-50 transition-all shadow-lg shadow-orange-500/10"
+                className="px-4 py-1.5 bg-orange-500 text-zinc-950 text-3xs font-bold uppercase rounded-xl hover:bg-orange-400 disabled:opacity-50 transition-all shadow-lg shadow-orange-500/10"
               >
                 {resetPwSaving ? t('admin.users.saving') : t('admin.users.set_password')}
               </button>
@@ -321,14 +321,14 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
             <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
           </div>
           <div>
-            <p className="text-[10px] text-red-400 uppercase font-bold tracking-widest">{t('admin.users.danger_zone')}</p>
-            <p className="text-[9px] text-zinc-600 mt-0.5">{t('admin.users.danger_zone_desc')}</p>
+            <p className="text-3xs text-red-400 uppercase font-bold tracking-widest">{t('admin.users.danger_zone')}</p>
+            <p className="text-4xs text-zinc-600 mt-0.5">{t('admin.users.danger_zone_desc')}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={toggleActive}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-[10px] font-bold uppercase rounded-xl transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 text-3xs font-bold uppercase rounded-xl transition-all ${
               user.isActive !== false
                 ? 'bg-red-500/8 text-red-400 hover:bg-red-500/15 border border-red-500/15'
                 : 'bg-green-500/8 text-green-400 hover:bg-green-500/15 border border-green-500/15'
@@ -340,7 +340,7 @@ export function AccountTab({ user, onUserChange, onUserDeleted }: AccountTabProp
           </button>
           <button
             onClick={deleteUser}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-red-500/8 text-red-400 text-[10px] font-bold uppercase rounded-xl hover:bg-red-500/15 border border-red-500/15 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-red-500/8 text-red-400 text-3xs font-bold uppercase rounded-xl hover:bg-red-500/15 border border-red-500/15 transition-all"
           >
             <Trash2 className="w-3.5 h-3.5" /> {t('admin.users.delete')}
           </button>

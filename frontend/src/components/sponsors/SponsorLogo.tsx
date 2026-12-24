@@ -26,7 +26,7 @@ interface SponsorLogoProps {
 export function SponsorLogo({
   sponsor,
   className = '',
-  imgClassName = 'max-h-12 max-w-[160px] w-auto h-auto object-contain',
+  imgClassName = 'max-h-12 max-w-40 w-auto h-auto object-contain',
   textClassName = 'text-sm font-semibold text-zinc-100',
 }: SponsorLogoProps) {
   const { t } = useLanguage();

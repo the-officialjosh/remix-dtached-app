@@ -44,7 +44,7 @@ export function useToast(duration = 3000) {
 
   const ToastOverlay = toast ? (
     <div
-      className={`fixed top-6 right-6 z-[9999] flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-medium border backdrop-blur-md shadow-lg animate-[slideIn_0.2s_ease-out] ${TOAST_STYLES[toast.type]}`}
+      className={`fixed top-6 right-6 z-9999 flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-medium border backdrop-blur-md shadow-lg animate-[slideIn_0.2s_ease-out] ${TOAST_STYLES[toast.type]}`}
     >
       <span className="text-base leading-none">{TOAST_ICONS[toast.type]}</span>
       {toast.message}

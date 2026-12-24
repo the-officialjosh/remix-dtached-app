@@ -236,7 +236,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
 
       {/* Step label */}
       <div className="flex items-center justify-between mb-4">
-        <p className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">
+        <p className="text-3xs text-zinc-600 font-bold uppercase tracking-widest">
           {t('wizard.step_of').replace('{current}', String(step)).replace('{total}', String(TOTAL_STEPS))}
         </p>
         <p className="text-xs font-black text-white uppercase italic tracking-tighter">
@@ -306,7 +306,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                   </div>
                 )}
                 <fieldset>
-                  <legend className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.gender')}</legend>
+                  <legend className="text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.gender')}</legend>
                   <div className="grid grid-cols-2 gap-3">
                     {['Male', 'Female'].map(g => (
                       <button
@@ -333,7 +333,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
               <>
                 <p className="text-xs text-zinc-500 mb-2">{t(currentStep.subtitleKey)}</p>
                 <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.position')}</p>
+                  <p className="text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.position')}</p>
                   <div className="flex flex-wrap gap-2">
                     {POSITIONS.map(p => (
                       <button
@@ -353,7 +353,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                   </div>
                 </div>
                 <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('player.profile.division')}</p>
+                  <p className="text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('player.profile.division')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {(['U14', 'U16', 'U18', 'ELITE'] as const).map((value) => (
                       <button
@@ -361,7 +361,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                         type="button"
                         onClick={() => set('preferredDivision', value)}
                         className={cn(
-                          'px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all',
+                          'px-3 py-2 rounded-xl text-3xs font-bold uppercase tracking-wider border transition-all',
                           form.preferredDivision === value
                             ? 'bg-yellow-500/10 border-yellow-500/50 text-yellow-500'
                             : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600'
@@ -374,7 +374,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="wizard-height" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.height')}</label>
+                    <label htmlFor="wizard-height" className="block text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.height')}</label>
                     <select
                       id="wizard-height"
                       className={cn(inputClass, form.height ? 'text-white' : 'text-zinc-600')}
@@ -386,7 +386,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="wizard-weight" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.weight')}</label>
+                    <label htmlFor="wizard-weight" className="block text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.weight')}</label>
                     <select
                       id="wizard-weight"
                       className={cn(inputClass, form.weight ? 'text-white' : 'text-zinc-600')}
@@ -399,7 +399,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="wizard-jersey" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.jersey')}</label>
+                  <label htmlFor="wizard-jersey" className="block text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.jersey')}</label>
                   <input
                     id="wizard-jersey"
                     type="number"
@@ -419,7 +419,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
               <>
                 <p className="text-xs text-zinc-500 mb-2">{t(currentStep.subtitleKey)}</p>
                 <div>
-                  <label htmlFor="wizard-city" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.city')}</label>
+                  <label htmlFor="wizard-city" className="block text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.city')}</label>
                   <input
                     id="wizard-city"
                     placeholder={t('wizard.city')}
@@ -429,7 +429,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                   />
                 </div>
                 <div>
-                  <label htmlFor="wizard-province" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.province')}</label>
+                  <label htmlFor="wizard-province" className="block text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-1.5">{t('wizard.province')}</label>
                   <input
                     id="wizard-province"
                     placeholder={t('wizard.province')}
@@ -448,13 +448,13 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
 
                 {/* Profile Photo — 1:1 headshot, required */}
                 <div>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.profile_photo')}</p>
+                  <p className="text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-2">{t('wizard.profile_photo')}</p>
                   <button
                     type="button"
                     onClick={() => profilePhotoRef.current?.click()}
                     disabled={uploading === 'profile'}
                     className={cn(
-                      'w-full aspect-square max-w-[160px] mx-auto rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-2 overflow-hidden',
+                      'w-full aspect-square max-w-40 mx-auto rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-2 overflow-hidden',
                       form.photoUrl
                         ? 'border-emerald-500/30'
                         : 'border-zinc-700 hover:border-yellow-500/30'
@@ -467,17 +467,17 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                     ) : (
                       <>
                         <Upload className="w-6 h-6 text-zinc-600" />
-                        <span className="text-[10px] text-zinc-600 font-bold">{t('wizard.upload_photo')}</span>
+                        <span className="text-3xs text-zinc-600 font-bold">{t('wizard.upload_photo')}</span>
                       </>
                     )}
                   </button>
                   <input ref={profilePhotoRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
-                  <p className="text-center text-[10px] text-zinc-600 mt-2">{t('wizard.profile_photo_hint')}</p>
+                  <p className="text-center text-3xs text-zinc-600 mt-2">{t('wizard.profile_photo_hint')}</p>
                 </div>
 
                 {/* Card Photo — action-shot, optional (issue #933) */}
                 <div className="pt-2">
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">
+                  <p className="text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-2">
                     {t('wizard.card_photo')} <span className="text-zinc-700">({t('wizard.optional')})</span>
                   </p>
                   <button
@@ -486,7 +486,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                     disabled={uploading === 'card'}
                     style={{ aspectRatio: '2.5 / 3.5' }}
                     className={cn(
-                      'w-full max-w-[140px] mx-auto rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-2 overflow-hidden',
+                      'w-full max-w-35 mx-auto rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-2 overflow-hidden',
                       form.cardPhotoUrl
                         ? 'border-emerald-500/30'
                         : 'border-zinc-700 hover:border-yellow-500/30'
@@ -499,12 +499,12 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                     ) : (
                       <>
                         <Upload className="w-6 h-6 text-zinc-600" />
-                        <span className="text-[10px] text-zinc-600 font-bold text-center px-2">{t('wizard.upload_card_photo')}</span>
+                        <span className="text-3xs text-zinc-600 font-bold text-center px-2">{t('wizard.upload_card_photo')}</span>
                       </>
                     )}
                   </button>
                   <input ref={cardPhotoRef} type="file" accept="image/*" className="hidden" onChange={handleCardPhotoUpload} />
-                  <p className="text-center text-[10px] text-zinc-600 mt-2">{t('wizard.card_photo_hint')}</p>
+                  <p className="text-center text-3xs text-zinc-600 mt-2">{t('wizard.card_photo_hint')}</p>
                 </div>
               </>
             )}
@@ -514,7 +514,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
               <>
                 <p className="text-xs text-zinc-500 mb-2">{t(currentStep.subtitleKey)}</p>
                 <div>
-                  <label htmlFor="wizard-bio" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
+                  <label htmlFor="wizard-bio" className="block text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
                     {t('wizard.bio')} <span className="text-yellow-500/60">*</span>
                   </label>
                   <textarea
@@ -527,7 +527,7 @@ export default function ProfileSetupWizard({ onComplete }: ProfileSetupWizardPro
                   />
                 </div>
                 <div>
-                  <label htmlFor="wizard-video" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
+                  <label htmlFor="wizard-video" className="block text-3xs text-zinc-500 font-bold uppercase tracking-widest mb-1.5">
                     {t('wizard.video_url')} <span className="text-zinc-700">({t('wizard.optional')})</span>
                   </label>
                   <input

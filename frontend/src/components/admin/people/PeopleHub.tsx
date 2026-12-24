@@ -257,7 +257,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
           </div>
           <div>
             <h3 className="text-xl font-bold text-white italic uppercase tracking-tighter">{t('admin.people.title')}</h3>
-            <p className="text-[11px] text-zinc-500 mt-0.5">{t('admin.people.subtitle')}</p>
+            <p className="text-2xs text-zinc-500 mt-0.5">{t('admin.people.subtitle')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -290,7 +290,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
             {isPlayerSegment && (
               <>
                 <div className="w-px h-6 bg-zinc-800/40" />
-                <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
+                <span className="text-3xs text-zinc-500 font-bold uppercase tracking-widest">
                   {rowCount} {t('admin.people.count_suffix')}
                 </span>
               </>

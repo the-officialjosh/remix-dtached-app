@@ -65,7 +65,7 @@ function SummaryItem({
   return (
     <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-xl p-4">
       <p className={`text-2xl font-black ${valueClass}`}>{value}</p>
-      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
+      <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest mt-1">
         {label}
       </p>
     </div>

@@ -154,7 +154,7 @@ export default function PlayerPaymentsTab({
       <motion.section {...sectionIn(0)} className="relative overflow-hidden">
         {/* Ambient glow behind the card */}
         <div className={cn(
-          'absolute -top-20 left-1/2 -translate-x-1/2 w-[400px] h-[200px] rounded-full blur-[100px] opacity-20 pointer-events-none',
+          'absolute -top-20 left-1/2 -translate-x-1/2 w-100 h-50 rounded-full blur-[100px] opacity-20 pointer-events-none',
           isAllClear ? 'bg-emerald-500' : 'bg-amber-500'
         )} />
 
@@ -175,7 +175,7 @@ export default function PlayerPaymentsTab({
                 <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">
                   {t('player.tab.payments')}
                 </h3>
-                <p className="text-[10px] text-zinc-500 font-medium mt-0.5">
+                <p className="text-3xs text-zinc-500 font-medium mt-0.5">
                   {isAllClear ? 'All dues cleared' : 'Outstanding balance due'}
                 </p>
               </div>
@@ -183,7 +183,7 @@ export default function PlayerPaymentsTab({
             <div className="flex items-center gap-2">
               <StatusPulse clear={isAllClear} />
               <span className={cn(
-                'text-[10px] font-black uppercase tracking-[0.15em]',
+                'text-3xs font-black uppercase tracking-[0.15em]',
                 isAllClear ? 'text-emerald-400' : 'text-amber-400'
               )}>
                 {isAllClear ? 'Clear' : 'Due'}
@@ -193,7 +193,7 @@ export default function PlayerPaymentsTab({
 
           {/* Giant balance amount */}
           <div className="text-center mb-6">
-            <p className="text-[10px] text-zinc-600 uppercase font-bold tracking-[0.25em] mb-2">
+            <p className="text-3xs text-zinc-600 uppercase font-bold tracking-[0.25em] mb-2">
               {t('player.total_due') || 'Total Due'}
             </p>
             <motion.div
@@ -214,7 +214,7 @@ export default function PlayerPaymentsTab({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.6 }}
-                className="text-[10px] text-zinc-600 mt-1"
+                className="text-3xs text-zinc-600 mt-1"
               >
                 + applicable taxes at checkout
               </motion.p>
@@ -222,7 +222,7 @@ export default function PlayerPaymentsTab({
           </div>
 
           {/* Summary line */}
-          <div className="flex items-center justify-center gap-6 text-[10px] text-zinc-500 font-bold">
+          <div className="flex items-center justify-center gap-6 text-3xs text-zinc-500 font-bold">
             <span>Paid: <span className="text-zinc-300">${(totalPaidCents / 100).toFixed(2)}</span></span>
             <span className="text-zinc-700">|</span>
             <span>{sortedPayments.length} transaction{sortedPayments.length !== 1 ? 's' : ''}</span>
@@ -244,7 +244,7 @@ export default function PlayerPaymentsTab({
               </div>
               <div>
                 <p className="text-sm font-black text-white uppercase italic tracking-tighter">Invoice</p>
-                <p className="text-[10px] text-zinc-600">Payment required to activate player card</p>
+                <p className="text-3xs text-zinc-600">Payment required to activate player card</p>
               </div>
             </div>
 
@@ -260,7 +260,7 @@ export default function PlayerPaymentsTab({
                     <p className="text-sm text-white font-bold">
                       {t('player.player_card_annual') || 'Player Card (Annual)'}
                     </p>
-                    <p className="text-[10px] text-zinc-600">League membership &middot; Digital ID</p>
+                    <p className="text-3xs text-zinc-600">League membership &middot; Digital ID</p>
                   </div>
                 </div>
                 <span className="text-sm font-black text-white tabular-nums">
@@ -329,7 +329,7 @@ export default function PlayerPaymentsTab({
                   )}
                 </span>
               </button>
-              <p className="text-[9px] text-zinc-600 text-center mt-2.5 flex items-center justify-center gap-1.5">
+              <p className="text-4xs text-zinc-600 text-center mt-2.5 flex items-center justify-center gap-1.5">
                 <ShieldCheck className="w-3 h-3" />
                 Secure checkout powered by Stripe
               </p>
@@ -373,7 +373,7 @@ export default function PlayerPaymentsTab({
                 {t('player.payment_history') || 'Payment History'}
               </h3>
             </div>
-            <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wide tabular-nums">
+            <span className="text-3xs font-bold text-zinc-600 uppercase tracking-wide tabular-nums">
               {sortedPayments.length} {sortedPayments.length === 1 ? 'record' : 'records'}
             </span>
           </div>
@@ -386,7 +386,7 @@ export default function PlayerPaymentsTab({
               <p className="text-sm text-zinc-600 font-bold">
                 {t('player.no_payments') || 'No payments recorded.'}
               </p>
-              <p className="text-[10px] text-zinc-700 max-w-[240px] text-center">
+              <p className="text-3xs text-zinc-700 max-w-60 text-center">
                 Payments will appear here once you complete a transaction.
               </p>
             </div>
@@ -423,7 +423,7 @@ export default function PlayerPaymentsTab({
                             <p className="text-sm font-bold text-zinc-200 truncate">
                               {type}
                             </p>
-                            <p className="text-[10px] text-zinc-600 mt-0.5">
+                            <p className="text-3xs text-zinc-600 mt-0.5">
                               {date ? new Date(date).toLocaleDateString('en-US', {
                                 month: 'short', day: 'numeric', year: 'numeric'
                               }) : 'No date'}
@@ -434,7 +434,7 @@ export default function PlayerPaymentsTab({
                               ${amount.toFixed(2)}
                             </p>
                             <span className={cn(
-                              'inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider mt-0.5',
+                              'inline-flex items-center gap-1 text-4xs font-black uppercase tracking-wider mt-0.5',
                               isCompleted ? 'text-emerald-400' : 'text-amber-400'
                             )}>
                               <span className={cn(
@@ -458,7 +458,7 @@ export default function PlayerPaymentsTab({
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.4 }}
                   onClick={() => setShowAllHistory(!showAllHistory)}
-                  className="mt-3 w-full py-2.5 text-[10px] font-black uppercase tracking-[0.15em] text-zinc-500 hover:text-zinc-300 transition-colors rounded-lg hover:bg-zinc-800/40"
+                  className="mt-3 w-full py-2.5 text-3xs font-black uppercase tracking-[0.15em] text-zinc-500 hover:text-zinc-300 transition-colors rounded-lg hover:bg-zinc-800/40"
                 >
                   {showAllHistory
                     ? `Show less`
@@ -487,7 +487,7 @@ export default function PlayerPaymentsTab({
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-red-400">Checkout Error</p>
-              <p className="text-[11px] text-red-400/70 mt-0.5">{error}</p>
+              <p className="text-2xs text-red-400/70 mt-0.5">{error}</p>
             </div>
             <button
               onClick={() => setError('')}
@@ -505,7 +505,7 @@ export default function PlayerPaymentsTab({
       <motion.section {...sectionIn(3)}>
         <div className="flex items-start gap-3 p-4 rounded-xl bg-zinc-900/30 border border-zinc-800/30">
           <Info className="w-4 h-4 text-zinc-700 shrink-0 mt-0.5" />
-          <p className="text-[10px] text-zinc-600 leading-relaxed">
+          <p className="text-3xs text-zinc-600 leading-relaxed">
             {t('player.payment_disclaimer') || 'You are responsible for your own Player Card fee. In some cases, your team may choose to cover it on your behalf. All payments are non-refundable per organizational policy.'}
           </p>
         </div>

@@ -64,7 +64,7 @@ export default function PaymentStatusBadge({ status, className = '' }: PaymentSt
   return (
     <span
       aria-label={`payment-status-${normalized.toLowerCase() || 'unknown'}`}
-      className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${colorClass} ${className}`}
+      className={`inline-flex items-center gap-1 text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded ${colorClass} ${className}`}
     >
       {icon}
       {label}

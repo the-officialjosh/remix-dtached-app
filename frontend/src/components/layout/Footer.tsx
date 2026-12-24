@@ -43,7 +43,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
 
             {/* Social Icons */}
             <div className="space-y-3">
-              <p className="text-[10px] font-black text-content-muted uppercase tracking-[0.2em]">{t('footer.follow_us')}</p>
+              <p className="text-3xs font-black text-content-muted uppercase tracking-[0.2em]">{t('footer.follow_us')}</p>
               <div className="flex gap-2">
                 <a
                   href="https://www.instagram.com/dtachedsports/"
@@ -73,7 +73,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
 
           {/* ── Quick Links ── */}
           <div className="md:col-span-2 space-y-4">
-            <h4 className="text-[10px] font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.quick_links')}</h4>
+            <h4 className="text-3xs font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.quick_links')}</h4>
             <ul className="space-y-2.5">
               {quickLinks.map(link => (
                 <li key={link.label}>
@@ -92,7 +92,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
 
           {/* ── Event Info ── */}
           <div className="md:col-span-3 space-y-4">
-            <h4 className="text-[10px] font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.event_info')}</h4>
+            <h4 className="text-3xs font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.event_info')}</h4>
             <ul className="space-y-3 text-sm text-content-muted">
               {footerDate && (
                 <li className="flex items-center gap-2.5">
@@ -119,7 +119,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
 
           {/* ── Support / Legal ── */}
           <div className="md:col-span-3 space-y-4">
-            <h4 className="text-[10px] font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.support')}</h4>
+            <h4 className="text-3xs font-black text-content-heading uppercase tracking-[0.2em]">{t('footer.support')}</h4>
             <ul className="space-y-2.5">
               {supportLinks.map(link => (
                 <li key={link.label}>
@@ -146,9 +146,9 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
         {/* ── Bottom Bar ── */}
         <div className="mt-12 pt-6 border-t border-edge/60 flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-3">
-            <p className="text-[10px] text-content-muted uppercase tracking-widest">{t('footer.copyright')}</p>
+            <p className="text-3xs text-content-muted uppercase tracking-widest">{t('footer.copyright')}</p>
             <span className="hidden md:inline text-content-muted opacity-40">•</span>
-            <p className="text-[10px] text-content-muted flex items-center gap-1">
+            <p className="text-3xs text-content-muted flex items-center gap-1">
               {t('footer.built_with')} <Heart className="w-2.5 h-2.5 text-red-500 fill-red-500" /> {t('footer.in_montreal')}
             </p>
           </div>
@@ -161,7 +161,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
               aria-label={t('layout.toggle_theme')}
             >
               {isDark ? <Sun className="w-3.5 h-3.5 text-yellow-500" /> : <Moon className="w-3.5 h-3.5 text-content-muted" />}
-              <span className="text-[10px] font-black uppercase tracking-widest text-content-muted">{isDark ? t('layout.theme_light') : t('layout.theme_dark')}</span>
+              <span className="text-3xs font-black uppercase tracking-widest text-content-muted">{isDark ? t('layout.theme_light') : t('layout.theme_dark')}</span>
             </button>
 
             {/* Language Switcher */}
@@ -170,7 +170,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
               <button
                 onClick={() => setLanguage('fr')}
                 className={cn(
-                  "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                  "px-3 py-1 rounded-full text-3xs font-black uppercase tracking-widest transition-all",
                   language === 'fr' ? "bg-yellow-500 text-black" : "text-content-muted hover:text-content-heading"
                 )}
               >
@@ -179,7 +179,7 @@ export default function Footer({ publishedEvents = [] }: { publishedEvents?: Tou
               <button
                 onClick={() => setLanguage('en')}
                 className={cn(
-                  "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                  "px-3 py-1 rounded-full text-3xs font-black uppercase tracking-widest transition-all",
                   language === 'en' ? "bg-yellow-500 text-black" : "text-content-muted hover:text-content-heading"
                 )}
               >

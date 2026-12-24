@@ -155,7 +155,7 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
                   <ChevronRight className="w-4 h-4 text-zinc-700 group-hover:text-zinc-400 group-hover:translate-x-0.5 transition-all" />
                 </div>
                 <p className="text-4xl font-black text-white tracking-tighter leading-none">{stat.value}</p>
-                <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em] mt-2">{stat.label}</p>
+                <p className="text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em] mt-2">{stat.label}</p>
               </div>
             </motion.button>
           ))}
@@ -230,7 +230,7 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
                   </div>
                   <div className="text-left">
                     <p className="text-lg font-black text-white leading-none">{item.value}</p>
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-0.5">{item.label}</p>
+                    <p className="text-3xs text-zinc-500 font-bold uppercase tracking-wider mt-0.5">{item.label}</p>
                   </div>
                   <ArrowRight className="w-3.5 h-3.5 text-zinc-700 ml-2" />
                 </motion.button>
@@ -276,7 +276,7 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
                 </div>
                 <h4 className="text-xs font-black text-zinc-300 uppercase tracking-[0.15em]">{t('admin.dashboard.registration_trend')}</h4>
               </div>
-              <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">{t('admin.dashboard.seven_days')}</span>
+              <span className="text-3xs text-zinc-600 font-bold uppercase tracking-widest">{t('admin.dashboard.seven_days')}</span>
             </div>
             <div className="h-40" style={{ minHeight: 160 }}>
               <ResponsiveContainer width="100%" height={160} minWidth={0}>
@@ -323,7 +323,7 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
               </div>
               <h4 className="text-xs font-black text-zinc-300 uppercase tracking-[0.15em]">{t('admin.recent_registrations')}</h4>
             </div>
-            <button onClick={() => onNavigate('people')} className="text-[10px] text-yellow-500/80 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1 tracking-wider">
+            <button onClick={() => onNavigate('people')} className="text-3xs text-yellow-500/80 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1 tracking-wider">
               {t('common.view_all')} <ArrowRight className="w-3 h-3" />
             </button>
           </div>
@@ -337,17 +337,17 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
               {recentActivity.slice(0, 6).map((item, i) => (
                 <div key={i} className="flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-zinc-800/30 transition-colors group cursor-default">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center shrink-0 text-[11px] font-black text-zinc-500 border border-zinc-700/50 group-hover:border-zinc-600/50 transition-colors">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center shrink-0 text-2xs font-black text-zinc-500 border border-zinc-700/50 group-hover:border-zinc-600/50 transition-colors">
                       {(item.name || '?')[0].toUpperCase()}
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm text-white font-bold truncate">{item.name}</p>
-                      <p className="text-[10px] text-zinc-600 truncate">{item.email}</p>
+                      <p className="text-3xs text-zinc-600 truncate">{item.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <span className={cn("px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider", roleColor(item.role))}>{formatRole(item.role)}</span>
-                    <span className="text-[9px] text-zinc-700 font-medium">{timeAgo(item.createdAt)}</span>
+                    <span className={cn("px-2 py-0.5 rounded-md text-5xs font-black uppercase tracking-wider", roleColor(item.role))}>{formatRole(item.role)}</span>
+                    <span className="text-4xs text-zinc-700 font-medium">{timeAgo(item.createdAt)}</span>
                   </div>
                 </div>
               ))}
@@ -366,7 +366,7 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
             </div>
             <button
               onClick={() => { onNavigate('teams'); setTimeout(() => document.querySelector<HTMLButtonElement>('[data-section="applications"]')?.click(), 100); }}
-              className="text-[10px] text-yellow-500/80 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1 tracking-wider"
+              className="text-3xs text-yellow-500/80 font-bold uppercase hover:text-yellow-400 transition-colors flex items-center gap-1 tracking-wider"
             >
               {t('admin.review')} <ArrowRight className="w-3 h-3" />
             </button>
@@ -385,16 +385,16 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
                   className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl text-left hover:bg-zinc-800/30 transition-colors group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-900/30 to-zinc-900 flex items-center justify-center shrink-0 text-[11px] font-black text-cyan-500/60 border border-cyan-500/20 group-hover:border-cyan-500/40 transition-colors">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-900/30 to-zinc-900 flex items-center justify-center shrink-0 text-2xs font-black text-cyan-500/60 border border-cyan-500/20 group-hover:border-cyan-500/40 transition-colors">
                       {(app.fullName || app.firstName || app.email || '?')[0].toUpperCase()}
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm text-white font-bold truncate">{app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || app.email}</p>
-                      <p className="text-[10px] text-zinc-600 truncate">{app.email}{app.teamName ? ` · ${app.teamName}` : ''}{app.city ? ` · ${app.city}` : ''}</p>
+                      <p className="text-3xs text-zinc-600 truncate">{app.email}{app.teamName ? ` · ${app.teamName}` : ''}{app.city ? ` · ${app.city}` : ''}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[9px] text-zinc-700 font-medium">{timeAgo(app.createdAt)}</span>
+                    <span className="text-4xs text-zinc-700 font-medium">{timeAgo(app.createdAt)}</span>
                     <ChevronRight className="w-3.5 h-3.5 text-zinc-700 group-hover:text-cyan-400 transition-colors" />
                   </div>
                 </button>
@@ -455,14 +455,14 @@ function HealthBadge({ label, current, total, pct }: { label: string; current: n
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <div className={cn("w-1.5 h-1.5 rounded-full", c.dot)} />
-          <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">{label}</span>
+          <span className="text-3xs text-zinc-500 font-bold uppercase tracking-wider">{label}</span>
         </div>
         <span className={cn("text-xs font-black", c.text)}>{pct}%</span>
       </div>
       <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">
         <div className={cn("h-full rounded-full transition-all duration-1000", c.bar)} style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-[10px] text-zinc-600 mt-1.5 font-medium">{current}/{total}</p>
+      <p className="text-3xs text-zinc-600 mt-1.5 font-medium">{current}/{total}</p>
     </div>
   );
 }

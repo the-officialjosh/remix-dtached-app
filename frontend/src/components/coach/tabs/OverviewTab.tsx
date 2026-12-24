@@ -111,7 +111,7 @@ export default function OverviewTab({
               <h2 className="text-base md:text-lg font-black text-white uppercase italic tracking-tight leading-tight">
                 {t('coach.overview.invite_hero_title')}
               </h2>
-              <p className="text-[11px] md:text-xs text-zinc-400 mt-0.5 leading-relaxed">
+              <p className="text-2xs md:text-xs text-zinc-400 mt-0.5 leading-relaxed">
                 {t('coach.overview.invite_hero_subtitle')}
               </p>
             </div>
@@ -157,7 +157,7 @@ export default function OverviewTab({
                           >
                             <span>{divisionName(d)}</span>
                             {d.playerInviteCode && (
-                              <span className="font-mono text-[10px] text-zinc-500">{d.playerInviteCode}</span>
+                              <span className="font-mono text-3xs text-zinc-500">{d.playerInviteCode}</span>
                             )}
                           </button>
                         ))}
@@ -196,7 +196,7 @@ export default function OverviewTab({
                       <p className="font-mono text-2xl md:text-3xl font-black text-yellow-500 tracking-widest select-all">
                         {activeCode}
                       </p>
-                      <p className="text-[10px] text-zinc-500 mt-1.5 flex items-center gap-1.5">
+                      <p className="text-3xs text-zinc-500 mt-1.5 flex items-center gap-1.5">
                         <Copy className="w-3 h-3" />
                         {t('coach.overview.tap_to_copy')}
                       </p>
@@ -242,7 +242,7 @@ export default function OverviewTab({
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.12, duration: 0.3 }}
-          className="text-[10px] font-black text-zinc-500 uppercase italic tracking-[0.2em] mb-3 pl-1"
+          className="text-3xs font-black text-zinc-500 uppercase italic tracking-[0.2em] mb-3 pl-1"
         >
           {t('coach.overview.dashboard')}
         </motion.p>
@@ -314,7 +314,7 @@ export default function OverviewTab({
                 <p className={cn("text-2xl md:text-3xl font-black leading-none tracking-tight", stat.valueColor)}>
                   {stat.value}
                 </p>
-                <p className="text-[10px] text-zinc-500 mt-1 uppercase tracking-wider font-semibold">
+                <p className="text-3xs text-zinc-500 mt-1 uppercase tracking-wider font-semibold">
                   {stat.label}
                 </p>
               </div>
@@ -331,7 +331,7 @@ export default function OverviewTab({
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.4, duration: 0.3 }}
-          className="text-[10px] font-black text-zinc-500 uppercase italic tracking-[0.2em] mb-3 pl-1"
+          className="text-3xs font-black text-zinc-500 uppercase italic tracking-[0.2em] mb-3 pl-1"
         >
           {t('coach.overview.quick_actions')}
         </motion.p>
@@ -355,9 +355,9 @@ export default function OverviewTab({
                 <ArrowRight className="w-4 h-4 text-zinc-700 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all duration-300" />
               </div>
               <p className="text-xs font-bold text-white mb-0.5">{t('coach.overview.register_events_title')}</p>
-              <p className="text-[10px] text-zinc-500 leading-relaxed">{t('coach.overview.register_events_desc')}</p>
+              <p className="text-3xs text-zinc-500 leading-relaxed">{t('coach.overview.register_events_desc')}</p>
               {myRegistrations.length > 0 && (
-                <p className="text-[10px] text-blue-400 font-bold mt-2">
+                <p className="text-3xs text-blue-400 font-bold mt-2">
                   {myRegistrations.length} {t('coach.overview.register_events_done')}
                 </p>
               )}
@@ -384,7 +384,7 @@ export default function OverviewTab({
                   <ArrowRight className="w-4 h-4 text-zinc-700 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all duration-300" />
                 </div>
                 <p className="text-xs font-bold text-white mb-0.5">{t('coach.overview.review_requests_title')}</p>
-                <p className="text-[10px] text-zinc-500 leading-relaxed">
+                <p className="text-3xs text-zinc-500 leading-relaxed">
                   <span className="text-amber-400 font-bold">{pendingJoins.length}</span>{' '}
                   {t('coach.overview.review_requests_desc')}
                 </p>
@@ -411,9 +411,9 @@ export default function OverviewTab({
                 <ArrowRight className="w-4 h-4 text-zinc-700 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all duration-300" />
               </div>
               <p className="text-xs font-bold text-white mb-0.5">{t('coach.overview.manage_roster_title')}</p>
-              <p className="text-[10px] text-zinc-500 leading-relaxed">{t('coach.overview.manage_roster_desc')}</p>
+              <p className="text-3xs text-zinc-500 leading-relaxed">{t('coach.overview.manage_roster_desc')}</p>
               {rosterCount > 0 && (
-                <p className="text-[10px] text-emerald-400 font-bold mt-2">
+                <p className="text-3xs text-emerald-400 font-bold mt-2">
                   {rosterCount} {t('coach.overview.players')}
                 </p>
               )}
@@ -439,9 +439,9 @@ export default function OverviewTab({
                 <ArrowRight className="w-4 h-4 text-zinc-700 group-hover:text-zinc-400 group-hover:translate-x-0.5 transition-all duration-300" />
               </div>
               <p className="text-xs font-bold text-white mb-0.5">{t('coach.overview.team_settings_title')}</p>
-              <p className="text-[10px] text-zinc-500 leading-relaxed">{t('coach.overview.team_settings_desc')}</p>
+              <p className="text-3xs text-zinc-500 leading-relaxed">{t('coach.overview.team_settings_desc')}</p>
               {!profileComplete && (
-                <p className="text-[10px] text-yellow-500 font-bold mt-2">
+                <p className="text-3xs text-yellow-500 font-bold mt-2">
                   {t('coach.overview.complete_profile_cta')}
                 </p>
               )}
@@ -465,7 +465,7 @@ export default function OverviewTab({
         <div className="pointer-events-none absolute -bottom-16 -left-16 h-32 w-32 rounded-full bg-zinc-600/5 blur-2xl" />
 
         <div className="relative z-10 p-5 md:p-6">
-          <p className="text-[10px] font-black text-zinc-500 uppercase italic tracking-[0.2em] mb-4">
+          <p className="text-3xs font-black text-zinc-500 uppercase italic tracking-[0.2em] mb-4">
             {t('coach.overview.team_identity')}
           </p>
 
@@ -495,13 +495,13 @@ export default function OverviewTab({
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
                 {location && (
-                  <span className="text-[11px] text-zinc-400 flex items-center gap-1.5">
+                  <span className="text-2xs text-zinc-400 flex items-center gap-1.5">
                     <MapPin className="w-3 h-3 text-zinc-500" />
                     {location}
                   </span>
                 )}
                 {team.coachName && (
-                  <span className="text-[11px] text-zinc-400 flex items-center gap-1.5">
+                  <span className="text-2xs text-zinc-400 flex items-center gap-1.5">
                     <Shield className="w-3 h-3 text-zinc-500" />
                     {t('coach.overview.coach_label')}: {team.coachName}
                   </span>
@@ -514,7 +514,7 @@ export default function OverviewTab({
                   {divisions.map((d) => (
                     <span
                       key={d.id}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-yellow-500/8 border border-yellow-500/15 text-[10px] font-bold text-yellow-500/90 uppercase tracking-wide"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-yellow-500/8 border border-yellow-500/15 text-3xs font-bold text-yellow-500/90 uppercase tracking-wide"
                     >
                       <BarChart3 className="w-2.5 h-2.5" />
                       {divisionName(d)}
@@ -536,7 +536,7 @@ export default function OverviewTab({
         transition={{ delay: 0.82, duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
         className="relative overflow-hidden rounded-2xl bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 p-5 md:p-6"
       >
-        <p className="text-[10px] font-black text-zinc-500 uppercase italic tracking-[0.2em] mb-4">
+        <p className="text-3xs font-black text-zinc-500 uppercase italic tracking-[0.2em] mb-4">
           {t('coach.overview.activity_title')}
         </p>
 
@@ -601,7 +601,7 @@ export default function OverviewTab({
                   <div className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border", item.iconBg)}>
                     <item.icon className={cn("w-3.5 h-3.5", item.accent)} />
                   </div>
-                  <p className="text-[11px] text-zinc-300 flex-1 leading-snug">{item.text}</p>
+                  <p className="text-2xs text-zinc-300 flex-1 leading-snug">{item.text}</p>
                   <Clock className="w-3 h-3 text-zinc-700 shrink-0" />
                 </motion.div>
               ))}

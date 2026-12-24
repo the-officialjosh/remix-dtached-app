@@ -320,7 +320,7 @@ export default function EventsTab({ team }: { team: Team }) {
                         {/* Event type + format floating info */}
                         <div className="absolute top-3 left-3 flex items-center gap-2">
                           {ev.eventType && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-white/90 bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-lg">
+                            <span className="inline-flex items-center gap-1 text-3xs font-black uppercase tracking-widest text-white/90 bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-lg">
                               <EventTypeIcon type={ev.eventType} />
                               {ev.eventType}
                             </span>
@@ -331,16 +331,16 @@ export default function EventsTab({ team }: { team: Team }) {
                         <div className="absolute top-3 right-3">
                           {registered ? (
                             isPaid ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-emerald-300 bg-emerald-500/20 backdrop-blur-md px-2.5 py-1 rounded-lg">
+                              <span className="inline-flex items-center gap-1 text-3xs font-black uppercase tracking-widest text-emerald-300 bg-emerald-500/20 backdrop-blur-md px-2.5 py-1 rounded-lg">
                                 <CircleCheck className="w-3 h-3" /> Confirmed
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-yellow-300 bg-yellow-500/20 backdrop-blur-md px-2.5 py-1 rounded-lg">
+                              <span className="inline-flex items-center gap-1 text-3xs font-black uppercase tracking-widest text-yellow-300 bg-yellow-500/20 backdrop-blur-md px-2.5 py-1 rounded-lg">
                                 <Clock className="w-3 h-3" /> {(reg?.packagePrice ?? 0) > 0 ? t('coach.payments.due') : t('coach.payments.checkout_unavailable')}
                               </span>
                             )
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-white/70 bg-content-heading/10 backdrop-blur-md px-2.5 py-1 rounded-lg">
+                            <span className="inline-flex items-center gap-1 text-3xs font-black uppercase tracking-widest text-white/70 bg-content-heading/10 backdrop-blur-md px-2.5 py-1 rounded-lg">
                               {t('events.status.open')}
                             </span>
                           )}

@@ -105,13 +105,13 @@ export function EventCard({
             {event.divisions.slice(0, 3).map((d: Division) => (
               <span
                 key={d.id}
-                className="text-[10px] text-zinc-400 font-semibold bg-content-heading/[0.05] rounded-lg px-2 py-0.5"
+                className="text-3xs text-zinc-400 font-semibold bg-content-heading/[0.05] rounded-lg px-2 py-0.5"
               >
                 {d.name}
               </span>
             ))}
             {event.divisions.length > 3 && (
-              <span className="text-[10px] text-zinc-500 font-semibold bg-content-heading/[0.05] rounded-lg px-2 py-0.5">
+              <span className="text-3xs text-zinc-500 font-semibold bg-content-heading/[0.05] rounded-lg px-2 py-0.5">
                 +{event.divisions.length - 3}
               </span>
             )}
@@ -120,7 +120,7 @@ export function EventCard({
 
         {/* CTA bar */}
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+          <span className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">
             {event.eventType || 'EVENT'}
           </span>
           <span className="flex items-center gap-1 text-yellow-500 text-xs font-bold group-hover:gap-2 transition-all">

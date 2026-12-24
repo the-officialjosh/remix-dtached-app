@@ -335,7 +335,7 @@ export function CustomEmailForm({ t, form, setForm, sending, result, onSend, use
     <div className="px-5 pb-5 border-t border-zinc-800/30 pt-4 space-y-4">
       {/* Subject */}
       <div>
-        <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.15em] block mb-1.5">
+        <label className="text-3xs font-bold text-zinc-500 uppercase tracking-[0.15em] block mb-1.5">
           {t('admin.email.subject')}
         </label>
         <input
@@ -349,7 +349,7 @@ export function CustomEmailForm({ t, form, setForm, sending, result, onSend, use
 
       {/* Body */}
       <div>
-        <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.15em] block mb-1.5">
+        <label className="text-3xs font-bold text-zinc-500 uppercase tracking-[0.15em] block mb-1.5">
           {t('admin.email.body')}
         </label>
         <textarea
@@ -363,7 +363,7 @@ export function CustomEmailForm({ t, form, setForm, sending, result, onSend, use
 
       {/* Recipient group */}
       <div>
-        <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.15em] block mb-2">
+        <label className="text-3xs font-bold text-zinc-500 uppercase tracking-[0.15em] block mb-2">
           {t('admin.email.recipient_group')}
         </label>
         <div className="flex flex-col gap-2">
@@ -446,7 +446,7 @@ export function CustomEmailForm({ t, form, setForm, sending, result, onSend, use
 
               {/* Search results */}
               {searchResults.length > 0 && (
-                <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl overflow-hidden max-h-[200px] overflow-y-auto">
+                <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl overflow-hidden max-h-50 overflow-y-auto">
                   {searchResults.map((user) => {
                     const isSelected = form.userIds.includes(user.id);
                     return (

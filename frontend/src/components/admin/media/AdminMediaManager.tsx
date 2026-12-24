@@ -281,7 +281,7 @@ export default function AdminMediaManager() {
 
       {/* ── Event Selector ── */}
       <div className="relative">
-        <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+        <label className="block text-2xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
           {t('admin.media.select_event')}
         </label>
         <button
@@ -353,7 +353,7 @@ export default function AdminMediaManager() {
       {/* ── Album & Tags ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+          <label className="block text-2xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
             {t('admin.media.album_name')}
           </label>
           <input
@@ -365,7 +365,7 @@ export default function AdminMediaManager() {
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2">
+          <label className="block text-2xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
             {t('admin.media.tags')}
           </label>
           <input
@@ -434,7 +434,7 @@ export default function AdminMediaManager() {
               {t('admin.media.drop_files')}
             </p>
             <p className="text-xs text-zinc-600">{t('admin.media.or_click')}</p>
-            <p className="text-[10px] text-zinc-700 mt-2">{t('admin.media.accepted_formats')}</p>
+            <p className="text-3xs text-zinc-700 mt-2">{t('admin.media.accepted_formats')}</p>
           </div>
 
           <input
@@ -498,7 +498,7 @@ export default function AdminMediaManager() {
                             transition={{ duration: 0.2 }}
                           />
                         </div>
-                        <span className="text-[10px] text-zinc-400 mt-1">
+                        <span className="text-3xs text-zinc-400 mt-1">
                           {Math.round(item.progress)}%
                         </span>
                       </>
@@ -544,7 +544,7 @@ export default function AdminMediaManager() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute z-30 mt-1 left-0 min-w-[200px] bg-zinc-900/95 backdrop-blur-xl border border-zinc-800/60 rounded-xl shadow-2xl shadow-black/40 overflow-hidden"
+                  className="absolute z-30 mt-1 left-0 min-w-50 bg-zinc-900/95 backdrop-blur-xl border border-zinc-800/60 rounded-xl shadow-2xl shadow-black/40 overflow-hidden"
                 >
                   <div className="max-h-48 overflow-y-auto py-1">
                     <button
@@ -731,7 +731,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
             >
               <button
                 onClick={() => onDelete(photo.id)}
-                className="px-2 py-1 text-[10px] font-bold text-red-400 bg-red-500/20 border border-red-500/30 rounded-lg backdrop-blur-md hover:bg-red-500/30 transition-colors"
+                className="px-2 py-1 text-3xs font-bold text-red-400 bg-red-500/20 border border-red-500/30 rounded-lg backdrop-blur-md hover:bg-red-500/30 transition-colors"
               >
                 {t('admin.media.delete_confirm')}
               </button>
@@ -782,15 +782,15 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
           </button>
         )}
         {photo.album && (
-          <p className="text-[10px] text-yellow-500/70 mt-1 truncate font-medium">{photo.album}</p>
+          <p className="text-3xs text-yellow-500/70 mt-1 truncate font-medium">{photo.album}</p>
         )}
         {photo.eventName && (
-          <p className="text-[10px] text-zinc-700 mt-1 truncate">{photo.eventName}</p>
+          <p className="text-3xs text-zinc-700 mt-1 truncate">{photo.eventName}</p>
         )}
         {photo.tags && (
           <div className="flex flex-wrap gap-1 mt-1.5">
             {photo.tags.split(',').map((tag, i) => (
-              <span key={i} className="text-[9px] text-zinc-500 bg-zinc-800/60 px-1.5 py-0.5 rounded">
+              <span key={i} className="text-4xs text-zinc-500 bg-zinc-800/60 px-1.5 py-0.5 rounded">
                 {tag.trim()}
               </span>
             ))}
@@ -800,7 +800,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
         {/* Visibility status + publish/unpublish */}
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-zinc-800/20">
           <span className={cn(
-            'text-[10px] font-semibold',
+            'text-3xs font-semibold',
             photo.visibility === 'PUBLIC' ? 'text-emerald-400/80' :
             photo.visibility === 'UNLISTED' ? 'text-zinc-500' :
             'text-red-400/70'
@@ -821,7 +821,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
                 <button
                   onClick={handlePublish}
                   disabled={publishBusy}
-                  className="px-2 py-0.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                  className="px-2 py-0.5 text-3xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
                 >
                   {t('admin.media.publish')}
                 </button>
@@ -840,7 +840,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
                 exit={{ opacity: 0 }}
                 onClick={handleUnpublish}
                 disabled={publishBusy}
-                className="text-[10px] text-zinc-500 hover:text-zinc-300 transition-colors disabled:opacity-40"
+                className="text-3xs text-zinc-500 hover:text-zinc-300 transition-colors disabled:opacity-40"
               >
                 {t('admin.media.unpublish')}
               </motion.button>
@@ -852,7 +852,7 @@ function PhotoCard({ photo, confirmDeleteId, setConfirmDeleteId, onDelete, onVis
                 exit={{ opacity: 0 }}
                 onClick={() => setConfirmPublish(true)}
                 disabled={publishBusy}
-                className="text-[10px] text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40"
+                className="text-3xs text-zinc-500 hover:text-emerald-400 transition-colors disabled:opacity-40"
               >
                 {t('admin.media.publish')}
               </motion.button>

@@ -40,7 +40,7 @@ export function PeopleFilters({
       transition={{ delay: 0.05 }}
       className="flex items-center gap-3 flex-wrap bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-3"
     >
-      <div className="relative flex-1 min-w-[200px]">
+      <div className="relative flex-1 min-w-50">
         <label htmlFor="people-search-input" className="sr-only">
           {t('admin.people.search_label')}
         </label>

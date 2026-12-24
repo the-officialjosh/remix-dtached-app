@@ -72,7 +72,7 @@ function InviteCodeCard({
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Icon className="w-4 h-4 text-yellow-500/70" />
-          <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</span>
+          <span className="text-3xs font-bold text-zinc-500 uppercase tracking-widest">{label}</span>
         </div>
         <span className={`transition-all duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600 group-hover:text-zinc-400'}`}>
           {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -86,11 +86,11 @@ function InviteCodeCard({
       </div>
 
       <div className="flex items-center justify-between mt-2">
-        <span className={`text-[10px] font-medium transition-colors duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600'}`}>
+        <span className={`text-3xs font-medium transition-colors duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600'}`}>
           {isCopied ? 'Copied!' : 'Tap to copy'}
         </span>
         {isPresent(maxUses) && (
-          <span className="text-[10px] text-zinc-600">{useCount || 0}/{maxUses} used</span>
+          <span className="text-3xs text-zinc-600">{useCount || 0}/{maxUses} used</span>
         )}
       </div>
     </motion.button>
@@ -282,7 +282,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                   key={d.name}
                   onClick={() => addDivision(d.name, d.nameFr)}
                   disabled={adding}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] font-bold uppercase tracking-widest rounded-xl hover:border-yellow-500/30 hover:text-yellow-500 transition-all disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-2 bg-zinc-800 border border-zinc-700 text-zinc-300 text-3xs font-bold uppercase tracking-widest rounded-xl hover:border-yellow-500/30 hover:text-yellow-500 transition-all disabled:opacity-50"
                 >
                   <Plus className="w-3 h-3" />
                   {d.name}
@@ -315,17 +315,17 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                       exit={{ opacity: 0, scale: 0.95 }}
                       className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs bg-red-500/10 border border-red-500/30"
                     >
-                      <span className="text-red-400 text-[10px] font-bold whitespace-nowrap">Delete?</span>
+                      <span className="text-red-400 text-3xs font-bold whitespace-nowrap">Delete?</span>
                       <button
                         onClick={() => deleteDivision(div.id)}
                         disabled={deletingDivId === div.id}
-                        className="px-2 py-0.5 rounded-md bg-red-500 text-white text-[10px] font-bold hover:bg-red-600 transition-colors disabled:opacity-50"
+                        className="px-2 py-0.5 rounded-md bg-red-500 text-white text-3xs font-bold hover:bg-red-600 transition-colors disabled:opacity-50"
                       >
                         {deletingDivId === div.id ? '...' : 'Yes'}
                       </button>
                       <button
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2 py-0.5 rounded-md bg-zinc-700 text-zinc-300 text-[10px] font-bold hover:bg-zinc-600 transition-colors"
+                        className="px-2 py-0.5 rounded-md bg-zinc-700 text-zinc-300 text-3xs font-bold hover:bg-zinc-600 transition-colors"
                       >
                         No
                       </button>
@@ -346,7 +346,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                       <div className="flex flex-col items-center">
                         <span>{div.name}</span>
                         {divCoaches.length > 0 && (
-                          <span className={`text-[8px] mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
+                          <span className={`text-5xs mt-0.5 font-normal normal-case tracking-normal ${active ? 'text-yellow-500/60' : 'text-zinc-600'}`}>
                             {divCoaches.map(c => c.name.split(' ')[0]).join(', ')}
                           </span>
                         )}
@@ -382,7 +382,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4, scale: 0.97 }}
                 transition={{ duration: 0.15 }}
-                className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1 z-50 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl py-1 min-w-[180px]"
+                className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1 z-50 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl py-1 min-w-45"
               >
                 {availableToAdd.length > 0 ? (
                   availableToAdd.map(d => (
@@ -399,7 +399,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                   <p className="px-4 py-2.5 text-xs text-zinc-500">All divisions already added</p>
                 )}
                 {addError && (
-                  <p className="px-4 py-2 text-[10px] text-red-400 border-t border-zinc-800">{addError}</p>
+                  <p className="px-4 py-2 text-3xs text-red-400 border-t border-zinc-800">{addError}</p>
                 )}
               </motion.div>
             )}
@@ -435,7 +435,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                     {coaches.map((c, i) => (
                       <span key={c.staffId}>
                         <span className="text-zinc-300 font-semibold">{c.name}</span>
-                        <span className="text-zinc-600 ml-1 text-[10px]">{c.role.replace('_', ' ')}</span>
+                        <span className="text-zinc-600 ml-1 text-3xs">{c.role.replace('_', ' ')}</span>
                         {i < coaches.length - 1 && <span className="text-zinc-700 mx-1">/</span>}
                       </span>
                     ))}
@@ -484,7 +484,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                   <h4 className="text-sm font-black text-white uppercase italic tracking-tighter">
                     {selectedDiv.name} Roster
                   </h4>
-                  <p className="text-[10px] text-zinc-500 mt-0.5">
+                  <p className="text-3xs text-zinc-500 mt-0.5">
                     {loadingPlayers ? 'Loading...' : `${players.length} player${players.length !== 1 ? 's' : ''}`}
                   </p>
                 </div>
@@ -501,7 +501,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-zinc-400">No players yet</p>
-                    <p className="text-xs text-zinc-600 mt-1 max-w-[220px] mx-auto leading-relaxed">
+                    <p className="text-xs text-zinc-600 mt-1 max-w-55 mx-auto leading-relaxed">
                       Share your invite code to start building your roster
                     </p>
                   </div>
@@ -530,7 +530,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-white truncate">{player.name}</p>
-                            <p className="text-[10px] text-zinc-500 uppercase tracking-widest">{player.position || 'Unset'}</p>
+                            <p className="text-3xs text-zinc-500 uppercase tracking-widest">{player.position || 'Unset'}</p>
                           </div>
                           {isExpanded
                             ? <ChevronDown className="w-4 h-4 text-yellow-500" />
@@ -548,12 +548,12 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                               className="overflow-hidden"
                             >
                               <div className="ml-11 mt-1 mb-2 p-3 bg-zinc-800/40 border border-zinc-800/50 rounded-xl space-y-2">
-                                <div className="flex items-center gap-2 text-[10px] text-zinc-400">
+                                <div className="flex items-center gap-2 text-3xs text-zinc-400">
                                   <ArrowRightLeft className="w-3.5 h-3.5" />
                                   <span className="font-bold uppercase tracking-widest">Move to another division</span>
                                 </div>
                                 {otherDivs.length === 0 ? (
-                                  <p className="text-[10px] text-zinc-500">No other divisions available</p>
+                                  <p className="text-3xs text-zinc-500">No other divisions available</p>
                                 ) : (
                                   <div className="flex flex-wrap gap-2">
                                     {otherDivs.map(d => (
@@ -561,7 +561,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                                         key={d.id}
                                         onClick={() => reassignPlayer(player.id, d.id)}
                                         disabled={reassigning}
-                                        className="px-3 py-1.5 bg-zinc-700/60 text-white text-[10px] font-bold uppercase rounded-lg hover:bg-yellow-500 hover:text-zinc-950 transition-all disabled:opacity-50"
+                                        className="px-3 py-1.5 bg-zinc-700/60 text-white text-3xs font-bold uppercase rounded-lg hover:bg-yellow-500 hover:text-zinc-950 transition-all disabled:opacity-50"
                                       >
                                         {d.name}
                                       </button>

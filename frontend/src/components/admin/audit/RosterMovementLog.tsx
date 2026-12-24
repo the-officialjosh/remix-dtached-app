@@ -70,7 +70,7 @@ export default function RosterMovementLog() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-4 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all ${
+            className={`px-4 py-1.5 text-3xs font-bold uppercase rounded-lg transition-all ${
               filter === f ? 'bg-yellow-500 text-black' : 'bg-zinc-800 text-zinc-400 hover:text-white'
             }`}
           >
@@ -95,10 +95,10 @@ export default function RosterMovementLog() {
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-white text-sm">{m.playerName || t('admin.roster_log.unknown_player')}</span>
-                    <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded ${typeBadge(m.movementType)}`}>{m.movementType}</span>
-                    <span className="text-[9px] text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded">{sourceBadge(m.source)}</span>
+                    <span className={`text-4xs font-bold uppercase px-2 py-0.5 rounded ${typeBadge(m.movementType)}`}>{m.movementType}</span>
+                    <span className="text-4xs text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded">{sourceBadge(m.source)}</span>
                   </div>
-                  <div className="flex items-center gap-2 mt-1 text-[10px] text-zinc-500">
+                  <div className="flex items-center gap-2 mt-1 text-3xs text-zinc-500">
                     <Shield className="w-3 h-3" />
                     <span>{m.teamName || t('admin.roster_log.unknown_team')}</span>
                     {m.performedByName && (
@@ -115,10 +115,10 @@ export default function RosterMovementLog() {
                       </>
                     )}
                   </div>
-                  {m.notes && <p className="text-[10px] text-zinc-600 mt-1 italic">{m.notes}</p>}
+                  {m.notes && <p className="text-3xs text-zinc-600 mt-1 italic">{m.notes}</p>}
                 </div>
               </div>
-              <span className="text-[10px] text-zinc-600 whitespace-nowrap shrink-0">
+              <span className="text-3xs text-zinc-600 whitespace-nowrap shrink-0">
                 {m.createdAt ? new Date(m.createdAt).toLocaleString() : '—'}
               </span>
             </div>

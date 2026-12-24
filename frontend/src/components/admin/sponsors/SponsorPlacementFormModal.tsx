@@ -130,7 +130,7 @@ export default function SponsorPlacementFormModal({
         {submitError && <ErrorBanner message={submitError} />}
 
         <div className="space-y-1.5">
-          <label htmlFor="placement-sponsor" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          <label htmlFor="placement-sponsor" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
             {t('admin.placements.form.sponsor')}
           </label>
           <select
@@ -149,7 +149,7 @@ export default function SponsorPlacementFormModal({
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="placement-slot" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          <label htmlFor="placement-slot" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
             {t('admin.placements.form.slot')}
           </label>
           <select
@@ -169,7 +169,7 @@ export default function SponsorPlacementFormModal({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label htmlFor="placement-active-from" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+            <label htmlFor="placement-active-from" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
               {t('admin.placements.form.active_from')}
             </label>
             <input
@@ -181,7 +181,7 @@ export default function SponsorPlacementFormModal({
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="placement-active-to" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+            <label htmlFor="placement-active-to" className="block text-3xs font-bold uppercase tracking-widest text-zinc-500">
               {t('admin.placements.form.active_to')}
             </label>
             <input

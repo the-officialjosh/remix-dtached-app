@@ -361,7 +361,7 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
       const last = player.lastName || player.name?.split(' ').slice(1).join(' ') || '';
       return (
         <div
-          className="relative w-full overflow-hidden rounded-[20px] border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black shadow-2xl"
+          className="relative w-full overflow-hidden rounded-panel border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black shadow-2xl"
           style={{ aspectRatio: '2 / 2.82' }}
         >
           {(player.cardPhotoUrl || player.photoUrl) && (
@@ -373,7 +373,7 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
             />
           )}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/60 to-transparent p-5">
-            <p className="text-[10px] font-black uppercase tracking-widest text-yellow-500">
+            <p className="text-3xs font-black uppercase tracking-widest text-yellow-500">
               {tierEntry.label}
             </p>
             <p className="mt-1 text-2xl font-black italic uppercase leading-none tracking-tighter text-white">
@@ -390,7 +390,7 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
     return (
       <div
         ref={stageRef}
-        className="relative w-full overflow-hidden rounded-[20px]"
+        className="relative w-full overflow-hidden rounded-panel"
         // `none` on the interactive card claims every touch gesture for the
         // card — the page never scrolls while a finger sits on the canvas, so
         // both vertical and horizontal swipes manipulate the rotation.

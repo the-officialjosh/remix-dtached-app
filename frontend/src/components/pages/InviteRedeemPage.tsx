@@ -288,7 +288,7 @@ export default function InviteRedeemPage({ onLogin }: { onLogin: () => void }) {
         {/* Info footer */}
         <div className="flex items-start gap-3 p-3 bg-zinc-900 border border-zinc-800 rounded-xl">
           <Users className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
-          <p className="text-[10px] text-zinc-500 leading-relaxed">
+          <p className="text-3xs text-zinc-500 leading-relaxed">
             Invite codes are team-specific. Once redeemed, your membership will be
             <strong className="text-zinc-400"> pending approval</strong> until the head coach accepts your request.
           </p>

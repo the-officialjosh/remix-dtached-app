@@ -230,7 +230,7 @@ export default function PublicTeamPage({ slug }: { slug: string }) {
               role="tab"
               aria-selected={tab === k}
               onClick={() => setTab(k)}
-              className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition shrink-0 ${
+              className={`min-h-11 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition shrink-0 ${
                 tab === k
                   ? 'bg-yellow-500 text-black'
                   : 'bg-zinc-900/40 text-zinc-300 hover:bg-zinc-800/60'

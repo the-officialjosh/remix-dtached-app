@@ -41,7 +41,7 @@ export function TabBar({
                 {Icon && <Icon className="w-3.5 h-3.5" />}
                 {tab.label}
                 {isPresent(tab.badge) && tab.badge > 0 && (
-                  <span className="ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-yellow-500/20 text-yellow-500">
+                  <span className="ml-1 px-1.5 py-0.5 text-4xs font-bold rounded-full bg-yellow-500/20 text-yellow-500">
                     {tab.badge}
                   </span>
                 )}
@@ -79,7 +79,7 @@ export function TabBar({
             {Icon && <Icon className="w-3.5 h-3.5" />}
             {tab.label}
             {isPresent(tab.badge) && tab.badge > 0 && (
-              <span className={`ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded-full ${
+              <span className={`ml-1 px-1.5 py-0.5 text-4xs font-bold rounded-full ${
                 isActive ? 'bg-yellow-500/20 text-yellow-500' : 'bg-zinc-800 text-zinc-400'
               }`}>
                 {tab.badge}

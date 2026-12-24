@@ -230,7 +230,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               {/* Division selector */}
               {selectedEvent.divisions && selectedEvent.divisions.length > 0 && (
                 <div>
-                  <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-2 block">
+                  <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest mb-2 block">
                     {t('events.reg.division_preference')}
                   </label>
                   <div className="grid grid-cols-2 gap-3">
@@ -263,7 +263,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
 
               {/* Requirements */}
               <div className="bg-content-heading/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-2.5">
-                <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest">
+                <p className="text-4xs text-zinc-500 uppercase font-bold tracking-widest">
                   {t('events.reg.requirements')}
                 </p>
                 <div className="flex items-start gap-2.5 text-xs text-zinc-400">
@@ -395,7 +395,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 transition={{ delay: 0.5 }}
                 className="bg-content-heading/[0.04] backdrop-blur-xl border border-white/[0.06] rounded-xl p-5 max-w-sm mx-auto text-left"
               >
-                <p className="text-[10px] text-yellow-500 uppercase font-black tracking-widest mb-1.5">
+                <p className="text-3xs text-yellow-500 uppercase font-black tracking-widest mb-1.5">
                   {t('events.reg.next_step')}
                 </p>
                 <p className="text-xs text-zinc-400 leading-relaxed">
@@ -442,7 +442,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
 
         {/* ── Hero banner ── */}
         <div className="preserve-overlay relative rounded-2xl sm:rounded-3xl overflow-hidden">
-          <div className="relative w-full aspect-[16/9] max-h-[440px]">
+          <div className="relative w-full aspect-[16/9] max-h-110">
             {(() => {
               const bannerSrc = selectedEvent.bannerUrl || '/tournoi.png';
               return (
@@ -463,7 +463,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
             {/* Event type — top right */}
             <div className="absolute top-4 right-4">
               <span className={cn(
-                'text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg backdrop-blur-md',
+                'text-3xs font-black uppercase tracking-widest px-3 py-1.5 rounded-lg backdrop-blur-md',
                 selectedEvent.eventType === 'CAMP'
                   ? 'bg-orange-500/20 text-orange-400 border border-orange-500/20'
                   : 'bg-blue-500/20 text-blue-400 border border-blue-500/20',
@@ -486,7 +486,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                   return isPresent(minPrice) && minPrice > 0 ? (
                     <div className="shrink-0 text-right">
                       <p className="text-2xl sm:text-3xl font-black text-yellow-500">${minPrice}</p>
-                      <p className="text-[10px] text-zinc-400 uppercase tracking-wider">{pkgs.length > 0 ? 'per team' : t('events.per_player')}</p>
+                      <p className="text-3xs text-zinc-400 uppercase tracking-wider">{pkgs.length > 0 ? 'per team' : t('events.per_player')}</p>
                     </div>
                   ) : null;
                 })()}
@@ -547,7 +547,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            <h3 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">
+            <h3 className="text-3xs font-black text-zinc-500 uppercase tracking-widest mb-3">
               {t('events.divisions')}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -575,7 +575,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
           >
-            <h3 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3">
+            <h3 className="text-3xs font-black text-zinc-500 uppercase tracking-widest mb-3">
               {t('events.packages')}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -607,7 +607,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           transition={{ delay: 0.3 }}
           className="bg-content-heading/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-2.5"
         >
-          <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest">
+          <p className="text-4xs text-zinc-500 uppercase font-bold tracking-widest">
             {t('events.reg.requirements')}
           </p>
           <div className="flex items-start gap-2.5 text-xs text-zinc-400">

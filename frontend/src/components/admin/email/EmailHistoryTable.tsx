@@ -71,19 +71,19 @@ export function EmailHistoryTable({ t, data, loading, page, totalPages, onPageCh
           <table className="w-full">
             <thead>
               <tr className="border-b border-zinc-800/60">
-                <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">
+                <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">
                   {t('admin.email.type')}
                 </th>
-                <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">
+                <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">
                   {t('admin.email.recipient')}
                 </th>
-                <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">
+                <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">
                   {t('admin.email.subject')}
                 </th>
-                <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">
+                <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">
                   {t('admin.email.status')}
                 </th>
-                <th className="text-left py-3 px-4 text-[10px] text-zinc-500 uppercase font-bold tracking-[0.15em]">
+                <th className="text-left py-3 px-4 text-3xs text-zinc-500 uppercase font-bold tracking-[0.15em]">
                   {t('admin.email.date')}
                 </th>
               </tr>
@@ -103,28 +103,28 @@ export function EmailHistoryTable({ t, data, loading, page, totalPages, onPageCh
                   >
                     {/* Type badge */}
                     <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase border ${typeColor}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-4xs font-black uppercase border ${typeColor}`}>
                         {(record.emailType || '').replace(/-/g, ' ')}
                       </span>
                     </td>
                     {/* Recipient */}
                     <td className="py-3 px-4">
                       <div className="min-w-0">
-                        <span className="text-sm font-medium text-white block truncate max-w-[160px]">
+                        <span className="text-sm font-medium text-white block truncate max-w-40">
                           {record.recipientName || '\u2014'}
                         </span>
-                        <span className="text-[11px] text-zinc-600 block truncate max-w-[160px]">
+                        <span className="text-2xs text-zinc-600 block truncate max-w-40">
                           {record.recipientEmail}
                         </span>
                       </div>
                     </td>
                     {/* Subject */}
-                    <td className="py-3 px-4 text-xs text-zinc-400 max-w-[200px] truncate">
+                    <td className="py-3 px-4 text-xs text-zinc-400 max-w-50 truncate">
                       {record.subject || '\u2014'}
                     </td>
                     {/* Status */}
                     <td className="py-3 px-4">
-                      <span className={`text-[10px] font-bold uppercase flex items-center gap-1.5 ${
+                      <span className={`text-3xs font-bold uppercase flex items-center gap-1.5 ${
                         isSent ? 'text-emerald-400' : 'text-red-400'
                       }`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${
@@ -134,7 +134,7 @@ export function EmailHistoryTable({ t, data, loading, page, totalPages, onPageCh
                       </span>
                     </td>
                     {/* Date */}
-                    <td className="py-3 px-4 text-[11px] text-zinc-500 whitespace-nowrap">
+                    <td className="py-3 px-4 text-2xs text-zinc-500 whitespace-nowrap">
                       {timeAgo(record.createdAt)}
                     </td>
                   </motion.tr>

@@ -12,10 +12,10 @@ export function ProgressIndicator({ current, steps }: { current: number; steps: 
       {/* Mobile: slim bar */}
       <div className="sm:hidden">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+          <span className="text-3xs font-black uppercase tracking-widest text-zinc-400">
             Step {Math.min(current + 1, steps.length)} of {steps.length}
           </span>
-          <span className="text-[10px] font-bold text-yellow-500">
+          <span className="text-3xs font-bold text-yellow-500">
             {current < steps.length ? steps[current] : 'Done'}
           </span>
         </div>
@@ -37,7 +37,7 @@ export function ProgressIndicator({ current, steps }: { current: number; steps: 
           return (
             <React.Fragment key={i}>
               <div className={cn(
-                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all',
+                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-3xs font-bold uppercase tracking-widest transition-all',
                 isCurrent && 'bg-yellow-500 text-black',
                 isDone && 'bg-emerald-500/10 text-emerald-400',
                 !isCurrent && !isDone && 'bg-zinc-800/50 text-zinc-500',

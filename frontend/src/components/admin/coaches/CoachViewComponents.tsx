@@ -6,7 +6,7 @@ export { StatCard } from '../../shared/StatCard';
 export function InfoRow({ label, value, mono, accent }: { label: string; value: string; mono?: boolean; accent?: boolean }) {
   return (
     <div className="flex items-center justify-between py-2 border-b border-zinc-800/50 last:border-0">
-      <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</span>
+      <span className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{label}</span>
       <span className={`text-sm font-bold ${mono ? 'font-mono' : ''} ${accent ? 'text-yellow-500' : 'text-white'}`}>{value}</span>
     </div>
   );
@@ -18,7 +18,7 @@ export function ProfileField({ label, value, editing, onChange, multiline }: {
   const { t } = useLanguage();
   return (
     <div>
-      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">{label}</label>
+      <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest mb-1 block">{label}</label>
       {editing ? (
         multiline ? (
           <textarea

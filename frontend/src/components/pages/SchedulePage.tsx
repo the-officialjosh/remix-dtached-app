@@ -114,16 +114,16 @@ function GameCard({ game }: { game: PublicScheduleGame }) {
           <Clock className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />
           <span className="font-mono font-semibold text-zinc-200">{formatTime(game.startTime, locale)}</span>
           {game.roundLabel && (
-            <span className="text-[10px] uppercase tracking-widest text-zinc-500">{game.roundLabel}</span>
+            <span className="text-3xs uppercase tracking-widest text-zinc-500">{game.roundLabel}</span>
           )}
           {game.gameNumber !== undefined && game.gameNumber !== null && (
-            <span className="text-[10px] uppercase tracking-widest text-zinc-500">
+            <span className="text-3xs uppercase tracking-widest text-zinc-500">
               {t('schedule.game_number')}{game.gameNumber}
             </span>
           )}
         </div>
         <span
-          className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${statusClasses(game.status)}`}
+          className={`text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${statusClasses(game.status)}`}
         >
           {t(statusKey(game.status))}
         </span>
@@ -143,7 +143,7 @@ function GameCard({ game }: { game: PublicScheduleGame }) {
             {game.homeScore ?? 0}<span className="text-zinc-600 mx-1">–</span>{game.awayScore ?? 0}
           </div>
         ) : (
-          <div className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">{t('schedule.vs')}</div>
+          <div className="text-3xs font-black text-zinc-600 uppercase tracking-widest">{t('schedule.vs')}</div>
         )}
         <div className="flex-1 flex items-center gap-2 min-w-0 justify-end">
           <span className="text-sm font-bold text-white truncate text-right">{game.awayTeam?.name ?? '—'}</span>
@@ -155,7 +155,7 @@ function GameCard({ game }: { game: PublicScheduleGame }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 text-[11px] text-zinc-500">
+      <div className="flex items-center justify-between gap-3 text-2xs text-zinc-500">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <div className="flex items-center gap-1.5 min-w-0">
             <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -171,7 +171,7 @@ function GameCard({ game }: { game: PublicScheduleGame }) {
         )}
       </div>
       {notesPreview && (
-        <p className="text-[11px] text-zinc-400 italic leading-snug" title={game.notes}>
+        <p className="text-2xs text-zinc-400 italic leading-snug" title={game.notes}>
           <span className="uppercase tracking-widest text-zinc-600 mr-1.5">{t('schedule.notes')}</span>
           {notesPreview}
         </p>
@@ -187,7 +187,7 @@ function ScheduleTable({ games }: { games: PublicScheduleGame[] }) {
     <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl overflow-hidden">
       <table className="w-full text-left text-sm">
         <thead className="bg-zinc-900/60 border-b border-zinc-800/50">
-          <tr className="text-[10px] uppercase tracking-widest text-zinc-500 font-black">
+          <tr className="text-3xs uppercase tracking-widest text-zinc-500 font-black">
             <th className="px-4 py-3">{t('schedule.col_time')}</th>
             <th className="px-4 py-3">{t('schedule.col_field')}</th>
             <th className="px-4 py-3">{t('schedule.col_division')}</th>
@@ -219,7 +219,7 @@ function ScheduleTable({ games }: { games: PublicScheduleGame[] }) {
                 </td>
                 <td className="px-4 py-3">
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${statusClasses(g.status)}`}
+                    className={`text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${statusClasses(g.status)}`}
                   >
                     {t(statusKey(g.status))}
                   </span>
@@ -313,7 +313,7 @@ function FetchedSchedule({ eventId }: { eventId: number }) {
               {formatDayHeader(day.date, locale)}
             </h3>
             {day.games.length > 0 && (
-              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest ml-auto">
+              <span className="text-3xs font-bold text-zinc-500 uppercase tracking-widest ml-auto">
                 {day.games.length} {t('schedule.games_label')}
               </span>
             )}
@@ -425,7 +425,7 @@ export default function SchedulePage({
                 <div className="flex items-center gap-3 px-1">
                   <div className="w-1 h-6 rounded-full bg-gradient-to-b from-yellow-500 to-amber-400" />
                   <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">{t('schedule.upcoming')}</h3>
-                  <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest bg-zinc-800/50 px-2.5 py-0.5 rounded-full">{games.length} {t('schedule.games_label')}</span>
+                  <span className="text-4xs font-bold text-zinc-500 uppercase tracking-widest bg-zinc-800/50 px-2.5 py-0.5 rounded-full">{games.length} {t('schedule.games_label')}</span>
                 </div>
                 <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl overflow-hidden backdrop-blur-sm">
                   <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-green-500/30 to-transparent" />
@@ -510,7 +510,7 @@ export default function SchedulePage({
                       <info.icon className={`w-6 h-6 ${info.color}`} />
                     </div>
                     <div>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{info.label}</p>
+                      <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{info.label}</p>
                       <p className="text-sm font-black text-white mt-0.5">{info.value}</p>
                     </div>
                   </motion.div>
@@ -530,7 +530,7 @@ export default function SchedulePage({
                     <div className="px-5 py-3 bg-zinc-800/30 border-b border-zinc-800 flex items-center gap-3">
                       <Calendar className="w-4 h-4 text-green-400/50" />
                       <span className="text-xs font-black text-zinc-400 uppercase tracking-widest">{day.label}</span>
-                      <span className="text-[10px] text-zinc-600 ml-auto">{day.slots.length} {t('schedule.games_label')}</span>
+                      <span className="text-3xs text-zinc-600 ml-auto">{day.slots.length} {t('schedule.games_label')}</span>
                     </div>
                     {day.slots.map((slot, i) => (
                       <motion.div
@@ -542,16 +542,16 @@ export default function SchedulePage({
                       >
                         <div className="w-14 shrink-0 flex items-center gap-1.5">
                           <Clock className="w-3 h-3 text-zinc-700" />
-                          <span className="text-[10px] font-mono text-zinc-600">{slot.time}</span>
+                          <span className="text-3xs font-mono text-zinc-600">{slot.time}</span>
                         </div>
                         <div className="flex-1 flex items-center justify-center gap-2">
                           <div className="w-5 h-5 rounded bg-zinc-800 border border-zinc-700/30" />
                           <div className="w-16 h-2.5 bg-zinc-800 rounded" />
-                          <span className="text-zinc-700 font-black text-[9px]">vs</span>
+                          <span className="text-zinc-700 font-black text-4xs">vs</span>
                           <div className="w-16 h-2.5 bg-zinc-800 rounded" />
                           <div className="w-5 h-5 rounded bg-zinc-800 border border-zinc-700/30" />
                         </div>
-                        <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/60 px-2 py-0.5 rounded border border-zinc-700/20 shrink-0">{slot.field}</span>
+                        <span className="text-5xs font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/60 px-2 py-0.5 rounded border border-zinc-700/20 shrink-0">{slot.field}</span>
                       </motion.div>
                     ))}
                   </motion.div>

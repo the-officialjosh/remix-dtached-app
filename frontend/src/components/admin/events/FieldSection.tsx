@@ -53,7 +53,7 @@ export function FieldSection({ event, fieldForm, setFieldForm, onAdd, onDelete, 
                 title={confirmId === f.id ? t('admin.events.delete_confirm_arm') : undefined}
                 className={
                   confirmId === f.id
-                    ? 'h-10 px-3 flex items-center justify-center rounded-lg bg-red-500 text-white text-[10px] font-bold uppercase tracking-wider transition-colors'
+                    ? 'h-10 px-3 flex items-center justify-center rounded-lg bg-red-500 text-white text-3xs font-bold uppercase tracking-wider transition-colors'
                     : 'w-10 h-10 flex items-center justify-center rounded-lg text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-colors'
                 }
               >
@@ -77,20 +77,20 @@ export function FieldSection({ event, fieldForm, setFieldForm, onAdd, onDelete, 
             className="bg-zinc-900/60 border border-yellow-500/20 rounded-xl p-4 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h6 className="text-[10px] font-bold text-yellow-500 uppercase tracking-widest">{t('admin.events.add_field')}</h6>
+              <h6 className="text-3xs font-bold text-yellow-500 uppercase tracking-widest">{t('admin.events.add_field')}</h6>
               <button onClick={cancelAdd} aria-label={t('admin.events.cancel')} className="w-7 h-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800/60 transition-colors"><X className="w-4 h-4" /></button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.field_name')} *</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.field_name')} *</label>
                 <input autoFocus value={fieldForm.name} onChange={e => setFieldForm({ ...fieldForm, name: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-yellow-500/50 transition-colors" />
               </div>
               <div>
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.field_capacity')}</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.field_capacity')}</label>
                 <input type="number" value={fieldForm.capacity} onChange={e => setFieldForm({ ...fieldForm, capacity: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-yellow-500/50 transition-colors" />
               </div>
               <div className="md:col-span-2">
-                <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.field_surface')}</label>
+                <label className="text-3xs text-zinc-500 uppercase font-bold tracking-wider mb-1 block">{t('admin.events.field_surface')}</label>
                 <select value={fieldForm.surfaceType} onChange={e => setFieldForm({ ...fieldForm, surfaceType: e.target.value })} className="w-full bg-zinc-800/50 border border-zinc-700/40 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-yellow-500/50 transition-colors">
                   <option value="GRASS">{t('admin.events.surface_grass')}</option>
                   <option value="TURF">{t('admin.events.surface_turf')}</option>

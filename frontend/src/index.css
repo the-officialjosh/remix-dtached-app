@@ -60,7 +60,11 @@
 
 @theme {
   --color-on-accent: #09090b;
+  --text-2xs: 0.6875rem;
   --text-3xs: 0.625rem;
+  --text-4xs: 0.5625rem;
+  --text-5xs: 0.5rem;
+  --radius-panel: 1.25rem;
   --color-yellow-50: #fefce8;
   --color-yellow-100: #fef9c3;
   --color-yellow-200: #fef08a;

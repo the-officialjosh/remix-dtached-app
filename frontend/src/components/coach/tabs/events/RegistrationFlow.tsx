@@ -101,7 +101,7 @@ export default function RegistrationFlow({
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className={cn('text-sm font-bold', isSelected ? 'text-yellow-500' : 'text-white')}>{div.name}</p>
-                          <p className="text-[10px] text-zinc-500 mt-0.5">{playerCount} players</p>
+                          <p className="text-3xs text-zinc-500 mt-0.5">{playerCount} players</p>
                         </div>
                         {isSelected && (
                           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
@@ -151,7 +151,7 @@ export default function RegistrationFlow({
                         </span>
                       </div>
                       <span className={cn(
-                        'text-[10px] font-black uppercase tracking-widest shrink-0 ml-2',
+                        'text-3xs font-black uppercase tracking-widest shrink-0 ml-2',
                         p.isVerified ? 'text-emerald-400' : 'text-red-400',
                       )}>
                         {p.isVerified ? 'Verified' : 'Unverified'}
@@ -204,7 +204,7 @@ export default function RegistrationFlow({
                           <div className="flex items-center gap-2">
                             <h5 className="font-black text-white uppercase tracking-wider text-sm">{pkg.name}</h5>
                             {pkg.isDefault && (
-                              <span className="text-[9px] font-bold uppercase tracking-widest text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded">
+                              <span className="text-4xs font-bold uppercase tracking-widest text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded">
                                 Popular
                               </span>
                             )}
@@ -223,7 +223,7 @@ export default function RegistrationFlow({
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-2xl font-black text-yellow-500">${(pkg.price || 0).toFixed(2)}</p>
-                          <p className="text-[10px] text-zinc-500 mt-0.5">per team</p>
+                          <p className="text-3xs text-zinc-500 mt-0.5">per team</p>
                         </div>
                       </div>
                       {isSelected && (
@@ -314,14 +314,14 @@ export default function RegistrationFlow({
                             {p.name || `${p.firstName || ''} ${p.lastName || ''}`}
                           </span>
                           {clashEventNames.length > 0 && (
-                            <span className="text-[10px] text-orange-400 block mt-0.5">
+                            <span className="text-3xs text-orange-400 block mt-0.5">
                               Also assigned to: {clashEventNames.join(', ')}
                             </span>
                           )}
                         </div>
                       </div>
                       <span className={cn(
-                        'text-[10px] font-bold uppercase shrink-0 ml-2',
+                        'text-3xs font-bold uppercase shrink-0 ml-2',
                         p.isVerified ? 'text-emerald-400' : 'text-zinc-500',
                       )}>
                         {p.isVerified ? 'Verified' : 'Unverified'}

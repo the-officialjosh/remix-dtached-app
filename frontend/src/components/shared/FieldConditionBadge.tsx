@@ -51,7 +51,7 @@ export default function FieldConditionBadge({
     <span
       role="status"
       aria-label={ariaLabel}
-      className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${accent} ${className}`}
+      className={`text-3xs font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${accent} ${className}`}
     >
       {label}
     </span>

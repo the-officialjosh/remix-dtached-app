@@ -76,7 +76,7 @@ export default function LiveScoreStrip({ eventId, onSelectGame }: LiveScoreStrip
         >
           {t('schedule.live_strip.title')}
         </h3>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 ml-auto">
+        <span className="text-3xs font-bold uppercase tracking-widest text-zinc-500 ml-auto">
           {liveGames.length}
         </span>
       </div>
@@ -112,7 +112,7 @@ function LiveCard({
       {...props}
       className="snap-start shrink-0 w-56 text-left bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-3 space-y-2 hover:border-green-500/40 transition-colors"
     >
-      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest">
+      <div className="flex items-center justify-between text-3xs font-bold uppercase tracking-widest">
         <span className="text-green-300">{status}</span>
         {game.field?.name && <span className="text-zinc-500">{game.field.name}</span>}
       </div>

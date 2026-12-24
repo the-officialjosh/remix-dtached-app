@@ -129,7 +129,7 @@ export default function LeaderboardPage({
             >
               <div className={cn("absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-gradient-to-br", cat.accent, "blur-[60px]")} style={{ opacity: 0.03 }} />
               <cat.icon className={cn("w-6 h-6 mx-auto mb-2", cat.text)} />
-              <p className="text-[8px] font-black uppercase tracking-[0.15em] text-zinc-500 mb-2">{cat.label}</p>
+              <p className="text-5xs font-black uppercase tracking-[0.15em] text-zinc-500 mb-2">{cat.label}</p>
               {/* Skeleton podium */}
               <div className="flex items-end justify-center gap-1 h-10 mt-2">
                 <div className="w-4 h-5 bg-zinc-800 rounded-t-sm" />
@@ -149,16 +149,16 @@ export default function LeaderboardPage({
         >
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-zinc-500 uppercase tracking-widest">{t('schedule.preview')}</h3>
-            <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
+            <span className="text-4xs font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
           </div>
           <div className="bg-zinc-900/30 border border-zinc-800 rounded-2xl overflow-hidden">
             {/* Header */}
             <div className="px-5 py-3 bg-zinc-800/30 border-b border-zinc-800 flex items-center gap-4">
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-8">#</span>
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">Team</span>
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-10 text-center">W</span>
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-10 text-center">L</span>
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-12 text-center">PTS</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest w-8">#</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest flex-1">Team</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest w-10 text-center">W</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest w-10 text-center">L</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest w-12 text-center">PTS</span>
             </div>
             {/* Skeleton rows */}
             {[1, 2, 3, 4, 5].map((rank, i) => (
@@ -197,15 +197,15 @@ export default function LeaderboardPage({
         >
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-zinc-500 uppercase tracking-widest">{t('leaderboard.player_leaders')}</h3>
-            <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
+            <span className="text-4xs font-bold text-zinc-600 uppercase tracking-widest bg-zinc-800/50 px-3 py-1 rounded-full">{t('schedule.sample')}</span>
           </div>
           <div className="bg-zinc-900/30 border border-zinc-800 rounded-2xl overflow-hidden">
             {/* Header */}
             <div className="px-5 py-3 bg-zinc-800/30 border-b border-zinc-800 flex items-center gap-4">
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-8">#</span>
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex-1">{t('leaderboard.col_player')}</span>
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-16 text-center">TDs</span>
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest w-16 text-center">YDS</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest w-8">#</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest flex-1">{t('leaderboard.col_player')}</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest w-16 text-center">TDs</span>
+              <span className="text-3xs font-black text-zinc-500 uppercase tracking-widest w-16 text-center">YDS</span>
             </div>
             {/* Skeleton rows */}
             {[1, 2, 3, 4, 5].map((rank, i) => (
@@ -287,14 +287,14 @@ export default function LeaderboardPage({
                 <div className="flex items-center justify-between mb-3">
                   <cat.icon className={cn("w-5 h-5", cat.text)} aria-hidden="true" />
                   {leader && playerStat(leader, cat.key) > 0 && (
-                    <span className={cn("text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-zinc-800/60 border border-zinc-700/30", cat.text)}>#1</span>
+                    <span className={cn("text-5xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-zinc-800/60 border border-zinc-700/30", cat.text)}>#1</span>
                   )}
                 </div>
-                <p className="text-[8px] font-black uppercase tracking-[0.15em] text-zinc-500 mb-1">{cat.label}</p>
+                <p className="text-5xs font-black uppercase tracking-[0.15em] text-zinc-500 mb-1">{cat.label}</p>
                 {leader ? (
                   <>
                     <p className={cn("text-2xl font-mono font-black", playerStat(leader, cat.key) > 0 ? 'text-white' : 'text-zinc-600')}>{playerStat(leader, cat.key)}</p>
-                    <p className="text-[10px] text-zinc-400 truncate mt-1 font-medium">{leader.name}</p>
+                    <p className="text-3xs text-zinc-400 truncate mt-1 font-medium">{leader.name}</p>
                   </>
                 ) : (
                   <p className="text-2xl font-mono font-black text-zinc-700">—</p>
@@ -367,7 +367,7 @@ export default function LeaderboardPage({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-white truncate group-hover/row:text-yellow-400 transition-colors">{p.name}</p>
-                    <p className="text-[10px] text-zinc-500">{p.teamName || 'Free Agent'} • {p.position}</p>
+                    <p className="text-3xs text-zinc-500">{p.teamName || 'Free Agent'} • {p.position}</p>
                   </div>
                   <p className={cn("text-xl font-mono font-black", section.text)}>{playerStat(p, section.key)}</p>
                 </motion.div>

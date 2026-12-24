@@ -118,13 +118,13 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-black text-white uppercase italic tracking-tighter">Team Profile</h3>
           {!editing ? (
-            <button onClick={() => { setEditing(true); setSaveMessage(''); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700 transition-all">
+            <button onClick={() => { setEditing(true); setSaveMessage(''); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 text-zinc-300 text-3xs font-bold uppercase rounded-full hover:bg-zinc-700 transition-all">
               <Edit3 className="w-3 h-3" /> Edit Profile
             </button>
           ) : (
             <div className="flex gap-2">
-              <button onClick={() => setEditing(false)} className="px-3 py-1.5 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded-full hover:bg-zinc-700">Cancel</button>
-              <button onClick={saveProfile} disabled={saving} className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500 text-black text-[10px] font-bold uppercase rounded-full hover:bg-yellow-400 disabled:opacity-60">
+              <button onClick={() => setEditing(false)} className="px-3 py-1.5 bg-zinc-800 text-zinc-400 text-3xs font-bold uppercase rounded-full hover:bg-zinc-700">Cancel</button>
+              <button onClick={saveProfile} disabled={saving} className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500 text-black text-3xs font-bold uppercase rounded-full hover:bg-yellow-400 disabled:opacity-60">
                 <Save className="w-3 h-3" /> {saving ? 'Saving...' : 'Save Settings'}
               </button>
             </div>
@@ -169,11 +169,11 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
           {/* Read-only fields */}
           <div className="pt-4 border-t border-zinc-800 space-y-3">
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Team Tag</label>
+              <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Team Tag</label>
               <p className="text-sm text-yellow-500 font-mono font-bold bg-zinc-800/30 px-4 py-3 rounded-xl">{teamTag || 'Not assigned'}</p>
             </div>
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Team Status</label>
+              <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest mb-1 block">Team Status</label>
               <p className={`text-sm font-bold bg-zinc-800/30 px-4 py-3 rounded-xl ${team?.status === 'APPROVED' ? 'text-green-400' : 'text-orange-400'}`}>{team?.status || 'PENDING'}</p>
             </div>
           </div>
@@ -230,12 +230,12 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-white truncate">
                           {[staff.firstName, staff.lastName].filter(Boolean).join(' ') || staff.email}
-                          {isCurrentUser && <span className="text-zinc-500 text-[9px] ml-1">(you)</span>}
+                          {isCurrentUser && <span className="text-zinc-500 text-4xs ml-1">(you)</span>}
                         </p>
-                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5 truncate">{staff.email}</p>
+                        <p className="text-3xs text-zinc-500 uppercase tracking-widest mt-0.5 truncate">{staff.email}</p>
                       </div>
                     </div>
-                    <span className={`text-[9px] md:text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg border whitespace-nowrap shrink-0 ${roleColor}`}>
+                    <span className={`text-4xs md:text-3xs font-bold uppercase tracking-widest px-2 py-1 rounded-lg border whitespace-nowrap shrink-0 ${roleColor}`}>
                       {roleLabel}
                     </span>
                   </div>
@@ -248,7 +248,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                           value={staff.role}
                           onChange={(e) => changeRole(staff.id, e.target.value)}
                           disabled={isLoading}
-                          className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-[10px] text-white font-bold uppercase outline-none cursor-pointer disabled:opacity-50"
+                          className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 text-3xs text-white font-bold uppercase outline-none cursor-pointer disabled:opacity-50"
                         >
                           <option value="ASSISTANT_COACH">Coach</option>
                           <option value="TEAM_MANAGER">Team Manager</option>
@@ -257,11 +257,11 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                         {/* Transfer Leadership — with inline confirm */}
                         {confirmTransfer === staff.id ? (
                           <div className="flex items-center gap-1">
-                            <span className="text-[9px] text-yellow-500">Are you sure?</span>
-                            <button onClick={() => transferLeadership(staff.id)} disabled={isLoading} className="px-2 py-1 bg-yellow-500 text-zinc-950 text-[9px] font-bold uppercase rounded-lg">
+                            <span className="text-4xs text-yellow-500">Are you sure?</span>
+                            <button onClick={() => transferLeadership(staff.id)} disabled={isLoading} className="px-2 py-1 bg-yellow-500 text-zinc-950 text-4xs font-bold uppercase rounded-lg">
                               Yes
                             </button>
-                            <button onClick={() => setConfirmTransfer(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">
+                            <button onClick={() => setConfirmTransfer(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-4xs font-bold uppercase rounded-lg">
                               No
                             </button>
                           </div>
@@ -269,7 +269,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                           <button
                             onClick={() => setConfirmTransfer(staff.id)}
                             disabled={isLoading}
-                            className="px-2 py-1.5 bg-yellow-500/10 text-yellow-500 text-[9px] font-bold uppercase rounded-lg hover:bg-yellow-500/20 transition-all border border-yellow-500/20 disabled:opacity-50 whitespace-nowrap"
+                            className="px-2 py-1.5 bg-yellow-500/10 text-yellow-500 text-4xs font-bold uppercase rounded-lg hover:bg-yellow-500/20 transition-all border border-yellow-500/20 disabled:opacity-50 whitespace-nowrap"
                             title="Transfer Head Coach role to this person"
                           >
                             Transfer Leadership
@@ -279,11 +279,11 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                         {/* Remove — with inline confirm */}
                         {confirmRemove === staff.id ? (
                           <div className="flex items-center gap-1 ml-auto">
-                            <span className="text-[9px] text-red-400">Remove?</span>
-                            <button onClick={() => removeStaffMember(staff.id)} disabled={isLoading} className="px-2 py-1 bg-red-500 text-white text-[9px] font-bold uppercase rounded-lg">
+                            <span className="text-4xs text-red-400">Remove?</span>
+                            <button onClick={() => removeStaffMember(staff.id)} disabled={isLoading} className="px-2 py-1 bg-red-500 text-white text-4xs font-bold uppercase rounded-lg">
                               Yes
                             </button>
-                            <button onClick={() => setConfirmRemove(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-[9px] font-bold uppercase rounded-lg">
+                            <button onClick={() => setConfirmRemove(null)} className="px-2 py-1 bg-zinc-700 text-zinc-300 text-4xs font-bold uppercase rounded-lg">
                               No
                             </button>
                           </div>
@@ -291,7 +291,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
                           <button
                             onClick={() => setConfirmRemove(staff.id)}
                             disabled={isLoading}
-                            className="px-2 py-1.5 bg-red-500/10 text-red-400 text-[9px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all border border-red-500/20 ml-auto disabled:opacity-50"
+                            className="px-2 py-1.5 bg-red-500/10 text-red-400 text-4xs font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all border border-red-500/20 ml-auto disabled:opacity-50"
                             title="Remove from team staff"
                           >
                             Remove
@@ -313,7 +313,7 @@ export default function TeamTab({ team, onUpdate }: { team: Team, onUpdate: () =
 function ProfileField({ label, value, editing, onChange, multiline }: { label: string; value: string; editing: boolean; onChange: (v: string) => void; multiline?: boolean; }) {
   return (
     <div>
-      <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-1 block">{label}</label>
+      <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest mb-1 block">{label}</label>
       {editing ? (
         multiline ? (
           <textarea value={value} onChange={e => onChange(e.target.value)} rows={3} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white resize-none focus:border-yellow-500/50 focus:outline-none transition-colors" />

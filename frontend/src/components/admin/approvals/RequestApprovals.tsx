@@ -80,7 +80,7 @@ export default function RequestApprovals() {
                 key={f.key}
                 onClick={() => setFilter(f.key)}
                 className={cn(
-                  "px-3 py-1 text-[9px] font-bold uppercase rounded-lg transition-all",
+                  "px-3 py-1 text-4xs font-bold uppercase rounded-lg transition-all",
                   filter === f.key ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white'
                 )}
               >
@@ -112,14 +112,14 @@ export default function RequestApprovals() {
                     <p className="text-white font-bold">
                       {req.playerName || t('admin.roster_log.unknown_player')}
                     </p>
-                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">
+                    <p className="text-3xs text-zinc-500 uppercase font-bold tracking-wider">
                       {isTransfer ? (
                         <>{req.fromTeamName || t('admin.approvals.unknown')} → {req.teamName || t('admin.approvals.unknown')}</>
                       ) : (
                         <>{t('admin.approvals.wants_to_join')} {req.teamName || t('admin.approvals.unknown')}</>
                       )}
                     </p>
-                    <p className="text-[9px] text-zinc-600 mt-0.5">
+                    <p className="text-4xs text-zinc-600 mt-0.5">
                       {isTransfer ? t('admin.approvals.type_transfer') : t('admin.approvals.type_join')} • {req.direction || ''} • {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : ''}
                     </p>
                   </div>
@@ -128,14 +128,14 @@ export default function RequestApprovals() {
                   <button
                     onClick={() => handleAction(req.id, 'approve')}
                     disabled={actionLoading === req.id}
-                    className="flex items-center gap-1 px-4 py-2 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded-lg hover:bg-green-500/20 transition-all disabled:opacity-50"
+                    className="flex items-center gap-1 px-4 py-2 bg-green-500/10 text-green-400 text-3xs font-bold uppercase rounded-lg hover:bg-green-500/20 transition-all disabled:opacity-50"
                   >
                     <CheckCircle className="w-3 h-3" /> {t('admin.approvals.approve')}
                   </button>
                   <button
                     onClick={() => handleAction(req.id, 'reject')}
                     disabled={actionLoading === req.id}
-                    className="flex items-center gap-1 px-4 py-2 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all disabled:opacity-50"
+                    className="flex items-center gap-1 px-4 py-2 bg-red-500/10 text-red-400 text-3xs font-bold uppercase rounded-lg hover:bg-red-500/20 transition-all disabled:opacity-50"
                   >
                     <XCircle className="w-3 h-3" /> {t('admin.approvals.reject')}
                   </button>

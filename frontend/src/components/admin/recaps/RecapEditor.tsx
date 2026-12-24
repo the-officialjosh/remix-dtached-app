@@ -136,11 +136,11 @@ export function RecapEditor({ eventId, onSaved }: RecapEditorProps) {
         <textarea
           value={recap.bodyMarkdown}
           onChange={(e) => setRecap({ ...recap, bodyMarkdown: e.target.value })}
-          className="min-h-[300px] w-full rounded-md border border-zinc-800/50 bg-zinc-950/60 px-3 py-2 font-mono text-sm text-zinc-100"
+          className="min-h-75 w-full rounded-md border border-zinc-800/50 bg-zinc-950/60 px-3 py-2 font-mono text-sm text-zinc-100"
           aria-label={t('admin.recap.body_label')}
         />
       ) : (
-        <pre className="min-h-[300px] whitespace-pre-wrap rounded-md border border-zinc-800/50 bg-zinc-950/60 px-3 py-2 text-sm text-zinc-100">
+        <pre className="min-h-75 whitespace-pre-wrap rounded-md border border-zinc-800/50 bg-zinc-950/60 px-3 py-2 text-sm text-zinc-100">
           {recap.bodyMarkdown}
         </pre>
       )}

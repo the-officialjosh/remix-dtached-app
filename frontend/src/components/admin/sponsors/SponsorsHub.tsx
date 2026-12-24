@@ -149,8 +149,8 @@ export default function SponsorsHub() {
                           <span
                             className={
                               sponsor.isActive
-                                ? 'text-[10px] font-bold uppercase tracking-widest text-yellow-500'
-                                : 'text-[10px] font-bold uppercase tracking-widest text-zinc-500'
+                                ? 'text-3xs font-bold uppercase tracking-widest text-yellow-500'
+                                : 'text-3xs font-bold uppercase tracking-widest text-zinc-500'
                             }
                           >
                             {sponsor.isActive ? t('admin.sponsors.active') : t('admin.sponsors.inactive')}

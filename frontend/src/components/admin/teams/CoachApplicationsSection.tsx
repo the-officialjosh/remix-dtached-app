@@ -45,7 +45,7 @@ export default function CoachApplicationsSection({
         ].map(s => (
           <div key={s.label} className={cn("rounded-xl p-4 text-center border", s.bg)}>
             <p className={cn("text-2xl font-black", s.color)}>{s.value}</p>
-            <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest mt-1">{s.label}</p>
+            <p className="text-4xs text-zinc-500 uppercase font-bold tracking-widest mt-1">{s.label}</p>
           </div>
         ))}
       </div>
@@ -60,7 +60,7 @@ export default function CoachApplicationsSection({
             : f === 'REJECTED' ? t('admin.teams_section.filter_rejected')
             : t('admin.teams_section.filter_archived');
           return (
-            <button key={f} onClick={() => setAppFilter(f)} className={cn("px-4 py-1.5 text-[9px] font-bold uppercase rounded-full transition-all", appFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{filterLabel}</button>
+            <button key={f} onClick={() => setAppFilter(f)} className={cn("px-4 py-1.5 text-4xs font-bold uppercase rounded-full transition-all", appFilter === f ? 'bg-yellow-500 text-black' : 'text-zinc-500 hover:text-white')}>{filterLabel}</button>
           );
         })}
       </div>
@@ -120,7 +120,7 @@ export default function CoachApplicationsSection({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center shrink-0">
-                      <span className="text-[10px] font-black text-yellow-500">
+                      <span className="text-3xs font-black text-yellow-500">
                         {(app.fullName || app.firstName || '?')[0].toUpperCase()}
                       </span>
                     </div>
@@ -128,14 +128,14 @@ export default function CoachApplicationsSection({
                       <p className="text-sm font-bold text-white truncate">
                         {app.fullName || `${app.firstName || ''} ${app.lastName || ''}`.trim() || t('admin.teams_section.unknown')}
                       </p>
-                      <p className="text-[10px] text-zinc-500 truncate">
+                      <p className="text-3xs text-zinc-500 truncate">
                         {app.email}{app.teamName && !app.teamName.startsWith('[Contact:') ? ` · ${app.teamName}` : ''}{app.city ? ` · ${app.city}` : ''}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    {createdDate && <span className="text-[9px] text-zinc-600 hidden md:block">{createdDate}</span>}
-                    <span className={cn("px-2 py-0.5 text-[9px] font-black uppercase rounded-full border", statusColors)}>
+                    {createdDate && <span className="text-4xs text-zinc-600 hidden md:block">{createdDate}</span>}
+                    <span className={cn("px-2 py-0.5 text-4xs font-black uppercase rounded-full border", statusColors)}>
                       {app.status === 'APPLIED' ? t('admin.teams_section.status_pending') : app.status}
                     </span>
                     <motion.div animate={{ rotate: isExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
@@ -157,7 +157,7 @@ export default function CoachApplicationsSection({
                   <div className="px-5 pb-5 space-y-4 border-t border-zinc-800">
                     {/* Contact Info */}
                     <div className="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800/50 space-y-2 mt-4">
-                      <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
+                      <p className="text-4xs text-zinc-500 uppercase font-bold tracking-widest flex items-center gap-1">
                         <Shield className="w-3 h-3" /> {t('admin.teams_section.contact_info')}
                       </p>
                       <div className="flex items-center gap-2 text-xs">
@@ -198,7 +198,7 @@ export default function CoachApplicationsSection({
                       <div className="flex flex-wrap gap-2">
                         {parsedFields.map((f, i) => (
                           <div key={i} className="bg-zinc-900/50 px-3 py-2 rounded-xl border border-zinc-800/50">
-                            <p className="text-[8px] text-zinc-600 uppercase font-bold tracking-widest">{f.label}</p>
+                            <p className="text-5xs text-zinc-600 uppercase font-bold tracking-widest">{f.label}</p>
                             <p className="text-xs text-white font-bold mt-0.5">{f.value || '—'}</p>
                           </div>
                         ))}
@@ -207,19 +207,19 @@ export default function CoachApplicationsSection({
 
                     {achievementsBlock && (
                       <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🏆 {t('admin.teams_section.achievements_emoji')}</p>
+                        <p className="text-4xs text-zinc-500 uppercase font-bold mb-1">🏆 {t('admin.teams_section.achievements_emoji')}</p>
                         <p className="text-xs text-zinc-400 whitespace-pre-wrap">{achievementsBlock}</p>
                       </div>
                     )}
                     {strengthsBlock && (
                       <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">💪 {t('admin.teams_section.strengths_emoji')}</p>
+                        <p className="text-4xs text-zinc-500 uppercase font-bold mb-1">💪 {t('admin.teams_section.strengths_emoji')}</p>
                         <p className="text-xs text-zinc-400 whitespace-pre-wrap">{strengthsBlock}</p>
                       </div>
                     )}
                     {gameFilmBlock && (
                       <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">🎬 {t('admin.teams_section.game_film_emoji')}</p>
+                        <p className="text-4xs text-zinc-500 uppercase font-bold mb-1">🎬 {t('admin.teams_section.game_film_emoji')}</p>
                         <p className="text-xs text-cyan-500 whitespace-pre-wrap break-all">{gameFilmBlock}</p>
                       </div>
                     )}
@@ -227,7 +227,7 @@ export default function CoachApplicationsSection({
                     {/* Fallback: raw notes */}
                     {!isTeamInterest && app.notes && (
                       <div className="bg-zinc-900/30 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-zinc-500 uppercase font-bold mb-1">{t('admin.teams_section.notes')}</p>
+                        <p className="text-4xs text-zinc-500 uppercase font-bold mb-1">{t('admin.teams_section.notes')}</p>
                         <p className="text-xs text-zinc-400 whitespace-pre-wrap">{app.notes}</p>
                       </div>
                     )}
@@ -235,7 +235,7 @@ export default function CoachApplicationsSection({
                     {/* Admin rejection notes */}
                     {app.adminNotes && app.status === 'REJECTED' && (
                       <div className="bg-red-500/5 border border-red-500/10 px-3 py-2 rounded-lg">
-                        <p className="text-[9px] text-red-400/60 uppercase font-bold mb-1">{t('admin.teams_section.rejection_reason')}</p>
+                        <p className="text-4xs text-red-400/60 uppercase font-bold mb-1">{t('admin.teams_section.rejection_reason')}</p>
                         <p className="text-xs text-red-400/80">{app.adminNotes}</p>
                       </div>
                     )}
@@ -257,8 +257,8 @@ export default function CoachApplicationsSection({
                         rejectingId === app.id ? (
                           <div className="flex-1 flex gap-2">
                             <input placeholder={app.status === 'APPROVED' ? t('admin.teams_section.revoke_placeholder') : t('admin.teams_section.reject_placeholder')} value={rejectNotes} onChange={e => setRejectNotes(e.target.value)} className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white" />
-                            <button onClick={() => rejectApplication(app.id)} className="px-3 py-1.5 bg-red-500 text-white text-[10px] font-bold uppercase rounded-lg">{t('admin.teams_section.confirm')}</button>
-                            <button onClick={() => { setRejectingId(null); setRejectNotes(''); }} className="px-3 py-1.5 text-zinc-500 text-[10px] font-bold uppercase">{t('admin.teams_section.cancel')}</button>
+                            <button onClick={() => rejectApplication(app.id)} className="px-3 py-1.5 bg-red-500 text-white text-3xs font-bold uppercase rounded-lg">{t('admin.teams_section.confirm')}</button>
+                            <button onClick={() => { setRejectingId(null); setRejectNotes(''); }} className="px-3 py-1.5 text-zinc-500 text-3xs font-bold uppercase">{t('admin.teams_section.cancel')}</button>
                           </div>
                         ) : (
                           <button

@@ -109,7 +109,7 @@ export default function PlayerSecurityTab() {
       </div>
       <div>
         <h4 className="text-sm font-bold text-white uppercase tracking-widest">{title}</h4>
-        <p className="text-[10px] text-zinc-500 mt-0.5">{desc}</p>
+        <p className="text-3xs text-zinc-500 mt-0.5">{desc}</p>
       </div>
     </div>
   );
@@ -121,7 +121,7 @@ export default function PlayerSecurityTab() {
     const isPassword = type === 'password';
     return (
       <div className="space-y-1">
-        <label className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
+        <label className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{label}</label>
         <div className="relative">
           <input
             type={isPassword ? (showPw ? 'text' : 'password') : type}
@@ -149,7 +149,7 @@ export default function PlayerSecurityTab() {
         </div>
         <div>
           <h3 className="text-xl font-black text-white uppercase tracking-tighter">{t('player.tab.security')}</h3>
-          <p className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">{t('player.security.subtitle')}</p>
+          <p className="text-3xs text-zinc-600 uppercase tracking-widest font-bold">{t('player.security.subtitle')}</p>
         </div>
       </div>
 
@@ -196,7 +196,7 @@ export default function PlayerSecurityTab() {
             type="button"
             onClick={handlePasswordSave}
             disabled={passwordSaving}
-            className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 disabled:opacity-50 transition-all"
+            className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 text-black text-3xs font-black uppercase tracking-widest rounded-xl hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 disabled:opacity-50 transition-all"
           >
             <Lock className="w-3.5 h-3.5" />
             {passwordSaving ? t('player.security.saving') : t('player.security.update_btn')}
@@ -227,7 +227,7 @@ export default function PlayerSecurityTab() {
               type="button"
               onClick={handleLinkGoogle}
               disabled={oauthLinking}
-              className="flex items-center gap-3 px-5 py-2.5 bg-zinc-100 text-zinc-900 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-zinc-200 hover:shadow-lg disabled:opacity-50 transition-all border border-zinc-300"
+              className="flex items-center gap-3 px-5 py-2.5 bg-zinc-100 text-zinc-900 text-3xs font-black uppercase tracking-widest rounded-xl hover:bg-zinc-200 hover:shadow-lg disabled:opacity-50 transition-all border border-zinc-300"
             >
               <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
@@ -254,7 +254,7 @@ export default function PlayerSecurityTab() {
                   type="button"
                   onClick={handleLinkApple}
                   disabled={appleLinking}
-                  className="flex items-center gap-3 px-5 py-2.5 bg-black text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-zinc-900 hover:shadow-lg disabled:opacity-50 transition-all border border-zinc-700"
+                  className="flex items-center gap-3 px-5 py-2.5 bg-black text-white text-3xs font-black uppercase tracking-widest rounded-xl hover:bg-zinc-900 hover:shadow-lg disabled:opacity-50 transition-all border border-zinc-700"
                 >
                   <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 384 512" aria-hidden="true" fill="currentColor">
                     <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zM256.5 110.4c22.3-26.5 20.3-50.6 19.7-59.3-19.8 1.1-42.7 13.4-55.7 28.6-14.3 16.3-22.8 36.4-21 58.9 21.4 1.7 40.9-9.4 57-28.2z" />

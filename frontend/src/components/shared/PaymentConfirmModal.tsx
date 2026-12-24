@@ -52,7 +52,7 @@ export default function PaymentConfirmModal({
           </div>
           <div>
             <h3 className="text-white font-black text-lg uppercase tracking-tight">{title}</h3>
-            <p className="text-[10px] text-zinc-500 mt-0.5">{description}</p>
+            <p className="text-3xs text-zinc-500 mt-0.5">{description}</p>
           </div>
         </div>
         <button onClick={onClose} className="p-2 text-zinc-500 hover:text-white transition-colors rounded-xl hover:bg-zinc-800">
@@ -67,11 +67,11 @@ export default function PaymentConfirmModal({
           <span className="text-yellow-500 font-black text-xl">{formatCurrency(priceCents)}</span>
         </div>
 
-        <p className="text-[10px] text-zinc-500">Tax will be calculated at checkout by Stripe.</p>
+        <p className="text-3xs text-zinc-500">Tax will be calculated at checkout by Stripe.</p>
 
         <div className="flex items-center gap-2 bg-zinc-800/50 border border-zinc-800 px-3 py-2.5 rounded-xl mt-2">
           <Shield className="w-4 h-4 text-green-400 shrink-0" />
-          <p className="text-[10px] text-zinc-500">Secure checkout powered by Stripe. All payments are non-refundable per organizational policy.</p>
+          <p className="text-3xs text-zinc-500">Secure checkout powered by Stripe. All payments are non-refundable per organizational policy.</p>
         </div>
       </div>
 

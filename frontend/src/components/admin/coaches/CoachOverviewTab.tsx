@@ -98,8 +98,8 @@ export function CoachOverviewTab({
         {/* Team Admins */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.team_staff')}</p>
-            <button onClick={() => setTab('staff')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.coach_view.manage_arrow')}</button>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.team_staff')}</p>
+            <button onClick={() => setTab('staff')} className="text-4xs text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.coach_view.manage_arrow')}</button>
           </div>
           {staffList.length === 0 ? (
             <p className="text-xs text-zinc-600 italic">{t('admin.coach_view.no_staff_loaded')}</p>
@@ -109,13 +109,13 @@ export function CoachOverviewTab({
                 <div key={s.id} className="flex items-center justify-between bg-zinc-800/50 px-3 py-2 rounded-xl">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center">
-                      <span className="text-[8px] text-yellow-500 font-black">
+                      <span className="text-5xs text-yellow-500 font-black">
                         {(s.firstName || '?')[0]}{(s.lastName || '?')[0]}
                       </span>
                     </div>
                     <span className="text-xs text-white font-bold">{s.firstName} {s.lastName}</span>
                   </div>
-                  <span className="text-[9px] text-zinc-500 font-bold uppercase">{formatStaffRole(s.role)}</span>
+                  <span className="text-4xs text-zinc-500 font-bold uppercase">{formatStaffRole(s.role)}</span>
                 </div>
               ))}
             </div>
@@ -125,8 +125,8 @@ export function CoachOverviewTab({
         {/* Roster Breakdown */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.roster_breakdown')}</p>
-            <button onClick={() => setTab('roster')} className="text-[9px] text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.coach_view.view_all_arrow')}</button>
+            <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.roster_breakdown')}</p>
+            <button onClick={() => setTab('roster')} className="text-4xs text-yellow-500 font-bold uppercase hover:text-yellow-400">{t('admin.coach_view.view_all_arrow')}</button>
           </div>
           {rosterCount === 0 ? (
             <p className="text-xs text-zinc-600 italic">{t('admin.coach_view.no_players_roster')}</p>
@@ -152,7 +152,7 @@ export function CoachOverviewTab({
       {/* Upcoming Events */}
       {(events.length > 0 || myRegistrations.length > 0) && (
         <div className="space-y-3">
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.events_regs')}</p>
+          <p className="text-3xs text-zinc-500 uppercase font-bold tracking-widest">{t('admin.coach_view.events_regs')}</p>
           {myRegistrations.length > 0 ? (
             <div className="space-y-2">
               {myRegistrations.slice(0, 4).map((reg) => (
@@ -161,7 +161,7 @@ export function CoachOverviewTab({
                     <CalendarCheck className="w-4 h-4 text-cyan-400" />
                     <span className="text-sm text-white">{reg.eventName || 'Event'}</span>
                   </div>
-                  <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                  <span className={`text-4xs font-bold uppercase px-2 py-0.5 rounded-full ${
                     reg.status === 'APPROVED' ? 'bg-green-500/10 text-green-400'
                     : 'bg-orange-500/10 text-orange-400'
                   }`}>{reg.status}</span>
@@ -178,13 +178,13 @@ export function CoachOverviewTab({
 
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-2 pt-2 border-t border-zinc-800">
-        <button onClick={() => setTab('invite')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
+        <button onClick={() => setTab('invite')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-3xs font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
           <Ticket className="w-3 h-3" /> {t('admin.coach_view.share_invite_code')}
         </button>
-        <button onClick={() => setTab('freeagents')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
+        <button onClick={() => setTab('freeagents')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-3xs font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
           <Search className="w-3 h-3" /> {t('admin.coach_view.find_free_agents')}
         </button>
-        <button onClick={() => setTab('profile')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-[10px] font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
+        <button onClick={() => setTab('profile')} className="flex items-center gap-1.5 px-4 py-2 bg-zinc-800 text-zinc-300 text-3xs font-bold uppercase rounded-xl hover:bg-zinc-700 transition-all">
           <Edit3 className="w-3 h-3" /> {t('admin.coach_view.edit_profile')}
         </button>
       </div>
