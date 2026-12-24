@@ -29,13 +29,8 @@ export default function OverviewTab({
   pendingJoins: { id: number }[];
   onNavigate: (tab: string) => void;
 }) {
-  if (!team) return null;
-
   const { token } = useAuth();
   const { t, language } = useLanguage();
-
-  const rosterPlayers = team.roster || [];
-  const rosterCount = rosterPlayers.length;
 
   const [myRegistrations, setMyRegistrations] = useState<RegistrationView[]>([]);
   const [divisions, setDivisions] = useState<DivisionInfo[]>([]);
@@ -44,7 +39,7 @@ export default function OverviewTab({
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || !team?.id) return;
     api.events.getMyRegistrations()
       .then(setMyRegistrations)
       .catch((err: Error) => {
@@ -57,7 +52,12 @@ export default function OverviewTab({
       .catch((err: Error) => {
         console.warn('Failed to load divisions:', err.message);
       });
-  }, [token, team.id]);
+  }, [token, team?.id]);
+
+  if (!team) return null;
+
+  const rosterPlayers = team.roster || [];
+  const rosterCount = rosterPlayers.length;
 
   // Profile completeness
   const hasLogo = !!(team.logo || team.logoUrl);
