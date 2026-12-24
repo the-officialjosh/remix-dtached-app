@@ -1,5 +1,6 @@
 package com.dtached.team.application.service;
 
+import com.dtached.team.api.response.ScoringPlayerDTO;
 import com.dtached.audit.api.response.ActivityFeedItemDTO;
 import com.dtached.media.api.response.MediaDTO;
 import com.dtached.admin.api.response.StaffCoachAppDTO;
@@ -102,6 +103,14 @@ public class StaffService {
     /** Read-only player list mapped to staff DTOs. */
     public List<StaffPlayerDTO> getPlayers() {
         return staffMapper.toStaffPlayerDTOList(playerService.findAll());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ScoringPlayerDTO> scoringRoster(Long teamId) {
+        return teamService.findById(teamId).getPlayers().stream()
+                .filter(p -> "ON_TEAM".equals(p.getStatus()))
+                .map(staffMapper::toScoringPlayerDTO)
+                .toList();
     }
 
     /** Read-only team list mapped to staff DTOs. */

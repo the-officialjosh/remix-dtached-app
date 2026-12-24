@@ -114,6 +114,8 @@ export const eventsApi = {
 
 // Per-game player stats (E.2 / #746, E.5 / #763, E.6 / #770).
 export const gameStatsApi = {
+  definitions: (format?: string) =>
+    request('GET', '/public/stat-definitions', { noAuth: true, params: { format } }),
   list: (gameId: number) =>
     request('GET', `/games/${gameId}/stats`),
   record: (

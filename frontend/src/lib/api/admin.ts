@@ -386,6 +386,10 @@ export const staffApi = {
     request('GET', '/staff/recent-activity'),
   getPlayers: () =>
     request('GET', '/staff/players'),
+  scoringRoster: (teamId: number) =>
+    request<Array<{ id: number; firstName: string | null; lastName: string | null; number: number | null }>>(
+      'GET', `/staff/teams/${teamId}/players`,
+    ),
   getTeams: () =>
     request('GET', '/staff/teams'),
   getGames: () =>

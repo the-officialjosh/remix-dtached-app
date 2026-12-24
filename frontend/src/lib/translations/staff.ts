@@ -1,4 +1,5 @@
 export const staffTranslations: Record<string, { fr: string; en: string }> = {
+  'staff.stats.load_error': { fr: 'Impossible de charger les statistiques ou les effectifs.', en: 'Could not load stat options or team rosters.' },
 
   // ─── Staff Dashboard ───
   'staff.console': { fr: 'Console du Personnel', en: 'Staff Console' },

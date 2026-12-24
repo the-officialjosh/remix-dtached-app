@@ -1,6 +1,7 @@
 package com.dtached.team.infrastructure.mapper;
 
 
+import com.dtached.team.api.response.ScoringPlayerDTO;
 import com.dtached.coach.domain.entity.CoachApplication;
 import com.dtached.event.domain.entity.Game;
 import com.dtached.player.domain.entity.Player;
@@ -28,6 +29,8 @@ public interface StaffMapper {
     @Mapping(source = "user.email", target = "email")
     @Mapping(source = "team.name", target = "team")
     StaffPlayerDTO toStaffPlayerDTO(Player player);
+
+    ScoringPlayerDTO toScoringPlayerDTO(Player player);
 
     List<StaffPlayerDTO> toStaffPlayerDTOList(List<Player> players);
 
