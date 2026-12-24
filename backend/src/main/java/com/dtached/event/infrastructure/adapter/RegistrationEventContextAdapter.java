@@ -21,10 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
  * from the Event side passes through here as plain model objects in the
  * {@link RegistrationEventContext} record.</p>
  *
- * <p>The three repositories are resolved independently so that optional ids
- * ({@code divisionId}, {@code packageId}) return {@code null} gracefully
- * rather than throwing — consistent with the "nullable division/package"
- * semantics already present in both handlers.</p>
+ * <p>Division and package are optional. A supplied division must belong to the
+ * event for both new registrations and roster edits.</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -43,7 +41,9 @@ public class RegistrationEventContextAdapter implements RegistrationEventContext
                 .orElseThrow(() -> new IllegalStateException("Event not found"));
 
         EventDivision division = divisionId != null
-                ? divisionRepository.findById(divisionId).orElse(null)
+                ? divisionRepository.findById(divisionId)
+                        .filter(d -> eventId.equals(d.getEvent().getId()))
+                        .orElseThrow(() -> new IllegalArgumentException("Division not found for this event"))
                 : null;
 
         EventPackage selectedPackage = packageId != null
