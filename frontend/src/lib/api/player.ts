@@ -36,7 +36,7 @@ export const playersApi = {
     request<Player>('GET', '/players/me', { cache: ME_CACHE }),
   getByTag: (tag: string) =>
     request('GET', `/players/by-tag/${tag}`),
-  getFreeAgents: (params?: { position?: string; all?: boolean }) =>
+  getFreeAgents: (params?: { position?: string; includeUnverified?: boolean; division?: string }) =>
     request<FreeAgent[]>('GET', '/free-agents', { params }),
   verify: (body: Record<string, unknown>) =>
     request('POST', '/players/verify', { body }),

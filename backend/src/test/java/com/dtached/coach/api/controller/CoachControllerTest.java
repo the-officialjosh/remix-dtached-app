@@ -1,5 +1,6 @@
 package com.dtached.coach.api.controller;
 
+import com.dtached.shared.domain.enums.Division;
 import com.dtached.coach.api.response.CoachTeamRegistrationsResponse;
 import com.dtached.coach.application.service.CoachEventRegistrationService;
 import com.dtached.coach.application.service.CoachPaymentDashboardService;
@@ -97,11 +98,19 @@ class CoachControllerTest {
     @Test
     void getFreeAgents_shouldReturn200() throws Exception {
         PlayerSummaryDTO player = PlayerSummaryDTO.builder().id(1L).firstName("John").build();
-        when(playerService.getFreeAgents(null, false)).thenReturn(List.of(player));
+        when(playerService.getRecruitableFreeAgents(null, false, null)).thenReturn(List.of(player));
 
         mockMvc.perform(get("/api/free-agents").principal(AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].firstName").value("John"));
+    }
+
+    @Test
+    void freeAgentFiltersAreForwardedToRecruiting() throws Exception {
+        mockMvc.perform(get("/api/free-agents").principal(AUTH)
+                        .param("position", "QB").param("includeUnverified", "true").param("division", "U18"))
+                .andExpect(status().isOk());
+        verify(playerService).getRecruitableFreeAgents("QB", true, Division.U18);
     }
 
     @Test

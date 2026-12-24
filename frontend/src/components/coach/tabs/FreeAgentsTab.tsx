@@ -22,40 +22,30 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
   const ITEMS_PER_PAGE = 10;
   const { token } = useAuth();
 
-  const searchAgents = async () => {
+  const [filters, setFilters] = useState(searchParams);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
     setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (searchParams.position) params.set('position', searchParams.position.trim().toUpperCase());
-      if (!searchParams.verifiedOnly) params.set('includeUnverified', 'true');
-      const apiParams: { position?: string; all?: boolean } = {};
-      if (searchParams.position) apiParams.position = searchParams.position.trim().toUpperCase();
-      if (!searchParams.verifiedOnly) apiParams.all = true;
-      const allAgents = await api.players.getFreeAgents(apiParams);
-      const filteredAgents = allAgents.filter((agent: FreeAgent) => {
-        if (searchParams.city) {
-          const agentCity = (agent.city || '').toLowerCase();
-          if (!agentCity.includes(searchParams.city.toLowerCase())) return false;
-        }
-        if (searchParams.division) {
-          const agentDiv = (agent.divisionName || '').toLowerCase();
-          if (!agentDiv.includes(searchParams.division.toLowerCase())) return false;
-        }
-        return true;
-      });
-
-      setAgents(filteredAgents);
+    api.players.getFreeAgents({
+      position: filters.position.trim().toUpperCase() || undefined,
+      includeUnverified: !filters.verifiedOnly,
+      division: filters.division || undefined,
+    }).then(results => {
+      if (cancelled) return;
+      const city = filters.city.trim().toLowerCase();
+      setAgents(results.filter(agent => !city || agent.city?.toLowerCase().includes(city)));
       setCurrentPage(1);
-      setHasSearched(true);
-    } catch {
-      setAgents([]);
-      setHasSearched(true);
-    }
-    setLoading(false);
-  };
-
-  // Auto-search on mount
-  useEffect(() => { searchAgents(); }, []);
+    }).catch(() => {
+      if (!cancelled) setAgents([]);
+    }).finally(() => {
+      if (!cancelled) {
+        setHasSearched(true);
+        setLoading(false);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [filters, token]);
 
   const sendInterest = async (playerId: number) => {
     if (!token || !team?.id) return;
@@ -114,7 +104,7 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
             onChange={(e) => setSearchParams({ ...searchParams, division: e.target.value })}
           >
             <option value="">{t('coach.fa.all_divisions')}</option>
-            {['Elite', '18U', '16U', '14U', 'Flag Girls'].map(d => (
+            {['ELITE', 'U18', 'U16', 'U14'].map(d => (
               <option key={d} value={d}>{d}</option>
             ))}
           </select>
@@ -130,7 +120,7 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
           <label htmlFor="verifiedOnly" className="text-sm text-white font-bold cursor-pointer">{t('coach.fa.verified_only')}</label>
         </div>
         <button
-          onClick={searchAgents}
+          onClick={() => setFilters({ ...searchParams })}
           className="px-6 py-2 bg-yellow-500 text-black font-black uppercase text-sm rounded-lg hover:bg-yellow-400 transition-colors flex items-center justify-center gap-2 h-10.5"
         >
           <Search className="w-4 h-4" /> {t('coach.fa.find')}
@@ -166,7 +156,7 @@ export default function FreeAgentsTab({ team }: { team: Team }) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <h4 className="font-bold text-white text-sm truncate">{a.firstName} {a.lastName}</h4>
-                  <ShieldCheck className="w-3.5 h-3.5 text-green-400 shrink-0" aria-label={t('coach.fa.verified_title')} />
+                  {!!a.isVerified && <ShieldCheck className="w-3.5 h-3.5 text-green-400 shrink-0" aria-label={t('coach.fa.verified_title')} />}
                 </div>
                 <div className="flex items-center gap-3 mt-0.5 text-xs text-zinc-400">
                   <span className="text-yellow-500 font-bold uppercase">{a.position}</span>

@@ -1,5 +1,6 @@
 package com.dtached.coach.api.controller;
 
+import com.dtached.shared.domain.enums.Division;
 import com.dtached.team.api.response.CoachTeamDTO;
 import com.dtached.player.api.response.PlayerSummaryDTO;
 import com.dtached.team.api.response.TeamDTO;
@@ -127,9 +128,11 @@ public class CoachController {
     @GetMapping("/api/free-agents")
     @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<List<PlayerSummaryDTO>> getFreeAgents(
-            @RequestParam(required = false) String position
+            @RequestParam(required = false) String position,
+            @RequestParam(defaultValue = "false") boolean includeUnverified,
+            @RequestParam(required = false) Division division
     ) {
-        return ResponseEntity.ok(playerService.getFreeAgents(position, false));
+        return ResponseEntity.ok(playerService.getRecruitableFreeAgents(position, includeUnverified, division));
     }
 
     // ---- Team requests ----

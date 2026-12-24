@@ -69,6 +69,7 @@ class PlayerMapperTest {
         Player player = buildPlayer();
 
         PlayerSummaryDTO dto = playerMapper.toSummaryDTO(player);
+        assertEquals(Boolean.TRUE, dto.getIsVerified());
 
         assertNotNull(dto);
         assertEquals(42L, dto.getId());
