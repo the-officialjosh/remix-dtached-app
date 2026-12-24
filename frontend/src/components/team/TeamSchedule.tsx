@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 
 export interface TeamGame {
@@ -150,7 +151,7 @@ export function TeamSchedule({ games, filter }: TeamScheduleProps) {
                   </td>
                   {filter === 'past' && (
                     <td className="py-3 pr-4 text-center font-bold">
-                      {g.ownScore != null && g.opponentScore != null
+                      {isPresent(g.ownScore) && isPresent(g.opponentScore)
                         ? `${g.ownScore} – ${g.opponentScore}`
                         : '—'}
                     </td>
@@ -184,7 +185,7 @@ export function TeamSchedule({ games, filter }: TeamScheduleProps) {
                 <span>{date}</span>
                 {time !== '—' && <span>{time}</span>}
                 {g.location && <span>{g.location}</span>}
-                {filter === 'past' && g.ownScore != null && g.opponentScore != null && (
+                {filter === 'past' && isPresent(g.ownScore) && isPresent(g.opponentScore) && (
                   <span className="font-bold text-zinc-200">
                     {g.ownScore} – {g.opponentScore}
                   </span>

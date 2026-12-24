@@ -2,6 +2,11 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { TournamentEvent } from '../types';
 
+/** Zero scores, jersey numbers and fees are meaningful values. */
+export function isPresent<T>(value: T | null | undefined): value is NonNullable<T> {
+  return value !== null && value !== undefined;
+}
+
 /** API event dates are calendar days. Keep the last day visible until local midnight. */
 export function eventIsCurrent(endDate: string, now = new Date()): boolean {
   return new Date(endDate + 'T23:59:59.999') >= now;

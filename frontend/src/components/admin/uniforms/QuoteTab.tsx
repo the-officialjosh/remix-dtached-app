@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useMemo, useState } from 'react';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { uniformsApi, type UniformRequestDto } from '../../../lib/api/uniform';
@@ -15,7 +16,7 @@ export function QuoteTab({ request, onQuoted }: Props) {
   const canQuote = CAN_QUOTE_STATUSES.includes(request.status);
 
   const initialAmountDollars = useMemo(() => {
-    if (request.quoteAmountCents == null) return '';
+    if (!isPresent(request.quoteAmountCents)) return '';
     return (request.quoteAmountCents / 100).toFixed(2);
   }, [request.quoteAmountCents]);
 
@@ -61,7 +62,7 @@ export function QuoteTab({ request, onQuoted }: Props) {
         {t('uniform.admin.quote.title')}
       </h4>
 
-      {request.quoteAmountCents != null && (
+      {isPresent(request.quoteAmountCents) && (
         <p className="text-xs text-zinc-400">
           {t('uniform.admin.quote.current_quote')
             .replace('{amount}', (request.quoteAmountCents / 100).toFixed(2))
@@ -142,7 +143,7 @@ export function QuoteTab({ request, onQuoted }: Props) {
       <button
         type="submit"
         disabled={!canQuote || submitting}
-        className="w-full rounded bg-yellow-500 px-4 py-2 font-bold text-black disabled:opacity-50"
+        className="w-full rounded bg-yellow-500 px-4 py-2 font-bold text-on-accent disabled:opacity-50"
       >
         {submitting ? t('uniform.admin.quote.submitting') : t('uniform.admin.quote.submit')}
       </button>

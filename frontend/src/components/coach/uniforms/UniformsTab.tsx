@@ -39,7 +39,7 @@ export function UniformsTab({ teamId, teamLogoUrl, isHeadCoach }: Props) {
             type="button"
             onClick={openWizard}
             disabled={opening}
-            className="mt-4 px-4 py-2 rounded-md bg-yellow-500 text-black font-bold disabled:opacity-60"
+            className="mt-4 px-4 py-2 rounded-md bg-yellow-500 text-on-accent font-bold disabled:opacity-60"
           >
             {t('uniform.hub.empty.cta')}
           </button>

@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useState } from 'react';
 import { FileCheck, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -13,7 +14,7 @@ export function QuoteReviewScreen({ request }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (request.quoteAmountCents == null) return null;
+  if (!isPresent(request.quoteAmountCents)) return null;
 
   async function handlePay() {
     setError(null);
@@ -73,7 +74,7 @@ export function QuoteReviewScreen({ request }: Props) {
         type="button"
         onClick={handlePay}
         disabled={loading}
-        className="w-full flex items-center justify-center gap-2 rounded bg-yellow-500 px-4 py-3 font-bold text-black disabled:opacity-60"
+        className="w-full flex items-center justify-center gap-2 rounded bg-yellow-500 px-4 py-3 font-bold text-on-accent disabled:opacity-60"
       >
         {loading ? (
           <>

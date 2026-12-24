@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { Layers, Trash2, Wand2 } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -38,7 +39,7 @@ export default function AdminFieldListPage() {
       try {
         const v = await api.adminVenues.list();
         setVenues(v);
-        if (v.length > 0 && selectedVenueId == null) setSelectedVenueId(v[0].id);
+        if (v.length > 0 && !isPresent(selectedVenueId)) setSelectedVenueId(v[0].id);
       } catch (err) {
         setError(err instanceof Error ? err.message : t('admin.fields.load_error'));
       }
@@ -62,7 +63,7 @@ export default function AdminFieldListPage() {
   }, [t]);
 
   useEffect(() => {
-    if (selectedVenueId != null) void loadFields(selectedVenueId);
+    if (isPresent(selectedVenueId)) void loadFields(selectedVenueId);
   }, [selectedVenueId, loadFields]);
 
   const toggleSelected = (id: number) => {
@@ -123,7 +124,7 @@ export default function AdminFieldListPage() {
           <LoadingSpinner size="lg" />
           <span className="ml-3 text-sm text-zinc-500">{t('admin.fields.loading')}</span>
         </div>
-      ) : selectedVenueId == null ? (
+      ) : !isPresent(selectedVenueId) ? (
         <div className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-10 text-center">
           <Layers className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
           <p className="text-sm text-zinc-500">{t('admin.fields.select_venue')}</p>
@@ -152,14 +153,14 @@ export default function AdminFieldListPage() {
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-black uppercase tracking-tight text-white">
-                      {field.fieldNumber != null ? `#${field.fieldNumber} · ` : ''}{field.name}
+                      {isPresent(field.fieldNumber) ? `#${field.fieldNumber} · ` : ''}{field.name}
                     </p>
                     <p className="text-xs mt-1">
                       <span className={conditionColor(cond)}>{condLabel}</span>
-                      {field.weatherTempCelsius != null && (
+                      {isPresent(field.weatherTempCelsius) && (
                         <span className="text-zinc-500 ml-2">
                           {field.weatherTempCelsius}°C
-                          {field.weatherHumidityPct != null ? `, ${field.weatherHumidityPct}%` : ''}
+                          {isPresent(field.weatherHumidityPct) ? `, ${field.weatherHumidityPct}%` : ''}
                         </span>
                       )}
                     </p>
@@ -186,7 +187,7 @@ export default function AdminFieldListPage() {
         onClose={() => setBulkOpen(false)}
         onSaved={() => {
           setBulkOpen(false);
-          if (selectedVenueId != null) void loadFields(selectedVenueId);
+          if (isPresent(selectedVenueId)) void loadFields(selectedVenueId);
         }}
       />
     </div>

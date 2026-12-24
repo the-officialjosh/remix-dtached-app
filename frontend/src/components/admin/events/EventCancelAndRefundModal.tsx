@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 import { Modal } from '../../shared/Modal';
@@ -57,7 +58,7 @@ export function EventCancelAndRefundModal({
   return (
     <Modal open={open} onClose={handleClose} size="sm">
       <div className="p-6 space-y-5">
-        {result == null ? (
+        {!isPresent(result) ? (
           <>
             <div className="flex items-center gap-3">
               <div className="p-2 bg-red-500/10 border border-red-500/20 rounded-xl">

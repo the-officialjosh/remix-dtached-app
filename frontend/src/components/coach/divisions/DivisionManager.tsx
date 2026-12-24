@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, ArrowRightLeft, Plus, Trash2, UserPlus, Shield, Hash } from 'lucide-react';
@@ -88,7 +89,7 @@ function InviteCodeCard({
         <span className={`text-[10px] font-medium transition-colors duration-200 ${isCopied ? 'text-green-400' : 'text-zinc-600'}`}>
           {isCopied ? 'Copied!' : 'Tap to copy'}
         </span>
-        {maxUses != null && (
+        {isPresent(maxUses) && (
           <span className="text-[10px] text-zinc-600">{useCount || 0}/{maxUses} used</span>
         )}
       </div>

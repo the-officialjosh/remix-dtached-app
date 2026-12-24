@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import type { ApiError } from '../../lib/api/client';
@@ -87,7 +88,7 @@ function GameRow({
         {vsLabel} {g.opponentName ?? '—'}
       </span>
       <span className="text-zinc-400 text-sm flex items-center gap-3">
-        {g.ownScore != null && g.opponentScore != null && (
+        {isPresent(g.ownScore) && isPresent(g.opponentScore) && (
           <span className="font-bold text-white">
             {g.ownScore} – {g.opponentScore}
           </span>

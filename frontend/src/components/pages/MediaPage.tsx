@@ -399,7 +399,7 @@ export default function MediaPage() {
             <button
               type="button"
               onClick={() => setLightboxIndex(null)}
-              className="absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
+              className="absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-content-heading/10 hover:bg-content-heading/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               aria-label={t('media.close')}
             >
               <X className="w-5 h-5 text-white" aria-hidden="true" />
@@ -414,7 +414,7 @@ export default function MediaPage() {
                   setLightboxIndex(prev => (prev !== null && prev > 0 ? prev - 1 : prev));
                 }}
                 aria-label={t('media.previous')}
-                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
+                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-content-heading/10 hover:bg-content-heading/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               >
                 <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 text-white" aria-hidden="true" />
               </button>
@@ -431,7 +431,7 @@ export default function MediaPage() {
                   );
                 }}
                 aria-label={t('media.next')}
-                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
+                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-content-heading/10 hover:bg-content-heading/20 border border-white/10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-yellow-500/60"
               >
                 <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 text-white" aria-hidden="true" />
               </button>

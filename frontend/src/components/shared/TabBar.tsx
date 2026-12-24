@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import type { LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -39,7 +40,7 @@ export function TabBar({
               <span className="flex items-center gap-1.5">
                 {Icon && <Icon className="w-3.5 h-3.5" />}
                 {tab.label}
-                {tab.badge != null && tab.badge > 0 && (
+                {isPresent(tab.badge) && tab.badge > 0 && (
                   <span className="ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-yellow-500/20 text-yellow-500">
                     {tab.badge}
                   </span>
@@ -77,7 +78,7 @@ export function TabBar({
           >
             {Icon && <Icon className="w-3.5 h-3.5" />}
             {tab.label}
-            {tab.badge != null && tab.badge > 0 && (
+            {isPresent(tab.badge) && tab.badge > 0 && (
               <span className={`ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded-full ${
                 isActive ? 'bg-yellow-500/20 text-yellow-500' : 'bg-zinc-800 text-zinc-400'
               }`}>

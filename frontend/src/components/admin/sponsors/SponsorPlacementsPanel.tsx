@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2, MapPin } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -62,7 +63,7 @@ export default function SponsorPlacementsPanel({ sponsors }: Props) {
 
   // ─── Load placements whenever the selected event changes ───
   const loadPlacements = useCallback(async () => {
-    if (selectedEventId == null) {
+    if (!isPresent(selectedEventId)) {
       setPlacements([]);
       return;
     }
@@ -141,7 +142,7 @@ export default function SponsorPlacementsPanel({ sponsors }: Props) {
         <button
           type="button"
           onClick={openCreate}
-          disabled={selectedEventId == null || sponsors.length === 0}
+          disabled={!isPresent(selectedEventId) || sponsors.length === 0}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-black uppercase tracking-wider text-black bg-yellow-500 rounded-lg hover:bg-yellow-400 transition-colors disabled:opacity-50 disabled:hover:bg-yellow-500"
         >
           <Plus className="w-4 h-4" />

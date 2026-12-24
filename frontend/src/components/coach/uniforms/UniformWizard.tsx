@@ -97,7 +97,7 @@ export function UniformWizard({ initialDraft, teamLogoUrl, onSubmitted }: Wizard
           <button
             type="button"
             onClick={submit}
-            className="px-4 py-2 rounded-md bg-yellow-500 text-black font-bold"
+            className="px-4 py-2 rounded-md bg-yellow-500 text-on-accent font-bold"
           >
             {t('uniform.wizard.submit')}
           </button>
@@ -105,7 +105,7 @@ export function UniformWizard({ initialDraft, teamLogoUrl, onSubmitted }: Wizard
           <button
             type="button"
             onClick={next}
-            className="px-4 py-2 rounded-md bg-yellow-500 text-black font-bold"
+            className="px-4 py-2 rounded-md bg-yellow-500 text-on-accent font-bold"
           >
             {t('uniform.wizard.next')}
           </button>

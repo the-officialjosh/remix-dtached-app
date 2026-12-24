@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import React from 'react';
 import { Calendar, MapPin, DollarSign, ChevronRight } from 'lucide-react';
 import type { Division, EventPackage } from '../../../types';
@@ -34,7 +35,7 @@ export function EventCard({
   return (
     <button
       onClick={onClick}
-      className="group w-full text-left bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl overflow-hidden hover:border-yellow-500/20 transition-all duration-300 hover:shadow-[0_8px_40px_-12px_rgba(234,179,8,0.12)]"
+      className="group w-full text-left bg-content-heading/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl overflow-hidden hover:border-yellow-500/20 transition-all duration-300 hover:shadow-[0_8px_40px_-12px_rgba(234,179,8,0.12)]"
     >
       {/* Card banner */}
       <div className="preserve-overlay relative h-40 sm:h-44 overflow-hidden">
@@ -61,7 +62,7 @@ export function EventCard({
         {(() => {
           const pkgs = event.packages || [];
           const minPrice = pkgs.length > 0 ? Math.min(...pkgs.map(p => (p.priceCents || 0) / 100)) : undefined;
-          return minPrice != null && minPrice > 0 ? (
+          return isPresent(minPrice) && minPrice > 0 ? (
             <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-md rounded-lg px-2.5 py-1 flex items-center gap-1">
               <DollarSign className="w-3 h-3 text-yellow-500" />
               <span className="text-yellow-500 text-xs font-black">{minPrice}</span>
@@ -104,13 +105,13 @@ export function EventCard({
             {event.divisions.slice(0, 3).map((d: Division) => (
               <span
                 key={d.id}
-                className="text-[10px] text-zinc-400 font-semibold bg-white/[0.05] rounded-lg px-2 py-0.5"
+                className="text-[10px] text-zinc-400 font-semibold bg-content-heading/[0.05] rounded-lg px-2 py-0.5"
               >
                 {d.name}
               </span>
             ))}
             {event.divisions.length > 3 && (
-              <span className="text-[10px] text-zinc-500 font-semibold bg-white/[0.05] rounded-lg px-2 py-0.5">
+              <span className="text-[10px] text-zinc-500 font-semibold bg-content-heading/[0.05] rounded-lg px-2 py-0.5">
                 +{event.divisions.length - 3}
               </span>
             )}

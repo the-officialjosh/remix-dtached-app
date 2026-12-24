@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -51,7 +52,7 @@ export default function AdminRankingOverridesPanel({
       const res = (await api.admin.listRankingOverrides({
         scopeType,
         scopeRef,
-        ...(season != null ? { season } : {}),
+        ...(isPresent(season) ? { season } : {}),
       })) as RankingOverrideDTO[];
       setOverrides(res);
     } catch {
@@ -78,7 +79,7 @@ export default function AdminRankingOverridesPanel({
       await api.admin.createRankingOverride({
         scopeType,
         scopeRef,
-        ...(season != null ? { season } : {}),
+        ...(isPresent(season) ? { season } : {}),
         subjectType,
         subjectId: sid,
         overrideRank: rank,
@@ -154,7 +155,7 @@ export default function AdminRankingOverridesPanel({
           type="button"
           onClick={submit}
           disabled={submitting}
-          className="px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider bg-yellow-500 text-black disabled:opacity-50"
+          className="px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider bg-yellow-500 text-on-accent disabled:opacity-50"
         >
           {t('admin.rankings.override.submit')}
         </button>

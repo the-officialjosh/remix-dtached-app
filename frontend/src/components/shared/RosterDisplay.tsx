@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import { useState, useMemo } from 'react';
 import { useLanguage } from '../../lib/LanguageContext';
 
@@ -274,7 +275,7 @@ export function RosterDisplay({
                         )}
                       </td>
                       <td className="py-3 pr-4 text-center text-zinc-300 font-bold">
-                        {entry.number != null ? `#${entry.number}` : '—'}
+                        {isPresent(entry.number) ? `#${entry.number}` : '–'}
                       </td>
                       <td className="py-3 text-center">
                         {entry.verified && (
@@ -310,7 +311,7 @@ export function RosterDisplay({
                       </div>
                     )}
                   </div>
-                  {entry.number != null && (
+                  {isPresent(entry.number) && (
                     <div className="shrink-0 text-zinc-400 font-bold text-sm tabular-nums">
                       #{entry.number}
                     </div>

@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import React, { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import type { Division } from '../../../types';
@@ -46,7 +47,7 @@ export function DivisionSection({ event, divForm, setDivForm, onAdd, onDelete, c
               <div className="flex items-baseline gap-2 min-w-0">
                 <span className="text-white text-sm font-semibold truncate">{d.name}</span>
                 {d.ageGroup && <span className="text-zinc-500 text-xs">· {d.ageGroup}</span>}
-                {d.maxTeams != null && <span className="text-zinc-600 text-xs">· max {d.maxTeams}</span>}
+                {isPresent(d.maxTeams) && <span className="text-zinc-600 text-xs">· max {d.maxTeams}</span>}
               </div>
               <button
                 onClick={() => onDelete(d.id, event.id)}

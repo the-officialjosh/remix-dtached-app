@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Radio, WifiOff, CheckCircle, AlertTriangle } from 'lucide-react';
@@ -116,8 +117,8 @@ export default function StaffScorePage({ gameId }: StaffScorePageProps) {
   function hydrateForm(g: PublicGame) {
     setHomeScore(g.homeScore ?? 0);
     setAwayScore(g.awayScore ?? 0);
-    setPeriod(g.period != null ? String(g.period) : '');
-    setClockSeconds(g.clockSeconds != null ? String(g.clockSeconds) : '');
+    setPeriod(isPresent(g.period) ? String(g.period) : '');
+    setClockSeconds(isPresent(g.clockSeconds) ? String(g.clockSeconds) : '');
     setStatus((g.status as Status) ?? '');
   }
 

@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import { useLanguage } from '../../lib/LanguageContext';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -111,7 +112,7 @@ function FullCard({
 
   const teamLabel = team?.name ?? t('public.playerCard.unaffiliated');
   const verifiedLabel = t('public.playerCard.verified');
-  const numberLabel = number != null ? `#${number}` : null;
+  const numberLabel = isPresent(number) ? `#${number}` : null;
 
   const cardContent = (
     <div className="relative bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 lg:p-8 flex flex-col lg:flex-row items-start lg:items-center gap-4 lg:gap-8 shadow-xl shadow-black/40">
@@ -239,7 +240,7 @@ function CompactCard({
         )}
       </div>
 
-      {number != null && (
+      {isPresent(number) && (
         <div className="shrink-0 text-zinc-400 font-bold text-sm tabular-nums">
           #{number}
         </div>

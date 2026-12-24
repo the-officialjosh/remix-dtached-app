@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import type { Player, TournamentEvent, EventRegistration } from '../../../types';
 import React, { useState, useEffect, useMemo } from 'react';
 import { DollarSign, TrendingUp, CreditCard, Users, Filter, Calendar, Download, AlertTriangle, CalendarCheck, CheckCircle2, XCircle, Clock, Scale } from 'lucide-react';
@@ -56,7 +57,7 @@ function registrationProgress(paymentDone: boolean, rosterDone: boolean): number
 }
 
 function getEntryAmount(reg: EventRegistration): number {
-  if (reg.packagePrice != null) return reg.packagePrice;
+  if (isPresent(reg.packagePrice)) return reg.packagePrice;
   return 0;
 }
 

@@ -307,7 +307,7 @@ export default function RegistrationFlow({
                             ? 'bg-yellow-500 border-yellow-500'
                             : 'border-zinc-600 bg-transparent',
                         )}>
-                          {isAssigned && <Check className="w-3 h-3 text-black" />}
+                          {isAssigned && <Check className="w-3 h-3 text-on-accent" />}
                         </div>
                         <div className="min-w-0">
                           <span className="text-sm text-white font-bold block truncate">

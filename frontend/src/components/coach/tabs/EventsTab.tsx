@@ -340,7 +340,7 @@ export default function EventsTab({ team }: { team: Team }) {
                               </span>
                             )
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-white/70 bg-white/10 backdrop-blur-md px-2.5 py-1 rounded-lg">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-white/70 bg-content-heading/10 backdrop-blur-md px-2.5 py-1 rounded-lg">
                               {t('events.status.open')}
                             </span>
                           )}

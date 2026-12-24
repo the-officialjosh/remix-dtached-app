@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { eventIsCurrent, formatRole, formatStaffRole } from '../utils';
+import { eventIsCurrent, formatRole, formatStaffRole, isPresent } from '../utils';
+
+it('preserves zero scores and prices while omitting missing values', () => {
+  expect([0, null, undefined, 7].filter(isPresent)).toEqual([0, 7]);
+});
 
 describe('formatRole', () => {
   it('formats PLAYER to "Player"', () => {

@@ -1,3 +1,4 @@
+import { isPresent } from '../../lib/utils';
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -82,7 +83,7 @@ export default function PublicScoutingPage({ slug }: { slug: string }) {
       </header>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {profile.graduationYear != null && (
+        {isPresent(profile.graduationYear) && (
           <MetaRow label={t('public.scouting.graduation_year')} value={String(profile.graduationYear)} />
         )}
         {profile.schoolClub && (

@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 /**
  * Canvas art — ported 1:1 from `/Users/josh/Desktop/Raredrop Clone/demo.html`.
  *
@@ -248,7 +249,7 @@ function resolveFrontData(player: Player, tier: TierEntry): FrontData {
   const jerseyNum = player.number ?? player.jerseyNumber;
   // PSD shows the jersey as `#1` (no leading zero). We match that — the giant
   // stroked digits read best at native width.
-  const jersey = jerseyNum != null ? String(jerseyNum) : '-';
+  const jersey = isPresent(jerseyNum) ? String(jerseyNum) : '-';
   const height = (player.height ?? '').trim();
   return {
     first: first || '-',

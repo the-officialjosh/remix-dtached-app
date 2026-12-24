@@ -59,6 +59,8 @@
 }
 
 @theme {
+  --color-on-accent: #09090b;
+  --text-3xs: 0.625rem;
   --color-yellow-50: #fefce8;
   --color-yellow-100: #fef9c3;
   --color-yellow-200: #fef08a;

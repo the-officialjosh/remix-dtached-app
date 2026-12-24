@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import type { Player } from '../../../types';
@@ -56,7 +57,7 @@ export default function TierPreviewSection({
   };
 
   const handleConfirm = async () => {
-    if (pending == null || !onSelectTier) return;
+    if (!isPresent(pending) || !onSelectTier) return;
     setBusy(true);
     try {
       await onSelectTier(pending);
@@ -66,7 +67,7 @@ export default function TierPreviewSection({
     }
   };
 
-  const pendingLabel = pending != null ? TIERS[pending].label : '';
+  const pendingLabel = isPresent(pending) ? TIERS[pending].label : '';
 
   return (
     <section className="space-y-4" data-testid="tier-preview-section">
@@ -111,7 +112,7 @@ export default function TierPreviewSection({
                     </div>
                   )}
                   {unlocked && isActive && (
-                    <div className="pointer-events-none absolute right-2 top-2 rounded-full bg-yellow-500/90 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-black">
+                    <div className="pointer-events-none absolute right-2 top-2 rounded-full bg-yellow-500/90 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-on-accent">
                       Active
                     </div>
                   )}
@@ -130,7 +131,7 @@ export default function TierPreviewSection({
         </div>
       </div>
 
-      <Modal open={pending != null} onClose={() => !busy && setPending(null)} size="sm">
+      <Modal open={isPresent(pending)} onClose={() => !busy && setPending(null)} size="sm">
         <div className="p-6">
           <h4 className="text-lg font-black uppercase italic tracking-tighter text-white">
             {t('player.card.switch_title')}
@@ -151,7 +152,7 @@ export default function TierPreviewSection({
               type="button"
               onClick={handleConfirm}
               disabled={busy}
-              className="flex-1 rounded-xl bg-yellow-500 px-4 py-2.5 text-sm font-black uppercase tracking-widest text-black disabled:opacity-50"
+              className="flex-1 rounded-xl bg-yellow-500 px-4 py-2.5 text-sm font-black uppercase tracking-widest text-on-accent disabled:opacity-50"
             >
               {t('player.card.switch_confirm')}
             </button>

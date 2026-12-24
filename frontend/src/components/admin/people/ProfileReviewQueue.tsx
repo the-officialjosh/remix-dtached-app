@@ -272,7 +272,7 @@ export default function ProfileReviewQueue() {
               type="button"
               disabled={actionBusy}
               onClick={() => void runAction('approve')}
-              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md bg-emerald-500 text-black hover:bg-emerald-400 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md bg-emerald-500 text-on-accent hover:bg-emerald-400 disabled:opacity-50"
             >
               {t('admin.profile_review.action.approve')}
             </button>
@@ -302,7 +302,7 @@ export default function ProfileReviewQueue() {
                 }
                 void runAction('request-changes');
               }}
-              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md bg-orange-500 text-black hover:bg-orange-400 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md bg-orange-500 text-on-accent hover:bg-orange-400 disabled:opacity-50"
             >
               {t('admin.profile_review.action.request_changes')}
             </button>

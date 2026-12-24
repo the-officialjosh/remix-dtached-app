@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, ShieldCheck, Scale, RotateCcw } from 'lucide-react';
 
@@ -59,7 +60,7 @@ function toIso(inputValue: string): string {
 }
 
 function formatAmount(cents: number | null, currency: string | null): string {
-  if (cents == null) return '—';
+  if (!isPresent(cents)) return '–';
   const amount = (cents / 100).toFixed(2);
   return currency ? `${amount} ${currency}` : amount;
 }
@@ -105,7 +106,7 @@ export default function AdminReconciliationPanel() {
   const summary = data?.summary;
 
   const discrepancyRows = useMemo(
-    () => rows.filter((r) => r.discrepancyType != null),
+    () => rows.filter((r) => isPresent(r.discrepancyType)),
     [rows],
   );
 
@@ -269,7 +270,7 @@ export default function AdminReconciliationPanel() {
                       <td className="px-4 py-3"><PaymentStatusBadge status={r.status} /></td>
                       <td className="px-4 py-3"><DiscrepancyBadge type={r.discrepancyType} /></td>
                       <td className="px-4 py-3">
-                        {r.status === 'COMPLETED' && r.amountCents != null ? (
+                        {r.status === 'COMPLETED' && isPresent(r.amountCents) ? (
                           <button
                             type="button"
                             onClick={() => setRefundTarget({ paymentId: r.paymentId, amountCents: r.amountCents! })}

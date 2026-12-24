@@ -462,7 +462,7 @@ export function CustomEmailForm({ t, form, setForm, sending, result, onSend, use
                             ? 'bg-yellow-500 border-yellow-500'
                             : 'border-zinc-700'
                         }`}>
-                          {isSelected && <CheckCircle className="w-2.5 h-2.5 text-black" />}
+                          {isSelected && <CheckCircle className="w-2.5 h-2.5 text-on-accent" />}
                         </div>
                         <div className="min-w-0 flex-1">
                           <span className="text-sm text-white truncate block">{user.name}</span>

@@ -6,7 +6,7 @@ import {
   AlertTriangle, Zap,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, eventIsCurrent } from '../../lib/utils';
+import { cn, eventIsCurrent, isPresent } from '../../lib/utils';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -203,7 +203,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               </div>
 
               {/* Event summary card — glass */}
-              <div className="bg-white/[0.04] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5 space-y-3">
+              <div className="bg-content-heading/[0.04] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5 space-y-3">
                 <div className="flex items-center gap-3 text-sm text-zinc-400">
                   <Calendar className="w-4 h-4 text-yellow-500 shrink-0" />
                   <span>
@@ -249,7 +249,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                         >
                           {selected && (
                             <div className="absolute top-2 right-2 w-5 h-5 bg-yellow-500 rounded-full flex items-center justify-center">
-                              <Check className="w-3 h-3 text-black" />
+                              <Check className="w-3 h-3 text-on-accent" />
                             </div>
                           )}
                           <p className="text-white font-bold text-sm">{language === 'fr' && d.nameFr ? d.nameFr : d.name}</p>
@@ -262,7 +262,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               )}
 
               {/* Requirements */}
-              <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-2.5">
+              <div className="bg-content-heading/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-2.5">
                 <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest">
                   {t('events.reg.requirements')}
                 </p>
@@ -364,7 +364,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                   transition={{ delay: 0.1, type: 'spring', stiffness: 200, damping: 15 }}
                   className="relative w-28 h-28 bg-yellow-500 rounded-full flex items-center justify-center shadow-[0_0_60px_-10px_rgba(234,179,8,0.5)]"
                 >
-                  <Check className="w-12 h-12 text-black" strokeWidth={3} />
+                  <Check className="w-12 h-12 text-on-accent" strokeWidth={3} />
                 </motion.div>
               </div>
 
@@ -393,7 +393,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5 }}
-                className="bg-white/[0.04] backdrop-blur-xl border border-white/[0.06] rounded-xl p-5 max-w-sm mx-auto text-left"
+                className="bg-content-heading/[0.04] backdrop-blur-xl border border-white/[0.06] rounded-xl p-5 max-w-sm mx-auto text-left"
               >
                 <p className="text-[10px] text-yellow-500 uppercase font-black tracking-widest mb-1.5">
                   {t('events.reg.next_step')}
@@ -483,7 +483,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
                 {(() => {
                   const pkgs = selectedEvent.packages || [];
                   const minPrice = pkgs.length > 0 ? Math.min(...pkgs.map(p => (p.priceCents || 0) / 100)) : undefined;
-                  return minPrice != null && minPrice > 0 ? (
+                  return isPresent(minPrice) && minPrice > 0 ? (
                     <div className="shrink-0 text-right">
                       <p className="text-2xl sm:text-3xl font-black text-yellow-500">${minPrice}</p>
                       <p className="text-[10px] text-zinc-400 uppercase tracking-wider">{pkgs.length > 0 ? 'per team' : t('events.per_player')}</p>
@@ -554,7 +554,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               {selectedEvent.divisions.map((d: Division) => (
                 <div
                   key={d.id}
-                  className="bg-white/[0.04] border border-white/[0.06] rounded-xl px-4 py-3"
+                  className="bg-content-heading/[0.04] border border-white/[0.06] rounded-xl px-4 py-3"
                 >
                   <span className="text-white font-bold text-sm">
                     {language === 'fr' && d.nameFr ? d.nameFr : d.name}
@@ -582,7 +582,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
               {selectedEvent.packages.map((pkg: EventPackage) => (
                 <div
                   key={pkg.id}
-                  className="bg-white/[0.04] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5 space-y-2 hover:border-yellow-500/20 transition-colors"
+                  className="bg-content-heading/[0.04] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5 space-y-2 hover:border-yellow-500/20 transition-colors"
                 >
                   <p className="text-2xl font-black text-yellow-400">${pkg.price}</p>
                   <p className="text-white font-bold text-sm">
@@ -605,7 +605,7 @@ export default function EventsPage({ preSelectedEventId }: { preSelectedEventId?
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-2.5"
+          className="bg-content-heading/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-2.5"
         >
           <p className="text-[9px] text-zinc-500 uppercase font-bold tracking-widest">
             {t('events.reg.requirements')}

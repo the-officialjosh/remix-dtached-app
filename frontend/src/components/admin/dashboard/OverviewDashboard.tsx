@@ -283,17 +283,16 @@ export default function OverviewDashboard({ dashStats, onNavigate, t, onExpandAp
                 <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: 5 }}>
                   <defs>
                     <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#eab308" stopOpacity={0.25} />
-                      <stop offset="100%" stopColor="#eab308" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--color-yellow-500)" stopOpacity={0.25} />
+                      <stop offset="100%" stopColor="var(--color-yellow-500)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <XAxis dataKey="day" tick={{ fontSize: 10, fill: '#3f3f46', fontWeight: 600 }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--color-content-muted)', fontWeight: 600 }} axisLine={false} tickLine={false} />
                   <Tooltip
-                    contentStyle={{ background: '#18181b', border: '1px solid #27272a', borderRadius: '12px', fontSize: '12px', fontWeight: 700, boxShadow: '0 8px 32px rgba(0,0,0,0.4)' }}
-                    labelStyle={{ color: '#71717a', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}
-                    itemStyle={{ color: '#eab308' }}
+                    contentStyle={{ background: 'var(--color-surface-secondary)', border: '1px solid var(--color-edge-subtle)', borderRadius: '12px', fontSize: '12px', fontWeight: 700, boxShadow: '0 8px 32px rgba(0,0,0,0.4)' }}
+                    labelClassName="text-content-muted text-3xs font-bold uppercase tracking-widest"
                   />
-                  <Area type="monotone" dataKey="count" stroke="#eab308" strokeWidth={2.5} fill="url(#chartGradient)" name={t('admin.dashboard.registrations')} dot={false} activeDot={{ r: 4, fill: '#eab308', stroke: '#18181b', strokeWidth: 2 }} />
+                  <Area type="monotone" dataKey="count" stroke="var(--color-yellow-500)" strokeWidth={2.5} fill="url(#chartGradient)" name={t('admin.dashboard.registrations')} dot={false} activeDot={{ r: 4, fill: 'var(--color-yellow-500)', stroke: 'var(--color-surface-secondary)', strokeWidth: 2 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>

@@ -1,3 +1,4 @@
+import { isPresent } from '../../../lib/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -165,7 +166,7 @@ function VenueFormModal({
     if (!open) return;
     setName(editing?.name ?? '');
     setLocation(editing?.location ?? '');
-    setCapacity(editing?.capacity != null ? String(editing.capacity) : '');
+    setCapacity(isPresent(editing?.capacity) ? String(editing.capacity) : '');
     setError(null);
   }, [open, editing]);
 
