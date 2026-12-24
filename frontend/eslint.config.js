@@ -1,5 +1,6 @@
 import tsPlugin from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
+import reactHooks from 'eslint-plugin-react-hooks';
 import noHardcodedColors from '../eslint/rules/no-hardcoded-colors.js';
 import noArbitraryDesignValues from '../eslint/rules/no-arbitrary-design-values.js';
 import noReactRouter from '../eslint/rules/no-react-router.js';
@@ -31,6 +32,7 @@ export default [
     },
     plugins: {
       '@typescript-eslint': tsPlugin,
+      'react-hooks': reactHooks,
       dtached: dtachedPlugin,
     },
     rules: {
@@ -39,6 +41,10 @@ export default [
       'no-console': ['warn', { allow: ['warn'] }],    // warn for now
       'no-var': 'error',
       eqeqeq: ['error', 'always'],
+
+      // ── React Hooks (would have caught the #950 conditional-hooks blank-screen crash) ──
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
 
       // ── Dtached Design System Rules ──
       'dtached/no-hardcoded-colors': 'error',
