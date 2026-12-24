@@ -9,7 +9,7 @@
     "start": "serve dist -s -l ${PORT:-3000}",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit && eslint src/",
+    "lint": "tsc --noEmit && eslint src/ --max-warnings=0",
     "lint:fix": "eslint src/ --fix",
     "test:e2e": "node --test e2e/tournament.mjs",
     "test": "TMPDIR=/tmp vitest run"
