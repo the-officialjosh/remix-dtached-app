@@ -38,6 +38,7 @@ export const coachTranslations: Record<string, { fr: string; en: string }> = {
 
   // ─── Coach Dashboard ───
   'coach.dashboard': { fr: 'Tableau de Bord', en: 'Dashboard' },
+  'coach.dashboard.load_error': { fr: 'Impossible de charger les données de cette équipe.', en: 'Could not load this team’s data.' },
   'coach.dashboard.team_selector_label': { fr: 'Sélectionner une équipe', en: 'Select a team' },
   'coach.overview': { fr: 'Vue d\'Ensemble', en: 'Overview' },
   'coach.team': { fr: 'Équipe', en: 'Team' },

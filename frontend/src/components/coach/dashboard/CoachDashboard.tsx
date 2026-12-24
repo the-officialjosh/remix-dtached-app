@@ -81,6 +81,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
   // Scoped team data
   const [team, setTeam] = useState<Team | null>(null);
+  const [teamLoadFailed, setTeamLoadFailed] = useState(false);
   const [pendingJoins, setPendingJoins] = useState<TeamJoinRequest[]>([]);
 
   // Derive staff role from teams list
@@ -130,16 +131,23 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   const loadSelectedTeamData = useCallback(async () => {
     // An approval can finish after the coach switches teams.
     if (!selectedTeamId || !token || activeTeamId.current !== selectedTeamId) return;
+    setTeamLoadFailed(false);
     const version = ++loadVersion.current;
     const isCurrent = () => activeTeamId.current === selectedTeamId && version === loadVersion.current;
     try {
       const teamData = await api.coach.getMyTeamById(selectedTeamId);
       if (!isCurrent()) return;
+      if (teamData?.id !== selectedTeamId) {
+        setTeamLoadFailed(true);
+        return;
+      }
       setTeam(teamData);
 
       const reqData = await api.coach.getTeamRequests(selectedTeamId);
       if (isCurrent()) setPendingJoins(reqData);
-    } catch (err) { console.warn('Failed to load team data:', (err as Error).message); }
+    } catch {
+      if (isCurrent()) setTeamLoadFailed(true);
+    }
   }, [selectedTeamId, token]);
 
   useEffect(() => {
@@ -194,9 +202,12 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                 <select
                   value={selectedTeamId || ''}
                   onChange={(e) => {
+                    const nextId = Number(e.target.value);
+                    if (selectedTeamId === nextId) return;
+                    setTeamLoadFailed(false);
                     setTeam(null);
                     setPendingJoins([]);
-                    setSelectedTeamId(Number(e.target.value));
+                    setSelectedTeamId(nextId);
                     setTab('overview');
                   }}
                   aria-label={t('coach.dashboard.team_selector_label')}
@@ -282,27 +293,40 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
 
         {/* Content */}
         <div className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-3xl p-4 md:p-8 pb-24 lg:pb-8 min-h-125">
-          {tab === 'overview' && (staffRole === 'TEAM_MANAGER'
-            ? <ManagerOverviewTab team={team} onNavigate={setTab} />
-            : <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />
+          {teamLoadFailed && (
+            <p role="alert" className="mb-4 text-sm text-red-400">
+              {t('coach.dashboard.load_error')}
+              <button className="ml-3 underline" onClick={loadSelectedTeamData}>{t('common.retry')}</button>
+            </p>
           )}
-          {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
-          {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
-          {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} isHeadCoach={isHeadCoach} />}
-          {tab === 'memberships' && canManage && selectedTeamId && <MembershipApprovals key={selectedTeamId} teamId={selectedTeamId} onUpdate={loadSelectedTeamData} />}
-          {tab === 'divisions' && selectedTeamId && <DivisionManager teamId={selectedTeamId} staffRole={staffRole} />}
-          {tab === 'freeagents' && <FreeAgentsTab team={team} />}
-          {tab === 'events' && <EventsTab team={team} />}
-          {tab === 'payments' && <PaymentsTab team={team} />}
-          {tab === 'uniforms' && selectedTeamId && (
-            <UniformsTab
-              teamId={selectedTeamId}
-              teamLogoUrl={team?.logoUrl ?? team?.logo ?? null}
-              isHeadCoach={isHeadCoach}
-            />
+          {!team && !teamLoadFailed && (
+            <p role="status" className="py-12 text-center text-zinc-400">{t('common.loading')}</p>
           )}
-          {tab === 'profile' && <CoachProfileTab team={team} onNavigate={setTab} />}
-          {tab === 'settings' && <SettingsTab key={selectedTeamId} team={team} canManage={canManage} />}
+          {team && team.id === selectedTeamId && (
+            <React.Fragment key={team.id}>
+              {tab === 'overview' && (staffRole === 'TEAM_MANAGER'
+                ? <ManagerOverviewTab team={team} onNavigate={setTab} />
+                : <OverviewTab team={team} pendingJoins={pendingJoins} onNavigate={setTab} />
+              )}
+              {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
+              {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
+              {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} isHeadCoach={isHeadCoach} />}
+              {tab === 'memberships' && canManage && selectedTeamId && <MembershipApprovals key={selectedTeamId} teamId={selectedTeamId} onUpdate={loadSelectedTeamData} />}
+              {tab === 'divisions' && selectedTeamId && <DivisionManager teamId={selectedTeamId} staffRole={staffRole} />}
+              {tab === 'freeagents' && <FreeAgentsTab team={team} />}
+              {tab === 'events' && <EventsTab team={team} />}
+              {tab === 'payments' && <PaymentsTab team={team} />}
+              {tab === 'uniforms' && selectedTeamId && (
+                <UniformsTab
+                  teamId={selectedTeamId}
+                  teamLogoUrl={team?.logoUrl ?? team?.logo ?? null}
+                  isHeadCoach={isHeadCoach}
+                />
+              )}
+              {tab === 'profile' && <CoachProfileTab team={team} onNavigate={setTab} />}
+              {tab === 'settings' && <SettingsTab key={selectedTeamId} team={team} canManage={canManage} />}
+            </React.Fragment>
+          )}
         </div>
       </div>
 
