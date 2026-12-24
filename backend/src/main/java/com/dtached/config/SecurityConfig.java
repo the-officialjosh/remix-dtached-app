@@ -168,6 +168,10 @@ public class SecurityConfig {
                 // Notifications (any authenticated user)
                 auth.requestMatchers("/api/notifications/**").authenticated();
 
+                // These assignments belong to team coaches. MembershipService checks the team role.
+                auth.requestMatchers(HttpMethod.GET, "/api/staff/*/managed-divisions").hasAnyRole("ADMIN", "STAFF", "COACH")
+                    .requestMatchers(HttpMethod.PUT, "/api/staff/*/managed-divisions").hasAnyRole("ADMIN", "STAFF", "COACH");
+
                 // Staff endpoints
                 auth.requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "STAFF");
 

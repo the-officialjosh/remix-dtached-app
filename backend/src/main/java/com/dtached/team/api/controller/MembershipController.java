@@ -1,5 +1,6 @@
 package com.dtached.team.api.controller;
 
+import com.dtached.team.api.response.PendingMembershipDTO;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.TeamDivision;
 import com.dtached.team.domain.entity.TeamStaff;
@@ -68,6 +69,11 @@ public class MembershipController {
 
     // ─── Player Membership ──────────────────────────────────────
 
+    @GetMapping("/membership/teams/{teamId}/pending")
+    public ResponseEntity<List<PendingMembershipDTO>> pendingMemberships(@PathVariable Long teamId, Authentication auth) {
+        return ResponseEntity.ok(coachMembershipService.pendingMemberships(userService.findByEmail(auth.getName()), teamId));
+    }
+
     @PostMapping("/membership/player/join")
     public ResponseEntity<?> joinAsPlayer(Authentication auth, @Valid @RequestBody JoinTeamPlayerRequest request) {
         User user = userService.findByEmail(auth.getName());
@@ -100,6 +106,12 @@ public class MembershipController {
         List<Long> divisionIds = request.getDivisionIds() != null ? request.getDivisionIds() : List.of();
         TeamStaff staff = coachMembershipService.joinTeamAsCoach(user.getId(), request.getTeamId(), role, divisionIds);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("teamStaffId", staff.getId(), "status", staff.getStatus()));
+    }
+
+    @PostMapping("/membership/coach/{teamStaffId}/reject")
+    public ResponseEntity<Void> rejectCoach(@PathVariable Long teamStaffId, Authentication auth) {
+        coachMembershipService.rejectCoachMembership(teamStaffId, userService.findByEmail(auth.getName()));
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/membership/coach/{teamStaffId}/approve")
@@ -188,7 +200,9 @@ public class MembershipController {
     @GetMapping("/staff/{staffId}/managed-divisions")
     public ResponseEntity<?> getStaffManagedDivisions(Authentication auth, @PathVariable Long staffId) {
         User user = userService.findByEmail(auth.getName());
-        return ResponseEntity.ok(coachMembershipService.getManagedDivisions(user.getId(), staffId));
+        return ResponseEntity.ok(coachMembershipService.getManagedDivisions(user.getId(), staffId).stream()
+                .map(d -> Map.of("id", d.getId(), "name", d.getName()))
+                .toList());
     }
 
     // ─── Player Division Reassignment ────────────────────────────

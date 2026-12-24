@@ -1,4 +1,9 @@
 export const coachTranslations: Record<string, { fr: string; en: string }> = {
+  'coach.approvals.empty': { fr: 'Aucune demande en attente', en: 'No pending membership requests' },
+  'coach.approvals.error': { fr: 'Impossible de charger les demandes. Réessayez.', en: 'Could not load membership requests. Try again.' },
+  'coach.approvals.save_error': { fr: 'Décision non enregistrée. Réessayez.', en: 'Could not save this decision. Try again.' },
+  'coach.settings.staff_div_error': { fr: 'Impossible de charger les divisions du personnel.', en: 'Could not load staff divisions.' },
+  'coach.settings.staff_div_save_error': { fr: 'Modification non enregistrée. Réessayez.', en: 'Division change was not saved. Try again.' },
 
   // ─── Coach Application ───
   'coach_app.title': { fr: 'Postuler comme Entraîneur / Gérant', en: 'Apply as Coach / Team Manager' },

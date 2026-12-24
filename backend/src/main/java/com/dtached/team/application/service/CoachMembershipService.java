@@ -1,5 +1,7 @@
 package com.dtached.team.application.service;
 
+import com.dtached.team.infrastructure.mapper.TeamMapper;
+import com.dtached.team.api.response.PendingMembershipDTO;
 import com.dtached.coach.domain.entity.CoachDivisionScope;
 import com.dtached.player.domain.entity.Player;
 import com.dtached.team.domain.entity.Team;
@@ -50,6 +52,7 @@ public class CoachMembershipService {
     private final TeamDivisionRepository teamDivisionRepository;
     private final UserService userService;
     private final TeamService teamService;
+    private final TeamMapper teamMapper;
     private final TeamAuthorizationHelper authHelper;
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
@@ -124,18 +127,47 @@ public class CoachMembershipService {
         return staff;
     }
 
+    @Transactional(readOnly = true)
+    public List<PendingMembershipDTO> pendingMemberships(User actor, Long teamId) {
+        requireMembershipManager(actor, teamId);
+        Team team = teamService.findById(teamId);
+        return java.util.stream.Stream.concat(
+                team.getPlayers().stream()
+                        .filter(p -> "PENDING_APPROVAL".equals(p.getMembershipStatus()))
+                        .map(teamMapper::pendingPlayer),
+                team.getStaff().stream()
+                        .filter(s -> "PENDING_APPROVAL".equals(s.getStatus()))
+                        .map(teamMapper::pendingCoach)
+        ).toList();
+    }
+
+    @Transactional
+    public void rejectCoachMembership(Long teamStaffId, User actor) {
+        TeamStaff staff = pendingStaff(teamStaffId, actor);
+        // Release the unique user/team pair so a rejected coach can apply again.
+        coachDivisionScopeRepository.deleteByTeamStaffId(teamStaffId);
+        teamStaffRepository.delete(staff);
+        auditService.logAction("TEAM_STAFF", teamStaffId, "MEMBERSHIP_REJECTED", null, null,
+                "Coach membership rejected by user " + actor.getId());
+    }
+
+    private TeamStaff pendingStaff(Long teamStaffId, User actor) {
+        TeamStaff staff = teamStaffRepository.findById(teamStaffId)
+                .orElseThrow(() -> new RuntimeException("Staff record not found"));
+        requireMembershipManager(actor, staff.getTeam().getId());
+        if (!"PENDING_APPROVAL".equals(staff.getStatus())) {
+            throw new IllegalStateException("Staff is not pending approval");
+        }
+        return staff;
+    }
+
     /**
      * Head coach approves a pending coach membership.
      */
     @Transactional
     public void approveCoachMembership(Long teamStaffId, Long approverUserId) {
         User approver = userService.findById(approverUserId);
-        TeamStaff staff = teamStaffRepository.findById(teamStaffId)
-                .orElseThrow(() -> new RuntimeException("Staff record not found"));
-        if (!"PENDING_APPROVAL".equals(staff.getStatus())) {
-            throw new IllegalStateException("Staff is not pending approval");
-        }
-        requireMembershipManager(approver, staff.getTeam().getId());
+        TeamStaff staff = pendingStaff(teamStaffId, approver);
 
         staff.setStatus("ACTIVE");
         staff.setApprovedByUserId(approverUserId);

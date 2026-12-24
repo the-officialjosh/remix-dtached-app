@@ -1,5 +1,5 @@
 import type { Team, Notification } from '../../../types';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { LayoutDashboard, Users, UserPlus, CalendarCheck, Settings, Search, CreditCard, Shield, ChevronDown, Menu, X, Grid3X3, UserCheck, MoreHorizontal, User, Shirt, type LucideIcon } from 'lucide-react';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
@@ -86,6 +86,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   // Derive staff role from teams list
   const staffRole = teams.find(t => t.id === selectedTeamId)?.role || '';
   const isHeadCoach = staffRole === 'HEAD_COACH';
+  const canManage = isHeadCoach || staffRole === 'TEAM_MANAGER';
 
   // When tour starts, switch to overview tab so overview-internal data-tour elements exist
   useEffect(() => {
@@ -124,20 +125,30 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   }, [token]);
 
   // Load selected team data when selectedTeamId changes
+  const loadVersion = useRef(0);
+  const activeTeamId = useRef<number | null>(null);
   const loadSelectedTeamData = useCallback(async () => {
-    if (!selectedTeamId || !token) return;
+    // An approval can finish after the coach switches teams.
+    if (!selectedTeamId || !token || activeTeamId.current !== selectedTeamId) return;
+    const version = ++loadVersion.current;
     try {
       const teamData = await api.coach.getMyTeamById(selectedTeamId);
+      if (version !== loadVersion.current) return;
       setTeam(teamData);
 
       const reqData = await api.coach.getTeamRequests();
-      setPendingJoins(reqData);
+      if (version === loadVersion.current) setPendingJoins(reqData);
     } catch (err) { console.warn('Failed to load team data:', (err as Error).message); }
   }, [selectedTeamId, token]);
 
   useEffect(() => {
+    activeTeamId.current = selectedTeamId;
     loadSelectedTeamData();
-  }, [loadSelectedTeamData]);
+    return () => {
+      activeTeamId.current = null;
+      loadVersion.current++;
+    };
+  }, [loadSelectedTeamData, selectedTeamId]);
 
   if (loading) {
     return (
@@ -182,7 +193,12 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
               <div className="relative mt-1 group">
                 <select
                   value={selectedTeamId || ''}
-                  onChange={(e) => setSelectedTeamId(Number(e.target.value))}
+                  onChange={(e) => {
+                    setTeam(null);
+                    setPendingJoins([]);
+                    setSelectedTeamId(Number(e.target.value));
+                    setTab('overview');
+                  }}
                   aria-label={t('coach.dashboard.team_selector_label')}
                   className="appearance-none bg-zinc-800 border border-zinc-700 text-xs md:text-sm text-white font-bold px-2.5 py-1 pr-7 rounded-lg outline-none cursor-pointer hover:border-zinc-600 transition-colors"
                 >
@@ -216,7 +232,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
                 { key: 'team' as CoachTab, label: t('coach.team'), icon: Shield },
                 { key: 'roster' as CoachTab, label: t('coach.roster'), icon: Users },
                 { key: 'requests' as CoachTab, label: t('coach.requests'), icon: UserPlus, badge: pendingJoins.length },
-                { key: 'memberships' as CoachTab, label: t('coach.approvals'), icon: UserCheck },
+                ...(canManage ? [{ key: 'memberships' as CoachTab, label: t('coach.approvals'), icon: UserCheck }] : []),
                 { key: 'divisions' as CoachTab, label: t('coach.divisions'), icon: Grid3X3 },
                 { key: 'freeagents' as CoachTab, label: t('coach.free_agents'), icon: Search },
               ],
@@ -273,7 +289,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
           {tab === 'team' && <TeamTab team={team} onUpdate={loadSelectedTeamData} />}
           {tab === 'roster' && <RosterTab team={team} onUpdate={loadSelectedTeamData} onNavigate={setTab} />}
           {tab === 'requests' && <RequestsTab team={team} pendingJoins={pendingJoins} onUpdate={loadSelectedTeamData} onNavigate={setTab} isHeadCoach={isHeadCoach} />}
-          {tab === 'memberships' && selectedTeamId && <MembershipApprovals teamId={selectedTeamId} />}
+          {tab === 'memberships' && canManage && selectedTeamId && <MembershipApprovals key={selectedTeamId} teamId={selectedTeamId} onUpdate={loadSelectedTeamData} />}
           {tab === 'divisions' && selectedTeamId && <DivisionManager teamId={selectedTeamId} staffRole={staffRole} />}
           {tab === 'freeagents' && <FreeAgentsTab team={team} />}
           {tab === 'events' && <EventsTab team={team} />}
@@ -286,7 +302,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
             />
           )}
           {tab === 'profile' && <CoachProfileTab team={team} onNavigate={setTab} />}
-          {tab === 'settings' && <SettingsTab team={team} />}
+          {tab === 'settings' && <SettingsTab key={selectedTeamId} team={team} canManage={canManage} />}
         </div>
       </div>
 
@@ -302,7 +318,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
         onTabChange={(key) => setTab(key as CoachTab)}
         moreItems={[
           { key: 'requests', label: t('coach.requests'), icon: UserPlus, badge: pendingJoins.length },
-          { key: 'memberships', label: t('coach.approvals'), icon: UserCheck },
+          ...(canManage ? [{ key: 'memberships', label: t('coach.approvals'), icon: UserCheck }] : []),
           { key: 'divisions', label: t('coach.divisions'), icon: Grid3X3 },
           { key: 'freeagents', label: t('coach.free_agents'), icon: Search },
           { key: 'payments', label: t('coach.payments'), icon: CreditCard },

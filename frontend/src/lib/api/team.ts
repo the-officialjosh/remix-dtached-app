@@ -9,10 +9,6 @@ export const teamsApi = {
     request('POST', `/teams/${teamId}/divisions`, { body }),
   deleteDivision: (teamId: number, divisionId: number) =>
     request('DELETE', `/teams/${teamId}/divisions/${divisionId}`),
-  getPlayers: (teamId: number) =>
-    request('GET', `/teams/${teamId}/players`),
-  getStaff: (teamId: number) =>
-    request('GET', `/teams/${teamId}/staff`),
 };
 
 export const divisionsApi = {

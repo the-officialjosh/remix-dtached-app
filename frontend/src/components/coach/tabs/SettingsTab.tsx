@@ -197,8 +197,9 @@ function ManagedDivisionsSection({ teamId, token, t }: { teamId: number; token: 
 }
 
 /* ─── Staff Division Assignments (Accordion per coach) ─── */
-function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: string | null; t: (key: string) => string }) {
-  const [staff, setStaff] = useState<{ id: number; firstName: string; lastName: string; role: string }[]>([]);
+function StaffDivisionManager({ team, t }: { team: Team; t: (key: string) => string }) {
+  const staff = team.staffMembers ?? [];
+  const [error, setError] = useState('');
   const [allDivs, setAllDivs] = useState<{ id: number; name: string }[]>([]);
   const [staffDivs, setStaffDivs] = useState<Record<number, Set<number>>>({});
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -206,31 +207,26 @@ function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: str
   const [savingId, setSavingId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!token || !teamId) return;
+    let cancelled = false;
     setLoading(true);
+    setError('');
     Promise.all([
-      api.coach.getStaff().catch(() => []),
-      api.teams.getDivisions(teamId).catch(() => []),
-    ]).then(async ([staffData, divData]: [Record<string, unknown>[], { id: number; name: string }[]]) => {
-      setAllDivs(divData);
-      const parsed = staffData.map((s: Record<string, unknown>) => ({
-        id: s.id as number,
-        firstName: (s.firstName || '') as string,
-        lastName: (s.lastName || '') as string,
-        role: (s.role || 'COACH') as string,
-      }));
-      setStaff(parsed);
-
-      const map: Record<number, Set<number>> = {};
-      await Promise.all(parsed.map(async (s) => {
-        try {
-          const divs: { id: number }[] = await api.coach.getStaffManagedDivisions(s.id);
-          map[s.id] = new Set(divs.map(d => d.id));
-        } catch (err) { console.warn('Failed to load staff divisions:', (err as Error).message); map[s.id] = new Set(); }
-      }));
-      setStaffDivs(map);
-    }).catch((err) => { console.warn('Failed to load staff:', err.message); }).finally(() => setLoading(false));
-  }, [teamId, token]);
+      api.teams.getDivisions(team.id),
+      Promise.all((team.staffMembers ?? []).map(async member => {
+        const divisions: { id: number }[] = await api.coach.getStaffManagedDivisions(member.id);
+        return [member.id, new Set(divisions.map(d => d.id))] as const;
+      })),
+    ]).then(([divisions, assignments]) => {
+      if (cancelled) return;
+      setAllDivs(divisions);
+      setStaffDivs(Object.fromEntries(assignments));
+    }).catch(() => {
+      if (!cancelled) setError('coach.settings.staff_div_error');
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [team.id, team.staffMembers]);
 
   const toggleDiv = async (staffId: number, divId: number) => {
     const current = staffDivs[staffId] || new Set();
@@ -238,20 +234,25 @@ function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: str
     if (next.has(divId)) next.delete(divId);
     else next.add(divId);
 
-    setStaffDivs(prev => ({ ...prev, [staffId]: next }));
+    setError('');
     setSavingId(staffId);
-
     try {
       await api.coach.updateStaffManagedDivisions(staffId, { divisionIds: Array.from(next) });
-    } catch { /* keep simple */ }
-    setSavingId(null);
+      setStaffDivs(prev => ({ ...prev, [staffId]: next }));
+    } catch {
+      setError('coach.settings.staff_div_save_error');
+    } finally {
+      setSavingId(null);
+    }
   };
 
   if (loading) return null;
+  if (error === 'coach.settings.staff_div_error') return <ErrorBanner message={t(error)} />;
   if (staff.length === 0) return null;
 
   return (
     <section className="bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl p-6 space-y-5">
+      {error && <ErrorBanner message={t(error)} />}
       <SectionHeader icon={Users} title={t('coach.settings.staff_div_title')} desc={t('coach.settings.staff_div_desc')} />
       <div className="space-y-2">
         {staff.map(s => {
@@ -287,7 +288,8 @@ function StaffDivisionManager({ teamId, token, t }: { teamId: number; token: str
                         <button
                           key={d.id}
                           onClick={() => toggleDiv(s.id, d.id)}
-                          disabled={savingId === s.id}
+                          aria-pressed={isOn}
+                          disabled={savingId !== null}
                           className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-all disabled:opacity-50 ${
                             isOn
                               ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500'
@@ -477,7 +479,7 @@ function DangerZone({ team, token, t }: { team: Team; token: string | null; t: (
  * Settings Tab — Notifications, Security, Divisions, Danger Zone
  * Profile & Password are now in CoachProfileTab
  * ═══════════════════════════════════════════════ */
-export default function SettingsTab({ team }: { team: Team | null }) {
+export default function SettingsTab({ team, canManage }: { team: Team | null; canManage: boolean }) {
   const { user, token, refreshUser } = useAuth();
   const { t } = useLanguage();
   const { replayTour, state: onboardingState } = useOnboarding();
@@ -539,8 +541,8 @@ export default function SettingsTab({ team }: { team: Team | null }) {
       <SecuritySettings />
 
       {/* Managed Divisions */}
-      {team && <ManagedDivisionsSection teamId={team.id} token={token} t={t} />}
-      {team && <StaffDivisionManager teamId={team.id} token={token} t={t} />}
+      {team && canManage && <ManagedDivisionsSection teamId={team.id} token={token} t={t} />}
+      {team && canManage && <StaffDivisionManager team={team} t={t} />}
 
       {/* Replay Tutorial */}
       <section className="bg-yellow-500/5 border border-yellow-500/20 rounded-2xl p-6 space-y-4">
@@ -576,7 +578,7 @@ export default function SettingsTab({ team }: { team: Team | null }) {
       )}
 
       {/* Danger Zone */}
-      {team && <DangerZone team={team} token={token} t={t} />}
+      {team && canManage && <DangerZone team={team} token={token} t={t} />}
     </motion.div>
   );
 }

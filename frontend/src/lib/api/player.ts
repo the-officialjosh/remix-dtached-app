@@ -52,7 +52,17 @@ export const meApi = {
     request('GET', '/me/teams'),
 };
 
+export interface PendingMembership {
+  id: number;
+  type: 'player' | 'coach';
+  firstName: string;
+  lastName: string;
+  role: string | null;
+}
+
 export const membershipApi = {
+  pending: (teamId: number) =>
+    request<PendingMembership[]>('GET', `/membership/teams/${teamId}/pending`),
   approvePlayer: (id: number) =>
     request('POST', `/membership/player/${id}/approve`),
   rejectPlayer: (id: number) =>

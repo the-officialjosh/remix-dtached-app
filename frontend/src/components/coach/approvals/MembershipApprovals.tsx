@@ -1,85 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, UserPlus, Shield, Users } from 'lucide-react';
 import { api } from '../../../lib/api';
-import { useAuth } from '../../../lib/AuthContext';
-
-interface PendingMembership {
-  id: number;
-  type: 'player' | 'coach';
-  name: string;
-  email: string;
-  membershipStatus: string;
-  divisionCount?: number;
-  role?: string;
-}
+import { useLanguage } from '../../../lib/LanguageContext';
+import type { PendingMembership } from '../../../lib/api/player';
+import { ErrorBanner } from '../../shared/ErrorBanner';
 
 interface MembershipApprovalsProps {
   teamId: number;
+  onUpdate: () => void;
 }
 
 /**
  * Displays pending player & coach membership requests for a team.
  * Head coaches can approve or reject from here.
  */
-export default function MembershipApprovals({ teamId }: MembershipApprovalsProps) {
+export default function MembershipApprovals({ teamId, onUpdate }: MembershipApprovalsProps) {
+  const { t } = useLanguage();
   const [pending, setPending] = useState<PendingMembership[]>([]);
   const [loading, setLoading] = useState(true);
-  const [processingId, setProcessingId] = useState<number | null>(null);
-  const { token } = useAuth();
+  const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!token || !teamId) return;
-    loadPending();
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    api.membership.pending(teamId)
+      .then(items => { if (!cancelled) setPending(items); })
+      .catch(() => { if (!cancelled) setError('coach.approvals.error'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [teamId]);
 
-  const loadPending = async () => {
-    setLoading(true);
-    try {
-      // Fetch players and staff for this team, then filter pending
-      const [players, staff] = await Promise.all([
-        api.teams.getPlayers(teamId).catch(() => []),
-        api.teams.getStaff(teamId).catch(() => []),
-      ]);
-
-      const pendingList: PendingMembership[] = [];
-
-      players.forEach((p: Record<string, unknown>) => {
-        const status = (p.membershipStatus || '') as string;
-        if (status === 'PENDING_APPROVAL') {
-          pendingList.push({
-            id: p.id as number,
-            type: 'player',
-            name: `${p.firstName || p.firstName} ${p.lastName || p.lastName}`,
-            email: (p.email || '') as string,
-            membershipStatus: status,
-          });
-        }
-      });
-
-      staff.forEach((s: Record<string, unknown>) => {
-        const status = (s.status || '') as string;
-        if (status === 'PENDING_APPROVAL') {
-          pendingList.push({
-            id: s.id as number,
-            type: 'coach',
-            name: (s.name || s.userName || 'Unknown') as string,
-            email: (s.email || '') as string,
-            membershipStatus: status,
-            role: (s.role || '') as string,
-          });
-        }
-      });
-
-      setPending(pendingList);
-    } catch {
-      // Silently handle
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleAction = async (item: PendingMembership, action: 'approve' | 'reject') => {
-    setProcessingId(item.id);
+    setProcessing(true);
+    setError('');
     try {
       if (item.type === 'player') {
         action === 'approve' ? await api.membership.approvePlayer(item.id) : await api.membership.rejectPlayer(item.id);
@@ -87,10 +42,11 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
         action === 'approve' ? await api.membership.approveCoach(item.id) : await api.membership.rejectCoach(item.id);
       }
       setPending((prev) => prev.filter((p) => !(p.id === item.id && p.type === item.type)));
+      onUpdate();
     } catch {
-      // Silently handle
+      setError('coach.approvals.save_error');
     } finally {
-      setProcessingId(null);
+      setProcessing(false);
     }
   };
 
@@ -103,11 +59,13 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
     );
   }
 
+  if (error === 'coach.approvals.error') return <ErrorBanner message={t(error)} />;
+
   if (pending.length === 0) {
     return (
       <div className="p-6 rounded-2xl border border-dashed border-zinc-800 text-center">
         <CheckCircle className="w-8 h-8 text-green-500/40 mx-auto mb-2" />
-        <p className="text-sm text-zinc-500">No pending membership requests</p>
+        <p className="text-sm text-zinc-500">{t('coach.approvals.empty')}</p>
       </div>
     );
   }
@@ -117,10 +75,11 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
       <div className="flex items-center gap-2 mb-2">
         <UserPlus className="w-4 h-4 text-amber-400" />
         <p className="text-xs font-bold text-amber-400 uppercase tracking-widest">
-          {pending.length} Pending Approval{pending.length !== 1 ? 's' : ''}
+          {t('coach.approvals')} ({pending.length})
         </p>
       </div>
 
+      {error && <ErrorBanner message={t(error)} />}
       {pending.map((item) => (
         <div
           key={`${item.type}-${item.id}`}
@@ -137,32 +96,32 @@ export default function MembershipApprovals({ teamId }: MembershipApprovalsProps
           </div>
 
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-white truncate">{item.name}</p>
+            <p className="text-sm font-bold text-white truncate">{item.firstName} {item.lastName}</p>
             <div className="flex items-center gap-2 mt-0.5">
               <span className={`text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded ${
                 item.type === 'player' ? 'bg-yellow-500/10 text-yellow-500' : 'bg-blue-500/10 text-blue-400'
               }`}>
-                {item.type === 'player' ? 'Player' : item.role || 'Coach'}
+                {item.type === 'player' ? t('invite.player') : t('invite.coach')}
               </span>
               <Clock className="w-3 h-3 text-zinc-500" />
-              <span className="text-[10px] text-zinc-500">Pending</span>
+              <span className="text-[10px] text-zinc-500">{t('common.pending')}</span>
             </div>
           </div>
 
           <div className="flex gap-2 shrink-0">
             <button
               onClick={() => handleAction(item, 'approve')}
-              disabled={processingId === item.id}
+              disabled={processing}
               className="w-9 h-9 flex items-center justify-center rounded-lg bg-green-500/10 border border-green-500/20 text-green-400 hover:bg-green-500/20 transition-all disabled:opacity-50"
-              title="Approve"
+              title={t('common.approve')}
             >
               <CheckCircle className="w-4 h-4" />
             </button>
             <button
               onClick={() => handleAction(item, 'reject')}
-              disabled={processingId === item.id}
+              disabled={processing}
               className="w-9 h-9 flex items-center justify-center rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all disabled:opacity-50"
-              title="Reject"
+              title={t('common.reject')}
             >
               <XCircle className="w-4 h-4" />
             </button>
