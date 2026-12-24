@@ -4,12 +4,11 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
-  useMemo,
   useRef,
   useState,
 } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment } from '@react-three/drei';
+import { CardLighting } from './CardLighting';
 import * as THREE from 'three';
 import type { Player } from '../../../types/player';
 import { CardMesh, type CardMeshHandle } from './CardMesh';
@@ -356,18 +355,6 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
       s.lastActivityAt = performance.now();
     }, []);
 
-    // Corner light positions — warm accents at card corners (demo lines 983–990).
-    const cornerLights = useMemo(
-      () =>
-        [
-          { pos: [1.4, 1.9, 1.2] as const, intensity: 0.55 },
-          { pos: [-1.4, 1.9, 1.2] as const, intensity: 0.55 },
-          { pos: [1.4, -1.9, 1.2] as const, intensity: 0.45 },
-          { pos: [-1.4, -1.9, 1.2] as const, intensity: 0.45 },
-        ],
-      [],
-    );
-
     // ── WebGL fallback ──────────────────────────────────────────────
     if (supported === false) {
       const first = player.firstName || player.name?.split(' ')[0] || '';
@@ -433,23 +420,7 @@ export const PlayerCard3D = forwardRef<PlayerCard3DHandle, PlayerCard3DProps>(
             canvasElRef.current = gl.domElement;
           }}
         >
-          <Environment preset="apartment" environmentIntensity={0.6} />
-
-
-          {/* Key + fill lights (demo lines 969–980). */}
-          <directionalLight position={[0, 6, 2]} intensity={1.6} />
-          <directionalLight position={[-0.8, 2.5, -3]} intensity={0.55} />
-          {cornerLights.map((l, i) => (
-            <pointLight
-              key={i}
-              position={l.pos}
-              intensity={l.intensity}
-              color={'#ffe2a8'}
-              distance={5}
-              decay={2}
-            />
-          ))}
-          <ambientLight intensity={0.45} />
+          <CardLighting />
 
           <Suspense fallback={null}>
             <CardMesh ref={meshRef} player={player} tier={tier} />

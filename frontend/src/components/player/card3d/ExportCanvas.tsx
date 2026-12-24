@@ -20,12 +20,11 @@ import {
   Suspense,
   useCallback,
   useImperativeHandle,
-  useMemo,
   useRef,
   useState,
 } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Environment } from '@react-three/drei';
+import { CardLighting } from './CardLighting';
 import * as THREE from 'three';
 import type { Player } from '../../../types/player';
 import { CardMesh, type CardMeshHandle } from './CardMesh';
@@ -80,19 +79,6 @@ export const ExportCanvas = forwardRef<ExportCanvasHandle, ExportCanvasProps>(
       [setFireworksProgress],
     );
 
-    // Corner lights — identical to the live card (kept here so the export
-    // matches what the user sees, not a stripped-down scene).
-    const cornerLights = useMemo(
-      () =>
-        [
-          { pos: [1.4, 1.9, 1.2] as const, intensity: 0.55 },
-          { pos: [-1.4, 1.9, 1.2] as const, intensity: 0.55 },
-          { pos: [1.4, -1.9, 1.2] as const, intensity: 0.45 },
-          { pos: [-1.4, -1.9, 1.2] as const, intensity: 0.45 },
-        ],
-      [],
-    );
-
     if (!enabled) return null;
 
     return (
@@ -137,22 +123,7 @@ export const ExportCanvas = forwardRef<ExportCanvasHandle, ExportCanvasProps>(
             }
           }}
         >
-          <Environment preset="apartment" environmentIntensity={0.6} />
-
-          {/* Key + fill lights — same as live card. */}
-          <directionalLight position={[0, 6, 2]} intensity={1.6} />
-          <directionalLight position={[-0.8, 2.5, -3]} intensity={0.55} />
-          {cornerLights.map((l, i) => (
-            <pointLight
-              key={i}
-              position={l.pos}
-              intensity={l.intensity}
-              color={'#ffe2a8'}
-              distance={5}
-              decay={2}
-            />
-          ))}
-          <ambientLight intensity={0.45} />
+          <CardLighting />
 
           {/* Fireworks sit behind the card (z = -1.2 in Fireworks.tsx). */}
           <Fireworks enabled={enabled} progress={progress} seed={seed} />
