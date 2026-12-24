@@ -4,6 +4,7 @@ import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { LogIn, UserPlus, Mail, Lock, AlertCircle, Fingerprint, Shield, Eye, EyeOff, Clock } from 'lucide-react';
 import { api } from '../../lib/api';
+import type { RawAuthResponse } from '../../lib/api/auth';
 import AppleSignInButton from '../shared/AppleSignInButton';
 
 interface PasskeyLoginOptions {
@@ -17,18 +18,13 @@ interface PasskeyLoginOptions {
   };
 }
 
-interface AuthResult {
-  token?: string;
-  message?: string;
-}
-
 interface LoginPageProps {
   onSwitchToRegister: () => void;
   onForgotPassword?: () => void;
 }
 
 export default function LoginPage({ onSwitchToRegister, onForgotPassword }: LoginPageProps) {
-  const { login, socialLogin } = useAuth();
+  const { completeLogin, socialLogin } = useAuth();
   const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,25 +59,22 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     }
   };
 
+  const acceptLogin = (data: RawAuthResponse) => {
+    if (data.requires2fa && data.pendingAuthToken) {
+      setTfaPendingAuthToken(data.pendingAuthToken);
+      setShow2fa(true);
+      return;
+    }
+    if (data.requires2fa || !data.token) throw new Error(t('auth.login_failed'));
+    completeLogin(data);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      // Try login — check if 2FA is required
-      const data = await api.auth.login({ email: email.toLowerCase().trim(), password }) as unknown as { requires2fa?: boolean; email?: string; token?: string; pendingAuthToken?: string };
-
-      if (data.requires2fa) {
-        // Show 2FA code input. pendingAuthToken is the short-lived JWT
-        // (purpose=pending_auth) that proves the first factor succeeded.
-        setTfaPendingAuthToken(data.pendingAuthToken || '');
-        setShow2fa(true);
-        setLoading(false);
-        return;
-      }
-
-      // Normal login — use AuthContext
-      await login(email, password);
+      acceptLogin(await api.auth.login({ email: email.toLowerCase().trim(), password }));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t('auth.login_failed'));
     } finally {
@@ -89,16 +82,11 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
     }
   };
 
-    const handle2faVerify = async () => {
+  const handle2faVerify = async () => {
     setTfaLoading(true);
     setError('');
     try {
-      const data = await api.twoFactor.authenticate({ pendingAuthToken: tfaPendingAuthToken, code: tfaCode }) as AuthResult;
-      // Got a token — complete login
-      if (data.token) {
-        localStorage.setItem('dtached_token', data.token);
-        window.location.reload();
-      }
+      acceptLogin(await api.twoFactor.authenticate({ pendingAuthToken: tfaPendingAuthToken, code: tfaCode }));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t('auth.2fa_invalid'));
     } finally {
@@ -146,15 +134,10 @@ export default function LoginPage({ onSwitchToRegister, onForgotPassword }: Logi
         clientExtensionResults: assertion.getClientExtensionResults(),
       });
 
-      const result = await api.passkeys.loginFinish({
+      acceptLogin(await api.passkeys.loginFinish({
         challengeId: options.challengeId,
         responseJson,
-      }) as AuthResult;
-
-      if (result.token) {
-        localStorage.setItem('dtached_token', result.token);
-        window.location.reload();
-      }
+      }));
     } catch (err: unknown) {
       if (err instanceof Error && err.name !== 'NotAllowedError') {
         setError(err.message || t('auth.passkey_failed'));
