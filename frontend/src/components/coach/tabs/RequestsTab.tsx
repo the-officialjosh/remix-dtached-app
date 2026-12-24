@@ -9,7 +9,6 @@ import { useToast } from '../../../hooks/useToast';
 export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, isHeadCoach = false }: { team: Team, pendingJoins: TeamJoinRequest[], onUpdate: () => void, onNavigate?: (tab: string) => void, isHeadCoach?: boolean }) {
   const [subTab, setSubTab] = useState<'incoming' | 'outgoing'>('incoming');
   const { token } = useAuth();
-  const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const [confirmAction, setConfirmAction] = useState<{ id: number; action: 'approve' | 'reject' } | null>(null);
   const { showToast, ToastOverlay } = useToast();
   const [processing, setProcessing] = useState(false);
@@ -43,21 +42,16 @@ export default function RequestsTab({ team, pendingJoins, onUpdate, onNavigate, 
   };
 
   // Fetch outgoing interests when switching to outgoing tab
-  const loadInterests = async () => {
-    if (!team?.id || !token) return;
-    setInterestsLoading(true);
-    try {
-      const data = await api.matching.getTeamInterests(team.id);
-      setInterests(data);
-    } catch {
-      // silently fail
-    }
-    setInterestsLoading(false);
-  };
-
   useEffect(() => {
-    if (subTab === 'outgoing') loadInterests();
-  }, [subTab, team?.id]);
+    if (subTab !== 'outgoing' || !team?.id || !token) return;
+    let cancelled = false;
+    setInterestsLoading(true);
+    api.matching.getTeamInterests(team.id)
+      .then(data => { if (!cancelled) setInterests(data); })
+      .catch(() => { if (!cancelled) setInterests([]); })
+      .finally(() => { if (!cancelled) setInterestsLoading(false); });
+    return () => { cancelled = true; };
+  }, [subTab, team?.id, token]);
 
   if (!team) return null;
   const isLocked = team.rosterLocked || false;

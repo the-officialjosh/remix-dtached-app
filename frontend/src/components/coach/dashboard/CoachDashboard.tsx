@@ -75,7 +75,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
   }, [setUserRole]);
 
   // Multi-team state
-  const [teams, setTeams] = useState<Team[]>([]);
+  const [teams, setTeams] = useState<Pick<Team, 'id' | 'name' | 'role'>[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -104,7 +104,7 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
       try {
         const tms = await api.coach.getMyTeams();
         if (!cancelled) {
-          setTeams(tms as unknown as Team[]);
+          setTeams(tms);
           if (tms.length > 0) setSelectedTeamId(prev => prev || tms[0].id);
         }
       } catch {
@@ -131,13 +131,14 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
     // An approval can finish after the coach switches teams.
     if (!selectedTeamId || !token || activeTeamId.current !== selectedTeamId) return;
     const version = ++loadVersion.current;
+    const isCurrent = () => activeTeamId.current === selectedTeamId && version === loadVersion.current;
     try {
       const teamData = await api.coach.getMyTeamById(selectedTeamId);
-      if (version !== loadVersion.current) return;
+      if (!isCurrent()) return;
       setTeam(teamData);
 
-      const reqData = await api.coach.getTeamRequests();
-      if (version === loadVersion.current) setPendingJoins(reqData);
+      const reqData = await api.coach.getTeamRequests(selectedTeamId);
+      if (isCurrent()) setPendingJoins(reqData);
     } catch (err) { console.warn('Failed to load team data:', (err as Error).message); }
   }, [selectedTeamId, token]);
 
@@ -146,7 +147,6 @@ export default function CoachDashboard({ onUpdate }: { onUpdate: () => void }) {
     loadSelectedTeamData();
     return () => {
       activeTeamId.current = null;
-      loadVersion.current++;
     };
   }, [loadSelectedTeamData, selectedTeamId]);
 

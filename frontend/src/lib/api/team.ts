@@ -58,8 +58,8 @@ export const coachApi = {
     request('PUT', `/team-requests/${id}/reject`),
   removePlayer: (playerId: number) =>
     request('DELETE', `/my/team/players/${playerId}`),
-  getTeamRequests: () =>
-    request<TeamJoinRequest[]>('GET', '/my/team/requests'),
+  getTeamRequests: (teamId?: number) =>
+    request<TeamJoinRequest[]>('GET', '/my/team/requests', { params: { teamId } }),
   approveTeamRequest: (id: number) =>
     request('PUT', `/my/team/requests/${id}/approve`),
   rejectTeamRequest: (id: number) =>

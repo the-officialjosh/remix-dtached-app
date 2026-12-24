@@ -195,8 +195,9 @@ public class CoachController {
 
     @GetMapping("/api/my/team/requests")
     @PreAuthorize("hasRole('COACH')")
-    public ResponseEntity<?> getCoachPendingRequests(Authentication auth) {
-        return ResponseEntity.ok(teamRequestService.getCoachPendingRequests(auth.getName()));
+    public ResponseEntity<?> getCoachPendingRequests(
+            Authentication auth, @RequestParam(required = false) Long teamId) {
+        return ResponseEntity.ok(teamRequestService.getCoachPendingRequests(auth.getName(), teamId));
     }
 
     @PutMapping("/api/my/team/requests/{id}/approve")
