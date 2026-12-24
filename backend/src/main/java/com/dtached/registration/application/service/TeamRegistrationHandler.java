@@ -32,6 +32,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -101,7 +102,7 @@ class TeamRegistrationHandler {
                 .notes(intent.notes())
                 .build();
 
-        reg.setRegistrationPlayers(buildRosterSlots(reg, intent.assignedPlayerIds()));
+        syncRoster(reg, intent.assignedPlayerIds());
 
         EventRegistration saved = registrationRepository.save(reg);
         return RegistrationViewMapper.toTeamView(saved);
@@ -146,9 +147,7 @@ class TeamRegistrationHandler {
             reg.setNotes(intent.notes());
         }
 
-        // Roster replacement: clear + repopulate. OrphanRemoval takes care of deletion.
-        reg.getRegistrationPlayers().clear();
-        reg.getRegistrationPlayers().addAll(buildRosterSlots(reg, intent.assignedPlayerIds()));
+        syncRoster(reg, intent.assignedPlayerIds());
 
         EventRegistration saved = registrationRepository.save(reg);
         return RegistrationViewMapper.toTeamView(saved);
@@ -309,18 +308,21 @@ class TeamRegistrationHandler {
         return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
     }
 
-    private List<EventRegistrationPlayer> buildRosterSlots(EventRegistration reg, List<Long> playerIds) {
-        if (playerIds == null || playerIds.isEmpty()) {
-            return new ArrayList<>();
+    private void syncRoster(EventRegistration reg, List<Long> playerIds) {
+        // Preserve existing slots and their purchased coverage. Reinserting a retained
+        // player before Hibernate deletes the old row violates the unique pair.
+        var additions = new LinkedHashSet<>(playerIds);
+        for (EventRegistrationPlayer slot : List.copyOf(reg.getRegistrationPlayers())) {
+            if (!additions.remove(slot.getPlayer().getId())) {
+                reg.removeRegistrationPlayer(slot);
+            }
         }
-        List<Player> players = playerRepository.findAllById(playerIds);
-        List<EventRegistrationPlayer> slots = new ArrayList<>(players.size());
-        for (Player p : players) {
-            slots.add(EventRegistrationPlayer.builder()
-                    .eventRegistration(reg)
-                    .player(p)
-                    .build());
+        if (additions.isEmpty()) return;
+        for (Player player : playerRepository.findAllById(List.copyOf(additions))) {
+            // BaseEntity equality treats two unsaved rows as equal. Set both
+            // sides directly so a contains() check cannot drop the second slot.
+            reg.getRegistrationPlayers().add(EventRegistrationPlayer.builder()
+                    .eventRegistration(reg).player(player).build());
         }
-        return slots;
     }
 }

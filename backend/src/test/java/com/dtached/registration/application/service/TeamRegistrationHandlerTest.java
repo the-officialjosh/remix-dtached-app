@@ -259,6 +259,34 @@ class TeamRegistrationHandlerTest {
     // ========== update ==========
 
     @Test
+    void editingRosterKeepsPurchasedCoverageOnRetainedPlayers() {
+        Team team = team(7L, "Hawks");
+        User coach = coach("coach@test.com");
+        EventRegistration reg = EventRegistration.builder()
+                .id(100L).event(publishedEvent(42L)).team(team).build();
+        EventRegistrationPlayer retained = EventRegistrationPlayer.builder()
+                .id(1L).player(Player.builder().id(11L).build()).cardCoveragePurchased(true).build();
+        EventRegistrationPlayer removed = EventRegistrationPlayer.builder()
+                .id(2L).player(Player.builder().id(12L).build()).build();
+        reg.addRegistrationPlayer(retained);
+        reg.addRegistrationPlayer(removed);
+        when(registrationRepository.findById(100L)).thenReturn(Optional.of(reg));
+        when(userService.findByEmail("coach@test.com")).thenReturn(coach);
+        when(teamStaffRepository.findByUserIdAndTeamId(1L, 7L))
+                .thenReturn(Optional.of(TeamStaff.builder().user(coach).team(team).build()));
+        when(playerRepository.findAllById(List.of(13L))).thenReturn(List.of(Player.builder().id(13L).build()));
+        when(registrationRepository.save(reg)).thenReturn(reg);
+
+        var result = handler.update(100L, new RegistrationIntent.TeamIntent(
+                42L, 7L, null, null, List.of(11L, 13L), 0, null), "coach@test.com");
+
+        assertEquals(List.of(11L, 13L), result.assignedPlayerIds());
+        assertSame(retained, reg.getRegistrationPlayers().getFirst());
+        assertTrue(retained.getCardCoveragePurchased());
+        assertNull(removed.getEventRegistration());
+    }
+
+    @Test
     void update_replacesRosterAndPackage() {
         TournamentEvent event = publishedEvent(42L);
         User coach = coach("coach@test.com");
