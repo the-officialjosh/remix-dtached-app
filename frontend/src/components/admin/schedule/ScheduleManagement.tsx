@@ -76,7 +76,7 @@ export default function ScheduleManagement() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [t]);
 
   const addRow = useCallback(() => {
     setRows((prev) => [...prev, emptyRow()]);

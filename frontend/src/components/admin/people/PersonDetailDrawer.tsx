@@ -55,9 +55,10 @@ export function PersonDetailDrawer({
     if (!hasPlayer && activeTab === 'player') setActiveTab('account');
   }, [hasPlayer, activeTab]);
 
+  const userId = user?.id;
   useEffect(() => {
-    if (user && initialTab) setActiveTab(initialTab);
-  }, [user?.id, initialTab]);
+    if (userId !== undefined && initialTab) setActiveTab(initialTab);
+  }, [userId, initialTab]);
 
   // a11y: focus trap, focus restore, ESC-to-close (#889).
   const drawerRef = useDrawerA11y<HTMLElement>({ open: !!user, onClose });

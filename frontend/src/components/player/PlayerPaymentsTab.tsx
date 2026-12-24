@@ -30,9 +30,10 @@ const glass = 'bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded
 function AnimatedAmount({ value, className }: { value: number; className?: string }) {
   const [display, setDisplay] = useState(0);
   const ref = useRef<number | null>(null);
+  const currentAmount = useRef(0);
 
   useEffect(() => {
-    const start = display;
+    const start = currentAmount.current;
     const diff = value - start;
     if (diff === 0) return;
     const duration = 800;
@@ -43,12 +44,12 @@ function AnimatedAmount({ value, className }: { value: number; className?: strin
       const progress = Math.min(elapsed / duration, 1);
       // ease-out cubic
       const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round((start + diff * eased) * 100) / 100);
+      currentAmount.current = Math.round((start + diff * eased) * 100) / 100;
+      setDisplay(currentAmount.current);
       if (progress < 1) ref.current = requestAnimationFrame(tick);
     };
     ref.current = requestAnimationFrame(tick);
     return () => { if (ref.current) cancelAnimationFrame(ref.current); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   return (

@@ -686,7 +686,7 @@ const PAL_SILVER: Palette = {
   barLabel: '#8b8f96', barValue: '#e5e7eb',
 };
 
-export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement {
+export function buildBackArt(player: Player, tier: TierEntry, logo: HTMLImageElement | null = dtachedLogo): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -732,10 +732,10 @@ export function buildBackArt(player: Player, tier: TierEntry): HTMLCanvasElement
   // fall back to the legacy yellow "D" square so the header isn't blank.
   const markSize = 58;
   const markH = 42;
-  if (dtachedLogo && dtachedLogo.complete && dtachedLogo.naturalWidth) {
-    const aspect = dtachedLogo.naturalWidth / dtachedLogo.naturalHeight;
+  if (logo && logo.complete && logo.naturalWidth) {
+    const aspect = logo.naturalWidth / logo.naturalHeight;
     const markW = Math.round(markH * aspect);
-    ctx.drawImage(dtachedLogo, x, y + (markSize - markH) / 2, markW, markH);
+    ctx.drawImage(logo, x, y + (markSize - markH) / 2, markW, markH);
   } else {
     ctx.save();
     rrect(ctx, x, y, markSize, markSize, 12);

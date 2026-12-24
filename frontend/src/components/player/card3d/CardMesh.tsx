@@ -111,22 +111,14 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
 
   const tierEntry = TIERS[tier];
 
-  // Kick off the Dtached-logo preload the first time any card mounts. Once the
-  // PNG resolves we flip `logoReady`, which is in the `backTex` dep list so
-  // the back texture rebuilds with the real logo (replacing the "D" fallback).
-  const [logoReady, setLogoReady] = useState(false);
+  // Rebuild the back texture when the shared logo finishes decoding.
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
     let alive = true;
     preloadDtachedLogo()
-      .then(() => {
-        if (alive) setLogoReady(true);
-      })
-      .catch(() => {
-        // Leave `logoReady` false — back card keeps the "D" fallback forever.
-      });
-    return () => {
-      alive = false;
-    };
+      .then(image => { if (alive) setLogo(image); })
+      .catch(() => { /* Keep the fallback mark. */ });
+    return () => { alive = false; };
   }, []);
 
   // Holographic DTACHED sticker for the front face. Same pattern as the logo:
@@ -224,14 +216,12 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
   }, [player, tierEntry, imageSrc, stickerReady, invalidate]);
 
   const backTex = useMemo(() => {
-    const tex = new THREE.CanvasTexture(buildBackArt(player, tierEntry));
+    const tex = new THREE.CanvasTexture(buildBackArt(player, tierEntry, logo));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
     return tex;
-    // `logoReady` is included so the back texture rebuilds once the Dtached
-    // logo PNG has decoded and the module-scope cache is populated.
-  }, [player, tierEntry, logoReady]);
+  }, [player, tierEntry, logo]);
 
   useEffect(() => {
     return () => {
@@ -240,15 +230,13 @@ export const CardMesh = forwardRef<CardMeshHandle, CardMeshProps>(function CardM
   }, [backTex]);
 
   // Frame shader uniforms — repopulated per tier.
-  const frameUniforms = useMemo(
+  const [frameUniforms] = useState(
     () => ({
       uTime: { value: 0 },
       uPattern: { value: tierEntry.pattern },
       uColorA: { value: new THREE.Color(tierEntry.colorA) },
       uColorB: { value: new THREE.Color(tierEntry.colorB) },
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
   );
 
   // Push tier updates into existing uniform objects (so the ShaderMaterial

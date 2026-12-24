@@ -38,8 +38,7 @@ export function UniformRequestDrawer({ request: initialRequest, onClose, onReque
       } else {
         await uniformsApi.adminDownloadRosterCsv(request.id);
       }
-    } catch (err) {
-      console.error('Uniform export failed', err);
+    } catch {
       showToast(t('uniform.admin.drawer.actions.download_failed'), 'error');
     } finally {
       setDownloading(null);

@@ -39,13 +39,12 @@ export default function AdminFieldListPage() {
       try {
         const v = await api.adminVenues.list();
         setVenues(v);
-        if (v.length > 0 && !isPresent(selectedVenueId)) setSelectedVenueId(v[0].id);
+        if (v.length > 0) setSelectedVenueId(current => current ?? v[0].id);
       } catch (err) {
         setError(err instanceof Error ? err.message : t('admin.fields.load_error'));
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [t]);
 
   const loadFields = useCallback(async (venueId: number) => {
     setLoading(true);

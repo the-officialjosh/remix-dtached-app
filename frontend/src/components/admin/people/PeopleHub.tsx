@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Users2, Download, Mail, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../../../lib/LanguageContext';
@@ -71,7 +71,7 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     }
   };
 
-  const loadUsers = () => {
+  const loadUsers = useCallback(() => {
     const role = segment === 'all'
       ? undefined
       : segment === 'players'
@@ -80,23 +80,19 @@ export default function PeopleHub({ teams, onUpdate }: PeopleHubProps) {
     return api.admin.getUsers({ role })
       .then((data: AdminUser[]) => setUsers(data))
       .catch((err) => { console.warn('Failed to load users:', err.message); setUsers([]); });
-  };
+  }, [segment]);
 
-  const loadPlayers = () => {
+  const loadPlayers = useCallback(() => {
     return api.admin.getPlayers()
       .then((data: AdminPlayer[]) => setPlayers(data))
       .catch((err) => { console.warn('Failed to load players:', err.message); setPlayers([]); });
-  };
+  }, []);
 
   useEffect(() => {
     if (!token) return;
     setLoading(true);
-    const work = isPlayerSegment
-      ? Promise.all([loadPlayers(), loadUsers()])
-      : Promise.all([loadUsers(), loadPlayers()]);
-    work.finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, segment]);
+    Promise.all([loadUsers(), loadPlayers()]).finally(() => setLoading(false));
+  }, [token, loadUsers, loadPlayers]);
 
   useEffect(() => {
     const onPopState = () => setSegment(readSegmentFromUrl());

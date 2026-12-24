@@ -19,12 +19,16 @@ const TeamModal = ({ team: teamProp, open, onClose, onPlayerClick }: TeamModalPr
   if (teamProp) lastTeamRef.current = teamProp;
   const team = teamProp ?? lastTeamRef.current;
 
+  const mediaId = teamProp?.id;
   useEffect(() => {
-    if (!teamProp) return;
-    api.media.getByTeam(teamProp.id)
-      .then(data => setMedia(data))
-      .catch(() => setMedia([]));
-  }, [teamProp?.id]);
+    if (!mediaId) return;
+    let cancelled = false;
+    setMedia([]);
+    api.media.getByTeam(mediaId)
+      .then(data => { if (!cancelled) setMedia(data); })
+      .catch(() => { if (!cancelled) setMedia([]); });
+    return () => { cancelled = true; };
+  }, [mediaId]);
 
   if (!team) return null;
 

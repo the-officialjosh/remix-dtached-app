@@ -102,7 +102,7 @@ export default function AdminReconciliationPanel() {
     };
   }, [from, to, statusFilter, t, fetchTick]);
 
-  const rows = data?.rows ?? [];
+  const rows = useMemo(() => data?.rows ?? [], [data?.rows]);
   const summary = data?.summary;
 
   const discrepancyRows = useMemo(

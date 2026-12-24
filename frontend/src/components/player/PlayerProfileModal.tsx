@@ -19,12 +19,16 @@ const PlayerProfileModal = ({ player: playerProp, open, onClose }: PlayerProfile
   const player = playerProp ?? lastPlayerRef.current;
   const isLinked = player?.linkedUserId === currentUserId;
 
+  const mediaId = playerProp?.id;
   useEffect(() => {
-    if (!playerProp) return;
-    api.media.getByPlayer(playerProp.id)
-      .then(data => setMedia(data))
-      .catch(() => setMedia([]));
-  }, [playerProp?.id]);
+    if (!mediaId) return;
+    let cancelled = false;
+    setMedia([]);
+    api.media.getByPlayer(mediaId)
+      .then(data => { if (!cancelled) setMedia(data); })
+      .catch(() => { if (!cancelled) setMedia([]); });
+    return () => { cancelled = true; };
+  }, [mediaId]);
 
   const calculateAge = (dob?: string) => {
     if (!dob) return null;

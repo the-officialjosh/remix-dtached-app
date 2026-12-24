@@ -97,8 +97,7 @@ export default function PlayerSettingsNewTab({ player, token, teamDetails, onRef
       link.download = `${player.firstName || 'player'}-${player.lastName || 'card'}-dtached.png`;
       link.href = dataUrl;
       link.click();
-    } catch (err) {
-      console.error('[PlayerCard] download failed:', err);
+    } catch {
       setError(t('player.download_failed') || 'Failed to download card.');
     } finally {
       setDownloading(false);
