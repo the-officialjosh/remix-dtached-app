@@ -1,22 +1,13 @@
+import type { EmailHistoryEntry } from '../../../types/email';
 import React from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Loader2, Inbox } from 'lucide-react';
 import { timeAgo } from '../../../lib/timeAgo';
 import { useListContainerVariants, useListRowVariants } from '../../../lib/motionPresets';
 
-export interface HistoryRecord {
-  id: number;
-  emailType: string;
-  recipientEmail: string;
-  recipientName: string;
-  subject: string;
-  status: string;
-  createdAt: string;
-}
-
 interface EmailHistoryTableProps {
   t: (key: string) => string;
-  data: HistoryRecord[];
+  data: EmailHistoryEntry[];
   loading: boolean;
   page: number;
   totalPages: number;
@@ -30,7 +21,7 @@ interface EmailHistoryTableProps {
 const TYPE_COLORS: Record<string, string> = {
   'incomplete-profiles': 'text-blue-400 bg-blue-500/10 border-blue-500/20',
   'coaches-no-players': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  'free-agent-reminder': 'text-orange-400 bg-orange-500/10 border-orange-500/20',
+  'free-agents': 'text-orange-400 bg-orange-500/10 border-orange-500/20',
   'custom': 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20',
   'event-deadline': 'text-red-400 bg-red-500/10 border-red-500/20',
   'payment-reminder': 'text-amber-400 bg-amber-500/10 border-amber-500/20',

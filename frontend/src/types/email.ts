@@ -1,5 +1,13 @@
+export type ReminderType =
+  | 'incomplete-profiles'
+  | 'coaches-no-players'
+  | 'free-agents'
+  | 'event-deadline'
+  | 'payment-reminder';
+
+export type RecipientGroup = 'all-players' | 'all-coaches' | 'specific';
+
 export interface EmailPreview {
-  type: string;
   recipientCount: number;
   recipients: { userId: number; email: string; name: string }[];
 }

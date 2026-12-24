@@ -1,33 +1,31 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail } from 'lucide-react';
 import { api } from '../../../lib/api';
 import { useLanguage } from '../../../lib/LanguageContext';
-import { BulkActionsGrid, type PreviewData, type SendResult, type CustomFormState } from './BulkEmailActions';
-import { EmailHistoryTable, type HistoryRecord } from './EmailHistoryTable';
+import { BulkActionsGrid, type CustomFormState } from './BulkEmailActions';
+import type { EmailPreview, EmailHistoryEntry, BulkEmailResult, ReminderType } from '../../../types/email';
+import { useToast } from '../../../hooks/useToast';
+import { EmailHistoryTable } from './EmailHistoryTable';
 
 // ─── Types ─────────────────────────────────────────────────────────
 type Tab = 'actions' | 'history';
 
-interface HistoryResponse {
-  content: HistoryRecord[];
-  totalPages: number;
-  totalElements: number;
-}
-
 // ─── Main Component ────────────────────────────────────────────────
 export default function AdminEmailCenter() {
   const { t } = useLanguage();
+  const { showToast, ToastOverlay } = useToast();
+  const previewRequest = useRef(0);
 
   // Tab state
   const [tab, setTab] = useState<Tab>('actions');
 
   // Bulk action state
-  const [previewType, setPreviewType] = useState<string | null>(null);
-  const [previewData, setPreviewData] = useState<PreviewData | null>(null);
+  const [previewType, setPreviewType] = useState<ReminderType | null>(null);
+  const [previewData, setPreviewData] = useState<EmailPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [sending, setSending] = useState(false);
-  const [sendResult, setSendResult] = useState<SendResult | null>(null);
+  const [sendResult, setSendResult] = useState<BulkEmailResult | null>(null);
 
   // Custom email state
   const [customForm, setCustomForm] = useState<CustomFormState>({
@@ -38,19 +36,20 @@ export default function AdminEmailCenter() {
   });
   const [customExpanded, setCustomExpanded] = useState(false);
   const [customSending, setCustomSending] = useState(false);
-  const [customResult, setCustomResult] = useState<SendResult | null>(null);
+  const [customResult, setCustomResult] = useState<BulkEmailResult | null>(null);
   const [userSearch, setUserSearch] = useState('');
   const [searchResults, setSearchResults] = useState<{ id: number; name: string; email: string }[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
 
   // History state
-  const [historyData, setHistoryData] = useState<HistoryRecord[]>([]);
+  const [historyData, setHistoryData] = useState<EmailHistoryEntry[]>([]);
   const [historyPage, setHistoryPage] = useState(0);
   const [historyTotal, setHistoryTotal] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
 
   // ─── Fetch preview data ──────────────────────────────────────────
-  const handlePreview = async (type: string) => {
+  const handlePreview = async (type: ReminderType) => {
+    const request = ++previewRequest.current;
     // Toggle off if already open
     if (previewType === type) {
       setPreviewType(null);
@@ -66,23 +65,24 @@ export default function AdminEmailCenter() {
 
     try {
       const data = await api.admin.emailPreview(type);
-      setPreviewData(data);
-    } catch (err) {
-      console.warn('Failed to load preview:', (err as Error).message);
-      setPreviewData({ recipientCount: 0, recipients: [] });
+      if (request === previewRequest.current) setPreviewData(data);
+    } catch {
+      if (request !== previewRequest.current) return;
+      setPreviewType(null);
+      showToast(t('admin.email.preview_error'), 'error');
+    } finally {
+      if (request === previewRequest.current) setPreviewLoading(false);
     }
-    setPreviewLoading(false);
   };
 
   // ─── Send bulk email ─────────────────────────────────────────────
-  const handleSendBulk = async (type: string) => {
+  const handleSendBulk = async (type: ReminderType) => {
     setSending(true);
     try {
       const result = await api.admin.sendBulkEmail({ type });
       setSendResult(result);
-    } catch (err) {
-      console.warn('Failed to send bulk email:', (err as Error).message);
-      setSendResult({ sent: 0, failed: 1 });
+    } catch {
+      showToast(t('admin.email.send_error'), 'error');
     }
     setSending(false);
   };
@@ -90,33 +90,36 @@ export default function AdminEmailCenter() {
   // ─── Send custom email ───────────────────────────────────────────
   const handleSendCustom = async () => {
     if (!customForm.subject.trim() || !customForm.body.trim()) return;
+    if (customForm.recipientGroup === 'specific' && !customForm.userIds.length) return;
     setCustomSending(true);
     try {
       const result = await api.admin.sendCustomEmail({
         subject: customForm.subject,
         body: customForm.body,
         recipientGroup: customForm.recipientGroup,
-        userIds: customForm.recipientGroup === 'specific-users' ? customForm.userIds : undefined,
+        userIds: customForm.recipientGroup === 'specific' ? customForm.userIds : undefined,
       });
       setCustomResult(result);
       setCustomForm({ subject: '', body: '', recipientGroup: 'all-players', userIds: [] });
-    } catch (err) {
-      console.warn('Failed to send custom email:', (err as Error).message);
-      setCustomResult({ sent: 0, failed: 1 });
+    } catch {
+      showToast(t('admin.email.send_error'), 'error');
     }
     setCustomSending(false);
   };
 
   // ─── Search users ────────────────────────────────────────────────
   useEffect(() => {
-    if (userSearch.length < 2 || customForm.recipientGroup !== 'specific-users') {
+    if (userSearch.length < 2 || customForm.recipientGroup !== 'specific') {
       setSearchResults([]);
+      setSearchLoading(false);
       return;
     }
+    let cancelled = false;
     const timer = setTimeout(async () => {
       setSearchLoading(true);
       try {
         const users = await api.admin.getUsers({ search: userSearch });
+        if (cancelled) return;
         setSearchResults(
           (users || []).slice(0, 20).map((u: { id: number; firstName?: string; lastName?: string; email: string }) => ({
             id: u.id,
@@ -125,18 +128,19 @@ export default function AdminEmailCenter() {
           }))
         );
       } catch {
-        setSearchResults([]);
+        if (!cancelled) setSearchResults([]);
+      } finally {
+        if (!cancelled) setSearchLoading(false);
       }
-      setSearchLoading(false);
     }, 300);
-    return () => clearTimeout(timer);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [userSearch, customForm.recipientGroup]);
 
   // ─── Fetch email history ─────────────────────────────────────────
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const data: HistoryResponse = await api.admin.emailHistory({ page: historyPage, size: 10 });
+      const data = await api.admin.emailHistory({ page: historyPage, size: 10 });
       setHistoryData(data.content || []);
       setHistoryTotal(data.totalPages || 0);
     } catch (err) {
@@ -158,6 +162,7 @@ export default function AdminEmailCenter() {
 
   return (
     <div className="space-y-8">
+      {ToastOverlay}
       {/* ── Page Header ── */}
       <div className="flex items-center gap-4">
         <div className="p-2.5 bg-yellow-500/10 border border-yellow-500/20 rounded-xl">
@@ -218,7 +223,10 @@ export default function AdminEmailCenter() {
               customExpanded={customExpanded}
               setCustomExpanded={setCustomExpanded}
               customForm={customForm}
-              setCustomForm={setCustomForm}
+              setCustomForm={update => {
+                setCustomResult(null);
+                setCustomForm(update);
+              }}
               customSending={customSending}
               customResult={customResult}
               onSendCustom={handleSendCustom}

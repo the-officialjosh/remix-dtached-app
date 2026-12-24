@@ -1,6 +1,7 @@
+import type { ReminderType, RecipientGroup } from '../../types/email';
 import { request, downloadFile } from './client';
 import { API_URL } from './config';
-import type { PublicGame } from '../../types';
+import type { PublicGame, EmailHistoryEntry, EmailPreview, BulkEmailResult } from '../../types';
 import type { Sponsor, SponsorCreateInput, SponsorUpdateInput } from '../../types/sponsor';
 import type {
   SponsorPlacement,
@@ -276,16 +277,16 @@ export const adminApi = {
     request('PUT', `/admin/pricing-tiers/${tierId}`, { body }),
 
   // Email Center
-  emailPreview: (type: string) =>
-    request('GET', `/admin/email/preview/${type}`),
-  sendBulkEmail: (body: { type: string }) =>
-    request('POST', '/admin/email/bulk', { body }),
-  sendCustomEmail: (body: { subject: string; body: string; recipientGroup: string; userIds?: number[] }) =>
-    request('POST', '/admin/email/custom', { body }),
+  emailPreview: (type: ReminderType) =>
+    request<EmailPreview>('GET', `/admin/email/preview/${type}`),
+  sendBulkEmail: (body: { type: ReminderType }) =>
+    request<BulkEmailResult>('POST', '/admin/email/bulk', { body }),
+  sendCustomEmail: (body: { subject: string; body: string; recipientGroup: RecipientGroup; userIds?: number[] }) =>
+    request<BulkEmailResult>('POST', '/admin/email/custom', { body }),
   sendIndividualEmail: (body: { userId: number; subject: string; body: string }) =>
     request('POST', '/admin/email/individual', { body }),
   emailHistory: (params?: { page?: number; size?: number }) =>
-    request('GET', '/admin/email/history', { params }),
+    request<{ content: EmailHistoryEntry[]; totalPages: number; totalElements: number }>('GET', '/admin/email/history', { params }),
 
   // Rankings (plan F-group)
   computeTeamRankings: (body: {
