@@ -1,5 +1,10 @@
 export const coachTranslations: Record<string, { fr: string; en: string }> = {
+  'coach.payments.contact_organizer': { fr: 'Aucun paiement en ligne disponible. Contactez l’organisateur pour confirmer votre inscription.', en: 'Online payment is unavailable. Contact the organizer to confirm your registration.' },
+  'coach.payments.checkout_unavailable': { fr: 'Paiement en ligne indisponible', en: 'Online payment unavailable' },
+  'coach.payments.due': { fr: 'Paiement dû', en: 'Payment due' },
+  'coach.payments.after_registration': { fr: 'Après votre inscription, payez dans l’onglet Paiements.', en: 'After registration, complete payment in the Payments tab.' },
   'coach.approvals.empty': { fr: 'Aucune demande en attente', en: 'No pending membership requests' },
+  'coach.events.options_error': { fr: 'Impossible de charger les divisions et les forfaits. Rouvrez cet événement.', en: 'Unable to load divisions and packages. Reopen this event to try again.' },
   'coach.approvals.error': { fr: 'Impossible de charger les demandes. Réessayez.', en: 'Could not load membership requests. Try again.' },
   'coach.approvals.save_error': { fr: 'Décision non enregistrée. Réessayez.', en: 'Could not save this decision. Try again.' },
   'coach.settings.staff_div_error': { fr: 'Impossible de charger les divisions du personnel.', en: 'Could not load staff divisions.' },

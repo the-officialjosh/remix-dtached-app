@@ -1,4 +1,4 @@
-import type { Team, Player, TeamStaffMember, EventRegistration, TournamentEvent, PaymentTier, EventPackage } from '../../../types';
+import type { Division, Team, Player, TeamStaffMember, EventRegistration, TournamentEvent, PaymentTier, EventPackage } from '../../../types';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -8,18 +8,13 @@ import {
 } from 'lucide-react';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/AuthContext';
-import { cn } from '../../../lib/utils';
+import { useLanguage } from '../../../lib/LanguageContext';
+import { cn, eventIsCurrent } from '../../../lib/utils';
 import { useListContainerVariants, useListItemVariants } from '../../../lib/motionPresets';
 import RegisteredView from './events/RegisteredView';
 import RegistrationFlow from './events/RegistrationFlow';
 
 export const STEPS = ['Division', 'Roster', 'Package', 'Assign', 'Review'];
-
-export interface TeamDivision {
-  id: number;
-  name: string;
-  playerInviteCode?: string;
-}
 
 /* ─── Glass-card base ─── */
 const glass = 'bg-zinc-900/40 backdrop-blur-sm border border-zinc-800/50 rounded-2xl';
@@ -68,10 +63,10 @@ function EventTypeIcon({ type }: { type?: string }) {
 /* ─── Date formatter ─── */
 function formatEventDate(start: string, end?: string) {
   try {
-    const s = new Date(start);
+    const s = new Date(start + 'T00:00:00');
     const startStr = s.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     if (!end || end === start) return startStr;
-    const e = new Date(end);
+    const e = new Date(end + 'T00:00:00');
     const endStr = e.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     return `${s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — ${endStr}, ${e.getFullYear()}`;
   } catch {
@@ -92,7 +87,7 @@ export const slideUp = {
 export default function EventsTab({ team }: { team: Team }) {
   const containerVariants = useListContainerVariants(0.08);
   const cardVariants = useListItemVariants();
-  const [events, setEvents] = useState<TournamentEvent[]>([]);
+  const [publishedEvents, setEvents] = useState<TournamentEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeEvent, setActiveEvent] = useState<TournamentEvent | null>(null);
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
@@ -102,17 +97,16 @@ export default function EventsTab({ team }: { team: Team }) {
   const [regError, setRegError] = useState('');
 
   // Division selection
-  const [divisions, setDivisions] = useState<TeamDivision[]>([]);
+  const [options, setOptions] = useState<{ eventId: number; divisions: Division[]; packages: EventPackage[] } | null>(null);
+  const [optionsFailed, setOptionsFailed] = useState(false);
   const [selectedDivisionId, setSelectedDivisionId] = useState<number | null>(null);
 
   // Package selection
-  const [teamPackages, setTeamPackages] = useState<EventPackage[]>([]);
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(null);
   const [assignedPlayers, setAssignedPlayers] = useState<number[]>([]);
 
   const { token } = useAuth();
-
-  const DIV_ORDER: Record<string, number> = { 'elite': 0, '18u': 1, '16u': 2, '14u': 3 };
+  const { t } = useLanguage();
 
   useEffect(() => {
     const load = async () => {
@@ -134,35 +128,29 @@ export default function EventsTab({ team }: { team: Team }) {
     load();
   }, [token, team?.id]);
 
+  // The registration API expects event division IDs. Team divisions use a separate ID space.
+  const eventId = activeEvent?.id;
   useEffect(() => {
-    if (!token || !team?.id) return;
-    const loadDivisions = async () => {
-      try {
-        const data: TeamDivision[] = await api.teams.getDivisions(team.id);
-        data.sort((a, b) => (DIV_ORDER[a.name.toLowerCase()] ?? 99) - (DIV_ORDER[b.name.toLowerCase()] ?? 99));
-        setDivisions(data);
-      } catch (err) { console.warn('Failed to load divisions:', (err as Error).message); }
-    };
-    loadDivisions();
-  }, [team?.id, token]);
-
-  // Re-fetch package options whenever the active event changes (independent of team).
-  useEffect(() => {
-    if (!activeEvent?.id) return;
-    api.events.getTeamPackages(activeEvent.id)
-      .then(setTeamPackages)
-      .catch(() => setTeamPackages([]));
-  }, [activeEvent?.id]);
+    setOptions(null);
+    setOptionsFailed(false);
+    if (!eventId) return;
+    let cancelled = false;
+    Promise.all([api.events.getById(eventId), api.events.getTeamPackages(eventId)])
+      .then(([event, packages]) => {
+        if (!cancelled) setOptions({ eventId, divisions: event.divisions ?? [], packages });
+      })
+      .catch(() => { if (!cancelled) setOptionsFailed(true); });
+    return () => { cancelled = true; };
+  }, [eventId]);
 
   if (!team) return null;
 
+  const divisions = options?.divisions ?? [];
+  const teamPackages = options?.packages ?? [];
   const fullRoster = team.roster || [];
-  const roster = selectedDivisionId
-    ? fullRoster.filter((p: Player) => {
-        const selDiv = divisions.find(d => d.id === selectedDivisionId);
-        return !!selDiv && playerMatchesDivision(p, selDiv.name);
-      })
-    : fullRoster;
+  const playersForDivision = (name: string) => fullRoster.filter(p => playerMatchesDivision(p, name));
+  const selectedDivisionName = divisions.find(d => d.id === selectedDivisionId)?.name;
+  const roster = selectedDivisionName ? playersForDivision(selectedDivisionName) : fullRoster;
 
   const unverified = roster.filter((p: Player) => !p.isVerified);
   const verified = roster.filter((p: Player) => p.isVerified);
@@ -172,32 +160,29 @@ export default function EventsTab({ team }: { team: Team }) {
 
   const isRegistered = (eventId: number) => !!getRegistration(eventId);
 
-  const openRegistration = async (ev: TournamentEvent) => {
+  const events = publishedEvents.filter(ev => isRegistered(ev.id) ||
+    (eventIsCurrent(ev.endDate) && (!ev.registrationDeadline || eventIsCurrent(ev.registrationDeadline))));
+
+  const openRegistration = (ev: TournamentEvent) => {
+    setRegError('');
     setActiveEvent(ev);
     setIsEditMode(false);
     setRegStep(0);
     setSelectedDivisionId(null);
     setSelectedPackageId(null);
     setAssignedPlayers([]);
-    try {
-      const pkgs = await api.events.getTeamPackages(ev.id);
-      setTeamPackages(pkgs);
-    } catch { setTeamPackages([]); }
   };
 
-  const openEditRegistration = async (ev: TournamentEvent) => {
+  const openEditRegistration = (ev: TournamentEvent) => {
     const reg = getRegistration(ev.id);
     if (!reg) return;
+    setRegError('');
     setActiveEvent(ev);
     setIsEditMode(true);
     setRegStep(0);
-    setSelectedDivisionId(reg.divisionId || null);
+    setSelectedDivisionId(divisions.find(d => d.id === reg.divisionId)?.id ?? null);
     setSelectedPackageId(reg.packageId || null);
-    setAssignedPlayers(reg.assignedPlayers || []);
-    try {
-      const pkgs = await api.events.getTeamPackages(ev.id);
-      setTeamPackages(pkgs);
-    } catch { setTeamPackages([]); }
+    setAssignedPlayers(reg.assignedPlayerIds ?? reg.assignedPlayers ?? []);
   };
 
   const toggleAssignedPlayer = (id: number) => {
@@ -237,6 +222,7 @@ export default function EventsTab({ team }: { team: Team }) {
   };
 
   const handleDivisionSelect = (divId: number | null) => {
+    if (divId === selectedDivisionId) return;
     setSelectedDivisionId(divId);
     setAssignedPlayers([]);
     setSelectedPackageId(null);
@@ -251,7 +237,6 @@ export default function EventsTab({ team }: { team: Team }) {
     );
   }
 
-  const selectedDivisionName = divisions.find(d => d.id === selectedDivisionId)?.name;
 
   return (
     <div className="space-y-6">
@@ -351,12 +336,12 @@ export default function EventsTab({ team }: { team: Team }) {
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-yellow-300 bg-yellow-500/20 backdrop-blur-md px-2.5 py-1 rounded-lg">
-                                <Clock className="w-3 h-3" /> Payment Due
+                                <Clock className="w-3 h-3" /> {(reg?.packagePrice ?? 0) > 0 ? t('coach.payments.due') : t('coach.payments.checkout_unavailable')}
                               </span>
                             )
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-white/70 bg-white/10 backdrop-blur-md px-2.5 py-1 rounded-lg">
-                              Open
+                              {t('events.status.open')}
                             </span>
                           )}
                         </div>
@@ -393,7 +378,7 @@ export default function EventsTab({ team }: { team: Team }) {
 
                         {/* CTA */}
                         <button
-                          onClick={() => registered ? setActiveEvent(ev) : openRegistration(ev)}
+                          onClick={() => openRegistration(ev)}
                           className={cn(
                             'w-full py-3 rounded-xl text-xs font-black uppercase tracking-widest',
                             'flex items-center justify-center gap-2 transition-all duration-200',
@@ -402,7 +387,7 @@ export default function EventsTab({ team }: { team: Team }) {
                               : 'bg-yellow-500 text-black hover:bg-yellow-400 shadow-lg shadow-yellow-500/10 hover:shadow-yellow-500/20',
                           )}
                         >
-                          {registered ? 'View Details' : 'Register Team'}
+                          {registered ? t('events.view_details') : t('coach.events.register_team')}
                           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                         </button>
                       </div>
@@ -468,7 +453,11 @@ export default function EventsTab({ team }: { team: Team }) {
 
               {/* ── Content body ── */}
               <div className="p-5 sm:p-6">
-                {isRegistered(activeEvent.id) && !isEditMode ? (
+                {optionsFailed ? (
+                  <p role="alert">{t('coach.events.options_error')}</p>
+                ) : options?.eventId !== activeEvent.id ? (
+                  <p role="status">{t('common.loading')}</p>
+                ) : isRegistered(activeEvent.id) && !isEditMode ? (
                   /* ─── Registered view ─── */
                   <RegisteredView
                     activeEvent={activeEvent}
@@ -490,7 +479,7 @@ export default function EventsTab({ team }: { team: Team }) {
                     divisions={divisions}
                     selectedDivisionId={selectedDivisionId}
                     handleDivisionSelect={handleDivisionSelect}
-                    fullRoster={fullRoster}
+                    playersForDivision={playersForDivision}
                     roster={roster}
                     verified={verified}
                     unverified={unverified}
