@@ -73,8 +73,9 @@ public class CoachController {
 
     @GetMapping("/api/my/team/payment-summary")
     @PreAuthorize("hasRole('COACH')")
-    public ResponseEntity<Map<String, Object>> getMyTeamPaymentSummary(Authentication auth) {
-        return ResponseEntity.ok(teamService.getMyTeamPaymentSummary(auth.getName()));
+    public ResponseEntity<Map<String, Object>> getMyTeamPaymentSummary(
+            Authentication auth, @RequestParam(required = false) Long teamId) {
+        return ResponseEntity.ok(teamService.getMyTeamPaymentSummary(auth.getName(), teamId));
     }
 
     /**

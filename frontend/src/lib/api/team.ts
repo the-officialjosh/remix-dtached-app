@@ -1,3 +1,4 @@
+import type { PaymentSummary } from '../../types';
 import { request } from './client';
 
 export const teamsApi = {
@@ -25,8 +26,8 @@ export const coachApi = {
     request('GET', `/my/team/${teamId}`),
   updateTeam: (body: Record<string, unknown>) =>
     request('PUT', '/my/team', { body }),
-  getPaymentSummary: () =>
-    request('GET', '/my/team/payment-summary'),
+  getPaymentSummary: (teamId: number) =>
+    request<PaymentSummary>('GET', '/my/team/payment-summary', { params: { teamId } }),
   getPaymentDashboard: () =>
     request('GET', '/my/coach/payments/dashboard'),
   getTeamRegistrationsWithPayments: (teamId: number, paymentStatus?: string) =>

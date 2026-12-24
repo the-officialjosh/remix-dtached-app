@@ -33,7 +33,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
     setError('');
 
     Promise.all([
-      api.coach.getPaymentSummary(),
+      api.coach.getPaymentSummary(team.id),
       api.payments.getTiers().catch(() => []),
       api.events.getTeamRegistrations(team.id).catch(() => []),
     ])
@@ -54,7 +54,7 @@ export default function PaymentsTab({ team }: { team: Team }) {
     return () => {
       cancelled = true;
     };
-  }, [team?.id, token]);
+  }, [team?.id, token, t]);
 
   const playerCardTier = useMemo(
     () => tiers.find((tier: PaymentTier) => (tier.name || '').toUpperCase() === 'PLAYER_CARD'),

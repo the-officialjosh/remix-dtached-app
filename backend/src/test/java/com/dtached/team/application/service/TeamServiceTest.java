@@ -28,7 +28,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import com.dtached.auth.application.service.UserService;
 import com.dtached.payment.application.service.PaymentQueryService;
-import com.dtached.payment.application.service.PaymentService;
 import com.dtached.team.application.service.TeamService;
 import com.dtached.team.infrastructure.repository.TeamRepository;
 import com.dtached.team.infrastructure.repository.TeamStaffRepository;
@@ -43,7 +42,7 @@ class TeamServiceTest {
     @Mock private PlayerRepository playerRepository;
     @Mock private UserService userService;
     @Mock private TeamMapper teamMapper;
-    @Mock private PaymentService paymentService;
+    @Mock private PaymentQueryService paymentQueryService;
     @Mock private StorageService storageService;
     @Mock private PlayerDivisionAssignmentRepository playerDivisionAssignmentRepository;
 
@@ -56,6 +55,30 @@ class TeamServiceTest {
     private Team mockTeam() {
         return Team.builder().id(1L).name("Dtached").type("7v7").status("APPROVED")
                 .teamTag("DTX-ABC123").rosterLocked(false).build();
+    }
+
+    @Test
+    void paymentSummaryUsesTheRequestedMembershipAndKeepsTheLegacyDefault() {
+        User coach = mockUser();
+        TeamStaff first = TeamStaff.builder().team(mockTeam()).build();
+        TeamStaff second = TeamStaff.builder().team(Team.builder().id(2L).build()).build();
+        when(userService.findByEmail(coach.getEmail())).thenReturn(coach);
+        when(teamStaffRepository.findByUserId(1L)).thenReturn(List.of(first, second));
+        when(teamStaffRepository.findByUserIdAndTeamId(1L, 2L)).thenReturn(Optional.of(second));
+
+        teamService.getMyTeamPaymentSummary(coach.getEmail(), 2L);
+        verify(paymentQueryService).getTeamPaymentSummary(2L);
+        verify(paymentQueryService, never()).getTeamPaymentSummary(1L);
+        teamService.getMyTeamPaymentSummary(coach.getEmail(), null);
+        verify(paymentQueryService).getTeamPaymentSummary(1L);
+    }
+
+    @Test
+    void paymentSummaryDoesNotFallBackWhenTheSelectedTeamIsUnavailable() {
+        User coach = mockUser();
+        when(userService.findByEmail(coach.getEmail())).thenReturn(coach);
+        assertThrows(RuntimeException.class, () -> teamService.getMyTeamPaymentSummary(coach.getEmail(), 3L));
+        verifyNoInteractions(paymentQueryService);
     }
 
     @Test

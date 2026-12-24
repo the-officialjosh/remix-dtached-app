@@ -93,8 +93,8 @@ public class TeamService {
         return teamMapper.toDTO(teamRepository.save(team));
     }
 
-    public java.util.Map<String, Object> getMyTeamPaymentSummary(String email) {
-        Team team = getManagedTeam(email);
+    public java.util.Map<String, Object> getMyTeamPaymentSummary(String email, Long teamId) {
+        Team team = teamId == null ? getManagedTeam(email) : getManagedTeam(email, teamId);
         return paymentQueryService.getTeamPaymentSummary(team.getId());
     }
 
