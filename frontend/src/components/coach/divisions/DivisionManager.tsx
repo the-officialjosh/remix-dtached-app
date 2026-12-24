@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Users, ChevronRight, ChevronDown, Loader2, Copy, Check, Briefcase, ArrowRightLeft, Plus, Trash2, UserPlus, Shield, Hash } from 'lucide-react';
 import { api } from '../../../lib/api';
+import { useLanguage } from '../../../lib/LanguageContext';
 import { useAuth } from '../../../lib/AuthContext';
 
 interface DivisionPlayer {
@@ -92,10 +93,16 @@ function sortKey(name: string): number {
 export default function DivisionManager({ teamId, staffRole = '' }: DivisionManagerProps) {
   const [divisions, setDivisions] = useState<Division[]>([]);
   const [allDivisions, setAllDivisions] = useState<Division[]>([]);
-  const [selectedDiv, setSelectedDiv] = useState<Division | null>(null);
+  const { t } = useLanguage();
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [rosterRefresh, setRosterRefresh] = useState(0);
+  const [loadError, setLoadError] = useState(false);
+  const selectedDiv = divisions.find(div => div.id === selectedId) ?? divisions[0];
+  const divisionId = selectedDiv?.id;
   const [players, setPlayers] = useState<DivisionPlayer[]>([]);
-  const [coaches, setCoaches] = useState<DivisionCoach[]>([]);
   const [coachMap, setCoachMap] = useState<Record<number, DivisionCoach[]>>({});
+  const coaches = coachMap[divisionId] ?? [];
   const [loading, setLoading] = useState(true);
   const [loadingPlayers, setLoadingPlayers] = useState(false);
   const { token } = useAuth();
@@ -117,77 +124,54 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
 
   useEffect(() => {
     if (!token || !teamId) return;
-    loadDivisions();
-  }, [teamId]);
-
-  const loadDivisions = async () => {
+    let cancelled = false;
     setLoading(true);
-    try {
-      // Fetch ALL divisions (for reassignment dropdown)
-      const allDivs: Division[] = await api.teams.getDivisions(teamId).catch(() => []);
-      setAllDivisions(allDivs);
-
-      // HEAD_COACH sees ALL divisions; assistant coaches see only their managed set
-      let data: Division[] = [];
-      if (staffRole === 'HEAD_COACH') {
-        data = allDivs;
-      } else {
-        try {
-          const managed = await api.coach.getManagedDivisions(teamId);
-          if (Array.isArray(managed) && managed.length > 0) {
-            const managedIds = new Set(managed.map((m: { id: number }) => m.id));
-            data = allDivs.filter(d => managedIds.has(d.id));
-          }
-        } catch { /* silent */ }
-        if (data.length === 0) data = allDivs;
-      }
-
-      data.sort((a, b) => sortKey(a.name) - sortKey(b.name));
-      setDivisions(data);
-
-      // Fetch coaches per division for tab labels
-      const cMap: Record<number, DivisionCoach[]> = {};
-      await Promise.all(data.map(async (d) => {
-        try {
-          cMap[d.id] = await api.divisions.getCoaches(d.id);
-        } catch { cMap[d.id] = []; }
+    setLoadError(false);
+    const load = async () => {
+      const [all, managed] = await Promise.all([
+        api.teams.getDivisions(teamId),
+        staffRole === 'HEAD_COACH' ? [] : api.coach.getManagedDivisions(teamId),
+      ]);
+      if (cancelled) return;
+      const managedIds = new Set(managed.map(division => division.id));
+      const visible = all.filter(division => !managedIds.size || managedIds.has(division.id));
+      visible.sort((a, b) => sortKey(a.name) - sortKey(b.name));
+      const entries = await Promise.all(visible.map(async division => {
+        const assigned = await api.divisions.getCoaches(division.id).catch(() => []);
+        return [division.id, assigned] as const;
       }));
-      setCoachMap(cMap);
+      if (cancelled) return;
+      setAllDivisions(all);
+      setDivisions(visible);
+      setCoachMap(Object.fromEntries(entries));
+      setSelectedId(current => visible.some(div => div.id === current) ? current : visible[0]?.id ?? null);
+    };
+    load()
+      .catch(() => { if (!cancelled) setLoadError(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [teamId, staffRole, token, refresh]);
 
-      if (data.length > 0 && !selectedDiv) {
-        selectDivision(data[0]);
-      }
-    } catch {
-      // silent
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const selectDivision = async (div: Division) => {
-    setSelectedDiv(div);
+  useEffect(() => {
+    if (!token || !divisionId) return;
+    let cancelled = false;
     setLoadingPlayers(true);
     setExpandedPlayerId(null);
-    // Load coaches for the selected division detail
-    try {
-      setCoaches(await api.divisions.getCoaches(div.id));
-    } catch { setCoaches([]); }
-    try {
-      const d = await api.divisions.getPlayers(div.id);
-      setPlayers(
-        d.map(p => ({
-          id: p.id,
-          name: (p.name || `${p.firstName || ''} ${p.lastName || ''}`).trim(),
-          position: p.position || '',
-          number: p.number || 0,
-        }))
-      );
-    } catch {
-      setPlayers([]);
-    } finally {
-      setLoadingPlayers(false);
-    }
-  };
+    api.divisions.getPlayers(divisionId).then(data => {
+      if (cancelled) return;
+      setPlayers(data.map(player => ({
+        id: player.id,
+        name: (player.name || `${player.firstName || ''} ${player.lastName || ''}`).trim(),
+        position: player.position || '',
+        number: player.number || 0,
+      })));
+    }).catch(() => {
+      if (!cancelled) setPlayers([]);
+    }).finally(() => {
+      if (!cancelled) setLoadingPlayers(false);
+    });
+    return () => { cancelled = true; };
+  }, [divisionId, rosterRefresh, token]);
 
   const reassignPlayer = async (playerId: number, targetDivId: number) => {
     setReassigning(true);
@@ -195,7 +179,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
       await api.players.updateDivision(playerId, { divisionId: targetDivId });
       if (selectedDiv) {
         setExpandedPlayerId(null);
-        selectDivision(selectedDiv);
+        setRosterRefresh(value => value + 1);
       }
     } catch { /* silent */ }
     setReassigning(false);
@@ -216,11 +200,10 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     try {
       await api.teams.createDivision(teamId, { name, nameFr });
       setShowAddMenu(false);
-      await loadDivisions();
+      setRefresh(value => value + 1);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Network error';
       setAddError(msg);
-      console.error('Add division error:', err);
     }
     setAdding(false);
   };
@@ -231,8 +214,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     try {
       await api.teams.deleteDivision(teamId, divId);
       setConfirmDeleteId(null);
-      if (selectedDiv?.id === divId) setSelectedDiv(null);
-      await loadDivisions();
+      setRefresh(value => value + 1);
     } catch { /* silent */ }
     setDeletingDivId(null);
   };
@@ -245,6 +227,15 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
     return (
       <div className="flex justify-center py-8">
         <Loader2 className="w-6 h-6 text-zinc-500 animate-spin" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="text-center text-sm text-red-400">
+        {t('coach.settings.staff_div_error')}
+        <button className="ml-3 underline" onClick={() => setRefresh(value => value + 1)}>{t('common.retry')}</button>
       </div>
     );
   }
@@ -320,7 +311,7 @@ export default function DivisionManager({ teamId, staffRole = '' }: DivisionMana
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      onClick={() => selectDivision(div)}
+                      onClick={() => setSelectedId(div.id)}
                       className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
                         active
                           ? 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 shadow-[0_0_12px_rgba(234,179,8,0.06)]'
